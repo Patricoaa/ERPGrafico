@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.219](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.218...v0.3.219) (2026-11-28)
+
+
+### ✨ Features
+
+* **tools:** la calculadora de costos usa todo el ancho disponible ([59b46dd](https://github.com/Patricoaa/ERPGrafico/commit/59b46ddbc3967e7cfa4bb401cbd4ccd41959b43f))
+
+
+### ⚙️ Refactors
+
+* **layout:** POS y calculadora comparten SummaryPanelLayout ([38e71f7](https://github.com/Patricoaa/ERPGrafico/commit/38e71f793b0549a2ef54dde4e570c2dff8aaffd9))
+
+
+### 🐛 Bug Fixes
+
+* **design:** ToolRail entra en la allowlist de tintas Layer 1 (ADR-0162) ([273990d](https://github.com/Patricoaa/ERPGrafico/commit/273990d5b75eb0d63438adb990d3d9561eed27f9))
+* **layout:** ajustes del riel de herramientas y del panel de módulos ([f4de2be](https://github.com/Patricoaa/ERPGrafico/commit/f4de2be107d05769ed2f3fa9db0e15ce267dc609))
+* **tools:** la calculadora de costos toma las unidades del catálogo y recalcula el costo al cambiar de unidad ([644a05b](https://github.com/Patricoaa/ERPGrafico/commit/644a05b3f2d3f58d21a33e73b38659972587cc64))
+
 ### [0.3.218](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.217...v0.3.218) (2026-11-28)
 
 
