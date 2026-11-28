@@ -8,13 +8,13 @@ import { Card } from "@/components/ui/card"
 import { Trash2, Calculator, Info, Minus, Plus, Package } from "lucide-react"
 import {
     CollapsibleSheet, PanelHeader, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
-    SummaryPanel, SummaryPanelHeader, SummaryTotal,
+    SummaryPanel, SummaryPanelHeader, SummaryPanelLayout, SummaryTotal,
 } from '@/components/shared'
 import { ProductGridPicker } from "@/components/selectors"
 import { toast } from "sonner"
 import { formatCurrency } from "@/lib/money"
 
-import type { BaseProduct, ProductCategory } from "@/features/inventory"
+import { useUoMs, type BaseProduct, type ProductCategory } from "@/features/inventory"
 import {
     POSSearchSkeleton,
     POSGridSkeleton,
@@ -33,10 +33,17 @@ interface Product {
     track_inventory: boolean
     uom_name?: string
     uom?: number
-    available_uoms?: Array<{ id: number; name: string; ratio: number; abbreviation?: string }>
+    available_uoms?: UomOption[]
     has_bom?: boolean
     requires_advanced_manufacturing?: boolean
     category?: number | { id: number; name: string; icon?: string | null }
+}
+
+interface UomOption {
+    id: number
+    name: string
+    ratio: number | string
+    abbreviation?: string
 }
 
 interface SelectedItem {
@@ -77,7 +84,25 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
 
     const { categories = [], isLoading: loadingCategories } = useCategories()
 
-    const loading = loadingProducts || loadingCategories
+    // El listado de productos no trae `available_uoms`: las unidades salen del catálogo,
+    // filtradas por la categoría de la unidad base del producto (mismo criterio que el POS).
+    const { uoms, isLoading: loadingUoms } = useUoMs()
+
+    const loading = loadingProducts || loadingCategories || loadingUoms
+
+    const uomOptionsFor = (product: Product): UomOption[] => {
+        if (product.available_uoms?.length) return product.available_uoms
+        const base = uoms.find(u => u.id === Number(product.uom))
+        if (!base) return []
+        return uoms.filter(u => u.category === base.category && (u.is_active || u.id === base.id))
+    }
+
+    /** Costo por unidad elegida: `cost_price` está expresado en la unidad base del producto. */
+    const unitCostFor = (product: Product, uom: UomOption): number => {
+        const costPrice = Number(product.cost_price) || 0
+        const baseRatio = Number(uomOptionsFor(product).find(u => u.id === Number(product.uom))?.ratio) || 1
+        return costPrice * (Number(uom.ratio) || 1) / baseRatio
+    }
 
     const addItem = (product: Product) => {
         const existingItem = selectedItems.find(item => item.product.id === product.id)
@@ -86,15 +111,15 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
             return
         }
 
-        const baseUomId = Number(product.uom)
-        const selectedUom = product.available_uoms?.find(u => u.id === baseUomId) || product.available_uoms?.[0]
+        const options = uomOptionsFor(product)
+        const selectedUom = options.find(u => u.id === Number(product.uom)) || options[0]
 
         if (!selectedUom) {
             toast.error("Producto sin unidad de medida configurada")
             return
         }
 
-        const costPrice = Number(product.cost_price) || 0
+        const costPrice = unitCostFor(product, selectedUom)
 
         idCounterRef.current += 1
 
@@ -132,12 +157,15 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
     const updateUom = (itemId: string, uomId: number) => {
         setSelectedItems(selectedItems.map(item => {
             if (item.id === itemId) {
-                const uom = item.product.available_uoms?.find(u => u.id === uomId)
+                const uom = uomOptionsFor(item.product).find(u => u.id === uomId)
                 if (uom) {
+                    const unitCost = unitCostFor(item.product, uom)
                     return {
                         ...item,
                         uom_id: uomId,
-                        uom_name: uom.name
+                        uom_name: uom.name,
+                        unit_cost: unitCost,
+                        subtotal: item.quantity * unitCost
                     }
                 }
             }
@@ -187,9 +215,9 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                     closeTooltip="Cerrar calculadora"
                 />
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row">
-                {/* Panel Izquierdo: Catálogo */}
-                <div className="w-full md:flex-1 md:min-w-0 flex flex-col p-4 min-h-[60vh] md:min-h-0">
+            {/* Mismo reparto que el POS: catálogo 7/12, lista 5/12 */}
+            <SummaryPanelLayout
+                main={
                     <div className="surface-panel flex min-h-0 flex-1 flex-col gap-3 p-3">
                     <StepHeader
                         title="Selección de Productos"
@@ -216,7 +244,7 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                             onProductClick={(p) => addItem(p as unknown as Product)}
                             priceRenderer={(product) => {
                                 const p = product as unknown as Product
-                                const primaryUom = p.available_uoms?.find(u => u.id === Number(p.uom))
+                                const primaryUom = uomOptionsFor(p).find(u => u.id === Number(p.uom))
                                 const uomLabel = primaryUom?.abbreviation || p.uom_name || "UN"
                                 return (
                                     <>
@@ -234,10 +262,8 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                         />
                     )}
                     </div>
-                </div>
-
-                {/* Panel Derecho: Selección */}
-                <div className="w-full md:w-[420px] md:shrink-0 flex flex-col p-4 min-h-0">
+                }
+                summary={
                     <SummaryPanel>
                         <SummaryPanelHeader
                             title="Tu lista"
@@ -311,7 +337,7 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                                                 <SelectValue placeholder="Unidad" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {(item.product.available_uoms || []).map(uom => (
+                                                {uomOptionsFor(item.product).map(uom => (
                                                     <SelectItem key={uom.id} value={String(uom.id)} className="min-h-control-touch text-base">
                                                         {uom.name}
                                                     </SelectItem>
@@ -358,8 +384,8 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                             </Button>
                         </SummaryActions>
                     </SummaryPanel>
-                </div>
-            </div>
+                }
+            />
         </CollapsibleSheet>
     )
 }
