@@ -103,7 +103,7 @@ describe("ModuleSidebarPanel", () => {
         expect(within(nav).getByRole("link", { name: "Documentos" })).toHaveAttribute("aria-current", "page")
     })
 
-    it("expands any inactive module and shows its views without navigating", () => {
+    it("expands any inactive module, collapsing the open one, without navigating", () => {
         renderPanel()
         const nav = screen.getByRole("navigation", { name: "Módulos y vistas" })
         const accounting = within(nav).getByRole("button", { name: "Contabilidad" })
@@ -113,7 +113,8 @@ describe("ModuleSidebarPanel", () => {
         fireEvent.click(accounting)
         expect(accounting).toHaveAttribute("aria-expanded", "true")
         expect(within(nav).getByRole("link", { name: "Plan de Cuentas" })).toHaveAttribute("href", "/accounting/ledger")
-        expect(within(nav).getByRole("button", { name: "Ventas" })).toHaveAttribute("aria-expanded", "true")
+        // Un solo módulo abierto a la vez: abrir Contabilidad cierra Ventas
+        expect(within(nav).getByRole("button", { name: "Ventas" })).toHaveAttribute("aria-expanded", "false")
 
         fireEvent.click(accounting)
         expect(accounting).toHaveAttribute("aria-expanded", "false")

@@ -48,7 +48,7 @@ const navigation = {
 
 ### 2.1 Renderizado en el shell (ADR-0162, sustituye ADR-0079 §1 y enmienda 1.6)
 
-`DashboardShell` = **panel único de navegación** (`ModuleSidebarPanel`, 224px, siempre visible ≥ md; drawer en móvil) + columna de contenido (barra de trabajo + página). No hay riel de iconos: el panel lista todos los módulos como primer nivel y despliega debajo sus vistas. **Todas** las filas de módulo son **acordeones** (`expanded` / `aria-expanded`) y ninguna redirige: el activo arranca abierto y usa el `navigation` publicado por su `[Module]Header`; los inactivos usan el árbol derivado por `module-nav-fallback.ts` de las constantes `*_TABS` (Enmienda 1 de ADR-0162). Sólo las vistas bajo el módulo son enlaces.
+`DashboardShell` = **panel único de navegación** (`ModuleSidebarPanel`, 224px, siempre visible ≥ md; drawer en móvil) + columna de contenido (barra de trabajo + página). No hay riel de iconos: el panel lista todos los módulos como primer nivel y despliega debajo sus vistas. **Todas** las filas de módulo son **acordeones** (`expanded` / `aria-expanded`) y ninguna redirige; solo una está abierta a la vez: el activo arranca abierto y usa el `navigation` publicado por su `[Module]Header`; los inactivos usan el árbol derivado por `module-nav-fallback.ts` de las constantes `*_TABS` (Enmienda 1 de ADR-0162). Sólo las vistas bajo el módulo son enlaces.
 
 | `navigation` | Vistas bajo cada módulo |
 |---|---|

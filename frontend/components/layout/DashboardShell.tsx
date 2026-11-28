@@ -159,32 +159,35 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
                     }
                 />
 
-                {/* ── CONTENT AREA (se repliega ante sheets globales) ─────── */}
-                <div
-                    className="flex-1 min-h-0 flex flex-col relative transition-[margin-right] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    style={{ marginRight: `${totalSheetsWidth}px` }}
-                >
-                    <PrepressPanel
-                        id="main-content"
-                        className="flex-1 flex flex-col overflow-hidden relative flush-panel"
+                {/* Bajo la barra de trabajo: contenido + riel de herramientas (la barra cruza todo el ancho) */}
+                <div className="flex-1 min-h-0 flex">
+                    {/* ── CONTENT AREA (se repliega ante sheets globales) ─────── */}
+                    <div
+                        className="flex-1 min-w-0 min-h-0 flex flex-col relative transition-[margin-right] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        style={{ marginRight: `${totalSheetsWidth}px` }}
                     >
-                        <div
-                            className={cn("w-full flex-1 flex flex-col min-h-0", fadeInClass({ ease: "premium" }))}
-                            style={{
-                                animationDuration: "0.35s",
-                                "--tw-enter-translate-y": "8px",
-                            } as React.CSSProperties}
+                        <PrepressPanel
+                            id="main-content"
+                            className="flex-1 flex flex-col overflow-hidden relative flush-panel"
                         >
-                            {children}
-                        </div>
-                    </PrepressPanel>
+                            <div
+                                className={cn("w-full flex-1 flex flex-col min-h-0", fadeInClass({ ease: "premium" }))}
+                                style={{
+                                    animationDuration: "0.35s",
+                                    "--tw-enter-translate-y": "8px",
+                                } as React.CSSProperties}
+                            >
+                                {children}
+                            </div>
+                        </PrepressPanel>
+                    </div>
+
+                    {/* ── RIEL DE HERRAMIENTAS (spec 2026-11-27): bajo la barra de trabajo; sus paneles se anclan a su izquierda ── */}
+                    <aside className="hidden md:flex h-full shrink-0 z-40" aria-label="Herramientas">
+                        {toolRail("rail")}
+                    </aside>
                 </div>
             </div>
-
-            {/* ── RIEL DE HERRAMIENTAS (spec 2026-11-27): sus paneles se anclan a su izquierda ── */}
-            <aside className="hidden md:flex h-full shrink-0 z-40" aria-label="Herramientas">
-                {toolRail("rail")}
-            </aside>
 
             {/* Único buscador universal: lo abren el riel, la fila móvil y Ctrl+K */}
             <UniversalSearch
