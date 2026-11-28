@@ -32,11 +32,11 @@ function renderCalculator(open: boolean) {
 }
 
 describe("CostCalculatorDrawer", () => {
-    it("se abre como panel derecho de 900 px con su título", async () => {
+    it("se abre como panel derecho a todo el ancho disponible hasta el riel", async () => {
         render(renderCalculator(true))
         const panel = await screen.findByRole("dialog", { name: /calculadora de costos/i })
         expect(panel).toHaveAttribute("data-side", "right")
-        expect(panel).toHaveClass("w-[900px]")
+        expect(panel.style.width).toBe("calc(100vw - var(--tool-rail-width, 0px))")
     })
 
     it("conserva los productos elegidos al cerrar y volver a abrir", async () => {
