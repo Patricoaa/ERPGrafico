@@ -19,6 +19,21 @@ import { cn } from "@/lib/utils"
  * Ver docs/20-contracts/component-summary-panel.md.
  */
 
+/* ───────────────────────── Layout ───────────────────────── */
+
+/**
+ * Reparto de pantalla catálogo + resumen, idéntico en el POS y la calculadora de costos:
+ * 12 columnas, 7/5 desde `lg`, apiladas por debajo. Cambiar las proporciones aquí las cambia en ambos.
+ */
+export function SummaryPanelLayout({ main, summary }: { main: ReactNode; summary: ReactNode }) {
+    return (
+        <div className="relative grid flex-1 min-h-0 grid-cols-1 gap-3 overflow-hidden p-3 md:grid-cols-12">
+            <div className="flex min-h-0 flex-col md:col-span-12 lg:col-span-7">{main}</div>
+            <div className="flex min-h-0 flex-col md:col-span-12 lg:col-span-5">{summary}</div>
+        </div>
+    )
+}
+
 /* ───────────────────────── Superficie ───────────────────────── */
 
 export function SummaryPanel({ children, className }: { children: ReactNode; className?: string }) {
