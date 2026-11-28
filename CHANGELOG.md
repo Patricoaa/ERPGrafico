@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.218](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.217...v0.3.218) (2026-11-28)
+
+
+### 🚀 Maintenance
+
+* **deps-dev:** vitest 4 → 5 ([c8a6aa1](https://github.com/Patricoaa/ERPGrafico/commit/c8a6aa1d20f67ce3e14ded3799bb9fc97b7ada59)), closes [#369](https://github.com/Patricoaa/ERPGrafico/issues/369) [#368](https://github.com/Patricoaa/ERPGrafico/issues/368)
+
 ### [0.3.217](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.216...v0.3.217) (2026-11-28)
 
 
