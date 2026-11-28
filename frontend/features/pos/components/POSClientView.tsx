@@ -10,7 +10,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ActionConfirmModal, PrintableReceipt, BaseModal, Chip, StepHeader, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, PrintableReceipt, BaseModal, Chip, StepHeader, SummaryPanelLayout, fadeInClass } from '@/components/shared'
 import type { ProductCategory } from '@/features/inventory'
 import { useVatRate } from '@/hooks/useVatRate'
 import { netFromGross } from '@/lib/vat'
@@ -648,8 +648,8 @@ export function POSClientView() {
                 </>}
             />
 
-            <div className="relative grid grid-cols-1 md:grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden p-3">
-                <div className="md:col-span-12 lg:col-span-7 flex flex-col min-h-0">
+            <SummaryPanelLayout
+                main={<>
                     {posMode === 'SHOPPING' ? (
                         <div key="shop" className={cn("flex-1 flex flex-col min-h-0", fadeInClass({ from: "left", duration: 300, ease: "premium" }))}>
                             <div className="surface-panel flex-1 flex flex-col min-h-0 p-3">
@@ -712,9 +712,8 @@ export function POSClientView() {
                             />
                         </div>
                     )}
-                </div>
-
-                <div className="md:col-span-12 lg:col-span-5 flex flex-col min-h-0">
+                </>}
+                summary={
                     <Cart
                         items={items}
                         products={filteredProducts}
@@ -749,8 +748,8 @@ export function POSClientView() {
                         paymentAmount={wizardState?.paymentData?.amount}
                         payments={wizardState?.paymentData?.payments?.map((p: { method: string; amount: number }) => ({ method: p.method, amount: p.amount }))}
                     />
-                </div>
-            </div>
+                }
+            />
 
             <POSVariantSelectorModal open={variantModalOpen} onOpenChange={setVariantModalOpen} product={selectedProductForVariant} onSelect={v => addProductToCart(v as unknown as Product)} items={items} bomCache={bomCache as unknown as Record<number, Record<string, unknown>>} componentCache={componentCache} calculateMaxQty={calculateMaxQty} categories={categories as unknown as ProductCategory[]} />
             <DraftCartsClientView open={draftsListOpen} onOpenChange={setDraftsListOpen} posSessionId={currentSession?.id || null} currentDraftId={currentDraftId} onLoadDraft={handleLoadDraft} showTrigger={false} syncDrafts={syncDrafts} getLockInfo={getLockInfo} />

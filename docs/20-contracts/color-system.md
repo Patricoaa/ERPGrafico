@@ -387,6 +387,7 @@ The following are authorized to use process colors (Layer 1), the chart palette,
 | Charts (recharts) | Categorical data-viz series | `var(--chart-1…6)` (§4.4) |
 | Categorical chips (`Chip.Category`) | Category identity — fixed inks (ADR-0064) | Layer 1 `BadgeIntent` (`cyan` / `magenta` / `yellow` / `black`) via `bg-{ink}/10 text-{ink} border-{ink}/20` (§4.5) |
 | `LedgerSummaryPanel.tsx` | Ledger ink metaphor — Debe/Haber/Saldo identity (ADR-0071) | Layer 1 `cyan` / `magenta` / `yellow` on border/tint/icon **only**; label text `text-foreground` (§4.6) |
+| `ToolRail.tsx` | Riel derecho de herramientas marcado como barra de apoyo (ADR-0162) | `bg-cyan/10` de fondo; hover/activo `cyan/15` / `cyan/25`; íconos y texto `text-foreground` |
 | Company branding settings | User-configurable brand colors stored as **data** | `primary_color` / `secondary_color` hex defaults |
 | `components/ui/*` overlays | Shadcn base primitives (Dialog/Sheet/AlertDialog) | stock `bg-black/{N}` scrim — do not modify (rule 22) |
 

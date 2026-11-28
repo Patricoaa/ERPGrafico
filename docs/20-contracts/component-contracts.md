@@ -73,7 +73,7 @@ Index of all shared components. Sections marked with 📄 have a dedicated contr
 | `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | ❌ | `'md'` | sm=442px, md=682px, lg=882px, xl=1082px, full=100vw |
 | `side` | `'top' \| 'bottom' \| 'left' \| 'right'` | ❌ | `'right'` | Drive borde, dirección del slide y sombra |
 | `forceCollapse` | `boolean` | ❌ | `false` | Keep tab visible even when open |
-| `fullWidth` | `number` | ❌ | — | Override size with px value |
+| `fullWidth` | `number \| string` | ❌ | — | Override size with px value, or a CSS length (`calc(...)`); a CSS length is not registered in the push stack |
 | `hideOverlay` | `boolean` | ❌ | `true` | Los panels edge no llevan scrim por defecto |
 | `pushOffset` | `number` | ❌ | — | Pixel offset for stacking |
 | `fullViewport` | `boolean` | ❌ | `false` | `100dvh` desde `top: 0` en vez de debajo del header |

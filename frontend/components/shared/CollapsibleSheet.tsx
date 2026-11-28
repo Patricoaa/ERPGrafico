@@ -17,7 +17,8 @@ interface CollapsibleSheetProps {
     className?: string
     side?: "top" | "bottom" | "left" | "right"
     forceCollapse?: boolean
-    fullWidth?: number
+    /** Ancho en px, o una longitud CSS (p. ej. `calc(...)`); con longitud CSS no entra en la pila de empuje. */
+    fullWidth?: number | string
     hideOverlay?: boolean
     pushOffset?: number
     size?: "sm" | "md" | "lg" | "xl" | "full"
@@ -89,7 +90,7 @@ export function CollapsibleSheet({
     }, [])
 
     useEffect(() => {
-        if (open && registerInStack) {
+        if (open && registerInStack && typeof calculatedWidth === "number") {
             registerSheet(sheetId, calculatedWidth, priority, forceCollapse)
         } else {
             unregisterSheet(sheetId)

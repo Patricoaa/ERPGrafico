@@ -35,9 +35,10 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNav
     const { logo, company } = useBranding()
     const companyName = company?.trade_name || company?.name || "ERP"
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
-    // El activo arranca abierto; el estado se conserva por módulo mientras el panel siga montado.
-    const [openModules, setOpenModules] = useState<Record<string, boolean>>({})
-    const toggleModule = (modId: string) => setOpenModules(prev => ({ ...prev, [modId]: !(prev[modId] ?? modId === currentModuleId) }))
+    // Solo uno abierto a la vez; el activo arranca abierto (`undefined` = aún sin interacción).
+    const [openModule, setOpenModule] = useState<string | null | undefined>(undefined)
+    const expandedModule = openModule === undefined ? currentModuleId : openModule
+    const toggleModule = (modId: string) => setOpenModule(expandedModule === modId ? null : modId)
 
     return (
         <div className="w-56 shrink-0 h-full flex flex-col bg-muted/30">
@@ -84,7 +85,7 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNav
                         const moduleNav = isActive && navigation?.tabs.length
                             ? navigation
                             : getFallbackModuleNavigation(modId)
-                        const expanded = openModules[modId] ?? isActive
+                        const expanded = expandedModule === modId
                         return (
                             <Can key={modId} permission={mod.permission}>
                                 <div className="flex flex-col gap-px">
@@ -105,9 +106,9 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNav
                 </nav>
             </div>
 
-            {/* Pie: Configuración y Cuenta, antes en el riel de íconos */}
-            <div className="shrink-0 bg-background/40 px-2 pb-2 flex flex-col gap-px">
-                <div className="h-px bg-border/60 mx-2 mb-2" aria-hidden />
+            {/* Pie: Configuración y Cuenta, antes en el riel de íconos; separador como el de Utilidades */}
+            <div className="h-px bg-border/60 mx-2 shrink-0" aria-hidden />
+            <div className="shrink-0 bg-background/40 px-2 py-2 flex flex-col gap-px">
                 <Can permission="core.change_companysettings">
                     <SidebarNavItem
                         label="Configuración"

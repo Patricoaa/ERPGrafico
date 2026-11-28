@@ -27,9 +27,11 @@ interface RailButtonProps {
     pressed?: boolean
     badge?: number
     tooltipSide: "left" | "bottom"
+    /** En el riel (fondo con tinta cyan) los estados se tiñen de cyan. */
+    tinted: boolean
 }
 
-function RailButton({ label, icon: Icon, onClick, pressed, badge, tooltipSide }: RailButtonProps) {
+function RailButton({ label, icon: Icon, onClick, pressed, badge, tooltipSide, tinted }: RailButtonProps) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -40,8 +42,13 @@ function RailButton({ label, icon: Icon, onClick, pressed, badge, tooltipSide }:
                     aria-pressed={pressed}
                     onClick={onClick}
                     className={cn(
-                        "relative size-control-md text-muted-foreground hover:text-foreground",
-                        pressed && "bg-accent text-accent-foreground",
+                        "relative size-control-md",
+                        tinted
+                            ? "text-foreground/70 hover:bg-cyan/15 hover:text-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        pressed && (tinted
+                            ? "bg-cyan/25 text-foreground hover:bg-cyan/25"
+                            : "bg-accent text-accent-foreground"),
                     )}
                 >
                     <Icon className="size-4" aria-hidden />
@@ -79,16 +86,17 @@ export function ToolRail({ activePanel, onTogglePanel, onSearchOpen, pendingTask
                 aria-orientation={isRow ? "horizontal" : "vertical"}
                 className={cn(
                     "flex items-center gap-1",
-                    isRow ? "flex-row px-2 py-1" : "w-[52px] shrink-0 h-full flex-col py-2 bg-muted/30",
+                    isRow ? "flex-row px-2 py-1" : "w-[52px] shrink-0 h-full flex-col justify-center py-2 bg-cyan/10",
                 )}
             >
-                <RailButton label="Buscar (Ctrl K)" icon={Search} onClick={onSearchOpen} tooltipSide={tooltipSide} />
+                <RailButton label="Buscar (Ctrl K)" icon={Search} onClick={onSearchOpen} tooltipSide={tooltipSide} tinted={!isRow} />
                 <RailButton
                     label="Calculadora de Costos"
                     icon={Calculator}
                     pressed={activePanel === "calculator"}
                     onClick={() => onTogglePanel("calculator")}
                     tooltipSide={tooltipSide}
+                    tinted={!isRow}
                 />
                 <RailButton
                     label="Bandeja de entrada"
@@ -97,11 +105,12 @@ export function ToolRail({ activePanel, onTogglePanel, onSearchOpen, pendingTask
                     badge={activePanel === "inbox" ? undefined : pendingTasksCount}
                     onClick={() => onTogglePanel("inbox")}
                     tooltipSide={tooltipSide}
+                    tinted={!isRow}
                 />
                 {settings && (
                     <>
-                        <div className={cn("bg-border/60", isRow ? "h-5 w-px mx-1" : "h-px w-6 my-1")} aria-hidden />
-                        <RailButton label={settings.label} icon={Settings} onClick={() => { onDialogOpen?.(); settings.open() }} tooltipSide={tooltipSide} />
+                        <div className={cn(isRow ? "h-5 w-px mx-1 bg-border/60" : "h-px w-6 my-1 bg-cyan/30")} aria-hidden />
+                        <RailButton label={settings.label} icon={Settings} onClick={() => { onDialogOpen?.(); settings.open() }} tooltipSide={tooltipSide} tinted={!isRow} />
                     </>
                 )}
             </div>

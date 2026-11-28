@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-summary-panel
 status: beta
 owner: frontend-team
-last_review: 2026-11-22
+last_review: 2026-11-28
 ---
 
 # SummaryPanel — panel derecho de resumen
@@ -15,6 +15,7 @@ calculadora de costos. Import: `@/components/shared`.
 
 | Pieza | Función |
 |---|---|
+| `SummaryPanelLayout` | Reparto de pantalla `main` (catálogo) + `summary` (este panel): 12 columnas, 7/5 desde `lg`, apilado debajo. POS y calculadora lo usan los dos, así sus paneles miden siempre lo mismo. |
 | `SummaryPanel` | Superficie (`bg-card`, borde, sin sombra). |
 | `SummaryPanelHeader` | Título + contador ("N ítems") + `leading` (p. ej. "Editar carrito") + `status` + `menu`. |
 | `SummaryMenu` | Menú ⋮ declarativo. Entradas con `hidden`; si no queda ninguna, **no se dibuja**. Las destructivas van al final. |
@@ -24,6 +25,8 @@ calculadora de costos. Import: `@/components/shared`.
 
 ## Reglas
 
+- **Mismo tamaño en todos los consumidores**: el reparto catálogo/resumen se hace solo con `SummaryPanelLayout`;
+  nada de anchos fijos (`w-[420px]`) ni grillas propias. El POS es la referencia.
 - **Táctil primero**: ningún control depende de hover; todos miden `control-touch`.
 - Una acción primaria por contexto (POS: *Venta rápida*; checkout: *Siguiente* → *Finalizar venta* en verde).
 - El motivo de un botón deshabilitado va en `SummaryActions hint`, nunca dentro de la etiqueta.
