@@ -1,5 +1,4 @@
 import itertools
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Tuple
 
@@ -27,6 +26,7 @@ from .models import (
     UoM,
     Warehouse,
 )
+from .pricing_engine import PriceResolution  # noqa: F401  (reexport: ADR-0163)
 
 
 class SubscriptionService:
@@ -750,16 +750,6 @@ class StockService:
             return converted_qty.quantize(rounding)
 
         return converted_qty
-
-
-@dataclass(frozen=True)
-class PriceResolution:
-    """Outcome of resolving a sale price: final price, price before rules, and the rule applied."""
-
-    price_gross: Decimal
-    list_price_gross: Decimal
-    rule: "PricingRule | None"
-    source: str  # "LIST" | "UOM_PRICE" | "RULE"
 
 
 def variant_sale_price(
