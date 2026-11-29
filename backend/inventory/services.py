@@ -1274,7 +1274,7 @@ class ProductService:
         - Variant field propagation to child variants
         - BOM sync (create/update/delete)
         - Pricing rules upsert (`pricing`, ADR-0163)
-        - Inline variant_updates (pricing, BOM cloning, etc.)
+        - Inline variant_updates (only `pricing` per variant)
         """
         from production.models import BillOfMaterials, BillOfMaterialsLine
 
@@ -1353,70 +1353,19 @@ class ProductService:
                         line_data.pop("id", None)
                         BillOfMaterialsLine.objects.create(bom=bom, **line_data)
 
-        # Inline variant updates (pricing, BOM cloning, etc.)
-        if variant_updates:
-            for index, update_data in enumerate(variant_updates):
-                variant_id = update_data.get("id")
-                if not variant_id:
-                    continue
-
-                try:
-                    variant_product = Product.objects.get(id=variant_id, parent_template=instance)
-
-                    for field in ["code", "has_bom", "product_type"]:
-                        if field in update_data:
-                            setattr(variant_product, field, update_data[field])
-
-                    if "sale_uom" in update_data:
-                        uom_id = update_data["sale_uom"]
-                        if uom_id:
-                            variant_product.sale_uom_id = uom_id
-                        else:
-                            variant_product.sale_uom = None
-
-                    copy_bom_from_raw = update_data.get("copy_bom_from")
-                    if copy_bom_from_raw:
-                        try:
-                            if str(copy_bom_from_raw) == "template":
-                                source_product = instance
-                            else:
-                                source_product = Product.objects.get(id=copy_bom_from_raw)
-                            source_bom = source_product.boms.filter(active=True).first()
-
-                            if source_bom:
-                                variant_product.boms.all().delete()
-                                new_bom = BillOfMaterials.objects.create(
-                                    product=variant_product,
-                                    name=source_bom.name,
-                                    active=True,
-                                    yield_quantity=source_bom.yield_quantity,
-                                    yield_uom=source_bom.yield_uom,
-                                )
-                                for line in source_bom.lines.all():
-                                    BillOfMaterialsLine.objects.create(
-                                        bom=new_bom,
-                                        component=line.component,
-                                        quantity=line.quantity,
-                                        uom=line.uom,
-                                        is_outsourced=line.is_outsourced,
-                                        supplier=line.supplier,
-                                        unit_price=line.unit_price,
-                                        document_type=line.document_type,
-                                    )
-                                variant_product.has_bom = True
-                                if not variant_product.strategy.can_have_bom:
-                                    variant_product.product_type = Product.Type.MANUFACTURABLE
-
-                        except (Product.DoesNotExist, ValueError):
-                            pass
-
-                    variant_product.save()
-                    if "pricing" in update_data:
-                        prefix = f"variant_updates.{index}.pricing"
-                        apply_product_pricing(variant_product, update_data["pricing"], error_prefix=prefix)
-                        ensure_sellable_has_base(variant_product, error_prefix=prefix)  # I3
-                except Product.DoesNotExist:
-                    pass
+        # Inline variant updates: en esta fase solo `id` + `pricing` (#276). El resto de claves
+        # (code, has_bom, product_type, sale_uom, copy_bom_from, precios viejos) se ignora.
+        for index, update_data in enumerate(variant_updates or []):
+            if not isinstance(update_data, dict) or "pricing" not in update_data:
+                continue
+            variant_product = Product.objects.filter(
+                id=update_data.get("id"), parent_template=instance
+            ).first()
+            if variant_product is None:
+                continue
+            prefix = f"variant_updates.{index}.pricing"
+            apply_product_pricing(variant_product, update_data["pricing"], error_prefix=prefix)
+            ensure_sellable_has_base(variant_product, error_prefix=prefix)  # I3
 
         ensure_sellable_has_base(instance)  # I3 (también si solo cambia can_be_sold)
         return instance

@@ -443,3 +443,25 @@ def test_variant_updates_multipart_with_nested_pricing_string(api, template, var
     )
     assert r.status_code == 200, r.json()
     assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")
+
+
+def test_variant_updates_only_apply_pricing(api, template, variant):
+    """En esta fase `variant_updates[i]` procesa solo `id` + `pricing`; el resto se ignora."""
+    from production.models import BillOfMaterials
+
+    template_bom = BillOfMaterials.objects.create(product=template, name="BOM plantilla", active=True)
+    variant_bom = BillOfMaterials.objects.create(product=variant, name="BOM variante", active=True)
+    r = _patch(api, template, {"variant_updates": [{
+        "id": variant.id, "copy_bom_from": "template", "code": "NUEVO", "has_bom": True,
+        "sale_uom": None, "sale_price_gross": 9999,
+        "pricing": {"base": {"mode": "FIXED", "gross": 2380}},
+    }]})
+    assert r.status_code == 200, r.json()
+    assert list(variant.boms.values_list("pk", flat=True)) == [variant_bom.pk]
+    assert template.boms.get().pk == template_bom.pk
+    before = Product.objects.get(pk=variant.pk)
+    assert (before.code, before.has_bom, before.sale_uom_id) == (
+        variant.code, variant.has_bom, variant.sale_uom_id
+    )
+    assert before.sale_price_gross == variant.sale_price_gross
+    assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")
