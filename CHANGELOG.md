@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.4.0](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.221...v0.4.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pricing:** Product sin columnas de precio de venta; se elimina ProductUoMPrice (#276)
+
+### 📚 Documentation
+
+* **pricing:** el spec fija la unidad de la base en Product.uom también en la migración ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([1da5175](https://github.com/Patricoaa/ERPGrafico/commit/1da51759fd70e6c9721bef2fd446e4d334712155))
+
+
+### 🐛 Bug Fixes
+
+* **pricing:** variant_updates procesa solo id + pricing en esta fase ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([1a867a8](https://github.com/Patricoaa/ERPGrafico/commit/1a867a89f589e19851e22d0cbb25df502ffca5ed))
+
+
+### ⚡ Performance
+
+* **pricing:** annotate_list_price lee cada BASE una vez por fila ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([cfa3fa6](https://github.com/Patricoaa/ERPGrafico/commit/cfa3fa6fce425f8410ffd020c4a47c116db58e12))
+
+
+### ⚙️ Refactors
+
+* **pricing:** consumidores de backend leen precios desde reglas; se retiran endpoints de recargo y uom-prices ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([70df2da](https://github.com/Patricoaa/ERPGrafico/commit/70df2da7ea4fccfaede22eae1167573a101c0fe4))
+
+
+### ✨ Features
+
+* **pricing:** el motor resuelve la base desde reglas BASE; OPEN y NoBasePrice explícitos ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([03c477d](https://github.com/Patricoaa/ERPGrafico/commit/03c477d60f4b31cf185360abeeab8fbf875998b1))
+* **pricing:** listado y detalle exponen list_price, price_mode y pricing ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([33d5d52](https://github.com/Patricoaa/ERPGrafico/commit/33d5d52b04b042a69e5aa0e55eb950dd81eae40d))
+* **pricing:** migración de precios de Product a reglas BASE con historial ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([0799494](https://github.com/Patricoaa/ERPGrafico/commit/079949461d93b78b6b850ad05e0dc8d35cb31ae9))
+* **pricing:** PricingRule.layer/base_mode con invariantes I1, I2 e I7 ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([b5a57f7](https://github.com/Patricoaa/ERPGrafico/commit/b5a57f729a6f655d23c2c0b9b64ea485e3c715a8))
+* **pricing:** Product sin columnas de precio de venta; se elimina ProductUoMPrice ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([668a701](https://github.com/Patricoaa/ERPGrafico/commit/668a7011695b41b987a83e26fa7dde5c418d149b)), closes [#276-T7](https://github.com/Patricoaa/ERPGrafico/issues/276-T7)
+* **pricing:** Product.pricing con upsert por diferencia e invariantes I3-I5 ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([92f43f0](https://github.com/Patricoaa/ERPGrafico/commit/92f43f0df07d723006ca72e87ff90f1cb0f1b637))
+
+
+### 🧪 Testing
+
+* **pricing:** ci_gate de campos de precio en Product y contratos actualizados ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([cb8e409](https://github.com/Patricoaa/ERPGrafico/commit/cb8e409a4785299509a3cda4adce5751ede560a0))
+* **pricing:** variante INHERIT de plantilla sin base responde 409 ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([94ff246](https://github.com/Patricoaa/ERPGrafico/commit/94ff2467427f6abac7932ea994df1f61ca9d9674))
+
 ### [0.3.221](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.220...v0.3.221) (2026-11-29)
 
 
