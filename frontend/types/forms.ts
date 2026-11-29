@@ -296,6 +296,8 @@ export interface PricingRuleInitialData {
     customer_group?: string
     min_order_amount?: number | string
     uom?: string | number
+    /** ADR-0163: BASE se edita en la ficha del producto; el drawer solo edita ajustes. */
+    layer?: "BASE" | "ADJUSTMENT"
 }
 
 // ─── Group Form ──────────────────────────────────────────

@@ -196,7 +196,7 @@ const EmployeeDrawer = dynamic(
 )
 
 const PricingRuleDrawer = dynamic(
-    () => import("@/features/sales").then((m) => m.PricingRuleDrawer),
+    () => import("@/features/inventory").then((m) => m.PricingRuleDrawer),
     { ssr: false, loading: () => skeleton("regla de precio") }
 )
 

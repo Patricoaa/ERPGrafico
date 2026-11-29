@@ -7,7 +7,7 @@ import type React from "react"
 
 import { toast } from "sonner"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { PricingRuleDrawer } from "@/features/sales"
+import { PricingRuleDrawer } from "./pricing/PricingRuleDrawer"
 import { pricingRuleActions, type PricingRuleActionsCtx } from "@/features/inventory/pricingRuleActions"
 import { usePricingRules, type PricingRule } from "@/features/inventory/hooks/usePricingRules"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"

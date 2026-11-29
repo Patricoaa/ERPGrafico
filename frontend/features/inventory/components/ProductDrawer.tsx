@@ -25,7 +25,7 @@ import { EntitySidebar } from "@/features/comments"
 // Removed Badge import for governance compliance
 
 // Import dialogs
-import { PricingRuleDrawer } from "@/features/sales"
+import { PricingRuleDrawer } from "./pricing/PricingRuleDrawer"
 import { CancelButton, SubmitButton } from "@/components/shared"
 
 import { formDrawerWidth } from "@/lib/form-widths"

@@ -21,3 +21,5 @@ export * from './DocumentsClientView';
 export * from './InventoryDocumentDrawer';
 export * from './InventoryCountClientView';
 export * from './InventoryCountDetailDrawer';
+export { PricingRuleDrawer } from './pricing/PricingRuleDrawer'
+export { PricingRuleFieldsSection } from './pricing/PricingRuleFieldsSection'
