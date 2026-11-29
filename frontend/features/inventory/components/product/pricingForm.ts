@@ -103,3 +103,25 @@ export function pricingPayload(values: ProductPricingFormValues): ProductPricing
 export function inheritedAdjustments(read: ProductPricingRead | undefined | null): PricingAdjustmentRead[] {
     return read?.inherited_adjustments ?? []
 }
+
+export interface PricingSubmitContext {
+    canBeSold: boolean
+    productType: string
+    /** Variante: su base se edita en la plantilla (VariantQuickEditForm), no en este formulario. */
+    isVariant: boolean
+    /** El formulario conoce los ajustes guardados: alta, o edición cargada con el bloque `pricing`. */
+    knowsAdjustments: boolean
+}
+
+/**
+ * `pricing` que envía el submit del producto, o `null` si no corresponde enviar precio.
+ * Sin la lectura de ajustes se omite `adjustments`: el backend desactiva los que no vienen.
+ */
+export function pricingSubmitPayload(
+    values: ProductPricingFormValues,
+    ctx: PricingSubmitContext,
+): ProductPricingWrite | Pick<ProductPricingWrite, "base"> | null {
+    if (!ctx.canBeSold || ctx.productType === "SUBSCRIPTION" || ctx.isVariant) return null
+    const payload = pricingPayload(values)
+    return ctx.knowsAdjustments ? payload : { base: payload.base }
+}

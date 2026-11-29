@@ -34,7 +34,7 @@ import { ChartColumn } from "lucide-react"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
 // Product subcomponents and schema
-import { inheritedAdjustments, pricingFormFromRead, pricingPayload } from "./product/pricingForm"
+import { inheritedAdjustments, pricingFormFromRead, pricingSubmitPayload } from "./product/pricingForm"
 import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
@@ -478,12 +478,13 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             formData.append('category', data.category)
             formData.append('product_type', data.product_type)
             // ADR-0163: precio base + ajustes como reglas; solo el bruto (ADR-0151).
-            // Un no vendible o una suscripción no envían precio; una variante no edita ajustes aquí.
-            if (data.can_be_sold && data.product_type !== 'SUBSCRIPTION') {
-                const pricing = pricingPayload(data.pricing)
-                const isVariant = !!effectiveInitialData?.parent_template
-                formData.append('pricing', JSON.stringify(isVariant ? { base: pricing.base } : pricing))
-            }
+            const pricing = pricingSubmitPayload(data.pricing, {
+                canBeSold: data.can_be_sold,
+                productType: data.product_type,
+                isVariant: !!effectiveInitialData?.parent_template,
+                knowsAdjustments: !effectiveInitialData?.id || !!effectiveInitialData?.pricing,
+            })
+            if (pricing) formData.append('pricing', JSON.stringify(pricing))
 
             const appendValid = (key: string, val: unknown) => {
                 if (val !== undefined && val !== null && val !== 'undefined' && val !== '') {
@@ -691,12 +692,18 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             hasErrors: !!tabErrors['pricing'],
             content: (
                 <div className="space-y-8 pr-2">
+{effectiveInitialData?.parent_template ? (
+                        <p className="text-sm text-muted-foreground">
+                            El precio de una variante (hereda, propio o recargo) se edita en la plantilla, en el tab Variantes.
+                        </p>
+                    ) : (
                     <ProductPriceEditor
                         control={form.control}
                         uoms={(uoms as unknown as UoM[]).map((u) => ({ ...u, ratio: Number(u.ratio) }))}
                         productUomId={Number(form.watch('uom')) || null}
                         inherited={inheritedAdjustments(effectiveInitialData?.pricing)}
                     />
+                    )}
                 </div>
             ),
         },

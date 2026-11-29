@@ -154,7 +154,8 @@ export const productSchema = z.object({
     })).default([]),
 }).superRefine((data, ctx) => {
     // I3 (ADR-0163): un vendible (no suscripción) tiene base; una base fija vale más que 0.
-    if (!data.can_be_sold || data.product_type === 'SUBSCRIPTION') return
+    // Una variante no edita su precio aquí (Hereda/Propio/Recargo se editan en la plantilla).
+    if (!data.can_be_sold || data.product_type === 'SUBSCRIPTION' || data.parent_template) return
     const base = data.pricing.base
     if (base === null) {
         ctx.addIssue({ code: "custom", path: ["pricing", "base"], message: "Defina un precio base (fijo o abierto)" })

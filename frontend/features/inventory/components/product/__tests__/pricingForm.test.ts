@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ProductPricingRead } from "@/types/entities"
-import { pricingFormFromRead, pricingPayload, inheritedAdjustments } from "../pricingForm"
+import { pricingFormFromRead, pricingPayload, inheritedAdjustments, pricingSubmitPayload } from "../pricingForm"
 import { productSchema } from "../schema"
 
 const read: ProductPricingRead = {
@@ -97,5 +97,31 @@ describe("pricingForm", () => {
         expect(data).not.toHaveProperty("sale_price")
         expect(data).not.toHaveProperty("is_dynamic_pricing")
         expect(data).not.toHaveProperty("uom_prices")
+    })
+
+    it("una variante no exige base en el formulario del producto", () => {
+        expect(issuePaths(validProduct({ parent_template: "9", pricing: { base: { mode: "FIXED", gross: 0 }, adjustments: [] } })))
+            .not.toContain("pricing.base.gross")
+    })
+})
+
+describe("pricingSubmitPayload", () => {
+    const values = pricingFormFromRead(read)
+    const ctx = { canBeSold: true, productType: "SERVICE", isVariant: false, knowsAdjustments: true }
+
+    it("producto vendible envía base y ajustes", () => {
+        expect(pricingSubmitPayload(values, ctx)).toEqual(pricingPayload(values))
+    })
+
+    it("una variante, un no vendible o una suscripción no envían precio", () => {
+        expect(pricingSubmitPayload(values, { ...ctx, isVariant: true })).toBeNull()
+        expect(pricingSubmitPayload(values, { ...ctx, canBeSold: false })).toBeNull()
+        expect(pricingSubmitPayload(values, { ...ctx, productType: "SUBSCRIPTION" })).toBeNull()
+    })
+
+    it("sin la lectura de ajustes no se envían (el backend desactivaría los existentes)", () => {
+        const payload = pricingSubmitPayload(values, { ...ctx, knowsAdjustments: false })
+        expect(payload).toEqual({ base: { id: 7, mode: "FIXED", gross: 1450 } })
+        expect(payload).not.toHaveProperty("adjustments")
     })
 })
