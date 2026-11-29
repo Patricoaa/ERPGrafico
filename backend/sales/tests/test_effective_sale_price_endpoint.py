@@ -79,3 +79,14 @@ def test_missing_base_returns_409(api, db):
     response = api.get(URL, {"product_id": product.id, "quantity": 1})
     assert response.status_code == 409
     assert "precio base" in response.json()["error"]
+
+
+def test_inherit_variant_of_template_without_base_returns_409(api, db):
+    """Review Focus 2: el dato ya mal guardado (variante INHERIT, plantilla sin BASE) da 409, no 500."""
+    template = _product("Plantilla sin base")
+    variant = Product.objects.create(
+        name="Variante", category=template.category, uom=template.uom, sale_uom=template.uom,
+        purchase_uom=template.uom, product_type="STORABLE", parent_template=template,
+    )
+    response = api.get(URL, {"product_id": variant.id, "quantity": 1})
+    assert response.status_code == 409
