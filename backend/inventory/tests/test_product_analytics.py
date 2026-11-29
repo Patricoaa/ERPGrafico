@@ -4,6 +4,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from inventory.models import Product, ProductCategory, Stock, Warehouse
+from inventory.testing import set_base_price
 
 
 @pytest.fixture
@@ -17,21 +18,18 @@ def product_analytics_setup(db):
         category=category_a,
         product_type=Product.Type.STORABLE,
         cost_price=100,
-        sale_price=8_000,
     )
     product_b = Product.objects.create(
         name="Producto B",
         category=category_a,
         product_type=Product.Type.STORABLE,
         cost_price=200,
-        sale_price=30_000,
     )
     product_c = Product.objects.create(
         name="Producto C",
         category=category_b,
         product_type=Product.Type.SERVICE,
         cost_price=0,
-        sale_price=150_000,
         track_inventory=False,
     )
     archived = Product.objects.create(
@@ -39,9 +37,11 @@ def product_analytics_setup(db):
         category=category_b,
         product_type=Product.Type.CONSUMABLE,
         cost_price=50,
-        sale_price=2_000,
         is_active=False,
     )
+
+    for product, gross in ((product_a, 9_520), (product_b, 35_700), (product_c, 178_500), (archived, 2_380)):
+        set_base_price(product, gross)
 
     warehouse_main = Warehouse.objects.create(name="Bodega Principal", code="BP01")
     warehouse_secondary = Warehouse.objects.create(name="Bodega Secundaria", code="BS02")
@@ -181,7 +181,7 @@ class TestStockAggregation:
 
         sale = ProductAnalyticsService.get_consolidated(is_active="all")
         sale_by_id = {row["id"]: row["value"] for row in sale["price_range_distribution"]}
-        assert sale_by_id["0 – 10.000"] == 2  # sale_price 8000 y 2000
+        assert sale_by_id["0 – 10.000"] == 2  # precio de lista bruto 9520 y 2380
 
         cost = ProductAnalyticsService.get_consolidated(is_active="all", price_field="cost")
         cost_by_id = {row["id"]: row["value"] for row in cost["price_range_distribution"]}

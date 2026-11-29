@@ -138,20 +138,6 @@ def test_parity_variant_inherits_open_template(base):
     assert _both(_variant(template, base)) == (None, None)
 
 
-def test_base_rule_wins_over_legacy_fields(base):
-    product = Product.objects.create(name="Con BASE", sale_price_gross=Decimal("5000"), **base)
-    _base_rule(product, gross=Decimal("1190"))
-    assert _both(product) == (1190, 1190)
-
-
-def test_legacy_fields_used_without_base(base):
-    """TRANSITIONAL(#276-T7): sin BASE el motor cae a los campos viejos de Product."""
-    plain = Product.objects.create(name="Legado", sale_price_gross=Decimal("1190"), **base)
-    dynamic = Product.objects.create(name="Dinámico", is_dynamic_pricing=True, **base)
-    assert _both(plain) == (1190, 1190)
-    assert _both(dynamic) == (None, None)
-
-
 def test_bulk_without_base_annotates_none(base):
     product = Product.objects.create(name="Sin base", **base)
     p = Product.objects.select_related("uom").get(pk=product.pk)

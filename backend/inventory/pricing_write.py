@@ -263,9 +263,6 @@ def ensure_sellable_has_base(product: Product, *, error_prefix: str = "pricing")
         product_id__in=owners, layer=PricingRule.Layer.BASE, active=True
     ).exists():
         return
-    # TRANSITIONAL(#276-T7): mientras existan las columnas viejas, un precio legado cuenta.
-    if (product.sale_price_gross or 0) > 0 or product.is_dynamic_pricing:  # TRANSITIONAL(#276-T7)
-        return
     raise _error(
         f"{error_prefix}.base",
         "Un producto vendible necesita un precio base (fijo o abierto)"

@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 
 from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory
 from inventory.services import PricingService
+from inventory.testing import set_base_price
 
 User = get_user_model()
 
@@ -21,11 +22,12 @@ def client(db):
 @pytest.fixture
 def product(db):
     uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
-    return Product.objects.create(
+    product = Product.objects.create(
         name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"),
         uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
-        sale_price_gross=Decimal("1000"),
     )
+    set_base_price(product, 1000)
+    return product
 
 
 def _patch(client, product, gross):

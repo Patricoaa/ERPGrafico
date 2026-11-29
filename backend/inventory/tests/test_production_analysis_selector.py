@@ -136,10 +136,16 @@ def test_made_query_count_constant(env):
 # ── Rol insumo ───────────────────────────────────────────────────────────────
 
 def _parent(env, name="Tarjeta", price="1000"):
-    return Product.objects.create(
+    """`price` es el neto de lista; la BASE guarda el bruto (ADR-0151, ADR-0163)."""
+    from accounting.vat import gross_from_net
+    from inventory.testing import set_base_price
+
+    parent = Product.objects.create(
         name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="MANUFACTURABLE", sale_price=Decimal(price),
+        product_type="MANUFACTURABLE",
     )
+    set_base_price(parent, gross_from_net(Decimal(price)))
+    return parent
 
 
 def _used_in_ot(env, qty, parent, on=_at(2026, 3, 10), consumed_on=date(2026, 3, 5), component=None):
@@ -196,7 +202,7 @@ def test_input_includes_variant_consumption(env):
     parent = env["product"]
     variant = Product.objects.create(
         name="Tarjeta v2", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent,
+        product_type="STORABLE", parent_template=parent,
     )
     Product.objects.filter(pk=parent.pk).update(has_variants=True)
     parent.refresh_from_db()

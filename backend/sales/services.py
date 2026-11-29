@@ -78,8 +78,7 @@ class SalesService:
         )
         if resolution.source == SaleLine.PriceSource.OPEN:
             return {"pricing_rule": None, "list_unit_price_gross": None, "price_source": SaleLine.PriceSource.OPEN}
-        # TRANSITIONAL(#276-T7): un ajuste sintetizado desde ProductUoMPrice no está guardado.
-        rule = resolution.rule if resolution.rule is not None and resolution.rule.pk else None
+        rule = resolution.rule
         sent_gross = line_data.get("unit_price_gross")
         if sent_gross is not None:
             difference = abs(Decimal(sent_gross) - resolution.price_gross)

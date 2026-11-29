@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder
 from accounting.models import JournalEntry, JournalItem
 from accounting.services import JournalEntryService
-from accounting.vat import SalePrice, gross_from_net, net_from_gross, sale_price_from_gross
+from accounting.vat import gross_from_net, net_from_gross
 
 from .models import (
     InventoryCount,
@@ -754,35 +754,6 @@ class StockService:
         return converted_qty
 
 
-def variant_sale_price(
-    variant: "Product", template: "Product | None", multiplier: Decimal | None = None
-) -> SalePrice:
-    """Precio de venta (neto, bruto) de una variante según su modo de herencia (ADR-0151).
-
-    Función pura: no consulta la BD; el llamador entrega el template ya cargado
-    (p. ej. desde un prefetch). Con filas legadas sin bruto, cae a ``gross_from_net``.
-
-    - INHERIT:   precios del template.
-    - SURCHARGE: bruto del template + ``price_surcharge_gross``; el neto se deriva del bruto.
-    - OVERRIDE:  precio propio de la variante.
-    Sin template devuelve el precio propio. ``multiplier`` opcional evita consultar la tasa por
-    cada fila cuando el llamador procesa listas (se resuelve una vez y se pasa).
-    """
-    if template is None:
-        return SalePrice(net=variant.sale_price, gross=_gross_of(variant, multiplier))
-    mode = variant.price_inheritance_mode
-    if mode == "INHERIT":
-        return SalePrice(net=template.sale_price, gross=_gross_of(template, multiplier))
-    if mode == "SURCHARGE":
-        gross = _gross_of(template, multiplier) + (variant.price_surcharge_gross or Decimal("0"))
-        return sale_price_from_gross(gross, multiplier)
-    return SalePrice(net=variant.sale_price, gross=_gross_of(variant, multiplier))
-
-
-def _gross_of(product: "Product", multiplier: Decimal | None = None) -> Decimal:
-    return product.sale_price_gross or gross_from_net(product.sale_price, multiplier)
-
-
 class PricingService:
     NoBasePrice = NoBasePrice
 
@@ -814,21 +785,6 @@ class PricingService:
                 f"No se puede convertir de '{uom.name}' a '{product.uom.name}'. "
                 f"Las unidades deben pertenecer a la misma categoría."
             )
-
-    @staticmethod
-    def resolve_variant_price(variant: "Product") -> tuple:
-        """
-        Devuelve (price_net, price_gross) resolviendo el modo de herencia de precio.
-
-        - INHERIT:   usa los precios del template padre directamente.
-        - SURCHARGE: bruto del template + price_surcharge_gross; el neto se deriva del bruto.
-        - OVERRIDE:  precio propio de la variante (comportamiento anterior).
-
-        Si la variante no tiene parent_template, devuelve su precio propio.
-        """
-        template = variant.parent_template if variant.parent_template_id else None
-        price = variant_sale_price(variant, template)
-        return price.net, price.gross
 
     class ProductNotFound(Exception):
         pass
@@ -1194,20 +1150,6 @@ def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_non
     return data
 
 
-# ADR-0163: el precio de venta solo se escribe vía `pricing` (reglas BASE/ADJUSTMENT). Las columnas
-# viejas de Product ya no se escriben desde el servicio (se eliminan en T7).
-_LEGACY_PRICE_KEYS = (
-    "sale_price", "sale_price_gross", "price_inheritance_mode", "price_surcharge",
-    "price_surcharge_gross", "uom_prices",
-)
-
-
-def _drop_legacy_price_keys(data: dict) -> dict:
-    for key in _LEGACY_PRICE_KEYS:
-        data.pop(key, None)
-    return data
-
-
 def _variant_value_signatures(template):
     """Por cada variante del template, la lista de ids de sus valores de atributo (1 query)."""
     from django.db.models import Prefetch
@@ -1237,7 +1179,6 @@ class ProductService:
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
         pricing = validated_data.pop("pricing", None)
 
-        _drop_legacy_price_keys(validated_data)
         product = Product.objects.create(**validated_data)
         apply_product_pricing(product, pricing)
 
@@ -1286,7 +1227,6 @@ class ProductService:
         pricing = validated_data.pop("pricing", None)
 
         # Standard scalar update
-        _drop_legacy_price_keys(validated_data)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
@@ -1437,7 +1377,7 @@ class ProductService:
 
         vat_mult = get_vat_multiplier()  # una vez por lista, no por fila
         today = timezone.localdate()
-        inputs = load_pricing_inputs(products, today, vat_mult)
+        inputs = load_pricing_inputs(products, today)
         for p in products:
             ctx, rules = inputs[p.id]
             try:

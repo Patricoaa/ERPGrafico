@@ -140,17 +140,13 @@ def test_list_variants_of_open_template_are_open(api, make):
 
 
 @pytest.mark.django_db
-def test_list_falls_back_to_legacy_price_without_base(api, make):
-    # TRANSITIONAL(#276-T7): sin BASE activa, el precio viejo de Product.
-    make("Legado", sale_price_gross=Decimal("1190"))
-    make("Legado abierto", is_dynamic_pricing=True)
+def test_list_without_base_has_no_list_price(api, make):
+    make("Sin base")
 
-    rows = _rows(api)
+    row = _rows(api)["Sin base"]
 
-    assert rows["Legado"]["list_price_gross"] == 1190
-    assert rows["Legado"]["price_mode"] == "FIXED"
-    assert rows["Legado abierto"]["list_price_gross"] is None
-    assert rows["Legado abierto"]["price_mode"] == "OPEN"
+    assert row["list_price_gross"] is None
+    assert row["price_mode"] is None
 
 
 @pytest.mark.django_db

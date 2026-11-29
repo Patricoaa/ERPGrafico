@@ -463,5 +463,4 @@ def test_variant_updates_only_apply_pricing(api, template, variant):
     assert (before.code, before.has_bom, before.sale_uom_id) == (
         variant.code, variant.has_bom, variant.sale_uom_id
     )
-    assert before.sale_price_gross == variant.sale_price_gross
     assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")

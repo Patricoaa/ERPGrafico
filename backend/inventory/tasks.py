@@ -43,11 +43,11 @@ def check_product_margin_task(product_id):
         if not threshold or threshold <= 0:
             return
 
-        sale_price = float(net_from_gross(list_gross))
+        list_net = float(net_from_gross(list_gross))
         cost_price = float(product.cost_price)
 
         # Calculate Margin: ((Sale - Cost) / Sale) * 100
-        margin_percent = ((sale_price - cost_price) / sale_price) * 100
+        margin_percent = ((list_net - cost_price) / list_net) * 100
 
         if margin_percent < float(threshold):
             # Create the link to the product editing page
@@ -59,7 +59,7 @@ def check_product_margin_task(product_id):
                 f"ha caído a {margin_percent:.1f}%, lo cual está por debajo del umbral configurado "
                 f"({threshold}%).\n"
                 f"Costo Promedio: ${cost_price:,.0f}\n"
-                f"Precio de Venta (Neto): ${sale_price:,.0f}\n"
+                f"Precio de Venta (Neto): ${list_net:,.0f}\n"
             )
 
             # Send notification using the service (will follow rules configured in UI)

@@ -90,3 +90,19 @@ def test_existing_rules_default_to_adjustment(product):
     )
     assert rule.layer == PricingRule.Layer.ADJUSTMENT
     assert rule.base_mode is None
+
+
+def test_product_has_no_sale_price_columns():
+    """ADR-0163: el precio de venta vive solo en PricingRule; Product no tiene columnas de precio."""
+    import django.apps
+    import pytest as _pytest
+
+    from inventory.models import Product
+
+    legacy = {
+        "sale_price", "sale_price_gross", "is_dynamic_pricing",
+        "price_inheritance_mode", "price_surcharge", "price_surcharge_gross",
+    }
+    assert legacy.isdisjoint({f.name for f in Product._meta.get_fields()})
+    with _pytest.raises(LookupError):
+        django.apps.apps.get_model("inventory", "ProductUoMPrice")

@@ -91,7 +91,6 @@ def list_products(*, user, params: dict) -> QuerySet:
             "attribute_values__attribute",
             "allowed_sale_uoms",
             "attachments",
-            "uom_prices",
             Prefetch(
                 "variants",
                 # Stock y precio de lista por variante (subqueries): alimentan
@@ -213,7 +212,6 @@ def get_product_base_queryset(*, user) -> QuerySet:
             "attribute_values__attribute",
             "allowed_sale_uoms",
             "attachments",
-            "uom_prices",
             *pricing_read_prefetches(),
             Prefetch(
                 "variants",
@@ -222,7 +220,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
                 queryset=annotate_list_price(Product.objects.filter(is_active=True))
                 .select_related("uom", "category")
                 .prefetch_related(
-                    "attribute_values", "attribute_values__attribute", "uom_prices",
+                    "attribute_values", "attribute_values__attribute",
                     *pricing_read_prefetches(),
                 ),
             ),

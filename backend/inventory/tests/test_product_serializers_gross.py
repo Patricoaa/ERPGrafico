@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory
+from inventory.testing import set_base_price
 
 User = get_user_model()
 
@@ -31,7 +32,8 @@ def base(db):
 
 def test_patch_pricing_base_gross_derives_net(client, base):
     """ADR-0163: el precio se escribe vía `pricing`; el bruto manda y el neto se deriva."""
-    p = Product.objects.create(**base, sale_price_gross=Decimal("1000"))
+    p = Product.objects.create(**base)
+    set_base_price(p, 1000)
     r = client.patch(
         f"/api/inventory/products/{p.id}/",
         {"pricing": {"base": {"mode": "FIXED", "gross": "1450"}}}, format="json",
@@ -42,18 +44,21 @@ def test_patch_pricing_base_gross_derives_net(client, base):
 
 
 def test_legacy_price_fields_are_no_longer_written(client, base):
-    p = Product.objects.create(**base, sale_price_gross=Decimal("1000"))
+    p = Product.objects.create(**base)
+    set_base_price(p, 1000)
     r = client.patch(
         f"/api/inventory/products/{p.id}/", {"sale_price": "5000", "sale_price_gross": "1450"},
         format="json",
     )
     assert r.status_code == 200, r.data
-    p.refresh_from_db()
-    assert p.sale_price_gross == Decimal("1000")
+    assert "sale_price" not in r.data and "sale_price_gross" not in r.data
+    rule = p.pricing_rules.get(layer=PricingRule.Layer.BASE, active=True)
+    assert rule.fixed_price_gross == Decimal("1000")
 
 
 def test_variant_surcharge_written_as_base_rule(client, base):
-    tpl = Product.objects.create(**base, has_variants=True, sale_price_gross=Decimal("1190"))
+    tpl = Product.objects.create(**base, has_variants=True)
+    set_base_price(tpl, 1190)
     variant = Product.objects.create(**{**base, "name": "Var"}, parent_template=tpl)
     r = client.patch(
         f"/api/inventory/products/{variant.id}/",
@@ -89,7 +94,8 @@ def test_list_min_variant_price_gross(client, base):
 
 
 def test_min_variant_price_gross_none_without_variants(client, base):
-    p = Product.objects.create(**base, sale_price_gross=Decimal("1190"))
+    p = Product.objects.create(**base)
+    set_base_price(p, 1190)
     r = client.get("/api/inventory/products/")
     row = next(x for x in r.data["results"] if x["id"] == p.id)
     assert row["min_variant_price_gross"] is None
@@ -101,7 +107,8 @@ def test_min_variant_price_gross_adds_no_queries(client, base):
             assert client.get("/api/inventory/products/").status_code == 200
         return len(ctx)
 
-    tpl = Product.objects.create(**base, has_variants=True, sale_price_gross=Decimal("1190"))
+    tpl = Product.objects.create(**base, has_variants=True)
+    set_base_price(tpl, 1190)
     Product.objects.create(**{**base, "name": "A"}, parent_template=tpl)
     first = count()
     for i in range(4):

@@ -13,7 +13,7 @@ from production.selectors import ProductionSelectorExt
 def _component(env, name: str, cost: str) -> Product:
     return Product.objects.create(
         name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("10"), cost_price=Decimal(cost),
+        product_type="STORABLE", cost_price=Decimal(cost),
     )
 
 

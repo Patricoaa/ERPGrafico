@@ -108,7 +108,7 @@ def test_reserved_includes_variants(env):
     parent = env["product"]
     variant = Product.objects.create(
         name="Tarjeta v2", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent,
+        product_type="STORABLE", parent_template=parent,
     )
     Product.objects.filter(pk=parent.pk).update(has_variants=True)
     parent.refresh_from_db()
@@ -299,7 +299,7 @@ def test_variants_sum_to_total(env):
     variants = [
         Product.objects.create(
             name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-            product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent, variant_display_name=name,
+            product_type="STORABLE", parent_template=parent, variant_display_name=name,
         )
         for name in ("Tarjeta A4", "Tarjeta A5")
     ]
@@ -327,7 +327,7 @@ def test_query_count_constant_with_more_warehouses_and_variants(env):
     def add(i):
         variant = Product.objects.create(
             name=f"V{i}", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-            product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent,
+            product_type="STORABLE", parent_template=parent,
         )
         warehouse = Warehouse.objects.create(name=f"B{i}", code=f"W{i}")
         _move(env, "vendor", "internal", "2", product=variant, dst_wh=warehouse)

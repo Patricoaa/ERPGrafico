@@ -9,10 +9,10 @@ class ProductValidator:
         from django.http import QueryDict
         ret = data.dict() if isinstance(data, QueryDict) else (data.copy() if hasattr(data, 'copy') else data)
         if isinstance(data, QueryDict):
-            for f in ['boms', 'allowed_sale_uoms', 'attribute_values', 'variant_updates', 'variant_generation_selection', 'uom_prices']:
+            for f in ['boms', 'allowed_sale_uoms', 'attribute_values', 'variant_updates', 'variant_generation_selection']:
                 if f in data: ret[f] = data.getlist(f)
 
-        for f in ['boms', 'allowed_sale_uoms', 'attribute_values', 'variant_updates', 'variant_generation_selection', 'uom_prices', 'pricing']:
+        for f in ['boms', 'allowed_sale_uoms', 'attribute_values', 'variant_updates', 'variant_generation_selection', 'pricing']:
             if f in ret:
                 rv = ret[f]
                 if isinstance(rv, list):

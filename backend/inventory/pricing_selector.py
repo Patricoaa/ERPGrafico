@@ -239,15 +239,15 @@ class PricingSelector:
         list_gross = annotate_list_price(Product.objects.filter(pk=product.pk)).values_list(
             "annotated_list_price_gross", flat=True
         ).first()
-        sale_price = float(net_from_gross(list_gross)) if list_gross else None
+        list_net = float(net_from_gross(list_gross)) if list_gross else None
         cost = float(product.cost_price or 0)
         return {
             "has_cost": has_cost,
             "today": {
-                "list_price_net": sale_price,
+                "list_price_net": list_net,
                 "list_price_gross": float(list_gross) if list_gross else None,
                 "cost": cost,
-                "list_margin_pct": (sale_price - cost) / sale_price * 100 if has_cost and sale_price else None,
+                "list_margin_pct": (list_net - cost) / list_net * 100 if has_cost and list_net else None,
             },
             "kpis": {**_kpis(total, has_cost), "previous": previous},
             "series": {

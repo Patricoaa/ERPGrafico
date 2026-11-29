@@ -10,6 +10,7 @@ def products(db):
     from django.contrib.auth import get_user_model
 
     from inventory.models import Product, ProductCategory, UoM, UoMCategory
+    from inventory.testing import set_base_price
 
     user = get_user_model().objects.create_superuser(username="orderinguser", password="password")
     uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
@@ -17,10 +18,11 @@ def products(db):
     inks = ProductCategory.objects.create(name="Tintas")
     rows = [("Bond", papers, "300"), ("Couché", papers, "100"), ("Cyan", inks, "200")]
     for name, category, price in rows:
-        Product.objects.create(
+        product = Product.objects.create(
             name=name, category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-            product_type="STORABLE", sale_price=Decimal(price),
+            product_type="STORABLE",
         )
+        set_base_price(product, Decimal(price))
     client = APIClient()
     client.force_authenticate(user=user)
     return client

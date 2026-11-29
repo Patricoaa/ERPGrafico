@@ -1,13 +1,19 @@
 """ProductService.generate_variants: producto cartesiano acotado y lecturas en memoria."""
 
-from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from inventory.models import Product, ProductAttribute, ProductAttributeValue, ProductCategory, UoM, UoMCategory
+from inventory.models import (
+    Product,
+    ProductAttribute,
+    ProductAttributeValue,
+    ProductCategory,
+    UoM,
+    UoMCategory,
+)
 from inventory.services import MAX_VARIANT_COMBINATIONS, ProductService
 
 
@@ -17,7 +23,7 @@ def template_setup(db):
     category = ProductCategory.objects.create(name="Gen")
     template = Product.objects.create(
         name="Plantilla", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-        product_type="STORABLE", sale_price=Decimal("10"), has_variants=True,
+        product_type="STORABLE", has_variants=True,
     )
     color = ProductAttribute.objects.create(name="Color")
     size = ProductAttribute.objects.create(name="Talla")

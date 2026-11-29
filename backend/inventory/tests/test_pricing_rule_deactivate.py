@@ -5,6 +5,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory
+from inventory.testing import set_base_price
 
 
 @pytest.fixture
@@ -12,10 +13,12 @@ def product(db):
     uom = UoM.objects.create(
         name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
     )
-    return Product.objects.create(
+    product = Product.objects.create(
         name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"), uom=uom,
-        sale_uom=uom, purchase_uom=uom, product_type="STORABLE", sale_price_gross=Decimal("1190"),
+        sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
     )
+    set_base_price(product, 1190)
+    return product
 
 
 @pytest.fixture
@@ -57,8 +60,8 @@ def test_patch_active_toggles_without_touching_prices(api, rule):
     assert rule.active is True
 
 
-def test_rule_of_dynamic_product_can_be_deactivated_but_not_reactivated(api, rule, product):
-    Product.objects.filter(pk=product.pk).update(is_dynamic_pricing=True)
+def test_rule_of_open_price_product_can_be_deactivated_but_not_reactivated(api, rule, product):
+    set_base_price(product, mode="OPEN")
 
     assert api.patch(_url(rule), {"active": False}, format="json").status_code == 200
     rule.refresh_from_db()

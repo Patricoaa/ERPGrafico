@@ -310,7 +310,6 @@ def test_generate_variants_creates_no_base(make):
     assert len(variants) == 2
     assert not PricingRule.objects.filter(product__in=variants).exists()
     for variant in variants:
-        assert variant.sale_price_gross == 0  # TRANSITIONAL(#276-T7): la columna vieja no se copia
         assert PricingService.get_product_price(variant, Decimal("1")) == Decimal("1190")
 
 

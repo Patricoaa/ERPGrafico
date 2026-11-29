@@ -147,7 +147,7 @@ def test_variants_included_and_sum_to_total(env):
     template.save()
     variant = Product.objects.create(
         name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _sale(env, qty="2")
     _sale(env, qty="3", product=variant)

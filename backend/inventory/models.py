@@ -687,60 +687,8 @@ class Product(models.Model):
         help_text=_("Proveedor sugerido para reabastecimiento y órdenes de compra."),
     )
 
-    is_dynamic_pricing = models.BooleanField(
-        _("Precio Gestionable"),
-        default=False,
-        help_text=_("Permite asignar el precio manualmente al vender (ignora precio de lista)."),
-    )
-    sale_price = models.DecimalField(
-        _("Precio Venta NETO"),
-        max_digits=12,
-        decimal_places=0,
-        default=0,
-        validators=[MinValueValidator(0)],
-        help_text=_("Precio de venta sin IVA (referencia)"),
-    )
-    sale_price_gross = models.DecimalField(
-        _("Precio Venta BRUTO (c/IVA)"),
-        max_digits=12,
-        decimal_places=0,
-        default=0,
-        validators=[MinValueValidator(0)],
-        help_text=_("Precio con IVA incluido, usado para cálculos de venta"),
-    )
     cost_price = models.DecimalField(
         _("Costo Ponderado"), max_digits=12, decimal_places=0, default=0, editable=False
-    )
-
-    class PriceInheritance(models.TextChoices):
-        INHERIT = "INHERIT", _("Heredar del template")
-        OVERRIDE = "OVERRIDE", _("Precio propio")
-        SURCHARGE = "SURCHARGE", _("Precio template + sobrecargo")
-
-    price_inheritance_mode = models.CharField(
-        _("Modo de precio"),
-        max_length=10,
-        choices=PriceInheritance.choices,
-        default=PriceInheritance.INHERIT,
-        help_text=_("Solo aplica para variantes. Determina cómo se resuelve el precio de venta."),
-    )
-    price_surcharge = models.DecimalField(
-        _("Sobrecargo sobre precio template"),
-        max_digits=12,
-        decimal_places=0,
-        null=True,
-        blank=True,
-        help_text=_(
-            "DEPRECADO: derivado de price_surcharge_gross. Monto adicional (neto) sobre el precio del template."
-        ),
-    )
-    price_surcharge_gross = models.DecimalField(
-        _("Sobrecargo con IVA sobre precio template"),
-        max_digits=12,
-        decimal_places=0,
-        null=True,
-        blank=True,
-        help_text=_("Recargo con IVA sobre el bruto del template"),
     )
 
     is_active = models.BooleanField(
@@ -763,8 +711,6 @@ class Product(models.Model):
                         "code",
                         "category",
                         "product_type",
-                        "sale_price",
-                        "sale_price_gross",
                         "can_be_sold",
                         "can_be_purchased",
                         "is_active",
@@ -918,21 +864,6 @@ class Product(models.Model):
 
             new_num = str(max_num + 1).zfill(4)
             self.internal_code = f"{prefix}-{new_num}"
-
-        # ADR-0151: el bruto es la autoridad; el neto se deriva solo de la entrada actual
-        # (nunca de la instancia anterior). Bruto 0 + neto > 0 cuenta como "solo neto" (legado).
-        from accounting.vat import gross_from_net, net_from_gross, sale_price_from_input
-
-        price = sale_price_from_input(
-            gross=self.sale_price_gross or None, net=self.sale_price or None
-        )
-        if price:
-            self.sale_price, self.sale_price_gross = price.net, price.gross
-
-        if self.price_surcharge_gross is not None:
-            self.price_surcharge = net_from_gross(self.price_surcharge_gross)
-        elif self.price_surcharge is not None:
-            self.price_surcharge_gross = gross_from_net(self.price_surcharge)
 
         # Compress image if added/changed
         if self.image:
@@ -1989,45 +1920,6 @@ class Subscription(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - {self.supplier.name}"
-
-
-class ProductUoMPrice(models.Model):
-    """Precio base específico para una UoM de venta permitida de un producto.
-
-    Cuando existe, PricingService lo usa en lugar de la conversión proporcional
-    (basePrice × ratio). Si no existe para una UoM dada, el sistema hace fallback
-    a la conversión proporcional (comportamiento anterior).
-    """
-
-    product = models.ForeignKey(
-        Product, on_delete=models.CASCADE, related_name="uom_prices", verbose_name=_("Producto")
-    )
-    uom = models.ForeignKey(UoM, on_delete=models.PROTECT, verbose_name=_("Unidad de Medida"))
-    price_net = models.DecimalField(
-        _("Precio Neto"), max_digits=12, decimal_places=0, validators=[MinValueValidator(0)]
-    )
-    price_gross = models.DecimalField(
-        _("Precio Bruto"), max_digits=12, decimal_places=0, validators=[MinValueValidator(0)]
-    )
-
-    class Meta:
-        verbose_name = _("Precio por UoM")
-        verbose_name_plural = _("Precios por UoM")
-        unique_together = ("product", "uom")
-
-    def __str__(self):
-        return f"{self.product.name} / {self.uom.name}"
-
-    def save(self, *args, **kwargs):
-        # ADR-0151: el bruto manda; el neto se deriva solo de la entrada actual.
-        from accounting.vat import sale_price_from_input
-
-        price = sale_price_from_input(
-            gross=self.price_gross or None, net=self.price_net or None
-        )
-        if price:
-            self.price_net, self.price_gross = price.net, price.gross
-        super().save(*args, **kwargs)
 
 
 class ProductFavorite(models.Model):

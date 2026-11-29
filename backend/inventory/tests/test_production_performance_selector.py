@@ -25,7 +25,7 @@ RANGE = {"date_from": date(2026, 1, 1), "date_to": date(2026, 12, 31)}
 def _component(env, name="Papel", cost="50"):
     return Product.objects.create(
         name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("10"), cost_price=Decimal(cost),
+        product_type="STORABLE", cost_price=Decimal(cost),
     )
 
 
@@ -239,7 +239,7 @@ def test_variant_orders_included(env):
     template.save()
     variant = Product.objects.create(
         name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _ot(env, product=variant)
     assert _perf(env)["kpis"]["orders"] == 1
@@ -297,7 +297,7 @@ def test_sale_line_quantity_is_converted_to_product_base_unit(env):
 def test_service_and_outsourced_cost_counts_in_real_cost_and_materials(env):
     service = Product.objects.create(
         name="Laminado", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="SERVICE", sale_price=Decimal("10"),
+        product_type="SERVICE",
     )
     wo = _ot(env)
     mat = _material(wo, service, "1", "0", env["uom"])
