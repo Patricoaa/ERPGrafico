@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.221](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.220...v0.3.221) (2026-11-29)
+
+
+### ✨ Features
+
+* **pricing:** motor puro resolve_price con desempate determinista ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([6092c90](https://github.com/Patricoaa/ERPGrafico/commit/6092c90f0f85dd819c35797644de17e140ec0554))
+
+
+### ⚙️ Refactors
+
+* **pricing:** línea y listado usan el mismo motor; corrige reglas de plantilla inactivas en listados ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([89bc782](https://github.com/Patricoaa/ERPGrafico/commit/89bc782dce7df3083e36c5774b418d3d8f339a71))
+
+
+### 🧪 Testing
+
+* **pricing:** effective-sale-price responde 400 ante unidades incompatibles ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([c43c6a7](https://github.com/Patricoaa/ERPGrafico/commit/c43c6a7f672c933dd37fb31ef1650701ef95ed1c))
+
+
+### ⚡ Performance
+
+* **pricing:** reutiliza la plantilla en caché al resolver una variante ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([5b69d38](https://github.com/Patricoaa/ERPGrafico/commit/5b69d38b3ec30801a3e6bd321425e2c74325cb23))
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0163 precio de venta como reglas de precio ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([a92111f](https://github.com/Patricoaa/ERPGrafico/commit/a92111fab8bfdd7dafbb3b6a490702c216a352a6))
+* **pricing:** diseño de unificación del precio de venta en reglas ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([fe9e515](https://github.com/Patricoaa/ERPGrafico/commit/fe9e5150f9818ab6f48274cf9e1143f6f93974d2))
+* **pricing:** plan de implementación fases 1-2 del motor único ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([62bb7b2](https://github.com/Patricoaa/ERPGrafico/commit/62bb7b27e18c0e5cf859034dafa22dcb162b20f0))
+* **pricing:** plan de la fase 3, backend en un solo corte ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([87312bb](https://github.com/Patricoaa/ERPGrafico/commit/87312bb08a1eea91b665143bf8f7b8d57df5d95e))
+
 ### [0.3.220](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.219...v0.3.220) (2026-11-29)
 
 
