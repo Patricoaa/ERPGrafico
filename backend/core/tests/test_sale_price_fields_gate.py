@@ -30,7 +30,6 @@ _FRONTEND_PENDING = "fase 4/5 de #276"
 ALLOWED_FRONTEND: dict[str, str] = {
     "frontend/components/selectors/ProductGridPicker/VariantSelectorModal.tsx": _FRONTEND_PENDING,
     "frontend/components/selectors/ProductSelector.tsx": _FRONTEND_PENDING,
-    "frontend/features/inventory/components/ProductDrawer.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/components/product/BulkVariantEditForm.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/components/product/VariantQuickEditForm.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/components/product/grossPricePayload.ts": _FRONTEND_PENDING,

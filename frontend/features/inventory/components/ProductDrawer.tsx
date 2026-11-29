@@ -12,10 +12,9 @@ import { resolveMediaUrl } from "../api/inventoryApi"
 import { useProducts } from "../hooks/useProducts"
 import { useUoMs } from "../hooks/useUoMs"
 import { useWarehouses } from "../hooks/useWarehouses"
-import { useProductPricingRules } from "../hooks/usePricingRules"
-import { type ProductInitialData, type PricingRuleInitialData } from "@/types/forms"
+import { type ProductInitialData } from "@/types/forms"
 import {ShoppingCart, Package, Truck, Layers, Factory, DollarSign, Info} from "lucide-react"
-import { showApiError } from "@/lib/errors"
+import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
@@ -25,7 +24,6 @@ import { EntitySidebar } from "@/features/comments"
 // Removed Badge import for governance compliance
 
 // Import dialogs
-import { PricingRuleDrawer } from "./pricing/PricingRuleDrawer"
 import { CancelButton, SubmitButton } from "@/components/shared"
 
 import { formDrawerWidth } from "@/lib/form-widths"
@@ -36,13 +34,13 @@ import { ChartColumn } from "lucide-react"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
 // Product subcomponents and schema
-import { pricingFormFromRead, pricingPayload } from "./product/pricingForm"
+import { inheritedAdjustments, pricingFormFromRead, pricingPayload } from "./product/pricingForm"
 import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductSubscriptionTab } from "./product/ProductSubscriptionTab"
-import { ProductPricingTab } from "./product/ProductPricingTab"
+import { ProductPriceEditor } from "./product/ProductPriceEditor"
 import { productSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
@@ -90,15 +88,12 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const { saveProduct, fetchProductById, products, isLoading: isLoadingProducts } = useProducts()
     const { uoms, isUoMsLoading: isLoadingUoMs } = useUoMs()
     const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses()
-    const { rules: pricingRules, isLoading: isLoadingPricingRules, refetch: refetchPricingRules } = useProductPricingRules(effectiveInitialData?.id ?? null)
 
     const { mode, isView } = useDrawerMode({ mode: createdProduct ? undefined : modeProp, initialData: effectiveInitialData })
     const { printRef, handlePrint } = usePrintableDrawer()
 
     const [loading, setLoading] = useState(false)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
-    const [selectedPricingRule, setSelectedPricingRule] = useState<PricingRuleInitialData | null>(null)
-    const [pricingRuleDialogOpen, setPricingRuleDialogOpen] = useState(false)
     const [variantsRefreshKey] = useState(0)
     const [prevOpen, setPrevOpen] = useState(open)
 
@@ -112,7 +107,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     // Compuesto desde los hooks de reads — el padre lo expone como prop para
     // que paneles internos (tabs) reaccionen al boot.
-    const isFetchingInitialData = open && (isLoadingUoMs || isLoadingWarehouses || isLoadingProducts || (effectiveInitialData?.id ? isLoadingPricingRules : false))
+    const isFetchingInitialData = open && (isLoadingUoMs || isLoadingWarehouses || isLoadingProducts)
 
     const [activeTab, setActiveTab] = useState("general")
     const [insightsOpen, setInsightsOpen] = useState(false)
@@ -134,9 +129,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         product_type: lockedType || "STORABLE",
         can_be_sold: true,
         can_be_purchased: true,
-        sale_price: 0,
-        sale_price_gross: 0,
-        is_dynamic_pricing: false,
+        pricing: pricingFormFromRead(undefined),
         uom: "",
         sale_uom: "",
         purchase_uom: "",
@@ -182,8 +175,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
         })
 
-        // Pricing tab fields
-        const pricingFields = ['sale_price', 'sale_price_gross', 'sale_uom']
+        // Pricing tab fields (ADR-0163: base + ajustes bajo `pricing.*`)
+        const pricingFields = ['pricing', 'sale_uom']
         pricingFields.forEach(field => {
             if (errors[field as keyof typeof errors]) {
                 tabErrors['pricing'] = (tabErrors['pricing'] || 0) + 1
@@ -309,7 +302,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     }, [stockUomId, uoms])
 
     // uoms / warehouses / products / pricingRules vienen de hooks reactivos
-    // (useUoMs / useWarehouses / useProducts / useProductPricingRules) declarados
+    // (useUoMs / useWarehouses / useProducts) declarados
     // arriba. No hace falta fetch imperativo ni Promise.all — TanStack Query
     // re-fetchea automáticamente cuando productId / initialData.id cambia.
 
@@ -611,7 +604,14 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
         } catch (error: unknown) {
             console.error("Error saving product", error)
-            showApiError(error, "No se pudo guardar el producto.")
+            // Errores de precio con ruta (`pricing.adjustments.2.min_quantity`) van a su fila.
+            const applied = applyApiFieldErrors(error, form.setError, { known: (path) => path.startsWith("pricing") })
+            if (applied.length > 0) {
+                setActiveTab("pricing")
+                toast.error("Revise los precios del producto.")
+            } else {
+                showApiError(error, "No se pudo guardar el producto.")
+            }
         } finally {
             setLoading(false)
             if (onLoadingChange) onLoadingChange(false)
@@ -691,16 +691,11 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             hasErrors: !!tabErrors['pricing'],
             content: (
                 <div className="space-y-8 pr-2">
-                    <ProductPricingTab
-                        initialData={effectiveInitialData}
-                        pricingRules={pricingRules}
-                        fetchPricingRules={refetchPricingRules}
-                        onOpenRuleDialog={(rule) => {
-                            setSelectedPricingRule(rule as unknown as PricingRuleInitialData | null)
-                            setPricingRuleDialogOpen(true)
-                        }}
-                        isDynamicPricing={form.watch('pricing.base')?.mode === 'OPEN'}
-                        isVariant={!!effectiveInitialData?.parent_template}
+                    <ProductPriceEditor
+                        control={form.control}
+                        uoms={(uoms as unknown as UoM[]).map((u) => ({ ...u, ratio: Number(u.ratio) }))}
+                        productUomId={Number(form.watch('uom')) || null}
+                        inherited={inheritedAdjustments(effectiveInitialData?.pricing)}
                     />
                 </div>
             ),
@@ -776,19 +771,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         </SkeletonShell>
                 </form>
             </Form>
-
-            {/* Nested Modals */}
-            <PricingRuleDrawer
-                open={pricingRuleDialogOpen}
-                onOpenChange={(open) => {
-                    setPricingRuleDialogOpen(open)
-                    if (!open) setSelectedPricingRule(null)
-                }}
-                initialData={selectedPricingRule ?? undefined}
-                onSuccess={refetchPricingRules}
-                productId={effectiveInitialData?.id}
-                productName={effectiveInitialData?.name}
-            />
 
             <BaseModal
                 asDialog

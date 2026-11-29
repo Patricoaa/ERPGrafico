@@ -1,0 +1,296 @@
+"use client"
+
+// ADR-0163: precio base (Fijo | Abierto) y ajustes del producto en un solo tab, dentro del
+// formulario RHF del producto. Nada se guarda aquí: todo viaja en `pricing` con el submit del
+// producto. No hay acción de borrar (las reglas se desactivan) ni drawer anidado.
+
+import { Fragment, useMemo, useRef, useState } from "react"
+import { useController, useFieldArray, useFormState, useWatch, type Control } from "react-hook-form"
+import { ChevronDown, ChevronRight, ExternalLink, Power, RotateCcw, Tags } from "lucide-react"
+import { TableBody, TableCell, TableRow } from "@/components/ui/table"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ActionConfirmModal, FormLineItemsTable, IconButton, LabeledInput, MoneyDisplay, StatusBadge } from "@/components/shared"
+import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
+import { useVatRate } from "@/hooks/useVatRate"
+import { cn } from "@/lib/utils"
+import { netFromGross } from "@/lib/vat"
+import type { PricingAdjustmentRead } from "@/types/entities"
+import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
+import type { PricingAdjustmentFormValues, ProductFormValues } from "./schema"
+
+export interface ProductPriceEditorProps {
+    control: Control<ProductFormValues>
+    uoms: PricingRuleUoM[]
+    /** Unidad base del producto: unidad de la BASE y por defecto de los ajustes nuevos. */
+    productUomId: number | null
+    /** Reglas heredadas (categoría, plantilla), solo lectura. */
+    inherited: PricingAdjustmentRead[]
+}
+
+/** Lo que necesita el resumen de una regla: fila del formulario o heredada de la lectura. */
+interface RuleLike {
+    operator: PricingAdjustmentRead["operator"]
+    min_quantity: string | number
+    max_quantity?: string | number | null
+    rule_type: PricingAdjustmentRead["rule_type"]
+    fixed_price_gross?: string | number | null
+    discount_percentage?: string | number | null
+    start_date?: string | null
+    end_date?: string | null
+    active?: boolean
+}
+
+const OPERATOR_SYMBOL: Record<PricingAdjustmentRead["operator"], string> = {
+    GE: "≥", GT: ">", LE: "≤", LT: "<", EQ: "=", BT: "entre",
+}
+
+function conditionLabel(rule: RuleLike, uomName: string | undefined): string {
+    const unit = uomName ? `${uomName} ` : ""
+    if (rule.operator === "BT") return `${unit}${Number(rule.min_quantity)}–${Number(rule.max_quantity ?? 0)}`
+    return `${unit}${OPERATOR_SYMBOL[rule.operator]} ${Number(rule.min_quantity)}`
+}
+
+function validityLabel(rule: RuleLike): string {
+    if (!rule.start_date && !rule.end_date) return "Siempre"
+    return `${rule.start_date ?? "…"} – ${rule.end_date ?? "…"}`
+}
+
+function ruleStatus(rule: RuleLike, today: string): "RULE_ACTIVE" | "RULE_INACTIVE" | "RULE_EXPIRED" | "RULE_SCHEDULED" {
+    if (rule.active === false) return "RULE_INACTIVE"
+    if (rule.end_date && rule.end_date < today) return "RULE_EXPIRED"
+    if (rule.start_date && rule.start_date > today) return "RULE_SCHEDULED"
+    return "RULE_ACTIVE"
+}
+
+function RuleValue({ rule }: { rule: RuleLike }) {
+    if (rule.rule_type === "DISCOUNT_PERCENTAGE") return <span>−{Number(rule.discount_percentage ?? 0)} %</span>
+    return (
+        <span className="inline-flex items-center gap-1">
+            {rule.rule_type === "PACKAGE_FIXED" ? "Paquete" : "Fijo"} <MoneyDisplay amount={rule.fixed_price_gross} inline />
+        </span>
+    )
+}
+
+const ADJUSTMENT_COLUMNS = [
+    { header: "", width: "w-[40px]" },
+    { header: "Nombre", align: "left" as const },
+    { header: "Condición", align: "left" as const },
+    { header: "Valor", align: "right" as const },
+    { header: "Vigencia" },
+    { header: "Estado" },
+    { header: "", width: "w-[50px]" },
+]
+
+export function ProductPriceEditor({ control, uoms, productUomId, inherited }: ProductPriceEditorProps) {
+    const { multiplier, rate } = useVatRate()
+    const { openEntity } = useGlobalModalActions()
+    const { field: baseField, fieldState: baseState } = useController({ control, name: "pricing.base" })
+    const { fields, append, update } = useFieldArray({ control, name: "pricing.adjustments", keyName: "_key" })
+    const adjustments = useWatch({ control, name: "pricing.adjustments" }) ?? []
+    const { errors } = useFormState({ control, name: "pricing" })
+    const [expanded, setExpanded] = useState<Set<string>>(new Set())
+    const [confirmOpen, setConfirmOpen] = useState(false)
+    const lastGross = useRef<number>(baseField.value?.mode === "FIXED" ? baseField.value.gross : 0)
+
+    const today = new Date().toISOString().slice(0, 10)
+    const base = baseField.value
+    const mode = base?.mode ?? "FIXED"
+    const uomName = (id: number | null | undefined) => uoms.find((u) => u.id === id)?.name
+    const uomCategoryId = useMemo(() => uoms.find((u) => u.id === productUomId)?.category, [uoms, productUomId])
+    const baseId = base?.id !== undefined ? { id: base.id } : {}
+    const gross = base?.mode === "FIXED" ? base.gross : 0
+    const net = gross > 0 ? netFromGross(gross, multiplier) : 0
+    const adjustmentErrors = errors.pricing?.adjustments
+    const baseError = baseState.error?.message ?? (baseState.error as { gross?: { message?: string } } | undefined)?.gross?.message
+
+    const setOpen = () => {
+        baseField.onChange({ ...baseId, mode: "OPEN" })
+    }
+
+    const changeMode = (next: string) => {
+        if (next === mode) return
+        if (next === "OPEN") {
+            if (adjustments.some((a) => a.active)) {
+                setConfirmOpen(true)
+                return
+            }
+            setOpen()
+        } else if (next === "FIXED") {
+            baseField.onChange({ ...baseId, mode: "FIXED", gross: lastGross.current })
+        }
+    }
+
+    const deactivateAllAndOpen = () => {
+        adjustments.forEach((a, i) => { if (a.active) update(i, { ...a, active: false }) })
+        setOpen()
+        setConfirmOpen(false)
+    }
+
+    const toggleExpanded = (key: string) => setExpanded((prev) => {
+        const next = new Set(prev)
+        if (next.has(key)) next.delete(key)
+        else next.add(key)
+        return next
+    })
+
+    const addAdjustment = () => {
+        const row: PricingAdjustmentFormValues = {
+            name: "", uom: productUomId, operator: "GE", min_quantity: "1", max_quantity: null,
+            rule_type: "FIXED", fixed_price_gross: null, discount_percentage: null,
+            start_date: null, end_date: null, priority: 0, active: true,
+        }
+        append(row)
+        setExpanded((prev) => new Set(prev).add(`new-${fields.length}`))
+    }
+
+    return (
+        <div className="space-y-8">
+            <section className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                    <h3 className="text-sm font-semibold">Precio base</h3>
+                    <ToggleGroup type="single" value={mode} onValueChange={changeMode} aria-label="Modo del precio base" className="gap-1">
+                        {([["FIXED", "Fijo"], ["OPEN", "Abierto"]] as const).map(([value, label]) => (
+                            <ToggleGroupItem key={value} value={value} size="sm"
+                                className="text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                                {label}
+                            </ToggleGroupItem>
+                        ))}
+                    </ToggleGroup>
+                </div>
+                {mode === "OPEN" ? (
+                    <p className="text-sm text-muted-foreground">
+                        El precio se pide en la venta. Un precio abierto no admite ajustes.
+                    </p>
+                ) : (
+                    <div className="grid grid-cols-4 items-end gap-4">
+                        <LabeledInput
+                            label="Bruto"
+                            required
+                            type="number"
+                            step="1"
+                            value={gross ? String(gross) : ""}
+                            error={baseError}
+                            onBlur={baseField.onBlur}
+                            onChange={(e) => {
+                                const value = Math.round(Number(e.target.value) || 0)
+                                lastGross.current = value
+                                baseField.onChange({ ...baseId, mode: "FIXED", gross: value })
+                            }}
+                        />
+                        <div className="text-sm">
+                            <p className="text-xs text-muted-foreground">Neto</p>
+                            <MoneyDisplay amount={net} />
+                        </div>
+                        <div className="text-sm">
+                            <p className="text-xs text-muted-foreground">IVA {rate}%</p>
+                            <MoneyDisplay amount={gross - net} />
+                        </div>
+                        <div className="text-sm">
+                            <p className="text-xs text-muted-foreground">Unidad</p>
+                            <span>{uomName(productUomId) ?? "—"}</span>
+                        </div>
+                    </div>
+                )}
+            </section>
+
+            {mode === "FIXED" && (
+                <>
+                    <FormLineItemsTable
+                        icon={Tags}
+                        title="Ajustes"
+                        subtitle={fields.length ? `${fields.length}` : undefined}
+                        columns={ADJUSTMENT_COLUMNS}
+                        onAdd={addAdjustment}
+                        addButtonText="Ajuste"
+                    >
+                        <TableBody>
+                            {fields.map((item, i) => {
+                                const rule = adjustments[i] ?? item
+                                const key = item._key
+                                const isOpen = expanded.has(key) || expanded.has(`new-${i}`) || !!adjustmentErrors?.[i]
+                                const label = rule.name || `Ajuste ${i + 1}`
+                                return (
+                                    <Fragment key={key}>
+                                        <TableRow className={cn("hover:bg-primary/5 transition-colors", !rule.active && "opacity-50")}>
+                                            <TableCell className="p-2">
+                                                <IconButton aria-label={`${isOpen ? "Contraer" : "Editar"} ${label}`} onClick={() => toggleExpanded(key)}>
+                                                    {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                                </IconButton>
+                                            </TableCell>
+                                            <TableCell className="p-2 text-left">{label}</TableCell>
+                                            <TableCell className="p-2 text-left">{conditionLabel(rule, uomName(rule.uom))}</TableCell>
+                                            <TableCell className="p-2 text-right"><RuleValue rule={rule} /></TableCell>
+                                            <TableCell className="p-2 text-center">{validityLabel(rule)}</TableCell>
+                                            <TableCell className="p-2 text-center"><StatusBadge status={ruleStatus(rule, today)} /></TableCell>
+                                            <TableCell className="p-2">
+                                                <IconButton
+                                                    aria-label={`${rule.active ? "Desactivar" : "Reactivar"} ${label}`}
+                                                    title={rule.active ? "Desactivar" : "Reactivar"}
+                                                    onClick={() => update(i, { ...rule, active: !rule.active })}
+                                                >
+                                                    {rule.active ? <Power className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
+                                                </IconButton>
+                                            </TableCell>
+                                        </TableRow>
+                                        {isOpen && (
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableCell colSpan={ADJUSTMENT_COLUMNS.length} className="bg-muted/30 p-4">
+                                                    <PricingRuleFieldsSection
+                                                        control={control}
+                                                        prefix={`pricing.adjustments.${i}`}
+                                                        uoms={uoms}
+                                                        uomCategoryId={uomCategoryId}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </Fragment>
+                                )
+                            })}
+                            {fields.length === 0 && (
+                                <TableRow className="hover:bg-transparent">
+                                    <TableCell colSpan={ADJUSTMENT_COLUMNS.length} className="p-4 text-center text-sm text-muted-foreground">
+                                        Sin ajustes: se vende al precio base.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </FormLineItemsTable>
+
+                    {inherited.length > 0 && (
+                        <section className="space-y-2">
+                            <h3 className="text-sm font-semibold">Heredadas</h3>
+                            <ul className="divide-y divide-border rounded-md border border-border">
+                                {inherited.map((rule) => (
+                                    <li key={`${rule.scope}-${rule.id}`} className="flex items-center gap-4 px-3 py-2 text-sm text-muted-foreground">
+                                        <span className="w-24 shrink-0 text-xs uppercase tracking-wide">
+                                            {rule.scope === "template" ? "Plantilla" : "Categoría"}
+                                        </span>
+                                        <span className="flex-1 text-foreground">{rule.name}</span>
+                                        <span>{conditionLabel(rule, uomName(rule.uom))}</span>
+                                        <RuleValue rule={rule} />
+                                        <span className="text-xs">solo lectura</span>
+                                        <IconButton aria-label={`Abrir regla ${rule.name}`} onClick={() => openEntity("inventory.pricingrule", rule.id)}>
+                                            <ExternalLink className="h-4 w-4" />
+                                        </IconButton>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+                </>
+            )}
+
+            <ActionConfirmModal
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                onConfirm={deactivateAllAndOpen}
+                title="Pasar a precio abierto"
+                description="Un precio abierto no admite ajustes. Los ajustes activos quedarán desactivados (no se borran) al guardar el producto."
+                confirmText="Desactivar ajustes"
+                cancelText="Cancelar"
+                variant="warning"
+            />
+        </div>
+    )
+}

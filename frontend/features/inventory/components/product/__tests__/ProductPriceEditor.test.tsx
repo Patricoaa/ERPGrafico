@@ -1,0 +1,123 @@
+import { describe, expect, it, vi, beforeEach } from "vitest"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useEffect } from "react"
+import { useForm, type UseFormReturn } from "react-hook-form"
+import { Form } from "@/components/ui/form"
+import type { PricingAdjustmentRead } from "@/types/entities"
+import type { PricingAdjustmentFormValues, ProductFormValues } from "../schema"
+import { ProductPriceEditor } from "../ProductPriceEditor"
+
+vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ multiplier: 1.19, rate: 19 }) }))
+const openEntity = vi.hoisted(() => vi.fn())
+vi.mock("@/components/providers/GlobalModalProvider", () => ({ useGlobalModalActions: () => ({ openEntity }) }))
+const savePricingRule = vi.hoisted(() => vi.fn())
+const updateProduct = vi.hoisted(() => vi.fn())
+vi.mock("../../../hooks/usePricingRuleMutations", () => ({ usePricingRuleMutations: () => ({ savePricingRule }) }))
+vi.mock("../../../hooks/useProductMutations", () => ({ useProductMutations: () => ({ updateProduct, saveProduct: updateProduct }) }))
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
+
+const uoms = [{ id: 1, name: "Unidad", category: 1, ratio: 1 }]
+
+function adj(overrides: Partial<PricingAdjustmentFormValues> = {}): PricingAdjustmentFormValues {
+    return {
+        id: 11, name: "Mayorista", uom: 1, operator: "GE", min_quantity: "10", max_quantity: null,
+        rule_type: "FIXED", fixed_price_gross: "1200", discount_percentage: null,
+        start_date: null, end_date: null, priority: 0, active: true, ...overrides,
+    }
+}
+
+const inherited: PricingAdjustmentRead[] = [{
+    id: 20, name: "Papelería", uom: 1, operator: "GE", min_quantity: "100", max_quantity: null,
+    rule_type: "DISCOUNT_PERCENTAGE", fixed_price_gross: null, discount_percentage: "5", scope: "category",
+}]
+
+let form: UseFormReturn<ProductFormValues> | null = null
+
+function Harness({ adjustments = [adj()], onReady }: { adjustments?: PricingAdjustmentFormValues[]; onReady?: (f: UseFormReturn<ProductFormValues>) => void }) {
+    const f = useForm<ProductFormValues>({ defaultValues: { pricing: { base: { mode: "FIXED", gross: 1450 }, adjustments } } })
+    form = f
+    useEffect(() => { onReady?.(f) }, [f, onReady])
+    return (
+        <Form {...f}>
+            <ProductPriceEditor control={f.control} uoms={uoms} productUomId={1} inherited={inherited} />
+        </Form>
+    )
+}
+
+const values = () => form!.getValues("pricing")
+
+describe("ProductPriceEditor", () => {
+    beforeEach(() => { openEntity.mockClear(); savePricingRule.mockClear(); updateProduct.mockClear() })
+
+    it("Abierto oculta los ajustes y muestra el texto de venta", () => {
+        render(<Harness adjustments={[]} />)
+        fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
+        expect(values().base).toMatchObject({ mode: "OPEN" })
+        expect(screen.getByText(/El precio se pide en la venta/)).toBeTruthy()
+        expect(screen.queryByText("Ajustes")).toBeNull()
+    })
+
+    it("pasar a Abierto con ajustes activos pide confirmación y al aceptar los desactiva", async () => {
+        render(<Harness adjustments={[adj(), adj({ id: 12, name: "Promo", min_quantity: "20" })]} />)
+        fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
+        const dialog = await screen.findByRole("dialog")
+        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar ajustes/ }))
+        await waitFor(() => expect(values().base).toMatchObject({ mode: "OPEN" }))
+        expect(values().adjustments).toHaveLength(2)
+        expect(values().adjustments.map((a) => a.active)).toEqual([false, false])
+    })
+
+    it("cancelar la confirmación deja Fijo", async () => {
+        render(<Harness />)
+        fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
+        const dialog = await screen.findByRole("dialog")
+        fireEvent.click(within(dialog).getByRole("button", { name: /Cancelar/ }))
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        expect(values().base).toMatchObject({ mode: "FIXED", gross: 1450 })
+        expect(values().adjustments[0].active).toBe(true)
+    })
+
+    it("Desactivar alterna active y no elimina la fila", () => {
+        render(<Harness />)
+        fireEvent.click(screen.getByRole("button", { name: /Desactivar Mayorista/ }))
+        expect(values().adjustments).toHaveLength(1)
+        expect(values().adjustments[0].active).toBe(false)
+        fireEvent.click(screen.getByRole("button", { name: /Reactivar Mayorista/ }))
+        expect(values().adjustments[0].active).toBe(true)
+        expect(screen.queryByRole("button", { name: /Eliminar|Borrar/ })).toBeNull()
+    })
+
+    it("agregar ajuste usa la unidad base", () => {
+        render(<Harness adjustments={[]} />)
+        fireEvent.click(screen.getByRole("button", { name: /Ajuste/ }))
+        expect(values().adjustments).toHaveLength(1)
+        expect(values().adjustments[0]).toMatchObject({ uom: 1, operator: "GE", min_quantity: "1", rule_type: "FIXED", priority: 0, active: true })
+    })
+
+    it("heredadas son de solo lectura y abren la regla", () => {
+        render(<Harness />)
+        expect(screen.getByText("Papelería")).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: /Abrir regla Papelería/ }))
+        expect(openEntity).toHaveBeenCalledWith("inventory.pricingrule", 20)
+    })
+
+    it("fila con error se expande", async () => {
+        render(<Harness />)
+        expect(screen.queryByRole("group", { name: /Precio \(Bruto\)/ })).toBeNull()
+        act(() => { form!.setError("pricing.adjustments.0.min_quantity", { type: "server", message: "Se solapa" }) })
+        expect(await screen.findByRole("group", { name: /Precio \(Bruto\)/ })).toBeTruthy()
+        expect(screen.getByText("Se solapa")).toBeTruthy()
+    })
+
+    it("el editor no dispara mutaciones", async () => {
+        render(<Harness />)
+        fireEvent.click(screen.getByRole("button", { name: /Desactivar Mayorista/ }))
+        fireEvent.click(screen.getByRole("button", { name: /Ajuste/ }))
+        fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
+        const dialog = await screen.findByRole("dialog")
+        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar ajustes/ }))
+        await waitFor(() => expect(values().base).toMatchObject({ mode: "OPEN" }))
+        expect(savePricingRule).not.toHaveBeenCalled()
+        expect(updateProduct).not.toHaveBeenCalled()
+    })
+})
