@@ -289,3 +289,87 @@ def test_sale_line_list_becomes_base(migrator):
     SaleLine = migrator.apps_at(SALES_AFTER).get_model("sales", "SaleLine")
     got = {src: SaleLine.objects.get(pk=line.pk).price_source for src, line in lines.items()}
     assert got == {"LIST": "BASE", "UOM_PRICE": "RULE", "RULE": "RULE", "MANUAL": "MANUAL", None: None}
+
+
+def test_override_variant_zero_gross_becomes_open(migrator):
+    apps = migrator.go_to(INV_BEFORE)
+    uom, cat = _base_env(apps)
+    tpl = _product(apps, uom, cat, name="Plantilla", has_variants=True, sale_price_gross=Decimal("1000"))
+    v = _product(
+        apps, uom, cat, name="V-cero", parent_template=tpl, price_inheritance_mode="OVERRIDE",
+        sale_price_gross=Decimal("0"),
+    )
+    out = io.StringIO()
+    counts = migrate_prices_to_rules(apps, stdout=out)
+    assert counts["zero_to_open"] == 1
+    [base] = _bases(apps, v.pk)
+    assert base.base_mode == "OPEN"
+    assert "V-cero" in out.getvalue()
+
+
+def test_dynamic_override_variant_becomes_open(migrator):
+    apps = migrator.go_to(INV_BEFORE)
+    uom, cat = _base_env(apps)
+    tpl = _product(apps, uom, cat, name="Plantilla", has_variants=True, sale_price_gross=Decimal("1000"))
+    v = _product(
+        apps, uom, cat, name="V-dinámica", parent_template=tpl, price_inheritance_mode="OVERRIDE",
+        is_dynamic_pricing=True, sale_price_gross=Decimal("1500"),
+    )
+    counts = migrate_prices_to_rules(apps)
+    [base] = _bases(apps, v.pk)
+    assert (base.base_mode, base.fixed_price_gross) == ("OPEN", None)
+    assert counts["zero_to_open"] == 0
+
+
+def test_surcharge_variant_without_surcharge_gets_zero_surcharge_base(migrator):
+    """Sin recargo, la variante SURCHARGE cobra lo de la plantilla: BASE SURCHARGE con recargo 0."""
+    apps = migrator.go_to(INV_BEFORE)
+    uom, cat = _base_env(apps)
+    tpl = _product(apps, uom, cat, name="Plantilla", has_variants=True, sale_price_gross=Decimal("1000"))
+    v = _product(apps, uom, cat, name="V-sin-recargo", parent_template=tpl, price_inheritance_mode="SURCHARGE")
+    migrate_prices_to_rules(apps)
+    [base] = _bases(apps, v.pk)
+    assert (base.base_mode, base.fixed_price_gross) == ("SURCHARGE", 0)
+
+
+def test_product_without_uom_is_reported(migrator):
+    apps = migrator.go_to(INV_BEFORE)
+    _, cat = _base_env(apps)
+    p = _product(apps, None, cat, name="Sin unidad", sale_price_gross=Decimal("990"))
+    out = io.StringIO()
+    counts = migrate_prices_to_rules(apps, stdout=out)
+    assert counts["no_uom"] == 1
+    assert f"sin unidad base: Sin unidad (id {p.pk})" in out.getvalue()
+    [base] = _bases(apps, p.pk)
+    assert (base.base_mode, base.uom_id) == ("FIXED", None)
+
+
+def test_history_closing_row_when_latest_differs(migrator):
+    """0039 cambió brutos sin historial: el último registro traspasado no es el precio vigente."""
+    apps = migrator.go_to(INV_BEFORE)
+    uom, cat = _base_env(apps)
+    p = _product(apps, uom, cat, sale_price_gross=Decimal("1450"))
+    HistoricalProduct = apps.get_model("inventory", "HistoricalProduct")
+    snapshot = {
+        f.attname: getattr(p, f.attname)
+        for f in apps.get_model("inventory", "Product")._meta.concrete_fields
+    }
+    d1 = datetime(2026, 1, 5, 12, 0, tzinfo=UTC)
+    d2 = datetime(2026, 2, 1, 9, 0, tzinfo=UTC)
+    HistoricalProduct.objects.create(**{**snapshot, "sale_price_gross": Decimal("1449")},
+                                     history_date=d1, history_type="+", history_user_id=None)
+    HistoricalProduct.objects.create(**{**snapshot, "sale_price_gross": Decimal("1449"), "name": "Otro"},
+                                     history_date=d2, history_type="~", history_user_id=None)
+
+    counts = migrate_prices_to_rules(apps)
+
+    [base] = _bases(apps, p.pk)
+    rows = list(
+        apps.get_model("inventory", "HistoricalPricingRule").objects.filter(id=base.pk).order_by("history_date", "history_id")
+    )
+    assert [(r.fixed_price_gross, r.history_date, r.history_type) for r in rows] == [
+        (1449, d1, "+"),
+        (1450, d2, "~"),
+    ]
+    assert counts["history_closing"] == 1
+    assert counts["history_rows"] == 2
