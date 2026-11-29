@@ -8,7 +8,7 @@ author: backend-team + frontend-team
 
 # 0151 — Bruto como autoridad única del precio de venta
 
-**Relacionado:** `core/strategies/totals.py` (`GrossFirstTotals` / `NetFirstTotals`), ADR-0145 (procedencia del precio en líneas), `docs/20-contracts/api-contracts.md` (Product), plan `docs/superpowers/plans/2026-11-20-sale-price-gross-authority.md`.
+**Relacionado:** `core/strategies/totals.py` (`GrossFirstTotals` / `NetFirstTotals`), ADR-0145 (procedencia del precio en líneas), `docs/20-contracts/api-contracts.md` (Product), plan `docs/superpowers/plans/2026-11-20-sale-price-gross-authority.md`. **Enmendado por [ADR-0163](0163-precio-de-venta-como-reglas.md):** el bruto autoritativo pasa a vivir solo en `PricingRule.fixed_price_gross`; `Product.sale_price_gross`, `ProductUoMPrice.price_gross` y `Product.price_surcharge_gross` se eliminan.
 
 ## Contexto
 

@@ -225,5 +225,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0160](0160-control-de-periodo-y-barra-de-informes.md) | `PeriodPicker`: un control de período (presets + Desde/Hasta, popover) para listas, informes y drawers; `ReportToolbar` como barra de comandos con «Comparar con» relativo; se retira `DateRangeFilter` | Accepted |
 | [0161](0161-bandeja-entrada-overlay-derecha.md) | Bandeja de entrada como overlay bloqueante a pantalla completa desde la derecha; se retira la repulsión del canvas y del `ActionDock` | Accepted |
 | [0162](0162-sidebar-unico-y-modulos-como-primer-nivel.md) | Sidebar de una sola columna con logo + nombre de la empresa en la cabecera, módulos como primer nivel, utilidades globales juntas y Configuración/Cuenta en el pie; reemplaza ADR-0079 §1 y enmienda 1.6 | Accepted |
+| [0163](0163-precio-de-venta-como-reglas.md) | El precio de venta es una regla de precio: base obligatoria (fija, abierta o recargo de variante) + ajustes, `Product` sin columnas de precio, un solo motor puro con desempate determinista y un solo punto de edición en el drawer de producto; enmienda ADR-0151 en sus campos autoritativos | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
