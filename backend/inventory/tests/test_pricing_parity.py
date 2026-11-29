@@ -100,3 +100,20 @@ def test_product_without_uom_returns_list_price(template, base):
     p = Product.objects.get(pk=template.pk)
     res = PricingService.resolve_product_price(p, Decimal("1"), uom=None)
     assert (res.price_gross, res.source) == (1190, "LIST")
+
+
+def test_line_reuses_cached_template_without_extra_query(template, base):
+    """Una variante con `parent_template` en caché no vuelve a pedir la plantilla (detalle, provenance)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    variant = _variant(template, base, price_inheritance_mode="INHERIT")
+    simple = Product.objects.select_related("uom").get(pk=template.pk)
+    cached = Product.objects.select_related("uom", "parent_template").get(pk=variant.pk)
+
+    def count(p):
+        with CaptureQueriesContext(connection) as ctx:
+            PricingService.resolve_product_price(p, Decimal("1"), uom=p.uom)
+        return len(ctx.captured_queries)
+
+    assert count(cached) == count(simple)

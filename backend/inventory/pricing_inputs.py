@@ -29,6 +29,11 @@ def uom_ref(uom: UoM | None) -> UoMRef | None:
 def _templates(products: Sequence[Product]) -> dict[int, Product]:
     ids = {p.parent_template_id for p in products if p.parent_template_id}
     known = {p.id: p for p in products if p.id in ids}
+    # Plantillas ya en caché (select_related/prefetch): no se vuelven a pedir.
+    known.update(
+        {p.parent_template_id: p.parent_template for p in products
+         if p.parent_template_id and Product.parent_template.is_cached(p)}
+    )
     missing = ids - known.keys()
     if missing:
         known.update(Product.objects.in_bulk(missing))
