@@ -14,8 +14,10 @@ export function usePricingRuleMutations() {
         invalidateCrossFeature(queryClient, [PRICING_RULES_QUERY_KEY, PRODUCTS_QUERY_KEY])
     }
 
-    const deletePricingRule = useMutation({
-        mutationFn: async (id: number) => api.delete(`/inventory/pricing-rules/${id}/`),
+    // Las reglas no se borran (deletion-policy: `active` propio; las ventas apuntan a la regla).
+    const setPricingRuleActive = useMutation({
+        mutationFn: async ({ id, active }: { id: number, active: boolean }) =>
+            api.patch(`/inventory/pricing-rules/${id}/`, { active }),
         onSuccess: () => {
             markLocalMutation()
             invalidate()
@@ -36,8 +38,8 @@ export function usePricingRuleMutations() {
     })
 
     return {
-        deletePricingRule: deletePricingRule.mutateAsync,
-        isDeleting: deletePricingRule.isPending,
+        setPricingRuleActive: setPricingRuleActive.mutateAsync,
+        isTogglingActive: setPricingRuleActive.isPending,
         savePricingRule: savePricingRule.mutateAsync,
         isSaving: savePricingRule.isPending,
     }

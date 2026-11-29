@@ -1,14 +1,13 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { ActionConfirmModal, Banner, Chip, DataCell, EmptyState, StatusBadge } from '@/components/shared'
+import { Banner, Chip, DataCell, EmptyState, StatusBadge } from '@/components/shared'
 import { FormLineItemsTable } from "@/components/shared"
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 
 import { Percent, Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { formatCurrency } from "@/lib/money"
-import { useConfirmAction } from "@/hooks/useConfirmAction"
 
 import { type Product, type PricingRule } from "@/types/entities"
 import { type ProductInitialData } from "@/types/forms"
@@ -64,20 +63,19 @@ function formatAdjustment(rule: PricingRule): string {
 }
 
 export function ProductPricingTab({ initialData, pricingRules, fetchPricingRules, onOpenRuleDialog, isDynamicPricing, isVariant }: ProductPricingTabProps) {
-    const { deletePricingRule } = usePricingRules()
-    const deleteConfirm = useConfirmAction<number>(async (id) => {
+    const { setPricingRuleActive } = usePricingRules()
+    // Las reglas no se borran (deletion-policy): se desactivan y reactivan.
+    const toggleActive = async (rule: PricingRule) => {
         try {
-            await deletePricingRule(id)
-            toast.success("Regla eliminada")
-            // El hook invalida PRICING_RULES_QUERY_KEY automáticamente. Llamamos
-            // fetchPricingRules para que el padre (ProductForm) refresque su
-            // estado local imperativo. Cuando ProductForm migre a usePricingRules
-            // este callback puede removerse.
+            await setPricingRuleActive({ id: rule.id, active: !rule.active })
+            toast.success(rule.active ? "Regla desactivada" : "Regla reactivada")
+            // El hook invalida PRICING_RULES_QUERY_KEY; fetchPricingRules refresca
+            // el estado local del padre (ProductDrawer) hasta que migre a usePricingRules.
             fetchPricingRules()
         } catch (error) {
-            showApiError(error, "Error al eliminar la regla")
+            showApiError(error, rule.active ? "Error al desactivar la regla" : "Error al reactivar la regla")
         }
-    })
+    }
 
     return (
         <div className="space-y-4 flex flex-col">
@@ -170,8 +168,9 @@ export function ProductPricingTab({ initialData, pricingRules, fetchPricingRules
                                                             onClick={() => onOpenRuleDialog(rule)}
                                                         />
                                                         <DataCell.Action
-                                                            action="delete"
-                                                            onClick={() => deleteConfirm.requestConfirm(rule.id)}
+                                                            action={rule.active ? "archive" : "restore"}
+                                                            title={rule.active ? "Desactivar" : "Reactivar"}
+                                                            onClick={() => { void toggleActive(rule) }}
                                                         />
                                                     </DataCell.ActionGroup>
                                                 </div>
@@ -184,15 +183,6 @@ export function ProductPricingTab({ initialData, pricingRules, fetchPricingRules
                     </TableBody>
                 </FormLineItemsTable>
             )}
-
-            <ActionConfirmModal
-                open={deleteConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) deleteConfirm.cancel() }}
-                onConfirm={deleteConfirm.confirm}
-                title="Eliminar Regla"
-                description="¿Estás seguro de eliminar esta regla?"
-                variant="destructive"
-            />
         </div>
     )
 }

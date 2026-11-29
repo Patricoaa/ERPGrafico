@@ -108,7 +108,9 @@ class PricingRuleSerializer(serializers.ModelSerializer):
         if uom is None and (self.instance is None or "uom" in data):
             raise serializers.ValidationError({"uom": "La unidad es obligatoria."})
         product = data.get("product") or getattr(self.instance, "product", None)
-        if product and product.is_dynamic_pricing:
+        active = data.get("active", getattr(self.instance, "active", True))
+        # Una regla inactiva no se aplica: desactivarla debe poder hacerse siempre.
+        if product and product.is_dynamic_pricing and active:
             raise serializers.ValidationError(
                 {
                     "product": "No se pueden crear ni aplicar reglas de precio a un producto con precio dinámico."

@@ -3,15 +3,13 @@
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
-import React from "react"
+import type React from "react"
 
 import { toast } from "sonner"
-import { ActionConfirmModal } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { PricingRuleDrawer } from "@/features/sales"
 import { pricingRuleActions, type PricingRuleActionsCtx } from "@/features/inventory/pricingRuleActions"
 import { usePricingRules, type PricingRule } from "@/features/inventory/hooks/usePricingRules"
-import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { pricingRuleEntity, pricingRuleViews } from "../entity-view/pricingRule.entity"
@@ -25,7 +23,7 @@ interface PricingRuleClientViewProps {
 export function PricingRuleClientView({ externalOpen, onExternalOpenChange, createAction }: PricingRuleClientViewProps) {
     const query = useCollectionQuery(pricingRuleEntity, { sorting: "client" })
     const { search } = query
-    const { rules, isLoading, isError, refetch, deletePricingRule } = usePricingRules(search.filters)
+    const { rules, isLoading, isError, refetch, setPricingRuleActive } = usePricingRules(search.filters)
     const { view, onViewChange } = useCollectionViewMode("inventory.pricingrule")
     const collection = useEntityCollection(pricingRuleEntity, { rows: rules, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })
 
@@ -34,23 +32,19 @@ export function PricingRuleClientView({ externalOpen, onExternalOpenChange, crea
     // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
     useDeepLinkEntity("inventory.pricingrule")
 
-    const deleteConfirm = useConfirmAction<number>(async (id) => {
+    const toggleActive = async (item: PricingRule) => {
         try {
-            // deletePricingRule invalida PRICING_RULES + PRODUCTS_KEYS;
-            // refetch local opcional (la invalidación dispara re-fetch del listado).
-            await deletePricingRule(id)
-            toast.success("Regla eliminada correctamente.")
+            // setPricingRuleActive invalida PRICING_RULES + PRODUCTS_KEYS.
+            await setPricingRuleActive({ id: item.id, active: !item.active })
+            toast.success(item.active ? "Regla desactivada." : "Regla reactivada.")
         } catch (error) {
-            console.error("Error deleting rule:", error)
-            showApiError(error, "Error al eliminar la regla.")
+            showApiError(error, item.active ? "Error al desactivar la regla." : "Error al reactivar la regla.")
         }
-   })
-
-    const handleDelete = (id: number) => deleteConfirm.requestConfirm(id)
+    }
 
     const actionsCtx: PricingRuleActionsCtx = {
         onEdit: (item) => openEntity("inventory.pricingrule", item.id, item),
-        onDelete: (id) => handleDelete(id),
+        onToggleActive: (item) => { void toggleActive(item) },
     }
 
     return (
@@ -84,15 +78,6 @@ export function PricingRuleClientView({ externalOpen, onExternalOpenChange, crea
                     onResetFilters={search.clearAll}
                 />
             </Collection.Root>
-
-            <ActionConfirmModal
-                open={deleteConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) deleteConfirm.cancel() }}
-                onConfirm={deleteConfirm.confirm}
-                title="Eliminar Regla de Precios"
-                description="¿Está seguro de que desea eliminar esta regla?"
-                variant="destructive"
-            />
         </div>
     )
 }
