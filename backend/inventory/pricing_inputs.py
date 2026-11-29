@@ -12,11 +12,11 @@ from datetime import date
 from decimal import Decimal
 
 from django.db.models import (
-    BooleanField,
     Case,
     CharField,
     DecimalField,
     F,
+    Max,
     OuterRef,
     Prefetch,
     Q,
@@ -25,6 +25,7 @@ from django.db.models import (
     Value,
     When,
 )
+from django.db.models.functions import Coalesce, NullIf
 
 from accounting.vat import gross_from_net
 
@@ -201,76 +202,83 @@ _OPEN = PricingRule.BaseMode.OPEN
 _SURCHARGE = PricingRule.BaseMode.SURCHARGE
 
 
-def _active_base(owner: str, field: str, output_field) -> Subquery:
-    """Campo de la BASE activa del producto `owner` (`pk` o `parent_template_id`); a lo más hay una."""
-    rows = PricingRule.objects.filter(
-        product_id=OuterRef(owner), layer=PricingRule.Layer.BASE, active=True
-    ).values(field)[:1]
-    return Subquery(rows, output_field=output_field)
+def _base_subqueries() -> tuple[Subquery, Subquery]:
+    """(modo, bruto) de lista desde las BASE activas propia y de la plantilla, en un SELECT cada uno.
 
-
-def _template_field(field: str, output_field) -> Subquery:  # TRANSITIONAL(#276-T7)
-    """Columna vieja de la plantilla, por subquery: un JOIN encarece el plan del listado."""
-    rows = Product.objects.filter(pk=OuterRef("parent_template_id")).values(field)[:1]
-    return Subquery(rows, output_field=output_field)
+    Cada subquery lee a lo más dos filas (I2: una BASE activa por dueño) por el índice de
+    `product_id` y resuelve todo dentro: un `When` que referencia otra anotación de la query
+    externa copia su subquery, por eso aquí cada valor se lee una sola vez por fila. El bruto
+    devuelve 0 si hay BASE sin precio de lista (OPEN, o SURCHARGE sobre plantilla sin precio) y
+    NULL si no hay BASE: así el fallback transitorio distingue «abierto» de «sin base».
+    """
+    own, tpl = Q(product_id=OuterRef("pk")), Q(product_id=OuterRef("parent_template_id"))
+    rows = (
+        PricingRule.objects.filter(own | tpl, layer=PricingRule.Layer.BASE, active=True)
+        .values("layer")  # todas son BASE: un solo grupo, o ninguno si no hay BASE
+        .annotate(
+            own_mode=Max(Case(When(own, then=F("base_mode")), output_field=_MODE)),
+            own_gross=Max(Case(When(own, then=F("fixed_price_gross")), output_field=_PRICE)),
+            tpl_mode=Max(Case(When(tpl, then=F("base_mode")), output_field=_MODE)),
+            tpl_gross=Max(Case(When(tpl, then=F("fixed_price_gross")), output_field=_PRICE)),
+        )
+    )
+    template_gross = Case(When(tpl_mode=_FIXED, then=F("tpl_gross")), default=None, output_field=_PRICE)
+    mode = rows.annotate(
+        mode=Case(
+            When(own_mode=_OPEN, then=Value(_OPEN)),
+            When(own_mode=_FIXED, then=Value(_FIXED)),
+            When(own_mode=_SURCHARGE, tpl_mode=_OPEN, then=Value(_OPEN)),
+            When(own_mode=_SURCHARGE, then=Value(_SURCHARGE)),
+            When(tpl_mode=_OPEN, then=Value(_OPEN)),
+            default=Value("INHERIT"),  # solo hay fila de la plantilla (variante sin BASE propia)
+            output_field=_MODE,
+        )
+    ).values("mode")
+    gross = rows.annotate(
+        gross=Coalesce(
+            Case(
+                When(own_mode=_FIXED, then=F("own_gross")),
+                When(own_mode=_SURCHARGE, then=template_gross + F("own_gross")),
+                When(own_mode__isnull=True, then=template_gross),
+                default=None,
+                output_field=_PRICE,
+            ),
+            Value(0, output_field=_PRICE),
+        )
+    ).values("gross")
+    return Subquery(mode, output_field=_MODE), Subquery(gross, output_field=_PRICE)
 
 
 def annotate_list_price(qs: QuerySet[Product]) -> QuerySet[Product]:
     """Anota `annotated_list_price_gross` y `annotated_price_mode` desde las BASE activas (ADR-0163).
 
-    Un número fijo de subqueries por fila, sin queries extra al serializar (ADR-0118):
+    Dos subqueries por fila y ningún JOIN (el listado tiene un presupuesto de JOINs por el costo de
+    planificación en Postgres, ver `test_product_list_joins`), sin queries extra al serializar:
     - BASE propia FIXED → su bruto; SURCHARGE → bruto de la plantilla + recargo; sin BASE propia en
       una variante → el de la plantilla (`INHERIT`); OPEN (propia o de la plantilla) → `None`/`OPEN`.
-    - Sin BASE propia ni de la plantilla, el precio viejo de `Product` (transitorio).
-    El neto no se anota: el serializer lo deriva con `net_from_gross`. Deja además el alias
-    `list_price_gross` para `?ordering=`.
+    - Sin BASE propia ni de la plantilla, el precio viejo del propio `Product` (transitorio).
+    El neto no se anota: el serializer lo deriva con `net_from_gross`. El alias `list_price_gross`
+    (para `?ordering=`) copia la subquery del bruto en el ORDER BY: un SELECT más, solo al ordenar.
     """
-    qs = qs.alias(
-        lp_own_mode=_active_base("pk", "base_mode", _MODE),
-        lp_own_gross=_active_base("pk", "fixed_price_gross", _PRICE),
-        lp_tpl_mode=_active_base("parent_template_id", "base_mode", _MODE),
-        lp_tpl_gross=_active_base("parent_template_id", "fixed_price_gross", _PRICE),
-        # TRANSITIONAL(#276-T7): plantilla sin BASE → sus columnas viejas.
-        lp_tpl_legacy_gross=_template_field("sale_price_gross", _PRICE),  # TRANSITIONAL(#276-T7)
-        lp_tpl_legacy_open=_template_field("is_dynamic_pricing", BooleanField()),  # TRANSITIONAL(#276-T7)
-    )
-    variant = Q(parent_template_id__isnull=False)
-    no_tpl_base = Q(lp_tpl_mode__isnull=True)
-    legacy_tpl_open = no_tpl_base & Q(lp_tpl_legacy_open=True)  # TRANSITIONAL(#276-T7)
-    template_open = Q(lp_tpl_mode=_OPEN) | legacy_tpl_open
-    template_gross = Case(
-        When(lp_tpl_mode=_FIXED, then=F("lp_tpl_gross")),
-        When(  # TRANSITIONAL(#276-T7)
-            no_tpl_base & ~legacy_tpl_open & Q(lp_tpl_legacy_gross__gt=0), then=F("lp_tpl_legacy_gross")
-        ),
+    mode, gross = _base_subqueries()
+    legacy_mode = Case(  # TRANSITIONAL(#276-T7)
+        When(is_dynamic_pricing=True, then=Value(_OPEN)),
+        When(sale_price_gross__gt=0, then=Value(_FIXED)),
         default=None,
+        output_field=_MODE,
+    )
+    legacy_gross = Case(  # TRANSITIONAL(#276-T7)
+        When(is_dynamic_pricing=False, sale_price_gross__gt=0, then=F("sale_price_gross")),
+        default=Value(0),
         output_field=_PRICE,
     )
-    no_base = Q(lp_own_mode__isnull=True) & (Q(parent_template_id__isnull=True) | no_tpl_base)
-    legacy_open = no_base & Q(is_dynamic_pricing=True)  # TRANSITIONAL(#276-T7)
-    legacy_fixed = no_base & Q(is_dynamic_pricing=False, sale_price_gross__gt=0)  # TRANSITIONAL(#276-T7)
     return qs.annotate(
-        annotated_price_mode=Case(
-            When(lp_own_mode=_OPEN, then=Value(_OPEN)),
-            When(lp_own_mode=_FIXED, then=Value(_FIXED)),
-            When(Q(lp_own_mode=_SURCHARGE) & variant & template_open, then=Value(_OPEN)),
-            When(lp_own_mode=_SURCHARGE, then=Value(_SURCHARGE)),
-            When(variant & Q(lp_tpl_mode=_OPEN), then=Value(_OPEN)),
-            When(variant & Q(lp_tpl_mode__isnull=False), then=Value("INHERIT")),
-            When(legacy_open, then=Value(_OPEN)),  # TRANSITIONAL(#276-T7)
-            When(legacy_fixed, then=Value(_FIXED)),  # TRANSITIONAL(#276-T7)
-            default=None,
-            output_field=_MODE,
+        annotated_price_mode=Coalesce(mode, legacy_mode),  # TRANSITIONAL(#276-T7): Coalesce
+        # 0 = con BASE pero sin precio de lista (o sin base ni precio viejo) → NULL.
+        annotated_list_price_gross=NullIf(
+            Coalesce(gross, legacy_gross), Value(0, output_field=_PRICE)  # TRANSITIONAL(#276-T7)
         ),
-        annotated_list_price_gross=Case(
-            When(lp_own_mode=_FIXED, then=F("lp_own_gross")),
-            When(lp_own_mode=_SURCHARGE, then=template_gross + F("lp_own_gross")),
-            When(variant & Q(lp_tpl_mode=_FIXED), then=F("lp_tpl_gross")),
-            When(legacy_fixed, then=F("sale_price_gross")),  # TRANSITIONAL(#276-T7)
-            default=None,
-            output_field=_PRICE,
-        ),
-    ).alias(list_price_gross=F("annotated_list_price_gross"))
+    ).alias(list_price_gross=F("annotated_list_price_gross"))  # solo se compila si se ordena
 
 
 def _adjustments() -> QuerySet[PricingRule]:

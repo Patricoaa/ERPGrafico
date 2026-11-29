@@ -327,3 +327,18 @@ def test_groups_endpoint_tolerates_list_price_annotations(api, make):
     response = api.get(f"{URL}groups/?group_by=category&ordering=-list_price_gross")
 
     assert response.status_code == 200
+
+
+def test_annotate_list_price_reads_each_source_once():
+    """Una subquery para el modo y otra para el bruto, sin JOINs (presupuesto de `test_product_list_joins`).
+
+    Antes, cada `When` copiaba los alias de Subquery: 29 SELECT por fila (44 ordenando por precio).
+    Ahora 3 (la query + 2 subqueries); ordenar por `list_price_gross` copia la del bruto: 4.
+    """
+    from inventory.pricing_inputs import annotate_list_price
+
+    qs = annotate_list_price(Product.objects.all())
+    plain = str(qs.query)
+    assert plain.count("SELECT") == 3
+    assert plain.count(" JOIN ") == 0
+    assert str(qs.order_by("-list_price_gross", "-id").query).count("SELECT") == 4
