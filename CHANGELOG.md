@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.220](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.219...v0.3.220) (2026-11-29)
+
+
+### 🐛 Bug Fixes
+
+* **pricing:** reglas de precio se desactivan en vez de borrarse ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([1e13680](https://github.com/Patricoaa/ERPGrafico/commit/1e13680df57f62e69d8e0d96578a36ae8b6fcd09))
+
 ### [0.3.219](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.218...v0.3.219) (2026-11-28)
 
 
