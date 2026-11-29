@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/money"
 import { useTouchMode } from '@/hooks/useTouchMode'
 import { Trash2, Minus, Plus, Percent, ChevronDown } from 'lucide-react'
 import type { CartItem as CartItemType, Product, UoM } from '../types'
+import { isOpenPriceItem } from '../utils/effectivePrice'
 import type { UoM as EntityUoM } from '@/types/entities'
 
 interface CartItemProps {
@@ -208,7 +209,7 @@ function CartItemComponent({
                     Máx {maxQty}
                 </span>
             )}
-            {originalProduct?.is_dynamic_pricing && (
+            {isOpenPriceItem(item, originalProduct ? [originalProduct] : []) && (
                 <Button
                     type="button"
                     variant="ghost"

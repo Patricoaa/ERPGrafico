@@ -2,6 +2,9 @@
 // Validation rules and helpers for POS
 
 import type { CartItem, Product } from '../types'
+import { isOpenPriceItem } from './effectivePrice'
+
+export { isOpenPriceItem }
 
 /**
  * Validate and sanitize quantity input
@@ -24,14 +27,10 @@ export function validateCartPrices(items: CartItem[]): { valid: boolean, invalid
 }
 
 /**
- * Check if cart has dynamic pricing products without assigned prices
+ * Check if cart has open-price products (ADR-0163) without assigned prices
  */
-export function hasDynamicPricingIssues(items: CartItem[], products: Product[]): boolean {
-    const invalidItems = items.filter(i => {
-        const original = products.find(p => p.id === i.id)
-        return original?.is_dynamic_pricing && (i.unit_price_net <= 0)
-    })
-    return invalidItems.length > 0
+export function hasOpenPriceIssues(items: CartItem[], products: Product[]): boolean {
+    return items.some(i => isOpenPriceItem(i, products) && i.unit_price_net <= 0)
 }
 
 /**
@@ -45,10 +44,10 @@ export function validateCheckoutReady(
         return { valid: false, error: 'El carrito está vacío' }
     }
 
-    if (hasDynamicPricingIssues(items, products)) {
+    if (hasOpenPriceIssues(items, products)) {
         return {
             valid: false,
-            error: 'Hay productos con precio dinámico sin asignar (precio 0). Por favor asigne un precio unitario antes de continuar.'
+            error: 'Hay productos de precio abierto sin precio. Asigne un precio unitario antes de continuar.'
         }
     }
 

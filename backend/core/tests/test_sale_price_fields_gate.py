@@ -29,10 +29,6 @@ _FRONTEND_PENDING = "fase 5 de #276"
 # ruta relativa a la raíz del repo -> motivo. Solo se achica (ratchet): una entrada sin aciertos falla.
 ALLOWED_FRONTEND: dict[str, str] = {
     "frontend/features/inventory/types/index.ts": _FRONTEND_PENDING,
-    "frontend/features/pos/components/CartItem.tsx": _FRONTEND_PENDING,
-    "frontend/features/pos/hooks/useCart.ts": _FRONTEND_PENDING,
-    "frontend/features/pos/types/index.ts": _FRONTEND_PENDING,
-    "frontend/features/pos/utils/validation.ts": _FRONTEND_PENDING,
     "frontend/types/pos.ts": _FRONTEND_PENDING,
 }
 
