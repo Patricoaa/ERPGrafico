@@ -36,7 +36,7 @@ export interface BaseProduct {
     code: string
     internal_code?: string
     name: string
-    sale_price: string | number
+    sale_price?: string | number
     sale_price_gross?: string | number
     /** Resolved gross price actually charged (inheritance, UoM prices, rules); use this to display variants (ADR-0151) */
     effective_price?: string | number

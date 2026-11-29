@@ -39,7 +39,7 @@ export interface Product {
     name: string
     product_type: ProductType
     category?: number | { id: number; name: string }
-    sale_price: number | string
+    sale_price?: number | string
     sale_price_gross?: number | string
     is_dynamic_pricing?: boolean
     current_stock?: number

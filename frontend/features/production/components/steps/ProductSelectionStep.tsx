@@ -6,7 +6,7 @@ import {FileText, Plus, X} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BaseProduct } from "@/features/inventory";
 import { resolveMediaUrl } from '@/lib/media-url';
-import { StaleDataBanner, StepHeader } from '@/components/shared';
+import { MoneyDisplay, StaleDataBanner, StepHeader } from '@/components/shared';
 import { ProductGridPicker } from '@/components/selectors';
 import { useWorkOrderProducts } from "../../hooks/useWorkOrderProducts";
 
@@ -152,7 +152,11 @@ export function ProductSelectionStep({
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground uppercase font-semibold">Precio</p>
-                  <p className="font-medium">{selectedProduct.sale_price} {selectedProduct.uom_name}</p>
+                  <p className="font-medium">
+                    {selectedProduct.price_mode === "OPEN"
+                      ? "Precio abierto"
+                      : <><MoneyDisplay amount={Number(selectedProduct.list_price_gross) || 0} inline showColor={false} /> {selectedProduct.uom_name}</>}
+                  </p>
                 </div>
                 {selectedProduct.qty_available !== undefined && (
                   <div>

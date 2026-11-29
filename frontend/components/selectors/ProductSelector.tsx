@@ -96,7 +96,7 @@ export function ProductSelector({
     const showCost = context === 'purchase'
     const listPrice = (product: Product) => showCost
         ? Number(product.cost_price) || 0
-        : Number(product.sale_price_gross) || 0
+        : Number(product.list_price_gross) || 0
     const resolvedCreateType = createType ?? (productTypes?.length === 1 ? productTypes[0] : undefined)
     const [open, setOpen] = useState(false)
     const [isCreateOpen, setIsCreateOpen] = useState(false)
@@ -340,8 +340,8 @@ export function ProductSelector({
                                             <span className="text-xs font-medium text-foreground truncate text-left">
                                                 {product.name}
                                             </span>
-                                            {product.is_dynamic_pricing && !showCost ? (
-                                                <Chip intent="warning" size="xs" className="text-3xs h-4 px-1.5">Precio Dinámico</Chip>
+                                            {product.price_mode === "OPEN" && !showCost ? (
+                                                <Chip intent="warning" size="xs" className="text-3xs h-4 px-1.5">Precio abierto</Chip>
                                             ) : (
                                                 <span className="flex items-baseline gap-1 whitespace-nowrap">
                                                     <MoneyDisplay amount={listPrice(product)} inline showColor={false} className="text-2xs tabular-nums" />

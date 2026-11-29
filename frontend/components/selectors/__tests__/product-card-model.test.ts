@@ -10,7 +10,7 @@ import {
 const ctx: ProductCardContext = { isDisabled: false }
 
 function product(overrides: Partial<BaseProduct>): BaseProduct {
-    return { id: 1, code: 'PAP-014', name: 'Papel offset blanco 90 g', sale_price: 1000, uom_name: 'Pliego', ...overrides }
+    return { id: 1, code: 'PAP-014', name: 'Papel offset blanco 90 g', uom_name: 'Pliego', ...overrides }
 }
 
 describe('pluralizeEs', () => {
@@ -152,7 +152,7 @@ describe('getProductCardModel · availability', () => {
 describe('getProductCardModel · action', () => {
     it('add for a plain product', () => expect(getProductCardModel(product({}), ctx).action).toBe('add'))
     it('configure for templates', () => expect(getProductCardModel(product({ has_variants: true }), ctx).action).toBe('configure'))
-    it('configure for dynamic pricing', () => expect(getProductCardModel(product({ is_dynamic_pricing: true }), ctx).action).toBe('configure'))
+    it('configure for open price', () => expect(getProductCardModel(product({ price_mode: 'OPEN' }), ctx).action).toBe('configure'))
     it('unavailable wins over everything else', () => {
         expect(getProductCardModel(product({ has_variants: true }), { isDisabled: true }).action).toBe('unavailable')
     })
@@ -160,24 +160,24 @@ describe('getProductCardModel · action', () => {
 
 describe('getProductCardModel · price', () => {
     it('fixed price is shown c/IVA with the lowercase unit', () => {
-        const { price } = getProductCardModel(product({ sale_price: '1000', sale_price_gross: '1190' }), ctx)
+        const { price } = getProductCardModel(product({ price_mode: 'FIXED', list_price_gross: '1190' }), ctx)
         expect(price).toEqual({ kind: 'fixed', gross: 1190, unit: 'pliego' })
     })
 
     it('templates show "desde" using the cheapest variant', () => {
-        const { price } = getProductCardModel(product({ has_variants: true, sale_price: 1000, min_variant_price: '480', min_variant_price_gross: '571' }), ctx)
+        const { price } = getProductCardModel(product({ has_variants: true, list_price_gross: 1190, min_variant_price: '480', min_variant_price_gross: '571' }), ctx)
         expect(price).toMatchObject({ kind: 'from', gross: 571 })
     })
 
     it('templates without a variant price fall back to the template price', () => {
-        const { price } = getProductCardModel(product({ has_variants: true, sale_price: 1000, sale_price_gross: 1190, min_variant_price: null, min_variant_price_gross: null }), ctx)
+        const { price } = getProductCardModel(product({ has_variants: true, list_price_gross: 1190, min_variant_price: null, min_variant_price_gross: null }), ctx)
         expect(price).toMatchObject({ kind: 'fixed', gross: 1190 })
     })
 
-    it('dynamic pricing replaces the amount, even with a base price or variants', () => {
-        const { price } = getProductCardModel(product({ is_dynamic_pricing: true, sale_price: '850' }), ctx)
+    it('open price replaces the amount, even with variants', () => {
+        const { price } = getProductCardModel(product({ price_mode: 'OPEN', list_price_gross: null }), ctx)
         expect(price).toEqual({ kind: 'dynamic', gross: null, unit: 'pliego' })
-        const template = getProductCardModel(product({ is_dynamic_pricing: true, has_variants: true, min_variant_price: 480, min_variant_price_gross: 571 }), ctx)
+        const template = getProductCardModel(product({ price_mode: 'OPEN', has_variants: true, min_variant_price: 480, min_variant_price_gross: 571 }), ctx)
         expect(template.price.kind).toBe('dynamic')
     })
 })

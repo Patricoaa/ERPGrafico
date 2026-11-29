@@ -5,7 +5,7 @@ import { Chip, DataCell } from "@/components/shared"
 import { defineEntity, registerValueKind, toNumber, formatMoneyValue, type ValueRenderProps } from "@/components/entity-view"
 import { cn } from "@/lib/utils"
 import { resolveMediaUrl } from "../api/inventoryApi"
-import { getAvailability, variantChipLabel, type AvailabilityIcon, type AvailabilityTone, type CardAvailability, type CardPriceKind } from "../utils/productCardModel"
+import { getAvailability, getPrice, variantChipLabel, type AvailabilityIcon, type AvailabilityTone, type CardAvailability, type CardPrice, type CardPriceKind } from "../utils/productCardModel"
 import type { Product } from "../types"
 
 /**
@@ -120,21 +120,12 @@ const availabilityForCard = (p: Product): CardAvailability | null => {
     return line ? { ...line, text: line.text.replace(/ disponibles$/, "") } : null
 }
 
-function positiveNumber(value: string | number | null | undefined): number | null {
-    const n = Number(value)
-    return Number.isFinite(n) && n > 0 ? n : null
-}
-
 /**
- * Precio de lista de un producto (ADR-0163): bruto de su BASE (`list_price_gross`); abierto si
- * `price_mode === "OPEN"`; una plantilla con variantes, desde la variante más barata.
+ * Precio de lista de un producto (ADR-0163): el mismo cálculo que la tarjeta (`getPrice`): bruto de
+ * su BASE; abierto si `price_mode === "OPEN"`; una plantilla con variantes, desde la más barata.
  */
-export function productListPrice(p: Product): { kind: CardPriceKind; gross: number | null; unit: string | null } {
-    const unit = p.uom_name ? p.uom_name.toLowerCase() : null
-    if (p.price_mode === "OPEN") return { kind: "dynamic", gross: null, unit }
-    const fromGross = p.has_variants ? positiveNumber(p.min_variant_price_gross) : null
-    if (fromGross !== null) return { kind: "from", gross: fromGross, unit }
-    return { kind: "fixed", gross: positiveNumber(p.list_price_gross), unit }
+export function productListPrice(p: Product): CardPrice {
+    return getPrice(p)
 }
 
 // The entity owns its extension: loading this module registers it (no app bootstrap needed).
