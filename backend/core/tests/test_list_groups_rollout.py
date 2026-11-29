@@ -43,7 +43,7 @@ def inventory(db):
     internal = Location.objects.create(name="Interno", location_type="INTERNAL", warehouse=warehouse)
     vendor = Location.objects.create(name="Proveedor", location_type="VENDOR")
     products = [
-        Product.objects.create(name=name, category=cat, uom=uom, sale_uom=uom, purchase_uom=uom, product_type=kind, sale_price=Decimal("1"))
+        Product.objects.create(name=name, category=cat, uom=uom, sale_uom=uom, purchase_uom=uom, product_type=kind)
         for name, cat, kind in [("Resma", papers, "STORABLE"), ("Bond", papers, "STORABLE"), ("Tinta", inks, "CONSUMABLE")]
     ]
     for product, day in zip(products, DAYS):

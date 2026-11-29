@@ -75,7 +75,7 @@ En la UI, el tab "Precios" del producto son tres piezas que guardan en momentos 
 ## Implementación
 
 1. Este ADR.
-2. **Motor puro** (`pricing_engine.py`, `pricing_inputs.py`) sobre el modelo actual, con paridad línea/listado. *En curso:* plan [`2026-11-28-pricing-engine-phase-1-2.md`](../../superpowers/plans/2026-11-28-pricing-engine-phase-1-2.md).
-3. **Backend en un solo corte:** `layer`/`base_mode`, migración de datos e historial, invariantes, `Product.pricing`, consumidores de backend y `ci_gate`.
+2. **Motor puro** (`pricing_engine.py`, `pricing_inputs.py`) sobre el modelo actual, con paridad línea/listado. *Hecho* (plan [`2026-11-28-pricing-engine-phase-1-2.md`](../../superpowers/plans/2026-11-28-pricing-engine-phase-1-2.md)).
+3. **Backend en un solo corte:** `layer`/`base_mode`, migración de datos e historial, invariantes, `Product.pricing`, consumidores de backend y `ci_gate` (`core/tests/test_sale_price_fields_gate.py`). *Hecho* (plan [`2026-11-28-pricing-phase-3-backend-cut.md`](../../superpowers/plans/2026-11-28-pricing-phase-3-backend-cut.md)). El frontend sigue leyendo los campos viejos hasta las fases 4 y 5: la guardia los lista en `ALLOWED_FRONTEND` y solo puede achicarse.
 4. **Frontend del producto:** `ProductPriceEditor`, `PricingRuleFields`, `PricingRuleDrawer` pasa a `features/inventory`, y las variantes adoptan el mismo vocabulario.
 5. **Frontend de consumidores:** POS, selectores, tarjetas y tipos; se elimina el fallback del POS a `sale_price`.

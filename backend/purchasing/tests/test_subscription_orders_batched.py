@@ -23,7 +23,7 @@ def subscriptions(db):
     def make(i):
         product = Product.objects.create(
             name=f"Servicio {i}", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-            product_type="SERVICE", sale_price=Decimal("100"),
+            product_type="SERVICE",
         )
         return Subscription.objects.create(
             product=product, supplier=supplier, start_date=date(2026, 1, 1),

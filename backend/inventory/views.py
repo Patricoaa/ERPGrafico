@@ -21,7 +21,6 @@ from .models import (
     ProductAttribute,
     ProductAttributeValue,
     ProductCategory,
-    ProductUoMPrice,
     StockMove,
     UoM,
     UoMCategory,
@@ -31,6 +30,7 @@ from .selectors import (
     ProductAttributeValueSelector,
     ProductSelector,
     StockMoveSelector,
+    active_variants,
     get_product_base_queryset,
     list_products,
 )
@@ -45,7 +45,6 @@ from .serializers import (
     ProductListSerializer,
     ProductSerializer,
     ProductSimpleSerializer,
-    ProductUoMPriceSerializer,
     ProductWriteSerializer,
     StockMoveSerializer,
     UoMCategorySerializer,
@@ -67,9 +66,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         # Read-like POSTs → view_*
         "check_availability": "inventory.view_product",
         "toggle_favorite": "inventory.view_product",
-        # Edit via POST → change_*
-        "sync_variant_prices": "inventory.change_product",
-        "bulk_set_surcharge": "inventory.change_product",
         # Creation → None (add_* by method is correct)
         "generate_variants": None,
         "bulk_import": None,
@@ -89,7 +85,7 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
     search_fields = ["name", "internal_code", "code"]
     # Server ordering of the product list (ADR-0087 lote 2): the client sends `?ordering=<key>,id`.
     # No default `ordering`: without the param the selector's order is kept.
-    ordering_fields = ["id", "name", "internal_code", "code", "category__name", "product_type", "annotated_current_stock", "sale_price"]
+    ordering_fields = ["id", "name", "internal_code", "code", "category__name", "product_type", "annotated_current_stock", "list_price_gross"]
     # ADR-0158 §7: groups/ (the list's archive rule, `list_products`, applies to the groups too).
     group_fields = {
         "product_type": GroupField("product_type"),
@@ -127,6 +123,12 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         if page is not None:
             return self.get_paginated_response(serializer.data)
         return Response(serializer.data)
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        # Precio efectivo del producto y de sus variantes anidadas en bloque (sin N+1, ADR-0118).
+        ProductService.bulk_annotate_pricing([instance, *instance.variants.all()])
+        return Response(self.get_serializer(instance).data)
 
     @action(detail=False, methods=["get"], url_path="filter-suggestions")
     def filter_suggestions(self, request):
@@ -322,16 +324,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         except Exception as e:
             return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=True, methods=["post"], url_path="sync-variant-prices")
-    def sync_variant_prices(self, request, pk=None):
-        template = self.get_object()
-        if not template.has_variants:
-            return Response(
-                {"error": "Este producto no es un template de variantes."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response(ProductService.sync_variant_prices(template))
-
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
     def bulk_clone_bom(self, request, pk=None):
         template = self.get_object()
@@ -348,30 +340,10 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
             msg = e.message if hasattr(e, "message") else str(e)
             return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=["post"], url_path="bulk-set-surcharge")
-    def bulk_set_surcharge(self, request, pk=None):
-        template = self.get_object()
-        surcharge = request.data.get("surcharge")
-        if surcharge is None:
-            return Response(
-                {"error": "Debe proporcionar el campo 'surcharge'."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if not template.has_variants:
-            return Response(
-                {"error": "Este producto no es un template de variantes."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        updated = ProductService.bulk_set_surcharge(
-            template, request.data.get("variant_ids", []), surcharge
-        )
-        return Response({"updated": updated})
-
     @action(detail=True, methods=["get"])
     def variants(self, request, pk=None):
         template = self.get_object()
-        variants = template.variants.filter(is_active=True)
-        serializer = ProductSimpleSerializer(variants, many=True, context={"request": request})
+        serializer = ProductSimpleSerializer(active_variants(template), many=True, context={"request": request})
         return Response(serializer.data)
 
     @action(detail=True, methods=["get"])
@@ -379,7 +351,10 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         product = self.get_object()
         quantity = request.query_params.get("quantity", 1)
         uom_id = request.query_params.get("uom_id")
-        data = PricingService.get_effective_price(product, quantity, uom_id)
+        try:
+            data = PricingService.get_effective_price(product, quantity, uom_id)
+        except PricingService.NoBasePrice:
+            return Response({"error": "El producto no tiene precio base configurado."}, status=status.HTTP_409_CONFLICT)
         return Response(data)
 
     @action(detail=False, methods=["post"])
@@ -596,16 +571,6 @@ class PricingRuleViewSet(NoDestroyModelMixin, AuditHistory, viewsets.ModelViewSe
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ["product", "category", "active"]
     search_fields = ["name"]
-
-class ProductUoMPriceViewSet(NoDestroyModelMixin, viewsets.ModelViewSet):
-    pagination_class = StandardResultsSetPagination
-    serializer_class = ProductUoMPriceSerializer
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["product", "uom"]
-
-    def get_queryset(self):
-        return ProductUoMPrice.objects.select_related("uom").filter(product__is_active=True)
-
 
 class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
     action_permissions = {

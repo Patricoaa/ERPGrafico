@@ -14,7 +14,15 @@ def catalog(db):
     from django.contrib.auth import get_user_model
 
     from accounting.vat import gross_from_net
-    from inventory.models import Product, ProductAttribute, ProductAttributeValue, ProductCategory, UoM, UoMCategory
+    from inventory.models import (
+        Product,
+        ProductAttribute,
+        ProductAttributeValue,
+        ProductCategory,
+        UoM,
+        UoMCategory,
+    )
+    from inventory.testing import set_base_price
 
     user = get_user_model().objects.create_superuser(username="carduser", password="password")
     uom = UoM.objects.create(name="Pliego", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
@@ -22,19 +30,19 @@ def catalog(db):
     gramaje = ProductAttribute.objects.create(name="Gramaje")
     color = ProductAttribute.objects.create(name="Color")
 
-    def make(name, **extra):
-        return Product.objects.create(
+    def make(name, gross=1190, mode="FIXED", **extra):
+        product = Product.objects.create(
             name=name, category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-            product_type="STORABLE", sale_price=Decimal("1000"), **extra,
+            product_type="STORABLE", **extra,
         )
+        set_base_price(product, gross, mode=mode)
+        return product
 
     def make_template(name, prices, attributes):
         template = make(name, has_variants=True)
         for index, price in enumerate(prices):
-            variant = make(f"{name} v{index}", parent_template=template)
-            # ADR-0151: el bruto manda; una escritura solo-neto se convierte a bruto.
-            variant.sale_price_gross = gross_from_net(Decimal(price))
-            variant.save()
+            # ADR-0151: el bruto manda; `price` es el neto de lista.
+            variant = make(f"{name} v{index}", gross=gross_from_net(Decimal(price)), parent_template=template)
             for attribute in attributes:
                 value, _ = ProductAttributeValue.objects.get_or_create(attribute=attribute, value=f"{attribute.name}-{index}")
                 variant.attribute_values.add(value)
@@ -105,11 +113,8 @@ def test_list_query_count_does_not_grow_with_templates(catalog):
 
 
 def _surcharge_variant(catalog, template_name):
-    template = catalog["make"](template_name, has_variants=True, sale_price_gross=Decimal("1000"))
-    return catalog["make"](
-        f"{template_name} V", parent_template=template, sale_price_gross=Decimal("1000"),
-        price_inheritance_mode="SURCHARGE", price_surcharge_gross=Decimal("500"),
-    ), template
+    template = catalog["make"](template_name, gross=1000, has_variants=True)
+    return catalog["make"](f"{template_name} V", gross=500, mode="SURCHARGE", parent_template=template), template
 
 
 @pytest.mark.django_db
@@ -121,9 +126,8 @@ def test_variant_row_exposes_inheritance_and_resolved_price(catalog):
     )
     row = next(r for r in response.data["results"] if r["id"] == variant.id)
 
-    assert row["price_inheritance_mode"] == "SURCHARGE"
-    assert Decimal(str(row["price_surcharge_gross"])) == Decimal("500")
-    assert "price_surcharge" in row
+    assert row["price_mode"] == "SURCHARGE"
+    assert row["list_price_gross"] == 1500.0
     # El precio cobrado (resuelto) es plantilla + recargo, no la copia guardada de la plantilla.
     assert row["effective_price"] == 1500.0
     assert row["effective_price_net"] == float(round(1500 / Decimal("1.19")))

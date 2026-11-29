@@ -2,11 +2,22 @@ import logging
 
 from celery import shared_task
 
+from accounting.vat import net_from_gross
 from inventory.models import Product
 from workflow.models import WorkflowSettings
 from workflow.services import WorkflowService
 
 logger = logging.getLogger(__name__)
+
+
+def _fixed_list_gross(product: Product):
+    """Bruto de lista de la BASE FIXED resuelta (propia, de la plantilla o con recargo); None si OPEN/sin base."""
+    from django.utils import timezone
+
+    from inventory.pricing_inputs import load_pricing_inputs
+
+    ctx, _ = load_pricing_inputs([product], timezone.localdate())[product.id]
+    return ctx.base_gross if ctx.base_mode == "FIXED" else None
 
 
 @shared_task
@@ -16,14 +27,13 @@ def check_product_margin_task(product_id):
     If so, triggers a LOW_MARGIN_ALERT notification.
     """
     try:
-        product = Product.objects.get(id=product_id)
+        product = Product.objects.select_related("uom").get(id=product_id)
 
-        # We only care about storable products with fixed pricing
-        if product.product_type != Product.Type.STORABLE or product.is_dynamic_pricing:
+        # Solo almacenables con base FIXED resuelta (ADR-0163): una base OPEN no tiene precio de lista.
+        if product.product_type != Product.Type.STORABLE:
             return
-
-        # Ensure we have valid prices
-        if not product.sale_price or product.sale_price <= 0:
+        list_gross = _fixed_list_gross(product)
+        if not list_gross or list_gross <= 0:
             return
 
         settings = WorkflowSettings.get_settings()
@@ -33,11 +43,11 @@ def check_product_margin_task(product_id):
         if not threshold or threshold <= 0:
             return
 
-        sale_price = float(product.sale_price)
+        list_net = float(net_from_gross(list_gross))
         cost_price = float(product.cost_price)
 
         # Calculate Margin: ((Sale - Cost) / Sale) * 100
-        margin_percent = ((sale_price - cost_price) / sale_price) * 100
+        margin_percent = ((list_net - cost_price) / list_net) * 100
 
         if margin_percent < float(threshold):
             # Create the link to the product editing page
@@ -49,7 +59,7 @@ def check_product_margin_task(product_id):
                 f"ha caído a {margin_percent:.1f}%, lo cual está por debajo del umbral configurado "
                 f"({threshold}%).\n"
                 f"Costo Promedio: ${cost_price:,.0f}\n"
-                f"Precio de Venta (Neto): ${sale_price:,.0f}\n"
+                f"Precio de Venta (Neto): ${list_net:,.0f}\n"
             )
 
             # Send notification using the service (will follow rules configured in UI)

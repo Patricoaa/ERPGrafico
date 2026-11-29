@@ -1,6 +1,5 @@
 """Un fabricable no se puede comprar: regla de Product.save y migración de datos."""
 import importlib
-from decimal import Decimal
 
 import pytest
 from django.apps import apps
@@ -18,7 +17,7 @@ def base(db):
 def _product(base, product_type: str, **kw) -> Product:
     defaults = dict(
         name=f"P {product_type}", category=base["category"], uom=base["uom"], sale_uom=base["uom"],
-        purchase_uom=base["uom"], product_type=product_type, sale_price=Decimal("1000"), can_be_purchased=True,
+        purchase_uom=base["uom"], product_type=product_type, can_be_purchased=True,
     )
     return Product.objects.create(**{**defaults, **kw})
 

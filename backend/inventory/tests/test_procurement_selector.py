@@ -170,7 +170,7 @@ def test_includes_variant_receipts(env):
     parent = env["product"]
     variant = Product.objects.create(
         name="Resma v2", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent,
+        product_type="STORABLE", parent_template=parent,
     )
     Product.objects.filter(pk=parent.pk).update(has_variants=True)
     parent.refresh_from_db()

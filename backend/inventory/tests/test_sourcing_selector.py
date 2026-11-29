@@ -51,10 +51,17 @@ def _bom(parent, rows):
 
 
 def _parent(env, name="Tarjeta", price="1000"):
-    return Product.objects.create(
+    """Fabricado con precio de lista ``price`` neto (BASE FIXED por su bruto, ADR-0163)."""
+    from accounting.vat import gross_from_net
+    from inventory.pricing_write import apply_product_pricing
+
+    parent = Product.objects.create(
         name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="MANUFACTURABLE", sale_price=Decimal(price),
+        product_type="MANUFACTURABLE",
     )
+    if Decimal(price) > 0:
+        apply_product_pricing(parent, {"base": {"mode": "FIXED", "gross": gross_from_net(Decimal(price))}})
+    return parent
 
 
 def _set_cost(product, cost):
@@ -122,7 +129,7 @@ def test_variants_of_component_count(env):
     template.save()
     variant = Product.objects.create(
         name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _set_cost(variant, "100")
     parent = _parent(env)

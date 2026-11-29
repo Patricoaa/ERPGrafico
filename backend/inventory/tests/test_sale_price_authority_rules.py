@@ -1,4 +1,4 @@
-"""ADR-0151 (Task 3): PricingRule y ProductUoMPrice derivan el neto solo del bruto."""
+"""ADR-0151 (Task 3): PricingRule deriva el neto solo del bruto."""
 from decimal import Decimal
 
 import pytest
@@ -8,11 +8,10 @@ from inventory.models import (
     PricingRule,
     Product,
     ProductCategory,
-    ProductUoMPrice,
     UoM,
     UoMCategory,
 )
-from inventory.services import ProductService
+from inventory.testing import set_base_price
 
 
 @pytest.fixture
@@ -29,7 +28,9 @@ def base(db):
 
 @pytest.fixture
 def product(base):
-    return Product.objects.create(**base, sale_price_gross=Decimal("1190"))
+    p = Product.objects.create(**base)
+    set_base_price(p, 1190)
+    return p
 
 
 @pytest.fixture
@@ -114,42 +115,3 @@ def test_rule_endpoint_patch_other_field_keeps_prices(product, api):
     assert resp.status_code == 200, resp.content
     r.refresh_from_db()
     assert (r.fixed_price, r.fixed_price_gross) == (Decimal("1000"), Decimal("1190"))
-
-
-def test_uom_price_save_rules(product):
-    uom = product.uom
-    a = ProductUoMPrice.objects.create(
-        product=product, uom=uom, price_gross=Decimal("1450"), price_net=Decimal("0")
-    )
-    assert (a.price_net, a.price_gross) == (Decimal("1218"), Decimal("1450"))
-    a.price_net = Decimal("9999")  # neto cambiado con bruto viejo: el bruto manda
-    a.save()
-    a.refresh_from_db()
-    assert (a.price_net, a.price_gross) == (Decimal("1218"), Decimal("1450"))
-    a.delete()
-    b = ProductUoMPrice.objects.create(
-        product=product, uom=uom, price_net=Decimal("1000"), price_gross=Decimal("0")
-    )
-    assert b.price_gross == Decimal("1190")
-
-
-def test_uom_price_endpoint_patch_net_only(product, api):
-    u = ProductUoMPrice.objects.create(
-        product=product, uom=product.uom, price_gross=Decimal("1190"), price_net=Decimal("1000")
-    )
-    resp = api.patch(f"/api/inventory/uom-prices/{u.id}/", {"price_net": "2000"}, format="json")
-    assert resp.status_code == 200, resp.content
-    u.refresh_from_db()
-    assert (u.price_net, u.price_gross) == (Decimal("2000"), Decimal("2380"))
-
-
-def test_service_update_replaces_uom_prices(product):
-    uom = product.uom
-    ProductService.update_product(
-        product, {"uom_prices": [{"uom": uom, "price_net": Decimal("1000"), "price_gross": Decimal("0")}]}
-    )
-    ProductService.update_product(
-        product, {"uom_prices": [{"uom": uom, "price_gross": Decimal("2380"), "price_net": Decimal("1")}]}
-    )
-    u = product.uom_prices.get()
-    assert (u.price_net, u.price_gross) == (Decimal("2000"), Decimal("2380"))

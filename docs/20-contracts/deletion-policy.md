@@ -60,7 +60,7 @@ Cómo se "elimina" una entidad en ERPGrafico depende de qué tipo de entidad sea
 | `inventory` | `UoM` / `UoMCategory` | Archivo | |
 | `inventory` | `Warehouse` | Archivo | |
 | `inventory` | `Location` | Archivo | `is_active` filtra selectores; referenciada por StockMoves históricos |
-| `inventory` | `PricingRule` | — (exento) | `active` BooleanField propio; no es dato maestro del patrón Archivo |
+| `inventory` | `PricingRule` | — (exento) | `active` BooleanField propio; no es dato maestro del patrón Archivo. Nunca se borra (DELETE → 405): se desactiva, y quitar un ajuste de `Product.pricing` también lo desactiva (ADR-0163) |
 | `inventory` | `StockMove` | Anulación | Reverso vía contramovimiento |
 | `production` | `WorkOrder` | Anulación | status = `cancelled`; preserva históricos de producción |
 | `purchasing` | `PurchaseOrder` | Cancelación / Anulación | Cancel si DRAFT (tree DRAFT). Annul si CONFIRMED (con reversos). |

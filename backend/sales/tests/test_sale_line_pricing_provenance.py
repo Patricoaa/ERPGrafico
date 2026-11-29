@@ -11,12 +11,14 @@ from inventory.models import (
     PricingRule,
     Product,
     ProductCategory,
-    ProductUoMPrice,
     UoM,
     UoMCategory,
 )
 from sales.models import SaleLine, SaleOrder
 from sales.services import SalesService
+
+LIST_NET = Decimal("1000")
+LIST_GROSS = Decimal("1190")
 
 
 @pytest.fixture
@@ -46,10 +48,17 @@ def product(db):
     category = ProductCategory.objects.create(name="Impresos")
     product = Product.objects.create(
         name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-        product_type="STORABLE", sale_price=Decimal("1000"),
+        product_type="STORABLE",
     )
-    product.refresh_from_db()
+    _base(product, "FIXED", LIST_GROSS)
     return product
+
+
+def _base(product, mode, gross=None):
+    return PricingRule.objects.create(
+        name="Precio base", layer="BASE", base_mode=mode, product=product, uom=product.uom,
+        operator="GE", min_quantity=Decimal("0"), fixed_price_gross=gross,
+    )
 
 
 def _rule(product, **kwargs):
@@ -75,23 +84,33 @@ def test_rule_price_is_stamped_as_rule(customer, product):
     line = _create_line(customer, product, unit_price=Decimal("840"), unit_price_gross=Decimal("1000"))
     assert line.price_source == "RULE"
     assert line.pricing_rule == rule
-    assert line.list_unit_price_gross == product.sale_price_gross
+    assert line.list_unit_price_gross == LIST_GROSS
 
 
-def test_list_price_is_stamped_as_list(customer, product):
+def test_base_line_records_base_rule(customer, product):
     line = _create_line(
-        customer, product, unit_price=product.sale_price, unit_price_gross=product.sale_price_gross
+        customer, product, unit_price=LIST_NET, unit_price_gross=LIST_GROSS
     )
-    assert line.price_source == "LIST"
-    assert line.pricing_rule is None
-    assert line.list_unit_price_gross == product.sale_price_gross
+    assert line.price_source == "BASE"
+    assert line.pricing_rule == PricingRule.objects.get(product=product, layer="BASE")
+    assert line.list_unit_price_gross == LIST_GROSS
 
 
-def test_uom_price_is_stamped_as_uom_price(customer, product):
-    ProductUoMPrice.objects.create(product=product, uom=product.uom, price_net=Decimal("800"), price_gross=Decimal("952"))
+def test_uom_adjustment_is_stamped_as_rule(customer, product):
+    rule = _rule(product, min_quantity=Decimal("0"), fixed_price_gross=Decimal("952"))
     line = _create_line(customer, product, unit_price=Decimal("800"), unit_price_gross=Decimal("952"))
-    assert line.price_source == "UOM_PRICE"
-    assert line.list_unit_price_gross == Decimal("952")
+    assert line.price_source == "RULE"
+    assert line.pricing_rule == rule
+    assert line.list_unit_price_gross == LIST_GROSS
+
+
+def test_open_line_records_open_source(customer, product):
+    PricingRule.objects.filter(product=product, layer="BASE").update(active=False)
+    _base(product, "OPEN")
+    line = _create_line(customer, product, qty="1", unit_price=Decimal("500"), unit_price_gross=Decimal("595"))
+    assert line.price_source == "OPEN"
+    assert line.pricing_rule is None
+    assert line.list_unit_price_gross is None
 
 
 def test_different_price_is_manual_without_rule(customer, product):
@@ -99,7 +118,7 @@ def test_different_price_is_manual_without_rule(customer, product):
     line = _create_line(customer, product, unit_price=Decimal("500"), unit_price_gross=Decimal("595"))
     assert line.price_source == "MANUAL"
     assert line.pricing_rule is None
-    assert line.list_unit_price_gross == product.sale_price_gross
+    assert line.list_unit_price_gross == LIST_GROSS
 
 
 def test_discount_does_not_make_line_manual(customer, product):
@@ -141,9 +160,9 @@ def test_line_without_product_has_null_provenance(customer):
 def test_line_with_null_uom_does_not_fail(customer, product):
     line = _create_line(
         customer, product, uom=None, qty="1",
-        unit_price=product.sale_price, unit_price_gross=product.sale_price_gross,
+        unit_price=LIST_NET, unit_price_gross=LIST_GROSS,
     )
-    assert line.price_source == "LIST"
+    assert line.price_source == "BASE"
 
 
 def test_serializer_path_stamps_provenance(customer, product):
@@ -172,10 +191,9 @@ def test_surcharge_variant_with_parent_rule_creates_sale(customer, product):
     """Regresión: la resolución de una variante SURCHARGE con regla del padre no debe romper la venta."""
     variant = Product.objects.create(
         name="Tarjeta Roja", category=product.category, uom=product.uom, sale_uom=product.uom,
-        purchase_uom=product.uom, product_type="STORABLE", sale_price=Decimal("1000"),
-        parent_template=product, price_inheritance_mode="SURCHARGE", price_surcharge=Decimal("100"),
+        purchase_uom=product.uom, product_type="STORABLE", parent_template=product,
     )
-    variant.refresh_from_db()
+    _base(variant, "SURCHARGE", Decimal("119"))
     rule = _rule(product)
     line = _create_line(customer, variant, unit_price=Decimal("1000"), unit_price_gross=Decimal("1119"))
     assert line.pricing_rule == rule
@@ -189,19 +207,19 @@ def test_provenance_failure_does_not_block_the_sale(customer, product, monkeypat
         raise RuntimeError("pricing exploded")
 
     monkeypatch.setattr(PricingService, "resolve_product_price", boom)
-    line = _create_line(customer, product, unit_price=product.sale_price, unit_price_gross=product.sale_price_gross)
+    line = _create_line(customer, product, unit_price=LIST_NET, unit_price_gross=LIST_GROSS)
     assert line.price_source is None
     assert line.pricing_rule is None
     assert line.list_unit_price_gross is None
 
 
-def test_return_without_origin_line_uses_integer_sale_price_gross(db, customer, product):
+def test_return_without_origin_line_uses_integer_base_gross(db, customer, product):
+    """ADR-0163: sin línea de origen, el precio sale del motor (BASE) y el neto se deriva del bruto entero."""
+    from accounting.vat import net_from_gross
     from inventory.models import Warehouse
     from sales.return_services import ReturnService
 
-    product.sale_price_gross = Decimal("1725")
-    product.save()
-    product.refresh_from_db()
+    PricingRule.objects.filter(product=product, layer="BASE").update(fixed_price_gross=Decimal("1725"))
     order = SaleOrder.objects.create(
         customer=customer, number="T-RET-1", total=Decimal("0"), total_net=Decimal("0"), total_tax=Decimal("0")
     )
@@ -209,4 +227,4 @@ def test_return_without_origin_line_uses_integer_sale_price_gross(db, customer, 
     ret = ReturnService.create_return_from_note_request(order, [{"product_id": product.id, "quantity": 1}], wh.id)
     line = ret.lines.get()
     assert line.unit_price_gross == Decimal("1725")
-    assert line.unit_price == product.sale_price
+    assert line.unit_price == net_from_gross(Decimal("1725"))

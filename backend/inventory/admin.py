@@ -10,7 +10,7 @@ class ProductCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "category", "product_type", "sale_price", "uom")
+    list_display = ("code", "name", "category", "product_type", "uom")
     search_fields = ("code", "name")
     list_filter = ("category", "product_type")
 

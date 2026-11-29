@@ -1,7 +1,8 @@
 """Carga en bloque lo que necesita `pricing_engine.resolve_price` (ADR-0163).
 
 Un número de queries constante para cualquier cantidad de productos (ADR-0118): plantillas
-faltantes, reglas candidatas y precios por unidad. El cálculo vive en `pricing_engine`.
+faltantes y reglas (BASE y ajustes en la misma query).
+El cálculo vive en `pricing_engine`.
 """
 from __future__ import annotations
 
@@ -10,11 +11,23 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import Q
+from django.db.models import (
+    Case,
+    CharField,
+    DecimalField,
+    F,
+    Max,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce, NullIf
 
-from accounting.vat import gross_from_net
-
-from .models import PricingRule, Product, ProductUoMPrice, UoM
+from .models import PricingRule, Product, UoM
 from .pricing_engine import PricingContext, UoMRef
 
 _TEMPLATE_RULE_MODES = {"INHERIT", "SURCHARGE"}
@@ -40,18 +53,53 @@ def _templates(products: Sequence[Product]) -> dict[int, Product]:
     return known
 
 
-def _base_gross(product: Product, template: Product | None, multiplier: Decimal | None) -> Decimal:
-    from .services import variant_sale_price
+def _template_base(template: Product, bases: dict[int, PricingRule]) -> tuple[str | None, Decimal | None]:
+    """(modo, bruto) de la base de una plantilla; (None, None) si no tiene."""
+    rule = bases.get(template.id)
+    if rule is None:
+        return None, None
+    return rule.base_mode, rule.fixed_price_gross if rule.base_mode == PricingRule.BaseMode.FIXED else None
 
-    if template is not None:
-        return variant_sale_price(product, template, multiplier).gross
-    return product.sale_price_gross or gross_from_net(product.sale_price or 0, multiplier)
+
+def _context(p: Product, template: Product | None, bases: dict[int, PricingRule]) -> PricingContext:
+    """Base del producto: BASE propia; SURCHARGE = base de la plantilla + recargo; o la de la plantilla.
+
+    Sin BASE propia ni de la plantilla, el contexto no tiene base y el motor lanza `NoBasePrice`.
+    """
+    own = bases.get(p.id)
+    common = dict(
+        product_id=p.id,
+        category_id=p.category_id,
+        template_id=template.id if template is not None else None,
+        base_uom=uom_ref(p.uom),
+    )
+    if own is not None and own.base_mode != PricingRule.BaseMode.SURCHARGE:
+        gross = own.fixed_price_gross if own.base_mode == PricingRule.BaseMode.FIXED else None
+        return PricingContext(**common, base_mode=own.base_mode, base_gross=gross, base_rule=own)
+    if template is None:  # sin BASE, o SURCHARGE sin plantilla (I5 lo impide): sin base.
+        return PricingContext(**common, base_mode=None, base_gross=None, base_rule=own)
+    mode, gross = _template_base(template, bases)
+    surcharge = Decimal("0")
+    if own is not None:
+        surcharge = own.fixed_price_gross or Decimal("0")
+        gross = gross + surcharge if gross is not None else None
+    return PricingContext(
+        **common,
+        base_mode=mode,
+        base_gross=gross,
+        base_rule=own if own is not None else bases.get(template.id),
+        surcharge_gross=surcharge,
+        inherits_template_rules=True,
+    )
 
 
 def load_pricing_inputs(
-    products: Sequence[Product], on_date: date, multiplier: Decimal | None = None
+    products: Sequence[Product], on_date: date
 ) -> dict[int, tuple[PricingContext, list[PricingRule]]]:
-    """Contexto y reglas candidatas de cada producto, sin N+1. `products` debe traer `uom` cargado."""
+    """Contexto y ajustes candidatos de cada producto, sin N+1. `products` debe traer `uom` cargado.
+
+    Las BASE activas salen de la misma query que los ajustes y se separan por `layer`.
+    """
     templates = _templates(products)
     owner_ids = {p.id for p in products} | templates.keys()
     category_ids = {p.category_id for p in products if p.category_id}
@@ -62,37 +110,143 @@ def load_pricing_inputs(
         & (Q(end_date__isnull=True) | Q(end_date__gte=on_date))
         & (Q(product_id__in=owner_ids) | Q(category_id__in=category_ids))
     )
+    bases: dict[int, PricingRule] = {}
     by_product: dict[int, list[PricingRule]] = defaultdict(list)
     by_category: dict[int, list[PricingRule]] = defaultdict(list)
     for rule in rules:
-        if rule.product_id:
+        if rule.layer == PricingRule.Layer.BASE:
+            bases[rule.product_id] = rule
+        elif rule.product_id:
             by_product[rule.product_id].append(rule)
         elif rule.category_id:
             by_category[rule.category_id].append(rule)
 
-    uom_prices: dict[int, dict[int, Decimal]] = defaultdict(dict)
-    for up in ProductUoMPrice.objects.filter(product_id__in=owner_ids):
-        uom_prices[up.product_id][up.uom_id] = up.price_gross
-
     result = {}
     for p in products:
         template = templates.get(p.parent_template_id) if p.parent_template_id else None
-        mode = p.price_inheritance_mode if template is not None else None
-        overrides = dict(uom_prices.get(template.id, {})) if template is not None else {}
-        overrides.update(uom_prices.get(p.id, {}))
-        ctx = PricingContext(
-            product_id=p.id,
-            category_id=p.category_id,
-            template_id=template.id if template is not None else None,
-            base_uom=uom_ref(p.uom),
-            base_gross=_base_gross(p, template, multiplier),
-            surcharge_gross=(p.price_surcharge_gross or Decimal("0")) if mode == "SURCHARGE" else Decimal("0"),
-            inherits_template_rules=mode in _TEMPLATE_RULE_MODES,
-            uom_base_overrides=overrides,
-        )
+        ctx = _context(p, template, bases)
         candidates = list(by_product.get(p.id, []))
         candidates += by_category.get(p.category_id, []) if p.category_id else []
         if ctx.inherits_template_rules:
             candidates += by_product.get(template.id, [])
         result[p.id] = (ctx, candidates)
     return result
+
+
+# ---------------------------------------------------------------------------------------------
+# Lectura: precio de lista desde la BASE, en SQL (listados) y bloque `pricing` (detalle)
+# ---------------------------------------------------------------------------------------------
+
+_PRICE = DecimalField(max_digits=12, decimal_places=0)
+_MODE = CharField(max_length=10)
+_FIXED = PricingRule.BaseMode.FIXED
+_OPEN = PricingRule.BaseMode.OPEN
+_SURCHARGE = PricingRule.BaseMode.SURCHARGE
+
+
+def _base_subqueries(prefix: str = "") -> tuple[Subquery, Subquery]:
+    """(modo, bruto) de lista desde las BASE activas propia y de la plantilla, en un SELECT cada uno.
+
+    Cada subquery lee a lo más dos filas (I2: una BASE activa por dueño) por el índice de
+    `product_id` y resuelve todo dentro: un `When` que referencia otra anotación de la query
+    externa copia su subquery, por eso aquí cada valor se lee una sola vez por fila. El bruto
+    devuelve 0 si hay BASE sin precio de lista (OPEN, o SURCHARGE sobre plantilla sin precio) y
+    NULL si no hay BASE.
+    ``prefix`` es la ruta al producto desde el modelo de la query externa (p. ej. ``"bom__product__"``).
+    """
+    own = Q(product_id=OuterRef(f"{prefix}pk"))
+    tpl = Q(product_id=OuterRef(f"{prefix}parent_template_id"))
+    rows = (
+        PricingRule.objects.filter(own | tpl, layer=PricingRule.Layer.BASE, active=True)
+        .values("layer")  # todas son BASE: un solo grupo, o ninguno si no hay BASE
+        .annotate(
+            own_mode=Max(Case(When(own, then=F("base_mode")), output_field=_MODE)),
+            own_gross=Max(Case(When(own, then=F("fixed_price_gross")), output_field=_PRICE)),
+            tpl_mode=Max(Case(When(tpl, then=F("base_mode")), output_field=_MODE)),
+            tpl_gross=Max(Case(When(tpl, then=F("fixed_price_gross")), output_field=_PRICE)),
+        )
+    )
+    template_gross = Case(When(tpl_mode=_FIXED, then=F("tpl_gross")), default=None, output_field=_PRICE)
+    mode = rows.annotate(
+        mode=Case(
+            When(own_mode=_OPEN, then=Value(_OPEN)),
+            When(own_mode=_FIXED, then=Value(_FIXED)),
+            When(own_mode=_SURCHARGE, tpl_mode=_OPEN, then=Value(_OPEN)),
+            When(own_mode=_SURCHARGE, then=Value(_SURCHARGE)),
+            When(tpl_mode=_OPEN, then=Value(_OPEN)),
+            default=Value("INHERIT"),  # solo hay fila de la plantilla (variante sin BASE propia)
+            output_field=_MODE,
+        )
+    ).values("mode")
+    gross = rows.annotate(
+        gross=Coalesce(
+            Case(
+                When(own_mode=_FIXED, then=F("own_gross")),
+                When(own_mode=_SURCHARGE, then=template_gross + F("own_gross")),
+                When(own_mode__isnull=True, then=template_gross),
+                default=None,
+                output_field=_PRICE,
+            ),
+            Value(0, output_field=_PRICE),
+        )
+    ).values("gross")
+    return Subquery(mode, output_field=_MODE), Subquery(gross, output_field=_PRICE)
+
+
+def annotate_list_price(qs: QuerySet[Product]) -> QuerySet[Product]:
+    """Anota `annotated_list_price_gross` y `annotated_price_mode` desde las BASE activas (ADR-0163).
+
+    Dos subqueries por fila y ningún JOIN (el listado tiene un presupuesto de JOINs por el costo de
+    planificación en Postgres, ver `test_product_list_joins`), sin queries extra al serializar:
+    - BASE propia FIXED → su bruto; SURCHARGE → bruto de la plantilla + recargo; sin BASE propia en
+      una variante → el de la plantilla (`INHERIT`); OPEN (propia o de la plantilla) → `None`/`OPEN`.
+    - Sin BASE propia ni de la plantilla → `None` (producto no vendible o mal configurado).
+    El neto no se anota: el serializer lo deriva con `net_from_gross`. El alias `list_price_gross`
+    (para `?ordering=`) copia la subquery del bruto en el ORDER BY: un SELECT más, solo al ordenar.
+    """
+    mode, _ = _base_subqueries()
+    return qs.annotate(
+        annotated_price_mode=mode,
+        annotated_list_price_gross=list_price_gross_expression(),
+    ).alias(list_price_gross=F("annotated_list_price_gross"))  # solo se compila si se ordena
+
+
+def list_price_gross_expression(prefix: str = ""):
+    """Bruto de lista de la BASE (NULL si OPEN o sin base) del producto en ``prefix``, como expresión.
+
+    Lo usa `annotate_list_price` y cualquier query que necesite el precio de lista de un producto
+    relacionado (``prefix="bom__product__"``) sin una query aparte.
+    """
+    _, gross = _base_subqueries(prefix)
+    # 0 = BASE sin precio de lista (OPEN); sin BASE la subquery ya es NULL.
+    return NullIf(gross, Value(0, output_field=_PRICE))
+
+
+def _adjustments() -> QuerySet[PricingRule]:
+    return PricingRule.objects.filter(layer=PricingRule.Layer.ADJUSTMENT).order_by("-priority", "id")
+
+
+def pricing_read_prefetches() -> list[Prefetch]:
+    """Reglas del bloque `pricing` del detalle, en un número fijo de queries (nunca en el serializer).
+
+    - `pricing_rules_read`: BASE y ajustes propios (activos e inactivos), con lo que lee
+      `PricingRuleSerializer`.
+    - `category.pricing_adjustments_read` y `parent_template.pricing_adjustments_read`: ajustes
+      activos heredables.
+    """
+    own = PricingRule.objects.select_related("product", "category", "uom").order_by(
+        "layer", "-priority", "id"
+    )
+    return [
+        Prefetch("pricing_rules", queryset=own, to_attr="pricing_rules_read"),
+        Prefetch(
+            "category__pricing_rules",
+            queryset=_adjustments().filter(active=True, product__isnull=True),
+            to_attr="pricing_adjustments_read",
+        ),
+        Prefetch(
+            "parent_template__pricing_rules",
+            queryset=_adjustments().filter(active=True),
+            to_attr="pricing_adjustments_read",
+        ),
+    ]

@@ -120,7 +120,7 @@ def test_variants_count(env):
     template.save()
     variant = Product.objects.create(
         name="Resma Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _move(env, "vendor", "internal", "7", on=date(2026, 1, 1), product=variant)
     assert _rot(env)["stock_now"] == pytest.approx(7.0)
@@ -148,7 +148,7 @@ def test_stock_value(env):
 def _sub_product(env):
     return Product.objects.create(
         name="Hosting", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="SUBSCRIPTION", sale_price=Decimal("0"), track_inventory=False, can_be_sold=False,
+        product_type="SUBSCRIPTION", track_inventory=False, can_be_sold=False,
     )
 
 

@@ -87,7 +87,6 @@ TIMESTAMP_DEBT = {
     "inventory.Product",
     "inventory.ProductFavorite",
     "inventory.ProductManufacturingProfile",
-    "inventory.ProductUoMPrice",
     "inventory.Stock",
     "inventory.StockMove",
     "inventory.Subscription",

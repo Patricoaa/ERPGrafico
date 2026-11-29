@@ -34,7 +34,7 @@ def env(db):
     }
     product = Product.objects.create(
         name="Resma", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-        product_type="STORABLE", sale_price=Decimal("1000"),
+        product_type="STORABLE",
     )
     return {"product": product, "locs": locs, "uom": uom, "category": category}
 
@@ -76,7 +76,7 @@ def test_stock_flow_includes_variants(env):
     template.save()
     variant = Product.objects.create(
         name="Resma Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _move(env, "vendor", "internal", "7", product=variant)
     assert _insights(env)["stock_flow"]["totals"]["in_qty"] == 7.0

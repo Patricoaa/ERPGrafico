@@ -403,10 +403,10 @@ class SaleLine(models.Model):
     # Price provenance, stamped by SalesService.create_sale_order (never client-writable).
     # Null on lines created before it existed and on debit-note / supplemental lines.
     class PriceSource(models.TextChoices):
-        LIST = "LIST", _("Precio de lista")
-        UOM_PRICE = "UOM_PRICE", _("Precio por unidad de medida")
+        BASE = "BASE", _("Precio base")
         RULE = "RULE", _("Regla de precio")
         MANUAL = "MANUAL", _("Precio manual")
+        OPEN = "OPEN", _("Precio abierto")
 
     pricing_rule = models.ForeignKey(
         "inventory.PricingRule",

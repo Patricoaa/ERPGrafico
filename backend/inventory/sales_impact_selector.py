@@ -113,12 +113,16 @@ def foregone_expression():
 
 
 def rule_windows(product: Product, product_ids: list[int]) -> list[dict]:
-    """Vigencia de las reglas de precio que pueden aplicar al producto (propias, de categoría o de plantilla)."""
+    """Vigencia de los ajustes que pueden aplicar al producto (propios, de categoría o de plantilla).
+
+    La BASE no es una ventana: es el precio de lista (ADR-0163), que se ve en ``list_price_changes``.
+    """
     rule_filter = Q(product_id__in=product_ids) | Q(category_id=product.category_id)
     if product.parent_template_id:
         rule_filter |= Q(product_id=product.parent_template_id)
     result = []
-    for r in PricingRule.objects.filter(rule_filter).order_by("start_date", "pk"):
+    adjustments = PricingRule.objects.filter(rule_filter).exclude(layer=PricingRule.Layer.BASE)
+    for r in adjustments.order_by("start_date", "pk"):
         min_q = int(r.min_quantity) if r.min_quantity == int(r.min_quantity) else float(r.min_quantity)
         condition = f"{r.get_operator_display()} {min_q}"
         if r.operator == "BT" and r.max_quantity:
@@ -170,13 +174,14 @@ def _segment_key_expression(group_by: str):
         return as_text("product_id")
     if group_by == "uom":
         return as_text("uom_id")
+    # BASE (y LIST/UOM_PRICE de filas viejas) va a "lista" aunque la línea guarde la regla BASE.
     return Case(
+        When(sale_line__price_source__in=("BASE", "LIST", "UOM_PRICE"), then=Value("list")),
+        When(sale_line__price_source__in=("MANUAL", "OPEN"), then=Value("manual")),
         When(
             sale_line__pricing_rule__isnull=False,
             then=Cast("sale_line__pricing_rule_id", output_field=CharField()),
         ),
-        When(sale_line__price_source="MANUAL", then=Value("manual")),
-        When(sale_line__price_source__in=("LIST", "UOM_PRICE"), then=Value("list")),
         default=Value("none"),
         output_field=CharField(),
     )

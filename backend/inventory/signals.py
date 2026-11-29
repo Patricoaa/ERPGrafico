@@ -1,10 +1,11 @@
 import logging
 
+from django.db.models import Exists, OuterRef
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from .models import Product, StockMove, Subscription
+from .models import PricingRule, Product, StockMove, Subscription
 
 logger = logging.getLogger(__name__)
 
@@ -18,13 +19,10 @@ def product_pre_save(sender, instance, **kwargs):
         try:
             old_instance = Product.objects.get(pk=instance.pk)
             instance._old_cost_price = old_instance.cost_price
-            instance._old_sale_price = old_instance.sale_price
         except Product.DoesNotExist:
             instance._old_cost_price = None
-            instance._old_sale_price = None
     else:
         instance._old_cost_price = None
-        instance._old_sale_price = None
 
 
 @receiver(post_save, sender=Product)
@@ -32,30 +30,43 @@ def product_post_save(sender, instance, created, **kwargs):
     """
     Handles side effects of product updates:
     1. Synchronize subscriptions.
-    2. Check for low margin if cost price changed.
+    2. Check for low margin if cost price changed (el precio de venta lo vigila `pricing_rule_post_save`).
     """
-    # 1. Low Margin Check
-    # Only if the cost price or sale price has actually changed (or it's a new product with cost/sale price)
     old_cost = getattr(instance, "_old_cost_price", None)
-    old_sale = getattr(instance, "_old_sale_price", None)
-
     cost_changed = (created and instance.cost_price > 0) or (
         not created and old_cost != instance.cost_price
     )
-    sale_changed = (created and instance.sale_price > 0) or (
-        not created and old_sale != instance.sale_price
-    )
+    if cost_changed:
+        _queue_margin_check([instance.id])
 
-    if cost_changed or sale_changed:
+
+def _queue_margin_check(product_ids) -> None:
+    """Encola `check_product_margin_task` por producto, después del commit."""
+    from django.db import transaction
+
+    from .tasks import check_product_margin_task
+
+    for product_id in product_ids:
         try:
-            from django.db import transaction
-
-            from .tasks import check_product_margin_task
-
-            # Delay the task to run asynchronously after commit
-            transaction.on_commit(lambda: check_product_margin_task.delay(instance.id))
+            transaction.on_commit(lambda pid=product_id: check_product_margin_task.delay(pid))
         except Exception as e:
-            logger.error(f"Failed to queue margin check for product {instance.id}: {e}")
+            logger.error(f"Failed to queue margin check for product {product_id}: {e}")
+
+
+@receiver(post_save, sender=PricingRule)
+def pricing_rule_post_save(sender, instance, **kwargs):
+    """Un cambio de la BASE re-chequea el margen del producto y de las variantes que la heredan.
+
+    Una variante depende de la BASE de su plantilla si no tiene BASE activa propia (INHERIT) o si
+    la suya es un recargo (SURCHARGE, precio = plantilla + recargo).
+    """
+    if instance.layer != PricingRule.Layer.BASE or not instance.product_id:
+        return
+    own_price = PricingRule.objects.filter(
+        layer=PricingRule.Layer.BASE, active=True, product_id=OuterRef("pk")
+    ).exclude(base_mode=PricingRule.BaseMode.SURCHARGE)
+    dependents = Product.objects.filter(parent_template_id=instance.product_id).exclude(Exists(own_price))
+    _queue_margin_check([instance.product_id, *dependents.values_list("id", flat=True)])
 
 
 @receiver(post_save, sender=StockMove)

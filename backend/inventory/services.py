@@ -1,4 +1,5 @@
 import itertools
+import logging
 from decimal import Decimal
 from typing import Tuple
 
@@ -10,7 +11,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder
 from accounting.models import JournalEntry, JournalItem
 from accounting.services import JournalEntryService
-from accounting.vat import SalePrice, gross_from_net, net_from_gross, sale_price_from_gross
+from accounting.vat import gross_from_net, net_from_gross
 
 from .models import (
     InventoryCount,
@@ -19,13 +20,15 @@ from .models import (
     InventoryDocumentDetail,
     Product,
     ProductAttributeValue,
-    ProductUoMPrice,
     StockMove,
     Subscription,
     UoM,
     Warehouse,
 )
-from .pricing_engine import PriceResolution  # noqa: F401  (reexport: ADR-0163)
+from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
+from .pricing_write import apply_product_pricing, ensure_sellable_has_base
+
+logger = logging.getLogger(__name__)
 
 
 class SubscriptionService:
@@ -751,42 +754,16 @@ class StockService:
         return converted_qty
 
 
-def variant_sale_price(
-    variant: "Product", template: "Product | None", multiplier: Decimal | None = None
-) -> SalePrice:
-    """Precio de venta (neto, bruto) de una variante según su modo de herencia (ADR-0151).
-
-    Función pura: no consulta la BD; el llamador entrega el template ya cargado
-    (p. ej. desde un prefetch). Con filas legadas sin bruto, cae a ``gross_from_net``.
-
-    - INHERIT:   precios del template.
-    - SURCHARGE: bruto del template + ``price_surcharge_gross``; el neto se deriva del bruto.
-    - OVERRIDE:  precio propio de la variante.
-    Sin template devuelve el precio propio. ``multiplier`` opcional evita consultar la tasa por
-    cada fila cuando el llamador procesa listas (se resuelve una vez y se pasa).
-    """
-    if template is None:
-        return SalePrice(net=variant.sale_price, gross=_gross_of(variant, multiplier))
-    mode = variant.price_inheritance_mode
-    if mode == "INHERIT":
-        return SalePrice(net=template.sale_price, gross=_gross_of(template, multiplier))
-    if mode == "SURCHARGE":
-        gross = _gross_of(template, multiplier) + (variant.price_surcharge_gross or Decimal("0"))
-        return sale_price_from_gross(gross, multiplier)
-    return SalePrice(net=variant.sale_price, gross=_gross_of(variant, multiplier))
-
-
-def _gross_of(product: "Product", multiplier: Decimal | None = None) -> Decimal:
-    return product.sale_price_gross or gross_from_net(product.sale_price, multiplier)
-
-
 class PricingService:
+    NoBasePrice = NoBasePrice
+
     @staticmethod
     def get_product_price(
         product: Product, quantity: Decimal, date=None, uom: UoM = None
-    ) -> Decimal:
-        """
-        Calculates the best price for a product given a quantity, date and specific UoM.
+    ) -> Decimal | None:
+        """Precio bruto para la cantidad, fecha y unidad; None si la base es OPEN.
+
+        Lanza `NoBasePrice` si el producto no tiene base.
         """
         return PricingService.resolve_product_price(product, quantity, date=date, uom=uom).price_gross
 
@@ -809,21 +786,6 @@ class PricingService:
                 f"Las unidades deben pertenecer a la misma categoría."
             )
 
-    @staticmethod
-    def resolve_variant_price(variant: "Product") -> tuple:
-        """
-        Devuelve (price_net, price_gross) resolviendo el modo de herencia de precio.
-
-        - INHERIT:   usa los precios del template padre directamente.
-        - SURCHARGE: bruto del template + price_surcharge_gross; el neto se deriva del bruto.
-        - OVERRIDE:  precio propio de la variante (comportamiento anterior).
-
-        Si la variante no tiene parent_template, devuelve su precio propio.
-        """
-        template = variant.parent_template if variant.parent_template_id else None
-        price = variant_sale_price(variant, template)
-        return price.net, price.gross
-
     class ProductNotFound(Exception):
         pass
 
@@ -845,12 +807,16 @@ class PricingService:
             except UoM.DoesNotExist:
                 pass
 
-        price_gross = PricingService.get_product_price(product, Decimal(str(quantity)), uom=uom)
-        price_net = net_from_gross(price_gross)
+        resolution = PricingService.resolve_product_price(product, Decimal(str(quantity)), uom=uom)
+        if resolution.source == "OPEN":
+            return {"price": None, "price_gross": None, "price_net": None, "source": "OPEN", "rule_id": None}
+        price_net = net_from_gross(resolution.price_gross)
         return {
             "price": float(price_net),
-            "price_gross": float(price_gross),
+            "price_gross": float(resolution.price_gross),
             "price_net": float(price_net),
+            "source": resolution.source,
+            "rule_id": resolution.rule.pk if resolution.rule is not None else None,
         }
 
     @staticmethod
@@ -1184,17 +1150,6 @@ def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_non
     return data
 
 
-def _net_writes_to_gross(data: dict) -> dict:
-    net_write_to_gross(data, "sale_price", "sale_price_gross", clear_on_none=False)
-    # None limpia el recargo: sin esto el bruto viejo re-derivaría el neto.
-    net_write_to_gross(data, "price_surcharge", "price_surcharge_gross", clear_on_none=True)
-    return data
-
-
-def _uom_price_net_to_gross(data: dict) -> dict:
-    return net_write_to_gross(dict(data), "price_net", "price_gross", clear_on_none=False)
-
-
 def _variant_value_signatures(template):
     """Por cada variante del template, la lista de ids de sus valores de atributo (1 query)."""
     from django.db.models import Prefetch
@@ -1210,7 +1165,7 @@ class ProductService:
     @transaction.atomic
     def create_product(validated_data: dict) -> "Product":
         """
-        Creates a Product and its related graph (BOMs, UoM prices, attribute values,
+        Creates a Product and its related graph (BOMs, pricing rules, attribute values,
         allowed sale UoMs, and initial variant generation) atomically.
 
         The serializer must extract all nested/M2M fields before calling this method,
@@ -1222,10 +1177,10 @@ class ProductService:
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", [])
         attribute_values = validated_data.pop("attribute_values", [])
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
-        uom_prices_data = validated_data.pop("uom_prices", [])
+        pricing = validated_data.pop("pricing", None)
 
-        _net_writes_to_gross(validated_data)
         product = Product.objects.create(**validated_data)
+        apply_product_pricing(product, pricing)
 
         if allowed_sale_uoms:
             product.allowed_sale_uoms.set(allowed_sale_uoms)
@@ -1240,14 +1195,12 @@ class ProductService:
                 line_data.pop("id", None)
                 BillOfMaterialsLine.objects.create(bom=bom, **line_data)
 
-        for uom_price in uom_prices_data:
-            ProductUoMPrice.objects.create(product=product, **_uom_price_net_to_gross(uom_price))
-
         if variant_generation_selection:
             if not product.has_variants:
                 raise ValidationError("Active la opción de variantes antes de generarlas.")
             ProductService.generate_variants(product, variant_generation_selection)
 
+        ensure_sellable_has_base(product)  # I3
         return product
 
     @staticmethod
@@ -1261,8 +1214,8 @@ class ProductService:
         - M2M sync (allowed_sale_uoms, attribute_values)
         - Variant field propagation to child variants
         - BOM sync (create/update/delete)
-        - UoM price replacement
-        - Inline variant_updates (price, BOM cloning, etc.)
+        - Pricing rules upsert (`pricing`, ADR-0163)
+        - Inline variant_updates (only `pricing` per variant)
         """
         from production.models import BillOfMaterials, BillOfMaterialsLine
 
@@ -1271,13 +1224,13 @@ class ProductService:
         attribute_values = validated_data.pop("attribute_values", None)
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
         variant_updates = validated_data.pop("variant_updates", None)
-        uom_prices_data = validated_data.pop("uom_prices", None)
+        pricing = validated_data.pop("pricing", None)
 
         # Standard scalar update
-        _net_writes_to_gross(validated_data)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
+        apply_product_pricing(instance, pricing)
 
         if allowed_sale_uoms is not None:
             instance.allowed_sale_uoms.set(allowed_sale_uoms)
@@ -1340,88 +1293,21 @@ class ProductService:
                         line_data.pop("id", None)
                         BillOfMaterialsLine.objects.create(bom=bom, **line_data)
 
-        # Replace UoM prices
-        if uom_prices_data is not None:
-            instance.uom_prices.all().delete()
-            for uom_price in uom_prices_data:
-                ProductUoMPrice.objects.create(product=instance, **_uom_price_net_to_gross(uom_price))
+        # Inline variant updates: en esta fase solo `id` + `pricing` (#276). El resto de claves
+        # (code, has_bom, product_type, sale_uom, copy_bom_from, precios viejos) se ignora.
+        for index, update_data in enumerate(variant_updates or []):
+            if not isinstance(update_data, dict) or "pricing" not in update_data:
+                continue
+            variant_product = Product.objects.filter(
+                id=update_data.get("id"), parent_template=instance
+            ).first()
+            if variant_product is None:
+                continue
+            prefix = f"variant_updates.{index}.pricing"
+            apply_product_pricing(variant_product, update_data["pricing"], error_prefix=prefix)
+            ensure_sellable_has_base(variant_product, error_prefix=prefix)  # I3
 
-        # Inline variant updates (price, BOM cloning, etc.)
-        if variant_updates:
-            for update_data in variant_updates:
-                variant_id = update_data.get("id")
-                if not variant_id:
-                    continue
-
-                try:
-                    variant_product = Product.objects.get(id=variant_id, parent_template=instance)
-
-                    update_data = _net_writes_to_gross(dict(update_data))
-                    for field in [
-                        "sale_price",
-                        "sale_price_gross",
-                        "code",
-                        "has_bom",
-                        "product_type",
-                        "price_inheritance_mode",
-                        "price_surcharge",
-                        "price_surcharge_gross",
-                    ]:
-                        if field in update_data:
-                            setattr(variant_product, field, update_data[field])
-
-                    mode = update_data.get("price_inheritance_mode")
-                    if mode == "INHERIT":
-                        variant_product.price_surcharge = None
-                        variant_product.price_surcharge_gross = None
-
-                    if "sale_uom" in update_data:
-                        uom_id = update_data["sale_uom"]
-                        if uom_id:
-                            variant_product.sale_uom_id = uom_id
-                        else:
-                            variant_product.sale_uom = None
-
-                    copy_bom_from_raw = update_data.get("copy_bom_from")
-                    if copy_bom_from_raw:
-                        try:
-                            if str(copy_bom_from_raw) == "template":
-                                source_product = instance
-                            else:
-                                source_product = Product.objects.get(id=copy_bom_from_raw)
-                            source_bom = source_product.boms.filter(active=True).first()
-
-                            if source_bom:
-                                variant_product.boms.all().delete()
-                                new_bom = BillOfMaterials.objects.create(
-                                    product=variant_product,
-                                    name=source_bom.name,
-                                    active=True,
-                                    yield_quantity=source_bom.yield_quantity,
-                                    yield_uom=source_bom.yield_uom,
-                                )
-                                for line in source_bom.lines.all():
-                                    BillOfMaterialsLine.objects.create(
-                                        bom=new_bom,
-                                        component=line.component,
-                                        quantity=line.quantity,
-                                        uom=line.uom,
-                                        is_outsourced=line.is_outsourced,
-                                        supplier=line.supplier,
-                                        unit_price=line.unit_price,
-                                        document_type=line.document_type,
-                                    )
-                                variant_product.has_bom = True
-                                if not variant_product.strategy.can_have_bom:
-                                    variant_product.product_type = Product.Type.MANUFACTURABLE
-
-                        except (Product.DoesNotExist, ValueError):
-                            pass
-
-                    variant_product.save()
-                except Product.DoesNotExist:
-                    pass
-
+        ensure_sellable_has_base(instance)  # I3 (también si solo cambia can_be_sold)
         return instance
 
     @staticmethod
@@ -1479,7 +1365,7 @@ class ProductService:
         """
         Anota `annotated_effective_price` (bruto) y `annotated_effective_price_net` en cada producto,
         para cantidad 1 en su unidad base. Mismo motor que la línea de venta (ADR-0163); un número de
-        queries constante (ADR-0118).
+        queries constante (ADR-0118). OPEN o sin base → None en ambos (sin base se registra un aviso).
         """
         if not products:
             return
@@ -1491,12 +1377,16 @@ class ProductService:
 
         vat_mult = get_vat_multiplier()  # una vez por lista, no por fila
         today = timezone.localdate()
-        inputs = load_pricing_inputs(products, today, vat_mult)
+        inputs = load_pricing_inputs(products, today)
         for p in products:
             ctx, rules = inputs[p.id]
-            gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+            try:
+                gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+            except NoBasePrice:
+                logger.warning("Producto %s sin precio base", p.id)
+                gross = None
             p.annotated_effective_price = gross
-            p.annotated_effective_price_net = net_from_gross(gross, vat_mult)
+            p.annotated_effective_price_net = net_from_gross(gross, vat_mult) if gross is not None else None
 
     @staticmethod
     def check_archiving_restrictions(product: Product):
@@ -1879,16 +1769,13 @@ class ProductService:
                     can_be_sold=template.can_be_sold,
                     can_be_purchased=template.can_be_purchased,
                     parent_template=template,
-                    sale_price=template.sale_price,
-                    sale_price_gross=template.sale_price_gross,
                     cost_price=template.cost_price,
                     requires_advanced_manufacturing=template.requires_advanced_manufacturing,
                     mfg_auto_finalize=template.mfg_auto_finalize,
                     mfg_enable_prepress=template.mfg_enable_prepress,
                     mfg_enable_press=template.mfg_enable_press,
                     mfg_enable_postpress=template.mfg_enable_postpress,
-                    price_inheritance_mode=Product.PriceInheritance.INHERIT,
-                )
+                )  # ADR-0163: nace sin BASE propia (INHERIT): su precio es el de la plantilla.
                 variant.attribute_values.set(combo)
                 variant.save()  # Triggers display name generation
                 existing_signatures.add(signature)
@@ -1954,23 +1841,6 @@ class ProductService:
         }
 
     @staticmethod
-    def bulk_set_surcharge(template, variant_ids, surcharge):
-        from decimal import Decimal
-
-        from .models import Product
-
-        variants_qs = template.variants.filter(is_active=True)
-        if variant_ids:
-            variants_qs = variants_qs.filter(id__in=variant_ids)
-
-        updated = variants_qs.update(
-            price_inheritance_mode=Product.PriceInheritance.SURCHARGE,
-            price_surcharge=Decimal(str(surcharge)),
-            price_surcharge_gross=gross_from_net(Decimal(str(surcharge))),
-        )
-        return updated
-
-    @staticmethod
     def toggle_favorite(product, user):
         from .models import ProductFavorite
 
@@ -1979,17 +1849,6 @@ class ProductService:
             favorite.delete()
             return False
         return True
-
-    @staticmethod
-    def sync_variant_prices(template):
-        from .models import Product
-
-        updated = template.variants.filter(is_active=True).update(
-            price_inheritance_mode=Product.PriceInheritance.INHERIT,
-            price_surcharge=None,
-            price_surcharge_gross=None,
-        )
-        return {"updated": updated}
 
 
 class InventoryCountService:

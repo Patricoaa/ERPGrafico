@@ -9,6 +9,7 @@ from django.test.utils import CaptureQueriesContext
 
 from contacts.models import Contact
 from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory, Warehouse
+from inventory.pricing_write import apply_product_pricing
 from inventory.sales_impact_selector import SalesImpactParams, SalesImpactSelector
 from sales.models import (
     SaleDelivery,
@@ -28,9 +29,10 @@ def env(db):
     uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
     category = ProductCategory.objects.create(name="Impresos")
     product = Product.objects.create(
-        name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-        product_type="STORABLE", sale_price=Decimal("1000"),
+        name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
     )
+    # Precio de lista: BASE FIXED de 1.190 bruto (1.000 neto), ADR-0163.
+    apply_product_pricing(product, {"base": {"mode": "FIXED", "gross": Decimal("1190")}})
     return {
         "uom": uom, "category": category, "product": product,
         "customer": Contact.objects.create(name="Cliente A", tax_id="11111111-1"),
@@ -145,7 +147,7 @@ def test_variants_included_and_sum_to_total(env):
     template.save()
     variant = Product.objects.create(
         name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", sale_price=Decimal("1000"), parent_template=template,
+        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
     )
     _sale(env, qty="2")
     _sale(env, qty="3", product=variant)

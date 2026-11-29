@@ -68,7 +68,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 | `core` | `/api/core/` | `users/`, `groups/`, `company/`, `action-logs/`, `jobs/` + `auth/*`, `audit/`, `entity-prefixes/`, `entity-config/`, `preferences/`, `search/`, `server-time/`, `status/` |
 | `finances` | `/api/finances/api/` | `balance-sheet/`, `trial-balance/`, `income-statement/`, `cash-flow/`, `analysis/`, `bi-analytics/`, `report-status/{task_id}/` (solo reportes GET) |
 | `hr` | `/api/hr/` | `employees/`, `payrolls/`, `payroll-items/` (nested), `payroll-payments/`, `absences/`, `advances/`, `afps/`, `concepts/`, `global-settings/` |
-| `inventory` | `/api/inventory/` | `products/`, `categories/`, `warehouses/`, `moves/`, `uoms/`, `uom-categories/`, `uom-prices/`, `attributes/`, `attribute-values/`, `pricing-rules/`, `subscriptions/`, `documents/`, `counts/` |
+| `inventory` | `/api/inventory/` | `products/`, `categories/`, `warehouses/`, `moves/`, `uoms/`, `uom-categories/`, `attributes/`, `attribute-values/`, `pricing-rules/`, `subscriptions/`, `documents/`, `counts/` |
 | `production` | `/api/production/` | `orders/`, `boms/` |
 | `purchasing` | `/api/purchasing/` | `orders/`, `receipts/`, `returns/` |
 | `sales` | `/api/sales/` | `orders/`, `deliveries/`, `returns/`, `pos-drafts/`, `settings/`, `pricing/`, `credit_history/` |
@@ -102,7 +102,10 @@ GET    /api/sales/orders/{id}/deliveries/      entregas vinculadas
 GET    /api/sales/orders/{id}/comments/        hilo de comentarios (GET/POST)
 GET    /api/sales/orders/filter-suggestions/   sugerencias de filtro (server-side)
 GET    /api/sales/credit_history/              historial crediticio (top-level)
+GET    /api/sales/pricing/effective-sale-price/?product_id=&quantity=&uom_id=   precio que cobraría el motor (ADR-0163)
 ```
+
+`effective-sale-price` responde `{price, price_gross, price_net, source, rule_id}` con `source` = `BASE` | `RULE` | `OPEN`. Con base `OPEN` los precios y `rule_id` son `null` (el precio lo pone quien vende; nunca 0). Un producto vendible sin base responde `409` con un mensaje; una unidad de otra categoría, `400`.
 
 > **No existe `/transition/` genérico** para órdenes de venta. Las transiciones son acciones explícitas (`confirm`, `cancel`, `dispatch`, `annul`, …). El único ViewSet con `transition` es `production` (work orders).
 
@@ -412,7 +415,7 @@ Base: `/api/inventory/`
 ### products/
 
 ```
-GET    /api/inventory/products/          list, paginated (filtros: active, category, product, supplier, uom; ordering: id, name, internal_code, code, category__name, product_type, annotated_current_stock, sale_price — enviar con desempate `,id`, ADR-0087)
+GET    /api/inventory/products/          list, paginated (filtros: active, category, product, supplier, uom; ordering: id, name, internal_code, code, category__name, product_type, annotated_current_stock, list_price_gross — enviar con desempate `,id`, ADR-0087)
 POST   /api/inventory/products/          create (multipart/form-data for image)
 GET    /api/inventory/products/{id}/     detail
 PATCH  /api/inventory/products/{id}/     update
@@ -443,11 +446,7 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "uom": "number (id)",
   "sale_uom": "number (id) | null",
   "purchase_uom": "number (id) | null",
-  "sale_price_gross": "decimal (with IVA) — autoridad del precio de venta (ADR-0151)",
-  "sale_price": "decimal (net) — DEPRECATED como entrada; solo se usa si no llega sale_price_gross",
-  "price_inheritance_mode": "INHERIT|SURCHARGE|OVERRIDE (variantes)",
-  "price_surcharge_gross": "decimal (with IVA) | null — recargo de la variante, autoridad (ADR-0151)",
-  "price_surcharge": "decimal (net) | null — DEPRECATED como entrada; solo si no llega price_surcharge_gross",
+  "pricing": "object (opcional) — única vía de escritura del precio de venta (ADR-0163), ver abajo",
   "cost_price": "decimal",
   "track_inventory": "boolean",
   "can_be_sold": "boolean",
@@ -458,7 +457,6 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "attribute_values": "array<number> (attribute value IDs)",
   "variant_display_name": "string | null",
   "variant_generation_selection": "array<{attribute: number, values: number[]}> (optional; only for initial template variant generation)",
-  "uom_prices": "array (UoM-specific prices)",
   "boms": "created separately via /api/production/boms/ after the product exists"
 }
 ```
@@ -480,10 +478,10 @@ Response key fields:
   "current_stock": "float (computed)",
   "qty_available": "float (computed, stock - reserved)",
   "qty_reserved": "float (computed)",
-  "sale_price": "decimal (net, derivado del bruto)",
-  "sale_price_gross": "decimal (with IVA) — autoridad",
-  "price_surcharge_gross": "decimal (with IVA) | null — autoridad del recargo",
-  "price_surcharge": "decimal (net, derivado) | null — deprecated",
+  "list_price_gross": "decimal (with IVA) | null — precio de lista de la BASE efectiva; null si OPEN o sin base",
+  "list_price_net": "decimal (net, derivado) | null",
+  "price_mode": "FIXED|OPEN|SURCHARGE|INHERIT | null — modo efectivo (OPEN si la plantilla es OPEN)",
+  "pricing": "object (solo detalle) — misma forma que la escritura + inherited_adjustments",
   "has_bom": "boolean",
   "requires_advanced_manufacturing": "boolean",
   "has_variants": "boolean",
@@ -492,9 +490,23 @@ Response key fields:
 }
 ```
 
-Regla de escritura del precio de venta (ADR-0151, [ADR-0151](../10-architecture/adr/0151-bruto-autoridad-unica-del-precio-de-venta.md)): el bruto es la autoridad. Si la petición trae `sale_price_gross` (o `price_surcharge_gross`) este gana y el neto se deriva con `accounting/vat.py`, aunque también llegue un neto inconsistente; el neto (`sale_price` / `price_surcharge`) solo se acepta cuando el bruto está ausente, y entonces se convierte a bruto. El resultado depende solo de la entrada, nunca del valor previo guardado. `PricingRule` y `ProductUoMPrice` siguen la misma regla.
+Precio de venta ([ADR-0163](../10-architecture/adr/0163-precio-de-venta-como-reglas.md)): `Product` no tiene columnas de precio (`sale_price*`, `is_dynamic_pricing`, `price_inheritance_mode`, `price_surcharge*` y `ProductUoMPrice` se eliminaron). Todo precio es una `PricingRule`: una base (`layer=BASE`) y ajustes (`layer=ADJUSTMENT`). Se escribe con `pricing`, dentro de la transacción del producto:
 
-Listado (`ProductListSerializer`): `min_variant_price_gross` (decimal con IVA | null) es el mínimo de los brutos resueltos de las variantes según su modo de herencia (omite variantes sin precio y brutos <= 0; `null` si `has_variants` es falso o no hay precios). `min_variant_price` (neto) se mantiene pero está **deprecado**: usar `min_variant_price_gross`.
+```json
+{
+  "pricing": {
+    "base": { "id": "number | null", "mode": "FIXED|OPEN (producto) · INHERIT|FIXED|SURCHARGE (variante)", "gross": "decimal con IVA; en SURCHARGE es el recargo; se ignora en OPEN/INHERIT" },
+    "adjustments": [ { "id": "number | null", "name": "…", "uom": "id", "operator": "GE|GT|LE|LT|EQ|BT", "min_quantity": "…", "max_quantity": "…", "rule_type": "FIXED|PACKAGE_FIXED|DISCOUNT_PERCENTAGE", "fixed_price_gross": "…", "discount_percentage": "…", "start_date": "…", "end_date": "…", "priority": "…", "active": "boolean" } ]
+  }
+}
+```
+
+- Sin `pricing` las reglas no cambian (un PATCH de stock no las toca). Es un upsert por diferencia: el ajuste que no viene se **desactiva**, nunca se borra.
+- Errores `400` con ruta: `pricing.base.gross`, `pricing.adjustments.2.min_quantity`, `variant_updates.1.pricing.base.surcharge`. Invariantes: un vendible (no suscripción) necesita base propia o de su plantilla; con base `OPEN` no hay ajustes activos; `SURCHARGE` solo en variantes; base `FIXED` > 0; ajustes de la misma unidad con tramos idénticos, igual prioridad y vigencia → 400.
+- `variant_updates[i]` procesa solo `id` + `pricing` (las demás claves se ignoran).
+- El bruto manda (ADR-0151): el neto de la regla se deriva con `accounting/vat.py`.
+
+Lectura: el listado anota `list_price_gross`/`list_price_net`/`price_mode` en SQL (sin N+1). El detalle agrega `pricing` con `base` (`{id, mode, gross, net}`; una variante sin base propia devuelve `mode: "INHERIT"` con `id`/`gross` nulos), `adjustments` propios (activos e inactivos) e `inherited_adjustments` (de la categoría y, si la variante hereda, de la plantilla; con `scope`). `min_variant_price_gross` es el mínimo de los precios de lista de las variantes (omite OPEN y sin base); `min_variant_price` es su neto derivado.
 
 ### warehouses/
 
@@ -584,9 +596,8 @@ GET/POST/PATCH/DELETE   /api/inventory/uoms/              unidades de medida
 GET/POST/PATCH/DELETE   /api/inventory/uom-categories/    categorías de UoM
 GET/POST/PATCH/DELETE   /api/inventory/attributes/        atributos (color, talla, …)
 GET/POST/PATCH/DELETE   /api/inventory/attribute-values/  valores de atributo
-GET/POST/PATCH/DELETE   /api/inventory/pricing-rules/     reglas de precio
+GET/POST/PATCH          /api/inventory/pricing-rules/     reglas de precio (ajustes). `layer`=BASE|ADJUSTMENT y `base_mode`=FIXED|OPEN|SURCHARGE se leen; la BASE no se crea ni edita aquí (400): se edita con `Product.pricing`. DELETE → 405: se desactiva con `active=false`
 GET/POST/PATCH/DELETE   /api/inventory/subscriptions/     suscripciones de producto
-GET/POST/PATCH/DELETE   /api/inventory/uom-prices/        precios por UoM
 GET/POST/PATCH/DELETE   /api/inventory/documents/         documentos de inventario (InventoryDocument)
 GET/POST/PATCH/DELETE   /api/inventory/counts/            conteos (InventoryCount)
 ```

@@ -17,7 +17,7 @@ def base(db):
 def _product(base, name="P", **kwargs):
     defaults = dict(
         name=name, category=base["category"], uom=base["uom"], sale_uom=base["uom"],
-        purchase_uom=base["uom"], product_type="STORABLE", sale_price=Decimal("1000"),
+        purchase_uom=base["uom"], product_type="STORABLE",
     )
     defaults.update(kwargs)
     return Product.objects.create(**defaults)

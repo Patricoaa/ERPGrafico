@@ -14,13 +14,26 @@ def base(db):
     return dict(category=category, uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE")
 
 
+def _base_rule(product, mode="FIXED", gross=None):
+    return PricingRule.objects.create(
+        name="Precio base", layer="BASE", base_mode=mode, product=product, uom=product.uom,
+        operator="GE", min_quantity=Decimal("0"), fixed_price_gross=gross,
+    )
+
+
 @pytest.fixture
 def template(base):
-    return Product.objects.create(name="Plantilla", sale_price_gross=Decimal("1190"), **base)
+    product = Product.objects.create(name="Plantilla", **base)
+    _base_rule(product, gross=Decimal("1190"))
+    return product
 
 
-def _variant(template, base, **kw):
-    return Product.objects.create(name=f"Variante {kw.get('price_inheritance_mode')}", parent_template=template, **base, **kw)
+def _variant(template, base, mode=None, gross=None):
+    """INHERIT: sin BASE propia; FIXED (antes OVERRIDE) y SURCHARGE: BASE propia."""
+    variant = Product.objects.create(name=f"Variante {mode or 'INHERIT'}", parent_template=template, **base)
+    if mode:
+        _base_rule(variant, mode, gross)
+    return variant
 
 
 def _rule(**kw):
@@ -46,31 +59,31 @@ def test_parity_category_rule(template, base):
 
 
 def test_parity_inherit_variant_uses_template_rule(template, base):
-    variant = _variant(template, base, price_inheritance_mode="INHERIT")
+    variant = _variant(template, base)
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
     assert _both(variant) == (900, 900)
 
 
 def test_parity_override_variant_ignores_template_rule(template, base):
-    variant = _variant(template, base, price_inheritance_mode="OVERRIDE", sale_price_gross=Decimal("1500"))
+    variant = _variant(template, base, "FIXED", Decimal("1500"))
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
     assert _both(variant) == (1500, 1500)
 
 
 def test_parity_inactive_template_rule_ignored(template, base):
-    variant = _variant(template, base, price_inheritance_mode="INHERIT")
+    variant = _variant(template, base)
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"), active=False)
     assert _both(variant) == (1190, 1190)
 
 
 def test_parity_surcharge_variant(template, base):
-    variant = _variant(template, base, price_inheritance_mode="SURCHARGE", price_surcharge_gross=Decimal("100"))
+    variant = _variant(template, base, "SURCHARGE", Decimal("100"))
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
     assert _both(variant) == (1000, 1000)
 
 
 def test_parity_variant_template_not_in_list(template, base):
-    variant = _variant(template, base, price_inheritance_mode="INHERIT")
+    variant = _variant(template, base)
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"), min_quantity=Decimal("0"))
     line, listed = _both(variant)
     assert line == listed == 900
@@ -81,8 +94,8 @@ def test_bulk_query_count_is_constant(template, base):
     from django.test.utils import CaptureQueriesContext
 
     for i in range(3):
-        Product.objects.create(name=f"Simple {i}", sale_price_gross=Decimal("500"), **base)
-        _variant(template, base, price_inheritance_mode="INHERIT")
+        _base_rule(Product.objects.create(name=f"Simple {i}", **base), gross=Decimal("500"))
+        _variant(template, base)
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
 
     def count(n):
@@ -94,12 +107,42 @@ def test_bulk_query_count_is_constant(template, base):
     assert count(2) == count(6)
 
 
-def test_product_without_uom_returns_list_price(template, base):
+def test_product_without_uom_returns_base_price(template, base):
     _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
     Product.objects.filter(pk=template.pk).update(uom=None)
     p = Product.objects.get(pk=template.pk)
     res = PricingService.resolve_product_price(p, Decimal("1"), uom=None)
-    assert (res.price_gross, res.source) == (1190, "LIST")
+    assert (res.price_gross, res.source) == (1190, "BASE")
+    assert res.rule == PricingRule.objects.get(product=template, layer="BASE")
+
+
+def test_parity_open_product(base):
+    product = Product.objects.create(name="Abierto", **base)
+    _base_rule(product, "OPEN")
+    line, listed = _both(product)
+    assert line is None
+    assert listed is None
+
+
+def test_parity_surcharge_base_rule(template, base):
+    variant = _variant(template, base, "SURCHARGE", Decimal("100"))
+    assert _both(variant) == (1290, 1290)
+    res = PricingService.resolve_product_price(variant, Decimal("1"), uom=base["uom"])
+    assert res.rule == PricingRule.objects.get(product=variant, layer="BASE")
+    assert res.source == "BASE"
+
+
+def test_parity_variant_inherits_open_template(base):
+    template = Product.objects.create(name="Plantilla abierta", **base)
+    _base_rule(template, "OPEN")
+    assert _both(_variant(template, base)) == (None, None)
+
+
+def test_bulk_without_base_annotates_none(base):
+    product = Product.objects.create(name="Sin base", **base)
+    p = Product.objects.select_related("uom").get(pk=product.pk)
+    ProductService.bulk_annotate_pricing([p])
+    assert (p.annotated_effective_price, p.annotated_effective_price_net) == (None, None)
 
 
 def test_line_reuses_cached_template_without_extra_query(template, base):
@@ -107,7 +150,7 @@ def test_line_reuses_cached_template_without_extra_query(template, base):
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
 
-    variant = _variant(template, base, price_inheritance_mode="INHERIT")
+    variant = _variant(template, base)
     simple = Product.objects.select_related("uom").get(pk=template.pk)
     cached = Product.objects.select_related("uom", "parent_template").get(pk=variant.pk)
 

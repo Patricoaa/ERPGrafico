@@ -113,7 +113,7 @@ def test_includes_variant_sales(env):
     parent = env["product"]
     variant = Product.objects.create(
         name="Tarjeta v2", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("1000"), parent_template=parent,
+        product_type="STORABLE", parent_template=parent,
     )
     Product.objects.filter(pk=parent.pk).update(has_variants=True)
     parent.refresh_from_db()
@@ -136,7 +136,7 @@ def test_query_count_constant_with_more_rows(env):
 def _variant(env, name="Tarjeta v2"):
     return Product.objects.create(
         name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", sale_price=Decimal("1000"), parent_template=env["product"],
+        product_type="STORABLE", parent_template=env["product"],
         variant_display_name=name,
     )
 

@@ -4,6 +4,8 @@ from rest_framework.response import Response
 
 from inventory.services import PricingService
 
+NO_BASE_PRICE_MESSAGE = "El producto no tiene precio base configurado. Defínelo en la ficha del producto."
+
 
 class PricingViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get"], url_path="effective-sale-price")
@@ -20,5 +22,7 @@ class PricingViewSet(viewsets.ViewSet):
             return Response(result)
         except PricingService.ProductNotFound:
             return Response({"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND)
+        except PricingService.NoBasePrice:
+            return Response({"error": NO_BASE_PRICE_MESSAGE}, status=status.HTTP_409_CONFLICT)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

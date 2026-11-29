@@ -5,8 +5,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from inventory.models import Product, ProductCategory, UoM, UoMCategory
+from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory
 from inventory.services import PricingService
+from inventory.testing import set_base_price
 
 User = get_user_model()
 
@@ -21,33 +22,32 @@ def client(db):
 @pytest.fixture
 def product(db):
     uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
-    return Product.objects.create(
+    product = Product.objects.create(
         name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"),
         uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
-        sale_price_gross=Decimal("1000"),
     )
+    set_base_price(product, 1000)
+    return product
 
 
-def _patch(client, product, body):
-    r = client.patch(f"/api/inventory/products/{product.id}/", body, format="json")
+def _patch(client, product, gross):
+    """ADR-0163: el precio de venta se escribe solo vía `pricing` (BASE); el bruto manda."""
+    r = client.patch(
+        f"/api/inventory/products/{product.id}/",
+        {"pricing": {"base": {"mode": "FIXED", "gross": gross}}}, format="json",
+    )
     assert r.status_code == 200, r.data
-    product.refresh_from_db()
-    return (product.sale_price_gross, product.sale_price)
+    base = product.pricing_rules.get(layer=PricingRule.Layer.BASE, active=True)
+    return (base.fixed_price_gross, base.fixed_price)
 
 
-def test_gross_write_is_idempotent_and_net_write_is_documented(client, product):
-    assert _patch(client, product, {"sale_price_gross": 1450}) == (Decimal("1450"), Decimal("1218"))
-    assert _patch(client, product, {"sale_price_gross": 1450}) == (Decimal("1450"), Decimal("1218"))
-    # Escribir solo el neto 1218 da 1449 (1450 no tiene neto entero): comportamiento documentado.
-    assert _patch(client, product, {"sale_price": 1218}) == (Decimal("1449"), Decimal("1218"))
+def test_gross_write_is_idempotent(client, product):
+    assert _patch(client, product, 1450) == (Decimal("1450"), Decimal("1218"))
+    assert _patch(client, product, 1450) == (Decimal("1450"), Decimal("1218"))
+    assert product.pricing_rules.filter(layer=PricingRule.Layer.BASE).count() == 1
 
 
-def test_list_payload_and_pricing_service_expose_gross(client, product):
-    _patch(client, product, {"sale_price_gross": 1450})
-    r = client.get("/api/inventory/products/")
-    assert r.status_code == 200
-    rows = r.data["results"] if isinstance(r.data, dict) and "results" in r.data else r.data
-    row = next(x for x in rows if x["id"] == product.id)
-    assert Decimal(str(row["sale_price_gross"])) == Decimal("1450")
+def test_pricing_service_exposes_gross(client, product):
+    _patch(client, product, 1450)
     price = PricingService.get_effective_sale_price(product.id, 1)
     assert price["price_gross"] == 1450
