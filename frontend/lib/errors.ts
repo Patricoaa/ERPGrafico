@@ -1,4 +1,5 @@
 import { toast } from "sonner"
+import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form"
 
 /**
  * Standard API error shape returned by the Django backend.
@@ -139,6 +140,38 @@ export function getFieldErrorMessage(error: unknown, field: string): string | nu
     if (Array.isArray(fieldValue) && typeof fieldValue[0] === "string") return fieldValue[0]
     if (typeof fieldValue === "string") return fieldValue
     return null
+}
+
+/**
+ * Apply the backend's field errors (`error.details`) to a react-hook-form form. Keys may be
+ * dotted paths (`pricing.adjustments.2.min_quantity`), applied as RHF paths.
+ *
+ * - `prefix`: only keys starting with it are applied, with the prefix removed
+ *   (`variant_updates.0.` → `pricing.base.gross`).
+ * - `known`: filter of the (prefix-stripped) paths the form actually renders.
+ *
+ * Returns the applied paths; the caller shows a toast for whatever was not applied.
+ */
+export function applyApiFieldErrors<T extends FieldValues>(
+    error: unknown,
+    setError: UseFormSetError<T>,
+    options: { prefix?: string; known?: (path: string) => boolean } = {},
+): string[] {
+    const env = errorEnvelope(error)
+    if (!env) return []
+    const { prefix = "", known } = options
+    const applied: string[] = []
+    for (const [key, value] of Object.entries(env.details)) {
+        if (!key.startsWith(prefix)) continue
+        const path = key.slice(prefix.length)
+        if (!path || (known && !known(path))) continue
+        const messages = Array.isArray(value) ? value.filter((m): m is string => typeof m === "string") : [value]
+        const message = messages.filter((m) => typeof m === "string").join(" ")
+        if (!message) continue
+        setError(path as FieldPath<T>, { type: "server", message })
+        applied.push(path)
+    }
+    return applied
 }
 
 /**
