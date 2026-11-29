@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.1](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.0...v0.4.1) (2026-11-29)
+
+
+### 📚 Documentation
+
+* **plan:** fase 4 de [#276](https://github.com/Patricoaa/ERPGrafico/issues/276) — ProductPriceEditor en el drawer de producto ([e9ab575](https://github.com/Patricoaa/ERPGrafico/commit/e9ab575928d2d7d6b4721fa9ee9a7790b1955780))
+
+
+### ⚙️ Refactors
+
+* **inventory:** PricingRuleFieldsSection compartida y PricingRuleDrawer pasa a inventory ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([af3375c](https://github.com/Patricoaa/ERPGrafico/commit/af3375c0023aec7a2aa6cdb1f8a7b52ba53199ce))
+
+
+### ✨ Features
+
+* **errors:** aplicar errores de campo del backend con ruta anidada a RHF ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([7abb1ed](https://github.com/Patricoaa/ERPGrafico/commit/7abb1ed4fff033de0a376cd8daca094445612d1d))
+* **inventory:** listado y etiquetas leen list_price/price_mode; guardia sin archivos de producto ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([972caa7](https://github.com/Patricoaa/ERPGrafico/commit/972caa791f8b614945076d60ca69206278b33dcf))
+* **inventory:** ProductPriceEditor — base y ajustes en un solo tab y un solo submit ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([58df874](https://github.com/Patricoaa/ERPGrafico/commit/58df874a026bd6aa019d74181559c5e0763160bd))
+* **inventory:** schema y conversión de Product.pricing en el formulario ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([6a095a5](https://github.com/Patricoaa/ERPGrafico/commit/6a095a5e7861883099f5885f97a7c2cae95a9318))
+* **inventory:** variantes con base Hereda/Propio/Recargo vía pricing ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([d228a2f](https://github.com/Patricoaa/ERPGrafico/commit/d228a2f53984315e88e83eafb9b03df48861b662))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** el drawer de producto no reescribe el precio de una variante ni desactiva ajustes que no leyó ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([03c2122](https://github.com/Patricoaa/ERPGrafico/commit/03c2122d262aab5758bb7e22405518bb0af8b911))
+
 ## [0.4.0](https://github.com/Patricoaa/ERPGrafico/compare/v0.3.221...v0.4.0) (2026-11-29)
 
 
