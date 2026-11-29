@@ -24,6 +24,8 @@ COUNT_KEYS = (
     "zero_to_open",
     "uom_adjustments",
     "history_rows",
+    "history_closing",
+    "no_uom",
 )
 _PRODUCT_FIELDS = (
     "pk",
@@ -86,6 +88,10 @@ def _create_bases(apps, mult, counts: Counter, stdout) -> list:
             counts["zero_to_open"] += 1
             if stdout is not None:
                 stdout.write(f"  bruto 0 → precio abierto: {product.name} (id {product.pk})\n")
+        if product.uom_id is None:
+            counts["no_uom"] += 1
+            if stdout is not None:
+                stdout.write(f"  sin unidad base: {product.name} (id {product.pk})\n")
         rules.append(
             PricingRule(
                 name=BASE_NAME,
@@ -105,8 +111,24 @@ def _create_bases(apps, mult, counts: Counter, stdout) -> list:
     return PricingRule.objects.bulk_create(rules, batch_size=BATCH_SIZE)
 
 
-def _history_rows(apps, fixed_bases: dict, mult):
-    """Un registro de la BASE por cada cambio de ``sale_price_gross`` > 0 del producto."""
+def _history_row(HistoricalPricingRule, base, rule_fields, mult, gross, when, user_id, kind):
+    snapshot = {name: getattr(base, name) for name in rule_fields}
+    snapshot.update(fixed_price_gross=gross, fixed_price=net_from_gross(gross, mult))
+    return HistoricalPricingRule(
+        **snapshot,
+        history_date=when,
+        history_user_id=user_id,
+        history_type=kind,
+        history_change_reason=CHANGE_REASON,
+    )
+
+
+def _history_rows(apps, fixed_bases: dict, mult, counts: Counter):
+    """Un registro de la BASE por cada cambio de ``sale_price_gross`` > 0 del producto.
+
+    Si el último traspasado no es el bruto vigente (p. ej. 0039 lo cambió sin historial), se
+    cierra con un registro del bruto vigente fechado en el último cambio del producto.
+    """
     PricingRule = apps.get_model("inventory", "PricingRule")
     HistoricalProduct = apps.get_model("inventory", "HistoricalProduct")
     HistoricalPricingRule = apps.get_model("inventory", "HistoricalPricingRule")
@@ -118,27 +140,40 @@ def _history_rows(apps, fixed_bases: dict, mult):
         .iterator(chunk_size=BATCH_SIZE)
     )
     last: dict[int, Decimal] = {}
+    latest: dict[int, tuple] = {}  # producto -> (fecha, usuario) de su último registro
+
+    def closing(product_id):
+        base = fixed_bases[product_id]
+        if product_id in last and last[product_id] != base.fixed_price_gross:
+            when, user_id = latest[product_id]
+            counts["history_closing"] += 1
+            return _history_row(
+                HistoricalPricingRule, base, rule_fields, mult, base.fixed_price_gross, when, user_id, "~"
+            )
+        return None
+
+    current = None
     for product_id, gross, when, user_id in events:
+        if current is not None and product_id != current and (row := closing(current)) is not None:
+            yield row
+        current = product_id
+        latest[product_id] = (when, user_id)
         if not gross or gross <= 0 or last.get(product_id) == gross:
             continue
-        base = fixed_bases[product_id]
-        snapshot = {name: getattr(base, name) for name in rule_fields}
-        snapshot.update(fixed_price_gross=gross, fixed_price=net_from_gross(gross, mult))
-        yield HistoricalPricingRule(
-            **snapshot,
-            history_date=when,
-            history_user_id=user_id,
-            history_type="~" if product_id in last else "+",
-            history_change_reason=CHANGE_REASON,
+        yield _history_row(
+            HistoricalPricingRule, fixed_bases[product_id], rule_fields, mult, gross, when, user_id,
+            "~" if product_id in last else "+",
         )
         last[product_id] = gross
+    if current is not None and (row := closing(current)) is not None:
+        yield row
 
 
-def _carry_history(apps, bases, mult) -> int:
+def _carry_history(apps, bases, mult, counts: Counter) -> int:
     HistoricalPricingRule = apps.get_model("inventory", "HistoricalPricingRule")
     fixed = {b.product_id: b for b in bases if b.base_mode == "FIXED"}
     total, batch = 0, []
-    for row in _history_rows(apps, fixed, mult):
+    for row in _history_rows(apps, fixed, mult, counts):
         batch.append(row)
         if len(batch) >= BATCH_SIZE:
             total += len(HistoricalPricingRule.objects.bulk_create(batch))
@@ -179,6 +214,6 @@ def migrate_prices_to_rules(apps, *, stdout=None) -> dict[str, int]:
     mult = _vat_multiplier(apps)
     counts: Counter = Counter()
     bases = _create_bases(apps, mult, counts, stdout)
-    counts["history_rows"] = _carry_history(apps, bases, mult)
+    counts["history_rows"] = _carry_history(apps, bases, mult, counts)
     counts["uom_adjustments"] = _uom_adjustments(apps, mult)
     return {key: counts[key] for key in COUNT_KEYS}

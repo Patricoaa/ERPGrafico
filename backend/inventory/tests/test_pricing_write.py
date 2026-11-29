@@ -464,3 +464,38 @@ def test_variant_updates_only_apply_pricing(api, template, variant):
         variant.code, variant.has_bom, variant.sale_uom_id
     )
     assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")
+
+
+def test_adjustment_fixed_zero_rejected_in_product_pricing(api, make):
+    product = make()
+    _base(product)
+    r = _patch(api, product, {"pricing": {"adjustments": [
+        {"name": "Gratis", "operator": "GE", "min_quantity": 1, "rule_type": "PACKAGE_FIXED",
+         "fixed_price_gross": 0},
+    ]}})
+    assert r.status_code == 400
+    assert "pricing.adjustments.0.fixed_price_gross" in _details(r)
+    assert not product.pricing_rules.filter(layer=ADJ).exists()
+
+
+def test_adjustment_fixed_zero_rejected_in_rule_endpoint(api, make):
+    product = make()
+    _base(product)
+    r = api.post("/api/inventory/pricing-rules/", {
+        "name": "Gratis", "product": product.id, "uom": product.uom_id, "operator": "GE",
+        "min_quantity": 1, "rule_type": "FIXED", "fixed_price_gross": 0,
+    }, format="json")
+    assert r.status_code == 400
+    assert "fixed_price_gross" in _details(r)
+    assert not product.pricing_rules.filter(layer=ADJ).exists()
+
+
+def test_inactive_fixed_zero_adjustment_can_be_saved(api, make):
+    """Desactivar siempre se puede: una regla inactiva no se cobra."""
+    product = make()
+    _base(product)
+    r = _patch(api, product, {"pricing": {"adjustments": [
+        {"name": "Vieja", "operator": "GE", "min_quantity": 1, "rule_type": "FIXED",
+         "fixed_price_gross": 0, "active": False},
+    ]}})
+    assert r.status_code == 200, r.json()

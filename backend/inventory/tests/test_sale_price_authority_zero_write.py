@@ -24,9 +24,10 @@ def test_helper_zero_gross_with_explicit_net_keeps_net():
     d = net_write_to_gross({"g": ZERO, "n": Decimal("1000")}, "n", "g", clear_on_none=False)
     assert d["n"] == Decimal("1000")
 def test_rule_endpoint_patch_gross_zero(product, api):  # noqa: F811
+    # Regla inactiva: un ajuste fijo activo sin precio (o en 0) es 400 (#276, validate_adjustment_price).
     r = PricingRule.objects.create(
         name="R", product=product, operator="GE", min_quantity=Decimal("10"), uom=product.uom,
-        fixed_price_gross=Decimal("1450"),
+        fixed_price_gross=Decimal("1450"), active=False,
     )
     resp = api.patch(f"/api/inventory/pricing-rules/{r.id}/", {"fixed_price_gross": "0"}, format="json")
     assert resp.status_code == 200, resp.content

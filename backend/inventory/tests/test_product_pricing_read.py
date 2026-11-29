@@ -338,3 +338,21 @@ def test_annotate_list_price_reads_each_source_once():
     assert plain.count("SELECT") == 3
     assert plain.count(" JOIN ") == 0
     assert str(qs.order_by("-list_price_gross", "-id").query).count("SELECT") == 4
+
+
+def test_create_response_includes_pricing(api, uom, category):
+    """El drawer sigue con la respuesta del POST si falla el refetch: debe traer `pricing`."""
+    r = api.post(URL, {
+        "name": "Tarjeta", "category": category.id, "product_type": "STORABLE", "uom": uom.id,
+        "pricing": {
+            "base": {"mode": "FIXED", "gross": 1190},
+            "adjustments": [{
+                "name": "Mayorista", "uom": uom.id, "operator": "GE", "min_quantity": 10,
+                "rule_type": "FIXED", "fixed_price_gross": 1000,
+            }],
+        },
+    }, format="json")
+    assert r.status_code == 201, r.json()
+    pricing = r.json()["pricing"]
+    assert (pricing["base"]["mode"], pricing["base"]["gross"]) == ("FIXED", 1190)
+    assert [a["name"] for a in pricing["adjustments"]] == ["Mayorista"]

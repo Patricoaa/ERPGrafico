@@ -9,7 +9,7 @@ export type AvailabilityTone = 'ok' | 'warning' | 'none' | 'neutral'
 export type AvailabilityIcon = 'stock' | 'service' | 'manufacture' | 'blocked'
 /** add = `+`, configure = `›` (opens variants / options), unavailable = `–` */
 export type CardAction = 'add' | 'configure' | 'unavailable'
-/** dynamic = the amount is resolved when the product is added, so the card shows "Precio dinámico" instead of a number */
+/** dynamic = the amount is resolved when the product is added, so the card shows "Precio abierto" instead of a number */
 export type CardPriceKind = 'fixed' | 'from' | 'dynamic'
 
 export interface CardAvailability {
@@ -165,13 +165,13 @@ function positiveNumber(value: string | number | null | undefined): number | nul
 
 export function getPrice(product: BaseProduct): CardPrice {
     const unit = unitOf(product)
-    if (product.is_dynamic_pricing) return { kind: 'dynamic', gross: null, unit }
+    if (product.price_mode === 'OPEN') return { kind: 'dynamic', gross: null, unit }
 
-    // ADR-0151: the gross is the API's authority; display code never converts net to gross.
+    // ADR-0151/0163: the list gross is the API's authority; display code never converts net to gross.
     const fromGross = product.has_variants ? positiveNumber(product.min_variant_price_gross) : null
     if (fromGross !== null) return { kind: 'from', gross: fromGross, unit }
 
-    return { kind: 'fixed', gross: Number(product.sale_price_gross) || 0, unit }
+    return { kind: 'fixed', gross: Number(product.list_price_gross) || 0, unit }
 }
 
 /** Templates without active variants (or with every variant out of stock) have nothing to pick, so they behave as disabled. */
@@ -181,7 +181,7 @@ function hasNoVariants(product: BaseProduct): boolean {
 
 export function getAction(product: BaseProduct, ctx: ProductCardContext): CardAction {
     if (ctx.isDisabled || hasNoVariants(product)) return 'unavailable'
-    return product.has_variants || product.is_dynamic_pricing ? 'configure' : 'add'
+    return product.has_variants || product.price_mode === 'OPEN' ? 'configure' : 'add'
 }
 
 export function getProductCardModel(product: BaseProduct, ctx: ProductCardContext): ProductCardModel {

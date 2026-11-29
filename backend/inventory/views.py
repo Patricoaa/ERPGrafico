@@ -26,6 +26,7 @@ from .models import (
     UoMCategory,
     Warehouse,
 )
+from .pricing_inputs import prefetch_pricing_read
 from .selectors import (
     ProductAttributeValueSelector,
     ProductSelector,
@@ -159,6 +160,14 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         return None
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        prefetch_pricing_read(serializer.instance)  # la respuesta trae `pricing` sin N+1
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        prefetch_pricing_read(serializer.instance)
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()

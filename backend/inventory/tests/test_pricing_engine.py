@@ -208,3 +208,16 @@ def test_between_without_max_is_lower_bound():
     rule = _rule(1, operator="BT", min_quantity=Decimal("5"), max_quantity=None, fixed_price_gross=Decimal("800"))
     assert _resolve(_ctx(), [rule], qty="50").price_gross == 800
     assert _resolve(_ctx(), [rule], qty="4").price_gross == 1000
+
+
+def test_package_fixed_zero_is_ignored():
+    """Un paquete en 0 no cobra 0 (antes el 0 se saltaba por falsy; ADR-0163 anti-meta)."""
+    rule = _rule(1, rule_type="PACKAGE_FIXED", fixed_price_gross=Decimal("0"))
+    r = _resolve(_ctx(), [rule], qty="5")
+    assert (r.price_gross, r.source) == (1000, "BASE")
+
+
+def test_fixed_zero_is_ignored():
+    rule = _rule(1, rule_type="FIXED", fixed_price_gross=Decimal("0"))
+    r = _resolve(_ctx(), [rule])
+    assert (r.price_gross, r.source) == (1000, "BASE")

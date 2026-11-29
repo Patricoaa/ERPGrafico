@@ -88,7 +88,8 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
     const { fields, append, update } = useFieldArray({ control, name: "pricing.adjustments", keyName: "_key" })
     const adjustments = useWatch({ control, name: "pricing.adjustments" }) ?? []
     const { errors } = useFormState({ control, name: "pricing" })
-    const [expanded, setExpanded] = useState<Set<string>>(new Set())
+    // Filas cuya expansión el usuario invirtió (por `_key`): una fila nueva (sin id) abre por defecto.
+    const [toggled, setToggled] = useState<Set<string>>(new Set())
     const [confirmOpen, setConfirmOpen] = useState(false)
     const lastGross = useRef<number>(baseField.value?.mode === "FIXED" ? baseField.value.gross : 0)
 
@@ -101,7 +102,11 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
     const gross = base?.mode === "FIXED" ? base.gross : 0
     const net = gross > 0 ? netFromGross(gross, multiplier) : 0
     const adjustmentErrors = errors.pricing?.adjustments
-    const baseError = baseState.error?.message ?? (baseState.error as { gross?: { message?: string } } | undefined)?.gross?.message
+    const baseFieldErrors = baseState.error as { gross?: { message?: string }; mode?: { message?: string } } | undefined
+    const baseError = baseState.error?.message ?? baseFieldErrors?.gross?.message
+    // Errores sin campo propio (`pricing`, `pricing.base.mode`) se muestran bajo «Precio base».
+    const sectionError = errors.pricing?.message ?? baseFieldErrors?.mode?.message
+        ?? (mode === "OPEN" ? baseState.error?.message : undefined)
 
     const setOpen = () => {
         baseField.onChange({ ...baseId, mode: "OPEN" })
@@ -126,7 +131,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
         setConfirmOpen(false)
     }
 
-    const toggleExpanded = (key: string) => setExpanded((prev) => {
+    const toggleExpanded = (key: string) => setToggled((prev) => {
         const next = new Set(prev)
         if (next.has(key)) next.delete(key)
         else next.add(key)
@@ -140,7 +145,6 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
             start_date: null, end_date: null, priority: 0, active: true,
         }
         append(row)
-        setExpanded((prev) => new Set(prev).add(`new-${fields.length}`))
     }
 
     return (
@@ -157,6 +161,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                         ))}
                     </ToggleGroup>
                 </div>
+                {sectionError && <p role="alert" className="text-sm font-medium text-destructive">{sectionError}</p>}
                 {mode === "OPEN" ? (
                     <p className="text-sm text-muted-foreground">
                         El precio se pide en la venta. Un precio abierto no admite ajustes.
@@ -207,7 +212,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                             {fields.map((item, i) => {
                                 const rule = adjustments[i] ?? item
                                 const key = item._key
-                                const isOpen = expanded.has(key) || expanded.has(`new-${i}`) || !!adjustmentErrors?.[i]
+                                const isOpen = (rule.id === undefined) !== toggled.has(key) || !!adjustmentErrors?.[i]
                                 const label = rule.name || `Ajuste ${i + 1}`
                                 return (
                                     <Fragment key={key}>

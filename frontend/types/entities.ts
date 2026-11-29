@@ -39,9 +39,6 @@ export interface Product {
     name: string
     product_type: ProductType
     category?: number | { id: number; name: string }
-    sale_price: number | string
-    sale_price_gross?: number | string
-    is_dynamic_pricing?: boolean
     current_stock?: number
     qty_available?: number
     has_bom?: boolean
@@ -99,14 +96,8 @@ export interface Product {
     cost_price?: number | string
     copy_bom_from?: number | string
 
-    // Variant price inheritance
-    price_inheritance_mode?: 'INHERIT' | 'OVERRIDE' | 'SURCHARGE'
-    price_surcharge?: number | string | null
-    price_surcharge_gross?: number | string | null
     effective_price_net?: number | string
 
-    // Per-UoM prices
-    uom_prices?: ProductUoMPrice[]
 
     // Precio de venta como reglas (ADR-0163)
     /** Bruto de lista de la BASE (null si es abierto o no tiene base). */
@@ -155,12 +146,6 @@ export interface ProductPricingRead {
     inherited_adjustments: PricingAdjustmentRead[]
 }
 
-export interface ProductUoMPrice {
-    id?: number
-    uom: number | UoM
-    price_net: number | string
-    price_gross: number | string
-}
 
 export interface ProductBOMLine {
     id?: number

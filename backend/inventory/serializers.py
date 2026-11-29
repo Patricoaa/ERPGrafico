@@ -729,6 +729,16 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         ret = ProductValidator.parse_request_data(data)
         return super().to_internal_value(ret)
 
+    def to_representation(self, instance):
+        """La respuesta del alta/edición trae el bloque `pricing` leído después de escribirlo.
+
+        Así el drawer conserva los ajustes aunque falle el refetch del detalle (#276). La vista
+        lo precarga (`prefetch_pricing_read`); el serializer solo lee.
+        """
+        data = super().to_representation(instance)
+        data["pricing"] = _pricing_block(instance, self.context)
+        return data
+
     def run_validation(self, data=empty):
         try:
             return super().run_validation(data)

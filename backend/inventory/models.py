@@ -1866,6 +1866,11 @@ class PricingRule(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
+        # I1: la BASE no tiene condición de cantidad (el default `min_quantity=1.0` la violaba).
+        if self.layer == self.Layer.BASE:
+            self.operator = self.Operator.GE
+            self.min_quantity = Decimal("0")
+            self.max_quantity = None
         # ADR-0151: el bruto manda; el neto se deriva solo de la entrada actual.
         from accounting.vat import sale_price_from_input
 

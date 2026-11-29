@@ -56,7 +56,8 @@ def _templates(products: Sequence[Product]) -> dict[int, Product]:
 def _template_base(template: Product, bases: dict[int, PricingRule]) -> tuple[str | None, Decimal | None]:
     """(modo, bruto) de la base de una plantilla; (None, None) si no tiene."""
     rule = bases.get(template.id)
-    if rule is None:
+    # Sin BASE, o una BASE SURCHARGE en una plantilla (I5 lo impide): no hay base que heredar.
+    if rule is None or rule.base_mode == PricingRule.BaseMode.SURCHARGE:
         return None, None
     return rule.base_mode, rule.fixed_price_gross if rule.base_mode == PricingRule.BaseMode.FIXED else None
 
@@ -250,3 +251,11 @@ def pricing_read_prefetches() -> list[Prefetch]:
             to_attr="pricing_adjustments_read",
         ),
     ]
+
+
+def prefetch_pricing_read(product: Product) -> None:
+    """Precarga el bloque `pricing` de un producto recién escrito (descarta una precarga vieja)."""
+    from django.db.models import prefetch_related_objects
+
+    product.__dict__.pop("pricing_rules_read", None)
+    prefetch_related_objects([product], *pricing_read_prefetches())

@@ -174,9 +174,9 @@ def _segment_key_expression(group_by: str):
         return as_text("product_id")
     if group_by == "uom":
         return as_text("uom_id")
-    # BASE (y LIST/UOM_PRICE de filas viejas) va a "lista" aunque la línea guarde la regla BASE.
+    # BASE va a "lista" aunque la línea guarde la regla BASE (sales.0025 ya migró LIST/UOM_PRICE).
     return Case(
-        When(sale_line__price_source__in=("BASE", "LIST", "UOM_PRICE"), then=Value("list")),
+        When(sale_line__price_source="BASE", then=Value("list")),
         When(sale_line__price_source__in=("MANUAL", "OPEN"), then=Value("manual")),
         When(
             sale_line__pricing_rule__isnull=False,

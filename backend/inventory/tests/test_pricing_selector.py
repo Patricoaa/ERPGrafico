@@ -169,7 +169,7 @@ def test_rule_windows_match_sales_impact(env):
 def test_by_rule_splits_price_per_rule(env):
     rule = _rule(env, name="Mayorista")
     _sale(env, qty="10", price="800", gross="952", rule=rule, source="RULE")
-    _sale(env, qty="10", price="1000", gross="1190", source="LIST")
+    _sale(env, qty="10", price="1000", gross="1190", source="BASE")
     by_rule = {r["key"]: r for r in _pricing(env)["series"]["by_rule"]}
     assert by_rule[str(rule.pk)]["avg_price"] == pytest.approx(800.0)
     assert by_rule[str(rule.pk)]["label"] == "Mayorista"

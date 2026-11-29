@@ -175,7 +175,7 @@ function ProductCardComponent({
                                 <div className="flex items-baseline">{customPrice}</div>
                             ) : model.price.kind === 'dynamic' ? (
                                 <p className={cn("font-semibold", "text-sm touch:text-base", unavailable ? "text-muted-foreground" : "text-info")}>
-                                    Precio dinámico
+                                    Precio abierto
                                 </p>
                             ) : (
                                 <p className="flex items-baseline gap-1">

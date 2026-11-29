@@ -161,7 +161,8 @@ export function VariantSelectorModal({
                                 const limit = variantLimits[v.id]
                                 const disabled = isVariantDisabled(v)
                                 const photo = v.image || product.image
-                                const price = Number(v.effective_price ?? v.sale_price_gross) || 0
+                                const isOpen = v.price_mode === "OPEN"
+                                const price = Number(v.effective_price ?? v.list_price_gross) || 0
 
                                 const stock = disabled ? (
                                     <Chip size="xs" intent="destructive">{v.has_active_bom ? "Sin insumos" : "Sin stock"}</Chip>
@@ -209,7 +210,11 @@ export function VariantSelectorModal({
                                                  )}
                                              </span>
                                              <span className="flex shrink-0 flex-col items-end gap-1">
-                                                 <span className="font-mono text-base font-black tabular-nums">{formatCurrency(price)}</span>
+                                                 {isOpen ? (
+                                                     <span className="text-sm font-semibold text-muted-foreground">Precio abierto</span>
+                                                 ) : (
+                                                     <span className="font-mono text-base font-black tabular-nums">{formatCurrency(price)}</span>
+                                                 )}
                                                  {stock}
                                              </span>
                                              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

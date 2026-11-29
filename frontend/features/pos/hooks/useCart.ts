@@ -14,6 +14,8 @@ import * as BOMResolver from '../utils/bom-resolver'
 import { posApi } from '../api/posApi'
 import { useOperatorGate } from '../operator'
 import { useVatRate } from '@/hooks/useVatRate'
+import { showApiError } from '@/lib/errors'
+import { parseEffectivePrice, type EffectivePrice } from '../utils/effectivePrice'
 
 export function useCart() {
     const {
@@ -68,29 +70,22 @@ export function useCart() {
         )
     }, [products, calculateConsumption, fetchComponentData])
 
-    // Fetch effective price for a product
+    // Precio efectivo (ADR-0163): fijo, abierto (se pide en la venta) o null si falló; sin respaldo.
     const fetchEffectivePrice = useCallback(async (
         product: Product | CartItem,
         quantity: number,
         uomId: number
-    ): Promise<{ net: number, gross: number }> => {
+    ): Promise<EffectivePrice | null> => {
         try {
             const data = await posApi.getEffectiveSalePrice({
                 product_id: product.id.toString(),
                 quantity: quantity.toString(),
                 uom_id: uomId.toString()
             })
-            const priceData = data as Record<string, unknown>
-            return {
-                net: parseFloat(priceData.price_net as string),
-                gross: parseFloat(priceData.price_gross as string)
-            }
+            return parseEffectivePrice(data)
         } catch (error) {
-            console.error("Error fetching price:", error)
-            return {
-                net: parseFloat(String(product.sale_price || "0")),
-                gross: parseFloat(String(product.sale_price_gross || "0"))
-            }
+            showApiError(error, "No se pudo obtener el precio.")
+            return null
         }
     }, [])
 
@@ -150,11 +145,15 @@ export function useCart() {
         // Fetch prices
         const defaultUom = product.uom || 0
         const defaultUomName = product.uom_name || uoms.find(u => u.id === defaultUom)?.name
-        const prices = await fetchEffectivePrice(product, newQty, defaultUom)
+        const price = await fetchEffectivePrice(product, newQty, defaultUom)
+        if (!price) return
+        const prices = price.kind === "fixed" ? price : { net: 0, gross: 0 }
 
         if (existing) {
             // Update existing item
-            const updated = CartUtils.updateCartItemQuantity(existing, newQty, prices.net, prices.gross, taxRate)
+            const updated = price.kind === "open" || Validation.isOpenPriceItem(existing, products)
+                ? CartUtils.updateCartItemQuantity(existing, newQty, existing.unit_price_net, existing.unit_price_gross, taxRate)
+                : CartUtils.updateCartItemQuantity(existing, newQty, prices.net, prices.gross, taxRate)
             updateItem(existing.cartItemId, updated)
             toast.success(`Cantidad actualizada: ${product.name}`)
         } else {
@@ -171,10 +170,15 @@ export function useCart() {
                 0,
                 manufacturingData
             )
-            addItem(newItem)
-            toast.success(`Agregado al carrito: ${product.name}`)
+            if (price.kind === "open") {
+                addItem({ ...newItem, price_mode: "OPEN" })
+                toast.info(`Ingrese el precio de ${product.name}`)
+            } else {
+                addItem(newItem)
+                toast.success(`Agregado al carrito: ${product.name}`)
+            }
         }
-    }, [items, fetchBOM, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
+    }, [items, products, fetchBOM, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
 
     // Update quantity
     const updateQuantity = useCallback(async (cartItemId: string, qty: number | string) => {
@@ -195,13 +199,19 @@ export function useCart() {
             return
         }
 
-        // Fetch new prices
-        const prices = await fetchEffectivePrice(item, newQty, item.uom || item.id)
+        // Precio abierto: se conserva el ingresado; si no, se pide el precio de la nueva cantidad.
+        if (Validation.isOpenPriceItem(item, products)) {
+            updateItem(cartItemId, CartUtils.updateCartItemQuantity(item, newQty, item.unit_price_net, item.unit_price_gross, taxRate))
+            return
+        }
+        const price = await fetchEffectivePrice(item, newQty, item.uom || item.id)
+        if (!price) return
+        const prices = price.kind === "fixed" ? price : { net: item.unit_price_net, gross: item.unit_price_gross }
 
         // Update
         const updated = CartUtils.updateCartItemQuantity(item, newQty, prices.net, prices.gross, taxRate)
         updateItem(cartItemId, updated)
-    }, [items, validateStock, fetchEffectivePrice, updateItem, taxRate])
+    }, [items, products, validateStock, fetchEffectivePrice, updateItem, taxRate])
 
     // Remove from cart
     const removeFromCart = useCallback((cartItemId: string) => {

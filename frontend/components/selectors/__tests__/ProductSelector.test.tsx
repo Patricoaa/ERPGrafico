@@ -19,21 +19,24 @@ const storable: Product = {
     code: "S1",
     name: "Materia Prima",
     product_type: "STORABLE",
-    sale_price: 100,
+    price_mode: "FIXED",
+    list_price_gross: 119,
 }
 const manufacturable: Product = {
     id: 2,
     code: "M1",
     name: "Producto Fabricado",
     product_type: "MANUFACTURABLE",
-    sale_price: 200,
+    price_mode: "OPEN",
+    list_price_gross: null,
 }
 const service: Product = {
     id: 3,
     code: "SV1",
     name: "Servicio Externo",
     product_type: "SERVICE",
-    sale_price: 300,
+    price_mode: "FIXED",
+    list_price_gross: 357,
 }
 
 const queryClient = () =>
@@ -144,6 +147,13 @@ describe("ProductSelector popover presentation", () => {
         renderSelector({ onChange: vi.fn(), context: "sale" })
         await openSelector([withCost], "Materia Prima")
         expect(screen.getByText("IVA inc.")).toBeInTheDocument()
+    })
+
+    it("fixed shows list_price_gross IVA inc. and OPEN shows Precio abierto", async () => {
+        renderSelector({ onChange: vi.fn(), context: "sale" })
+        await openSelector([storable, manufacturable], "Materia Prima")
+        expect(screen.getByText(/\$119/)).toBeInTheDocument()
+        expect(screen.getByText("Precio abierto")).toBeInTheDocument()
     })
 
     it("hides the create button by default", async () => {

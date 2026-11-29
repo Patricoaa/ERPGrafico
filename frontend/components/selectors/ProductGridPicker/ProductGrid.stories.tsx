@@ -23,8 +23,8 @@ const PRODUCTS: BaseProduct[] = Array.from({ length: 24 }, (_, i) => {
         id: i + 1,
         code: `P-${String(i + 1).padStart(4, "0")}`,
         name: NAMES[i % NAMES.length],
-        sale_price: 400 + i * 130,
-        sale_price_gross: Math.round((400 + i * 130) * 1.19),
+        list_price_gross: i % 8 === 3 ? null : 480 + i * 150,
+        price_mode: i % 8 === 3 ? "OPEN" : "FIXED",
         uom_name: ["Pliego", "Kg", "Cara", "Unidad"][categoryId - 1],
         category: categoryId,
         product_type: isService ? "SERVICE" : "STORABLE",
@@ -34,7 +34,6 @@ const PRODUCTS: BaseProduct[] = Array.from({ length: 24 }, (_, i) => {
         variants_count: 4,
         variant_axis_label: "Gramaje",
         min_variant_price: 480, min_variant_price_gross: 571,
-        is_dynamic_pricing: i % 8 === 3,
     }
 })
 
@@ -55,5 +54,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Catalog: Story = {}
-export const CalculatorCost: Story = { args: { priceLabel: "Costo", priceRenderer: (p: BaseProduct) => <span className="text-lg font-semibold tabular-nums">$ {Math.round(Number(p.sale_price) * 0.6)}</span> } }
+export const CalculatorCost: Story = { args: { priceLabel: "Costo", priceRenderer: (p: BaseProduct) => <span className="text-lg font-semibold tabular-nums">$ {Math.round(Number(p.list_price_gross) * 0.5)}</span> } }
 export const Empty: Story = { args: { products: [] } }

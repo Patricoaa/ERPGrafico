@@ -47,7 +47,6 @@ const ALLOWED_PRE_SELECTED: Record<string, string> = {
   amortization_system: 'Método de amortización — default técnico del activo',
   inventory_valuation_method: 'Método de valuación — default técnico del producto',
   rate_basis: 'Base de cálculo de tasas — default técnico',
-  price_inheritance_mode: 'Modo de herencia de precios — default técnico',
   rule_type: 'Tipo de regla — default técnico del motor de reglas',
   operator: 'Operador de regla — default técnico del motor de reglas',
   'features/inventory/components/CategoryDrawer.tsx::parent':
