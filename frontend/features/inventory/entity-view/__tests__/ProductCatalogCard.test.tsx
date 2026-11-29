@@ -12,9 +12,6 @@ const BASE: Product = {
     product_type: "STORABLE",
     category_id: 1,
     category_name: "Insumos",
-    // El tipo aún exige los campos viejos (se quitan en la fase 5 de #276); la tarjeta ya no los lee.
-    sale_price: "0",
-    sale_price_gross: "0",
     list_price_gross: "0",
     price_mode: "FIXED",
     current_stock: 0,

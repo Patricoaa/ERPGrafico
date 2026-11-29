@@ -36,8 +36,6 @@ export interface BaseProduct {
     code: string
     internal_code?: string
     name: string
-    sale_price?: string | number
-    sale_price_gross?: string | number
     /** Resolved gross price actually charged (inheritance, UoM prices, rules); use this to display variants (ADR-0151) */
     effective_price?: string | number
     product_type?: 'STORABLE' | 'CONSUMABLE' | 'SERVICE' | 'MANUFACTURABLE' | 'SUBSCRIPTION' | string
@@ -72,7 +70,6 @@ export interface BaseProduct {
      * Drives the MANUFACTURABLE_STOCKED vs MANUFACTURABLE_ON_DEMAND distinction.
      */
     track_inventory?: boolean
-    is_dynamic_pricing?: boolean
     variant_display_name?: string
     attribute_values_data?: ProductAttributeValueDisplay[]
 }
@@ -104,8 +101,6 @@ export interface Product {
     product_type: string
     category_id: number
     category_name: string
-    sale_price: string
-    sale_price_gross: string
     current_stock: number
     qty_reserved?: number
     qty_available?: number
@@ -121,12 +116,8 @@ export interface Product {
     image_thumbnail?: string
     image_catalog?: string
     is_active: boolean
-    is_dynamic_pricing?: boolean
     cost_price?: string
     uom_category?: number
-    price_inheritance_mode?: 'INHERIT' | 'OVERRIDE' | 'SURCHARGE'
-    price_surcharge?: string | number | null
-    price_surcharge_gross?: string | number | null
     effective_price_net?: string | number
     qty_on_hand?: number
     has_variants?: boolean
@@ -150,15 +141,8 @@ export interface Product {
     mfg_press_special?: boolean
     mfg_auto_finalize?: boolean
     allowed_sale_uoms?: number[]
-    uom_prices?: ProductUoMPrice[]
 }
 
-export interface ProductUoMPrice {
-    id?: number
-    uom: number
-    price_net: number | string
-    price_gross: number | string
-}
 
 export interface ProductFilters {
     is_active?: string | boolean

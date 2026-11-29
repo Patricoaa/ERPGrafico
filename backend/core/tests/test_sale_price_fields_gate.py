@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 _FIELDS = r"(sale_price(_gross)?|is_dynamic_pricing|price_inheritance_mode|price_surcharge(_gross)?|uom_prices)"
 PATTERNS = (
     re.compile(rf"(\.|\[[\"']){_FIELDS}\b"),  # acceso: product.sale_price, data["uom_prices"]
-    re.compile(rf"\b{_FIELDS}[\"']?\s*[=:]"),  # escritura: sale_price_gross=…, "is_dynamic_pricing": …
+    re.compile(rf"\b{_FIELDS}[\"']?\??\s*[=:]"),  # escritura: sale_price_gross=…, "is_dynamic_pricing": …, tipo `x?:`
 )
 
 BACKEND_EXCLUDED_PARTS = {"tests", "migrations", "venv", "node_modules", "__pycache__", ".venv"}
@@ -25,12 +25,9 @@ FRONTEND_TEST_MARKERS = (".test.", ".stories.", "/__tests__/")
 
 ALLOWED_BACKEND: dict[str, str] = {}
 
-_FRONTEND_PENDING = "fase 5 de #276"
 # ruta relativa a la raíz del repo -> motivo. Solo se achica (ratchet): una entrada sin aciertos falla.
-ALLOWED_FRONTEND: dict[str, str] = {
-    "frontend/features/inventory/types/index.ts": _FRONTEND_PENDING,
-    "frontend/types/pos.ts": _FRONTEND_PENDING,
-}
+# Terminó vacía en la fase 5 de #276: ningún archivo del frontend lee los campos viejos.
+ALLOWED_FRONTEND: dict[str, str] = {}
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -88,6 +85,16 @@ def test_patterns_ignore_function_names():
         assert not matches(name), name
     for line in ("x = product.sale_price", '{"sale_price_gross": 1}', "Product(is_dynamic_pricing=True)"):
         assert matches(line), line
+
+
+def test_patterns_catch_optional_type_fields():
+    def matches(line: str) -> bool:
+        return any(p.search(line) for p in PATTERNS)
+
+    for line in ("    is_dynamic_pricing?: boolean", "    sale_price_gross?: string | number", "  uom_prices?: X[]"):
+        assert matches(line), line
+    for name in ("sale_price_from_gross(gross)", "effective_sale_price?: number"):
+        assert not matches(name), name
 
 
 def test_scanner_skips_tests_and_migrations(tmp_path):

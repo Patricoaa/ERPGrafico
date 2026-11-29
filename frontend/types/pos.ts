@@ -12,8 +12,10 @@ export interface Product {
     code: string
     internal_code?: string
     name: string
-    sale_price: string | number
-    sale_price_gross: string | number
+    /** ADR-0163: bruto de lista de la BASE (null si abierto). */
+    list_price_gross?: string | number | null
+    price_mode?: 'FIXED' | 'OPEN' | 'SURCHARGE' | 'INHERIT' | null
+    effective_price?: string | number
     current_stock?: number
     qty_reserved?: number
     qty_available?: number
@@ -28,7 +30,6 @@ export interface Product {
     mfg_enable_prepress?: boolean
     mfg_enable_press?: boolean
     mfg_enable_postpress?: boolean
-    is_dynamic_pricing?: boolean
     is_favorite?: boolean
     has_bom?: boolean
     category?: {
