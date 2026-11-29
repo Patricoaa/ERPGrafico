@@ -61,6 +61,14 @@ En la UI, el tab "Precios" del producto son tres piezas que guardan en momentos 
 - **Historial:** la migración traspasa los cambios de `sale_price_gross` de `HistoricalProduct` al historial de la BASE antes de borrar la columna, así el historial de precios de lista tiene una sola fuente.
 - **Migración en un solo corte**, sin espejo de transición: no hay producción y el volumen del dev server es mínimo (37 productos, 4 reglas).
 - **Guardia de CI** (`ci_gate`) por accesos a campo (no por subcadena), con allowlist que solo se achica.
+- **Decisiones de cierre (revisión de las fases 1-5):**
+  - **Redondeo al peso en unidades menores que la base:** el unitario se redondea al peso (CLP), así que un cm de un Metro a $150 cobra $2 y 100 cm suman $200. Se mantiene: el spec pide redondeo del unitario y el caso es raro; antes se cobraba $150 por cm. La conversión proporcional del POS (Hoja → Resma = ×500) es el mismo mecanismo y es intencional.
+  - **Un ajuste fijo o de paquete activo exige un precio mayor a 0** (400 por ambas vías de escritura) y el motor ignora un total ≤ 0: nunca se cobra 0 por una regla.
+  - **La BASE normaliza su condición al guardarse** (`GE`, mínimo 0, sin máximo); la constraint I1 sigue en la BD.
+  - **Las constraints de `PricingRule` usan literales** (`"BASE"`, `"FIXED"`): los `Q` de `Meta.constraints` no ven `PricingRule.Layer` (alcance de clase de Python).
+  - **La migración 0041 importa `accounting.vat`** (código vivo) porque ADR-0151 exige que la aritmética de IVA viva solo ahí; si `vat.py` cambia de firma, hay que congelar una copia en la migración.
+  - **Productos vendibles en 0 no dinámicos** migran a precio abierto (I7) y se listan en la salida de 0041, igual que los productos sin unidad base; ningún precio se inventa.
+  - **La respuesta del alta y la edición de `Product` trae `pricing`** (la vista lo precarga), para que el formulario no dependa de un refetch.
 
 ## Alternativas descartadas
 
