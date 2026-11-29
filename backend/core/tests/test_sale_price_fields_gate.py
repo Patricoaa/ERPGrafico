@@ -34,7 +34,6 @@ ALLOWED_FRONTEND: dict[str, str] = {
     "frontend/features/inventory/components/product/BulkVariantEditForm.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/components/product/VariantQuickEditForm.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/components/product/grossPricePayload.ts": _FRONTEND_PENDING,
-    "frontend/features/inventory/components/product/schema.ts": _FRONTEND_PENDING,
     "frontend/features/inventory/entity-view/product.entity.tsx": _FRONTEND_PENDING,
     "frontend/features/inventory/entity-view/productVariant.entity.ts": _FRONTEND_PENDING,
     "frontend/features/inventory/types/index.ts": _FRONTEND_PENDING,

@@ -27,21 +27,6 @@ export function fromTypedGross(gross: number, multiplier: number): GrossPriceFie
     return { gross: g, net: netFromGross(g, multiplier) }
 }
 
-interface UomPriceRow {
-    id?: number
-    uom: number
-    price_gross: number
-}
-
-/** Filas de precio por UoM: solo `price_gross` (sin `price_net`). */
-export function uomPricesGrossPayload(rows: readonly UomPriceRow[]): UomPriceRow[] {
-    return rows.map(({ id, uom, price_gross }) => ({
-        ...(id !== undefined ? { id } : {}),
-        uom,
-        price_gross: Math.round(Number(price_gross) || 0),
-    }))
-}
-
 export interface VariantQuickEditInput {
     price_inheritance_mode: "INHERIT" | "OVERRIDE" | "SURCHARGE"
     /** Bruto del override (con IVA). */

@@ -36,13 +36,12 @@ import { ChartColumn } from "lucide-react"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
 // Product subcomponents and schema
-import { uomPricesGrossPayload } from "./product/grossPricePayload"
+import { pricingFormFromRead, pricingPayload } from "./product/pricingForm"
 import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductSubscriptionTab } from "./product/ProductSubscriptionTab"
-import { ProductPricingSection } from "./product/ProductPricingSection"
 import { ProductPricingTab } from "./product/ProductPricingTab"
 import { productSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
@@ -333,9 +332,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 name: data.name || "",
                 category: getId(data.category),
                 product_type: data.product_type || "STORABLE",
-                sale_price: Number(data.sale_price) || 0,
-                sale_price_gross: Number(data.sale_price_gross) || 0,
-                is_dynamic_pricing: data.is_dynamic_pricing ?? false,
+                pricing: pricingFormFromRead(data.pricing),
                 uom: getId(data.uom),
                 sale_uom: getId(data.sale_uom) || getId(data.uom),
                 purchase_uom: getId(data.purchase_uom) || getId(data.uom),
@@ -375,12 +372,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         notes: l.notes || ""
                     }))
                 })) || [],
-                uom_prices: data.uom_prices?.map(p => ({
-                    id: p.id,
-                    uom: typeof p.uom === 'object' ? p.uom.id : Number(p.uom),
-                    price_net: Number(p.price_net) || 0,
-                    price_gross: Number(p.price_gross) || 0,
-                })) || [],
                 recurrence_period: data.recurrence_period || "MONTHLY",
                 renewal_notice_days: data.renewal_notice_days || 30,
                 is_variable_amount: data.is_variable_amount ?? false,
@@ -406,8 +397,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 name: "",
                 category: "",
                 product_type: lockedType || "STORABLE",
-                sale_price: 0,
-                sale_price_gross: 0,
+                pricing: pricingFormFromRead(undefined),
                 uom: "",
                 sale_uom: "",
                 purchase_uom: "",
@@ -431,7 +421,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 mfg_auto_finalize: false,
                 boms: [],
                 has_variants: false,
-                is_dynamic_pricing: false,
                 parent_template: null,
                 attribute_values: [],
                 variant_display_name: "",
@@ -445,7 +434,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         code: "Código / SKU",
         category: "Categoría",
         product_type: "Tipo de Producto",
-        sale_price: "Precio de Venta",
+        pricing: "Precio de Venta",
         uom: "Unidad de Medida Stock",
         sale_uom: "Unidad de Medida Venta",
         purchase_uom: "Unidad de Medida Compra",
@@ -495,9 +484,13 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             formData.append('name', data.name)
             formData.append('category', data.category)
             formData.append('product_type', data.product_type)
-            // ADR-0151: solo el bruto; el backend deriva el neto.
-            formData.append('sale_price_gross', (data.sale_price_gross || 0).toString())
-            formData.append('is_dynamic_pricing', data.is_dynamic_pricing ? 'true' : 'false')
+            // ADR-0163: precio base + ajustes como reglas; solo el bruto (ADR-0151).
+            // Un no vendible o una suscripción no envían precio; una variante no edita ajustes aquí.
+            if (data.can_be_sold && data.product_type !== 'SUBSCRIPTION') {
+                const pricing = pricingPayload(data.pricing)
+                const isVariant = !!effectiveInitialData?.parent_template
+                formData.append('pricing', JSON.stringify(isVariant ? { base: pricing.base } : pricing))
+            }
 
             const appendValid = (key: string, val: unknown) => {
                 if (val !== undefined && val !== null && val !== 'undefined' && val !== '') {
@@ -557,9 +550,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
             if (data.variant_updates && data.variant_updates.length > 0) {
                 formData.append('variant_updates', JSON.stringify(data.variant_updates))
-            }
-            if (data.uom_prices && data.uom_prices.length > 0) {
-                formData.append('uom_prices', JSON.stringify(uomPricesGrossPayload(data.uom_prices)))
             }
 
             // Append Subscription fields
@@ -701,12 +691,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             hasErrors: !!tabErrors['pricing'],
             content: (
                 <div className="space-y-8 pr-2">
-                    <ProductPricingSection
-                        form={form}
-                        initialData={effectiveInitialData}
-                        canBeSold={canBeSold}
-                        uoms={uoms as unknown as UoM[]}
-                    />
                     <ProductPricingTab
                         initialData={effectiveInitialData}
                         pricingRules={pricingRules}
@@ -715,7 +699,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                             setSelectedPricingRule(rule as unknown as PricingRuleInitialData | null)
                             setPricingRuleDialogOpen(true)
                         }}
-                        isDynamicPricing={form.watch('is_dynamic_pricing')}
+                        isDynamicPricing={form.watch('pricing.base')?.mode === 'OPEN'}
                         isVariant={!!effectiveInitialData?.parent_template}
                     />
                 </div>

@@ -1,14 +1,73 @@
 import * as z from "zod"
 
+// ── Precio de venta como reglas (ADR-0163) ─────────────────────────────
+const numericText = z.union([z.string(), z.number()])
+const optionalNumericText = numericText.nullable().optional()
+
+/** Un ajuste de precio editable en `pricing.adjustments[i]` (layer=ADJUSTMENT). */
+export const adjustmentSchema = z.object({
+    id: z.number().optional(),
+    name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
+    uom: z.number().nullable().refine((v): boolean => v !== null, "La unidad es obligatoria"),
+    operator: z.enum(["GT", "LT", "EQ", "GE", "LE", "BT"]),
+    min_quantity: numericText.refine((v) => String(v).trim() !== "" && !Number.isNaN(Number(v)), "Cantidad requerida"),
+    max_quantity: optionalNumericText,
+    rule_type: z.enum(["FIXED", "DISCOUNT_PERCENTAGE", "PACKAGE_FIXED"]),
+    fixed_price_gross: optionalNumericText,
+    discount_percentage: optionalNumericText,
+    start_date: z.string().nullable().optional(),
+    end_date: z.string().nullable().optional(),
+    priority: z.number(),
+    active: z.boolean(),
+}).superRefine((rule, ctx) => {
+    const hasValue = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== "" && Number(v) > 0
+    if (rule.rule_type === "DISCOUNT_PERCENTAGE") {
+        if (!hasValue(rule.discount_percentage)) {
+            ctx.addIssue({ code: "custom", path: ["discount_percentage"], message: "El descuento es obligatorio" })
+        }
+    } else if (!hasValue(rule.fixed_price_gross)) {
+        ctx.addIssue({ code: "custom", path: ["fixed_price_gross"], message: "El precio debe ser mayor a 0" })
+    }
+    if (rule.operator === "BT" && !hasValue(rule.max_quantity)) {
+        ctx.addIssue({ code: "custom", path: ["max_quantity"], message: "La cantidad máxima es obligatoria" })
+    }
+})
+
+/** Base de un producto: el monto > 0 se exige solo si es vendible (ver `productSchema`). */
+const productBaseSchema = z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("FIXED"), id: z.number().optional(), gross: z.coerce.number() }),
+    z.object({ mode: z.literal("OPEN"), id: z.number().optional() }),
+])
+
+export const productPricingSchema = z.object({
+    base: productBaseSchema.nullable(),
+    adjustments: z.array(adjustmentSchema),
+})
+
+/** Base de una variante: hereda la de la plantilla, propia (fija) o recargo sobre la plantilla. */
+export const variantPricingBaseSchema = z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("INHERIT"), id: z.number().nullable().optional() }),
+    z.object({
+        mode: z.literal("FIXED"), id: z.number().nullable().optional(),
+        gross: z.coerce.number().positive("El precio debe ser mayor a 0"),
+    }),
+    z.object({
+        mode: z.literal("SURCHARGE"), id: z.number().nullable().optional(),
+        gross: z.coerce.number().refine((v) => v !== 0, "El recargo no puede ser 0"),
+    }),
+])
+
+export type PricingAdjustmentFormValues = z.infer<typeof adjustmentSchema>
+export type ProductPricingFormValues = z.infer<typeof productPricingSchema>
+export type VariantPricingBase = z.infer<typeof variantPricingBaseSchema>
+
 export const productSchema = z.object({
     code: z.string().optional().or(z.literal("")),
     internal_code: z.string().optional().or(z.literal("")),
     name: z.string().min(2, "Nombre requerido"),
     category: z.string().min(1, "Categoría requerida"),
     product_type: z.string().min(1, "Tipo requerido"),
-    is_dynamic_pricing: z.boolean().default(false),
-    sale_price: z.preprocess((v) => Number(v) || 0, z.number().min(0, "Mínimo 0")),
-    sale_price_gross: z.preprocess((v) => Number(v) || 0, z.number().min(0, "Mínimo 0")),
+    pricing: productPricingSchema.default({ base: { mode: "FIXED", gross: 0 }, adjustments: [] }),
     uom: z.string().optional().or(z.literal("")),
     sale_uom: z.string().optional().or(z.literal("")),
     purchase_uom: z.string().optional().or(z.literal("")),
@@ -80,30 +139,15 @@ export const productSchema = z.object({
             notes: z.string().optional(),
         })).default([]),
     })).default([]),
-    uom_prices: z.array(z.object({
-        id: z.number().optional(),
-        uom: z.preprocess((v) => Number(v), z.number().min(1, "UoM requerida")),
-        price_net: z.preprocess((v) => Number(v) || 0, z.number().min(0)),
-        price_gross: z.preprocess((v) => Number(v) || 0, z.number().min(0)),
-    })).default([]),
-}).refine((data) => {
-    // If has_variants is true, skip sale_price validation (price is per variant)
-    if (data.has_variants) {
-        return true;
+}).superRefine((data, ctx) => {
+    // I3 (ADR-0163): un vendible (no suscripción) tiene base; una base fija vale más que 0.
+    if (!data.can_be_sold || data.product_type === 'SUBSCRIPTION') return
+    const base = data.pricing.base
+    if (base === null) {
+        ctx.addIssue({ code: "custom", path: ["pricing", "base"], message: "Defina un precio base (fijo o abierto)" })
+    } else if (base.mode === "FIXED" && !(base.gross > 0)) {
+        ctx.addIssue({ code: "custom", path: ["pricing", "base", "gross"], message: "El precio debe ser mayor a 0" })
     }
-    // If SUBSCRIPTION, price is not mandatory here
-    if (data.product_type === 'SUBSCRIPTION') {
-        return true;
-    }
-    // If can_be_sold is true AND NOT dynamic pricing, sale_price must be > 0
-    // Dynamic pricing allows sale_price to be 0 (set at POS)
-    if (data.can_be_sold && !data.is_dynamic_pricing && (!data.sale_price || data.sale_price <= 0)) {
-        return false;
-    }
-    return true;
-}, {
-    message: "El precio de venta debe ser mayor a 0",
-    path: ["sale_price"]
 }).refine((data) => {
     // UoM is required for inventory-tracked products (STORABLE, CONSUMABLE, MANUFACTURABLE)
     // and for SERVICE when can_be_sold is true
