@@ -1,11 +1,10 @@
 import itertools
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Tuple
 
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from accounting.glosa_builder import GlosaBuilder
@@ -18,7 +17,6 @@ from .models import (
     InventoryCountLine,
     InventoryDocument,
     InventoryDocumentDetail,
-    PricingRule,
     Product,
     ProductAttributeValue,
     ProductUoMPrice,
@@ -27,6 +25,7 @@ from .models import (
     UoM,
     Warehouse,
 )
+from .pricing_engine import PriceResolution  # noqa: F401  (reexport: ADR-0163)
 
 
 class SubscriptionService:
@@ -752,16 +751,6 @@ class StockService:
         return converted_qty
 
 
-@dataclass(frozen=True)
-class PriceResolution:
-    """Outcome of resolving a sale price: final price, price before rules, and the rule applied."""
-
-    price_gross: Decimal
-    list_price_gross: Decimal
-    rule: "PricingRule | None"
-    source: str  # "LIST" | "UOM_PRICE" | "RULE"
-
-
 def variant_sale_price(
     variant: "Product", template: "Product | None", multiplier: Decimal | None = None
 ) -> SalePrice:
@@ -805,142 +794,20 @@ class PricingService:
     def resolve_product_price(
         product: Product, quantity: Decimal, date=None, uom: UoM = None
     ) -> PriceResolution:
-        """
-        Like get_product_price, but also reports the list price and the rule that set the price.
-        """
-        if date is None:
-            date = timezone.localdate()
+        """Precio final, precio de lista y regla aplicada (ADR-0163: mismo motor que los listados)."""
+        from .pricing_engine import IncompatibleUoM, resolve_price
+        from .pricing_inputs import load_pricing_inputs, uom_ref
 
-        if uom is None:
-            uom = product.uom if hasattr(product, "uom") else None
-
-        if uom is None:
-            # If still no UoM, we can't do advanced pricing rules that depend on it
-            list_price = product.sale_price_gross or gross_from_net(product.sale_price)
-            return PriceResolution(list_price, list_price, None, "LIST")
-
-        # Check for an explicit per-UoM price before falling back to proportional conversion
-        uom_price_obj = ProductUoMPrice.objects.filter(product=product, uom=uom).first()
-        if uom_price_obj:
-            base_price = uom_price_obj.price_gross
-            base_source = "UOM_PRICE"
-        else:
-            _, base_price = PricingService.resolve_variant_price(product)
-            base_source = "LIST"
-
-        # Build product filters including parent template if it's a variant
-        product_filters = Q(product=product) | Q(category=product.category)
-        if hasattr(product, "parent_template_id") and product.parent_template_id:
-            if product.price_inheritance_mode in ["INHERIT", "SURCHARGE"]:
-                product_filters |= Q(product_id=product.parent_template_id)
-
-        # Find active rules
-        rules = (
-            PricingRule.objects.filter(active=True)
-            .filter(Q(start_date__isnull=True) | Q(start_date__lte=date))
-            .filter(Q(end_date__isnull=True) | Q(end_date__gte=date))
-            .filter(product_filters)
-            .order_by("-priority")
-        )
-
-        best_price = base_price
-        applied_rule = None
-
-        for rule in rules:
-            # Convert objective quantity to rule's UoM if specified
-            # Otherwise we use the provided quantity as is (assuming it's in product.uom if not specified)
-            check_qty = quantity
-            if rule.uom:
-                try:
-                    # Convert from provided UoM to Rule UoM
-                    check_qty = StockService.convert_quantity(quantity, uom, rule.uom)
-                except ValidationError:
-                    # If conversion fails (different categories), skip this rule
-                    continue
-            else:
-                # If rule doesn't specify UoM, we assume it's in the product's base UoM
-                # So we convert the provided quantity to base UoM
-                if uom != product.uom:
-                    try:
-                        check_qty = StockService.convert_quantity(quantity, uom, product.uom)
-                    except ValidationError:
-                        continue
-
-            # Check if quantity satisfies the rule operator
-            matches = False
-            op = rule.operator
-            min_q = rule.min_quantity
-            max_q = rule.max_quantity
-
-            if op == PricingRule.Operator.GE:
-                matches = check_qty >= min_q
-            elif op == PricingRule.Operator.GT:
-                matches = check_qty > min_q
-            elif op == PricingRule.Operator.LE:
-                matches = check_qty <= min_q
-            elif op == PricingRule.Operator.LT:
-                matches = check_qty < min_q
-            elif op == PricingRule.Operator.EQ:
-                matches = check_qty == min_q
-            elif op == PricingRule.Operator.BT:
-                if max_q is not None:
-                    matches = min_q <= check_qty <= max_q
-                else:
-                    matches = check_qty >= min_q  # Fallback if max is null
-
-            if matches:
-                # Calculate price
-                if rule.rule_type == PricingRule.RuleType.FIXED:
-                    if rule.fixed_price_gross is not None:
-                        rule_base = rule.fixed_price_gross
-                    elif rule.fixed_price is not None:
-                        rule_base = gross_from_net(rule.fixed_price)
-
-                    if (
-                        getattr(product, "parent_template_id", None)
-                        and product.price_inheritance_mode == "SURCHARGE"
-                        and rule.product_id == product.parent_template_id
-                    ):
-                        rule_base += product.price_surcharge_gross or Decimal("0")
-
-                    best_price = rule_base
-                elif rule.rule_type == PricingRule.RuleType.PACKAGE_FIXED:
-                    # Package fixed price is also usually interpreted as Gross
-                    p_price = (
-                        rule.fixed_price_gross
-                        if rule.fixed_price_gross is not None
-                        else (gross_from_net(rule.fixed_price) if rule.fixed_price else None)
-                    )
-                    if p_price is not None:
-                        # We need to return UNIT price, so we divide by quantity
-                        if quantity > 0:
-                            unit_price = (p_price / quantity).quantize(
-                                Decimal("1"), rounding="ROUND_HALF_UP"
-                            )
-                        else:
-                            unit_price = p_price
-
-                        if (
-                            getattr(product, "parent_template_id", None)
-                            and product.price_inheritance_mode == "SURCHARGE"
-                            and rule.product_id == product.parent_template_id
-                        ):
-                            unit_price += product.price_surcharge_gross or Decimal("0")
-
-                        best_price = unit_price
-                else:
-                    if rule.discount_percentage is not None:
-                        best_price = (base_price * (1 - (rule.discount_percentage / 100))).quantize(
-                            Decimal("1"), rounding="ROUND_HALF_UP"
-                        )
-
-                # Rule applied, stop (rules are ordered by priority)
-                applied_rule = rule
-                break
-
-        return PriceResolution(
-            best_price, base_price, applied_rule, "RULE" if applied_rule else base_source
-        )
+        on_date = date or timezone.localdate()
+        ctx, rules = load_pricing_inputs([product], on_date)[product.id]
+        line_uom = uom_ref(uom) if uom is not None else ctx.base_uom
+        try:
+            return resolve_price(ctx, rules, Decimal(str(quantity)), line_uom, on_date)
+        except IncompatibleUoM:
+            raise ValidationError(
+                f"No se puede convertir de '{uom.name}' a '{product.uom.name}'. "
+                f"Las unidades deben pertenecer a la misma categoría."
+            )
 
     @staticmethod
     def resolve_variant_price(variant: "Product") -> tuple:
@@ -1610,194 +1477,26 @@ class ProductService:
     @staticmethod
     def bulk_annotate_pricing(products):
         """
-        Pre-computes effective_price for a list of products in bulk to avoid N+1.
-        Injects 'annotated_effective_price' (gross) and 'annotated_effective_price_net'
-        into each product instance.
-        Performs 2 queries regardless of the number of products.
+        Anota `annotated_effective_price` (bruto) y `annotated_effective_price_net` en cada producto,
+        para cantidad 1 en su unidad base. Mismo motor que la línea de venta (ADR-0163); un número de
+        queries constante (ADR-0118).
         """
         if not products:
             return
 
-        from collections import defaultdict
-
         from accounting.utils import get_vat_multiplier
+
+        from .pricing_engine import resolve_price
+        from .pricing_inputs import load_pricing_inputs
 
         vat_mult = get_vat_multiplier()  # una vez por lista, no por fila
         today = timezone.localdate()
-        product_ids = [p.id for p in products]
-        category_ids = list({p.category_id for p in products if p.category_id})
-        parent_ids = list(
-            {p.parent_template_id for p in products if p.parent_template_id}
-        )
-
-        # 1. Bulk fetch all PricingRules active today for these products/categories
-        rule_filter = Q(active=True)
-        rule_filter &= Q(start_date__isnull=True) | Q(start_date__lte=today)
-        rule_filter &= Q(end_date__isnull=True) | Q(end_date__gte=today)
-        rule_filter &= Q(product_id__in=product_ids) | Q(category_id__in=category_ids)
-        if parent_ids:
-            rule_filter |= Q(product_id__in=parent_ids)
-
-        all_rules = list(
-            PricingRule.objects.filter(rule_filter)
-            .select_related("uom")
-            .order_by("-priority")
-        )
-
-        # Index rules by product_id and category_id
-        rules_by_product = defaultdict(list)
-        rules_by_category = defaultdict(list)
-        for rule in all_rules:
-            if rule.product_id:
-                rules_by_product[rule.product_id].append(rule)
-            elif rule.category_id:
-                rules_by_category[rule.category_id].append(rule)
-
-        # 2. Bulk fetch ProductUoMPrice
-        uom_prices = list(
-            ProductUoMPrice.objects.filter(product_id__in=product_ids)
-        )
-        uom_price_by_product_uom = {}
-        for up in uom_prices:
-            uom_price_by_product_uom[(up.product_id, up.uom_id)] = up
-
-        # 3. Compute annotated prices for each product
-        # Plantillas de las variantes: una sola consulta, sin N+1.
-        templates_by_id = Product.objects.in_bulk(parent_ids) if parent_ids else {}
+        inputs = load_pricing_inputs(products, today, vat_mult)
         for p in products:
-            if p.parent_template_id and p.parent_template_id in templates_by_id:
-                own = variant_sale_price(p, templates_by_id[p.parent_template_id], vat_mult)
-                base_price_gross, base_price_net = own.gross, own.net
-            else:
-                base_price_gross = p.sale_price_gross
-                base_price_net = p.sale_price
-
-            # If product has UoM, try UoMPrice resolution
-            if p.uom_id:
-                up = uom_price_by_product_uom.get((p.id, p.uom_id))
-                if up is not None:
-                    base_price_gross = up.price_gross
-                    base_price_net = up.price_net
-                elif p.parent_template_id:
-                    # If p is a variant, try parent's UoM price
-                    up_parent = uom_price_by_product_uom.get(
-                        (p.parent_template_id, p.uom_id)
-                    )
-                    if up_parent is not None:
-                        base_price_gross = up_parent.price_gross
-                        base_price_net = up_parent.price_net
-
-            # If still no base price, fallback to sale_price
-            if base_price_gross is None:
-                base_price_gross = (
-                    p.sale_price_gross or gross_from_net(p.sale_price, vat_mult) or Decimal("0")
-                )
-            if base_price_net is None:
-                base_price_net = p.sale_price or Decimal("0")
-
-            # Find matching rules: direct product rules, then category rules, then parent rules
-            candidate_rules = list(rules_by_product.get(p.id, []))
-            if p.category_id:
-                candidate_rules.extend(rules_by_category.get(p.category_id, []))
-            if (
-                p.parent_template_id
-                and hasattr(p, "price_inheritance_mode")
-                and p.price_inheritance_mode in ["INHERIT", "SURCHARGE"]
-            ):
-                candidate_rules.extend(
-                    rules_by_product.get(p.parent_template_id, [])
-                )
-
-            # Sort by priority (highest first) — they should already be in order
-            candidate_rules.sort(key=lambda r: -r.priority)
-
-            effective_price_gross = base_price_gross
-            effective_price_net = base_price_net
-
-            for rule in candidate_rules:
-                # Quantity check: effective_price always called with quantity=1
-                check_qty = Decimal("1")
-                if rule.uom_id and p.uom_id and rule.uom_id != p.uom_id:
-                    try:
-                        from .services import StockService
-
-                        check_qty = StockService.convert_quantity(
-                            Decimal("1"), p.uom, rule.uom
-                        )
-                    except ValidationError:
-                        continue
-
-                # Operator matching against min_q
-                op = rule.operator
-                min_q = rule.min_quantity
-                max_q = rule.max_quantity
-
-                matches = False
-                if op == PricingRule.Operator.GE:
-                    matches = check_qty >= min_q
-                elif op == PricingRule.Operator.GT:
-                    matches = check_qty > min_q
-                elif op == PricingRule.Operator.LE:
-                    matches = check_qty <= min_q
-                elif op == PricingRule.Operator.LT:
-                    matches = check_qty < min_q
-                elif op == PricingRule.Operator.EQ:
-                    matches = check_qty == min_q
-                elif op == PricingRule.Operator.BT:
-                    matches = min_q <= check_qty <= max_q if max_q else check_qty >= min_q
-
-                if not matches:
-                    continue
-
-                # Apply rule
-                if rule.rule_type == PricingRule.RuleType.FIXED:
-                    if rule.fixed_price_gross is not None:
-                        rule_price = rule.fixed_price_gross
-                    elif rule.fixed_price is not None:
-                        rule_price = gross_from_net(rule.fixed_price, vat_mult)
-                    else:
-                        continue
-
-                    if (
-                        p.parent_template_id
-                        and p.price_inheritance_mode == "SURCHARGE"
-                        and rule.product_id == p.parent_template_id
-                    ):
-                        rule_price += p.price_surcharge_gross or Decimal("0")
-
-                    effective_price_gross = rule_price
-
-                elif rule.rule_type == PricingRule.RuleType.PACKAGE_FIXED:
-                    p_price = (
-                        rule.fixed_price_gross
-                        if rule.fixed_price_gross is not None
-                        else (gross_from_net(rule.fixed_price, vat_mult) if rule.fixed_price else None)
-                    )
-                    if p_price is not None:
-                        unit_price = (p_price / Decimal("1")).quantize(
-                            Decimal("1"), rounding="ROUND_HALF_UP"
-                        )
-                        if (
-                            p.parent_template_id
-                            and p.price_inheritance_mode == "SURCHARGE"
-                            and rule.product_id == p.parent_template_id
-                        ):
-                            unit_price += p.price_surcharge_gross or Decimal("0")
-                        effective_price_gross = unit_price
-
-                else:  # DISCOUNT_PERCENTAGE
-                    if rule.discount_percentage is not None:
-                        effective_price_gross = (
-                            base_price_gross
-                            * (Decimal("1") - rule.discount_percentage / Decimal("100"))
-                        ).quantize(Decimal("1"), rounding="ROUND_HALF_UP")
-
-                # First matching rule wins (highest priority)
-                effective_price_net = net_from_gross(effective_price_gross, vat_mult)
-                break
-
-            p.annotated_effective_price = effective_price_gross
-            p.annotated_effective_price_net = effective_price_net
+            ctx, rules = inputs[p.id]
+            gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+            p.annotated_effective_price = gross
+            p.annotated_effective_price_net = net_from_gross(gross, vat_mult)
 
     @staticmethod
     def check_archiving_restrictions(product: Product):
