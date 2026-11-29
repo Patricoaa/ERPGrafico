@@ -7,7 +7,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
-from inventory.models import Product, ProductCategory, UoM, UoMCategory
+from inventory.models import PricingRule, Product, ProductCategory, UoM, UoMCategory
 
 User = get_user_model()
 
@@ -29,42 +29,41 @@ def base(db):
     )
 
 
-def test_patch_with_inconsistent_net_and_gross_gross_wins(client, base):
+def test_patch_pricing_base_gross_derives_net(client, base):
+    """ADR-0163: el precio se escribe vía `pricing`; el bruto manda y el neto se deriva."""
     p = Product.objects.create(**base, sale_price_gross=Decimal("1000"))
     r = client.patch(
         f"/api/inventory/products/{p.id}/",
-        {"sale_price": "5000", "sale_price_gross": "1450"}, format="json",
+        {"pricing": {"base": {"mode": "FIXED", "gross": "1450"}}}, format="json",
     )
     assert r.status_code == 200, r.data
-    p.refresh_from_db()
-    assert p.sale_price_gross == Decimal("1450")
-    assert p.sale_price == Decimal("1218")
+    rule = p.pricing_rules.get(layer=PricingRule.Layer.BASE, active=True)
+    assert (rule.fixed_price_gross, rule.fixed_price) == (Decimal("1450"), Decimal("1218"))
 
 
-def test_patch_with_net_only_derives_gross(client, base):
+def test_legacy_price_fields_are_no_longer_written(client, base):
     p = Product.objects.create(**base, sale_price_gross=Decimal("1000"))
-    r = client.patch(f"/api/inventory/products/{p.id}/", {"sale_price": "1000"}, format="json")
+    r = client.patch(
+        f"/api/inventory/products/{p.id}/", {"sale_price": "5000", "sale_price_gross": "1450"},
+        format="json",
+    )
     assert r.status_code == 200, r.data
     p.refresh_from_db()
-    assert p.sale_price == Decimal("1000")
-    assert p.sale_price_gross == Decimal("1190")
+    assert p.sale_price_gross == Decimal("1000")
 
 
-def test_price_surcharge_gross_writable_and_exposed(client, base):
+def test_variant_surcharge_written_as_base_rule(client, base):
     tpl = Product.objects.create(**base, has_variants=True, sale_price_gross=Decimal("1190"))
-    variant = Product.objects.create(
-        **{**base, "name": "Var"}, parent_template=tpl, price_inheritance_mode="SURCHARGE",
-    )
+    variant = Product.objects.create(**{**base, "name": "Var"}, parent_template=tpl)
     r = client.patch(
         f"/api/inventory/products/{variant.id}/",
-        {"price_surcharge_gross": "119", "price_inheritance_mode": "SURCHARGE"}, format="json",
+        {"pricing": {"base": {"mode": "SURCHARGE", "gross": "119"}}}, format="json",
     )
     assert r.status_code == 200, r.data
-    variant.refresh_from_db()
-    assert variant.price_surcharge_gross == Decimal("119")
-    assert variant.price_surcharge == Decimal("100")
-    detail = client.get(f"/api/inventory/products/{variant.id}/")
-    assert Decimal(str(detail.data["price_surcharge_gross"])) == Decimal("119")
+    rule = variant.pricing_rules.get(layer=PricingRule.Layer.BASE, active=True)
+    assert (rule.base_mode, rule.fixed_price_gross, rule.fixed_price) == (
+        "SURCHARGE", Decimal("119"), Decimal("100")
+    )
 
 
 def test_list_min_variant_price_gross(client, base):

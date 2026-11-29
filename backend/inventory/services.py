@@ -20,13 +20,13 @@ from .models import (
     InventoryDocumentDetail,
     Product,
     ProductAttributeValue,
-    ProductUoMPrice,
     StockMove,
     Subscription,
     UoM,
     Warehouse,
 )
 from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
+from .pricing_write import apply_product_pricing, ensure_sellable_has_base
 
 logger = logging.getLogger(__name__)
 
@@ -1194,15 +1194,18 @@ def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_non
     return data
 
 
-def _net_writes_to_gross(data: dict) -> dict:
-    net_write_to_gross(data, "sale_price", "sale_price_gross", clear_on_none=False)
-    # None limpia el recargo: sin esto el bruto viejo re-derivaría el neto.
-    net_write_to_gross(data, "price_surcharge", "price_surcharge_gross", clear_on_none=True)
+# ADR-0163: el precio de venta solo se escribe vía `pricing` (reglas BASE/ADJUSTMENT). Las columnas
+# viejas de Product ya no se escriben desde el servicio (se eliminan en T7).
+_LEGACY_PRICE_KEYS = (
+    "sale_price", "sale_price_gross", "price_inheritance_mode", "price_surcharge",
+    "price_surcharge_gross", "uom_prices",
+)
+
+
+def _drop_legacy_price_keys(data: dict) -> dict:
+    for key in _LEGACY_PRICE_KEYS:
+        data.pop(key, None)
     return data
-
-
-def _uom_price_net_to_gross(data: dict) -> dict:
-    return net_write_to_gross(dict(data), "price_net", "price_gross", clear_on_none=False)
 
 
 def _variant_value_signatures(template):
@@ -1220,7 +1223,7 @@ class ProductService:
     @transaction.atomic
     def create_product(validated_data: dict) -> "Product":
         """
-        Creates a Product and its related graph (BOMs, UoM prices, attribute values,
+        Creates a Product and its related graph (BOMs, pricing rules, attribute values,
         allowed sale UoMs, and initial variant generation) atomically.
 
         The serializer must extract all nested/M2M fields before calling this method,
@@ -1232,10 +1235,11 @@ class ProductService:
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", [])
         attribute_values = validated_data.pop("attribute_values", [])
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
-        uom_prices_data = validated_data.pop("uom_prices", [])
+        pricing = validated_data.pop("pricing", None)
 
-        _net_writes_to_gross(validated_data)
+        _drop_legacy_price_keys(validated_data)
         product = Product.objects.create(**validated_data)
+        apply_product_pricing(product, pricing)
 
         if allowed_sale_uoms:
             product.allowed_sale_uoms.set(allowed_sale_uoms)
@@ -1250,14 +1254,12 @@ class ProductService:
                 line_data.pop("id", None)
                 BillOfMaterialsLine.objects.create(bom=bom, **line_data)
 
-        for uom_price in uom_prices_data:
-            ProductUoMPrice.objects.create(product=product, **_uom_price_net_to_gross(uom_price))
-
         if variant_generation_selection:
             if not product.has_variants:
                 raise ValidationError("Active la opción de variantes antes de generarlas.")
             ProductService.generate_variants(product, variant_generation_selection)
 
+        ensure_sellable_has_base(product)  # I3
         return product
 
     @staticmethod
@@ -1271,8 +1273,8 @@ class ProductService:
         - M2M sync (allowed_sale_uoms, attribute_values)
         - Variant field propagation to child variants
         - BOM sync (create/update/delete)
-        - UoM price replacement
-        - Inline variant_updates (price, BOM cloning, etc.)
+        - Pricing rules upsert (`pricing`, ADR-0163)
+        - Inline variant_updates (pricing, BOM cloning, etc.)
         """
         from production.models import BillOfMaterials, BillOfMaterialsLine
 
@@ -1281,13 +1283,14 @@ class ProductService:
         attribute_values = validated_data.pop("attribute_values", None)
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
         variant_updates = validated_data.pop("variant_updates", None)
-        uom_prices_data = validated_data.pop("uom_prices", None)
+        pricing = validated_data.pop("pricing", None)
 
         # Standard scalar update
-        _net_writes_to_gross(validated_data)
+        _drop_legacy_price_keys(validated_data)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
+        apply_product_pricing(instance, pricing)
 
         if allowed_sale_uoms is not None:
             instance.allowed_sale_uoms.set(allowed_sale_uoms)
@@ -1350,15 +1353,9 @@ class ProductService:
                         line_data.pop("id", None)
                         BillOfMaterialsLine.objects.create(bom=bom, **line_data)
 
-        # Replace UoM prices
-        if uom_prices_data is not None:
-            instance.uom_prices.all().delete()
-            for uom_price in uom_prices_data:
-                ProductUoMPrice.objects.create(product=instance, **_uom_price_net_to_gross(uom_price))
-
-        # Inline variant updates (price, BOM cloning, etc.)
+        # Inline variant updates (pricing, BOM cloning, etc.)
         if variant_updates:
-            for update_data in variant_updates:
+            for index, update_data in enumerate(variant_updates):
                 variant_id = update_data.get("id")
                 if not variant_id:
                     continue
@@ -1366,24 +1363,9 @@ class ProductService:
                 try:
                     variant_product = Product.objects.get(id=variant_id, parent_template=instance)
 
-                    update_data = _net_writes_to_gross(dict(update_data))
-                    for field in [
-                        "sale_price",
-                        "sale_price_gross",
-                        "code",
-                        "has_bom",
-                        "product_type",
-                        "price_inheritance_mode",
-                        "price_surcharge",
-                        "price_surcharge_gross",
-                    ]:
+                    for field in ["code", "has_bom", "product_type"]:
                         if field in update_data:
                             setattr(variant_product, field, update_data[field])
-
-                    mode = update_data.get("price_inheritance_mode")
-                    if mode == "INHERIT":
-                        variant_product.price_surcharge = None
-                        variant_product.price_surcharge_gross = None
 
                     if "sale_uom" in update_data:
                         uom_id = update_data["sale_uom"]
@@ -1429,9 +1411,14 @@ class ProductService:
                             pass
 
                     variant_product.save()
+                    if "pricing" in update_data:
+                        prefix = f"variant_updates.{index}.pricing"
+                        apply_product_pricing(variant_product, update_data["pricing"], error_prefix=prefix)
+                        ensure_sellable_has_base(variant_product, error_prefix=prefix)  # I3
                 except Product.DoesNotExist:
                     pass
 
+        ensure_sellable_has_base(instance)  # I3 (también si solo cambia can_be_sold)
         return instance
 
     @staticmethod

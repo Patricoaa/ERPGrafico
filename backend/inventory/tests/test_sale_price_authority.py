@@ -7,7 +7,6 @@ from django.test.utils import CaptureQueriesContext
 
 from accounting.vat import gross_from_net
 from inventory.models import Product, ProductCategory, UoM, UoMCategory
-from inventory.services import ProductService
 
 
 @pytest.fixture
@@ -94,60 +93,3 @@ def test_surcharge_net_only_derives_gross(base):
 def test_surcharge_both_none_stays_none(base):
     p = _make(base)
     assert p.price_surcharge is None and p.price_surcharge_gross is None
-
-
-def test_service_update_net_only_converts_to_gross(base):
-    p = _make(base, sale_price_gross=Decimal("1450"))
-    ProductService.update_product(p, {"sale_price": Decimal("2000")})
-    p.refresh_from_db()
-    assert p.sale_price_gross == Decimal("2380")
-    assert p.sale_price == Decimal("2000")
-
-
-def test_service_update_gross_wins_when_both(base):
-    p = _make(base, sale_price_gross=Decimal("1450"))
-    ProductService.update_product(
-        p, {"sale_price": Decimal("1000"), "sale_price_gross": Decimal("2380")}
-    )
-    p.refresh_from_db()
-    assert (p.sale_price, p.sale_price_gross) == (Decimal("2000"), Decimal("2380"))
-
-
-def test_service_create_net_only(base):
-    p = ProductService.create_product({**base, "sale_price": Decimal("2000")})
-    assert p.sale_price_gross == Decimal("2380")
-
-
-def test_service_update_variant_net_and_surcharge(base):
-    tpl = _make(base, sale_price_gross=Decimal("1190"), has_variants=True)
-    var = _make(
-        base, parent_template=tpl, sale_price_gross=Decimal("1190"),
-        price_inheritance_mode="SURCHARGE", price_surcharge_gross=Decimal("119"),
-    )
-    ProductService.update_product(
-        tpl,
-        {"variant_updates": [{"id": var.id, "sale_price": Decimal("2000"), "price_surcharge": Decimal("200")}]},
-    )
-    var.refresh_from_db()
-    assert (var.sale_price, var.sale_price_gross) == (Decimal("2000"), Decimal("2380"))
-    assert (var.price_surcharge, var.price_surcharge_gross) == (Decimal("200"), Decimal("238"))
-
-
-def test_service_update_clears_surcharge(base):
-    p = _make(base, price_surcharge_gross=Decimal("119"))
-    ProductService.update_product(p, {"price_surcharge": None})
-    p.refresh_from_db()
-    assert p.price_surcharge is None and p.price_surcharge_gross is None
-
-
-def test_service_variant_update_clears_surcharge(base):
-    tpl = _make(base, sale_price_gross=Decimal("1190"), has_variants=True)
-    var = _make(
-        base, parent_template=tpl, sale_price_gross=Decimal("1190"),
-        price_inheritance_mode="SURCHARGE", price_surcharge_gross=Decimal("119"),
-    )
-    ProductService.update_product(
-        tpl, {"variant_updates": [{"id": var.id, "price_surcharge": None}]}
-    )
-    var.refresh_from_db()
-    assert var.price_surcharge is None and var.price_surcharge_gross is None

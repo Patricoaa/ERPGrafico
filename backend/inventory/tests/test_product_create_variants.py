@@ -47,6 +47,7 @@ def test_create_product_persists_variant_flags_and_generates_initial_variants(pr
             "has_variants": "true",
             "has_bom": "true",
             "requires_advanced_manufacturing": "true",
+            "pricing": json.dumps({"base": {"mode": "FIXED", "gross": 1190}}),
             "variant_generation_selection": json.dumps(
                 [
                     {

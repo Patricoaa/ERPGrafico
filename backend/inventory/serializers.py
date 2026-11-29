@@ -27,6 +27,7 @@ from .models import (
     UoMCategory,
     Warehouse,
 )
+from .pricing_write import save_adjustment_rule
 from .services import ProductService, net_write_to_gross, variant_sale_price
 
 
@@ -109,20 +110,36 @@ class PricingRuleSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def validate(self, data):
+        # ADR-0163: las BASE solo se escriben vía Product.pricing (ni crear ni editar por aquí).
+        layer = data.get("layer", getattr(self.instance, "layer", PricingRule.Layer.ADJUSTMENT))
+        if layer == PricingRule.Layer.BASE or data.get("base_mode") is not None:
+            raise serializers.ValidationError(
+                {"layer": "El precio base se edita desde el producto, no como regla."}
+            )
         uom = data["uom"] if "uom" in data else getattr(self.instance, "uom", None)
         if uom is None and (self.instance is None or "uom" in data):
             raise serializers.ValidationError({"uom": "La unidad es obligatoria."})
         product = data.get("product") or getattr(self.instance, "product", None)
         active = data.get("active", getattr(self.instance, "active", True))
         # Una regla inactiva no se aplica: desactivarla debe poder hacerse siempre.
-        if product and product.is_dynamic_pricing and active:
+        # TRANSITIONAL(#276-T7): is_dynamic_pricing desaparece; I4 (BASE OPEN) lo reemplaza.
+        open_base = product is not None and product.pricing_rules.filter(
+            layer=PricingRule.Layer.BASE, base_mode=PricingRule.BaseMode.OPEN, active=True
+        ).exists()
+        if product and (product.is_dynamic_pricing or open_base) and active:
             raise serializers.ValidationError(
                 {
-                    "product": "No se pueden crear ni aplicar reglas de precio a un producto con precio dinámico."
+                    "product": "No se pueden crear ni aplicar reglas de precio a un producto con precio abierto."
                 }
             )
         # ADR-0151: un PATCH solo-neto no debe perder frente al bruto viejo de la regla.
         return net_write_to_gross(dict(data), "fixed_price", "fixed_price_gross", clear_on_none=True)
+
+    def create(self, validated_data):
+        return save_adjustment_rule(None, validated_data)
+
+    def update(self, instance, validated_data):
+        return save_adjustment_rule(instance, validated_data)
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -581,7 +598,9 @@ class ProductListSerializer(serializers.ModelSerializer):
 class ProductWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views."""
     variant_generation_selection = serializers.JSONField(write_only=True, required=False)
-    uom_prices = ProductUoMPriceSerializer(many=True, required=False)
+    # ADR-0163: única vía de escritura del precio de venta (reglas BASE + ADJUSTMENT).
+    pricing = serializers.JSONField(write_only=True, required=False)
+    variant_updates = serializers.JSONField(write_only=True, required=False)
 
     class Meta:
         model = Product
@@ -596,12 +615,11 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "recurrence_period", "renewal_notice_days", "is_variable_amount", "is_dynamic_pricing",
             "track_inventory", "can_be_sold", "can_be_purchased",
             "uom", "sale_uom", "purchase_uom", "allowed_sale_uoms", "receiving_warehouse",
-            "sale_price", "sale_price_gross", "cost_price", "is_active",
-            "price_inheritance_mode", "price_surcharge", "price_surcharge_gross", "preferred_supplier",
+            "cost_price", "is_active", "preferred_supplier",
             "subscription_supplier", "subscription_amount", "subscription_start_date",
             "auto_activate_subscription", "default_invoice_type", "is_indefinite",
             "contract_end_date", "payment_day_type", "payment_day", "payment_interval_days",
-            "variant_generation_selection", "uom_prices", "parent_template"
+            "variant_generation_selection", "pricing", "variant_updates", "parent_template"
         ]
 
     def validate(self, data):

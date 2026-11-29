@@ -12,7 +12,6 @@ from inventory.models import (
     UoM,
     UoMCategory,
 )
-from inventory.services import ProductService
 
 
 @pytest.fixture
@@ -140,16 +139,4 @@ def test_uom_price_endpoint_patch_net_only(product, api):
     resp = api.patch(f"/api/inventory/uom-prices/{u.id}/", {"price_net": "2000"}, format="json")
     assert resp.status_code == 200, resp.content
     u.refresh_from_db()
-    assert (u.price_net, u.price_gross) == (Decimal("2000"), Decimal("2380"))
-
-
-def test_service_update_replaces_uom_prices(product):
-    uom = product.uom
-    ProductService.update_product(
-        product, {"uom_prices": [{"uom": uom, "price_net": Decimal("1000"), "price_gross": Decimal("0")}]}
-    )
-    ProductService.update_product(
-        product, {"uom_prices": [{"uom": uom, "price_gross": Decimal("2380"), "price_net": Decimal("1")}]}
-    )
-    u = product.uom_prices.get()
     assert (u.price_net, u.price_gross) == (Decimal("2000"), Decimal("2380"))
