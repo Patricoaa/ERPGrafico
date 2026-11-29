@@ -31,12 +31,11 @@ const inherited: PricingAdjustmentRead[] = [{
     rule_type: "DISCOUNT_PERCENTAGE", fixed_price_gross: null, discount_percentage: "5", scope: "category",
 }]
 
-let form: UseFormReturn<ProductFormValues> | null = null
+const holder: { form: UseFormReturn<ProductFormValues> | null } = { form: null }
 
-function Harness({ adjustments = [adj()], onReady }: { adjustments?: PricingAdjustmentFormValues[]; onReady?: (f: UseFormReturn<ProductFormValues>) => void }) {
+function Harness({ adjustments = [adj()] }: { adjustments?: PricingAdjustmentFormValues[] }) {
     const f = useForm<ProductFormValues>({ defaultValues: { pricing: { base: { mode: "FIXED", gross: 1450 }, adjustments } } })
-    form = f
-    useEffect(() => { onReady?.(f) }, [f, onReady])
+    useEffect(() => { holder.form = f }, [f])
     return (
         <Form {...f}>
             <ProductPriceEditor control={f.control} uoms={uoms} productUomId={1} inherited={inherited} />
@@ -44,7 +43,7 @@ function Harness({ adjustments = [adj()], onReady }: { adjustments?: PricingAdju
     )
 }
 
-const values = () => form!.getValues("pricing")
+const values = () => holder.form!.getValues("pricing")
 
 describe("ProductPriceEditor", () => {
     beforeEach(() => { openEntity.mockClear(); savePricingRule.mockClear(); updateProduct.mockClear() })
@@ -104,7 +103,7 @@ describe("ProductPriceEditor", () => {
     it("fila con error se expande", async () => {
         render(<Harness />)
         expect(screen.queryByRole("group", { name: /Precio \(Bruto\)/ })).toBeNull()
-        act(() => { form!.setError("pricing.adjustments.0.min_quantity", { type: "server", message: "Se solapa" }) })
+        act(() => { holder.form!.setError("pricing.adjustments.0.min_quantity", { type: "server", message: "Se solapa" }) })
         expect(await screen.findByRole("group", { name: /Precio \(Bruto\)/ })).toBeTruthy()
         expect(screen.getByText("Se solapa")).toBeTruthy()
     })

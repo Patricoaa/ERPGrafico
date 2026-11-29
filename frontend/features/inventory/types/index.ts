@@ -1,3 +1,4 @@
+import type { VariantPricingWrite } from "../components/product/variantPricing"
 // ─── Shared product selector foundation types ────────────────────────────────
 // These types are used by @/components/selectors/ProductGridPicker and can be
 // safely imported by any feature without pulling in POS-specific context.
@@ -167,11 +168,11 @@ export interface ProductFilters {
 
 export interface ProductUpdatePayload {
     is_active?: boolean;
-    sale_price?: string | number;
     code?: string;
-    sale_uom?: number;
-    price_inheritance_mode?: string;
-    price_surcharge?: string | number | null;
+    /** ADR-0163: base (y ajustes, en un no-variante) del precio de venta. */
+    pricing?: VariantPricingWrite["pricing"];
+    /** Edición en bloque de variantes desde el template: solo `id` + `pricing` por variante. */
+    variant_updates?: Array<{ id: number } & VariantPricingWrite>;
 }
 
 // ─── Inventory Document types ──────────────────────────────────────────────────
