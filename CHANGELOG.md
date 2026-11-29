@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.2](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.1...v0.4.2) (2026-11-29)
+
+
+### ✨ Features
+
+* **selectors:** tarjetas y selectores leen list_price/price_mode ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([8102e68](https://github.com/Patricoaa/ERPGrafico/commit/8102e681ddcd03787a8a863afe543b461e66f088))
+
+
+### ⚙️ Refactors
+
+* **types:** fuera sale_price*/is_dynamic_pricing; ALLOWED_FRONTEND vacía ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([2d15bb5](https://github.com/Patricoaa/ERPGrafico/commit/2d15bb5bc5b9d8f04632db3fd93749561239733b))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** el editor muestra errores sin campo y expande filas nuevas por clave; el alta devuelve pricing ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([2fc5813](https://github.com/Patricoaa/ERPGrafico/commit/2fc581351f4d368f6d000feed6ee1943388dae40))
+* **pos:** sin fallback a sale_price; precio abierto por price_mode ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([d1f4406](https://github.com/Patricoaa/ERPGrafico/commit/d1f4406484793f6e02388325c5cecd3faea14fee))
+* **pricing:** ajuste fijo en 0 no se guarda ni se cobra; base normaliza su condición ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([1372d06](https://github.com/Patricoaa/ERPGrafico/commit/1372d06339839cb39a5239442a3165ef6494f31a))
+* **pricing:** la migración 0041 reporta productos sin unidad y cierra el historial ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([c0e5ffe](https://github.com/Patricoaa/ERPGrafico/commit/c0e5ffeb318d254669410288acc91b544be6d721))
+
+
+### 📚 Documentation
+
+* **adr-0163:** fase 5 hecha y minors diferidos cerrados ([#276](https://github.com/Patricoaa/ERPGrafico/issues/276)) ([6a20c68](https://github.com/Patricoaa/ERPGrafico/commit/6a20c68002597b5d3486fe97e6d577c0c912b6b5))
+* **plan:** fase 5 de [#276](https://github.com/Patricoaa/ERPGrafico/issues/276) — consumidores del frontend y minors diferidos ([e85afce](https://github.com/Patricoaa/ERPGrafico/commit/e85afceff5a124d9bbbb88380e4df8ec43298890))
+
 ### [0.4.1](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.0...v0.4.1) (2026-11-29)
 
 
