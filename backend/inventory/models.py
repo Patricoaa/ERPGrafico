@@ -1803,7 +1803,22 @@ class PricingRule(models.Model):
         LE = "LE", _("Menor o Igual (<=)")
         BT = "BT", _("Entre (Rango)")
 
+    class Layer(models.TextChoices):
+        BASE = "BASE", _("Precio base")
+        ADJUSTMENT = "ADJUSTMENT", _("Ajuste")
+
+    class BaseMode(models.TextChoices):
+        FIXED = "FIXED", _("Precio fijo")
+        OPEN = "OPEN", _("Precio abierto")
+        SURCHARGE = "SURCHARGE", _("Recargo sobre el padre")
+
     name = models.CharField(_("Nombre de la Regla"), max_length=100)
+    layer = models.CharField(
+        _("Capa"), max_length=10, choices=Layer.choices, default=Layer.ADJUSTMENT, db_index=True
+    )
+    base_mode = models.CharField(
+        _("Modo del precio base"), max_length=10, choices=BaseMode.choices, null=True, blank=True
+    )
     product = models.ForeignKey(
         Product, on_delete=models.CASCADE, null=True, blank=True, related_name="pricing_rules"
     )
@@ -1880,6 +1895,41 @@ class PricingRule(models.Model):
         verbose_name = _("Regla de Precio")
         verbose_name_plural = _("Reglas de Precio")
         ordering = ["-id"]
+        constraints = [
+            # I1: la BASE es el precio de lista del producto, sin condiciones; solo ella lleva modo.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(layer="ADJUSTMENT", base_mode__isnull=True)
+                    | models.Q(
+                        layer="BASE",
+                        product__isnull=False,
+                        category__isnull=True,
+                        start_date__isnull=True,
+                        end_date__isnull=True,
+                        operator="GE",
+                        min_quantity=0,
+                        max_quantity__isnull=True,
+                        base_mode__isnull=False,
+                    )
+                ),
+                name="pricingrule_base_shape",
+            ),
+            # I2: a lo sumo una BASE activa por producto.
+            models.UniqueConstraint(
+                fields=["product"],
+                condition=models.Q(layer="BASE", active=True),
+                name="pricingrule_one_active_base",
+            ),
+            # I7: una BASE de precio fijo tiene bruto positivo (NULL explícito: en SQL un
+            # CHECK con NULL pasa).
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(layer="BASE", base_mode="FIXED")
+                    | models.Q(fixed_price_gross__isnull=False, fixed_price_gross__gt=0)
+                ),
+                name="pricingrule_fixed_base_positive",
+            ),
+        ]
 
     def __str__(self):
         return self.name
