@@ -25,13 +25,11 @@ FRONTEND_TEST_MARKERS = (".test.", ".stories.", "/__tests__/")
 
 ALLOWED_BACKEND: dict[str, str] = {}
 
-_FRONTEND_PENDING = "fase 4/5 de #276"
+_FRONTEND_PENDING = "fase 5 de #276"
 # ruta relativa a la raíz del repo -> motivo. Solo se achica (ratchet): una entrada sin aciertos falla.
 ALLOWED_FRONTEND: dict[str, str] = {
     "frontend/components/selectors/ProductGridPicker/VariantSelectorModal.tsx": _FRONTEND_PENDING,
     "frontend/components/selectors/ProductSelector.tsx": _FRONTEND_PENDING,
-    "frontend/features/inventory/entity-view/product.entity.tsx": _FRONTEND_PENDING,
-    "frontend/features/inventory/entity-view/productVariant.entity.ts": _FRONTEND_PENDING,
     "frontend/features/inventory/types/index.ts": _FRONTEND_PENDING,
     "frontend/features/inventory/utils/productCardModel.ts": _FRONTEND_PENDING,
     "frontend/features/pos/components/CartItem.tsx": _FRONTEND_PENDING,
@@ -39,7 +37,6 @@ ALLOWED_FRONTEND: dict[str, str] = {
     "frontend/features/pos/types/index.ts": _FRONTEND_PENDING,
     "frontend/features/pos/utils/validation.ts": _FRONTEND_PENDING,
     "frontend/features/production/components/steps/ProductSelectionStep.tsx": _FRONTEND_PENDING,
-    "frontend/lib/utils.ts": _FRONTEND_PENDING,
     "frontend/types/entities.ts": _FRONTEND_PENDING,
     "frontend/types/pos.ts": _FRONTEND_PENDING,
 }

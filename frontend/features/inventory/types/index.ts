@@ -1,4 +1,5 @@
 import type { VariantPricingWrite } from "../components/product/variantPricing"
+import type { PriceMode, ProductPricingRead } from "@/types/entities"
 // ─── Shared product selector foundation types ────────────────────────────────
 // These types are used by @/components/selectors/ProductGridPicker and can be
 // safely imported by any feature without pulling in POS-specific context.
@@ -27,6 +28,10 @@ export interface ProductAttributeValueDisplay {
 }
 
 export interface BaseProduct {
+    /** ADR-0163: bruto de lista de la BASE (null si es abierto o no tiene base). */
+    list_price_gross?: string | number | null
+    list_price_net?: string | number | null
+    price_mode?: PriceMode | null
     id: number
     code: string
     internal_code?: string
@@ -86,6 +91,12 @@ export interface Restriction {
 export interface Product {
     /** Campos congelados por historia contable (ADR-0091) */
     frozen_fields?: string[]
+    /** ADR-0163: bruto de lista de la BASE (null si es abierto o no tiene base). */
+    list_price_gross?: string | number | null
+    list_price_net?: string | number | null
+    price_mode?: PriceMode | null
+    /** Bloque de precios del detalle (base y ajustes). */
+    pricing?: ProductPricingRead
     id: number
     code: string
     internal_code: string
