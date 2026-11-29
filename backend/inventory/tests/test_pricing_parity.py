@@ -160,3 +160,30 @@ def test_line_reuses_cached_template_without_extra_query(template, base):
         return len(ctx.captured_queries)
 
     assert count(cached) == count(simple)
+
+
+def test_parity_inactive_template(template, base):
+    """Una plantilla archivada sigue dando su base y sus reglas a la variante (en línea y listado)."""
+    variant = _variant(template, base)
+    _rule(product=template, uom=base["uom"], fixed_price_gross=Decimal("900"))
+    Product.objects.filter(pk=template.pk).update(is_active=False)
+    assert _both(variant) == (900, 900)
+
+
+def test_parity_own_surcharge_over_open_template(base):
+    template = Product.objects.create(name="Plantilla abierta", **base)
+    _base_rule(template, "OPEN")
+    variant = _variant(template, base, "SURCHARGE", Decimal("100"))
+    assert _both(variant) == (None, None)
+
+
+def test_template_surcharge_base_is_no_base(base):
+    """Una plantilla con BASE SURCHARGE (I5 lo impide) no da un modo SURCHARGE sin bruto: no hay base."""
+    from inventory.pricing_engine import NoBasePrice
+
+    template = Product.objects.create(name="Plantilla mal", **base)
+    _base_rule(template, "SURCHARGE", Decimal("100"))
+    variant = _variant(template, base)
+    p = Product.objects.select_related("uom").get(pk=variant.pk)
+    with pytest.raises(NoBasePrice):
+        PricingService.resolve_product_price(p, Decimal("1"), uom=p.uom)

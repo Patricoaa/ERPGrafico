@@ -123,7 +123,7 @@ def _is_candidate(rule: PricingRule, ctx: PricingContext, quantity: Decimal, uom
     return _quantity_matches(rule, quantity)
 
 
-def _sort_key(scope: int, rule: PricingRule) -> tuple:
+def _sort_key(scope: int, rule: PricingRule) -> tuple[int, int, Decimal, int, int]:
     lower_bound = rule.min_quantity if rule.operator in _LOWER_BOUND_OPERATORS else Decimal("0")
     start = rule.start_date.toordinal() if rule.start_date else 0
     return (scope, -rule.priority, -lower_bound, -start, -(rule.id or 0))
@@ -144,7 +144,7 @@ def _apply(rule: PricingRule, scope: int, ctx: PricingContext, quantity: Decimal
             return None
         return _peso(base * (1 - rule.discount_percentage / Decimal("100")))
     total = _fixed_total(rule, vat_multiplier)
-    if total is None:
+    if total is None or total <= 0:  # un precio fijo en 0 no se cobra: la regla no aplica
         return None
     price = _peso(total / quantity) if rule.rule_type == "PACKAGE_FIXED" and quantity > 0 else total
     if scope == _SCOPE_TEMPLATE:

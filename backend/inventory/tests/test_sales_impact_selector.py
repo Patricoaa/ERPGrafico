@@ -115,7 +115,7 @@ def test_group_by_rule_segments(env):
     rule = _rule(env)
     _sale(env, rule=rule, source="RULE", list_gross="1190")
     _sale(env, source="MANUAL", list_gross="1190")
-    _sale(env, source="LIST", list_gross="1190")
+    _sale(env, source="BASE", list_gross="1190")
     _sale(env, source=None)
     labels = {s["label"] for s in _impact(env)["segments"]}
     assert labels == {"Mayorista", "Manual", "Precio de lista", "Sin registro"}

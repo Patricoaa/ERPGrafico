@@ -102,7 +102,8 @@ def test_rule_endpoint_patch_inconsistent_gross_wins(product, api):
 
 
 def test_rule_endpoint_patch_clears_price(product, api):
-    r = _rule(product, fixed_price=Decimal("1000"), fixed_price_gross=Decimal("1190"))
+    # Regla inactiva: un ajuste fijo activo sin precio (o en 0) es 400 (#276, validate_adjustment_price).
+    r = _rule(product, fixed_price=Decimal("1000"), fixed_price_gross=Decimal("1190"), active=False)
     resp = api.patch(f"/api/inventory/pricing-rules/{r.id}/", {"fixed_price": None}, format="json")
     assert resp.status_code == 200, resp.content
     r.refresh_from_db()

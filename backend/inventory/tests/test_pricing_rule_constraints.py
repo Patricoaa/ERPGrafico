@@ -52,9 +52,11 @@ def test_base_requires_product_and_no_category(product, category):
 def test_base_rejects_dates_and_quantity_condition(product):
     _assert_rejected(product=product, end_date=datetime.date(2027, 1, 1))
     _assert_rejected(product=product, start_date=datetime.date(2026, 1, 1))
-    _assert_rejected(product=product, min_quantity=Decimal("5"))
-    _assert_rejected(product=product, max_quantity=Decimal("5"))
-    _assert_rejected(product=product, operator="BT")
+    # `save()` normaliza la condición de la BASE; la constraint se prueba sin pasar por él.
+    base = _base(product)
+    for change in ({"min_quantity": Decimal("5")}, {"max_quantity": Decimal("5")}, {"operator": "BT"}):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            PricingRule.objects.filter(pk=base.pk).update(**change)
 
 
 def test_base_requires_mode(product):
@@ -106,3 +108,25 @@ def test_product_has_no_sale_price_columns():
     assert legacy.isdisjoint({f.name for f in Product._meta.get_fields()})
     with _pytest.raises(LookupError):
         django.apps.apps.get_model("inventory", "ProductUoMPrice")
+
+
+def test_base_save_normalizes_condition(product):
+    """El default `min_quantity=1.0` violaba I1: la BASE fija su condición al guardarse."""
+    rule = PricingRule.objects.create(
+        name="Precio base", product=product, layer=PricingRule.Layer.BASE,
+        base_mode=PricingRule.BaseMode.FIXED, fixed_price_gross=Decimal("1190"),
+        operator="LE", max_quantity=Decimal("5"),
+    )
+    rule.refresh_from_db()
+    assert (rule.operator, rule.min_quantity, rule.max_quantity) == ("GE", Decimal("0"), None)
+
+
+def test_two_products_each_have_active_base(product, category):
+    """I2 es por producto: otro producto tiene su propia BASE activa."""
+    other = Product.objects.create(
+        name="Otro", category=category, uom=product.uom, sale_uom=product.uom,
+        purchase_uom=product.uom, product_type="STORABLE",
+    )
+    _base(product)
+    _base(other)
+    assert PricingRule.objects.filter(layer=PricingRule.Layer.BASE, active=True).count() == 2

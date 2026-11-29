@@ -167,6 +167,7 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
         rule.name = rule.name or "Ajuste"
         if rule.uom_id is None:
             rule.uom_id = product.uom_id
+        validate_adjustment_price(rule, error_path=f"{item_path}.fixed_price_gross")
         rule.save()
         saved.append((i, rule))
 
@@ -179,6 +180,21 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
     for i, rule in saved:
         if rule.active:
             validate_adjustment_overlap(rule, error_path=f"{path}.{i}.min_quantity")
+
+
+_FIXED_RULE_TYPES = ("FIXED", "PACKAGE_FIXED")
+
+
+def validate_adjustment_price(rule: PricingRule, *, error_path: str) -> None:
+    """400 si un ajuste activo de precio fijo o de paquete no tiene un precio mayor a 0.
+
+    El motor ignora un total <= 0, pero guardarlo dejaría una regla que parece cobrar 0.
+    """
+    if not rule.active or rule.rule_type not in _FIXED_RULE_TYPES:
+        return
+    prices = (rule.fixed_price_gross, rule.fixed_price)
+    if not any(price is not None and price > 0 for price in prices):
+        raise _error(error_path, "Un ajuste de precio fijo necesita un precio mayor a 0.")
 
 
 def validate_adjustment_overlap(rule: PricingRule, *, error_path: str) -> None:
@@ -230,6 +246,7 @@ def save_adjustment_rule(instance: PricingRule | None, data: dict) -> PricingRul
     rule = instance or PricingRule()
     for field, value in data.items():
         setattr(rule, field, value)
+    validate_adjustment_price(rule, error_path="fixed_price_gross")
     rule.save()
     validate_adjustment_overlap(rule, error_path="min_quantity")
     return rule
