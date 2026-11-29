@@ -124,9 +124,9 @@ Resumen para orientación:
 
 `SaleLine` registra de dónde salió su precio (base de la analítica de reglas de precio por producto):
 
-- `pricing_rule` (FK a `PricingRule`, `SET_NULL`): regla aplicada, nula si no hubo ninguna.
-- `list_unit_price_gross`: precio bruto antes de las reglas.
-- `price_source`: `LIST` · `UOM_PRICE` · `RULE` · `MANUAL`.
+- `pricing_rule` (FK a `PricingRule`, `SET_NULL`): regla aplicada; también la BASE cuando gana el precio de lista (ADR-0163). Nula en `MANUAL` y `OPEN`.
+- `list_unit_price_gross`: precio bruto de la base antes de los ajustes.
+- `price_source`: `BASE` (precio de lista) · `RULE` (un ajuste) · `MANUAL` (distinto de lo resuelto) · `OPEN` (base abierta: el precio lo pone quien vende). Las líneas anteriores a ADR-0163 se migraron `LIST` → `BASE` y `UOM_PRICE` → `RULE`.
 
 Los sella `SalesService.create_sale_order` (camino único de pedidos y POS, vía `SalesService._price_provenance`) al crear la línea. El backend vuelve a resolver el precio con `PricingService.resolve_product_price` y lo compara con el `unit_price_gross` enviado (o con el neto, con tolerancia de 1 peso): si coincide registra la regla y el origen; si no, `MANUAL` sin regla. `MANUAL` significa «distinto de lo que el backend resuelve al crear», no necesariamente «editado por el usuario» (p. ej. un precio de lista enviado cuando correspondía una regla, porque falló la consulta de precio del cliente, también queda `MANUAL`). Un fallo al resolver la procedencia se registra en el log y deja los campos nulos: nunca bloquea la venta. Los descuentos (`discount_percentage`, `discount_amount`) no intervienen en la comparación.
 
