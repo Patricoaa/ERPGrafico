@@ -197,7 +197,7 @@ Ajustes                                                  [+ Ajuste]
 
 1. Esquema: `layer` (por defecto `ADJUSTMENT`) y `base_mode`.
 2. Datos, por cada producto vendible:
-   - BASE `FIXED` desde `sale_price_gross`, o `OPEN` si `is_dynamic_pricing`, con `uom = sale_uom or uom`;
+   - BASE `FIXED` desde `sale_price_gross`, o `OPEN` si `is_dynamic_pricing`, con `uom = Product.uom`;
    - variantes `OVERRIDE` → BASE `FIXED` propia; `SURCHARGE` → BASE `SURCHARGE`; `INHERIT` → nada;
    - cada `ProductUoMPrice` → `ADJUSTMENT` FIXED con su `uom` (hoy no hay ninguno);
    - `SaleLine.price_source`: `LIST` → `BASE`.
