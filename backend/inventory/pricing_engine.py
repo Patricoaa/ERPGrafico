@@ -6,8 +6,8 @@ endpoint `effective-sale-price`, así que lo que se muestra y lo que se cobra sa
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
@@ -28,6 +28,10 @@ class IncompatibleUoM(ValueError):
     """La unidad de la línea no pertenece a la categoría de la unidad base del producto."""
 
 
+class NoBasePrice(Exception):
+    """El producto no tiene precio base (ni propio ni heredado): vendible mal configurado (I3)."""
+
+
 @dataclass(frozen=True)
 class UoMRef:
     id: int
@@ -37,41 +41,42 @@ class UoMRef:
 
 @dataclass(frozen=True)
 class PricingContext:
+    """Base resuelta del producto. Un `SURCHARGE` ya llega como `FIXED` (plantilla + recargo)."""
+
     product_id: int
     category_id: int | None
     template_id: int | None
     base_uom: UoMRef | None
-    base_gross: Decimal
+    base_mode: str | None  # "FIXED" | "OPEN" | None (sin base)
+    base_gross: Decimal | None  # en base_uom; None si OPEN o sin base
+    base_rule: PricingRule | None  # la BASE que da el precio (propia, o la de la plantilla)
     surcharge_gross: Decimal = Decimal("0")
     inherits_template_rules: bool = False
-    uom_base_overrides: Mapping[int, Decimal] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class PriceResolution:
     """Outcome of resolving a sale price: final price, price before rules, and the rule applied."""
 
-    price_gross: Decimal
-    list_price_gross: Decimal
+    price_gross: Decimal | None
+    list_price_gross: Decimal | None
     rule: PricingRule | None
-    source: str  # "LIST" | "UOM_PRICE" | "RULE"
+    source: str  # "BASE" | "RULE" | "OPEN"
 
 
 def _peso(value: Decimal) -> Decimal:
     return value.quantize(_PESO, rounding=ROUND_HALF_UP)
 
 
-def _line_base(ctx: PricingContext, uom: UoMRef) -> tuple[Decimal, str]:
-    if uom.id in ctx.uom_base_overrides:
-        return ctx.uom_base_overrides[uom.id], "UOM_PRICE"
+def _line_base(ctx: PricingContext, uom: UoMRef) -> Decimal:
     base_uom = ctx.base_uom
     if uom.id == base_uom.id:
-        return ctx.base_gross, "LIST"
+        return ctx.base_gross
     if uom.category_id != base_uom.category_id:
         raise IncompatibleUoM(
             f"La unidad {uom.id} no es de la misma categoría que la unidad base {base_uom.id}."
         )
-    return _peso(ctx.base_gross * uom.ratio / base_uom.ratio), "LIST"
+    return _peso(ctx.base_gross * uom.ratio / base_uom.ratio)
 
 
 def _scope(ctx: PricingContext, rule: PricingRule) -> int | None:
@@ -104,7 +109,7 @@ def _quantity_matches(rule: PricingRule, quantity: Decimal) -> bool:
 
 
 def _is_candidate(rule: PricingRule, ctx: PricingContext, quantity: Decimal, uom: UoMRef, on_date: date) -> bool:
-    if not rule.active:
+    if not rule.active or rule.layer == "BASE":
         return False
     if rule.start_date is not None and rule.start_date > on_date:
         return False
@@ -157,14 +162,19 @@ def resolve_price(
 ) -> PriceResolution:
     """Precio bruto unitario para `quantity` unidades de `uom` en `on_date`.
 
-    Base en la unidad de la línea → primer ajuste candidato según (alcance, prioridad,
-    condición más estrecha, inicio más reciente, id). Gana uno; no se acumulan.
+    Base `OPEN` → sin precio (`source="OPEN"`); sin base → `NoBasePrice`. Si no, base en la
+    unidad de la línea → primer ajuste candidato según (alcance, prioridad, condición más
+    estrecha, inicio más reciente, id). Gana uno; no se acumulan. Sin ajuste, gana la BASE.
     """
+    if ctx.base_mode == "OPEN":
+        return PriceResolution(None, None, None, "OPEN")
+    if ctx.base_gross is None:
+        raise NoBasePrice(f"El producto {ctx.product_id} no tiene precio base.")
     uom = uom or ctx.base_uom
     if ctx.base_uom is None or uom is None:
-        return PriceResolution(ctx.base_gross, ctx.base_gross, None, "LIST")
+        return PriceResolution(ctx.base_gross, ctx.base_gross, ctx.base_rule, "BASE")
 
-    base, base_source = _line_base(ctx, uom)
+    base = _line_base(ctx, uom)
     ranked = sorted(
         (
             (_sort_key(scope, rule), scope, rule)
@@ -177,4 +187,4 @@ def resolve_price(
         price = _apply(rule, scope, ctx, quantity, base, vat_multiplier)
         if price is not None:
             return PriceResolution(price, base, rule, "RULE")
-    return PriceResolution(base, base, None, base_source)
+    return PriceResolution(base, base, ctx.base_rule, "BASE")

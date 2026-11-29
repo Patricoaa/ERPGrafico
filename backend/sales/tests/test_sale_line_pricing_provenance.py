@@ -11,7 +11,6 @@ from inventory.models import (
     PricingRule,
     Product,
     ProductCategory,
-    ProductUoMPrice,
     UoM,
     UoMCategory,
 )
@@ -49,7 +48,15 @@ def product(db):
         product_type="STORABLE", sale_price=Decimal("1000"),
     )
     product.refresh_from_db()
+    _base(product, "FIXED", product.sale_price_gross)
     return product
+
+
+def _base(product, mode, gross=None):
+    return PricingRule.objects.create(
+        name="Precio base", layer="BASE", base_mode=mode, product=product, uom=product.uom,
+        operator="GE", min_quantity=Decimal("0"), fixed_price_gross=gross,
+    )
 
 
 def _rule(product, **kwargs):
@@ -78,20 +85,30 @@ def test_rule_price_is_stamped_as_rule(customer, product):
     assert line.list_unit_price_gross == product.sale_price_gross
 
 
-def test_list_price_is_stamped_as_list(customer, product):
+def test_base_line_records_base_rule(customer, product):
     line = _create_line(
         customer, product, unit_price=product.sale_price, unit_price_gross=product.sale_price_gross
     )
-    assert line.price_source == "LIST"
-    assert line.pricing_rule is None
+    assert line.price_source == "BASE"
+    assert line.pricing_rule == PricingRule.objects.get(product=product, layer="BASE")
     assert line.list_unit_price_gross == product.sale_price_gross
 
 
-def test_uom_price_is_stamped_as_uom_price(customer, product):
-    ProductUoMPrice.objects.create(product=product, uom=product.uom, price_net=Decimal("800"), price_gross=Decimal("952"))
+def test_uom_adjustment_is_stamped_as_rule(customer, product):
+    rule = _rule(product, min_quantity=Decimal("0"), fixed_price_gross=Decimal("952"))
     line = _create_line(customer, product, unit_price=Decimal("800"), unit_price_gross=Decimal("952"))
-    assert line.price_source == "UOM_PRICE"
-    assert line.list_unit_price_gross == Decimal("952")
+    assert line.price_source == "RULE"
+    assert line.pricing_rule == rule
+    assert line.list_unit_price_gross == product.sale_price_gross
+
+
+def test_open_line_records_open_source(customer, product):
+    PricingRule.objects.filter(product=product, layer="BASE").update(active=False)
+    _base(product, "OPEN")
+    line = _create_line(customer, product, qty="1", unit_price=Decimal("500"), unit_price_gross=Decimal("595"))
+    assert line.price_source == "OPEN"
+    assert line.pricing_rule is None
+    assert line.list_unit_price_gross is None
 
 
 def test_different_price_is_manual_without_rule(customer, product):
@@ -143,7 +160,7 @@ def test_line_with_null_uom_does_not_fail(customer, product):
         customer, product, uom=None, qty="1",
         unit_price=product.sale_price, unit_price_gross=product.sale_price_gross,
     )
-    assert line.price_source == "LIST"
+    assert line.price_source == "BASE"
 
 
 def test_serializer_path_stamps_provenance(customer, product):
@@ -172,10 +189,9 @@ def test_surcharge_variant_with_parent_rule_creates_sale(customer, product):
     """Regresión: la resolución de una variante SURCHARGE con regla del padre no debe romper la venta."""
     variant = Product.objects.create(
         name="Tarjeta Roja", category=product.category, uom=product.uom, sale_uom=product.uom,
-        purchase_uom=product.uom, product_type="STORABLE", sale_price=Decimal("1000"),
-        parent_template=product, price_inheritance_mode="SURCHARGE", price_surcharge=Decimal("100"),
+        purchase_uom=product.uom, product_type="STORABLE", parent_template=product,
     )
-    variant.refresh_from_db()
+    _base(variant, "SURCHARGE", Decimal("119"))
     rule = _rule(product)
     line = _create_line(customer, variant, unit_price=Decimal("1000"), unit_price_gross=Decimal("1119"))
     assert line.pricing_rule == rule

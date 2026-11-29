@@ -1,4 +1,5 @@
 import itertools
+import logging
 from decimal import Decimal
 from typing import Tuple
 
@@ -25,7 +26,9 @@ from .models import (
     UoM,
     Warehouse,
 )
-from .pricing_engine import PriceResolution  # noqa: F401  (reexport: ADR-0163)
+from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
+
+logger = logging.getLogger(__name__)
 
 
 class SubscriptionService:
@@ -781,12 +784,15 @@ def _gross_of(product: "Product", multiplier: Decimal | None = None) -> Decimal:
 
 
 class PricingService:
+    NoBasePrice = NoBasePrice
+
     @staticmethod
     def get_product_price(
         product: Product, quantity: Decimal, date=None, uom: UoM = None
-    ) -> Decimal:
-        """
-        Calculates the best price for a product given a quantity, date and specific UoM.
+    ) -> Decimal | None:
+        """Precio bruto para la cantidad, fecha y unidad; None si la base es OPEN.
+
+        Lanza `NoBasePrice` si el producto no tiene base.
         """
         return PricingService.resolve_product_price(product, quantity, date=date, uom=uom).price_gross
 
@@ -845,12 +851,16 @@ class PricingService:
             except UoM.DoesNotExist:
                 pass
 
-        price_gross = PricingService.get_product_price(product, Decimal(str(quantity)), uom=uom)
-        price_net = net_from_gross(price_gross)
+        resolution = PricingService.resolve_product_price(product, Decimal(str(quantity)), uom=uom)
+        if resolution.source == "OPEN":
+            return {"price": None, "price_gross": None, "price_net": None, "source": "OPEN", "rule_id": None}
+        price_net = net_from_gross(resolution.price_gross)
         return {
             "price": float(price_net),
-            "price_gross": float(price_gross),
+            "price_gross": float(resolution.price_gross),
             "price_net": float(price_net),
+            "source": resolution.source,
+            "rule_id": resolution.rule.pk if resolution.rule is not None else None,
         }
 
     @staticmethod
@@ -1479,7 +1489,7 @@ class ProductService:
         """
         Anota `annotated_effective_price` (bruto) y `annotated_effective_price_net` en cada producto,
         para cantidad 1 en su unidad base. Mismo motor que la línea de venta (ADR-0163); un número de
-        queries constante (ADR-0118).
+        queries constante (ADR-0118). OPEN o sin base → None en ambos (sin base se registra un aviso).
         """
         if not products:
             return
@@ -1494,9 +1504,13 @@ class ProductService:
         inputs = load_pricing_inputs(products, today, vat_mult)
         for p in products:
             ctx, rules = inputs[p.id]
-            gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+            try:
+                gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+            except NoBasePrice:
+                logger.warning("Producto %s sin precio base", p.id)
+                gross = None
             p.annotated_effective_price = gross
-            p.annotated_effective_price_net = net_from_gross(gross, vat_mult)
+            p.annotated_effective_price_net = net_from_gross(gross, vat_mult) if gross is not None else None
 
     @staticmethod
     def check_archiving_restrictions(product: Product):

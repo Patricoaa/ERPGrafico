@@ -30,6 +30,11 @@ from .models import (
 from .services import ProductService, net_write_to_gross, variant_sale_price
 
 
+def _float_or_none(value):
+    """Precio anotado: None si la base es OPEN o falta (ADR-0163); nunca 0."""
+    return float(value) if value is not None else None
+
+
 class ProductUoMPriceSerializer(serializers.ModelSerializer):
     uom_name = serializers.CharField(source="uom.name", read_only=True)
 
@@ -311,14 +316,17 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_effective_price(self, obj):
         if hasattr(obj, "annotated_effective_price"):
-            return float(obj.annotated_effective_price)
+            return _float_or_none(obj.annotated_effective_price)
         from .services import PricingService
 
-        return PricingService.get_product_price(obj, 1)
+        try:
+            return PricingService.get_product_price(obj, 1)
+        except PricingService.NoBasePrice:
+            return None
 
     def get_effective_price_net(self, obj):
         if hasattr(obj, "annotated_effective_price_net"):
-            return float(obj.annotated_effective_price_net)
+            return _float_or_none(obj.annotated_effective_price_net)
         from .services import PricingService
 
         if obj.parent_template_id:
@@ -447,14 +455,14 @@ class ProductListSerializer(serializers.ModelSerializer):
     effective_price = serializers.SerializerMethodField()
     def get_effective_price(self, obj):
         if hasattr(obj, "annotated_effective_price"):
-            return float(obj.annotated_effective_price)
+            return _float_or_none(obj.annotated_effective_price)
         return obj.sale_price
 
     effective_price_net = serializers.SerializerMethodField()
     def get_effective_price_net(self, obj):
         """Neto del precio resuelto; lo anota `bulk_annotate_pricing` (sin consultas)."""
         if hasattr(obj, "annotated_effective_price_net"):
-            return float(obj.annotated_effective_price_net)
+            return _float_or_none(obj.annotated_effective_price_net)
         return obj.sale_price
 
     qty_reserved = serializers.SerializerMethodField()

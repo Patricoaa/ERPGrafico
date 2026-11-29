@@ -5,19 +5,29 @@ from decimal import Decimal
 import pytest
 
 from inventory.models import PricingRule
-from inventory.pricing_engine import IncompatibleUoM, PricingContext, UoMRef, resolve_price
+from inventory.pricing_engine import (
+    IncompatibleUoM,
+    NoBasePrice,
+    PricingContext,
+    UoMRef,
+    resolve_price,
+)
 
 TODAY = date(2026, 11, 28)
 BASE_UOM = UoMRef(1, 100, Decimal("1"))
 PACK_UOM = UoMRef(2, 100, Decimal("10"))
 KG_UOM = UoMRef(3, 200, Decimal("1"))
+BASE_RULE = PricingRule(
+    id=100, layer="BASE", base_mode="FIXED", product_id=1, uom_id=1, operator="GE",
+    min_quantity=Decimal("0"), fixed_price_gross=Decimal("1000"),
+)
 
 
 def _ctx(**kw):
     defaults = dict(
         product_id=1, category_id=10, template_id=None, base_uom=BASE_UOM,
-        base_gross=Decimal("1000"), surcharge_gross=Decimal("0"),
-        inherits_template_rules=False, uom_base_overrides={},
+        base_mode="FIXED", base_gross=Decimal("1000"), base_rule=BASE_RULE, surcharge_gross=Decimal("0"),
+        inherits_template_rules=False,
     )
     defaults.update(kw)
     return PricingContext(**defaults)
@@ -38,7 +48,32 @@ def _resolve(ctx, rules, qty="1", uom=BASE_UOM):
 
 def test_no_rules_returns_base():
     r = _resolve(_ctx(), [])
-    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (1000, 1000, None, "LIST")
+    assert (r.price_gross, r.list_price_gross, r.source) == (1000, 1000, "BASE")
+
+
+def test_base_resolution_carries_base_rule():
+    r = _resolve(_ctx(), [])
+    assert r.rule is BASE_RULE
+    assert r.source == "BASE"
+
+
+def test_open_base_returns_no_price():
+    ctx = _ctx(base_mode="OPEN", base_gross=None)
+    r = _resolve(ctx, [_rule(1, fixed_price_gross=Decimal("800"))])
+    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (None, None, None, "OPEN")
+
+
+def test_missing_base_raises():
+    with pytest.raises(NoBasePrice):
+        _resolve(_ctx(base_mode=None, base_gross=None, base_rule=None), [])
+
+
+def test_base_rules_are_never_adjustments():
+    other = PricingRule(
+        id=7, layer="BASE", base_mode="FIXED", product_id=1, uom_id=1, operator="GE",
+        min_quantity=Decimal("0"), fixed_price_gross=Decimal("500"), active=True,
+    )
+    assert _resolve(_ctx(), [other]).price_gross == 1000
 
 
 def test_fixed_rule_applies():
@@ -133,9 +168,10 @@ def test_base_converts_proportionally():
     assert (r.price_gross, r.list_price_gross) == (10000, 10000)
 
 
-def test_uom_override_is_base_with_source():
-    r = _resolve(_ctx(uom_base_overrides={2: Decimal("9000")}), [], uom=PACK_UOM)
-    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (9000, 9000, None, "UOM_PRICE")
+def test_uom_price_is_an_adjustment_with_that_uom():
+    rule = _rule(1, uom_id=2, min_quantity=Decimal("0"), fixed_price_gross=Decimal("9000"))
+    r = _resolve(_ctx(), [rule], uom=PACK_UOM)
+    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (9000, 10000, rule, "RULE")
 
 
 def test_incompatible_uom_raises():
@@ -163,9 +199,9 @@ def test_ties_resolved_by_start_date_then_id():
     assert _resolve(_ctx(), undated).rule.id == 5
 
 
-def test_no_base_uom_returns_list():
+def test_no_base_uom_returns_base():
     r = _resolve(_ctx(base_uom=None), [_rule(1, fixed_price_gross=Decimal("500"))], uom=None)
-    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (1000, 1000, None, "LIST")
+    assert (r.price_gross, r.list_price_gross, r.rule, r.source) == (1000, 1000, BASE_RULE, "BASE")
 
 
 def test_between_without_max_is_lower_bound():

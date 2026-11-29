@@ -379,7 +379,10 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         product = self.get_object()
         quantity = request.query_params.get("quantity", 1)
         uom_id = request.query_params.get("uom_id")
-        data = PricingService.get_effective_price(product, quantity, uom_id)
+        try:
+            data = PricingService.get_effective_price(product, quantity, uom_id)
+        except PricingService.NoBasePrice:
+            return Response({"error": "El producto no tiene precio base configurado."}, status=status.HTTP_409_CONFLICT)
         return Response(data)
 
     @action(detail=False, methods=["post"])

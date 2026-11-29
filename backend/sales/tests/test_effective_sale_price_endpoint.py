@@ -18,13 +18,23 @@ def api(db):
     return client
 
 
+def _product(name, mode=None, gross=None):
+    uom = UoM.objects.create(name=f"Unidad {name}", category=UoMCategory.objects.create(name=f"Unit {name}"), uom_type="REFERENCE")
+    product = Product.objects.create(
+        name=name, category=ProductCategory.objects.create(name=f"Impresos {name}"), uom=uom, sale_uom=uom,
+        purchase_uom=uom, product_type="STORABLE",
+    )
+    if mode:
+        PricingRule.objects.create(
+            name="Precio base", layer="BASE", base_mode=mode, product=product, uom=uom,
+            operator="GE", min_quantity=Decimal("0"), fixed_price_gross=gross,
+        )
+    return product
+
+
 @pytest.fixture
 def product(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
-    return Product.objects.create(
-        name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"), uom=uom, sale_uom=uom,
-        purchase_uom=uom, product_type="STORABLE", sale_price_gross=Decimal("1190"),
-    )
+    return _product("Tarjeta", "FIXED", Decimal("1190"))
 
 
 def test_incompatible_uom_returns_400(api, product):
@@ -43,3 +53,29 @@ def test_effective_price_uses_engine(api, product):
     assert response.status_code == 200
     assert response.json()["price_gross"] == 900.0
     assert response.json()["price_net"] == 756.0
+    assert response.json()["source"] == "RULE"
+    assert response.json()["rule_id"] == PricingRule.objects.get(name="Mayorista").id
+
+
+def test_base_price_reports_base_rule(api, product):
+    response = api.get(URL, {"product_id": product.id, "quantity": 1})
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["price_gross"], body["source"]) == (1190.0, "BASE")
+    assert body["rule_id"] == PricingRule.objects.get(product=product, layer="BASE").id
+
+
+def test_open_product_returns_null_price(api, db):
+    product = _product("Abierto", "OPEN")
+    response = api.get(URL, {"product_id": product.id, "quantity": 1})
+    assert response.status_code == 200
+    assert response.json() == {
+        "price": None, "price_gross": None, "price_net": None, "source": "OPEN", "rule_id": None,
+    }
+
+
+def test_missing_base_returns_409(api, db):
+    product = _product("Sin base")
+    response = api.get(URL, {"product_id": product.id, "quantity": 1})
+    assert response.status_code == 409
+    assert "precio base" in response.json()["error"]

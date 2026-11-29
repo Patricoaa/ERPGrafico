@@ -76,6 +76,10 @@ class SalesService:
         resolution = PricingService.resolve_product_price(
             product, Decimal(str(line_data.get("quantity", 1))), uom=line_data.get("uom")
         )
+        if resolution.source == SaleLine.PriceSource.OPEN:
+            return {"pricing_rule": None, "list_unit_price_gross": None, "price_source": SaleLine.PriceSource.OPEN}
+        # TRANSITIONAL(#276-T7): un ajuste sintetizado desde ProductUoMPrice no está guardado.
+        rule = resolution.rule if resolution.rule is not None and resolution.rule.pk else None
         sent_gross = line_data.get("unit_price_gross")
         if sent_gross is not None:
             difference = abs(Decimal(sent_gross) - resolution.price_gross)
@@ -85,7 +89,7 @@ class SalesService:
 
         if difference <= 1:
             return {
-                "pricing_rule": resolution.rule,
+                "pricing_rule": rule,
                 "list_unit_price_gross": resolution.list_price_gross,
                 "price_source": resolution.source,
             }
