@@ -7,13 +7,14 @@ import type { Product } from "@/types/entities"
 import { productVariantEntity, productVariantViews } from "../productVariant.entity"
 
 const variant = (over: Partial<Product>): Product => ({
-    id: 1, name: "Tarjeta", code: "T-1", internal_code: "TAR-ROJ", sale_price: 1000, current_stock: 4,
-    price_inheritance_mode: "INHERIT", attribute_values_data: [{ id: 1, value: "Rojo" }], ...over,
+    id: 1, name: "Tarjeta", code: "T-1", internal_code: "TAR-ROJ", list_price_gross: 1190, current_stock: 4,
+    price_mode: "INHERIT", attribute_values_data: [{ id: 1, value: "Rojo" }], ...over,
 } as unknown as Product)
 
 const ROWS = [
     variant({}),
-    variant({ id: 2, internal_code: "TAR-AZU", price_inheritance_mode: "OVERRIDE", current_stock: 0, mfg_auto_finalize: true }),
+    variant({ id: 2, internal_code: "TAR-AZU", price_mode: "FIXED", list_price_gross: 1500, current_stock: 0, mfg_auto_finalize: true }),
+    variant({ id: 3, internal_code: "TAR-VER", price_mode: "OPEN", list_price_gross: null }),
 ]
 
 function Harness({ onSelected }: { onSelected: (ids: number[]) => void }) {
@@ -43,6 +44,8 @@ describe("productVariantEntity (ProductVariantsTab)", () => {
         expect(blue.getByText("Sin LDM")).toBeInTheDocument()
         expect(blue.getByText("Stock: 0")).toBeInTheDocument()
         expect(within(screen.getByText("TAR-ROJ").closest("tr") as HTMLElement).getByText("Rojo")).toBeInTheDocument()
+        expect(blue.getByText(/1\.500/)).toBeInTheDocument()
+        expect(within(screen.getByText("TAR-VER").closest("tr") as HTMLElement).getByText("Abierto")).toBeInTheDocument()
 
         await userEvent.click(within(screen.getByText("TAR-AZU").closest("tr") as HTMLElement).getByRole("checkbox"))
         expect(selected.at(-1)).toEqual([2])

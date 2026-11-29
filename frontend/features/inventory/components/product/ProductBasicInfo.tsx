@@ -136,10 +136,10 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                                             } else if (val === 'MANUFACTURABLE') {
                                                 form.setValue('track_inventory', true, opts);
                                                 form.setValue('can_be_purchased', false, opts);
-                                                form.setValue('is_dynamic_pricing', false, opts);
+                                                if (form.getValues('pricing.base')?.mode === 'OPEN') form.setValue('pricing.base', { mode: 'FIXED', gross: 0 }, opts);
                                             } else {
                                                 form.setValue('track_inventory', false, opts);
-                                                form.setValue('is_dynamic_pricing', false, opts);
+                                                if (form.getValues('pricing.base')?.mode === 'OPEN') form.setValue('pricing.base', { mode: 'FIXED', gross: 0 }, opts);
                                             }
                                         });
                                     }}

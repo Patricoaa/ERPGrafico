@@ -107,6 +107,52 @@ export interface Product {
 
     // Per-UoM prices
     uom_prices?: ProductUoMPrice[]
+
+    // Precio de venta como reglas (ADR-0163)
+    /** Bruto de lista de la BASE (null si es abierto o no tiene base). */
+    list_price_gross?: number | string | null
+    list_price_net?: number | string | null
+    price_mode?: PriceMode | null
+    /** Bloque de precios del detalle, con la misma forma que la escritura. */
+    pricing?: ProductPricingRead
+}
+
+/** Modo de la base de precio de un producto o variante (ADR-0163). */
+export type PriceMode = "FIXED" | "OPEN" | "SURCHARGE" | "INHERIT"
+
+export type PricingOperator = "GT" | "LT" | "EQ" | "GE" | "LE" | "BT"
+export type PricingRuleType = "FIXED" | "DISCOUNT_PERCENTAGE" | "PACKAGE_FIXED"
+
+export interface PricingBaseRead {
+    id: number | null
+    mode: PriceMode
+    gross: number | null
+    net: number | null
+}
+
+/** Ajuste de precio leído del detalle de producto (`pricing.adjustments`/`inherited_adjustments`). */
+export interface PricingAdjustmentRead {
+    id: number
+    name: string
+    uom: number | null
+    operator: PricingOperator
+    min_quantity: string | number
+    max_quantity: string | number | null
+    rule_type: PricingRuleType
+    fixed_price_gross: string | number | null
+    discount_percentage: string | number | null
+    start_date?: string | null
+    end_date?: string | null
+    priority?: number
+    active?: boolean
+    /** Solo en heredadas: de dónde viene la regla. */
+    scope?: "category" | "template"
+}
+
+export interface ProductPricingRead {
+    base: PricingBaseRead | null
+    adjustments: PricingAdjustmentRead[]
+    inherited_adjustments: PricingAdjustmentRead[]
 }
 
 export interface ProductUoMPrice {

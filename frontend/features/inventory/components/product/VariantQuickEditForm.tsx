@@ -1,49 +1,30 @@
 /* eslint-disable no-restricted-syntax */
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { type Product } from "@/types/entities"
 import { useForm, type UseFormReturn, type Resolver } from "react-hook-form"
-import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
-import { LabeledInput, LabeledSelect, ActionConfirmModal, SkeletonShell } from "@/components/shared"
-import { Factory, Barcode, Copy, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
+import { LabeledInput, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
+import { Factory, Barcode, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
-import { showApiError } from "@/lib/errors"
+import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
 import { BarcodeModal } from "@/features/inventory/components/BarcodeModal"
 import { BOMDrawer } from "@/features/production"
 import type { BOM, ProductMinimal } from "@/features/production"
-import { grossFromNet, netFromGross } from '@/lib/vat'
-import { fromTypedNet, fromTypedGross, grossOf, variantQuickEditPayload } from './grossPricePayload'
-import { useVatRate } from '@/hooks/useVatRate'
+import { templateAdjustments, variantPricingFromRead, variantPricingPayload } from './variantPricing'
+import { VariantPriceBaseSection } from './VariantPriceBaseSection'
+import { variantQuickEditSchema, type VariantQuickEditValues } from './schema'
 import { getDomainConceptMessage } from "@/lib/entity-registry"
 import { useUoMs } from "../../hooks/useUoMs"
 import { useBOMs } from "@/features/production"
 import { useProductMutations } from "../../hooks/useProductMutations"
-
-const ALL_PRICE_INHERITANCE_OPTIONS = [
-  { label: 'Hereda del template', value: 'INHERIT' },
-  { label: 'Precio propio', value: 'OVERRIDE' },
-  { label: 'Template + sobrecargo', value: 'SURCHARGE' },
-]
-const INHERIT_ONLY_OPTION = [{ label: 'Hereda del template', value: 'INHERIT' }]
-
-const quickEditSchema = z.object({
-  // ADR-0151: el bruto (con IVA) es la autoridad; el neto se deriva.
-  sale_price_gross: z.coerce.number().int("El precio debe ser un número entero").min(0, "El precio no puede ser negativo"),
-  code: z.string().optional(),
-  sale_uom: z.string().min(1, "La unidad de medida es obligatoria"),
-  price_inheritance_mode: z.enum(['INHERIT', 'OVERRIDE', 'SURCHARGE']).default('INHERIT'),
-  price_surcharge_gross: z.coerce.number().int("El sobrecargo debe ser un número entero").min(0).optional(),
-})
-
-type QuickEditValues = z.infer<typeof quickEditSchema>
 
 interface VariantQuickEditFormProps {
   variant: Product
@@ -54,55 +35,40 @@ interface VariantQuickEditFormProps {
   onTabChange?: (tab: string) => void
 }
 
+const noopSubscribe = () => () => {}
+
 export function VariantQuickEditForm({
   variant,
   templateData,
-  availableVariants = [],
   onSaved,
 }: VariantQuickEditFormProps) {
-  const [mounted, setMounted] = useState(false)
-  const { uoms, isUoMsLoading } = useUoMs()
-  const { rate, multiplier } = useVatRate()
+  // Portal del <form> oculto: solo en el cliente (sin setState en un effect).
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
+  const { isUoMsLoading } = useUoMs()
   const { boms: availableBOMs, deleteBom, refetch: refetchVariantBOMs, isBOMsLoading } = useBOMs({ product_id: variant.id })
   const isFetchingInitialData = isUoMsLoading || isBOMsLoading
     const { updateProduct } = useProductMutations()
   const [isBarcodeModalOpen, setIsBarcodeModalOpen] = useState(false)
-  const [cloneSourceId, setCloneSourceId] = useState<string>('none')
   const [activeTab, setActiveTab] = useState<string>('precios')
   const [bomModalOpen, setBomModalOpen] = useState(false)
   const [bomToEdit, setBomToEdit] = useState<BOM | undefined>(undefined)
 
-  const hasUomPrices = Array.isArray(templateData?.uom_prices)
-    ? templateData?.uom_prices.length > 0
-    : false
-  const priceOptions = hasUomPrices ? INHERIT_ONLY_OPTION : ALL_PRICE_INHERITANCE_OPTIONS
-
-  const form: UseFormReturn<QuickEditValues> = useForm<QuickEditValues>({
-    resolver: zodResolver(quickEditSchema) as unknown as Resolver<QuickEditValues>,
-    defaultValues: {
-      sale_price_gross: grossOf(variant, multiplier),
-      code: variant.code || "",
-      sale_uom: variant.sale_uom?.toString() || "",
-      price_inheritance_mode: hasUomPrices ? 'INHERIT' : ((variant.price_inheritance_mode ?? 'INHERIT') as 'INHERIT' | 'OVERRIDE' | 'SURCHARGE'),
-      price_surcharge_gross: variant.price_surcharge_gross ? Number(variant.price_surcharge_gross) : undefined,
-    },
+  const defaults = (): VariantQuickEditValues => ({
+    code: variant.code || "",
+    base: variantPricingFromRead(variant.pricing),
   })
 
-  useEffect(() => { setMounted(true) }, [])
+  const form: UseFormReturn<VariantQuickEditValues> = useForm<VariantQuickEditValues>({
+    resolver: zodResolver(variantQuickEditSchema) as unknown as Resolver<VariantQuickEditValues>,
+    defaultValues: defaults(),
+  })
 
   useEffect(() => {
-    form.reset({
-      sale_price_gross: grossOf(variant, multiplier),
-      code: variant.code || "",
-      sale_uom: variant.sale_uom?.toString() || "",
-      price_inheritance_mode: hasUomPrices ? 'INHERIT' : ((variant.price_inheritance_mode ?? 'INHERIT') as 'INHERIT' | 'OVERRIDE' | 'SURCHARGE'),
-      price_surcharge_gross: variant.price_surcharge_gross ? Number(variant.price_surcharge_gross) : undefined,
-    })
-    setCloneSourceId('none')
+    form.reset({ code: variant.code || "", base: variantPricingFromRead(variant.pricing) })
     // uoms y availableBOMs se mantienen reactivos vía useUoMs / useBOMs —
     // ya no hace falta refetchear manualmente al cambiar de variant porque
     // el queryKey del useBOMs incluye variant.id (se re-fetchea solo).
-  }, [variant, form, hasUomPrices, multiplier])
+  }, [variant, form])
 
   const [pendingDeleteBomId, setPendingDeleteBomId] = useState<number | null>(null)
 
@@ -121,78 +87,20 @@ export function VariantQuickEditForm({
     }
   }
 
-  const onSubmit = async (data: QuickEditValues) => {
-    // ADR-0151: solo el bruto viaja al backend.
-    const payload = variantQuickEditPayload({
-      price_inheritance_mode: data.price_inheritance_mode ?? 'INHERIT',
-      sale_price_gross: data.sale_price_gross,
-      price_surcharge_gross: data.price_surcharge_gross,
-      code: data.code || variant.code || "",
-      sale_uom: data.sale_uom ? Number(data.sale_uom) : (typeof variant.sale_uom === 'object' ? variant.sale_uom?.id : variant.sale_uom),
-    })
+  const onSubmit = async (data: VariantQuickEditValues) => {
+    // ADR-0163: la base de la variante viaja como `pricing.base`; solo el bruto (ADR-0151).
+    const payload = { code: data.code || variant.code || "", ...variantPricingPayload(data.base) }
     try {
       const res = await updateProduct({ id: variant.id, payload })
       toast.success("Variante guardada")
-      onSaved({ ...variant, ...payload, ...res } as Product)
+      onSaved({ ...variant, ...res } as Product)
     } catch (e) {
-      showApiError(e, "Error al guardar variante")
+      const applied = applyApiFieldErrors(e, form.setError, { prefix: "pricing." })
+      if (applied.length === 0) showApiError(e, "Error al guardar variante")
     }
   }
 
-  const currentMode = form.watch('price_inheritance_mode')
-  const templateGross = grossOf(templateData, multiplier)
-  const currentSurchargeGross = form.watch('price_surcharge_gross') || 0
-  const overrideGross = form.watch('sale_price_gross') || 0
-
-  let effectiveGross = 0
-  if (currentMode === 'INHERIT') effectiveGross = templateGross
-  else if (currentMode === 'SURCHARGE') effectiveGross = templateGross + currentSurchargeGross
-  else effectiveGross = overrideGross
-
-  const effectiveNet = netFromGross(effectiveGross, multiplier)
-  const currentIva = effectiveGross - effectiveNet
-  const currentGross = effectiveGross
-
-  const handleOverrideNetChange = (value: string) => {
-    if (currentMode !== 'OVERRIDE') return
-    form.setValue("sale_price_gross", fromTypedNet(parseFloat(value) || 0, multiplier).gross, { shouldDirty: true, shouldValidate: true })
-  }
-
-  const handleOverrideGrossChange = (value: string) => {
-    if (currentMode !== 'OVERRIDE') return
-    form.setValue("sale_price_gross", fromTypedGross(parseFloat(value) || 0, multiplier).gross, { shouldDirty: true, shouldValidate: true })
-  }
-
-  const handleCloneBOM = async () => {
-    if (cloneSourceId === 'none' || !templateData?.id) return
-    try {
-      await updateProduct({
-        id: templateData.id,
-        payload: {
-          variant_updates: [{ id: variant.id, copy_bom_from: cloneSourceId }],
-        } as never,
-      })
-      toast.success("LDM clonada correctamente.")
-      setCloneSourceId('none')
-      // updateProduct invalida PRODUCTS_KEYS.all (cubre lista y detalle).
-      // Forzamos refetch del BOMs para que el chip "tiene LDM activa" del
-      // variant se actualice inmediatamente sin esperar al staleTime.
-      refetchVariantBOMs()
-      onSaved({ ...variant, has_active_bom: true, product_type: 'MANUFACTURABLE' } as Product)
-    } catch (e) {
-      showApiError(e, "Error al clonar LDM")
-    }
-  }
-
-  const cloneSources = [
-    { label: "--- Seleccione origen ---", value: "none" },
-    ...(templateData?.has_active_bom
-      ? [{ label: `Template Padre (${templateData.name})`, value: 'template' }]
-      : []),
-    ...(availableVariants || [])
-      .filter(v => v.id !== variant.id && v.has_active_bom)
-      .map(v => ({ label: `Variante: ${v.variant_display_name || v.name}`, value: String(v.id) })),
-  ]
+  const inheritedRules = templateAdjustments(variant.pricing)
 
   const variantAsProductMinimal: ProductMinimal = {
     id: variant.id,
@@ -227,99 +135,23 @@ export function VariantQuickEditForm({
           <Form {...form}>
             <div className="space-y-5">
 
-              <FormField
-                control={form.control}
-                name="price_inheritance_mode"
-                render={({ field }) => (
-                  <LabeledSelect
-                    label="Modo de Precio"
-                    value={String(field.value ?? 'INHERIT')}
-                    onChange={(val) => {
-                      if (hasUomPrices) return
-                      field.onChange(val)
-                      if (val !== 'SURCHARGE') form.setValue('price_surcharge_gross', undefined)
-                      const d = form.getValues()
-                      onSaved({
-                        ...variant,
-                        price_inheritance_mode: val as 'INHERIT' | 'OVERRIDE' | 'SURCHARGE',
-                        price_surcharge_gross: val === 'SURCHARGE' ? (d.price_surcharge_gross ?? null) : null,
-                      })
-                    }}
-                    options={priceOptions}
-                    disabled={hasUomPrices}
-                    hint={hasUomPrices ? "Bloqueado: el template tiene precios por UoM configurados" : undefined}
-                  />
-                )}
-              />
+              <VariantPriceBaseSection control={form.control} name="base" templateBase={templateData?.pricing?.base} />
 
-              {form.watch('price_inheritance_mode') === 'SURCHARGE' && (
-                <FormField
-                  control={form.control}
-                  name="price_surcharge_gross"
-                  render={({ field, fieldState }) => (
-                    <LabeledInput
-                      label="Sobrecargo (con IVA)"
-                      type="number"
-                      placeholder="0"
-                      error={fieldState.error?.message}
-                      className="h-10 font-bold bg-warning/5 border-warning/20"
-                      value={field.value !== undefined ? String(field.value) : ""}
-                      onChange={(e) => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                    />
-                  )}
-                />
+              {inheritedRules.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">Ajustes de la plantilla (solo lectura)</p>
+                  <ul className="divide-y divide-border rounded-md border border-border text-sm">
+                    {inheritedRules.map((r) => (
+                      <li key={r.id} className="flex items-center justify-between px-3 py-2">
+                        <span>{r.name}</span>
+                        <span className="text-muted-foreground">
+                          {r.rule_type === "DISCOUNT_PERCENTAGE" ? `−${Number(r.discount_percentage ?? 0)} %` : <MoneyDisplay amount={r.fixed_price_gross} inline />}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-
-              <div className="grid grid-cols-3 gap-3">
-                <LabeledInput
-                  label="Precio Neto"
-                  type="number"
-                  step="1"
-                  value={String(Math.round(effectiveNet))}
-                  readOnly={currentMode !== 'OVERRIDE'}
-                  onChange={(e) => handleOverrideNetChange(e.target.value)}
-                  className={cn("h-10 font-bold text-right", currentMode !== 'OVERRIDE' && "bg-muted/30 cursor-default")}
-                />
-                <LabeledInput
-                  label={`IVA (${rate}%)`}
-                  type="number"
-                  value={currentIva.toFixed(2)}
-                  readOnly
-                  className="h-10 font-medium text-right bg-muted/20 cursor-default text-muted-foreground"
-                />
-                <LabeledInput
-                  label="Precio Bruto"
-                  type="number"
-                  step="1"
-                  value={String(Math.round(currentGross))}
-                  readOnly={currentMode !== 'OVERRIDE'}
-                  onChange={(e) => handleOverrideGrossChange(e.target.value)}
-                  className={cn("h-10 font-black text-right", currentMode !== 'OVERRIDE' && "bg-muted/30 cursor-default")}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="sale_uom"
-                render={({ field, fieldState }) => (
-                  <LabeledSelect
-                    label="Ud. Venta"
-                    value={String(field.value || "")}
-                    onChange={(val) => field.onChange(val)}
-                    options={uoms.map(u => ({ label: u.name, value: u.id.toString() }))}
-                    error={fieldState.error?.message}
-                    className={cn("h-10", currentMode !== 'OVERRIDE' && "bg-muted/30")}
-                    disabled={currentMode !== 'OVERRIDE'}
-                  />
-                )}
-              />
-
-              {(currentMode === 'INHERIT' || currentMode === 'SURCHARGE') &&
-                !!((templateData as unknown as Record<string, unknown>)?.discount_active) && (
-                  <Banner tone="warning">
-                    El template tiene descuentos configurados. Estos se aplicarán sobre el precio final calculado de esta variante.
-                  </Banner>
-                )}
 
               <div className="flex items-end gap-2">
                 <FormField
@@ -352,16 +184,6 @@ export function VariantQuickEditForm({
                   initialValue={form.getValues("code")}
                   onApply={(val) => {
                     form.setValue("code", val, { shouldDirty: true, shouldValidate: true })
-                    const d = form.getValues()
-                    const mode = d.price_inheritance_mode ?? 'INHERIT'
-                    onSaved({
-                      ...variant,
-                      code: val,
-                      sale_price_gross: d.sale_price_gross,
-                      sale_uom: d.sale_uom ? Number(d.sale_uom) : (typeof variant.sale_uom === 'object' ? variant.sale_uom?.id : variant.sale_uom),
-                      price_inheritance_mode: mode,
-                      price_surcharge_gross: mode === 'SURCHARGE' ? (d.price_surcharge_gross ?? null) : null,
-                    })
                   }}
                 />
               </div>
@@ -456,47 +278,10 @@ export function VariantQuickEditForm({
               Nueva LdM
             </Button>
 
-            {/* Divider */}
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-3xs">
-                <span className="bg-card px-2 text-muted-foreground font-bold uppercase tracking-widest">
-                  O clonar desde
-                </span>
-              </div>
-            </div>
-
-            {/* Clone source selector */}
-            {cloneSources.length <= 1 ? (
-              <div className="p-3 bg-muted/10 border rounded-md text-center">
-                <p className="text-2xs text-muted-foreground">
-                  No hay fuentes disponibles para clonar.
-                  {!templateData?.has_active_bom && " El template padre tampoco tiene LDM configurada."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <LabeledSelect
-                  label="Origen a clonar"
-                  value={cloneSourceId}
-                  onChange={setCloneSourceId}
-                  options={cloneSources}
-                  className="h-10"
-                />
-                <Button
-                  type="button"
-                  className="w-full font-medium h-control-md"
-                  variant="secondary"
-                  disabled={cloneSourceId === 'none'}
-                  onClick={handleCloneBOM}
-                >
-                  <Copy className="h-4 w-4 mr-2" />
-                  Clonar LdM y guardar
-                </Button>
-              </div>
-            )}
+            {/* Clonar LdM: `variant_updates` ya no copia LdM desde la fase 3 de #276 (ver PR). */}
+            <Banner tone="info">
+              Clonar una LdM desde otra variante no está disponible por ahora. Cree la LdM con «Nueva LdM».
+            </Banner>
 
           </div>
         </TabBarContent>

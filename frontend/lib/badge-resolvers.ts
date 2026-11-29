@@ -158,6 +158,7 @@ export const STATUS_MAP: Record<string, StatusStyle> = {
     // ── Pricing Rules ─────────────────────────────────────────────────────
     RULE_ACTIVE:   { label: 'Activa',   intent: 'success' },
     RULE_EXPIRED:  { label: 'Vencida',  intent: 'neutral' },
+    RULE_SCHEDULED: { label: 'Programada', intent: 'info' },
     RULE_INACTIVE: { label: 'Inactiva', intent: 'neutral' },
 
     // ── Lowercase fallbacks (legacy support) ──────────────────────────────
