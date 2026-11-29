@@ -21,7 +21,6 @@ from .models import (
     ProductAttribute,
     ProductAttributeValue,
     ProductCategory,
-    ProductUoMPrice,
     StockMove,
     UoM,
     UoMCategory,
@@ -46,7 +45,6 @@ from .serializers import (
     ProductListSerializer,
     ProductSerializer,
     ProductSimpleSerializer,
-    ProductUoMPriceSerializer,
     ProductWriteSerializer,
     StockMoveSerializer,
     UoMCategorySerializer,
@@ -68,9 +66,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         # Read-like POSTs → view_*
         "check_availability": "inventory.view_product",
         "toggle_favorite": "inventory.view_product",
-        # Edit via POST → change_*
-        "sync_variant_prices": "inventory.change_product",
-        "bulk_set_surcharge": "inventory.change_product",
         # Creation → None (add_* by method is correct)
         "generate_variants": None,
         "bulk_import": None,
@@ -329,16 +324,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         except Exception as e:
             return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=True, methods=["post"], url_path="sync-variant-prices")
-    def sync_variant_prices(self, request, pk=None):
-        template = self.get_object()
-        if not template.has_variants:
-            return Response(
-                {"error": "Este producto no es un template de variantes."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response(ProductService.sync_variant_prices(template))
-
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
     def bulk_clone_bom(self, request, pk=None):
         template = self.get_object()
@@ -354,25 +339,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         except Exception as e:
             msg = e.message if hasattr(e, "message") else str(e)
             return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=True, methods=["post"], url_path="bulk-set-surcharge")
-    def bulk_set_surcharge(self, request, pk=None):
-        template = self.get_object()
-        surcharge = request.data.get("surcharge")
-        if surcharge is None:
-            return Response(
-                {"error": "Debe proporcionar el campo 'surcharge'."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if not template.has_variants:
-            return Response(
-                {"error": "Este producto no es un template de variantes."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        updated = ProductService.bulk_set_surcharge(
-            template, request.data.get("variant_ids", []), surcharge
-        )
-        return Response({"updated": updated})
 
     @action(detail=True, methods=["get"])
     def variants(self, request, pk=None):
@@ -605,16 +571,6 @@ class PricingRuleViewSet(NoDestroyModelMixin, AuditHistory, viewsets.ModelViewSe
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ["product", "category", "active"]
     search_fields = ["name"]
-
-class ProductUoMPriceViewSet(NoDestroyModelMixin, viewsets.ModelViewSet):
-    pagination_class = StandardResultsSetPagination
-    serializer_class = ProductUoMPriceSerializer
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["product", "uom"]
-
-    def get_queryset(self):
-        return ProductUoMPrice.objects.select_related("uom").filter(product__is_active=True)
-
 
 class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
     action_permissions = {

@@ -1,12 +1,16 @@
 """PricingSelector: margen realizado, serie de precios y reglas de precio de un producto."""
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.db.models import ExpressionWrapper, F, FloatField, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from .models import Product
+from accounting.vat import net_from_gross
+
+from .models import PricingRule, Product
+from .pricing_inputs import annotate_list_price
 from .sales_impact_selector import (
     _DECIMAL,
     _f,
@@ -151,24 +155,53 @@ def _by_rule(lines, granularity: str) -> list[dict]:
     return result
 
 
+def _base_owner(product: Product) -> tuple[int, Decimal]:
+    """Dueño de la BASE que da el precio de lista y el recargo que se le suma.
+
+    BASE activa propia FIXED/OPEN → el producto; si no (INHERIT) o es un recargo (SURCHARGE) → la
+    plantilla, más el recargo vigente.
+    """
+    own = PricingRule.objects.filter(product=product, layer=PricingRule.Layer.BASE, active=True).first()
+    if product.parent_template_id and (own is None or own.base_mode == PricingRule.BaseMode.SURCHARGE):
+        surcharge = (own.fixed_price_gross or Decimal("0")) if own is not None else Decimal("0")
+        return product.parent_template_id, surcharge
+    return product.id, Decimal("0")
+
+
 def _list_price_changes(product: Product, date_from: date | None, date_to: date) -> dict:
-    """Cambios de ``sale_price`` del historial dentro del rango, con el precio vigente al inicio (``baseline``)."""
-    records = list(product.history.order_by("history_date", "history_id").values_list("history_date", "sale_price"))
+    """Cambios del bruto de la BASE (historial) dentro del rango, con el precio vigente al inicio (``baseline``).
+
+    ADR-0163: la fuente única es el historial de la BASE del dueño del precio (la migración traspasó
+    el historial de ``Product``). Solo cuentan las fotos activas FIXED; montos en neto y bruto.
+    """
+    owner_id, surcharge = _base_owner(product)
+    rows = (
+        PricingRule.history.filter(
+            product_id=owner_id, layer=PricingRule.Layer.BASE, active=True,
+            base_mode=PricingRule.BaseMode.FIXED, fixed_price_gross__isnull=False,
+        )
+        .order_by("history_date", "history_id")
+        .values_list("history_date", "fixed_price_gross")
+    )
+    records = [(moment, gross + surcharge) for moment, gross in rows]
     if not records:
-        return {"baseline": None, "changes": []}
-    baseline = float(records[0][1])
-    previous = baseline
+        return {"baseline": None, "baseline_gross": None, "changes": []}
+    baseline = previous = records[0][1]
     changes = []
-    for moment, price in records[1:]:
-        day, value = moment.date(), float(price)
+    for moment, value in records[1:]:
+        day = moment.date()
         if value == previous:
             continue
         if date_from and day < date_from:
             baseline = value
         elif day <= date_to:
-            changes.append({"date": day.isoformat(), "from": previous, "to": value})
+            changes.append({
+                "date": day.isoformat(),
+                "from": float(net_from_gross(previous)), "to": float(net_from_gross(value)),
+                "from_gross": float(previous), "to_gross": float(value),
+            })
         previous = value
-    return {"baseline": baseline, "changes": changes}
+    return {"baseline": float(net_from_gross(baseline)), "baseline_gross": float(baseline), "changes": changes}
 
 
 class PricingSelector:
@@ -203,14 +236,16 @@ class PricingSelector:
 
         windows = rule_windows(product, product_ids)
 
-        sale_price = float(product.sale_price or 0)
-        sale_price_gross = float(product.sale_price_gross or 0) or (sale_price * 1.19)
+        list_gross = annotate_list_price(Product.objects.filter(pk=product.pk)).values_list(
+            "annotated_list_price_gross", flat=True
+        ).first()
+        sale_price = float(net_from_gross(list_gross)) if list_gross else None
         cost = float(product.cost_price or 0)
         return {
             "has_cost": has_cost,
             "today": {
                 "list_price_net": sale_price,
-                "list_price_gross": sale_price_gross,
+                "list_price_gross": float(list_gross) if list_gross else None,
                 "cost": cost,
                 "list_margin_pct": (sale_price - cost) / sale_price * 100 if has_cost and sale_price else None,
             },

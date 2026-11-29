@@ -19,6 +19,7 @@ from accounting.models import (
     JournalItem,
 )
 from accounting.services import AccountingService
+from accounting.vat import gross_from_net, net_from_gross
 from contacts.models import Contact
 from contacts.partner_models import (
     PartnerEquityStake,
@@ -40,6 +41,7 @@ from inventory.models import (
     InventoryDocument,
     InventoryDocumentDetail,
     Location,
+    PricingRule,
     Product,
     ProductAttribute,
     ProductAttributeValue,
@@ -49,6 +51,8 @@ from inventory.models import (
     UoMCategory,
     Warehouse,
 )
+from inventory.pricing_inputs import annotate_list_price
+from inventory.pricing_write import apply_product_pricing
 from inventory.services import InventoryService
 from production.models import (
     BillOfMaterials,
@@ -791,7 +795,6 @@ class Command(BaseCommand):
                 "product_type": Product.Type.STORABLE,
                 "uom": uoms["resma"],
                 "purchase_uom": uoms["resma"],
-                "sale_price": 5000,
                 "receiving_warehouse": wh,
             },
         )
@@ -799,6 +802,7 @@ class Command(BaseCommand):
             p_papel.skip_history_when_saving = True
             p_papel.save()
             del p_papel.skip_history_when_saving
+        self._set_base(p_papel, 5000)
         p_tinta_c, _ = Product.objects.get_or_create(
             code="MP-TIN-CYA",
             defaults={
@@ -807,7 +811,6 @@ class Command(BaseCommand):
                 "product_type": Product.Type.STORABLE,
                 "uom": uoms["kg"],
                 "purchase_uom": uoms["kg"],
-                "sale_price": 12000,
                 "receiving_warehouse": wh,
             },
         )
@@ -819,7 +822,6 @@ class Command(BaseCommand):
                 "product_type": Product.Type.STORABLE,
                 "uom": uoms["kg"],
                 "purchase_uom": uoms["kg"],
-                "sale_price": 12000,
                 "receiving_warehouse": wh,
             },
         )
@@ -831,7 +833,6 @@ class Command(BaseCommand):
                 "product_type": Product.Type.STORABLE,
                 "uom": uoms["kg"],
                 "purchase_uom": uoms["kg"],
-                "sale_price": 12000,
                 "receiving_warehouse": wh,
             },
         )
@@ -843,10 +844,12 @@ class Command(BaseCommand):
                 "product_type": Product.Type.STORABLE,
                 "uom": uoms["kg"],
                 "purchase_uom": uoms["kg"],
-                "sale_price": 10000,
                 "receiving_warehouse": wh,
             },
         )
+
+        for tinta, price in ((p_tinta_c, 12000), (p_tinta_m, 12000), (p_tinta_y, 12000), (p_tinta_k, 10000)):
+            self._set_base(tinta, price)
 
         # FINISHED PRODUCTS (Fabricables)
         p_impresion_color, _ = Product.objects.get_or_create(
@@ -857,7 +860,6 @@ class Command(BaseCommand):
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["hoja"],
                 "sale_uom": uoms["hoja"],
-                "sale_price": 150,
                 "track_inventory": False,
                 "mfg_enable_press": True,
                 "mfg_enable_postpress": True,
@@ -873,13 +875,14 @@ class Command(BaseCommand):
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
                 "sale_uom": uoms["un"],
-                "sale_price": 150,
-                "is_dynamic_pricing": True,
                 "track_inventory": True,
                 "receiving_warehouse": wh,
                 "requires_advanced_manufacturing": True,
             },
         )
+
+        self._set_base(p_impresion_color, 150)
+        self._set_base(p_tarjetas, open_=True)
 
         # ---------------------------------------------------------
         # PRODUCT VARIANTS DEMO
@@ -892,14 +895,15 @@ class Command(BaseCommand):
                 "category": cat_finished,
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
-                "sale_price": 8500,
                 "has_variants": True,
                 "mfg_auto_finalize": True,  # Express
                 "requires_advanced_manufacturing": False,
             },
         )
 
-        # Create some variants manually for the demo
+        self._set_base(p_polera_base, 8500)
+
+        # Create some variants manually for the demo (Blanco L hereda el precio de la plantilla)
         if p_polera_base:
             # Variant 1: Blanco - L
             v_blanco = ProductAttributeValue.objects.get(attribute=attrs["color"], value="Blanco")
@@ -913,7 +917,6 @@ class Command(BaseCommand):
                     "category": cat_finished,
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
-                    "sale_price": 8500,
                     "parent_template": p_polera_base,
                     "mfg_auto_finalize": True,
                 },
@@ -932,12 +935,12 @@ class Command(BaseCommand):
                     "category": cat_finished,
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
-                    "sale_price": 9500,  # Price override
                     "parent_template": p_polera_base,
                     "mfg_auto_finalize": True,
                 },
             )
             p_negro_xl.attribute_values.set([v_negro, v_xl])
+            self._set_base(p_negro_xl, 9500)  # Precio propio
 
         # BOMs
         if not BillOfMaterials.objects.filter(product=p_impresion_color).exists():
@@ -1014,62 +1017,74 @@ class Command(BaseCommand):
 
         for i, (name, cat, type, price, uom) in enumerate(extra_products):
             # Mix some storable, manufacturable and services
-            Product.objects.get_or_create(
+            extra, _ = Product.objects.get_or_create(
                 code=f"{cat.prefix}-{100 + i}",
                 defaults={
                     "name": name,
                     "category": cat,
                     "product_type": type,
                     "uom": uom,
-                    "sale_price": price,
                     "track_inventory": (type == Product.Type.STORABLE),
                     "requires_advanced_manufacturing": (type == Product.Type.MANUFACTURABLE),
                     "receiving_warehouse": wh if type != Product.Type.SERVICE else None,
                 },
             )
+            self._set_base(extra, price)
 
         # SERVICES
-        Product.objects.get_or_create(
+        p_design, _ = Product.objects.get_or_create(
             code="SRV-DIS-GRA",
             defaults={
                 "name": "Servicio Diseño Gráfico",
                 "category": cat_services,
                 "product_type": Product.Type.SERVICE,
                 "uom": uoms["un"],
-                "sale_price": 25000,
                 "track_inventory": False,
             },
         )
-        Product.objects.get_or_create(
+        p_prepress, _ = Product.objects.get_or_create(
             code="SRV-PRE-PRE",
             defaults={
                 "name": "Pre-Prensa y Planchas",
                 "category": cat_services,
                 "product_type": Product.Type.SERVICE,
                 "uom": uoms["un"],
-                "sale_price": 15000,
                 "track_inventory": False,
             },
         )
-        Product.objects.get_or_create(
+        p_dynamic, _ = Product.objects.get_or_create(
             code="SRV-VTA-DIN",
             defaults={
                 "name": "Servicio con Precio Dinámico",
                 "category": cat_services,
                 "product_type": Product.Type.SERVICE,
                 "uom": uoms["un"],
-                "sale_price": 0,
-                "is_dynamic_pricing": True,
                 "can_be_sold": True,
                 "can_be_purchased": False,
                 "track_inventory": False,
             },
         )
+        self._set_base(p_design, 25000)
+        self._set_base(p_prepress, 15000)
+        self._set_base(p_dynamic, open_=True)  # se fija al vender
 
         return {
             "warehouse": wh,
             "raw_materials": [p_papel, p_tinta_c, p_tinta_m, p_tinta_y, p_tinta_k],
         }
+
+    @staticmethod
+    def _set_base(product, net_price=None, *, open_=False):
+        """BASE de precio de venta del producto demo vía `Product.pricing` (ADR-0163); idempotente.
+
+        Los precios demo están escritos en neto: la BASE guarda el bruto (ADR-0151).
+        """
+        if product.pricing_rules.filter(layer=PricingRule.Layer.BASE, active=True).exists():
+            return
+        if open_:
+            apply_product_pricing(product, {"base": {"mode": "OPEN"}})
+        elif net_price:
+            apply_product_pricing(product, {"base": {"mode": "FIXED", "gross": gross_from_net(Decimal(net_price))}})
 
     def _create_subscriptions(self, accounts, suppliers):
         # Create Subscription Products
@@ -1090,7 +1105,6 @@ class Command(BaseCommand):
                 "category": cat_maint,
                 "product_type": Product.Type.SUBSCRIPTION,
                 "uom": UoM.objects.get(name="Unidad"),
-                "sale_price": 0,  # Expense mostly
                 "recurrence_period": Product.RecurrencePeriod.MONTHLY,
                 "renewal_notice_days": 7,
                 "can_be_sold": False,
@@ -1116,7 +1130,6 @@ class Command(BaseCommand):
                 "category": cat_utilities,
                 "product_type": Product.Type.SUBSCRIPTION,
                 "uom": UoM.objects.get(name="Unidad"),
-                "sale_price": 0,
                 "recurrence_period": Product.RecurrencePeriod.MONTHLY,
                 "is_variable_amount": True,
                 "renewal_notice_days": 5,
@@ -1470,13 +1483,14 @@ class Command(BaseCommand):
         total_value = Decimal("0")
         count = 0
 
-        for product in products:
+        for product in annotate_list_price(products):
             # Random initial quantity between 5000 and 15000 to support large historical sales
             qty = Decimal(str(random.randint(5000, 15000)))
 
-            # Determine a realistic cost based on sale price (approx 40-70% of sale price)
-            if product.sale_price > 0:
-                cost = (product.sale_price * Decimal(str(random.uniform(0.4, 0.7)))).quantize(
+            # Determine a realistic cost based on sale price (approx 40-70% of the net list price)
+            list_gross = product.annotated_list_price_gross
+            if list_gross:
+                cost = (net_from_gross(list_gross) * Decimal(str(random.uniform(0.4, 0.7)))).quantize(
                     Decimal("1")
                 )
             else:
@@ -1908,7 +1922,6 @@ class Command(BaseCommand):
                 "category": cat_services,
                 "product_type": Product.Type.SERVICE,
                 "uom": uom_un,
-                "sale_price": 0,
                 "can_be_sold": False,
                 "can_be_purchased": True,
                 "track_inventory": False,

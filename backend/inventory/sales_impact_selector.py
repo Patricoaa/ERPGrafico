@@ -113,12 +113,16 @@ def foregone_expression():
 
 
 def rule_windows(product: Product, product_ids: list[int]) -> list[dict]:
-    """Vigencia de las reglas de precio que pueden aplicar al producto (propias, de categoría o de plantilla)."""
+    """Vigencia de los ajustes que pueden aplicar al producto (propios, de categoría o de plantilla).
+
+    La BASE no es una ventana: es el precio de lista (ADR-0163), que se ve en ``list_price_changes``.
+    """
     rule_filter = Q(product_id__in=product_ids) | Q(category_id=product.category_id)
     if product.parent_template_id:
         rule_filter |= Q(product_id=product.parent_template_id)
     result = []
-    for r in PricingRule.objects.filter(rule_filter).order_by("start_date", "pk"):
+    adjustments = PricingRule.objects.filter(rule_filter).exclude(layer=PricingRule.Layer.BASE)
+    for r in adjustments.order_by("start_date", "pk"):
         min_q = int(r.min_quantity) if r.min_quantity == int(r.min_quantity) else float(r.min_quantity)
         condition = f"{r.get_operator_display()} {min_q}"
         if r.operator == "BT" and r.max_quantity:

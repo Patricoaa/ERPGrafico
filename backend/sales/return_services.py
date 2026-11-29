@@ -19,6 +19,33 @@ if TYPE_CHECKING:
     from billing.models import Invoice
 
 
+def _engine_return_price(product, quantity: Decimal, item: dict, index: int, on_date) -> tuple[Decimal, Decimal]:
+    """(neto, bruto) del motor a la fecha de la devolución (ADR-0163).
+
+    Sin precio de lista (base OPEN o sin base) el payload debe traer ``unit_price_gross``.
+    """
+    from datetime import date as date_type
+
+    from accounting.vat import net_from_gross
+    from inventory.models import UoM
+    from inventory.services import PricingService
+
+    if not isinstance(on_date, date_type):
+        on_date = date_type.fromisoformat(str(on_date))
+    uom = UoM.objects.filter(pk=item.get("uom_id")).first() if item.get("uom_id") else None
+    try:
+        gross = PricingService.resolve_product_price(product, quantity, date=on_date, uom=uom).price_gross
+    except PricingService.NoBasePrice:
+        gross = None
+    if gross is None:
+        raise ValidationError(
+            {f"items.{index}.unit_price_gross": [
+                f"El producto {product.name} no tiene precio de lista: indique el precio de la devolución."
+            ]}
+        )
+    return net_from_gross(gross), gross
+
+
 class ReturnService:
     @staticmethod
     @transaction.atomic
@@ -94,7 +121,7 @@ class ReturnService:
         )
 
         # Create Return Lines
-        for item in items:
+        for index, item in enumerate(items):
             product_id = item["product_id"]
             quantity = Decimal(str(item["quantity"]))
 
@@ -125,19 +152,20 @@ class ReturnService:
                 original_delivery_line.unit_cost if original_delivery_line else product.cost_price
             )
 
-            # Determine unit prices (prefer provided, then original sale line, then product)
+            # Precio: el del payload, el de la línea de origen o el del motor a la fecha de la devolución.
             unit_price = item.get("unit_price")
             unit_price_gross = item.get("unit_price_gross")
 
-            if unit_price is None and original_delivery_line:
+            if unit_price is None and unit_price_gross is not None:
+                from accounting.vat import net_from_gross
+
+                unit_price_gross = Decimal(str(unit_price_gross))
+                unit_price = net_from_gross(unit_price_gross)
+            elif unit_price is None and original_delivery_line:
                 unit_price = original_delivery_line.unit_price
                 unit_price_gross = original_delivery_line.unit_price_gross
-            elif unit_price is None:  # Fallback to product current prices
-                unit_price = product.sale_price
-                # Bruto autoritativo (ADR-0151); fallback defensivo para filas legadas sin bruto
-                from accounting.vat import gross_from_net
-
-                unit_price_gross = product.sale_price_gross or gross_from_net(product.sale_price)
+            elif unit_price is None:
+                unit_price, unit_price_gross = _engine_return_price(product, quantity, item, index, date)
 
             # Create Line
             SaleReturnLine.objects.create(

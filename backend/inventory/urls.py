@@ -9,7 +9,6 @@ from .views import (
     PricingRuleViewSet,
     ProductAttributeValueViewSet,
     ProductAttributeViewSet,
-    ProductUoMPriceViewSet,
     ProductViewSet,
     StockMoveViewSet,
     UoMCategoryViewSet,
@@ -28,7 +27,6 @@ router.register(r"pricing-rules", PricingRuleViewSet, basename="pricingrule")
 router.register(r"subscriptions", SubscriptionViewSet, basename="subscription")
 router.register(r"attributes", ProductAttributeViewSet, basename="productattribute")
 router.register(r"attribute-values", ProductAttributeValueViewSet, basename="productattributevalue")
-router.register(r"uom-prices", ProductUoMPriceViewSet, basename="uom-prices")
 router.register(r"documents", InventoryDocumentViewSet, basename="inventorydocument")
 router.register(r"counts", InventoryCountViewSet, basename="inventorycount")
 

@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from inventory.models import PricingRule, ProductUoMPrice
+from inventory.models import PricingRule
 from inventory.services import net_write_to_gross
 from inventory.tests.test_sale_price_authority_rules import api, base, product  # noqa: F401
 
@@ -32,11 +32,3 @@ def test_rule_endpoint_patch_gross_zero(product, api):  # noqa: F811
     assert resp.status_code == 200, resp.content
     r.refresh_from_db()
     assert (r.fixed_price, r.fixed_price_gross) == (ZERO, ZERO)
-
-
-def test_uom_price_endpoint_patch_gross_zero(product, api):  # noqa: F811
-    u = ProductUoMPrice.objects.create(product=product, uom=product.uom, price_gross=Decimal("1450"), price_net=Decimal("1218"))
-    resp = api.patch(f"/api/inventory/uom-prices/{u.id}/", {"price_gross": "0"}, format="json")
-    assert resp.status_code == 200, resp.content
-    u.refresh_from_db()
-    assert (u.price_net, u.price_gross) == (ZERO, ZERO)

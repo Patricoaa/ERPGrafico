@@ -1829,16 +1829,13 @@ class ProductService:
                     can_be_sold=template.can_be_sold,
                     can_be_purchased=template.can_be_purchased,
                     parent_template=template,
-                    sale_price=template.sale_price,
-                    sale_price_gross=template.sale_price_gross,
                     cost_price=template.cost_price,
                     requires_advanced_manufacturing=template.requires_advanced_manufacturing,
                     mfg_auto_finalize=template.mfg_auto_finalize,
                     mfg_enable_prepress=template.mfg_enable_prepress,
                     mfg_enable_press=template.mfg_enable_press,
                     mfg_enable_postpress=template.mfg_enable_postpress,
-                    price_inheritance_mode=Product.PriceInheritance.INHERIT,
-                )
+                )  # ADR-0163: nace sin BASE propia (INHERIT): su precio es el de la plantilla.
                 variant.attribute_values.set(combo)
                 variant.save()  # Triggers display name generation
                 existing_signatures.add(signature)
@@ -1904,23 +1901,6 @@ class ProductService:
         }
 
     @staticmethod
-    def bulk_set_surcharge(template, variant_ids, surcharge):
-        from decimal import Decimal
-
-        from .models import Product
-
-        variants_qs = template.variants.filter(is_active=True)
-        if variant_ids:
-            variants_qs = variants_qs.filter(id__in=variant_ids)
-
-        updated = variants_qs.update(
-            price_inheritance_mode=Product.PriceInheritance.SURCHARGE,
-            price_surcharge=Decimal(str(surcharge)),
-            price_surcharge_gross=gross_from_net(Decimal(str(surcharge))),
-        )
-        return updated
-
-    @staticmethod
     def toggle_favorite(product, user):
         from .models import ProductFavorite
 
@@ -1929,17 +1909,6 @@ class ProductService:
             favorite.delete()
             return False
         return True
-
-    @staticmethod
-    def sync_variant_prices(template):
-        from .models import Product
-
-        updated = template.variants.filter(is_active=True).update(
-            price_inheritance_mode=Product.PriceInheritance.INHERIT,
-            price_surcharge=None,
-            price_surcharge_gross=None,
-        )
-        return {"updated": updated}
 
 
 class InventoryCountService:

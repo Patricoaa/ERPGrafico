@@ -7,9 +7,16 @@ from __future__ import annotations
 from collections import defaultdict
 from decimal import Decimal
 
+from accounting.vat import net_from_gross
+
 
 def _pct(part: float, whole: float) -> float | None:
     return part / whole * 100 if whole else None
+
+
+def _net(gross: Decimal | None) -> float:
+    """Neto del bruto de lista; 0 si no hay precio de lista (base OPEN o sin base): sin margen."""
+    return float(net_from_gross(gross)) if gross else 0.0
 
 
 class SourcingSelector:
@@ -17,12 +24,17 @@ class SourcingSelector:
     def _used_in(product_ids, increase_pct, to_base) -> dict:
         from production.models import BillOfMaterialsLine
 
+        from .pricing_inputs import list_price_gross_expression
+
         factor = increase_pct / 100
         mine = list(
-            BillOfMaterialsLine.objects.filter(component_id__in=product_ids, bom__active=True).values(
-                "bom_id", "bom__product_id", "bom__product__name", "bom__product__sale_price",
+            BillOfMaterialsLine.objects.filter(component_id__in=product_ids, bom__active=True)
+            # Precio de lista del fabricado: bruto de su BASE (ADR-0163); el neto se deriva aquí.
+            .annotate(parent_list_gross=list_price_gross_expression("bom__product__"))
+            .values(
+                "bom_id", "bom__product_id", "bom__product__name",
                 "bom__yield_quantity", "component__cost_price", "component__uom_id", "quantity", "uom_id",
-                "is_outsourced", "unit_price",
+                "is_outsourced", "unit_price", "parent_list_gross",
             )
         )
         bom_ids = {m["bom_id"] for m in mine}
@@ -64,7 +76,7 @@ class SourcingSelector:
             qty, cost = line_cost(m)
             row = parents.setdefault(m["bom__product_id"], {
                 "product_id": m["bom__product_id"], "name": m["bom__product__name"],
-                "price_net": float(m["bom__product__sale_price"] or 0), "bom_id": m["bom_id"],
+                "price_net": _net(m["parent_list_gross"]), "bom_id": m["bom_id"],
                 "qty_per_unit": 0.0, "component_cost": 0.0,
             })
             row["qty_per_unit"] += per_unit(m["bom_id"], qty)

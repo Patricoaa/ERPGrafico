@@ -6,7 +6,7 @@ Provides decision-oriented metrics over Product rows plus their current stock:
   - Catalog type distribution (STORABLE / CONSUMABLE / SERVICE / MANUFACTURABLE / SUBSCRIPTION).
   - Availability distribution (sellable × purchasable combos).
   - Catalog category distribution (top categories by product count).
-  - Price-range distribution (histogram over ``sale_price`` or ``cost_price``,
+  - Price-range distribution (histogram over the BASE list gross or ``cost_price``,
     selected via ``price_field`` on the consolidated endpoint).
   - Status distribution (active vs archived).
   - Stock summary KPIs (total products, with stock, out-of-stock, units, value).
@@ -41,6 +41,7 @@ from django.db.models.functions import Coalesce
 from core.utils import decimal_str
 
 from .models import Product
+from .pricing_inputs import annotate_list_price
 
 PRICE_RANGES = (
     (0, 10_000, "0 – 10.000"),
@@ -51,8 +52,11 @@ PRICE_RANGES = (
     (1_000_000, None, "> 1.000.000"),
 )
 
+# Precio de venta = bruto de lista de la BASE (`annotate_list_price`, ADR-0163).
+LIST_PRICE_FIELD = "annotated_list_price_gross"
+
 PRICE_FIELDS = {
-    "sale": "sale_price",
+    "sale": LIST_PRICE_FIELD,
     "cost": "cost_price",
 }
 
@@ -122,7 +126,7 @@ class ProductAnalyticsService:
         )
 
     @staticmethod
-    def _price_bucket_annotation(price_field: str = "sale_price") -> Case:
+    def _price_bucket_annotation(price_field: str = LIST_PRICE_FIELD) -> Case:
         """Classifies each product's ``price_field`` into a fixed bucket at DB level."""
         whens = []
         for low, high, label in PRICE_RANGES:
@@ -232,7 +236,7 @@ class ProductAnalyticsService:
 
     @staticmethod
     def get_price_range_distribution(
-        price_field: str = "sale_price",
+        price_field: str = LIST_PRICE_FIELD,
         search: str | None = None,
         category_id: int | None = None,
         product_type: str | None = None,
@@ -240,7 +244,10 @@ class ProductAnalyticsService:
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
     ) -> list[dict]:
-        """Histogram of ``price_field`` buckets, in canonical bucket order."""
+        """Histogram of ``price_field`` buckets, in canonical bucket order.
+
+        Sobre el precio de lista, un producto sin él (base OPEN o sin base) no entra al histograma.
+        """
         qs = ProductAnalyticsService._base_queryset(
             search=search,
             category_id=category_id,
@@ -249,6 +256,8 @@ class ProductAnalyticsService:
             can_be_purchased=can_be_purchased,
             is_active=is_active,
         )
+        if price_field == LIST_PRICE_FIELD:
+            qs = annotate_list_price(qs).filter(**{f"{LIST_PRICE_FIELD}__isnull": False})
         rows = (
             qs.annotate(bucket=ProductAnalyticsService._price_bucket_annotation(price_field))
             .values("bucket")
@@ -330,7 +339,7 @@ class ProductAnalyticsService:
         analytics panel.
 
         ``price_field`` selects which price is bucketed by the
-        ``price_range_distribution`` histogram: ``"sale"`` (sale_price) or
+        ``price_range_distribution`` histogram: ``"sale"`` (bruto de lista de la BASE) or
         ``"cost"`` (cost_price). Defaults to ``"sale"``.
 
         Keys map to the 3 decision-oriented tabs:

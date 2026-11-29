@@ -202,7 +202,7 @@ _OPEN = PricingRule.BaseMode.OPEN
 _SURCHARGE = PricingRule.BaseMode.SURCHARGE
 
 
-def _base_subqueries() -> tuple[Subquery, Subquery]:
+def _base_subqueries(prefix: str = "") -> tuple[Subquery, Subquery]:
     """(modo, bruto) de lista desde las BASE activas propia y de la plantilla, en un SELECT cada uno.
 
     Cada subquery lee a lo más dos filas (I2: una BASE activa por dueño) por el índice de
@@ -210,8 +210,10 @@ def _base_subqueries() -> tuple[Subquery, Subquery]:
     externa copia su subquery, por eso aquí cada valor se lee una sola vez por fila. El bruto
     devuelve 0 si hay BASE sin precio de lista (OPEN, o SURCHARGE sobre plantilla sin precio) y
     NULL si no hay BASE: así el fallback transitorio distingue «abierto» de «sin base».
+    ``prefix`` es la ruta al producto desde el modelo de la query externa (p. ej. ``"bom__product__"``).
     """
-    own, tpl = Q(product_id=OuterRef("pk")), Q(product_id=OuterRef("parent_template_id"))
+    own = Q(product_id=OuterRef(f"{prefix}pk"))
+    tpl = Q(product_id=OuterRef(f"{prefix}parent_template_id"))
     rows = (
         PricingRule.objects.filter(own | tpl, layer=PricingRule.Layer.BASE, active=True)
         .values("layer")  # todas son BASE: un solo grupo, o ninguno si no hay BASE
@@ -260,25 +262,36 @@ def annotate_list_price(qs: QuerySet[Product]) -> QuerySet[Product]:
     El neto no se anota: el serializer lo deriva con `net_from_gross`. El alias `list_price_gross`
     (para `?ordering=`) copia la subquery del bruto en el ORDER BY: un SELECT más, solo al ordenar.
     """
-    mode, gross = _base_subqueries()
+    mode, _ = _base_subqueries()
     legacy_mode = Case(  # TRANSITIONAL(#276-T7)
         When(is_dynamic_pricing=True, then=Value(_OPEN)),
         When(sale_price_gross__gt=0, then=Value(_FIXED)),
         default=None,
         output_field=_MODE,
     )
+    return qs.annotate(
+        annotated_price_mode=Coalesce(mode, legacy_mode),  # TRANSITIONAL(#276-T7): Coalesce
+        annotated_list_price_gross=list_price_gross_expression(),
+    ).alias(list_price_gross=F("annotated_list_price_gross"))  # solo se compila si se ordena
+
+
+def list_price_gross_expression(prefix: str = ""):
+    """Bruto de lista de la BASE (NULL si OPEN o sin base) del producto en ``prefix``, como expresión.
+
+    Lo usa `annotate_list_price` y cualquier query que necesite el precio de lista de un producto
+    relacionado (``prefix="bom__product__"``) sin una query aparte.
+    """
+    _, gross = _base_subqueries(prefix)
     legacy_gross = Case(  # TRANSITIONAL(#276-T7)
-        When(is_dynamic_pricing=False, sale_price_gross__gt=0, then=F("sale_price_gross")),
+        When(
+            **{f"{prefix}is_dynamic_pricing": False, f"{prefix}sale_price_gross__gt": 0},
+            then=F(f"{prefix}sale_price_gross"),
+        ),
         default=Value(0),
         output_field=_PRICE,
     )
-    return qs.annotate(
-        annotated_price_mode=Coalesce(mode, legacy_mode),  # TRANSITIONAL(#276-T7): Coalesce
-        # 0 = con BASE pero sin precio de lista (o sin base ni precio viejo) → NULL.
-        annotated_list_price_gross=NullIf(
-            Coalesce(gross, legacy_gross), Value(0, output_field=_PRICE)  # TRANSITIONAL(#276-T7)
-        ),
-    ).alias(list_price_gross=F("annotated_list_price_gross"))  # solo se compila si se ordena
+    # 0 = con BASE pero sin precio de lista (o sin base ni precio viejo) → NULL.
+    return NullIf(Coalesce(gross, legacy_gross), Value(0, output_field=_PRICE))  # TRANSITIONAL(#276-T7)
 
 
 def _adjustments() -> QuerySet[PricingRule]:

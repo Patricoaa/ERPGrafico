@@ -68,7 +68,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 | `core` | `/api/core/` | `users/`, `groups/`, `company/`, `action-logs/`, `jobs/` + `auth/*`, `audit/`, `entity-prefixes/`, `entity-config/`, `preferences/`, `search/`, `server-time/`, `status/` |
 | `finances` | `/api/finances/api/` | `balance-sheet/`, `trial-balance/`, `income-statement/`, `cash-flow/`, `analysis/`, `bi-analytics/`, `report-status/{task_id}/` (solo reportes GET) |
 | `hr` | `/api/hr/` | `employees/`, `payrolls/`, `payroll-items/` (nested), `payroll-payments/`, `absences/`, `advances/`, `afps/`, `concepts/`, `global-settings/` |
-| `inventory` | `/api/inventory/` | `products/`, `categories/`, `warehouses/`, `moves/`, `uoms/`, `uom-categories/`, `uom-prices/`, `attributes/`, `attribute-values/`, `pricing-rules/`, `subscriptions/`, `documents/`, `counts/` |
+| `inventory` | `/api/inventory/` | `products/`, `categories/`, `warehouses/`, `moves/`, `uoms/`, `uom-categories/`, `attributes/`, `attribute-values/`, `pricing-rules/`, `subscriptions/`, `documents/`, `counts/` |
 | `production` | `/api/production/` | `orders/`, `boms/` |
 | `purchasing` | `/api/purchasing/` | `orders/`, `receipts/`, `returns/` |
 | `sales` | `/api/sales/` | `orders/`, `deliveries/`, `returns/`, `pos-drafts/`, `settings/`, `pricing/`, `credit_history/` |
@@ -586,7 +586,6 @@ GET/POST/PATCH/DELETE   /api/inventory/attributes/        atributos (color, tall
 GET/POST/PATCH/DELETE   /api/inventory/attribute-values/  valores de atributo
 GET/POST/PATCH/DELETE   /api/inventory/pricing-rules/     reglas de precio
 GET/POST/PATCH/DELETE   /api/inventory/subscriptions/     suscripciones de producto
-GET/POST/PATCH/DELETE   /api/inventory/uom-prices/        precios por UoM
 GET/POST/PATCH/DELETE   /api/inventory/documents/         documentos de inventario (InventoryDocument)
 GET/POST/PATCH/DELETE   /api/inventory/counts/            conteos (InventoryCount)
 ```

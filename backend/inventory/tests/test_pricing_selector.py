@@ -78,9 +78,10 @@ def test_today_reports_list_price_and_cost(env):
     Product.objects.filter(pk=env["product"].pk).update(cost_price=Decimal("400"))
     env["product"].refresh_from_db()
     today = _pricing(env)["today"]
-    assert today["list_price_net"] == pytest.approx(float(env["product"].sale_price))
+    assert today["list_price_net"] == pytest.approx(1000.0)
+    assert today["list_price_gross"] == pytest.approx(1190.0)
     assert today["cost"] == pytest.approx(400.0)
-    assert today["list_margin_pct"] == pytest.approx((float(env["product"].sale_price) - 400) / float(env["product"].sale_price) * 100)
+    assert today["list_margin_pct"] == pytest.approx((1000 - 400) / 1000 * 100)
 
 
 def test_includes_variant_sales(env):
@@ -111,17 +112,25 @@ def _at(day: date) -> datetime:
 
 
 def _price_history(env, *changes):
-    """Fija el historial de ``sale_price``: creación el 2025-12-01 y luego ``(fecha, neto)`` por cambio.
+    """Fija el historial de la BASE: creación el 2025-12-01 y luego ``(fecha, neto)`` por cambio.
 
-    ADR-0151: el bruto es la autoridad y el neto se deriva al guardar, así que el cambio se
-    escribe como bruto (neto × 1,19); el historial registra el neto resultante.
+    ADR-0163: el precio de lista vive en la BASE y su historial es la fuente de los cambios. El
+    cambio se escribe como bruto (neto × 1,19) vía `Product.pricing`.
     """
+    from inventory.models import PricingRule
+    from inventory.pricing_write import apply_product_pricing
+
     product = env["product"]
-    product.history.update(history_date=_at(date(2025, 12, 1)))
+
+    def stamp(day):
+        rule = PricingRule.objects.get(product=product, layer=PricingRule.Layer.BASE, active=True)
+        rule.history.filter(pk=rule.history.latest("history_id").pk).update(history_date=_at(day))
+
+    # La BASE del fixture (1.190 bruto = 1.000 neto) nace el 2025-12-01.
+    PricingRule.history.filter(product_id=product.id).update(history_date=_at(date(2025, 12, 1)))
     for day, price in changes:
-        product.sale_price_gross = Decimal(price) * Decimal("1.19")
-        product.save()
-        product.history.order_by("-history_id").filter(pk=product.history.latest("history_id").pk).update(history_date=_at(day))
+        apply_product_pricing(product, {"base": {"mode": "FIXED", "gross": Decimal(price) * Decimal("1.19")}})
+        stamp(day)
     product.refresh_from_db()
 
 

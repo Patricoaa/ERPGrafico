@@ -211,13 +211,13 @@ def test_provenance_failure_does_not_block_the_sale(customer, product, monkeypat
     assert line.list_unit_price_gross is None
 
 
-def test_return_without_origin_line_uses_integer_sale_price_gross(db, customer, product):
+def test_return_without_origin_line_uses_integer_base_gross(db, customer, product):
+    """ADR-0163: sin línea de origen, el precio sale del motor (BASE) y el neto se deriva del bruto entero."""
+    from accounting.vat import net_from_gross
     from inventory.models import Warehouse
     from sales.return_services import ReturnService
 
-    product.sale_price_gross = Decimal("1725")
-    product.save()
-    product.refresh_from_db()
+    PricingRule.objects.filter(product=product, layer="BASE").update(fixed_price_gross=Decimal("1725"))
     order = SaleOrder.objects.create(
         customer=customer, number="T-RET-1", total=Decimal("0"), total_net=Decimal("0"), total_tax=Decimal("0")
     )
@@ -225,4 +225,4 @@ def test_return_without_origin_line_uses_integer_sale_price_gross(db, customer, 
     ret = ReturnService.create_return_from_note_request(order, [{"product_id": product.id, "quantity": 1}], wh.id)
     line = ret.lines.get()
     assert line.unit_price_gross == Decimal("1725")
-    assert line.unit_price == product.sale_price
+    assert line.unit_price == net_from_gross(Decimal("1725"))

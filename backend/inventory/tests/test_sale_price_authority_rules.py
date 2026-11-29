@@ -130,13 +130,3 @@ def test_uom_price_save_rules(product):
         product=product, uom=uom, price_net=Decimal("1000"), price_gross=Decimal("0")
     )
     assert b.price_gross == Decimal("1190")
-
-
-def test_uom_price_endpoint_patch_net_only(product, api):
-    u = ProductUoMPrice.objects.create(
-        product=product, uom=product.uom, price_gross=Decimal("1190"), price_net=Decimal("1000")
-    )
-    resp = api.patch(f"/api/inventory/uom-prices/{u.id}/", {"price_net": "2000"}, format="json")
-    assert resp.status_code == 200, resp.content
-    u.refresh_from_db()
-    assert (u.price_net, u.price_gross) == (Decimal("2000"), Decimal("2380"))
