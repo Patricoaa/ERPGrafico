@@ -21,6 +21,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce
 
 from .models import Product, ProductFavorite, Stock
+from .pricing_inputs import annotate_list_price, pricing_read_prefetches
 
 
 def _current_stock():
@@ -93,8 +94,9 @@ def list_products(*, user, params: dict) -> QuerySet:
             "uom_prices",
             Prefetch(
                 "variants",
-                # Stock por variante (subquery): alimenta `variants_qty_available` sin N+1.
-                queryset=Product.objects.filter(is_active=True)
+                # Stock y precio de lista por variante (subqueries): alimentan
+                # `variants_qty_available` y `min_variant_price_gross` sin N+1.
+                queryset=annotate_list_price(Product.objects.filter(is_active=True))
                 .select_related("uom")
                 .annotate(annotated_current_stock=_current_stock())
                 .prefetch_related("attribute_values", "attribute_values__attribute"),
@@ -105,6 +107,7 @@ def list_products(*, user, params: dict) -> QuerySet:
             variants_count=Count("variants", distinct=True),
         )
     )
+    queryset = annotate_list_price(queryset)
 
     # Último precio de compra: Subquery O(1) para evitar N+1 en get_last_purchase_price
     from purchasing.models import PurchaseLine
@@ -211,11 +214,17 @@ def get_product_base_queryset(*, user) -> QuerySet:
             "allowed_sale_uoms",
             "attachments",
             "uom_prices",
+            *pricing_read_prefetches(),
             Prefetch(
                 "variants",
-                queryset=Product.objects.filter(is_active=True)
-                .select_related("uom")
-                .prefetch_related("attribute_values", "attribute_values__attribute"),
+                # Las variantes se serializan con `ProductSerializer`: su precio de lista y su
+                # bloque `pricing` salen de aquí, sin queries por variante (ADR-0118).
+                queryset=annotate_list_price(Product.objects.filter(is_active=True))
+                .select_related("uom", "category")
+                .prefetch_related(
+                    "attribute_values", "attribute_values__attribute", "uom_prices",
+                    *pricing_read_prefetches(),
+                ),
             ),
         )
         .annotate(
@@ -223,6 +232,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
             variants_count=Count("variants", distinct=True),
         )
     )
+    queryset = annotate_list_price(queryset)
 
     # Último precio de compra para que no haga N+1 en vistas de detalle
     from purchasing.models import PurchaseLine
@@ -247,6 +257,11 @@ def get_product_base_queryset(*, user) -> QuerySet:
         queryset = queryset.annotate(is_favorite=Value(False, output_field=BooleanField()))
 
     return queryset
+
+
+def active_variants(template: Product) -> QuerySet:
+    """Variantes activas de una plantilla con su precio de lista anotado (`ProductSimpleSerializer`)."""
+    return annotate_list_price(template.variants.filter(is_active=True))
 
 
 def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:

@@ -66,17 +66,22 @@ def test_variant_surcharge_written_as_base_rule(client, base):
     )
 
 
+def _base_rule(product, mode, gross):
+    return PricingRule.objects.create(
+        name="Precio base", product=product, layer=PricingRule.Layer.BASE, base_mode=mode,
+        operator="GE", min_quantity=Decimal("0"), uom=product.uom, fixed_price_gross=Decimal(gross),
+    )
+
+
 def test_list_min_variant_price_gross(client, base):
-    tpl = Product.objects.create(**base, has_variants=True, sale_price_gross=Decimal("1190"))
-    Product.objects.create(**{**base, "name": "A"}, parent_template=tpl, price_inheritance_mode="INHERIT")
-    Product.objects.create(
-        **{**base, "name": "B"}, parent_template=tpl, price_inheritance_mode="SURCHARGE",
-        price_surcharge_gross=Decimal("-190"),
-    )
-    Product.objects.create(
-        **{**base, "name": "C"}, parent_template=tpl, price_inheritance_mode="OVERRIDE",
-        sale_price_gross=Decimal("2000"),
-    )
+    """ADR-0163: mínimo de los precios de lista de las variantes, desde sus BASE."""
+    tpl = Product.objects.create(**base, has_variants=True)
+    _base_rule(tpl, "FIXED", "1190")
+    Product.objects.create(**{**base, "name": "A"}, parent_template=tpl)  # INHERIT → 1190
+    _base_rule(
+        Product.objects.create(**{**base, "name": "B"}, parent_template=tpl), "SURCHARGE", "-190"
+    )  # 1190 − 190 = 1000
+    _base_rule(Product.objects.create(**{**base, "name": "C"}, parent_template=tpl), "FIXED", "2000")
     r = client.get("/api/inventory/products/")
     row = next(x for x in r.data["results"] if x["id"] == tpl.id)
     assert Decimal(str(row["min_variant_price_gross"])) == Decimal("1000")

@@ -31,6 +31,7 @@ from .selectors import (
     ProductAttributeValueSelector,
     ProductSelector,
     StockMoveSelector,
+    active_variants,
     get_product_base_queryset,
     list_products,
 )
@@ -89,7 +90,7 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
     search_fields = ["name", "internal_code", "code"]
     # Server ordering of the product list (ADR-0087 lote 2): the client sends `?ordering=<key>,id`.
     # No default `ordering`: without the param the selector's order is kept.
-    ordering_fields = ["id", "name", "internal_code", "code", "category__name", "product_type", "annotated_current_stock", "sale_price"]
+    ordering_fields = ["id", "name", "internal_code", "code", "category__name", "product_type", "annotated_current_stock", "list_price_gross"]
     # ADR-0158 §7: groups/ (the list's archive rule, `list_products`, applies to the groups too).
     group_fields = {
         "product_type": GroupField("product_type"),
@@ -127,6 +128,12 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         if page is not None:
             return self.get_paginated_response(serializer.data)
         return Response(serializer.data)
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        # Precio efectivo del producto y de sus variantes anidadas en bloque (sin N+1, ADR-0118).
+        ProductService.bulk_annotate_pricing([instance, *instance.variants.all()])
+        return Response(self.get_serializer(instance).data)
 
     @action(detail=False, methods=["get"], url_path="filter-suggestions")
     def filter_suggestions(self, request):
@@ -370,8 +377,7 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
     @action(detail=True, methods=["get"])
     def variants(self, request, pk=None):
         template = self.get_object()
-        variants = template.variants.filter(is_active=True)
-        serializer = ProductSimpleSerializer(variants, many=True, context={"request": request})
+        serializer = ProductSimpleSerializer(active_variants(template), many=True, context={"request": request})
         return Response(serializer.data)
 
     @action(detail=True, methods=["get"])

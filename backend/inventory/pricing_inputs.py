@@ -11,7 +11,20 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import Q
+from django.db.models import (
+    BooleanField,
+    Case,
+    CharField,
+    DecimalField,
+    F,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Value,
+    When,
+)
 
 from accounting.vat import gross_from_net
 
@@ -175,3 +188,116 @@ def load_pricing_inputs(
             candidates += by_product.get(template.id, [])
         result[p.id] = (ctx, candidates)
     return result
+
+
+# ---------------------------------------------------------------------------------------------
+# Lectura: precio de lista desde la BASE, en SQL (listados) y bloque `pricing` (detalle)
+# ---------------------------------------------------------------------------------------------
+
+_PRICE = DecimalField(max_digits=12, decimal_places=0)
+_MODE = CharField(max_length=10)
+_FIXED = PricingRule.BaseMode.FIXED
+_OPEN = PricingRule.BaseMode.OPEN
+_SURCHARGE = PricingRule.BaseMode.SURCHARGE
+
+
+def _active_base(owner: str, field: str, output_field) -> Subquery:
+    """Campo de la BASE activa del producto `owner` (`pk` o `parent_template_id`); a lo más hay una."""
+    rows = PricingRule.objects.filter(
+        product_id=OuterRef(owner), layer=PricingRule.Layer.BASE, active=True
+    ).values(field)[:1]
+    return Subquery(rows, output_field=output_field)
+
+
+def _template_field(field: str, output_field) -> Subquery:  # TRANSITIONAL(#276-T7)
+    """Columna vieja de la plantilla, por subquery: un JOIN encarece el plan del listado."""
+    rows = Product.objects.filter(pk=OuterRef("parent_template_id")).values(field)[:1]
+    return Subquery(rows, output_field=output_field)
+
+
+def annotate_list_price(qs: QuerySet[Product]) -> QuerySet[Product]:
+    """Anota `annotated_list_price_gross` y `annotated_price_mode` desde las BASE activas (ADR-0163).
+
+    Un número fijo de subqueries por fila, sin queries extra al serializar (ADR-0118):
+    - BASE propia FIXED → su bruto; SURCHARGE → bruto de la plantilla + recargo; sin BASE propia en
+      una variante → el de la plantilla (`INHERIT`); OPEN (propia o de la plantilla) → `None`/`OPEN`.
+    - Sin BASE propia ni de la plantilla, el precio viejo de `Product` (transitorio).
+    El neto no se anota: el serializer lo deriva con `net_from_gross`. Deja además el alias
+    `list_price_gross` para `?ordering=`.
+    """
+    qs = qs.alias(
+        lp_own_mode=_active_base("pk", "base_mode", _MODE),
+        lp_own_gross=_active_base("pk", "fixed_price_gross", _PRICE),
+        lp_tpl_mode=_active_base("parent_template_id", "base_mode", _MODE),
+        lp_tpl_gross=_active_base("parent_template_id", "fixed_price_gross", _PRICE),
+        # TRANSITIONAL(#276-T7): plantilla sin BASE → sus columnas viejas.
+        lp_tpl_legacy_gross=_template_field("sale_price_gross", _PRICE),  # TRANSITIONAL(#276-T7)
+        lp_tpl_legacy_open=_template_field("is_dynamic_pricing", BooleanField()),  # TRANSITIONAL(#276-T7)
+    )
+    variant = Q(parent_template_id__isnull=False)
+    no_tpl_base = Q(lp_tpl_mode__isnull=True)
+    legacy_tpl_open = no_tpl_base & Q(lp_tpl_legacy_open=True)  # TRANSITIONAL(#276-T7)
+    template_open = Q(lp_tpl_mode=_OPEN) | legacy_tpl_open
+    template_gross = Case(
+        When(lp_tpl_mode=_FIXED, then=F("lp_tpl_gross")),
+        When(  # TRANSITIONAL(#276-T7)
+            no_tpl_base & ~legacy_tpl_open & Q(lp_tpl_legacy_gross__gt=0), then=F("lp_tpl_legacy_gross")
+        ),
+        default=None,
+        output_field=_PRICE,
+    )
+    no_base = Q(lp_own_mode__isnull=True) & (Q(parent_template_id__isnull=True) | no_tpl_base)
+    legacy_open = no_base & Q(is_dynamic_pricing=True)  # TRANSITIONAL(#276-T7)
+    legacy_fixed = no_base & Q(is_dynamic_pricing=False, sale_price_gross__gt=0)  # TRANSITIONAL(#276-T7)
+    return qs.annotate(
+        annotated_price_mode=Case(
+            When(lp_own_mode=_OPEN, then=Value(_OPEN)),
+            When(lp_own_mode=_FIXED, then=Value(_FIXED)),
+            When(Q(lp_own_mode=_SURCHARGE) & variant & template_open, then=Value(_OPEN)),
+            When(lp_own_mode=_SURCHARGE, then=Value(_SURCHARGE)),
+            When(variant & Q(lp_tpl_mode=_OPEN), then=Value(_OPEN)),
+            When(variant & Q(lp_tpl_mode__isnull=False), then=Value("INHERIT")),
+            When(legacy_open, then=Value(_OPEN)),  # TRANSITIONAL(#276-T7)
+            When(legacy_fixed, then=Value(_FIXED)),  # TRANSITIONAL(#276-T7)
+            default=None,
+            output_field=_MODE,
+        ),
+        annotated_list_price_gross=Case(
+            When(lp_own_mode=_FIXED, then=F("lp_own_gross")),
+            When(lp_own_mode=_SURCHARGE, then=template_gross + F("lp_own_gross")),
+            When(variant & Q(lp_tpl_mode=_FIXED), then=F("lp_tpl_gross")),
+            When(legacy_fixed, then=F("sale_price_gross")),  # TRANSITIONAL(#276-T7)
+            default=None,
+            output_field=_PRICE,
+        ),
+    ).alias(list_price_gross=F("annotated_list_price_gross"))
+
+
+def _adjustments() -> QuerySet[PricingRule]:
+    return PricingRule.objects.filter(layer=PricingRule.Layer.ADJUSTMENT).order_by("-priority", "id")
+
+
+def pricing_read_prefetches() -> list[Prefetch]:
+    """Reglas del bloque `pricing` del detalle, en un número fijo de queries (nunca en el serializer).
+
+    - `pricing_rules_read`: BASE y ajustes propios (activos e inactivos), con lo que lee
+      `PricingRuleSerializer`.
+    - `category.pricing_adjustments_read` y `parent_template.pricing_adjustments_read`: ajustes
+      activos heredables.
+    """
+    own = PricingRule.objects.select_related("product", "category", "uom").order_by(
+        "layer", "-priority", "id"
+    )
+    return [
+        Prefetch("pricing_rules", queryset=own, to_attr="pricing_rules_read"),
+        Prefetch(
+            "category__pricing_rules",
+            queryset=_adjustments().filter(active=True, product__isnull=True),
+            to_attr="pricing_adjustments_read",
+        ),
+        Prefetch(
+            "parent_template__pricing_rules",
+            queryset=_adjustments().filter(active=True),
+            to_attr="pricing_adjustments_read",
+        ),
+    ]

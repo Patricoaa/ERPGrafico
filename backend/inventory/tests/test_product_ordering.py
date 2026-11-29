@@ -33,7 +33,7 @@ def names(response):
 
 @pytest.mark.django_db
 def test_orders_by_whitelisted_field_with_id_tiebreak(products):
-    assert names(products.get("/api/inventory/products/?ordering=-sale_price,-id")) == ["Bond", "Cyan", "Couché"]
+    assert names(products.get("/api/inventory/products/?ordering=-list_price_gross,-id")) == ["Bond", "Cyan", "Couché"]
     assert names(products.get("/api/inventory/products/?ordering=name,id")) == ["Bond", "Couché", "Cyan"]
 
 
