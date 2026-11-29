@@ -251,3 +251,11 @@ def pricing_read_prefetches() -> list[Prefetch]:
             to_attr="pricing_adjustments_read",
         ),
     ]
+
+
+def prefetch_pricing_read(product: Product) -> None:
+    """Precarga el bloque `pricing` de un producto recién escrito (descarta una precarga vieja)."""
+    from django.db.models import prefetch_related_objects
+
+    product.__dict__.pop("pricing_rules_read", None)
+    prefetch_related_objects([product], *pricing_read_prefetches())

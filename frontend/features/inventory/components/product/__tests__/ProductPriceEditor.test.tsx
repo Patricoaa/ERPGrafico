@@ -119,4 +119,26 @@ describe("ProductPriceEditor", () => {
         expect(savePricingRule).not.toHaveBeenCalled()
         expect(updateProduct).not.toHaveBeenCalled()
     })
+
+    it("error en pricing.base.mode se muestra", async () => {
+        render(<Harness />)
+        act(() => { holder.form!.setError("pricing.base.mode", { type: "server", message: "Modo inválido" }) })
+        expect(await screen.findByText("Modo inválido")).toBeTruthy()
+    })
+
+    it("error raíz de pricing se muestra", async () => {
+        render(<Harness />)
+        act(() => { holder.form!.setError("pricing", { type: "server", message: "Precio inconsistente" }) })
+        expect(await screen.findByText("Precio inconsistente")).toBeTruthy()
+    })
+
+    it("dos ajustes nuevos quedan expandidos y contraer uno no contrae el otro", () => {
+        render(<Harness adjustments={[]} />)
+        fireEvent.click(screen.getByRole("button", { name: "Ajuste" }))
+        fireEvent.click(screen.getByRole("button", { name: "Ajuste" }))
+        expect(screen.getAllByRole("group", { name: /Precio \(Bruto\)/ })).toHaveLength(2)
+        fireEvent.click(screen.getByRole("button", { name: "Contraer Ajuste 1" }))
+        expect(screen.getAllByRole("group", { name: /Precio \(Bruto\)/ })).toHaveLength(1)
+        expect(screen.getByRole("button", { name: "Contraer Ajuste 2" })).toBeTruthy()
+    })
 })
