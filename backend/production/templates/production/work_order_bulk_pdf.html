@@ -9,7 +9,7 @@
   .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 14px; }
   .ot-number { font-size: 20px; font-weight: bold; }
   .ot-desc { font-size: 12px; color: #555; margin-top: 2px; }
-  .qr img { width: 70px; height: 70px; }
+  .qr img { height: 48px; width: auto; max-width: 180px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   th { background: #f0f0f0; text-align: left; padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
   td { padding: 4px 6px; border-bottom: 1px solid #eee; font-size: 9px; }
@@ -34,7 +34,7 @@
       </div>
     </div>
     <div class="qr">
-      {% if ctx.qr_image %}<img src="data:image/png;base64,{{ ctx.qr_image }}" />{% endif %}
+      {% if ctx.scan_code_image %}<img src="{{ ctx.scan_code_image }}" alt="Código de escaneo de la OT" />{% endif %}
     </div>
   </div>
 

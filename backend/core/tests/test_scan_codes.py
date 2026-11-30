@@ -12,3 +12,33 @@ def test_document_scan_code_builds_short_code():
 def test_document_scan_code_rejects_invalid_input(prefix, pk):
     with pytest.raises(ValueError):
         document_scan_code(prefix, pk)
+
+
+def _decoded(data_uri: str) -> bytes:
+    import base64
+
+    return base64.b64decode(data_uri.split(",", 1)[1])
+
+
+def test_document_code_image_defaults_to_code128_svg():
+    from core.scan_codes import document_code_data_uri
+
+    uri = document_code_data_uri("ERPOT1234")
+    assert uri.startswith("data:image/svg+xml;base64,")
+    assert b"<svg" in _decoded(uri)
+
+
+def test_document_code_image_qr_when_configured(settings):
+    from core.scan_codes import document_code_data_uri
+
+    settings.DOCUMENT_CODE_SYMBOLOGY = "qr"
+    uri = document_code_data_uri("ERPOT1234")
+    assert uri.startswith("data:image/png;base64,")
+    assert _decoded(uri).startswith(b"\x89PNG")
+
+
+def test_document_code_image_unknown_symbology_falls_back_to_code128(settings):
+    from core.scan_codes import document_code_data_uri
+
+    settings.DOCUMENT_CODE_SYMBOLOGY = "pdf417"
+    assert document_code_data_uri("ERPOT1").startswith("data:image/svg+xml;base64,")
