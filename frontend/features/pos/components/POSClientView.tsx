@@ -204,7 +204,7 @@ export function POSClientView() {
     const [numpadConfig, setNumpadConfig] = useState<{ itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number } | null>(null)
     const [numpadValue, setNumpadValue] = useState("0")
     const [ordersModalOpen, setOrdersModalOpen] = useState(false)
-    // OV abierta por escaneo de su QR (o del QR de una OT): el modal de órdenes va directo a ella.
+    // OV abierta por escaneo de su código (o del de una OT): el modal de órdenes va directo a ella.
     const [scannedOrderId, setScannedOrderId] = useState<number | null>(null)
     const { handleScanEnter } = usePosDocumentScan()
     const handleOrdersModalChange = (open: boolean) => {

@@ -69,6 +69,10 @@ GIT_HASH = get_git_hash()
 # Default DEBUG=1 for local dev convenience; production deployments MUST set DEBUG=0.
 DEBUG = os.environ.get("DEBUG", "0") == "1"
 
+# Simbología de los códigos impresos de documentos (ADR-0167): "code128" (lectores 1D, por defecto) o "qr" (2D).
+# Debe coincidir con NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY del frontend.
+DOCUMENT_CODE_SYMBOLOGY = os.environ.get("DOCUMENT_CODE_SYMBOLOGY", "code128")
+
 _secret_key = os.environ.get("SECRET_KEY", "")
 if not _secret_key:
     if DEBUG:

@@ -2629,22 +2629,14 @@ class WorkOrderService:
 
 class WorkOrderPdfService:
     @staticmethod
-    def _qr_png_base64(work_order) -> str:
-        """QR (PNG base64) con el código de escaneo de la OT (`ERPOT<pk>`), leído por el lector USB del sistema."""
-        import base64
-        from io import BytesIO
-
-        import qrcode
-
+    def _scan_code_image(work_order) -> str:
+        """Imagen (data URI) del código de escaneo de la OT (`ERPOT<pk>`): Code 128 o QR según ADR-0167."""
+        from core import scan_codes
         from core.prefix_registry import EntityPrefix
-        from core.scan_codes import document_scan_code
 
-        qr = qrcode.QRCode(version=1, box_size=6, border=2)
-        qr.add_data(document_scan_code(EntityPrefix.WORK_ORDER, work_order.pk))
-        qr.make(fit=True)
-        buf = BytesIO()
-        qr.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
-        return base64.b64encode(buf.getvalue()).decode()
+        return scan_codes.document_code_data_uri(
+            scan_codes.document_scan_code(EntityPrefix.WORK_ORDER, work_order.pk)
+        )
 
     @staticmethod
     def generate_pdf(work_order, request=None):
@@ -2657,7 +2649,7 @@ class WorkOrderPdfService:
         except ImportError:
             raise Exception("WeasyPrint is not installed. Please install it.")
 
-        qr_base64 = WorkOrderPdfService._qr_png_base64(work_order)
+        scan_code_image = WorkOrderPdfService._scan_code_image(work_order)
 
         # Prepare flat stage data for rendering (filtering out None or complex objects if needed)
         flat_stage_data = {}
@@ -2678,7 +2670,7 @@ class WorkOrderPdfService:
             "history_log": work_order.stage_history.select_related("user").order_by("-created_at")[
                 :5
             ],
-            "qr_image": qr_base64,
+            "scan_code_image": scan_code_image,
             "flat_stage_data": flat_stage_data,
             "quantity": quantity,
             "uom_name": uom_name,
@@ -2719,7 +2711,7 @@ class WorkOrderPdfService:
         contexts = []
         for wo in work_orders:
             try:
-                qr_b64 = WorkOrderPdfService._qr_png_base64(wo)
+                scan_code_image = WorkOrderPdfService._scan_code_image(wo)
                 stage_data = wo.canonical_stage_data or {}
                 contexts.append(
                     {
@@ -2730,7 +2722,7 @@ class WorkOrderPdfService:
                         "history_log": wo.stage_history.select_related("user").order_by(
                             "-created_at"
                         )[:3],
-                        "qr_image": qr_b64,
+                        "scan_code_image": scan_code_image,
                         "flat_stage_data": {},
                         "quantity": stage_data.get("quantity", ""),
                         "uom_name": stage_data.get("uom_name", ""),

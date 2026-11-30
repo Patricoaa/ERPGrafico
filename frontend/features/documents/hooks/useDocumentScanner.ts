@@ -19,7 +19,7 @@ function isEditableFocus(): boolean {
 }
 
 /**
- * Escucha el lector USB en todo el dashboard: un QR `ERP<código><id>` abre la pestaña del documento.
+ * Escucha el lector USB en todo el dashboard: un código `ERP<código><id>` (Code 128 o QR) abre la pestaña del documento.
  * Con el foco en un campo editable no actúa (no roba escritura). El POS tiene su propio layout y no lo monta.
  */
 export function useDocumentScanner(): void {

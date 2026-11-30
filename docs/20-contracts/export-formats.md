@@ -111,7 +111,7 @@ def render_invoice_pdf(invoice) -> bytes:
     return HTML(string=html, base_url=settings.SITE_URL).write_pdf()
 ```
 
-**QR interno en PDFs (ADR-0166):** un PDF que lleve QR codifica `core.scan_codes.document_scan_code(EntityPrefix.X, obj.pk)` (`ERPOT1234`), nunca una URL armada con el host de la petición. Referencia: `WorkOrderPdfService._qr_png_base64`.
+**Código interno en PDFs (ADR-0166 / ADR-0167):** un PDF que lleve código de escaneo usa `core.scan_codes.document_code_data_uri(document_scan_code(EntityPrefix.X, obj.pk))`: Code 128 (SVG) por defecto o QR (PNG) según `settings.DOCUMENT_CODE_SYMBOLOGY`. Nunca codifica una URL armada con el host de la petición. Referencia: `WorkOrderPdfService._scan_code_image`.
 
 ---
 

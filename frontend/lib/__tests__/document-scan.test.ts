@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { SCANNABLE_DOCUMENTS, buildDocumentScanCode, parseDocumentScan } from "../document-scan"
+import { SCANNABLE_DOCUMENTS, buildDocumentScanCode, parseDocumentScan, resolveDocumentCodeSymbology } from "../document-scan"
 
 describe("parseDocumentScan", () => {
     it("reconoce una OV", () => {
@@ -33,5 +33,18 @@ describe("buildDocumentScanCode", () => {
             expect(code).not.toBeNull()
             expect(parseDocumentScan(code ?? "")).toEqual({ label, id: 7 })
         }
+    })
+})
+
+describe("resolveDocumentCodeSymbology", () => {
+    it("usa Code 128 por defecto (lectores 1D)", () => {
+        expect(resolveDocumentCodeSymbology(undefined)).toBe("code128")
+        expect(resolveDocumentCodeSymbology("")).toBe("code128")
+        expect(resolveDocumentCodeSymbology("otro")).toBe("code128")
+    })
+
+    it("acepta qr para lectores 2D", () => {
+        expect(resolveDocumentCodeSymbology("qr")).toBe("qr")
+        expect(resolveDocumentCodeSymbology(" QR ")).toBe("qr")
     })
 })

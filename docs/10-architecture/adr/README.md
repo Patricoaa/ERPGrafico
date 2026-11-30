@@ -229,5 +229,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0164](0164-editor-de-precio-unico-sin-vista-de-reglas.md) | El precio de venta se edita en un solo componente del producto (base como primera fila de la tabla de ajustes); se retiran la vista «Reglas de Precios», su drawer y hooks; los enlaces a una regla abren su producto | Accepted |
 | [0165](0165-presentacion-como-toggle-group-y-columnas-aparte.md) | La presentación de una colección es un toggle group segmentado (`LayoutToggle`) y las columnas visibles tienen su propio desplegable (`ColumnsMenu`); variante `segmented` de `ToggleGroup` | Accepted |
 | [0166](0166-qr-internos-escaneo-de-documentos.md) | Los documentos impresos llevan un QR interno `ERP<código><id>` (solo letras y dígitos) que el lector USB abre: pestaña en el dashboard, OV en el POS; escanear solo abre | Accepted |
+| [0167](0167-codigo-de-barras-code128-por-defecto.md) | Los códigos de documentos impresos usan Code 128 por defecto (lectores 1D); el QR queda detrás de `DOCUMENT_CODE_SYMBOLOGY` / `NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY`; enmienda ADR-0166 §5 | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

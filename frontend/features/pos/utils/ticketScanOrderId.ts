@@ -1,7 +1,7 @@
 /**
- * OV cuyo QR se imprime en el Ticket de Venta. El cobro del POS devuelve la factura (`InvoiceSerializer`):
+ * OV cuyo código se imprime en el Ticket de Venta. El cobro del POS devuelve la factura (`InvoiceSerializer`):
  * la OV viene en `sale_order` (id) y `sale_order_detail`. Si la venta se entregó en el acto no hay retiro
- * pendiente y el ticket no lleva QR. Recibe `unknown` porque `TransactionData` tipa esos campos como tal.
+ * pendiente y el ticket no lleva código. Recibe `unknown` porque `TransactionData` tipa esos campos como tal.
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null

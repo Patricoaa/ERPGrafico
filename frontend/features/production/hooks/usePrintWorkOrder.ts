@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { showApiError } from '@/lib/errors'
 import { productionApi } from '../api/productionApi'
 
-/** Abre el PDF de la OT (con su QR de escaneo) en una pestaña nueva para imprimirlo desde el visor del navegador. */
+/** Abre el PDF de la OT (con su código de escaneo) en una pestaña nueva para imprimirlo desde el visor del navegador. */
 export function usePrintWorkOrder(): { printWorkOrder(id: number): void; isPrinting: boolean } {
   const mutation = useMutation({
     mutationFn: (id: number) => productionApi.printWorkOrderPdf(id),
