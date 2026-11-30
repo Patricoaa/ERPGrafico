@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.4](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.3...v0.4.4) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** abrir un producto existente no deja el formulario modificado ([b12aeb8](https://github.com/Patricoaa/ERPGrafico/commit/b12aeb80d9432db741fbee51264972a1e27c3bc1))
+
 ### [0.4.3](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.2...v0.4.3) (2026-11-30)
 
 
