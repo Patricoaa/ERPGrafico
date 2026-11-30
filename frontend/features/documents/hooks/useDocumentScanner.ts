@@ -1,0 +1,48 @@
+"use client"
+
+import { useEffect } from "react"
+import { toast } from "sonner"
+import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
+import { hasEntityDrawer } from "@/lib/entity-drawers"
+import { SCAN_PREFIX, parseDocumentScan } from "@/lib/document-scan"
+import { createScanBuffer } from "../utils/scanBuffer"
+
+function isEditableFocus(): boolean {
+    const el = document.activeElement
+    if (!(el instanceof HTMLElement)) return false
+    if (el.isContentEditable) return true
+    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+}
+
+/**
+ * Escucha el lector USB en todo el dashboard: un QR `ERP<código><id>` abre la pestaña del documento.
+ * Con el foco en un campo editable no actúa (no roba escritura). El POS tiene su propio layout y no lo monta.
+ */
+export function useDocumentScanner(): void {
+    const { openEntity } = useGlobalModals()
+
+    useEffect(() => {
+        const buffer = createScanBuffer()
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (isEditableFocus()) {
+                buffer.reset()
+                return
+            }
+            const scanned = buffer.push(event.key, event.timeStamp)
+            if (!scanned || !scanned.toUpperCase().startsWith(SCAN_PREFIX)) return
+            event.preventDefault()
+            const target = parseDocumentScan(scanned)
+            if (!target) {
+                toast.error("Código no reconocido")
+                return
+            }
+            if (!hasEntityDrawer(target.label)) {
+                toast.error("Este documento no se puede abrir por escaneo")
+                return
+            }
+            openEntity(target.label, target.id)
+        }
+        window.addEventListener("keydown", onKeyDown)
+        return () => window.removeEventListener("keydown", onKeyDown)
+    }, [openEntity])
+}

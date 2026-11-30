@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { PrepressPanel, UniversalSearch, fadeInClass } from '@/components/shared'
 import { usePendingTasksCount } from "@/features/workflow"
+import { useDocumentScanner } from "@/features/documents"
 import { ToolRail } from "./ToolRail"
 import { useToolPanels } from "./useToolPanels"
 import { Menu } from "lucide-react"
@@ -59,6 +60,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
     const { config, moduleNavigation } = useHeader()
     const { totalSheetsWidth } = useGlobalModals()
+    useDocumentScanner()
     
     // La navegación del módulo sobrevive a PageHeaders anidados sin `navigation` (ADR-0079)
     const nav = config?.navigation
