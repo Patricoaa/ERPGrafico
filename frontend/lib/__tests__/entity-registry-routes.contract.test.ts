@@ -4,10 +4,7 @@ import { describe, it, expect } from "vitest"
 import { ENTITY_REGISTRY } from "../entity-registry"
 import { searchableEntityRoutes } from "../searchableEntityRoutes"
 
-/**
- * ADR-0080 (GAP-08): todo `detailUrlPattern` del registro de entidades apunta a una ruta
- * que existe en `app/` (la auditoría encontró 22 patrones a páginas inexistentes).
- */
+/** Rutas de `app/` (sin grupos `(…)`), para verificar el `listUrl` del registro. */
 const APP_DIR = join(__dirname, "..", "..", "app")
 
 function collectRoutes(dir: string, out: string[] = []): string[] {
@@ -21,25 +18,6 @@ function collectRoutes(dir: string, out: string[] = []): string[] {
     }
     return out
 }
-
-function hasRoute(pattern: string, routes: string[]): boolean {
-    const path = pattern.split("?")[0].replace(/\{[^}]+\}/g, "1")
-    const segs = path.split("/").filter(Boolean)
-    return routes.some((route) => {
-        const rsegs = route.split("/").filter(Boolean)
-        return rsegs.length === segs.length && rsegs.every((r, i) => r === segs[i] || r.startsWith("["))
-    })
-}
-
-describe("ENTITY_REGISTRY detail routes", () => {
-    it("every detailUrlPattern resolves to an existing page", () => {
-        const routes = collectRoutes(APP_DIR)
-        const broken = Object.values(ENTITY_REGISTRY)
-            .filter((meta) => meta.detailUrlPattern && !hasRoute(meta.detailUrlPattern, routes))
-            .map((meta) => `${meta.label} → ${meta.detailUrlPattern}`)
-        expect(broken).toEqual([])
-    })
-})
 
 /**
  * ADR-0087 lote 2 (TC-041): `listUrl` is a static list page. A literal segment must match a literal

@@ -21,6 +21,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useGlobalModals: () => ({ tabs: [] }),
+    useGlobalModalActions: () => ({ openEntity: vi.fn(), runGuarded: (action: () => void) => action() }),
 }))
 vi.mock("@/features/notifications/hooks/useNotifications", () => ({ useNotifications: () => {} }))
 vi.mock("@/features/workflow", () => ({ getTasks: () => Promise.resolve([]) }))

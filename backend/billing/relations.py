@@ -2,15 +2,13 @@
 
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 from core.documents.details import display, join
-from core.documents.types import RESOLVER_URL
 
 
 def _invoice_url(invoice):
-    # Factura de venta: `?selected` abre la ficha documental de la factura (ADR-0089:
-    # la lista vive en /sales/dtes). Compra: resolvedor /d/ (ADR-0086).
+    # La factura se abre como pestaña sobre la lista de su lado (ADR-0089, ADR-0168).
     if invoice.is_sale_document():
-        return f"/sales/dtes?selected={invoice.pk}"
-    return RESOLVER_URL.format(label="billing.invoice", id=invoice.pk)
+        return f"/sales/dtes?open=billing.invoice:{invoice.pk}"
+    return f"/purchasing/dtes?open=billing.invoice:{invoice.pk}"
 
 
 DocumentTypeRegistry.register(DocumentType(

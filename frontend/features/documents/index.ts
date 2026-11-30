@@ -10,7 +10,6 @@ export type { DocumentDomain, DocumentLink, DocumentRef, DocumentRelations, Docu
 export { DOCUMENT_DOMAINS } from './types'
 export { DOCUMENT_DOMAIN_META } from './utils/domains'
 export { relationsTotal } from './utils/relationsTotal'
-export { useOpenRelatedDocument } from './hooks/useOpenRelatedDocument'
 export { useInvalidateDocuments } from './hooks/useInvalidateDocuments'
 export { resolveRegistryActions, type ResolvedDocumentAction } from './utils/actions'
 // entity-view extension (ADR-0087 A1): registers the `docRef` kind (the builder is exported first, above).

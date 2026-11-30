@@ -24,7 +24,7 @@ documento origen, acciones de fila) sin tocar la URL ni reimplementar modales lo
 
 1. **`DrawerMode`** — los 3 modos de un drawer de entidad (`create | edit | view`).
 2. **`ENTITY_DRAWERS`** — registro `label → drawer`, con opener imperativo `openEntity`.
-3. **`SourceDocumentLink`** — drill-down a documentos origen con fallback.
+3. **`DocumentRefLink`** + **`useNavigator`** — enlace y apertura de otro documento (ADR-0168).
 
 ---
 
@@ -160,7 +160,7 @@ const panel = useCreatePanelRoute<Contact>({ endpoint: '/contacts', external: { 
 - **`view`** llega a la ficha como `EntityDrawerProps.view` (`OpenEntityOptions.view`); la ficha que no lo reconoce lo ignora. Las acciones que ejecutan algo no viajan en el enlace.
 - **`useNavigator()`** (`@/hooks/useNavigator`) es el único punto de apertura de «otro documento»: `open(ref)` (pestaña sobre la página actual; sin ficha → `go`), `go(ref, { replace? })` (`router.push` al fondo con `?open`, siempre por `runGuarded`) y `hrefFor(ref)` (el mismo enlace, para `<a href>`). Las funciones puras viven en `lib/document-navigation.ts` (`parseOpenParam`, `documentHref`, `documentHomeUrl`); el fondo de un tipo es su `listUrl` en `ENTITY_REGISTRY`.
 - `openEntity` directo queda para registros **de la propia página** (fila de su colección, «nuevo»).
-- **Transición:** `?selected` + `useDeepLinkEntity` / `useDocumentSheetRoute` / `useEntityRouteActions` siguen vigentes en las listas hasta su migración (ADR-0168, PR 2–6); no se agregan lectores nuevos.
+- **Transición:** `?selected` + `useDeepLinkEntity` / `useEntityRouteActions` siguen vigentes en las listas aún no migradas (ADR-0168, PR 3–6); no se agregan lectores nuevos. Ya migrado (PR 2): ventas, compras, facturas y sesiones POS; `useDocumentSheetRoute` ya no lee la URL.
 
 ### 2.3 `segmenter` — segmentador de datos opcional
 
@@ -191,29 +191,27 @@ EntityBadge segmenter={...}
 
 ---
 
-## 3. `SourceDocumentLink` — drill-down a documentos origen
+## 3. `DocumentRefLink` — enlace a otro documento (ADR-0168)
 
-**Archivo:** `frontend/components/shared/SourceDocumentLink.tsx`
-**Import:** `import { SourceDocumentLink } from '@/components/shared'`
+**Archivo:** `frontend/features/documents/components/DocumentRefLink.tsx`
+**Import:** `import { DocumentRefLink } from '@/features/documents'` (en tablas: value kind `docRef`)
 
-Renderiza el link a un documento origen (GFK de [ADR-0016](../10-architecture/adr/0016-post-refactor-architecture-f5.md))
-resolviendo en 3 niveles:
+Único enlace a «otro documento». Es un `<a href>` real construido con `useDocumentLink()` (`@/hooks/useNavigator`):
 
 ```tsx
-<SourceDocumentLink doc={{ type: 'sales.saleorder', id: 123, display: 'OV-123' }} />
+<DocumentRefLink documentRef={line.source_document} />
+<DocumentRefLink label="sales.saleorder" id={123} display="OV-123" />
 ```
 
-| Prioridad | Condición | Acción |
-|-----------|-----------|--------|
-| 1 | `hasEntityDrawer(doc.type)` | `openEntity(doc.type, doc.id, undefined, undefined, { display })` — ficha como pestaña del espacio de trabajo ([ADR-0100](../10-architecture/adr/0100-document-drilldown-stack-without-navigation.md), [ADR-0101](../10-architecture/adr/0101-workspace-tab-bar.md)) |
-| 2 | `doc.url` presente | `<Link href={doc.url}>` — navegación |
-| 3 | ninguna | texto plano, sin interacción |
+| Interacción | Resultado |
+|-------------|-----------|
+| clic | `useNavigator().open(ref)`: pestaña sobre la página actual (sin ficha → página de fondo del tipo) |
+| ctrl / cmd / shift / clic central | el navegador sigue `href` = `{fondo}?open={label}:{id}` (otra pestaña del navegador) |
+| tipo que la app no sabe abrir (`isNavigable` falso) | texto plano |
 
-| prop | type | required | default | notes |
-|------|------|----------|---------|-------|
-| `doc` | `{ type: string; id: number; name?: string; display?: string; url?: string }` | ✅ | — | `type` = label `app.model` |
-| `showIcon` | `boolean` | ❌ | `true` | |
-| `className` | `string` | ❌ | — | |
+El clic no se propaga a la fila que lo contiene. Los enlaces llevan `data-document-link`: la guarda de salida de
+`GlobalModalProvider` no los intercepta (abren en sitio y pasan por la guarda allí). `SourceDocumentLink` y
+`useOpenDocument` se eliminaron (ADR-0168, PR 2).
 
 ---
 
@@ -369,19 +367,18 @@ Un drawer con tabs de historial o libro mayor merece al menos `"complex"` — no
 
 ### 5.2 Drilldown de documento: navegar vs apilar
 
-Las superficies de drilldown documental (`useOpenRelatedDocument` —filas del tab Relaciones—,
-`SourceDocumentLink`, `DocumentRefLink`) delegan en **un solo punto**: `useOpenDocument()`
-(`@/hooks/useOpenDocument`). Ninguna superficie decide por su cuenta.
+Las superficies de drilldown documental (filas del tab Relaciones, `DocumentRefLink`, la celda `docRef` y el
+buscador universal) delegan en **un solo punto**: `useNavigator()` (`@/hooks/useNavigator`, ADR-0168, §2.2.1).
+Ninguna superficie decide por su cuenta.
 
 **Drill-down** ([ADR-0100](../10-architecture/adr/0100-document-drilldown-stack-without-navigation.md), sin flag):
 
 - Con ficha registrada: **apilar** con `openEntity(label, id, undefined, undefined, { display })`. La lista de
   origen, el módulo y la URL **no cambian**; "Volver a …" regresa al documento anterior.
-- Sin ficha registrada: `router.push(DocumentRef.url)`.
+- Sin ficha registrada: `go(ref)`, a la página de fondo del tipo.
 
-La URL canónica (`DocumentRef.url`, [ADR-0080](../10-architecture/adr/0080-document-model-relations-and-navigation.md) §6)
-sigue siendo la vía de enlaces externos, búsqueda universal y `/d/…`. Predicados: `opensInApp` y
-`canOpenDocument` en `@/hooks/useOpenDocument`.
+El enlace hacia afuera es `hrefFor(ref)` = `{fondo}?open={label}:{id}`; `DocumentRef.url` ya no se usa para navegar.
+Predicado: `isNavigable(label)` en `@/lib/document-navigation`.
 
 **Guarda de cambios sin guardar (siempre activa).** Un formulario de drawer con cambios pendientes bloquea abrir
 otro documento, "Volver", cerrar y salir de la página hasta elegir *Guardar y continuar*, *Descartar y continuar*
@@ -448,7 +445,7 @@ son las que lo hacen operar como un detalle real (DET-02):
 
 | Anti-patrón | Correcto |
 |-------------|----------|
-| Reimplementar un modal/drawer local para ver un documento origen | `SourceDocumentLink` o `openEntity(label, id)` |
+| Reimplementar un modal/drawer local para ver un documento origen | `DocumentRefLink` o `useNavigator().open` |
 | `<TransactionViewModal>` (eliminado) | drawer de entidad en modo `view` vía `openEntity` |
 | Importar un `*Drawer` y montarlo a mano para drill-down genérico | registrar en `ENTITY_DRAWERS` + `openEntity` |
 | Página de detalle propia que renderiza contenido (`[id]/page.tsx` con UI) | server `redirect('${listUrl}?selected=${id}')` (ADR-0020, §5.1) |

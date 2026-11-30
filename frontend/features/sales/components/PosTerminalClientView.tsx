@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useMemo } from "react"
 import { useSearchParams, usePathname, useRouter } from "next/navigation"
 import { Plus } from "lucide-react"
@@ -33,7 +32,6 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     // Cada terminal abre su ficha en una pestaña propia (ADR-0152); esta pestaña de página solo crea.
     const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("treasury.posterminal")
 
     const handleToggleActive = async (terminal: Terminal) => {
         try {

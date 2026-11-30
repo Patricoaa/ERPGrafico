@@ -59,8 +59,9 @@ DRAWER_DETAIL_ENTITIES: set[str] = {
 
 
 def _route_matches(pattern: str, route: str) -> bool:
-    """`route` is an App Router path with dynamic segments as `{id}`: they match any value."""
-    pattern_parts, route_parts = pattern.strip("/").split("/"), route.strip("/").split("/")
+    """`route` is an App Router path with dynamic segments as `{id}`: they match any value.
+    The query (`?open=label:{id}`, ADR-0168) is not part of the route."""
+    pattern_parts, route_parts = pattern.split("?")[0].strip("/").split("/"), route.strip("/").split("/")
     return len(pattern_parts) == len(route_parts) and all(
         r == "{id}" or r == p for p, r in zip(pattern_parts, route_parts)
     )

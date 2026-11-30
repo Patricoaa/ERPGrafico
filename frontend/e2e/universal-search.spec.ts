@@ -10,7 +10,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 1000,
                         type: 'sale_order',
                         display: 'OV-1000 - Juan Perez',
-                        detail_url: '/sales/dtes/orders/1000',
+                        detail_url: '/sales/dtes/orders?open=sales.saleorder:1000',
                         icon: 'receipt-text',
                         label: 'Orden de Venta'
                     }
@@ -51,8 +51,8 @@ test.describe('Universal Search Navigation', () => {
         // Click the result
         await result.click();
 
-        // Check if URL changed correctly
-        await expect(page).toHaveURL(/.*\/sales\/dtes\/orders\?selected=1000/);
+        // El resultado se abre como pestaña sobre la página actual (ADR-0152 / ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
 
         // Check if the EntityDetailPage rendered
         await expect(page.locator('text=Orden de Venta')).toBeVisible();
@@ -604,7 +604,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 703,
                         type: 'treasury.possession',
                         display: 'Sesión POS 703',
-                        detail_url: '/treasury/sessions/703',
+                        detail_url: '/sales/sessions?open=treasury.possession:703',
                         icon: 'calculator',
                         label: 'treasury.possession'
                     }

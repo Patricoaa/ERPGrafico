@@ -24,8 +24,6 @@ export type {
 
 export { purchaseOrderActions } from './actions'
 export { PurchaseOrdersView } from './components/PurchaseOrdersView'
-export { PurchaseReceiptsView } from './components/PurchaseReceiptsView'
-export { PurchaseReturnsView } from './components/PurchaseReturnsView'
 export { PurchaseFulfillmentView } from './components/PurchaseFulfillmentView'
 
 export type { SubscriptionActionsCtx } from './subscriptionActions'

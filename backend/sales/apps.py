@@ -50,7 +50,7 @@ class SalesConfig(AppConfig):
                     subtitle_template="{customer_name}",
                     extra_info_template="{total}",
                     list_url="/sales/dtes/orders",
-                    detail_url_pattern="/sales/dtes/orders/{id}",
+                    detail_url_pattern="/sales/dtes/orders?open=sales.saleorder:{id}",
                     permission="sales.view_saleorder",
                 )
             )

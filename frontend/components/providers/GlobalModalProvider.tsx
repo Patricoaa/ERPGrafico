@@ -427,6 +427,8 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             if (!registry.hasDirty()) return
             const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null
             if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return
+            // Enlace de documento (ADR-0168): su clic abre la pestaña en sitio y pasa por la guarda allí.
+            if (anchor.hasAttribute("data-document-link")) return
             const url = new URL(anchor.href, window.location.href)
             if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
             event.preventDefault()

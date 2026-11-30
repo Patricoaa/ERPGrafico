@@ -2,22 +2,20 @@ import { renderHook, act } from "@testing-library/react"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import { useDocumentSheetRoute } from "../useDocumentSheetRoute"
 
-const m = vi.hoisted(() => ({ openEntity: vi.fn(), activeEntity: null as { label: string; id: number } | null, deepLink: vi.fn() }))
+const m = vi.hoisted(() => ({ openEntity: vi.fn(), activeEntity: null as { label: string; id: number } | null }))
 
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useGlobalModals: () => ({ openEntity: m.openEntity, activeEntity: m.activeEntity }),
 }))
-vi.mock("@/hooks/useDeepLinkEntity", () => ({ useDeepLinkEntity: m.deepLink }))
 
 describe("useDocumentSheetRoute (ADR-0152)", () => {
-    beforeEach(() => { m.openEntity.mockReset(); m.deepLink.mockReset(); m.activeEntity = null })
+    beforeEach(() => { m.openEntity.mockReset(); m.activeEntity = null })
 
     it("toggle opens each document in its own tab, passing the row as data", () => {
         const { result } = renderHook(() => useDocumentSheetRoute("sales.saleorder"))
         act(() => { result.current.toggle(1, { id: 1 }); result.current.toggle(2, { id: 2 }) })
         expect(m.openEntity).toHaveBeenNthCalledWith(1, "sales.saleorder", 1, { id: 1 })
         expect(m.openEntity).toHaveBeenNthCalledWith(2, "sales.saleorder", 2, { id: 2 })
-        expect(m.deepLink).toHaveBeenCalledWith("sales.saleorder")
     })
 
     it("highlights the row of the active tab only when it belongs to this list", () => {

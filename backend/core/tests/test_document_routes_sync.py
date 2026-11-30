@@ -36,7 +36,7 @@ def test_registered_canonical_urls_have_frontend_routes():
     routes = _routes()
     patterns = {"resolver": RESOLVER_URL.format(label="x.y", id=1)}
     patterns.update({
-        label: doc_type.canonical_url.format(id=1)
+        label: doc_type.canonical_url.format(label=label, id=1)
         for label, doc_type in DocumentTypeRegistry._types.items()
         if isinstance(doc_type.canonical_url, str)
     })
@@ -66,7 +66,8 @@ def test_every_registered_type_has_canonical_url_or_drawer():
 
 def test_document_url_for_uses_canonical_url():
     assert DocumentTypeRegistry.url_for("sales.saledelivery", 800) == "/d/sales.saledelivery/800"
-    assert DocumentTypeRegistry.url_for("sales.saleorder", 5) == "/sales/dtes/orders?selected=5"
+    assert DocumentTypeRegistry.url_for("sales.saleorder", 5) == "/sales/dtes/orders?open=sales.saleorder:5"
+    # La factura depende del lado del documento: sin el objeto, el resolvedor (transición, ADR-0168).
     assert DocumentTypeRegistry.url_for("billing.invoice", 7) == "/d/billing.invoice/7"
     # Deep links canónicos: T-79 ya no valida estos patrones (ADR-0022 / ADR-0152).
     assert DocumentTypeRegistry.url_for("accounting.budget", 604) == "/finances/budgets/list?selected=604"

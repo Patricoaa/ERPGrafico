@@ -195,22 +195,20 @@ export function resolveStatus(status: string | null | undefined): ResolvedStatus
 export interface ResolvedEntity {
     displayCode: string
     icon: LucideIcon | null
-    href: string | undefined
 }
 
 /**
  * resolveEntity — translates entity registry label + data into badge props.
- * Reads ENTITY_REGISTRY for icon, display format, and detail URL.
+ * Reads ENTITY_REGISTRY for icon and display format. The link is built by `EntityBadge` (`documentHref`,
+ * ADR-0168): this module is imported by `lib/utils` and must not depend on the drawer registry.
  */
 export function resolveEntity(label: string, data: Record<string, unknown>): ResolvedEntity {
     const metadata = getEntityMetadata(label)
     const displayCode = formatEntityDisplay(label, data)
-    const href = metadata?.detailUrlPattern?.replace('{id}', String(data?.id ?? ''))
 
     return {
         displayCode,
         icon: (metadata?.icon as LucideIcon | null) ?? null,
-        href,
     }
 }
 

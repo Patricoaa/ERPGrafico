@@ -5,7 +5,7 @@ from core.documents.details import display, join, lines_count
 
 # OV: `?selected` abre su ficha documental (ADR-0083). Área "origin": encabeza el ciclo.
 DocumentTypeRegistry.register(DocumentType(
-    label="sales.saleorder", canonical_url="/sales/dtes/orders?selected={id}", domain="origin",
+    label="sales.saleorder", canonical_url="/sales/dtes/orders?open={label}:{id}", domain="origin",
     detail=lambda o: join(display(o, "channel"), lines_count(o)),
 ))
 # Despacho: su lista usa `?selected` con id de OV → resolvedor /d/ (valor por defecto).
