@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.14](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.13...v0.4.14) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **documents:** el código de barras se imprime sin texto legible ([24196ce](https://github.com/Patricoaa/ERPGrafico/commit/24196ced06e1d4083d1e06feacd099a723db36e0))
+
+
+### 🧪 Testing
+
+* **documents:** el ticket imprime el código de barras sin texto legible ([be85af3](https://github.com/Patricoaa/ERPGrafico/commit/be85af343efb0e6d5dcc1d8e8a23be09fcfcd0ce))
+
 ### [0.4.13](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.12...v0.4.13) (2026-11-30)
 
 
