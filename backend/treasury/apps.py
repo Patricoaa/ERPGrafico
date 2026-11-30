@@ -258,7 +258,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{terminal.name}",
                     extra_info_template="{status}",
                     list_url="/sales/sessions",
-                    detail_url_pattern="/treasury/sessions/{id}",
+                    detail_url_pattern="/sales/sessions?open=treasury.possession:{id}",
                     permission="treasury.view_possession",
                 )
             )

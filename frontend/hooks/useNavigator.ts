@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, type MouseEvent } from "react"
 import { useRouter } from "next/navigation"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { hasEntityDrawer } from "@/lib/entity-drawers"
@@ -48,4 +48,32 @@ export function useNavigator(): Navigator {
             hrefFor: documentHref,
         }
     }, [router, openEntity, runGuarded])
+}
+
+/** Atributo que marca un enlace de documento: la guarda de salida del proveedor no lo intercepta. */
+export const DOCUMENT_LINK_ATTR = "data-document-link"
+
+export interface DocumentLinkProps {
+    href: string
+    onClick: (event: MouseEvent<HTMLElement>) => void
+    [DOCUMENT_LINK_ATTR]: ""
+}
+
+/**
+ * Props de un enlace real (`<a>`) a un documento: el clic normal abre la pestaña en sitio
+ * (`navigator.open`); ctrl/cmd/shift/clic central siguen el `href` como cualquier enlace (nueva
+ * pestaña del navegador con `?open`). Detiene la propagación: los enlaces viven dentro de filas clicables.
+ */
+export function useDocumentLink(): (ref: NavRef) => DocumentLinkProps {
+    const { open, hrefFor } = useNavigator()
+    return useMemo(() => (ref: NavRef) => ({
+        href: hrefFor(ref),
+        onClick: (event: MouseEvent<HTMLElement>) => {
+            event.stopPropagation()
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            open(ref)
+        },
+        [DOCUMENT_LINK_ATTR]: "" as const,
+    }), [open, hrefFor])
 }

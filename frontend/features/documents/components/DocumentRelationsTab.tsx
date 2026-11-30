@@ -13,7 +13,7 @@ import {
 import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 import { useDocumentRelations } from "../hooks/useDocumentRelations"
-import { useOpenRelatedDocument } from "../hooks/useOpenRelatedDocument"
+import { useNavigator } from "@/hooks/useNavigator"
 import { DOCUMENT_DOMAIN_META, DOMAIN_ORDER } from "../utils/domains"
 import type { DocumentDomain, DocumentLink, DocumentWindow } from "../types"
 
@@ -174,7 +174,7 @@ export function DocumentRelationsTab({
     const { data, isLoading, error } = useDocumentRelations(label, id ?? null, { window: effectiveWindow })
     const hiddenByDomain = effectiveWindow === "recent" ? (data?.hidden ?? {}) : {}
     const hiddenTotal = Object.values(hiddenByDomain).reduce((sum, n) => sum + n, 0)
-    const open = useOpenRelatedDocument()
+    const { open } = useNavigator()
 
     // Cuando onDomainChange está provisto, el padre controla el filtro (lifecycle step clicks).
     // Sin él, el tab gestiona su propia selección de chips.
@@ -280,7 +280,7 @@ export function DocumentRelationsTab({
                                     <RelatedDocumentRow
                                         key={`${link.role}-${link.target.label}-${link.target.id}`}
                                         item={link}
-                                        onOpen={() => open(link.target)}
+                                        onOpen={() => open({ label: link.target.label, id: link.target.id, display: link.target.display_id })}
                                         actions={rowActions?.(link)}
                                         hidePartner={data?.document.partner_name}
                                     />

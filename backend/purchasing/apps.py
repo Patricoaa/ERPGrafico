@@ -42,7 +42,7 @@ class PurchasingConfig(AppConfig):
                     subtitle_template="{supplier_name}",
                     extra_info_template="{total}",
                     list_url="/purchasing/dtes/orders",
-                    detail_url_pattern="/purchasing/dtes/orders/{id}",
+                    detail_url_pattern="/purchasing/dtes/orders?open=purchasing.purchaseorder:{id}",
                     permission="purchasing.view_purchaseorder",
                 )
             )

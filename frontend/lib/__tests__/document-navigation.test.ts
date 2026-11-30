@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
-import { documentHomeUrl, documentHref, formatOpenParam, parseOpenParam } from "../document-navigation"
+import { documentHomeUrl, documentHref, documentRefTarget, formatOpenParam, isNavigable, parseOpenParam } from "../document-navigation"
 
 vi.mock("@/lib/entity-drawers", () => ({
     hasEntityDrawer: (label: string) => ["sales.saledelivery", "treasury.check", "accounting.budget"].includes(label),
@@ -40,5 +40,32 @@ describe("document navigation", () => {
 
     it("links a type without a registered sheet to its background page only", () => {
         expect(documentHref({ label: "core.backgroundjob", id: 3 })).toBe("/security/jobs")
+    })
+
+    it("knows which types the app can open", () => {
+        expect(isNavigable("sales.saledelivery")).toBe(true) // ficha registrada
+        expect(isNavigable("core.backgroundjob")).toBe(true) // solo página de fondo
+        expect(isNavigable("unknown.thing")).toBe(false)
+    })
+})
+
+describe("documentRefTarget", () => {
+    it("normalizes a DocumentRef payload, preferring display_id", () => {
+        expect(documentRefTarget({ label: "sales.saleorder", id: 12, display_id: "OV-12", display: "ignored", url: "/x" }))
+            .toEqual({ label: "sales.saleorder", id: 12, display: "OV-12" })
+    })
+
+    it("falls back to display", () => {
+        expect(documentRefTarget({ label: "inventory.stockmove", id: 7, display: "MOV-7" }))
+            .toEqual({ label: "inventory.stockmove", id: 7, display: "MOV-7" })
+    })
+
+    it("returns null for non-DocumentRef values", () => {
+        expect(documentRefTarget(null)).toBeNull()
+        expect(documentRefTarget(undefined)).toBeNull()
+        expect(documentRefTarget("OV-12")).toBeNull()
+        expect(documentRefTarget({ label: "sales.saleorder", id: 12 })).toBeNull()
+        expect(documentRefTarget({ label: "sales.saleorder", display: "OV-12" })).toBeNull()
+        expect(documentRefTarget({ id: 12, display: "OV-12" })).toBeNull()
     })
 })

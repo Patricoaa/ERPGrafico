@@ -35,7 +35,7 @@ export function FiscalMatchClientView() {
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
-    // `?selected={id}` abre la ficha del grupo (enlaces directos, `detailUrlPattern` del registro).
+    // `?selected={id}` abre la ficha del grupo (enlaces directos).
     const panel = useCreatePanelRoute({ create: false })
     // Los filtros por defecto viven en la URL: así se ven como chips y «Limpiar» vuelve a
     // ellos de forma visible. Solo escribe si faltan (tras escribir, ya no faltan: sin bucle).

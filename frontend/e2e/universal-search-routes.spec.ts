@@ -228,7 +228,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 802,
                         type: 'purchasing.purchaseorder',
                         display: 'OCS-802 · Proveedor Test',
-                        detail_url: '/purchasing/dtes/orders/802',
+                        detail_url: '/purchasing/dtes/orders?open=purchasing.purchaseorder:802',
                         icon: 'shopping-cart',
                         label: 'purchasing.purchaseorder',
                     }],
@@ -252,7 +252,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=OCS-802 · Proveedor Test').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/purchasing\/dtes\/orders\?selected=802/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------

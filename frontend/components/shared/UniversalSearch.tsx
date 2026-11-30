@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useUniversalSearch, type SearchResult } from "@/features/search"
-import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
+import { useNavigator } from "@/hooks/useNavigator"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -40,7 +40,7 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
     const [selectedType, setSelectedType] = useState<string | null>(null)
     const debouncedQuery = useDebounce(query, 200)
     const { results, isLoading } = useUniversalSearch(debouncedQuery)
-    const { openEntity } = useGlobalModals()
+    const { open: openDocument } = useNavigator()
     const inputRef = useRef<HTMLInputElement>(null)
 
     // keyboard shortcuts
@@ -102,7 +102,7 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
     function openResult(result: SearchResult) {
         setOpen(false)
         onResultOpen?.()
-        openEntity(result.label, result.id, undefined, undefined, { display: result.display })
+        openDocument({ label: result.label, id: result.id, display: result.display })
     }
 
     function handleKeyDown(e: React.KeyboardEvent) {

@@ -43,7 +43,7 @@ DocumentTypeRegistry.register(DocumentType(label="treasury.terminalbatch"))
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.possession",
-    canonical_url="/treasury/sessions/{id}",
+    canonical_url="/sales/sessions?open={label}:{id}",
     domain="origin",
     status_field="status",
     date_field="opened_at",

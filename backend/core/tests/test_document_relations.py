@@ -88,7 +88,7 @@ def test_document_ref(pilot):
 
     assert res.status_code == 200
     assert res.data["display_id"] == order.display_id
-    assert res.data["url"] == f"/sales/dtes/orders?selected={order.id}"
+    assert res.data["url"] == f"/sales/dtes/orders?open=sales.saleorder:{order.id}"
     assert res.data["partner_name"] == "Imprenta Norte"
     assert res.data["accessible"] and res.data["exists"]
     assert res.data["domain"] == "origin"

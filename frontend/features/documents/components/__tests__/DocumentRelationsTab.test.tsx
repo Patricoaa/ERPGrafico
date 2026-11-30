@@ -10,9 +10,10 @@ import type { DocumentLink } from "../../types"
 const { getMock, openEntityMock, pushMock } = vi.hoisted(() => ({ getMock: vi.fn(), openEntityMock: vi.fn(), pushMock: vi.fn() }))
 
 vi.mock("@/lib/api", () => ({ default: { get: getMock } }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, replace: vi.fn() }) }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useGlobalModals: () => ({ openEntity: openEntityMock }),
+    useGlobalModalActions: () => ({ openEntity: openEntityMock, runGuarded: (action: () => void) => action() }),
 }))
 vi.mock("@/lib/entity-drawers", () => ({ hasEntityDrawer: () => true }))
 
@@ -73,7 +74,7 @@ describe("DocumentRelationsTab", () => {
         expect(pay).toHaveBeenCalled()
     })
 
-    it("opens a tab even when the target declares a canonical list URL (ADR-0100)", async () => {
+    it("opens a tab in place whatever URL the backend declares (ADR-0100, ADR-0168)", async () => {
         const delivery = link("sales.saledelivery", 4, "logistics")
         delivery.target.url = "/sales/dtes/deliveries?selected=4"
         getMock.mockResolvedValue({ data: { document: link("sales.saleorder", 9, "origin").target, relations: [delivery], unresolved: [] } })

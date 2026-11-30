@@ -60,7 +60,6 @@ export * from './StatusBadge';
 export * from './Chip';
 export * from './HubStatus';
 export * from './EntityBadge';
-export * from './SourceDocumentLink';
 export * from './RelatedDocumentsTable';
 export * from './DocumentDrawerShell';
 export * from './DocumentLifecycle';

@@ -2,8 +2,9 @@ import { getEntityMetadata } from "@/lib/entity-registry"
 import { hasEntityDrawer } from "@/lib/entity-drawers"
 
 /**
- * Navegación de documentos (ADR-0168): formato del único enlace profundo y ruta de fondo por tipo.
- * Funciones puras; la navegación en sí vive en `useNavigator` y la lectura en `GlobalModalProvider`.
+ * Navegación de documentos (ADR-0168): formato del único enlace profundo, ruta de fondo por tipo y
+ * normalización de `DocumentRef`. Funciones puras; la navegación vive en `useNavigator` y la lectura
+ * del enlace en `GlobalModalProvider`.
  */
 
 /** Parámetro de URL que abre la pestaña de un registro: `?open={label}:{id}`. */
@@ -41,6 +42,11 @@ export function formatOpenParam(label: string, id: number): string {
     return `${label}:${id}`
 }
 
+/** ¿Se puede abrir el tipo desde la app? Tiene ficha registrada o, al menos, una página de fondo. */
+export function isNavigable(label: string): boolean {
+    return hasEntityDrawer(label) || !!getEntityMetadata(label)?.listUrl
+}
+
 /** Página de fondo del tipo: su `listUrl` en el registro de entidades, o el inicio si no tiene. */
 export function documentHomeUrl(label: string): string {
     return getEntityMetadata(label)?.listUrl || "/"
@@ -59,4 +65,21 @@ export function documentHref(ref: Pick<NavRef, "label" | "id" | "view">): string
     if (ref.view) params.set(VIEW_PARAM, ref.view)
     // `:` se deja legible: es válido en una query y el enlace se copia y pega.
     return `${path}?${params.toString().replace(/%3A/gi, ":")}`
+}
+
+/**
+ * Normaliza un payload con forma de `DocumentRef` (campo `*_document` de un serializer) a la referencia
+ * que necesitan los enlaces. Prefiere `display_id`; `null` si no es un `DocumentRef` usable.
+ */
+export function documentRefTarget(ref: unknown): Required<Pick<NavRef, "label" | "id" | "display">> | null {
+    if (!ref || typeof ref !== "object") return null
+    const r = ref as Record<string, unknown>
+    const label = typeof r.label === "string" ? r.label : null
+    const id = typeof r.id === "number" ? r.id : null
+    const display =
+        typeof r.display_id === "string" ? r.display_id
+        : typeof r.display === "string" ? r.display
+        : null
+    if (!label || id == null || !display) return null
+    return { label, id, display }
 }

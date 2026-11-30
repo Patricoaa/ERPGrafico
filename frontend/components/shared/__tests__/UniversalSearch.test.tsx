@@ -9,9 +9,11 @@ const mocks = vi.hoisted(() => ({
     results: [] as Array<Record<string, unknown>>,
 }))
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: vi.fn() }) }))
 vi.mock("@/features/search", () => ({ useUniversalSearch: () => ({ results: mocks.results, isLoading: false }) }))
-vi.mock("@/components/providers/GlobalModalProvider", () => ({ useGlobalModals: () => ({ openEntity: mocks.openEntity }) }))
+vi.mock("@/components/providers/GlobalModalProvider", () => ({
+    useGlobalModalActions: () => ({ openEntity: mocks.openEntity, runGuarded: (action: () => void) => action() }),
+}))
 
 const ORDER = { label: "sales.saleorder", id: 7, display: "OV-7", title: "Orden", title_plural: "Órdenes", icon: "receipt", content_type_id: 1 }
 vi.mock("@/contexts/BrandingProvider", () => ({ useBranding: () => ({ logo: null, company: null }) }))

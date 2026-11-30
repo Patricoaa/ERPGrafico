@@ -5,15 +5,24 @@ import { DocumentRefLink } from "../DocumentRefLink"
 
 const { openEntityMock, pushMock } = vi.hoisted(() => ({ openEntityMock: vi.fn(), pushMock: vi.fn() }))
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, replace: vi.fn() }) }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
-    useGlobalModals: () => ({ openEntity: openEntityMock }),
+    useGlobalModalActions: () => ({ openEntity: openEntityMock, runGuarded: (action: () => void) => action() }),
+}))
+vi.mock("@/lib/entity-drawers", () => ({
+    hasEntityDrawer: (label: string) => ["contacts.contact", "sales.saleorder"].includes(label),
 }))
 
+/** ADR-0168: el enlace a un documento es un `<a href>` real que abre en sitio con clic normal. */
 describe("DocumentRefLink", () => {
     beforeEach(() => { openEntityMock.mockReset(); pushMock.mockReset() })
 
-    it("does not bubble the click to a clickable row (drawer drilldown)", () => {
+    it("is a real link to the document's ?open URL", () => {
+        render(<DocumentRefLink label="sales.saleorder" id={9} display="OV-9" />)
+        expect(screen.getByRole("link", { name: "OV-9" })).toHaveAttribute("href", "/sales/dtes/orders?open=sales.saleorder:9")
+    })
+
+    it("a plain click opens the tab in place and does not bubble to a clickable row", () => {
         const rowClick = vi.fn()
         render(
             <div onClick={rowClick}>
@@ -21,24 +30,30 @@ describe("DocumentRefLink", () => {
             </div>,
         )
 
-        fireEvent.click(screen.getByRole("button", { name: "Cliente" }))
+        fireEvent.click(screen.getByRole("link", { name: "Cliente" }))
 
         expect(openEntityMock).toHaveBeenCalledWith("contacts.contact", 7, undefined, undefined, { display: "Cliente" })
+        expect(pushMock).not.toHaveBeenCalled()
         expect(rowClick).not.toHaveBeenCalled()
     })
 
-    it("opens a tab and does not bubble when the target has a list selection URL", () => {
-        const rowClick = vi.fn()
-        render(
-            <div onClick={rowClick}>
-                <DocumentRefLink label="sales.saleorder" id={9} display="OV-9" url="/sales/dtes/orders?selected=9" />
-            </div>,
-        )
+    it("a ctrl/cmd click is left to the browser (new tab) and does not open in place", () => {
+        render(<DocumentRefLink label="sales.saleorder" id={9} display="OV-9" />)
 
-        fireEvent.click(screen.getByRole("button", { name: "OV-9" }))
+        const notPrevented = fireEvent.click(screen.getByRole("link", { name: "OV-9" }), { ctrlKey: true })
 
-        expect(openEntityMock).toHaveBeenCalledWith("sales.saleorder", 9, undefined, undefined, { display: "OV-9" })
-        expect(pushMock).not.toHaveBeenCalled()
-        expect(rowClick).not.toHaveBeenCalled()
+        expect(notPrevented).toBe(true)
+        expect(openEntityMock).not.toHaveBeenCalled()
+    })
+
+    it("reads a backend DocumentRef", () => {
+        render(<DocumentRefLink documentRef={{ label: "sales.saleorder", id: 4, display_id: "OV-4", url: "/ignored" }} />)
+        expect(screen.getByRole("link", { name: "OV-4" })).toHaveAttribute("href", "/sales/dtes/orders?open=sales.saleorder:4")
+    })
+
+    it("shows a type the app cannot open as plain text", () => {
+        render(<DocumentRefLink label="unknown.thing" id={1} display="X-1" />)
+        expect(screen.queryByRole("link")).toBeNull()
+        expect(screen.getByText("X-1")).toBeInTheDocument()
     })
 })

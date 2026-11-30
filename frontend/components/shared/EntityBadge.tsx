@@ -21,6 +21,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/shared'
 import { resolveEntity } from '@/lib/badge-resolvers'
 import { hasEntityDrawer } from '@/lib/entity-drawers'
+import { documentHref, isNavigable } from '@/lib/document-navigation'
 import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { Package } from 'lucide-react'
 
@@ -61,7 +62,7 @@ export const EntityBadge: React.FC<EntityBadgeProps> = ({
 
     if (!data) return null
 
-    const { displayCode, icon: ResolvedIcon, href } = resolveEntity(label, data as Record<string, unknown>)
+    const { displayCode, icon: ResolvedIcon } = resolveEntity(label, data as Record<string, unknown>)
     const Icon = showIcon ? (ResolvedIcon ?? Package) : undefined
 
     const customStyle = "bg-secondary/30 text-secondary-foreground hover:bg-secondary/50"
@@ -95,6 +96,8 @@ export const EntityBadge: React.FC<EntityBadgeProps> = ({
         )
     }
 
+    // Sin ficha: enlace a la página de fondo del tipo (ADR-0168).
+    const href = entityId != null && isNavigable(label) ? documentHref({ label, id: Number(entityId) }) : undefined
     if (href) {
         return (
             <Link

@@ -91,13 +91,14 @@ Generated only by `DocumentTypeRegistry.canonical_url(label, obj)`:
 `core/tests/test_document_routes_sync.py` fails if a declared canonical URL (or the resolver) has no frontend route, or if a registered type has neither a declared canonical URL nor a drawer in `ENTITY_DRAWERS`.
 Universal search returns `detail_url = DocumentTypeRegistry.url_for(label, id)` (declared pattern, or the resolver when the URL depends on the instance).
 
-**Drilldown (ADR-0100; ADR-0086 superseded).** All consumers go through `useOpenDocument`. A document with a registered drawer opens as a workspace tab over the origin list (module and URL unchanged, ADR-0101); without a drawer the frontend navigates to the canonical `DocumentRef.url`. Masters (contact, product…) use the resolver, so they keep the drawer. See `component-entity-drawers.md` §5.2.
+**Drilldown (ADR-0100, ADR-0168).** All consumers go through `useNavigator` (`DocumentRefLink`, relations tab, universal search). A document with a registered drawer opens as a workspace tab over the current page (module and URL unchanged, ADR-0101); without a drawer the frontend goes to the type's background page. The frontend does not navigate with `DocumentRef.url`. See `component-entity-drawers.md` §3 and §5.2.
 
 | label | canonical URL |
 |---|---|
-| `sales.saleorder` | `/sales/dtes/orders?selected={id}` (document sheet, ADR-0083) |
-| `purchasing.purchaseorder` | `/purchasing/dtes/orders?selected={id}` (document sheet, ADR-0083) |
-| `billing.invoice` | sale: `/sales/dtes?selected={id}` (document sheet) · purchase: resolver (ADR-0089) |
+| `sales.saleorder` | `/sales/dtes/orders?open={label}:{id}` (document sheet, ADR-0083 / ADR-0168) |
+| `purchasing.purchaseorder` | `/purchasing/dtes/orders?open={label}:{id}` (document sheet, ADR-0083 / ADR-0168) |
+| `billing.invoice` | sale: `/sales/dtes?open=billing.invoice:{id}` · purchase: `/purchasing/dtes?open=billing.invoice:{id}` (ADR-0089 / ADR-0168) |
+| `treasury.possession` | `/sales/sessions?open={label}:{id}` (ADR-0168) |
 | `treasury.treasurymovement` | `/treasury/operaciones/movements?selected={id}` |
 | `accounting.journalentry` | `/accounting/entries?selected={id}` |
 | `inventory.stockmove` | `/inventory/reports/movements?selected={id}` |
