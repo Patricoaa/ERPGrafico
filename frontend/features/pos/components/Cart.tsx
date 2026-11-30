@@ -44,6 +44,8 @@ interface CartProps {
     currentDraftId?: number | null
     saving?: boolean
     canQuickSale: { allowed: boolean, reason: string }
+    /** «Configurar pedido»: mismo criterio de precio que la venta rápida. */
+    canConfigureOrder: { allowed: boolean, reason: string }
     onItemQuantityChange: (cartItemId: string, qty: number | string) => void
     onItemUomChange: (cartItemId: string, uomId: number, uomName: string) => void
     onItemPriceChange: (cartItemId: string, priceGross: number) => void
@@ -83,6 +85,7 @@ export function Cart({
     loading,
     saving,
     canQuickSale,
+    canConfigureOrder,
     onItemQuantityChange,
     onItemUomChange,
     onItemPriceChange,
@@ -228,7 +231,7 @@ export function Cart({
 
                 <SummaryTotal total={formatCurrency(totals.total_gross)} breakdown={breakdown} />
 
-                <SummaryActions hint={!isCheckout && !canQuickSale.allowed && !isEmpty ? canQuickSale.reason : undefined}>
+                <SummaryActions hint={isCheckout || isEmpty ? undefined : !canConfigureOrder.allowed ? canConfigureOrder.reason : !canQuickSale.allowed ? canQuickSale.reason : undefined}>
                     {!isCheckout ? (
                         <>
                             <Button
@@ -246,7 +249,7 @@ export function Cart({
                                     id="confirm-sale-btn"
                                     variant="outline"
                                     className={ACTION_BUTTON}
-                                    disabled={loading || saving || isEmpty}
+                                    disabled={loading || saving || isEmpty || !canConfigureOrder.allowed}
                                     onClick={onConfirmSale}
                                 >
                                     <ShoppingCart className="size-5" aria-hidden />

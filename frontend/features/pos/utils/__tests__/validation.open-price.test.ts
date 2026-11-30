@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { validateCheckoutReady } from "../validation"
+import { canConfigureOrder, canQuickSale, validateCheckoutReady } from "../validation"
 import type { CartItem, Product } from "../../types"
 
 const line = (over: Partial<CartItem>): CartItem => ({
@@ -23,5 +23,20 @@ describe("validateCheckoutReady · precio abierto", () => {
     it("borrador sin price_mode usa el catálogo", () => {
         const products = [{ id: 7, price_mode: "OPEN" }] as Product[]
         expect(validateCheckoutReady([line({})], products).valid).toBe(false)
+    })
+})
+
+describe("canConfigureOrder · mismo criterio de precio que Venta rápida", () => {
+    it("una línea sin precio deshabilita Configurar pedido con el motivo de Venta rápida", () => {
+        const items = [line({ price_mode: "OPEN" }), line({ id: 8, cartItemId: "c2", unit_price_net: 840, unit_price_gross: 1000 })]
+        expect(canConfigureOrder(items)).toEqual({ allowed: false, reason: canQuickSale(items, 1).reason })
+    })
+
+    it("con todas las líneas con precio se permite", () => {
+        expect(canConfigureOrder([line({ price_mode: "OPEN", unit_price_net: 840, unit_price_gross: 1000 })])).toEqual({ allowed: true, reason: "" })
+    })
+
+    it("no exige cliente ni bloquea productos fabricables (eso sí lo pide Venta rápida)", () => {
+        expect(canConfigureOrder([line({ unit_price_net: 840, unit_price_gross: 1000, requires_advanced_manufacturing: true })]).allowed).toBe(true)
     })
 })

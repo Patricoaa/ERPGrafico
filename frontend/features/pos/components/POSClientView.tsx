@@ -356,6 +356,7 @@ export function POSClientView() {
 
     const handleConfirmSale = async () => {
         const check = canCheckout(); if (!check.valid) { toast.error(check.error); return }
+        const priced = Validation.canConfigureOrder(items); if (!priced.allowed) { toast.error(priced.reason); return }
 
         // Pre-save draft if it doesn't exist yet to avoid the "flash" when auto-save assigns an ID later
         if (!currentDraftId) {
@@ -476,6 +477,7 @@ export function POSClientView() {
     const { idle: screenIdle, wake: wakeScreen } = useIdle(POS_IDLE_TIMEOUT_MS, currentSession !== null)
 
     const quickSaleEligibility = Validation.canQuickSale(items, selectedCustomerId)
+    const configureOrderEligibility = Validation.canConfigureOrder(items)
 
     if (loading) return <POSLayoutSkeleton />
 
@@ -733,6 +735,7 @@ export function POSClientView() {
                         currentDraftId={currentDraftId}
                         saving={isSaving}
                         canQuickSale={quickSaleEligibility}
+                        canConfigureOrder={configureOrderEligibility}
                         onItemQuantityChange={updateQuantity}
                         onItemUomChange={handleItemUomChange}
                         onItemPriceChange={handleItemPriceChange}
