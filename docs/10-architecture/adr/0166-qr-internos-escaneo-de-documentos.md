@@ -8,7 +8,7 @@ author: frontend-team
 
 # 0166 — QR internos para abrir documentos por escaneo
 
-**Relacionado:** ADR-0152 (`openEntity` como única vía para abrir un registro), ADR-0080 (`/d/{label}/{id}`, que este ADR no modifica). Diseño: [2026-11-29-internal-qr-scan-design.md](../../superpowers/specs/2026-11-29-internal-qr-scan-design.md).
+**Enmendado por:** ADR-0167 (Code 128 por defecto; QR configurable). **Relacionado:** ADR-0152 (`openEntity` como única vía para abrir un registro), ADR-0080 (`/d/{label}/{id}`, que este ADR no modifica). Diseño: [2026-11-29-internal-qr-scan-design.md](../../superpowers/specs/2026-11-29-internal-qr-scan-design.md).
 
 ## Contexto
 
