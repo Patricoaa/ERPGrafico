@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.10](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.9...v0.4.10) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **production:** quitar «Ver OV» del menú de la ficha de OT ([1395b25](https://github.com/Patricoaa/ERPGrafico/commit/1395b250f49879dbd5be8f9de5da46e63c749235))
+* **ui:** cursor pointer en los ítems inactivos del toggle group ([ff4da00](https://github.com/Patricoaa/ERPGrafico/commit/ff4da00a5f394ee7b18f249d6631c7eed4e5c3af))
+
+
+### ✨ Features
+
+* **documents:** Code 128 por defecto en los impresos, QR detrás de NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY ([3fd5389](https://github.com/Patricoaa/ERPGrafico/commit/3fd5389071f43153cba04f1d947daab47363663b))
+* **production:** código Code 128 en el PDF de la OT, QR detrás de DOCUMENT_CODE_SYMBOLOGY ([e5b2aaf](https://github.com/Patricoaa/ERPGrafico/commit/e5b2aaf5e7da330d65542249a5ebe87683b0f90f))
+
+
+### 📚 Documentation
+
+* ADR-0167 Code 128 por defecto para códigos de documentos; QR configurable ([887b7d1](https://github.com/Patricoaa/ERPGrafico/commit/887b7d125e2fb482cb9f9eea45e5233e1ab7f933))
+
+
+### 🚀 Maintenance
+
+* **deps-dev:** bump jsdom from 29.1.0 to 31.0.1 in /frontend ([3af6a4b](https://github.com/Patricoaa/ERPGrafico/commit/3af6a4b49b0a1c584701d79e1c893d3fe3c44cd9))
+
 ### [0.4.9](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.8...v0.4.9) (2026-11-30)
 
 
