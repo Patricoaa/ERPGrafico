@@ -83,7 +83,10 @@ Hook montado una vez en el layout del dashboard (`useDocumentScanner`), en una f
 ### 4. Impresión del QR
 
 - **Hoja de OT (PDF backend):** `WorkOrderPdfService` ya genera un QR con una URL; cambia el contenido a `ERPOT<id>` (individual y masivo) y el texto de ayuda. Se agrega en el drawer de OT una acción **Imprimir** que usa el endpoint existente `print_pdf` (hoy sin uso en el frontend), mediante un hook de la feature `production`.
-- **Comprobante de la OV:** QR `ERPOV<id>` en el impreso que el cliente se lleva (ver pregunta abierta). Render en frontend con una librería de QR a SVG (p. ej. `qrcode.react`), en un componente pequeño reutilizable (`DocumentQr`) que recibe `label` + `id` y arma el código con el mismo registro del §1.
+- **Comprobante de la OV — en ambos impresos** (decisión del usuario):
+  - **Ticket de Venta del POS** (`POSClientView.tsx`, `useReactToPrint` tras la venta): QR `ERPOV<id>` de la OV creada en el checkout (el id viene en la respuesta del checkout / `completedSaleData`).
+  - **Impresión de la OV desde su ficha** (`OrderSheet` → `PrintableLayout`, 80 mm): QR `ERPOV<id>`, para OV creadas fuera del POS.
+  - Render en frontend con una librería de QR a SVG (p. ej. `qrcode.react`), en un componente pequeño reutilizable (`DocumentQr`) que recibe `label` + `id` y arma el código con el mismo registro del §1. Tamaño legible en papel térmico de 80 mm (verificar con el lector real).
 
 ### 5. Pruebas
 
