@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.8](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.7...v0.4.8) (2026-11-30)
+
+
+### ✨ Features
+
+* **documents:** abrir OT/OV escaneando su QR desde cualquier pantalla ([8fda220](https://github.com/Patricoaa/ERPGrafico/commit/8fda220e884ade2461b994884609dc26b6a42eea))
+* **documents:** formato de código de escaneo ERP<código><id> ([05cf8ae](https://github.com/Patricoaa/ERPGrafico/commit/05cf8ae3c76ce2d18edec960893f73025b94d438))
+* **orders:** QR de la OV en su impresión ([8cbd205](https://github.com/Patricoaa/ERPGrafico/commit/8cbd20502b729247aa33eb23d9c6123891c8b57b))
+* **pos:** abrir la OV escaneando su QR y QR en el ticket ([cac58de](https://github.com/Patricoaa/ERPGrafico/commit/cac58dea570ac6b39eee987b4652de184e72d2d6))
+* **production:** imprimir la OT desde su ficha ([d8b72c0](https://github.com/Patricoaa/ERPGrafico/commit/d8b72c0445074b26bddd8813cb9ae942ed68012b))
+* **production:** QR de la OT con código de escaneo ([edd0189](https://github.com/Patricoaa/ERPGrafico/commit/edd0189ed564ffc8aacc64314997eb065defc753))
+
+
+### 📚 Documentation
+
+* apertura de documentos por escaneo QR (ADR-0166) ([39f69b5](https://github.com/Patricoaa/ERPGrafico/commit/39f69b58057ced9649dbe6d56d57dc0c260f31d6))
+* **plan:** plan de implementación de QR internos ([527a59b](https://github.com/Patricoaa/ERPGrafico/commit/527a59bcd3f36d8c38e7b9ca9921b86f60528c8e))
+* **spec:** diseño de QR internos para abrir OT/OV con lector USB ([c519f21](https://github.com/Patricoaa/ERPGrafico/commit/c519f21a640a31376e77d61239fdc5d9c50bd850))
+* **spec:** QR de la OV en ticket POS y en impresión de la ficha ([a7a15b0](https://github.com/Patricoaa/ERPGrafico/commit/a7a15b05b3abcd5508fd3de1ea9fcf77c3a501da))
+
+
+### 🐛 Bug Fixes
+
+* **production:** lint del hook de impresión de OT ([3fd3c97](https://github.com/Patricoaa/ERPGrafico/commit/3fd3c974d054b218e7f609a3d85684e8db3cc863))
+* **scan:** códigos ERP no registrados siguen como producto en el POS y el Enter del escaneo no llega al elemento enfocado ([b726af3](https://github.com/Patricoaa/ERPGrafico/commit/b726af3c9a8cbf8eefcd22b6e09ade48b0906c6f))
+* **scan:** QR del ticket desde la factura del cobro, aviso de permiso, guarda de doble escaneo y checkbox no bloquea ([4aae885](https://github.com/Patricoaa/ERPGrafico/commit/4aae885aebc46e40d8e499edba03fe99bbdca6bd))
+
 ### [0.4.7](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.6...v0.4.7) (2026-11-30)
 
 
