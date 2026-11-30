@@ -30,7 +30,9 @@ export function useDocumentScanner(): void {
             }
             const scanned = buffer.push(event.key, event.timeStamp)
             if (!scanned || !scanned.toUpperCase().startsWith(SCAN_PREFIX)) return
+            // Fase de captura: el Enter del escaneo no llega al elemento enfocado (fila, menú…), que si no actuaría también.
             event.preventDefault()
+            event.stopPropagation()
             const target = parseDocumentScan(scanned)
             if (!target) {
                 toast.error("Código no reconocido")
@@ -42,7 +44,7 @@ export function useDocumentScanner(): void {
             }
             openEntity(target.label, target.id)
         }
-        window.addEventListener("keydown", onKeyDown)
-        return () => window.removeEventListener("keydown", onKeyDown)
+        window.addEventListener("keydown", onKeyDown, { capture: true })
+        return () => window.removeEventListener("keydown", onKeyDown, { capture: true })
     }, [openEntity])
 }

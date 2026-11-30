@@ -17,8 +17,8 @@ El cajero que recibe a un cliente que vuelve a retirar un producto fabricado, y 
 ## Decisión
 
 1. **Formato:** `ERP` + código de tipo (`EntityPrefix` / `DOMAIN_CONCEPTS.code`) + pk, solo `[A-Z0-9]` (`ERPOV42`, `ERPOT1234`). Fuente única: `lib/document-scan.ts` (`SCANNABLE_DOCUMENTS`, `parseDocumentScan`, `buildDocumentScanCode`) y su espejo `core/scan_codes.py`.
-2. **Dashboard:** `useDocumentScanner` (montado en `DashboardShell`) reconoce una ráfaga (< 35 ms entre teclas, ≥ 6 caracteres, Enter) y llama `openEntity(label, id)`. Con el foco en un campo editable no actúa.
-3. **POS:** el buscador de productos resuelve primero el escaneo (`usePosDocumentScan`): una OV abre el modal de órdenes en esa OV; una OT abre su OV; un código que no empieza por `ERP` sigue como búsqueda de producto.
+2. **Dashboard:** `useDocumentScanner` (montado en `DashboardShell`, fase de captura: el Enter del escaneo no llega al elemento enfocado) reconoce una ráfaga (< 35 ms entre teclas, ≥ 6 caracteres, Enter) y llama `openEntity(label, id)`. Con el foco en un campo editable no actúa.
+3. **POS:** el buscador de productos resuelve primero el escaneo (`usePosDocumentScan`): una OV abre el modal de órdenes en esa OV; una OT abre su OV; todo lo que no sea un código de documento registrado (incluido un código de producto con forma `ERP…`) sigue como búsqueda de producto.
 4. **Escanear solo abre:** nunca cobra, entrega ni transiciona.
 5. **Impresos:** `DocumentQr` (componente compartido) en la impresión de la OV y en el Ticket de Venta del POS; el PDF de la OT usa el mismo código.
 

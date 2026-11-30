@@ -205,7 +205,7 @@ export function POSClientView() {
     const [ordersModalOpen, setOrdersModalOpen] = useState(false)
     // OV abierta por escaneo de su QR (o del QR de una OT): el modal de órdenes va directo a ella.
     const [scannedOrderId, setScannedOrderId] = useState<number | null>(null)
-    const { resolveScan } = usePosDocumentScan()
+    const { handleScanEnter } = usePosDocumentScan()
     const handleOrdersModalChange = (open: boolean) => {
         setOrdersModalOpen(open)
         if (!open) setScannedOrderId(null)
@@ -309,20 +309,20 @@ export function POSClientView() {
     const handleSearchEnter = async () => {
         const raw = searchTerm.trim()
         if (!raw) return
-        const scan = await resolveScan(raw)
-        if (scan.kind === "order") {
-            setSearchTerm("")
-            setScannedOrderId(scan.id)
-            setOrdersModalOpen(true)
-            scannerFeedbackRef.current?.triggerSuccess()
-            return
-        }
-        if (scan.kind === "error") {
-            setSearchTerm("")
-            toast.error(scan.message)
-            scannerFeedbackRef.current?.triggerError()
-            return
-        }
+        const handled = await handleScanEnter(raw, {
+            onOrder: (id) => {
+                setSearchTerm("")
+                setScannedOrderId(id)
+                setOrdersModalOpen(true)
+                scannerFeedbackRef.current?.triggerSuccess()
+            },
+            onError: (message) => {
+                setSearchTerm("")
+                toast.error(message)
+                scannerFeedbackRef.current?.triggerError()
+            },
+        })
+        if (handled) return
         const term = raw.toLowerCase()
         const exact = filteredProducts.find(p => p.code.toLowerCase() === term || p.internal_code?.toLowerCase() === term)
         if (exact) { handleProductClick(exact); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }

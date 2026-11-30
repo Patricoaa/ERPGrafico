@@ -60,6 +60,18 @@ describe("useDocumentScanner", () => {
         expect(toastErrorMock).not.toHaveBeenCalled()
     })
 
+    it("el Enter del escaneo no llega al elemento enfocado (p. ej. una fila que abre con Enter)", () => {
+        const row = document.createElement("div")
+        row.tabIndex = 0
+        const rowEnter = vi.fn()
+        row.addEventListener("keydown", (e) => { if (e.key === "Enter") rowEnter() })
+        document.body.appendChild(row)
+        row.focus()
+        scan("ERPOT15", 10, row)
+        expect(openEntityMock).toHaveBeenCalledWith("production.workorder", 15)
+        expect(rowEnter).not.toHaveBeenCalled()
+    })
+
     it("avisa un código ERP no reconocido", () => {
         scan("ERPXX1")
         expect(openEntityMock).not.toHaveBeenCalled()

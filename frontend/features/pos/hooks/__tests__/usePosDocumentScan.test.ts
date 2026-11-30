@@ -55,7 +55,43 @@ describe("usePosDocumentScan", () => {
         await expect(resolve("ERPOT7")).resolves.toEqual({ kind: "error", message: "No se encontró la OT" })
     })
 
-    it("un código ERP no reconocido es un error, no una búsqueda de producto", async () => {
-        await expect(resolve("ERPXX9")).resolves.toEqual({ kind: "error", message: "Este documento no se abre en el POS" })
+    it("un código con forma ERP pero sin tipo registrado sigue como búsqueda de producto", async () => {
+        await expect(resolve("ERPXX9")).resolves.toEqual({ kind: "not-document" })
+        await expect(resolve("ERPX123")).resolves.toEqual({ kind: "not-document" })
+    })
+})
+
+describe("handleScanEnter", () => {
+    beforeEach(() => {
+        api.calls = []
+        api.impl = async () => null
+    })
+
+    function setup() {
+        const { result } = renderHook(() => usePosDocumentScan())
+        const onOrder = vi.fn()
+        const onError = vi.fn()
+        return { handle: (raw: string) => result.current.handleScanEnter(raw, { onOrder, onError }), onOrder, onError }
+    }
+
+    it("un código de producto no se maneja como escaneo (sigue a la búsqueda de productos)", async () => {
+        const { handle, onOrder, onError } = setup()
+        await expect(handle("7801234567890")).resolves.toBe(false)
+        expect(onOrder).not.toHaveBeenCalled()
+        expect(onError).not.toHaveBeenCalled()
+    })
+
+    it("una OV escaneada abre esa orden", async () => {
+        const { handle, onOrder, onError } = setup()
+        await expect(handle("ERPOV42")).resolves.toBe(true)
+        expect(onOrder).toHaveBeenCalledWith(42)
+        expect(onError).not.toHaveBeenCalled()
+    })
+
+    it("una OT sin OV solo informa el error", async () => {
+        const { handle, onOrder, onError } = setup()
+        await expect(handle("ERPOT7")).resolves.toBe(true)
+        expect(onError).toHaveBeenCalledWith("La OT no tiene una orden de venta asociada")
+        expect(onOrder).not.toHaveBeenCalled()
     })
 })

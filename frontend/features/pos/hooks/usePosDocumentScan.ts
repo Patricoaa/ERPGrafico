@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback } from "react"
-import { SCAN_PREFIX, parseDocumentScan } from "@/lib/document-scan"
+import { parseDocumentScan } from "@/lib/document-scan"
 import { posApi } from "../api/posApi"
 
 export type PosScanResult =
@@ -9,18 +9,23 @@ export type PosScanResult =
     | { kind: "error"; message: string }
     | { kind: "not-document" }
 
+export interface PosScanHandlers {
+    onOrder(id: number): void
+    onError(message: string): void
+}
+
 /**
  * Resuelve lo que el lector escribió en el buscador del POS: una OV (o la OV de una OT) se abre en el
- * modal de órdenes; cualquier texto que no sea un código `ERP…` sigue como búsqueda de producto.
+ * modal de órdenes; todo lo que no sea un código de documento registrado sigue como búsqueda de producto
+ * (un código de producto con forma `ERP…` no se pierde).
  */
-export function usePosDocumentScan(): { resolveScan(text: string): Promise<PosScanResult> } {
+export function usePosDocumentScan(): {
+    resolveScan(text: string): Promise<PosScanResult>
+    handleScanEnter(raw: string, handlers: PosScanHandlers): Promise<boolean>
+} {
     const resolveScan = useCallback(async (text: string): Promise<PosScanResult> => {
         const target = parseDocumentScan(text)
-        if (!target) {
-            return text.trim().toUpperCase().startsWith(SCAN_PREFIX) && /^[A-Z]+\d+$/.test(text.trim().toUpperCase())
-                ? { kind: "error", message: "Este documento no se abre en el POS" }
-                : { kind: "not-document" }
-        }
+        if (!target) return { kind: "not-document" }
         if (target.label === "sales.saleorder") return { kind: "order", id: target.id }
         if (target.label === "production.workorder") {
             try {
@@ -34,5 +39,14 @@ export function usePosDocumentScan(): { resolveScan(text: string): Promise<PosSc
         }
         return { kind: "error", message: "Este documento no se abre en el POS" }
     }, [])
-    return { resolveScan }
+
+    /** Devuelve `true` si el texto era un escaneo de documento (ya atendido); `false` → búsqueda de producto. */
+    const handleScanEnter = useCallback(async (raw: string, handlers: PosScanHandlers): Promise<boolean> => {
+        const scan = await resolveScan(raw)
+        if (scan.kind === "order") handlers.onOrder(scan.id)
+        else if (scan.kind === "error") handlers.onError(scan.message)
+        return scan.kind !== "not-document"
+    }, [resolveScan])
+
+    return { resolveScan, handleScanEnter }
 }
