@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.15](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.14...v0.4.15) (2026-11-30)
+
+
+### ✨ Features
+
+* **navigation:** ADR-0168 PR 2 — ventas y compras sobre useNavigator y ?open ([12019ab](https://github.com/Patricoaa/ERPGrafico/commit/12019ab6de06b04964a0878e3cbb0d2a774b002c)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+* **navigation:** ADR-0168 PR 3 — inventario y producción sin ?selected ([9447da6](https://github.com/Patricoaa/ERPGrafico/commit/9447da65da768acc5f62537a2b0876df9df664f3)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+
 ### [0.4.14](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.13...v0.4.14) (2026-11-30)
 
 
