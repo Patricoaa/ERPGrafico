@@ -28,7 +28,6 @@ import { useVatRate } from '@/hooks/useVatRate'
 import { Collection, useEntityCollection } from '@/components/entity-view'
 import { outsourcedPurchaseEntity, outsourcedPurchaseViews, toOutsourcedPurchaseLines } from '../entity-view/outsourcedPurchase.entity'
 import { useAuth } from '@/contexts/AuthContext'
-import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { useOnEntityStackClose } from '@/hooks/useOnEntityStackClose'
 import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from '@/features/documents'
 import { useWorkOrderMutations, usePrintWorkOrder, productionApi } from '../hooks'
@@ -195,7 +194,6 @@ interface WorkOrderWizardProps {
 export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrderWizardProps) {
   const router = useRouter()
   const { user } = useAuth()
-  const { openEntity } = useGlobalModals()
   const { multiplier: vatMultiplier } = useVatRate()
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false)
   // localOrderId: null = create mode, number = manage mode
@@ -664,17 +662,8 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrd
           order ? (
             <div className="flex items-center gap-2">
               <StatusBadge status={order.status} variant="badge" />
+              {/* Sin «Ver OV»: la OV y el resto de documentos se abren desde la pestaña Relaciones. */}
               <DocumentActionsMenu
-                primary={(() => {
-                  // Only a linked OT has an order to open (a manual OT has none).
-                  const saleOrderId = typeof order.sale_order === 'object' ? order.sale_order?.id : order.sale_order
-                  if (!saleOrderId) return null
-                  return {
-                    id: 'view-order',
-                    label: `Ver ${getDomainConceptCode('ov')}`,
-                    onClick: () => openEntity('sales.saleorder', saleOrderId),
-                  }
-                })()}
                 actions={(() => {
                   const items: DocumentActionItem[] = []
 

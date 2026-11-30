@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({
                         number: "OT-123",
                         status: "DRAFT",
                         current_stage: "PREPRESS",
+                        sale_order: { id: 9, number: "9" },
                         stage_data: {}
                     }
                 })
@@ -152,5 +153,24 @@ describe("WorkOrderWizard Tests", () => {
         // The stage lives in the rail; the header no longer repeats it.
         expect(screen.getByText("Orden de Trabajo · Manual")).toBeInTheDocument()
         expect(screen.getAllByText("Pre-Impresión").length).toBeGreaterThan(0)
+    })
+
+    it("la ficha de una OT con OV no ofrece «Ver OV»: la OV se abre desde Relaciones", async () => {
+        renderWithProviders(
+            <WorkOrderWizard
+                mode={{ kind: 'manage', orderId: 123 }}
+                open={true}
+                onOpenChange={vi.fn()}
+            />
+        )
+        await waitFor(() => {
+            expect(screen.queryByText("Cargando detalles de OT...")).not.toBeInTheDocument()
+        })
+        await waitFor(() => expect(screen.getByText("Orden de Trabajo · Manual")).toBeInTheDocument())
+        // Radix abre el menú con pointerdown (botón primario, sin modificadores).
+        fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones" }), { button: 0, ctrlKey: false, pointerType: "mouse" })
+        expect(await screen.findByText("Imprimir")).toBeInTheDocument()
+        expect(screen.queryByText("Ver OV")).not.toBeInTheDocument()
+        expect(screen.queryByText("Siguiente paso")).not.toBeInTheDocument()
     })
 })
