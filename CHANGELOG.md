@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.19](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.18...v0.4.19) (2026-11-30)
+
+
+### ✨ Features
+
+* **navigation:** ADR-0168 PR 7 — el backend deja de emitir URLs de documento ([a3c25b6](https://github.com/Patricoaa/ERPGrafico/commit/a3c25b661c0df78c55d27b2aa6de1710bbe67f53))
+
 ### [0.4.18](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.17...v0.4.18) (2026-11-30)
 
 
