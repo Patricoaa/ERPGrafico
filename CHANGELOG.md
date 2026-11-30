@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.17](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.16...v0.4.17) (2026-11-30)
+
+
+### ✨ Features
+
+* **navigation:** ADR-0168 PR 5 — contabilidad, finanzas, RR.HH., contactos y ajustes ([af281b6](https://github.com/Patricoaa/ERPGrafico/commit/af281b64733ac2dad5b927302bae23438823bd21)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+
 ### [0.4.16](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.15...v0.4.16) (2026-11-30)
 
 
