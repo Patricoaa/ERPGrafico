@@ -4,7 +4,6 @@ import { attributeEntity } from "../attribute.entity"
 import { categoryEntity } from "../category.entity"
 import { inventoryCountEntity } from "../inventoryCount.entity"
 import { inventoryDocumentEntity } from "../inventoryDocument.entity"
-import { pricingRuleEntity } from "../pricingRule.entity"
 import { productEntity } from "../product.entity"
 import { stockMoveEntity } from "../stockMove.entity"
 import { stockReportEntity } from "../stockReport.entity"
@@ -15,7 +14,7 @@ import { warehouseEntity } from "../warehouse.entity"
 /** ADR-0158 wave 3d-3: the inventory queries keep the params of the former unifiedSearchDef. */
 describe("inventory entity queries", () => {
     const server = { productEntity, stockMoveEntity, inventoryDocumentEntity, inventoryCountEntity }
-    const client = { uomEntity, uomCategoryEntity, categoryEntity, attributeEntity, warehouseEntity, pricingRuleEntity, stockReportEntity }
+    const client = { uomEntity, uomCategoryEntity, categoryEntity, attributeEntity, warehouseEntity, stockReportEntity }
 
     it.each(Object.entries(server))("%s compiles in server mode with known view filters", (_, entity) => {
         const compiled = compileQuery(entity)

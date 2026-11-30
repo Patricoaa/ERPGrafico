@@ -62,6 +62,20 @@ export function requiresManufacturingStep(items: CartItem[]): boolean {
     return items.some(i => i.requires_advanced_manufacturing);
 }
 
+const MISSING_PRICE_REASON = "El carrito contiene productos sin precio asignado"
+
+function hasLinesWithoutPrice(items: CartItem[]): boolean {
+    return items.some(i => i.unit_price_gross <= 0 || i.unit_price_net <= 0)
+}
+
+/**
+ * «Configurar pedido» exige el mismo criterio de precio que la venta rápida: ninguna línea sin
+ * precio (p. ej. precio abierto aún sin asignar, ADR-0163). No exige cliente ni stock.
+ */
+export function canConfigureOrder(items: CartItem[]): { allowed: boolean, reason: string } {
+    return hasLinesWithoutPrice(items) ? { allowed: false, reason: MISSING_PRICE_REASON } : { allowed: true, reason: "" }
+}
+
 /**
  * Validate quick sale eligibility
  */
@@ -75,9 +89,8 @@ export function canQuickSale(
     }
 
     // Check for products with zero price
-    const productsWithoutPrice = items.filter(i => i.unit_price_gross <= 0 || i.unit_price_net <= 0)
-    if (productsWithoutPrice.length > 0) {
-        return { allowed: false, reason: "El carrito contiene productos sin precio asignado" }
+    if (hasLinesWithoutPrice(items)) {
+        return { allowed: false, reason: MISSING_PRICE_REASON }
     }
 
     // Check for manufacturing products

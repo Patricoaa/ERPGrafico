@@ -8,8 +8,7 @@ import type { BOM } from "../types"
 
 /**
  * Feature extension: the BOM's product with its internal and SKU codes (replaces the `computed`
- * column). Same shape as `pricingRuleTarget` in inventory: second consumer; it becomes a shared
- * extension when a third appears (Gate B rule).
+ * column).
  */
 declare module "@/components/entity-view/core/value-kinds" {
     interface ValueKinds {

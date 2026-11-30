@@ -272,34 +272,6 @@ export interface UserInitialData {
     is_superuser?: boolean
 }
 
-// ─── Pricing Rule Form ───────────────────────────────────
-
-export interface PricingRuleInitialData {
-    id?: number
-    name?: string
-    rule_type?: "FIXED" | "DISCOUNT_PERCENTAGE" | "PACKAGE_FIXED"
-    operator?: "GT" | "LT" | "EQ" | "GE" | "LE" | "BT"
-    product?: number | string | { id: number }
-    category?: number | string | { id: number }
-    min_quantity?: number | string
-    max_quantity?: number | string | null
-    discount_percentage?: number | string | null
-    discount_type?: string
-    discount_value?: number | string
-    fixed_price?: number | string | null
-    fixed_price_gross?: number | string | null
-    start_date?: string | null
-    end_date?: string | null
-    active?: boolean
-    is_active?: boolean
-    priority?: number
-    customer_group?: string
-    min_order_amount?: number | string
-    uom?: string | number
-    /** ADR-0163: BASE se edita en la ficha del producto; el drawer solo edita ajustes. */
-    layer?: "BASE" | "ADJUSTMENT"
-}
-
 // ─── Group Form ──────────────────────────────────────────
 
 export interface GroupInitialData {

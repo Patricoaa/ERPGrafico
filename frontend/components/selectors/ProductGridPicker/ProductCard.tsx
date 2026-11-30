@@ -7,7 +7,7 @@
 
 import { memo } from 'react'
 import Image from 'next/image'
-import { Ban, Boxes, ChevronRight, Clock, Factory, Heart, Layers, Lock, Minus, Package, Plus, Repeat, Wrench, type LucideIcon } from 'lucide-react'
+import { Ban, Boxes, ChevronRight, Clock, Factory, Heart, Layers, Minus, Package, Plus, Repeat, Wrench, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/money'
 import { resolveMediaUrl } from '@/lib/media-url'
@@ -150,12 +150,6 @@ function ProductCardComponent({
             </div>
 
             <div className={cn(cardAnatomy.body, "touch:pt-2.5")}>
-                {unavailable && (
-                    <div className="flex min-h-4 items-center justify-end gap-2">
-                        <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="No disponible" />
-                    </div>
-                )}
-
                 <h3 className={cn(cardAnatomy.title, "text-sm touch:text-base", unavailable && "text-muted-foreground")}>
                     {product.name}
                 </h3>

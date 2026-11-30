@@ -14,12 +14,17 @@ import type {
     ProductInitialData,
     WarehouseInitialData,
     UserInitialData,
-    PricingRuleInitialData,
     PaymentInitialData,
     JournalEntryInitialData,
 } from "@/types/forms"
 import type { Employee, Absence, EmployeeMovement, PayrollConcept } from "@/types/hr"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
+
+/** Lo que una regla de precio necesita para abrir su producto (ADR-0164). */
+interface PricingRuleRecord {
+    id: number
+    product?: number | string | { id: number } | null
+}
 
 /**
  * Standard props every entity drawer receives from the global opener.
@@ -193,11 +198,6 @@ const AttributeDrawer = dynamic(
 const EmployeeDrawer = dynamic(
     () => import("@/features/hr").then((m) => m.EmployeeDrawer),
     { ssr: false, loading: () => skeleton("empleado") }
-)
-
-const PricingRuleDrawer = dynamic(
-    () => import("@/features/inventory").then((m) => m.PricingRuleDrawer),
-    { ssr: false, loading: () => skeleton("regla de precio") }
 )
 
 const AccountRecordDrawer = dynamic(
@@ -444,10 +444,11 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Inventory ─────────────────────────────────────────────────────────────
-    // Con datos completos (EntityBadge) abre directo; solo con id (enlaces desde documentos,
-    // ADR-0083) carga el producto primero. Sin ninguno → creación.
+    // Con id siempre carga el detalle: la fila del listado (o de un EntityBadge) no trae `pricing`,
+    // LdM ni atributos, y el formulario los inicializaría vacíos (p. ej. un precio abierto se
+    // vería como Fijo 0). Sin id → creación.
     "inventory.product": ({ id, open, onOpenChange, data, onSuccess }) => (
-        !data && id ? (
+        id ? (
             <ProductDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
         ) : (
             <ProductDrawer
@@ -511,9 +512,16 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
     // El detalle del conteo dispara onApplied tras aplicarlo sin cerrarse: refresca la lista, no cierra la pestaña.
     "inventory.inventorycount": ({ id, open, onOpenChange }) => <InventoryCountDrawerEntry id={id} open={open} onOpenChange={onOpenChange} />,
+    // ADR-0164: no hay vista ni drawer de reglas; una regla (enlace de comentario o auditoría) abre
+    // el producto al que pertenece, donde se edita su precio.
     "inventory.pricingrule": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PricingRuleInitialData> endpoint="/inventory/pricing-rules" id={id} data={data} label="regla de precio">
-            {(record) => <PricingRuleDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PricingRuleRecord> endpoint="/inventory/pricing-rules" id={id} data={data} label="regla de precio">
+            {(record) => {
+                const productId = typeof record.product === "object" && record.product ? record.product.id : Number(record.product)
+                return productId
+                    ? <ProductDrawerById id={productId} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
+                    : null
+            }}
         </RecordDrawer>
     ),
 
