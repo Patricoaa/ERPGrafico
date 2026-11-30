@@ -40,7 +40,6 @@ class TaxConfig(AppConfig):
                     subtitle_template="{status}",
                     extra_info_template="",
                     list_url="/accounting/closures",  # TaxPeriod se muestra en AccountingClosuresClientView
-                    detail_url_pattern="/accounting/closures?open=tax.taxperiod:{id}",
                     permission="tax.view_taxperiod",
                 )
             )

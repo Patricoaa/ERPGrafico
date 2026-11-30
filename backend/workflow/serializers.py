@@ -116,6 +116,9 @@ class TaskSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    # Registro a abrir (ADR-0168): sale de `data`, sin consultas.
+    target = serializers.JSONField(read_only=True)
+
     class Meta:
         model = Notification
         fields = "__all__"

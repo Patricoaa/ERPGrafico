@@ -435,7 +435,7 @@ class SaleDeliveryLineSerializer(serializers.ModelSerializer):
     order_quantity = serializers.DecimalField(
         source="sale_line.quantity", max_digits=12, decimal_places=2, read_only=True
     )
-    # Movimiento de stock como DocumentRef (ADR-0086): permite al frontend navegar a su URL canónica.
+    # Movimiento de stock como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     stock_move_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -461,7 +461,7 @@ class SaleDeliverySerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     delivery_type = serializers.SerializerMethodField()
     related_note_display = serializers.SerializerMethodField()
-    # Orden de venta como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Orden de venta como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     sale_order_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -503,7 +503,7 @@ class SaleReturnSerializer(serializers.ModelSerializer):
     warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
     customer_name = serializers.CharField(source="sale_order.customer.name", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
-    # Orden de venta como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Orden de venta como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     sale_order_document = serializers.SerializerMethodField()
 
     class Meta:

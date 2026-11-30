@@ -20,7 +20,7 @@ export interface PurchaseFulfillment {
     supplier_name?: string | null
     supplier_id?: number | null
     warehouse_name?: string | null
-    purchase_order_document?: { label: string; id: number; display_id: string; url: string } | null
+    purchase_order_document?: { label: string; id: number; display_id: string; open?: { label: string; id: number } | null } | null
     total_cost?: string | number
     lines?: unknown[]
 }
@@ -35,7 +35,7 @@ export const purchaseFulfillmentEntity = defineEntity<PurchaseFulfillment>()((f)
             intent: d.fulfillment_type === "RECEIPT" ? "success" : "destructive",
         }), { label: "Tipo", groupKey: "type" }),
         supplier: f.contact((d) => (d.supplier_name ? { id: d.supplier_id ?? 0, name: d.supplier_name } : null), { label: "Proveedor", orderBy: "purchase_order__supplier__name", groupKey: "supplier" }),
-        order: docRef(f, (d) => d.purchase_order_document ? { label: d.purchase_order_document.label, id: d.purchase_order_document.id, display: d.purchase_order_document.display_id, url: d.purchase_order_document.url } : null, { label: "Orden de Compra", sortable: false }),
+        order: docRef(f, (d) => d.purchase_order_document ? { label: d.purchase_order_document.label, id: d.purchase_order_document.id, display: d.purchase_order_document.display_id, open: d.purchase_order_document.open } : null, { label: "Orden de Compra", sortable: false }),
         date: f.date((d) => d.date ?? d.receipt_date ?? "", { label: "Fecha", orderBy: "date", groupKey: "date" }),
         warehouse: f.text("warehouse_name", { label: "Bodega", tone: "secondary" }),
         status: f.status((d) => ({

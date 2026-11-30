@@ -280,7 +280,7 @@ export function DocumentRelationsTab({
                                     <RelatedDocumentRow
                                         key={`${link.role}-${link.target.label}-${link.target.id}`}
                                         item={link}
-                                        onOpen={() => open({ label: link.target.label, id: link.target.id, display: link.target.display_id })}
+                                        onOpen={() => open({ ...(link.target.open ?? link.target), display: link.target.display_id })}
                                         actions={rowActions?.(link)}
                                         hidePartner={data?.document.partner_name}
                                     />

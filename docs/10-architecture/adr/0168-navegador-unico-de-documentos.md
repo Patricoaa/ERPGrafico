@@ -115,6 +115,13 @@ No existe producción, y ninguna URL de documento vive fuera del código salvo `
 | 6 | Retiro del frontend viejo: `searchableEntityRoutes`, `detailUrlPattern`, `useDeepLinkEntity`, `useDocumentSheetRoute`, `useOpenDocument` y las vistas muertas. Test de contrato que prohíbe lectores fuera del núcleo. |
 | 7 | Backend: `open_as`, `DocumentRef.open`, se eliminan `url`, `canonical_url`, `RESOLVER_URL` y `detail_url_pattern`; `Notification.target` + migración de datos; se borra `/d/`. Actualización de contratos. |
 
+**Nota de implementación (PR 7):** `Notification.target` no se deriva de `content_object` al leer (sería una consulta
+por fila, ADR-0118). Se guarda al crear en `data["target"]` (`WorkflowService.send_notification` lo toma de
+`content_object` cuando su tipo está registrado) y el serializer lo expone sin consultas. La migración
+`workflow/0020` pasa los enlaces `?open=` / `/d/` / `/production/orders/{id}` existentes a `target`. Además, T-103
+pasó a comparar `list_url` con `lib/entity-registry.ts`: leía `searchableEntityRoutes.ts`, borrado en PR 5, y se
+saltaba en silencio.
+
 ## Referencias
 
 - Issue #395. Explicación visual de la propuesta e inventario de los 15 tipos: compartida en el issue.

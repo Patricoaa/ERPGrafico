@@ -118,8 +118,7 @@ def mark_overdue_loan_installments(days_ahead: int = 5, notify: bool = True):
                     notification_type="LOAN_INSTALLMENT_UPCOMING",
                     content_type=ct,
                     object_id=inst.id,
-                    link=f"/treasury/bank-center?open=treasury.bankloan:{inst.loan_id}",
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": {"label": "treasury.bankloan", "id": inst.loan_id}},
                 )
                 notified += 1
 
@@ -216,8 +215,7 @@ def mark_overdue_credit_card_statements(days_ahead: int = 5, notify: bool = True
                     notification_type="CARD_STATEMENT_UPCOMING",
                     content_type=ct,
                     object_id=stmt.id,
-                    link=f"/treasury/bank-center?open=treasury.creditcardstatement:{stmt.id}",
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": {"label": "treasury.creditcardstatement", "id": stmt.id}},
                 )
                 notified += 1
 
@@ -663,8 +661,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_PORTFOLIO_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
                 )
                 notified += 1
 
@@ -689,8 +686,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_TRANSIT_STALE",
                     content_type=ct,
                     object_id=check.id,
-                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
                 )
                 notified += 1
 
@@ -715,8 +711,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_ISSUED_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
                 )
                 notified += 1
 
@@ -773,7 +768,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"vence el {inst.due_date.strftime('%d/%m/%Y')} "
                     f"por ${inst.total_amount:,.0f}."
                 ),
-                "link": f"/treasury/bank-center?open=treasury.bankloan:{inst.loan_id}",
+                "target": {"label": "treasury.bankloan", "id": inst.loan_id},
             }
         )
 
@@ -795,7 +790,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"Cheque de {ch.bank.name} N° {ch.check_number} "
                     f"por ${ch.amount:,.0f} vence el {ch.due_date.strftime('%d/%m/%Y')}."
                 ),
-                "link": f"/treasury/operaciones/checks?open=treasury.check:{ch.id}",
+                "target": {"label": "treasury.check", "id": ch.id},
             }
         )
 
@@ -817,7 +812,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"Cheque propio N° {ch.check_number} "
                     f"por ${ch.amount:,.0f} vence el {ch.due_date.strftime('%d/%m/%Y')}."
                 ),
-                "link": f"/treasury/operaciones/checks?open=treasury.check:{ch.id}",
+                "target": {"label": "treasury.check", "id": ch.id},
             }
         )
 
@@ -839,7 +834,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"vence el {stmt.due_date.strftime('%d/%m/%Y')} "
                     f"por ${stmt.total_to_pay:,.0f}."
                 ),
-                "link": f"/treasury/bank-center?open=treasury.creditcardstatement:{stmt.id}",
+                "target": {"label": "treasury.creditcardstatement", "id": stmt.id},
             }
         )
 
@@ -871,8 +866,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     notification_type=item_data["notification_type"],
                     content_type=ct,
                     object_id=item_data["object_id"],
-                    link=item_data["link"],
-                    data={"target_date": target_iso},
+                    data={"target_date": target_iso, "target": item_data["target"]},
                 )
                 notified += 1
 

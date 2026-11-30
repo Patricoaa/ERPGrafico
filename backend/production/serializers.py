@@ -14,7 +14,7 @@ from .models import (
 
 
 def _build_sale_order_document(serializer, obj):
-    """Orden de venta como DocumentRef (ADR-0086): el frontend navega a su URL canónica."""
+    """Orden de venta como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168)."""
     if not obj.sale_order_id:
         return None
     from core.documents import build_ref

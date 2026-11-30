@@ -28,7 +28,9 @@ import { useOnEntityStackClose } from "@/hooks/useOnEntityStackClose"
 import { documentForTask } from "../utils/taskDocument"
 import { getTaskAssigneeStack } from "../utils/taskAssignees"
 import { cn } from "@/lib/utils"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
+import { documentHomeUrl } from "@/lib/document-navigation"
 import { useAuth } from "@/contexts/AuthContext"
 import { formatMoney } from "@/lib/money"
 import { useCompleteTask, useRejectTask } from "../hooks/useWorkflowMutations"
@@ -261,7 +263,7 @@ const NOTIFICATION_ICONS: Record<string, LucideIcon> = {
 }
 
 function isNavigableNotification(n: Notification): boolean {
-    return !!n.link || (typeof n.data?.label === 'string' && typeof n.data?.id === 'number')
+    return !!n.link || !!n.target
 }
 
 function CtaBar({ children, onClick }: { children: React.ReactNode; onClick?: React.MouseEventHandler<HTMLDivElement> }) {
@@ -294,9 +296,8 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
     const { openEntity } = useGlobalModalActions()
     useOnEntityStackClose(() => { void refetch() })
     const { user } = useAuth()
-    const searchParams = useSearchParams()
     const router = useRouter()
-    const selectedId = searchParams.get('selected')
+    const navigator = useNavigator()
 
     const approvalsPending = approvalTasks.filter(t => t.status === 'PENDING')
     const approvalsInProgress = approvalTasks.filter(t => t.status === 'IN_PROGRESS')
@@ -336,11 +337,9 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                 setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x))
             } catch { /* ignore */ }
         }
-        // Notificaciones con entidad (comentarios, ADR-0111) se abren en su drawer.
-        const label = n.data?.label
-        const id = n.data?.id
-        if (typeof label === 'string' && typeof id === 'number') {
-            openEntity(label, id)
+        // Un documento se abre en su pestaña (ADR-0168); `link` es solo para destinos que no son documentos.
+        if (n.target) {
+            navigator.open(n.target)
             onClose?.()
             return
         }
@@ -348,7 +347,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
             router.push(n.link)
             onClose?.()
         }
-    }, [router, openEntity, onClose])
+    }, [router, navigator, onClose])
 
     const handleMarkAllRead = useCallback(async () => {
         try {
@@ -388,31 +387,19 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
             onClose?.()
             return
         }
+        // Sin documento aún (la declaración o el cierre se crean desde la tarea): su página (ADR-0168).
         if (task.task_type === 'F29_CREATE' || task.task_type === 'F29_PAY') {
-            const year = task.data?.year ?? ''; const month = task.data?.month ?? ''
-            window.location.href = `/accounting?view=tax&year=${year}&month=${month}&action=${task.task_type === 'F29_PAY' ? 'pay' : 'create'}`
+            router.push(documentHomeUrl('tax.f29declaration'))
             onClose?.()
             return
         }
         if (task.task_type === 'PERIOD_CLOSE') {
-            window.location.href = `/accounting/periods?year=${task.data?.year ?? ''}&month=${task.data?.month ?? ''}`
+            router.push(documentHomeUrl('tax.accountingperiod'))
             onClose?.()
             return
         }
         toast.info("Navegación específica no configurada para este tipo de tarea")
-    }, [openEntity, onClose])
-
-    useEffect(() => {
-        if (selectedId && !isLoading) {
-            const task = [...approvalTasks, ...operationalTasks].find(t => t.id === parseInt(selectedId))
-            if (task) {
-                navigateToTask(task)
-                const params = new URLSearchParams(searchParams.toString())
-                params.delete('selected')
-                router.replace(`?${params.toString()}`, { scroll: false })
-            }
-        }
-    }, [selectedId, isLoading, approvalTasks, operationalTasks, navigateToTask, searchParams, router])
+    }, [openEntity, onClose, router])
 
     const { completeTask } = useCompleteTask()
     const { rejectTask } = useRejectTask()

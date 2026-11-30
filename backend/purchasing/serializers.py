@@ -253,7 +253,7 @@ class WritePurchaseOrderSerializer(serializers.ModelSerializer):
 class PurchaseReceiptLineSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
-    # Movimiento de stock como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Movimiento de stock como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     stock_move_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -279,7 +279,7 @@ class PurchaseReceiptSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     receipt_type = serializers.SerializerMethodField()
     related_note_display = serializers.SerializerMethodField()
-    # Orden de compra como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Orden de compra como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     purchase_order_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -308,7 +308,7 @@ class PurchaseReturnLineSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
     uom_name = serializers.CharField(source="uom.name", read_only=True)
-    # Movimiento de stock como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Movimiento de stock como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     stock_move_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -332,7 +332,7 @@ class PurchaseReturnSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     supplier_name = serializers.CharField(source="purchase_order.supplier.name", read_only=True)
     supplier_id = serializers.IntegerField(source="purchase_order.supplier_id", read_only=True)
-    # Orden de compra como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Orden de compra como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     purchase_order_document = serializers.SerializerMethodField()
 
     class Meta:

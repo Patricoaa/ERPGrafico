@@ -7,11 +7,9 @@ import { describe, it, expect } from "vitest"
  * (`DocumentLinkReader` + `lib/document-navigation`). Ninguna vista lee ni escribe `open`, `selected` ni
  * `action` en la URL: abrir un registro es `openEntity` / `useNavigator`, y las acciones son estado de la página.
  *
- * `ALLOWED` es un ratchet: solo puede perder entradas. La bandeja de tareas sale con las notificaciones (PR 7).
+ * Sin excepciones: `ALLOWED` quedó vacío al cerrar la serie (PR 7) y no debe volver a crecer.
  */
-const ALLOWED = new Set([
-    "features/workflow/components/TaskInbox.tsx",
-])
+const ALLOWED = new Set<string>([])
 
 const CORE = new Set([
     "components/providers/DocumentLinkReader.tsx",

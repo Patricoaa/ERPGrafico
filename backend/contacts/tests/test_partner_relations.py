@@ -133,9 +133,12 @@ def test_partner_relations_require_contact_view_permission():
     assert api.get(_url(partner.pk)).status_code == 200
 
 
-def test_partner_canonical_url_points_at_composition_page():
+def test_partner_transaction_opens_its_partner():
+    from types import SimpleNamespace
+
     from core.documents import DocumentTypeRegistry
-    assert DocumentTypeRegistry.get("contacts.partner").canonical_url == "/finances/partners/composition?open={label}:{id}"
+    tx = SimpleNamespace(pk=3, partner_id=12)
+    assert DocumentTypeRegistry.open_ref("contacts.partnertransaction", tx) == {"label": "contacts.partner", "id": 12}
 
 
 def test_profit_distribution_relations(client):

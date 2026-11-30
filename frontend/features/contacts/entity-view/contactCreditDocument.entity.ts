@@ -22,7 +22,7 @@ export const contactCreditDocumentEntity = defineEntity<ContactCreditDocument>()
         number: docRef(
             f,
             (l) => l.document
-                ? { label: l.document.label, id: l.document.id, display: l.document.display_id, url: l.document.url }
+                ? { label: l.document.label, id: l.document.id, display: l.document.display_id, open: l.document.open }
                 : null,
             { ...fixed, label: "Número", fallback: (l) => l.display_id ?? l.number ?? undefined },
         ),

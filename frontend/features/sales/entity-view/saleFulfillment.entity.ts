@@ -20,7 +20,7 @@ export interface SaleFulfillment {
     customer_name?: string | null
     customer_id?: number | null
     warehouse_name?: string | null
-    sale_order_document?: { label: string; id: number; display_id: string; url: string } | null
+    sale_order_document?: { label: string; id: number; display_id: string; open?: { label: string; id: number } | null } | null
     total_cost?: string | number
     lines?: unknown[]
 }
@@ -38,7 +38,7 @@ export const saleFulfillmentEntity = defineEntity<SaleFulfillment>()((f) => ({
             intent: d.fulfillment_type === "DELIVERY" ? "success" : "destructive",
         }), { label: "Tipo", groupKey: "type" }),
         customer: f.contact((d) => (d.customer_name ? { id: d.customer_id ?? 0, name: d.customer_name } : null), { label: "Cliente", orderBy: "sale_order__customer__name", groupKey: "customer" }),
-        order: docRef(f, (d) => d.sale_order_document ? { label: d.sale_order_document.label, id: d.sale_order_document.id, display: d.sale_order_document.display_id, url: d.sale_order_document.url } : null, { label: "Orden de Venta", sortable: false }),
+        order: docRef(f, (d) => d.sale_order_document ? { label: d.sale_order_document.label, id: d.sale_order_document.id, display: d.sale_order_document.display_id, open: d.sale_order_document.open } : null, { label: "Orden de Venta", sortable: false }),
         date: f.date((d) => d.date ?? d.delivery_date ?? "", { label: "Fecha", orderBy: "date", groupKey: "date" }),
         warehouse: f.text("warehouse_name", { label: "Bodega", tone: "secondary" }),
         status: f.status((d) => ({

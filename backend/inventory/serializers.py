@@ -899,7 +899,7 @@ class InventoryDocumentSerializer(serializers.ModelSerializer):
     confirmed_by_name = serializers.CharField(source="confirmed_by.name", read_only=True)
     document_type_display = serializers.CharField(source="get_document_type_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
-    # Documento fuente como DocumentRef (ADR-0086): el frontend navega a su URL canónica.
+    # Documento fuente como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     source_document = serializers.SerializerMethodField()
 
     class Meta:

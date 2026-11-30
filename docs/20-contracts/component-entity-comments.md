@@ -80,7 +80,7 @@ Permissions:
 - The author is excluded, and so is any recipient without view permission on the target.
 - Editing a comment notifies only newly added mentions.
 - `title` = the entity's display id (`core.documents.refs.display_id_for`, e.g. `OV-000123`). `message` = `"<author> te mencionó|respondió: <preview>"`.
-- `data = { label, id, comment_id, thread_id }` and `link = canonical_url`. The TaskInbox opens `openEntity(label, id)`. The card icon depends on the type: `AtSign` for mentions, `MessageSquareReply` for replies, `Bell` for anything else.
+- `data = { label, id, comment_id, thread_id, target }`, no `link` (ADR-0168). The TaskInbox opens `navigator.open(target)`. The card icon depends on the type: `AtSign` for mentions, `MessageSquareReply` for replies, `Bell` for anything else.
 
 ## Live refresh
 

@@ -207,7 +207,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     corrected_invoice = serializers.SerializerMethodField()
     order_delivery_status = serializers.SerializerMethodField()
     work_orders = serializers.SerializerMethodField()
-    # Documento de origen como DocumentRef (ADR-0086): enlace navegable a su URL canónica.
+    # Documento de origen como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     origin_document = serializers.SerializerMethodField()
     is_tax_exempt = serializers.ReadOnlyField()
     pos_session = serializers.IntegerField(

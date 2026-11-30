@@ -21,7 +21,7 @@ const link = (label: string, id: number, domain: string, extra: Partial<Document
     semantic: "fulfillment", direction: "outgoing", role: "delivery", amount: null, quantity: null, is_dependency: false,
     target: {
         label, id, display_id: `${label}-${id}`, title: label, icon: null, domain,
-        status: "CONFIRMED", status_display: null, date: null, partner_name: null, url: null, accessible: true, exists: true,
+        status: "CONFIRMED", status_display: null, date: null, partner_name: null, open: null, accessible: true, exists: true,
     },
     ...extra,
 })
@@ -74,17 +74,17 @@ describe("DocumentRelationsTab", () => {
         expect(pay).toHaveBeenCalled()
     })
 
-    it("opens a tab in place whatever URL the backend declares (ADR-0100, ADR-0168)", async () => {
-        const delivery = link("sales.saledelivery", 4, "logistics")
-        delivery.target.url = "/sales/dtes/deliveries?selected=4"
-        getMock.mockResolvedValue({ data: { document: link("sales.saleorder", 9, "origin").target, relations: [delivery], unresolved: [] } })
+    it("opens the record the backend declares in `open` (ADR-0168)", async () => {
+        const payment = link("hr.payrollpayment", 4, "hr")
+        payment.target.open = { label: "hr.payroll", id: 7 }
+        getMock.mockResolvedValue({ data: { document: link("sales.saleorder", 9, "origin").target, relations: [payment], unresolved: [] } })
 
         wrap(<DocumentRelationsTab label="sales.saleorder" id={9} />)
 
-        await waitFor(() => expect(screen.getByText("sales.saledelivery-4")).toBeInTheDocument())
-        fireEvent.click(screen.getByText("sales.saledelivery-4"))
+        await waitFor(() => expect(screen.getByText("hr.payrollpayment-4")).toBeInTheDocument())
+        fireEvent.click(screen.getByText("hr.payrollpayment-4"))
 
-        expect(openEntityMock).toHaveBeenCalledWith("sales.saledelivery", 4, undefined, undefined, expect.anything())
+        expect(openEntityMock).toHaveBeenCalledWith("hr.payroll", 7, undefined, undefined, expect.anything())
         expect(pushMock).not.toHaveBeenCalled()
     })
 

@@ -50,8 +50,6 @@ def check_product_margin_task(product_id):
         margin_percent = ((list_net - cost_price) / list_net) * 100
 
         if margin_percent < float(threshold):
-            # Enlace a la ficha del producto (ADR-0168)
-            link = f"/inventory/products?open=inventory.product:{product.id}"
             title = "Alerta de Margen Bajo"
             message = (
                 f"El margen del producto {product.internal_code} - {product.name} "
@@ -67,8 +65,9 @@ def check_product_margin_task(product_id):
                 notification_type="LOW_MARGIN_ALERT",
                 title=title,
                 message=message,
-                link=link,
                 level="WARNING",
+                # Abre la ficha del producto (ADR-0168).
+                target={"label": "inventory.product", "id": product.id},
             )
             logger.info(
                 f"Sent low margin alert for product {product.id} (Margin: {margin_percent:.1f}%)"

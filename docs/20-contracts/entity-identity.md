@@ -48,8 +48,7 @@ export interface EntityMetadata {
   icon: LucideIcon;        // Ícono Lucide importado directamente (tree-shakeable)
   iconName: string;        // Nombre PascalCase del ícono (consumido por DynamicIcon)
   shortTemplate?: string;  // Opcional — fallback si el API config no está poblado aún
-  listUrl: string;         // URL de la vista de lista
-  detailUrlPattern: string; // Patrón de URL de detalle (e.g. '/sales/dtes/orders/{id}')
+  listUrl: string;         // Página de fondo: la lista sobre la que `?open=label:id` abre la ficha (ADR-0168)
   // Campos extendidos (todos opcionales salvo label/title/titlePlural/icon/iconName):
   feminine?: boolean;                    // "Nueva"/"Nuevo" en títulos accionados
   description?: string;                  // Subtítulo/descripción por defecto del drawer
@@ -88,7 +87,6 @@ import { MyIcon } from 'lucide-react';
   icon: MyIcon,
   shortTemplate: 'ENT-{number}',
   listUrl: '/myapp/entities',
-  detailUrlPattern: '/myapp/entities/{id}',
 },
 ```
 
@@ -231,8 +229,7 @@ Retorna un array con los `SearchableEntity` registrados, incluyendo templates y 
     "displayTemplate": "OV-{number} · {customer.name}",
     "subtitleTemplate": "{customer.name} · {customer.tax_id}",
     "icon": "receipt-text",
-    "listUrl": "/sales/dtes/orders",
-    "detailUrlPattern": "/sales/dtes/orders/{id}"
+    "listUrl": "/sales/dtes/orders"
   }
 ]
 ```
@@ -303,7 +300,7 @@ Componente premium para renderizar identificadores de entidades de forma consist
 | `label` | `string` | ✅ | — | Clave del `ENTITY_REGISTRY` (e.g. `'sales.saleorder'`) |
 | `data` | `any` | ✅ | — | Objeto con los campos usados por `shortTemplate` + `id` para URL |
 | `showIcon` | `boolean` | ❌ | `true` | Muestra el ícono de la entidad |
-| `link` | `boolean` | ❌ | `true` | Envuelve en `<Link>` hacia `detailUrlPattern` |
+| `link` | `boolean` | ❌ | `true` | Enlace real a `?open=label:id` (`documentHref`, ADR-0168) |
 | `size` | `'sm' \| 'md' \| 'lg'` | ❌ | `'md'` | Tamaño del badge |
 | `className` | `string` | ❌ | — | Clases adicionales |
 

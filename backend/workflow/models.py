@@ -239,6 +239,8 @@ class Notification(models.Model):
     type = models.CharField(max_length=20, choices=Type.choices, default=Type.INFO)
     read = models.BooleanField(_("Leída"), default=False)
 
+    # Solo destinos que no son documentos (p. ej. `/sales/pos?draftId=`). Un documento se abre por
+    # `data["target"] = {label, id}` (ADR-0168): el frontend arma el enlace.
     link = models.CharField(
         _("Enlace"), max_length=500, blank=True, help_text="URL relativa para redirigir al usuario"
     )
@@ -261,6 +263,12 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.title}"
+
+    @property
+    def target(self) -> dict | None:
+        """Registro que abre la notificación: `{label, id}` (ADR-0168), o None."""
+        target = (self.data or {}).get("target")
+        return target if isinstance(target, dict) else None
 
 
 class WorkflowSettings(TimeStampedModel):

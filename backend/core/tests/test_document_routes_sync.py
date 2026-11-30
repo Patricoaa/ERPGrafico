@@ -1,79 +1,107 @@
 """
-ADR-0080: toda URL canónica que genera DocumentTypeRegistry debe tener ruta en el
-frontend (evita repetir los 29 `detailUrlPattern` sin ruta de la auditoría documental).
-Se omite si el árbol del frontend no está disponible (contenedor solo-backend).
+ADR-0168: el backend no emite URLs de documento. Un `DocumentRef` lleva `open: {label, id}` y el
+frontend arma `?open=label:id` sobre la página de fondo del tipo. Estos tests cruzan los registros del
+backend con el frontend: todo tipo que el backend puede referenciar o abrir tiene ficha
+(`lib/entity-drawers.tsx`) o, al menos, una página de fondo (`listUrl` en `lib/entity-registry.ts`).
+Se omiten si el árbol del frontend no está disponible (contenedor solo-backend).
 """
 
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from core.documents.types import RESOLVER_URL, DocumentTypeRegistry
+from core.documents.types import DocumentTypeRegistry
+from core.registry import UniversalRegistry
 
-APP_DIR = Path(__file__).resolve().parents[3] / "frontend" / "app"
+FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
+DRAWERS_FILE = FRONTEND / "lib" / "entity-drawers.tsx"
+REGISTRY_FILE = FRONTEND / "lib" / "entity-registry.ts"
+APP_DIR = FRONTEND / "app"
 
 
-def _routes() -> set[str]:
+def _drawers() -> set[str]:
+    return set(re.findall(r'^\s+"([a-z_]+\.[a-z_]+)":', DRAWERS_FILE.read_text(), re.MULTILINE))
+
+
+def _list_urls() -> dict[str, str]:
+    text = REGISTRY_FILE.read_text()
+    found = {}
+    for block in re.finditer(r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL):
+        url = re.search(r"listUrl: '([^']*)'", block.group(2))
+        if url:
+            found[block.group(1)] = url.group(1)
+    return found
+
+
+class _AnyFk:
+    """Objeto cuyas FKs (`*_id`) valen 1: basta para ver a qué label apunta un `open_as`."""
+
+    def __getattr__(self, name):
+        return 1 if name.endswith("_id") or name in ("pk", "id") else _AnyFk()
+
+
+def _open_as_targets() -> set[str]:
+    targets = set()
+    for doc_type in DocumentTypeRegistry._types.values():
+        target = doc_type.open_as(_AnyFk()) if doc_type.open_as else None
+        if target:
+            targets.add(target[0])
+    return targets
+
+
+frontend_available = pytest.mark.skipif(
+    not (DRAWERS_FILE.exists() and REGISTRY_FILE.exists()), reason="frontend no disponible"
+)
+
+
+@frontend_available
+def test_every_referenced_type_can_be_opened_in_the_frontend():
+    drawers, list_urls = _drawers(), _list_urls()
+    # Un tipo con `open_as` no se abre a sí mismo: se exige su destino.
+    own = {label for label, t in DocumentTypeRegistry._types.items() if t.open_as}
+    labels = (set(UniversalRegistry.all_labels()) | set(DocumentTypeRegistry._types) | _open_as_targets()) - own
+    missing = sorted(label for label in labels if label not in drawers and not list_urls.get(label))
+    assert not missing, f"Tipos sin ficha ni página de fondo en el frontend (no se pueden abrir): {missing}"
+
+
+@frontend_available
+def test_list_urls_have_frontend_routes():
     routes = set()
     for page in APP_DIR.rglob("page.tsx"):
         parts = [p for p in page.parent.relative_to(APP_DIR).parts if not (p.startswith("(") and p.endswith(")"))]
         routes.add("/" + "/".join(parts))
-    return routes
+
+    def has_route(path: str) -> bool:
+        segs = [s for s in path.split("?")[0].split("/") if s]
+        return any(
+            len(r := [s for s in route.split("/") if s]) == len(segs)
+            and all(a == b or a.startswith("[") for a, b in zip(r, segs))
+            for route in routes
+        )
+
+    missing = {label: url for label, url in _list_urls().items() if not has_route(url)}
+    assert not missing, f"listUrl sin ruta en el frontend: {missing}"
 
 
-def _has_route(path: str, routes: set[str]) -> bool:
-    segs = [s for s in path.split("?")[0].split("/") if s]
-    for route in routes:
-        rsegs = [s for s in route.split("/") if s]
-        if len(rsegs) == len(segs) and all(r == s or r.startswith("[") for r, s in zip(rsegs, segs)):
-            return True
-    return False
+def test_open_ref_is_the_record_itself_by_default():
+    order = SimpleNamespace(pk=5)
+    assert DocumentTypeRegistry.open_ref("sales.saleorder", order) == {"label": "sales.saleorder", "id": 5}
 
 
-@pytest.mark.skipif(not APP_DIR.exists(), reason="frontend/app no disponible")
-def test_registered_canonical_urls_have_frontend_routes():
-    routes = _routes()
-    patterns = {"resolver": RESOLVER_URL.format(label="x.y", id=1)}
-    patterns.update({
-        label: doc_type.canonical_url.format(label=label, id=1)
-        for label, doc_type in DocumentTypeRegistry._types.items()
-        if isinstance(doc_type.canonical_url, str)
-    })
-    missing = {label: url for label, url in patterns.items() if not _has_route(url, routes)}
-    assert not missing, f"URLs canónicas sin ruta en el frontend: {missing}"
-
-
-DRAWERS_FILE = APP_DIR.parent / "lib" / "entity-drawers.tsx"
-
-
-@pytest.mark.skipif(not DRAWERS_FILE.exists(), reason="frontend no disponible")
-def test_every_registered_type_has_canonical_url_or_drawer():
-    """GAP-08: sin URL declarada, /d/{label}/{id} abre la ficha registrada; si no hay ficha, falla."""
-    import re
-
-    from core.registry import UniversalRegistry
-
-    drawers = set(re.findall(r'^\s+"([a-z_]+\.[a-z_]+)":', DRAWERS_FILE.read_text(), re.MULTILINE))
-    missing = [
-        label for label in UniversalRegistry.all_labels()
-        if not isinstance(DocumentTypeRegistry.get(label).canonical_url, str)
-        and not callable(DocumentTypeRegistry.get(label).canonical_url)
-        and label not in drawers
-    ]
-    assert not missing, f"Tipos sin URL canónica ni ficha (el resolvedor no podría abrirlos): {missing}"
-
-
-def test_document_url_for_uses_canonical_url():
-    assert DocumentTypeRegistry.url_for("sales.saledelivery", 800) == "/d/sales.saledelivery/800"
-    assert DocumentTypeRegistry.url_for("sales.saleorder", 5) == "/sales/dtes/orders?open=sales.saleorder:5"
-    # La factura depende del lado del documento: sin el objeto, el resolvedor (transición, ADR-0168).
-    assert DocumentTypeRegistry.url_for("billing.invoice", 7) == "/d/billing.invoice/7"
-    # Deep links canónicos: T-79 ya no valida estos patrones (ADR-0022 / ADR-0152).
-    assert DocumentTypeRegistry.url_for("accounting.budget", 604) == "/finances/budgets/list?open=accounting.budget:604"
-    assert DocumentTypeRegistry.url_for("hr.payroll", 911) == "/hr/payrolls?open=hr.payroll:911"
-
-
-def test_payrollpayment_canonical_url_points_at_its_payroll():
-    payment = SimpleNamespace(payroll_id=911)
-    assert DocumentTypeRegistry.canonical_url("hr.payrollpayment", payment) == "/hr/payrolls?open=hr.payroll:911"
+@pytest.mark.parametrize(
+    ("label", "obj", "expected"),
+    [
+        ("hr.payrollpayment", SimpleNamespace(pk=3, payroll_id=911), {"label": "hr.payroll", "id": 911}),
+        ("contacts.partnertransaction", SimpleNamespace(pk=4, partner_id=12), {"label": "contacts.partner", "id": 12}),
+        ("treasury.loaninstallment", SimpleNamespace(pk=6, loan_id=8), {"label": "treasury.bankloan", "id": 8}),
+        (
+            "treasury.cardpurchaseinstallment",
+            SimpleNamespace(pk=7, card_purchase_group_id=9),
+            {"label": "treasury.cardpurchasegroup", "id": 9},
+        ),
+    ],
+)
+def test_open_as_opens_the_owning_record(label, obj, expected):
+    assert DocumentTypeRegistry.open_ref(label, obj) == expected

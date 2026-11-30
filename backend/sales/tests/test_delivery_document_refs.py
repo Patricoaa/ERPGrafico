@@ -71,7 +71,7 @@ def test_delivery_serializer_exposes_order_document_ref(sales_setup):
     ref = data["sale_order_document"]
     assert ref["label"] == "sales.saleorder"
     assert ref["id"] == sales_setup["order"].id
-    assert ref["url"] == f"/sales/dtes/orders?open=sales.saleorder:{sales_setup['order'].id}"
+    assert ref["open"] == {"label": "sales.saleorder", "id": sales_setup['order'].id}
 
 
 def test_delivery_line_serializer_exposes_stock_move_document_ref(sales_setup):
@@ -83,7 +83,7 @@ def test_delivery_line_serializer_exposes_stock_move_document_ref(sales_setup):
     ref = data["stock_move_document"]
     assert ref["label"] == "inventory.stockmove"
     assert ref["id"] == line.stock_move_id
-    assert ref["url"] == f"/inventory/operations/stock?open=inventory.stockmove:{line.stock_move_id}"
+    assert ref["open"] == {"label": "inventory.stockmove", "id": line.stock_move_id}
 
 
 def test_delivery_serializer_document_ref_without_lines(db):
@@ -96,7 +96,7 @@ def test_delivery_serializer_document_ref_without_lines(db):
     )
 
     ref = SaleDeliverySerializer(delivery).data["sale_order_document"]
-    assert ref["url"] == f"/sales/dtes/orders?open=sales.saleorder:{order.id}"
+    assert ref["open"] == {"label": "sales.saleorder", "id": order.id}
 
 
 def test_return_serializer_exposes_order_document_ref(sales_setup):
@@ -110,4 +110,4 @@ def test_return_serializer_exposes_order_document_ref(sales_setup):
     ref = data["sale_order_document"]
     assert ref["label"] == "sales.saleorder"
     assert ref["id"] == sales_setup["order"].id
-    assert ref["url"] == f"/sales/dtes/orders?open=sales.saleorder:{sales_setup['order'].id}"
+    assert ref["open"] == {"label": "sales.saleorder", "id": sales_setup['order'].id}

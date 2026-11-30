@@ -52,7 +52,6 @@ class InventoryConfig(AppConfig):
                     subtitle_template="SKU: {code}",
                     extra_info_template="{category.name}",
                     list_url="/inventory/products",
-                    detail_url_pattern="/inventory/products?open=inventory.product:{id}",
                     permission="inventory.view_product",
                 )
             )
@@ -69,7 +68,6 @@ class InventoryConfig(AppConfig):
                     # No list of its own: moves are read from the stock report (kardex
                     # drill-down); the detail is the drawer behind /d/ (ADR-0080).
                     list_url="/inventory/operations/stock",
-                    detail_url_pattern="/inventory/operations/stock?open=inventory.stockmove:{id}",
                     permission="inventory.view_stockmove",
                 )
             )
@@ -86,7 +84,6 @@ class InventoryConfig(AppConfig):
                     subtitle_template="{supplier.name}",
                     extra_info_template="{status}",
                     list_url="/purchasing/subscriptions",
-                    detail_url_pattern="/purchasing/subscriptions?open=inventory.subscription:{id}",
                     permission="inventory.view_subscription",
                 )
             )
@@ -103,7 +100,6 @@ class InventoryConfig(AppConfig):
                     subtitle_template="Código: {code}",
                     extra_info_template="",
                     list_url="/inventory/operations/warehouses",
-                    detail_url_pattern="/inventory/operations/warehouses?open=inventory.warehouse:{id}",
                     permission="inventory.view_warehouse",
                 )
             )
@@ -120,7 +116,6 @@ class InventoryConfig(AppConfig):
                     subtitle_template="{partner_name}",
                     extra_info_template="{status_display}",
                     list_url="/inventory/operations/manual-operations",
-                    detail_url_pattern="/inventory/operations/manual-operations?open=inventory.inventorydocument:{id}",
                     permission="inventory.view_inventorydocument",
                 )
             )

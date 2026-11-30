@@ -25,8 +25,9 @@ class CommentTarget:
         return DocumentTypeRegistry.comment_view_permission(self.label, self.obj)
 
     @property
-    def url(self) -> str:
-        return DocumentTypeRegistry.canonical_url(self.label, self.obj)
+    def open(self) -> dict:
+        """Registro que abre la notificación del comentario (ADR-0168)."""
+        return DocumentTypeRegistry.open_ref(self.label, self.obj)
 
 
 def parse_target(raw: str | None) -> tuple[str, str]:

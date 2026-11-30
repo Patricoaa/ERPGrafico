@@ -35,7 +35,7 @@ def test_origin_document_is_sale_order(env):
 
     assert ref["label"] == "sales.saleorder"
     assert ref["id"] == so.id
-    assert ref["url"] == f"/sales/dtes/orders?open=sales.saleorder:{so.id}"
+    assert ref["open"] == {"label": "sales.saleorder", "id": so.id}
 
 
 def test_origin_document_is_purchase_order(env):
@@ -46,7 +46,7 @@ def test_origin_document_is_purchase_order(env):
 
     assert ref["label"] == "purchasing.purchaseorder"
     assert ref["id"] == po.id
-    assert ref["url"] == f"/purchasing/dtes/orders?open=purchasing.purchaseorder:{po.id}"
+    assert ref["open"] == {"label": "purchasing.purchaseorder", "id": po.id}
 
 
 def test_origin_document_prefers_corrected_invoice(env):
@@ -63,7 +63,7 @@ def test_origin_document_prefers_corrected_invoice(env):
 
     assert ref["label"] == "billing.invoice"
     assert ref["id"] == original.id
-    assert ref["url"] == f"/sales/dtes?open=billing.invoice:{original.id}"
+    assert ref["open"] == {"label": "billing.invoice", "id": original.id}
 
 
 def test_origin_document_null_for_standalone(env):

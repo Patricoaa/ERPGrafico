@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({ default: { get: getMock } }))
 import { useDocumentRelations } from "../hooks/useDocumentRelations"
 import { relationsTotal } from "../utils/relationsTotal"
 
-const ref = { label: "hr.employee", id: 5, display_id: "EMP-5", title: "Empleado", icon: null, domain: "hr", status: null, status_display: null, date: null, partner_name: null, url: null, accessible: true, exists: true }
+const ref = { label: "hr.employee", id: 5, display_id: "EMP-5", title: "Empleado", icon: null, domain: "hr", status: null, status_display: null, date: null, partner_name: null, open: null, accessible: true, exists: true }
 const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
 )

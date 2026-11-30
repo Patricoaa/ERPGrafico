@@ -96,7 +96,7 @@ def build_ref(
     `partner_name`), que pueden costar una consulta por fila (p. ej. `effective_total`
     recorre las facturas de la OV, `lines_count` cuenta las líneas). Los serializers que
     emiten un ref para *navegación* en listas (consumido por `DocumentRefLink`, que solo
-    usa label/id/display/url, ADR-0086) lo usan para no introducir N+1; el endpoint de
+    usa label/id/display/open, ADR-0086) lo usan para no introducir N+1; el endpoint de
     relaciones y las fichas de detalle conservan el ref completo (valor por defecto).
     """
     label = label or DocumentTypeRegistry.label_for(type(obj))
@@ -122,7 +122,7 @@ def build_ref(
         "amount": _amount(doc_type, obj) if presentational else None,
         "detail": _detail(doc_type, obj) if presentational else None,
         "partner_name": _partner_name(doc_type, obj) if presentational else None,
-        "url": DocumentTypeRegistry.canonical_url(label, obj),
+        "open": DocumentTypeRegistry.open_ref(label, obj),
         "accessible": accessible,
         "exists": True,
     }
@@ -136,7 +136,7 @@ def missing_ref(label: str, pk: Any) -> dict:
         "icon": entity.icon if entity else None,
         "domain": DocumentTypeRegistry.domain(label),
         "status": None, "status_display": None, "date": None, "amount": None, "detail": None, "partner_name": None,
-        "url": None, "accessible": False, "exists": False,
+        "open": None, "accessible": False, "exists": False,
     }
 
 

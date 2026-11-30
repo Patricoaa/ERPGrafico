@@ -60,7 +60,6 @@ export interface EntityConfig {
   subtitleSuffixTemplate?: string;
   icon: string;
   listUrl: string;
-  detailUrlPattern: string;
 }
 
 let entityConfigCache: Map<string, EntityConfig> | null = null;

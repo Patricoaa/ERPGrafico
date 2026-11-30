@@ -5,10 +5,10 @@ from core.documents.details import display, join, lines_count
 
 # OV: `?open` abre su ficha documental (ADR-0083, ADR-0168). Área "origin": encabeza el ciclo.
 DocumentTypeRegistry.register(DocumentType(
-    label="sales.saleorder", canonical_url="/sales/dtes/orders?open={label}:{id}", domain="origin",
+    label="sales.saleorder", domain="origin",
     detail=lambda o: join(display(o, "channel"), lines_count(o)),
 ))
-# Despacho: sin URL declarada → resolvedor /d/ (transición hasta PR 7 de ADR-0168).
+# Despacho: se abre en su ficha (`?open=sales.saledelivery:id`, ADR-0168).
 DocumentTypeRegistry.register(DocumentType(
     label="sales.saledelivery", amount_field=None,
     detail=lambda d: join(lines_count(d), getattr(d.warehouse, "name", None)),
@@ -70,7 +70,7 @@ def sale_delivery_relations(delivery):
         yield Link("posting", "outgoing", "journal_entry", delivery.journal_entry)
 
 
-# Devolución: su lista (`/sales/dtes/returns`) abre el drawer con id propio → resolvedor /d/ (valor por defecto).
+# Devolución: su lista (`/sales/dtes/returns`) abre el drawer con id propio.
 DocumentTypeRegistry.register(DocumentType(label="sales.salereturn"))
 
 
