@@ -4,11 +4,12 @@ import { DocumentCode } from "../DocumentCode"
 
 describe("DocumentCode", () => {
     it("por defecto dibuja un Code 128 (barras) con el código de una OV", () => {
-        const { container, getByText } = render(<DocumentCode label="sales.saleorder" id={42} />)
+        const { container, queryByText } = render(<DocumentCode label="sales.saleorder" id={42} />)
         const svg = container.querySelector("svg[data-symbology='code128']")
         expect(svg).not.toBeNull()
         expect(svg?.querySelectorAll("rect").length).toBeGreaterThan(10)
-        expect(getByText("ERPOV42")).toBeTruthy()
+        // Sin texto legible: el código lleva el pk y confundiría con el número del documento.
+        expect(queryByText("ERPOV42")).toBeNull()
     })
 
     it("con symbology qr dibuja el QR", () => {

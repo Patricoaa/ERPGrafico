@@ -28,6 +28,15 @@ def test_document_code_image_defaults_to_code128_svg():
     assert b"<svg" in _decoded(uri)
 
 
+def test_document_code_image_has_no_human_readable_text():
+    """El código lleva el pk, no el número del documento: no se imprime bajo las barras."""
+    from core.scan_codes import document_code_data_uri
+
+    svg = _decoded(document_code_data_uri("ERPOT1234"))
+    assert b"ERPOT1234" not in svg
+    assert b"<text" not in svg
+
+
 def test_document_code_image_qr_when_configured(settings):
     from core.scan_codes import document_code_data_uri
 

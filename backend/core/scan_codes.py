@@ -33,7 +33,11 @@ def _symbology() -> str:
 
 
 def document_code_data_uri(code: str) -> str:
-    """Imagen del código como data URI para plantillas PDF: SVG Code 128 o PNG QR, en negro sobre blanco."""
+    """Imagen del código como data URI para plantillas PDF: SVG Code 128 o PNG QR, en negro sobre blanco.
+
+    Sin texto legible bajo las barras: lleva el pk (`ERPOV20` para OV-17) y confundiría con el número del documento,
+    que el impreso ya muestra.
+    """
     import base64
 
     if _symbology() == SYMBOLOGY_QR:
@@ -51,6 +55,6 @@ def document_code_data_uri(code: str) -> str:
     from reportlab.graphics import renderSVG
     from reportlab.graphics.barcode import createBarcodeDrawing
 
-    drawing = createBarcodeDrawing("Code128", value=code, barHeight=40, barWidth=1.2, humanReadable=True)
+    drawing = createBarcodeDrawing("Code128", value=code, barHeight=40, barWidth=1.2, humanReadable=False)
     svg = renderSVG.drawToString(drawing)
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()

@@ -22,6 +22,7 @@ Los lectores USB disponibles son **1D (láser)**: leen códigos de barras pero n
    - Backend: `settings.DOCUMENT_CODE_SYMBOLOGY` → `core.scan_codes.document_code_data_uri`, que genera un SVG con `reportlab` o un PNG con `qrcode`, para el PDF de la OT.
    - Un valor desconocido cae a `code128`. Las dos variables deben tener el mismo valor.
 3. No se imprimen ambos formatos a la vez.
+4. El código no se imprime en texto legible: lleva el pk (`ERPOV20` para OV-17) y se confundiría con el número del documento, que el impreso ya muestra.
 
 ## Consecuencias
 
