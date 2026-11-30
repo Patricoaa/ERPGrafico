@@ -93,7 +93,7 @@ La marca `ci_gate` reúne los tests de invariantes y de conteo de queries (ADR-0
 
 Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como producción). La lista de fallos conocidos llegó a 0.
 
-**Optimización de tiempo de PR (2026-11-30):** los tests marcados `migration_test` (migraciones reales con `MigrationExecutor`, lentos) se excluyen del suite bloqueante en PRs (`-m "not migration_test"`). Corren en push a `master/main` dentro del suite completo, y en PRs cuando el diff toca `migrations/`, `models.py` o `pytest.ini`. Esto reduce tiempo de pared en PRs sin perder cobertura en cambios de esquema.
+**Optimización de tiempo de PR (2026-11-30):** en PRs el suite bloqueante corre `pytest -m "not migration_test"` sin instrumentación de cobertura (`--cov`) para reducir tiempo de pared. En push a `master/main` corre el suite completo con `--cov=. --cov-report=xml`. Los tests `migration_test` (migraciones reales con `MigrationExecutor`, lentos) también corren en PRs cuando el diff toca `migrations/`, `models.py` o `pytest.ini`. Esto reduce costo en el camino común de PR sin perder cobertura de esquema ni cobertura de código en master.
 
 Causas históricas de la lista de fallos conocidos (llegó a 0):
 

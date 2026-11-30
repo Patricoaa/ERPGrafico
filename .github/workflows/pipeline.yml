@@ -150,13 +150,13 @@ jobs:
       - name: Invariants and query-count gate (blocking, ADR-0118)
         run: pytest -m ci_gate -q
 
-      - name: Full test suite (blocking, PR excludes migration_test)
+      - name: Full test suite (blocking, PR fast path)
         # Blocking since the known-failure list reached 0 (docs/40-quality/testing.md).
         # A red test is fixed or quarantined with a tracked reason, never silenced here.
-        # migration_test (real MigrationExecutor, slow) excluded on PRs for speed;
-        # they still run on push to master/main. See docs/40-quality/testing.md.
+        # PR fast path: excludes migration_test and coverage instrumentation for wall time.
+        # Coverage and migration_test run on push to master/main.
         if: github.event_name == 'pull_request'
-        run: pytest --cov=. --cov-report=xml -m "not migration_test"
+        run: pytest -m "not migration_test"
 
       - name: Migration tests (blocking when migrations/models changed)
         # Keeps migration safety on PRs that touch schema/model code without paying
