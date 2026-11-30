@@ -3,7 +3,7 @@
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 
 DocumentTypeRegistry.register(DocumentType(
-    label="accounting.journalentry", canonical_url="/accounting/entries?selected={id}",
+    label="accounting.journalentry", canonical_url="/accounting/entries?open={label}:{id}",
     amount_field=None, detail=lambda je: je.description or None,
 ))
 
@@ -30,5 +30,5 @@ def journal_entry_relations(entry):
 
 
 # Tipos sin ficha propia (budget abre pestaña sobre la lista): ruta verificada por core/tests/test_document_routes_sync.py
-DocumentTypeRegistry.register(DocumentType(label="accounting.budget", canonical_url="/finances/budgets/list?selected={id}"))
-DocumentTypeRegistry.register(DocumentType(label="accounting.fiscalyear", canonical_url="/accounting/closures/{id}"))
+DocumentTypeRegistry.register(DocumentType(label="accounting.budget", canonical_url="/finances/budgets/list?open={label}:{id}"))
+DocumentTypeRegistry.register(DocumentType(label="accounting.fiscalyear", canonical_url="/accounting/closures"))

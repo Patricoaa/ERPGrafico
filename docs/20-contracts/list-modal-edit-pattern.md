@@ -11,6 +11,11 @@ preconditions:
   - form-layout-architecture.md
 ---
 
+> **ADR-0168 (2026-11-30):** `?selected` ya no abre registros. Abrir un registro es `openEntity` (su pestaña,
+> ADR-0152); las acciones son estado de la página; el único enlace profundo es `?open=label:id`. Las secciones
+> que describen `?selected` / `useSelectedEntity` como mecanismo de apertura quedan como historia.
+
+
 # Contrato: List-Modal Edit Pattern
 
 > **Origen:** ADR-0020 (2026-05-09). Opción A — URL-state pattern.
@@ -211,23 +216,12 @@ const { entity: selectedCategory, isLoading: isLoadingSelected, clearSelection }
 
 ---
 
-## 7. Ruta `[id]/page.tsx` — redirect canónico
+## 7. Sin rutas `[id]/page.tsx` redirectoras (ADR-0168)
 
-Toda ruta `[id]/page.tsx` de una entidad registrada en `UniversalRegistry` DEBE ser un **redirect server-side**:
-
-```tsx
-// frontend/app/(dashboard)/inventory/categories/[id]/page.tsx
-import { redirect } from 'next/navigation'
-import { searchableEntityRoutes } from '@/lib/searchableEntityRoutes'
-
-export default async function CategoryDetailPage({ params }: { params: { id: string } }) {
-  const listUrl = searchableEntityRoutes['inventory.productcategory']
-  // '/inventory/categories'
-  redirect(`${listUrl}?selected=${params.id}`)
-}
-```
-
-El mapa centralizado `searchableEntityRoutes.ts` (T-88) es la fuente de verdad. Un cambio de slug toca un solo archivo.
+No se crean páginas `[id]/page.tsx` cuyo único trabajo sea redirigir a la lista. El enlace a un registro es
+`{listUrl}?open={label}:{id}` (`useNavigator().hrefFor`), lo lee `GlobalModalProvider` y abre la pestaña del
+registro sobre cualquier página. `searchableEntityRoutes` se eliminó: la ruta de cada tipo es `listUrl` en
+`ENTITY_REGISTRY`. Solo existen rutas `[id]` que son vistas reales (p. ej. `accounting/accounts/[id]/ledger`).
 
 ---
 

@@ -3,16 +3,13 @@ import { join } from "node:path"
 import { describe, it, expect } from "vitest"
 
 /**
- * ADR-0152: `?selected` es solo un enlace profundo que resuelve `useDeepLinkEntity`. Una vista nueva no
- * debe leerlo a mano (`searchParams.get("selected")`) para abrir un registro: usa `openEntity` en la fila
- * y `useDeepLinkEntity` para el enlace.
+ * ADR-0168: el único enlace profundo es `?open=label:id` y lo lee el proveedor. Una vista no lee `?selected`
+ * a mano para abrir un registro: usa `openEntity` en la fila, y las acciones son estado de la página.
  *
- * `ALLOWED` es un ratchet: solo puede perder entradas. Son lecturas que no abren «la ficha de un registro»
- * (panel de acción, mesa de conciliación, bandeja de tareas) o que aún pasan por `?action=`.
+ * `ALLOWED` es un ratchet: solo puede perder entradas (la bandeja de tareas sale con las notificaciones, PR 7).
  */
 const ALLOWED = new Set([
     "features/workflow/components/TaskInbox.tsx",
-    "hooks/useEntityRouteActions.ts",
 ])
 
 const ROOT = process.cwd()

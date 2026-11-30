@@ -331,9 +331,7 @@ function JournalEntrySummaryTab({ entry }: { entry: JournalEntry }) {
                   {
                       label: "Reversión de",
                       value: (
-                          <a href={`/accounting/entries/${entry.reversal_of.id}`} className="text-primary underline hover:text-primary/80">
-                              {entry.reversal_of.display_id}
-                          </a>
+                          <DocumentRefLink label="accounting.journalentry" id={entry.reversal_of.id} display={entry.reversal_of.display_id} />
                       ),
                   },
               ]

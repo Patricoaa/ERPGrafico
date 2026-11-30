@@ -43,7 +43,7 @@ class HrConfig(AppConfig):
                     subtitle_template=f"{EntityPrefix.EMPLOYEE}-{{code}} · {{contact.tax_id}}",
                     extra_info_template="{job_title}",
                     list_url="/hr/employees",
-                    detail_url_pattern="/hr/employees/{id}",
+                    detail_url_pattern="/hr/employees?open=hr.employee:{id}",
                     permission="hr.view_employee",
                 )
             )
@@ -58,7 +58,7 @@ class HrConfig(AppConfig):
                     short_display_template=f"{EntityPrefix.PAYROLL}-{{number}}",
                     display_template=f"{EntityPrefix.PAYROLL}-{{number}} · {{employee.contact.name}}",
                     list_url="/hr/payrolls",
-                    detail_url_pattern="/hr/payrolls?selected={id}",
+                    detail_url_pattern="/hr/payrolls?open=hr.payroll:{id}",
                     permission="hr.view_payroll",
                 )
             )
@@ -75,7 +75,7 @@ class HrConfig(AppConfig):
                     subtitle_template="{absence_type}",
                     extra_info_template="{start_date} / {end_date}",
                     list_url="/hr/absences",
-                    detail_url_pattern="/hr/absences/{id}",
+                    detail_url_pattern="/hr/absences?open=hr.absence:{id}",
                     permission="hr.view_absence",
                 )
             )
@@ -92,7 +92,7 @@ class HrConfig(AppConfig):
                     subtitle_template="{kind} · {date}",
                     extra_info_template="{amount}",
                     list_url="/hr/movements",
-                    detail_url_pattern="/hr/movements/{id}",
+                    detail_url_pattern="/hr/movements?open=hr.employeemovement:{id}",
                     permission="hr.view_employeemovement",
                 )
             )
@@ -109,7 +109,7 @@ class HrConfig(AppConfig):
                     subtitle_template="{category}",
                     extra_info_template="",
                     list_url="/hr/settings/concepts",
-                    detail_url_pattern="/hr/settings/concepts",
+                    detail_url_pattern="/hr/settings/concepts?open=hr.payrollconcept:{id}",
                     permission="hr.view_payrollconcept",
                 )
             )

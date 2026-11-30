@@ -12,6 +12,9 @@ vi.mock("@/hooks/useRecordById", () => ({
 }))
 vi.mock("@/components/shared", () => ({ SkeletonShell: ({ ariaLabel }: { ariaLabel: string }) => <div aria-label={ariaLabel} /> }))
 vi.mock("../../hooks/queryKeys", () => ({ FINANCE_KEYS: { budgets: { lists: () => ["finance", "budgets", "list"] } } }))
+vi.mock("../BudgetExecutionPanel", () => ({
+    BudgetExecutionPanel: ({ budget }: { budget: { id: number } }) => <div>ejecucion:{budget.id}</div>,
+}))
 vi.mock("../BudgetEditor", () => ({
     BudgetEditor: (props: { budget: { id: number }; onSave: () => void }) => {
         m.onSave = props.onSave
@@ -21,6 +24,12 @@ vi.mock("../BudgetEditor", () => ({
 
 describe("BudgetRecordEditor (ADR-0152)", () => {
     beforeEach(() => { m.record = null; m.isError = false; m.byId.mockReset(); m.invalidate.mockReset(); m.onSave = undefined; vi.mocked(toast.success).mockReset() })
+
+    it("opens the execution instead of the editor with view=execution (ADR-0168)", () => {
+        render(<BudgetRecordEditor id={3} data={{ id: 3, name: "2026" }} open onOpenChange={vi.fn()} view="execution" />)
+        expect(screen.getByText("ejecucion:3")).toBeInTheDocument()
+        expect(screen.queryByText("editor:3")).toBeNull()
+    })
 
     it("uses the row without fetching", () => {
         render(<BudgetRecordEditor id={3} data={{ id: 3, name: "2026" }} open onOpenChange={vi.fn()} />)

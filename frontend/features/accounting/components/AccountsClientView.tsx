@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React, { useState } from "react"
 import { toast } from "sonner"
@@ -37,7 +36,6 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
 
     const { openEntity } = useGlobalModals()
     // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea (con cuenta padre).
-    useDeepLinkEntity("accounting.account")
     const panel = useCreatePanelRoute({
         resolved: false,
         external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open); if (!open) setFormParentId(null) } },

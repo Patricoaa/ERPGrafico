@@ -67,7 +67,7 @@ class SalesConfig(AppConfig):
                     subtitle_template="{customer_name}",
                     extra_info_template="{status}",
                     list_url="/sales/dtes/fulfillment",  # ADR-0090
-                    detail_url_pattern="/d/sales.saledelivery/{id}",
+                    detail_url_pattern="/sales/dtes/fulfillment?open=sales.saledelivery:{id}",
                     permission="sales.view_saledelivery",
                 )
             )
@@ -84,7 +84,7 @@ class SalesConfig(AppConfig):
                     subtitle_template="{sale_order.customer.name} · {sale_order.customer.tax_id}",
                     extra_info_template="{status}",
                     list_url="/sales/dtes/fulfillment",  # ADR-0090
-                    detail_url_pattern="/d/sales.salereturn/{id}",
+                    detail_url_pattern="/sales/dtes/fulfillment?open=sales.salereturn:{id}",
                     permission="sales.view_salereturn",
                 )
             )

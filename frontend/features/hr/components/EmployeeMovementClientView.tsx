@@ -10,7 +10,6 @@ import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollect
 import { PaymentModal } from "@/features/treasury"
 import type { EmployeeMovement } from "@/types/hr"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { employeeMovementEntity, employeeMovementViews } from "../entity-view/employeeMovement.entity"
 import { employeeMovementActions, type EmployeeMovementActionsCtx } from "../employeeMovementActions"
 import { useEmployeeMovements } from "../hooks/useEmployeeMovements"
@@ -40,8 +39,6 @@ export function EmployeeMovementClientView({ initialMovements }: EmployeeMovemen
 
     const panel = useCreatePanelRoute({ resolved: false })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("hr.employeemovement")
 
     const [paymentModalOpen, setPaymentModalOpen] = useState(false)
     const [draftPayload, setDraftPayload] = useState<Record<string, unknown> | null>(null)

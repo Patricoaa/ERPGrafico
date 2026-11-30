@@ -5,7 +5,6 @@ import { ContactsClientView } from "../ContactsClientView"
 
 const m = vi.hoisted(() => ({
     openEntity: vi.fn(),
-    deepLink: vi.fn(),
     panelOptions: undefined as unknown,
     rootProps: {} as Record<string, unknown>,
     actionsCtx: undefined as unknown,
@@ -17,7 +16,6 @@ vi.mock("@/components/providers", () => ({
     EntityPanelTab: ({ label }: { label: string }) => <div data-testid="panel-tab">{label}</div>,
     useGlobalModals: () => ({ openEntity: m.openEntity }),
 }))
-vi.mock("@/hooks/useDeepLinkEntity", () => ({ useDeepLinkEntity: (label: string): void => { m.deepLink(label) } }))
 vi.mock("@/hooks/useCreatePanelRoute", () => ({
     useCreatePanelRoute: (options: unknown) => {
         m.panelOptions = options
@@ -52,7 +50,7 @@ vi.mock("@/features/contacts/contactActions", () => ({
 }))
 
 describe("ContactsClientView (ADR-0152)", () => {
-    beforeEach(() => { m.openEntity.mockReset(); m.deepLink.mockReset(); m.panelOptions = undefined; m.rootProps = {}; m.actionsCtx = undefined })
+    beforeEach(() => { m.openEntity.mockReset(); m.panelOptions = undefined; m.rootProps = {}; m.actionsCtx = undefined })
 
     it("lets the collection open rows through the default opener (one tab per contact)", () => {
         render(<ContactsClientView />)
@@ -65,9 +63,8 @@ describe("ContactsClientView (ADR-0152)", () => {
         expect(m.openEntity).toHaveBeenCalledWith("contacts.contact", 1, ana)
     })
 
-    it("treats ?selected as a deep link and keeps the page panel for creation only", () => {
+    it("keeps the page panel for creation only", () => {
         render(<ContactsClientView isNewModalOpen />)
-        expect(m.deepLink).toHaveBeenCalledWith("contacts.contact")
         expect(m.panelOptions).toEqual({ external: { open: true }, resolved: false })
         expect(screen.getByTestId("panel-tab")).toHaveTextContent("contacts.contact")
     })

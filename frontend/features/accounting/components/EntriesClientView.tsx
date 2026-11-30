@@ -1,7 +1,7 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
+import { useRecordById } from "@/hooks/useRecordById"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React from "react"
 
@@ -13,7 +13,6 @@ import { useJournalEntries, usePostJournalEntry, useReverseJournalEntry, useDele
 import { useJournalEntryGroups } from "../hooks/useJournalEntryGroups"
 import { journalEntryEntity, journalEntryViews } from "../entity-view/journalEntry.entity"
 import { useAccountingAccounts } from "../hooks/useAccounts"
-import { useEntityRouteActions } from "@/hooks/useEntityRouteActions"
 import type { JournalEntryInitialData } from '@/types/forms'
 
 interface EntriesClientViewProps {
@@ -45,18 +44,21 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
 
 
     const { accounts } = useAccountingAccounts({ filters: { is_leaf: true } })
-    const { openSelected } = useEntityRouteActions()
     const { openEntity } = useGlobalModals()
-    // ADR-0152: ver un asiento abre su propia pestaña; editar sigue en el panel de página (`?selected`).
-    useDeepLinkEntity("accounting.journalentry", { actions: ["view"] })
-
-    // ?selected=<id> (sin action) → form de edición (panel de página)
-    const editPanel = useCreatePanelRoute<JournalEntry>({
-        endpoint: '/accounting/entries',
-        actions: [null],
-        external: { open: externalOpen, onOpenChange: onExternalOpenChange },
-    })
-    const editingEntry = editPanel.entity
+    // ADR-0152: ver un asiento abre su propia pestaña; crear y editar son el panel de la página. Editar es una
+    // acción, no un enlace (ADR-0168): estado de la página.
+    const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const [editId, setEditId] = React.useState<number | null>(null)
+    const { record: editingEntry } = useRecordById<JournalEntry>('/accounting/entries', createPanel.open ? null : editId)
+    const closeEditor = () => {
+        setEditId(null)
+        if (createPanel.open) createPanel.close()
+    }
+    const editorTab = {
+        id: createPanel.open ? null : editId,
+        open: createPanel.open || (editId !== null && !!editingEntry),
+        onClose: closeEditor,
+    }
 
     const { postEntry } = usePostJournalEntry()
     const { deleteEntry } = useDeleteJournalEntry()
@@ -80,7 +82,7 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
     }
 
     const journalEntryActionsCtx: JournalEntryActionsCtx = {
-        onEdit: (id) => openSelected(id),
+        onEdit: (id) => setEditId(id),
         onView: (id) => openEntity("accounting.journalentry", id),
         onPublish: (id) => handlePost(id),
         onDelete: (id) => handleDelete(id),
@@ -114,17 +116,17 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
                     />
                 </Collection.Root>
 
-                <EntityPanelTab label="accounting.journalentry" {...editPanel.tab}>
+                <EntityPanelTab label="accounting.journalentry" {...editorTab}>
                     {(open) => (
                         <JournalEntryDrawer
                             accounts={accounts as unknown as Record<string, unknown>[]}
-                            initialData={editingEntry as unknown as JournalEntryInitialData | undefined}
+                            initialData={createPanel.open ? undefined : editingEntry as unknown as JournalEntryInitialData | undefined}
                             onSuccess={() => {
                                 refetch()
-                                editPanel.close()
+                                closeEditor()
                             }}
                             open={open}
-                            onOpenChange={(open) => { if (!open) editPanel.close() }}
+                            onOpenChange={(open) => { if (!open) closeEditor() }}
                         />
                     )}
                 </EntityPanelTab>

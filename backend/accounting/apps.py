@@ -60,7 +60,7 @@ class AccountingConfig(AppConfig):
                     subtitle_template="{description}",
                     extra_info_template="{date}",
                     list_url="/accounting/entries",
-                    detail_url_pattern="/accounting/entries/{id}",
+                    detail_url_pattern="/accounting/entries?open=accounting.journalentry:{id}",
                     permission="accounting.view_journalentry",
                 )
             )
@@ -78,7 +78,7 @@ class AccountingConfig(AppConfig):
                     subtitle_template="{status}",
                     extra_info_template="{start_date} / {end_date}",
                     list_url="/accounting/closures",
-                    detail_url_pattern="/accounting/closures/{id}",
+                    detail_url_pattern="/accounting/closures",
                     permission="accounting.view_fiscalyear",
                 )
             )
@@ -95,7 +95,7 @@ class AccountingConfig(AppConfig):
                     subtitle_template="{start_date} / {end_date}",
                     extra_info_template="{description}",
                     list_url="/finances/budgets/list",
-                    detail_url_pattern="/finances/budgets/list?selected={id}",
+                    detail_url_pattern="/finances/budgets/list?open=accounting.budget:{id}",
                     permission="accounting.view_budget",
                 )
             )

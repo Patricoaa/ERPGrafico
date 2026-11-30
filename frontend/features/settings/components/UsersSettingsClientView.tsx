@@ -1,7 +1,6 @@
 "use client"
 
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useMemo, useState } from "react"
 import { FadeIn, ToolbarCreateButton } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
@@ -31,8 +30,6 @@ export function UsersSettingsClientView({ activeTab }: UsersSettingsClientViewPr
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false)
 
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada usuario abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("core.user")
 
     const actionsCtx: UserActionsCtx = {
         onEdit: (id) => openEntity("core.user", id),

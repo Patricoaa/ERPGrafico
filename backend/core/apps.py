@@ -34,7 +34,7 @@ class CoreConfig(AppConfig):
                     subtitle_template="{email}",
                     extra_info_template="{role}",
                     list_url="/security/users",
-                    detail_url_pattern="/security/users/{id}",
+                    detail_url_pattern="/security/users?open=core.user:{id}",
                     permission="core.view_user",
                 )
             )

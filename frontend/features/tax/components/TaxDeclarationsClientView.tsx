@@ -18,7 +18,6 @@ import { taxPeriodEntity, taxPeriodViews } from '../entity-view/taxPeriod.entity
 import { type TaxPeriod } from "../types"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { Metric, MetricStrip, SkeletonShell } from "@/components/shared"
 import { useTaxPeriods } from "../hooks/useTaxQueries"
 
@@ -32,7 +31,6 @@ export function TaxDeclarationsClientView({ externalOpen, onExternalOpenChange, 
     // Declarar, pagar y cerrar F29 viven en el wizard unificado: cada período lo abre en su pestaña (ADR-0152);
     // esta pestaña de página solo atiende el botón externo (nueva declaración).
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("tax.taxperiod", { actions: [null] })
     const declarationPanel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { taxPeriods: periodsData, isLoading: isLoadingPeriods, isError: isPeriodsError, refetch: refetchPeriods } = useTaxPeriods()
 

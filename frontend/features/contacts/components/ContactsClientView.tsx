@@ -10,7 +10,6 @@ import { useContacts, type Contact } from "@/features/contacts"
 import { LoadingFallback } from "@/components/shared"
 import type { ContactFilters } from "@/features/contacts/types"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useGlobalModals } from "@/components/providers"
 import { contactEntity, contactViews } from "../entity-view/contact.entity"
 
@@ -35,8 +34,6 @@ export function ContactsClientView({ isNewModalOpen = false, createAction, initi
     const [archiveTarget, setArchiveTarget] = useState<Contact | null>(null)
     const { openEntity } = useGlobalModals()
 
-    // Editar un contacto abre su pestaña (varias a la vez, ADR-0152); `?selected` solo es enlace profundo.
-    useDeepLinkEntity("contacts.contact")
     // Esta pestaña de página queda solo para crear: `resolved: false` ignora `?selected`.
     const panel = useCreatePanelRoute<Contact>({ external: { open: isNewModalOpen }, resolved: false })
 

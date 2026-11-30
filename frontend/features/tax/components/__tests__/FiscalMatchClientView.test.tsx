@@ -20,7 +20,6 @@ const m = vi.hoisted(() => ({
     push: vi.fn(),
     replace: vi.fn(),
     query: "status=attention",
-    selectedId: null as number | null,
 }))
 
 vi.mock("@/components/entity-view", async (importOriginal) => {
@@ -52,14 +51,6 @@ vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(m.query),
     useRouter: () => ({ push: m.push, replace: m.replace }),
     usePathname: () => "/accounting/rcv/cuadre",
-}))
-vi.mock("@/hooks/useCreatePanelRoute", () => ({
-    useCreatePanelRoute: () => ({
-        selectedId: m.selectedId,
-        open: m.selectedId !== null,
-        close: vi.fn(),
-        tab: { id: m.selectedId, open: m.selectedId !== null, onClose: vi.fn() },
-    }),
 }))
 vi.mock("@/components/providers", () => ({
     EntityPanelTab: ({ label, open, children }: { label: string; open: boolean; children: (open: boolean) => React.ReactNode }) => (
@@ -129,7 +120,6 @@ beforeEach(() => {
     m.countsError = false
     m.countsRefetch.mockReset()
     m.push.mockReset()
-    m.selectedId = null
 })
 
 /** La barra de comandos lee los filtros de la URL (nuqs): `m.filters` hace de URL. */
@@ -194,7 +184,9 @@ describe("FiscalMatchClientView", () => {
         expect(within(table).getByText("Falta en el ERP")).toBeInTheDocument()
 
         await userEvent.click(within(table).getByRole("button", { name: /Boleta 39 · \$12\.500/ }))
-        expect(m.push).toHaveBeenCalledWith("/accounting/rcv/cuadre?status=attention&selected=1", { scroll: false })
+        // La ficha del grupo es un panel de la página: no toca la URL (ADR-0168).
+        expect(m.push).not.toHaveBeenCalled()
+        expect(screen.getByTestId("panel-tab-tax.fiscalmatch")).toHaveTextContent("ficha del grupo #1")
     })
 
     it("una URL limpia recibe los filtros por defecto (chips y «Limpiar» visibles)", () => {
@@ -205,9 +197,9 @@ describe("FiscalMatchClientView", () => {
     })
 
     it("conserva los parámetros presentes al completar los por defecto", () => {
-        m.query = "selected=5&status=all"
+        m.query = "type=39&status=all"
         render(<FiscalMatchClientView />)
-        expect(m.replace).toHaveBeenCalledWith("/accounting/rcv/cuadre?selected=5&status=all&direction=sale", { scroll: false })
+        expect(m.replace).toHaveBeenCalledWith("/accounting/rcv/cuadre?type=39&status=all&direction=sale", { scroll: false })
     })
 
     it("no reescribe la URL cuando ya trae dirección y estado", () => {
@@ -224,18 +216,14 @@ describe("FiscalMatchClientView", () => {
         expect(screen.queryByRole("group", { name: "Mes" })).toBeNull()
     })
 
-    it("?selected abre la ficha del grupo", () => {
-        m.selectedId = 5
+    it("la ficha que sigue a otro grupo pasa a mostrar el nuevo, sin URL", async () => {
+        m.query = "direction=sale&status=attention"
         render(<FiscalMatchClientView />)
-        expect(screen.getByTestId("panel-tab-tax.fiscalmatch")).toHaveTextContent("ficha del grupo #5")
-    })
-
-    it("la ficha que sigue a otro grupo actualiza `selected` en la URL", async () => {
-        m.selectedId = 5
-        m.query = "direction=sale&status=attention&selected=5"
-        render(<FiscalMatchClientView />)
-        await userEvent.click(screen.getByRole("button", { name: "ficha del grupo #5" }))
-        expect(m.replace).toHaveBeenCalledWith("/accounting/rcv/cuadre?direction=sale&status=attention&selected=42", { scroll: false })
+        const table = screen.getByRole("table", { name: "Cuadre" })
+        await userEvent.click(within(table).getByRole("button", { name: /Boleta 39 · \$12\.500/ }))
+        await userEvent.click(screen.getByRole("button", { name: "ficha del grupo #1" }))
+        expect(screen.getByRole("button", { name: "ficha del grupo #42" })).toBeInTheDocument()
+        expect(m.replace).not.toHaveBeenCalled()
     })
 
     it("start date banner", () => {

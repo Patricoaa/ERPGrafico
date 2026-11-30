@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React, { lazy, Suspense, useState } from "react"
 import { DatePicker, LabeledContainer, LoadingFallback, ToolbarCreateButton } from "@/components/shared"
@@ -34,8 +33,6 @@ export function EmployeeClientView({ initialEmployees }: EmployeeClientViewProps
     )
     const panel = useCreatePanelRoute({ resolved: false })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada empleado abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("hr.employee")
 
     const { archiveEmployee } = useEmployeeMutations()
     const [archiveTarget, setArchiveTarget] = useState<Employee | null>(null)
