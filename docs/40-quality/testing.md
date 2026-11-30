@@ -3,7 +3,7 @@ layer: 40-quality
 doc: testing
 status: active
 owner: qa-team
-last_review: 2026-11-06
+last_review: 2026-11-30
 ---
 
 # Testing
@@ -91,7 +91,11 @@ it('shows empty state when no orders', () => {
 
 La marca `ci_gate` reúne los tests de invariantes y de conteo de queries (ADR-0118). Bloquean el CI y **no admiten tests en rojo**: `pytest -m ci_gate`.
 
-Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como producción). La lista de fallos conocidos llegó a 0; las causas que tenía eran:
+Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como producción). La lista de fallos conocidos llegó a 0.
+
+**Optimización de tiempo de PR (2026-11-30):** los tests marcados `migration_test` (migraciones reales con `MigrationExecutor`, lentos) se excluyen del suite bloqueante en PRs (`-m "not migration_test"`). Corren en push a `master/main` dentro del suite completo, y en PRs cuando el diff toca `migrations/`, `models.py` o `pytest.ini`. Esto reduce tiempo de pared en PRs sin perder cobertura en cambios de esquema.
+
+Causas históricas de la lista de fallos conocidos (llegó a 0):
 
 | Síntoma | Causa | Arreglo |
 |---|---|---|
