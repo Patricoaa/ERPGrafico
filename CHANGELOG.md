@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.7](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.6...v0.4.7) (2026-11-30)
+
+
+### 🚀 Maintenance
+
+* **deps-dev:** bump eslint-plugin-boundaries in /frontend ([19e7da4](https://github.com/Patricoaa/ERPGrafico/commit/19e7da44e685af97d80e52c49496d33e14708112))
+* **deps:** bump @hookform/resolvers from 5.2.2 to 7.0.9 in /frontend ([32f3249](https://github.com/Patricoaa/ERPGrafico/commit/32f3249a67db79282e16fc626b492b7213dea7f2))
+
 ### [0.4.6](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.5...v0.4.6) (2026-11-30)
 
 
