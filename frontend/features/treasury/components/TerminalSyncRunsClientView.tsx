@@ -5,7 +5,6 @@ import { RefreshCw } from "lucide-react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { ToolbarCreateButton } from "@/components/shared"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useTerminalSyncRuns } from "../hooks/useTerminalSync"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
 import { terminalSyncRunEntity, terminalSyncRunViews } from "../entity-view/terminalSyncRun.entity"
@@ -46,8 +45,6 @@ export function TerminalSyncRunsClientView() {
     const { search } = query
     const filters = useMemo(() => toRunFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsyncrun")
-    // ADR-0152: cada registro abre su propia pestaña (abridor por defecto); `?selected` solo es enlace profundo.
-    useDeepLinkEntity("treasury.terminalsyncrun")
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
     const { page, runs, isLoading, isRefetching, isError, refetch } = useTerminalSyncRuns({

@@ -509,7 +509,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 701,
                         type: 'treasury.treasurymovement',
                         display: 'TRX-701',
-                        detail_url: '/treasury/movements/701',
+                        detail_url: '/treasury/operaciones/movements?open=treasury.treasurymovement:701',
                         icon: 'landmark',
                         label: 'treasury.treasurymovement'
                     }
@@ -546,7 +546,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/treasury\/movements\/701/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Movimiento de Tesorería').first()).toBeVisible();
     });
 
@@ -558,7 +559,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 702,
                         type: 'treasury.treasuryaccount',
                         display: 'Caja Principal',
-                        detail_url: '/treasury/accounts/702',
+                        detail_url: '/treasury/operaciones/accounts?open=treasury.treasuryaccount:702',
                         icon: 'piggy-bank',
                         label: 'treasury.treasuryaccount'
                     }
@@ -596,7 +597,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/treasury\/accounts\/702/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Cuenta de Tesorería').first()).toBeVisible();
     });
 
@@ -649,7 +651,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/treasury\/sessions\/703/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Sesión de Caja POS').first()).toBeVisible();
         await expect(page.locator('text=Solo lectura').first()).toBeVisible();
     });
@@ -662,7 +665,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 704,
                         type: 'treasury.bankstatement',
                         display: 'Cartola Caja Principal 2026-05-01',
-                        detail_url: '/treasury/statements/704',
+                        detail_url: '/treasury/bank-center/reconciliation?open=treasury.bankstatement:704',
                         icon: 'file-spreadsheet',
                         label: 'treasury.bankstatement'
                     }
@@ -701,7 +704,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/treasury\/statements\/704/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Cartola Bancaria').first()).toBeVisible();
         await expect(page.locator('text=Solo lectura').first()).toBeVisible();
     });

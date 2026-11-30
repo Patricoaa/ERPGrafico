@@ -1,6 +1,5 @@
 "use client"
 
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import React from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 
@@ -47,8 +46,6 @@ export function BankMovementsClientView({ bankId }: BankMovementsClientViewProps
     const { movements, totalCount } = list
     const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
 
-    // ADR-0152: `?selected` solo es enlace profundo; abrir un movimiento es `openEntity`.
-    useDeepLinkEntity("treasury.treasurymovement")
 
     const handleViewDetails = React.useCallback((id: number) => {
         openEntity("treasury.treasurymovement", id)

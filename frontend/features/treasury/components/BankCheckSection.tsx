@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { CalendarClock, FileCheck } from "lucide-react"
 import { CardRail, CardSurface, MoneyDisplay, SectionHeader } from "@/components/shared"
 import { useServerDate } from '@/hooks/useServerDate'
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function BankCheckSection({ data, bankId }: Props) {
-    const router = useRouter()
+    const { open } = useNavigator()
     const { serverDate } = useServerDate()
     const { issued_checks_list } = data
 
@@ -37,7 +37,7 @@ export function BankCheckSection({ data, bankId }: Props) {
                             key={chk.id}
                             kind="item"
                             layout="inline"
-                            onClick={() => router.push(`/treasury/bank-center/${bankId}/checks?selected=${chk.id}`)}
+                            onClick={() => open({ label: "treasury.check", id: chk.id })}
                             className="w-full"
                         >
                             <div className="min-w-0 flex-1 p-3">

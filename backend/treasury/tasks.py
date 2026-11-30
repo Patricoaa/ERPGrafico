@@ -118,7 +118,7 @@ def mark_overdue_loan_installments(days_ahead: int = 5, notify: bool = True):
                     notification_type="LOAN_INSTALLMENT_UPCOMING",
                     content_type=ct,
                     object_id=inst.id,
-                    link=f"/treasury/loans?selected={inst.loan.id}",
+                    link=f"/treasury/bank-center?open=treasury.bankloan:{inst.loan_id}",
                     data={"target_date": target_iso},
                 )
                 notified += 1
@@ -216,7 +216,7 @@ def mark_overdue_credit_card_statements(days_ahead: int = 5, notify: bool = True
                     notification_type="CARD_STATEMENT_UPCOMING",
                     content_type=ct,
                     object_id=stmt.id,
-                    link=f"/treasury/cards?selected={stmt.id}",
+                    link=f"/treasury/bank-center?open=treasury.creditcardstatement:{stmt.id}",
                     data={"target_date": target_iso},
                 )
                 notified += 1
@@ -663,7 +663,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_PORTFOLIO_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    link="/treasury/checks",
+                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
                     data={"target_date": target_iso},
                 )
                 notified += 1
@@ -689,7 +689,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_TRANSIT_STALE",
                     content_type=ct,
                     object_id=check.id,
-                    link="/treasury/checks",
+                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
                     data={"target_date": target_iso},
                 )
                 notified += 1
@@ -715,7 +715,7 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_ISSUED_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    link="/treasury/checks",
+                    link=f"/treasury/operaciones/checks?open=treasury.check:{check.id}",
                     data={"target_date": target_iso},
                 )
                 notified += 1
@@ -773,7 +773,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"vence el {inst.due_date.strftime('%d/%m/%Y')} "
                     f"por ${inst.total_amount:,.0f}."
                 ),
-                "link": f"/treasury/loans?selected={inst.loan.id}",
+                "link": f"/treasury/bank-center?open=treasury.bankloan:{inst.loan_id}",
             }
         )
 
@@ -795,7 +795,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"Cheque de {ch.bank.name} N° {ch.check_number} "
                     f"por ${ch.amount:,.0f} vence el {ch.due_date.strftime('%d/%m/%Y')}."
                 ),
-                "link": "/treasury/checks",
+                "link": f"/treasury/operaciones/checks?open=treasury.check:{ch.id}",
             }
         )
 
@@ -817,7 +817,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"Cheque propio N° {ch.check_number} "
                     f"por ${ch.amount:,.0f} vence el {ch.due_date.strftime('%d/%m/%Y')}."
                 ),
-                "link": "/treasury/checks",
+                "link": f"/treasury/operaciones/checks?open=treasury.check:{ch.id}",
             }
         )
 
@@ -839,7 +839,7 @@ def unified_maturity_alerts(days_ahead: int = 7, notify: bool = True):
                     f"vence el {stmt.due_date.strftime('%d/%m/%Y')} "
                     f"por ${stmt.total_to_pay:,.0f}."
                 ),
-                "link": "/treasury/credit-card-statements",
+                "link": f"/treasury/bank-center?open=treasury.creditcardstatement:{stmt.id}",
             }
         )
 

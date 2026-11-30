@@ -63,7 +63,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{contact.name} · {contact.tax_id}",
                     extra_info_template="{payment_method}",
                     list_url="/treasury/operaciones/movements",
-                    detail_url_pattern="/treasury/movements/{id}",
+                    detail_url_pattern="/treasury/operaciones/movements?open=treasury.treasurymovement:{id}",
                     permission="treasury.view_treasurymovement",
                 )
             )
@@ -80,7 +80,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{account_number} · {bank}",
                     extra_info_template="{currency}",
                     list_url="/treasury/operaciones/accounts",
-                    detail_url_pattern="/treasury/accounts/{id}",
+                    detail_url_pattern="/treasury/operaciones/accounts?open=treasury.treasuryaccount:{id}",
                     permission="treasury.view_treasuryaccount",
                 )
             )
@@ -97,7 +97,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{treasury_account.name}",
                     extra_info_template="{date}",
                     list_url="/treasury/bank-center/reconciliation",  # ADR-0090
-                    detail_url_pattern="/treasury/statements/{id}",
+                    detail_url_pattern="/treasury/bank-center/reconciliation?open=treasury.bankstatement:{id}",
                     permission="treasury.view_bankstatement",
                 )
             )
@@ -114,7 +114,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{bank.name} · {counterparty.name}",
                     extra_info_template="{amount}",
                     list_url="/treasury/operaciones/checks",
-                    detail_url_pattern="/treasury/operaciones/checks",
+                    detail_url_pattern="/treasury/operaciones/checks?open=treasury.check:{id}",
                     permission="treasury.view_check",
                 )
             )
@@ -131,7 +131,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{lender.name} · {status}",
                     extra_info_template="{principal}",
                     list_url="/treasury/bank-center",
-                    detail_url_pattern="/treasury/bank-center",
+                    detail_url_pattern="/treasury/bank-center?open=treasury.bankloan:{id}",
                     permission="treasury.view_bankloan",
                 )
             )
@@ -148,7 +148,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{method_type}",
                     extra_info_template="",
                     list_url="/treasury/operaciones/methods",
-                    detail_url_pattern="/treasury/operaciones/methods?selected={id}",
+                    detail_url_pattern="/treasury/operaciones/methods?open=treasury.paymentmethod:{id}",
                     permission="treasury.view_paymentmethod",
                 )
             )
@@ -165,7 +165,7 @@ class TreasuryConfig(AppConfig):
                     subtitle_template="{card_account.name} · {period_month}/{period_year}",
                     extra_info_template="{status}",
                     list_url="/treasury/bank-center",
-                    detail_url_pattern="/treasury/bank-center",
+                    detail_url_pattern="/treasury/bank-center?open=treasury.creditcardstatement:{id}",
                     permission="treasury.view_creditcardstatement",
                 )
             )

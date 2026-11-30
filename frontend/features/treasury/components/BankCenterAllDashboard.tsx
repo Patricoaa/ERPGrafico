@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { EmptyState, Skeleton } from "@/components/shared"
 import { useAllBanksOverview } from "../hooks/useAllBanksOverview"
 import { useBanks } from "../hooks/useMasterData"
@@ -20,6 +21,7 @@ type LoanWithBank = ReturnType<typeof useAllBanksOverview>["overviews"][number][
 
 export function BankCenterAllDashboard() {
     const router = useRouter()
+    const { open } = useNavigator()
     const { banks, isLoading: banksLoading } = useBanks()
     const { overviews, isLoading: overviewsLoading } = useAllBanksOverview()
 
@@ -138,7 +140,7 @@ export function BankCenterAllDashboard() {
                                         loan={loan}
                                         bankName={loan.bankName}
                                         onClick={() =>
-                                            router.push(`/treasury/bank-center/${loan.bankId}/loans?selected=${loan.id}`)
+                                            open({ label: "treasury.bankloan", id: loan.id })
                                         }
                                     />
                                 ))}

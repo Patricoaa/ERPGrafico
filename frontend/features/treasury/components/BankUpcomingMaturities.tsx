@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { ArrowUpRight } from "lucide-react"
 import { MoneyDisplay } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -15,10 +16,11 @@ export const TYPE_LABEL: Record<string, string> = {
     CARD_STATEMENT: "Estado de tarjeta",
 }
 
-const TYPE_HREF: Record<string, (bankId: number, entityId: number) => string> = {
-    LOAN_INSTALLMENT: (b, id) => `/treasury/bank-center/${b}/loans?selected=${id}`,
-    CHECK: (b, id) => `/treasury/bank-center/${b}/checks?selected=${id}`,
-    CARD_STATEMENT: (b, id) => `/treasury/bank-center/${b}/cards/statements?selected=${id}`,
+/** Ficha que abre cada vencimiento (ADR-0168); `entity_id` de una cuota es su crédito. */
+const TYPE_LABEL_OPEN: Record<string, string> = {
+    LOAN_INSTALLMENT: "treasury.bankloan",
+    CHECK: "treasury.check",
+    CARD_STATEMENT: "treasury.creditcardstatement",
 }
 
 export function DateBadge({ dateStr }: { dateStr: string }) {
@@ -41,6 +43,7 @@ interface BankUpcomingMaturitiesPanelProps {
 
 export function BankUpcomingMaturitiesPanel({ maturities, globalBankId, maxItems = 10 }: BankUpcomingMaturitiesPanelProps) {
     const router = useRouter()
+    const { open } = useNavigator()
 
     if (!maturities || maturities.length === 0) {
         return (
@@ -99,7 +102,7 @@ export function BankUpcomingMaturitiesPanel({ maturities, globalBankId, maxItems
 
             <div className="space-y-1.5">
                 {displayItems.map((item, idx) => {
-                    const href = TYPE_HREF[item.type]?.(item.bankId, item.entity_id)
+                    const openLabel = TYPE_LABEL_OPEN[item.type]
                     const sublabel = [item.bankName, TYPE_LABEL[item.type] ?? item.type].filter(Boolean).join(" · ")
 
                     return (
@@ -107,8 +110,8 @@ export function BankUpcomingMaturitiesPanel({ maturities, globalBankId, maxItems
                             key={`${item.type}-${item.entity_id}-${idx}`}
                             type="button"
                             variant="ghost"
-                            onClick={() => href && router.push(href)}
-                            disabled={!href}
+                            onClick={() => openLabel && open({ label: openLabel, id: item.entity_id, display: item.display_id })}
+                            disabled={!openLabel}
                             className="w-full h-auto flex items-center justify-start gap-2.5 rounded-sm px-1 py-1 hover:bg-muted/30 transition-colors focus-visible:ring-1 focus-visible:ring-primary/40 text-left whitespace-normal disabled:cursor-default disabled:opacity-100"
                         >
                             <DateBadge dateStr={item.due_date} />

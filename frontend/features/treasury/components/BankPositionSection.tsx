@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { ArrowUpRight, CreditCard, HandCoins, Landmark } from "lucide-react"
 import { MoneyDisplay } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -205,6 +206,7 @@ interface BankPositionSectionProps {
 
 export function BankPositionSection({ data, bankId }: BankPositionSectionProps) {
     const router = useRouter()
+    const { open } = useNavigator()
 
     const checkingAccounts = data.accounts.filter((a) => a.account_type === "CHECKING")
     const creditCards = data.accounts.filter((a) => a.account_type === "CREDIT_CARD")
@@ -241,7 +243,7 @@ export function BankPositionSection({ data, bankId }: BankPositionSectionProps) 
                         key={loan.id}
                         loan={loan}
                         onClick={() =>
-                            router.push(`/treasury/bank-center/${bankId}/loans?selected=${loan.id}`)
+                            open({ label: "treasury.bankloan", id: loan.id })
                         }
                     />
                 ))}

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import React, { useState, useEffect, useMemo, useCallback } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Upload } from "lucide-react"
 import { useStatementsQuery } from "../hooks/useReconciliationQueries"
@@ -96,21 +96,6 @@ export function StatementsClientView({ externalOpen = false, createAction, bankI
             return () => cancelAnimationFrame(handle)
         }
     }, [externalOpen])
-
-    // Deep links (?selected= / ?workbench=) abren una pestaña una sola vez por valor: las pestañas
-    // gestionan su propio ciclo de vida, así que no se reabren al cerrarlas.
-    const openersRef = useRef({ openEntity, openWorkbench })
-    useEffect(() => { openersRef.current = { openEntity, openWorkbench } }, [openEntity, openWorkbench])
-    const selectedParam = searchParams.get("selected")
-    const workbenchParam = searchParams.get("workbench")
-    useEffect(() => {
-        const numId = Number(selectedParam)
-        if (selectedParam && !Number.isNaN(numId)) openersRef.current.openEntity("treasury.bankstatement", numId)
-    }, [selectedParam])
-    useEffect(() => {
-        const numId = Number(workbenchParam)
-        if (workbenchParam && !Number.isNaN(numId)) openersRef.current.openWorkbench(numId)
-    }, [workbenchParam])
 
     const handleImportSuccess = () => {
         refetch()

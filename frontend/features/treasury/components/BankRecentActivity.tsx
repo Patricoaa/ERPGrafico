@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, ArrowLeftRight } from "lucide-react"
 import { MoneyDisplay } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,7 @@ interface BankRecentActivityProps {
 
 export function BankRecentActivity({ movements, bankId, maxItems = 3 }: BankRecentActivityProps) {
     const router = useRouter()
+    const { open } = useNavigator()
 
     if (!movements || movements.length === 0) return null
 
@@ -78,7 +80,7 @@ export function BankRecentActivity({ movements, bankId, maxItems = 3 }: BankRece
                             key={mov.id}
                             type="button"
                             variant="ghost"
-                            onClick={() => router.push(`/treasury/operaciones/movements?selected=${mov.id}`)}
+                            onClick={() => open({ label: "treasury.treasurymovement", id: mov.id })}
                             className="w-full h-auto flex items-center justify-start gap-2.5 rounded-sm px-1 py-1.5 hover:bg-muted/30 transition-colors focus-visible:ring-1 focus-visible:ring-primary/40 text-left whitespace-normal"
                         >
                             <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${iconBg} ${iconColor}`}>

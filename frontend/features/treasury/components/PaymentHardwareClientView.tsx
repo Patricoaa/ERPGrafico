@@ -8,7 +8,6 @@ import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollect
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useTerminalProviders, useTerminalDevices, type PaymentTerminalProvider, type PaymentTerminalDevice } from "../hooks/useTerminalProviders"
 import { terminalProviderEntity, terminalProviderViews } from "../entity-view/terminalProvider.entity"
 import { terminalDeviceEntity, terminalDeviceViews } from "../entity-view/terminalDevice.entity"
@@ -54,9 +53,6 @@ export function PaymentHardwareClientView({
     const providerPanel = useCreatePanelRoute({ selectedParam: 'selected-provider', createValue: 'new-provider', resolved: false })
     const devicePanel = useCreatePanelRoute({ selectedParam: 'selected-device', createValue: 'new-device', resolved: false })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada proveedor/terminal abre su propia pestaña; `?selected-*` solo es enlace profundo.
-    useDeepLinkEntity("treasury.terminalprovider", { selectedParam: "selected-provider" })
-    useDeepLinkEntity("treasury.terminaldevice", { selectedParam: "selected-device" })
 
 
     useEffect(() => {

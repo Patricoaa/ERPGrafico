@@ -1,9 +1,8 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React, { useMemo, useCallback } from 'react'
+import React, { useMemo, useCallback, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import {
     ToolbarCreateButton,
@@ -17,7 +16,7 @@ import { LoanRegisterDrawer } from './LoanRegisterDrawer'
 import { LoanDisburseDrawer } from './LoanDisburseDrawer'
 import { loanActions, type LoanActionsCtx } from './loanActions'
 import { bankLoanEntity, bankLoanViews } from '../entity-view/bankLoan.entity'
-import { useEntityRouteActions } from '@/hooks/useEntityRouteActions'
+import type { BankLoan } from './types'
 
 /** Search group keys → entity field ids (grouping uses the formatted cell text). */
 
@@ -65,24 +64,18 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
         { pagination: groupBy ? { mode: 'none' } : { mode: 'client' }, groupBy, sorting: query.sorting },
     )
 
-    const selectedId = searchParams.get("selected") ? Number(searchParams.get("selected")) : null
-    const { openAction } = useEntityRouteActions()
 
-    // Registrar (`?modal=new`) y desembolsar (`?action=disburse`) son pestañas de página; el detalle de cada
-    // crédito abre su propia pestaña (ADR-0152).
+    // Registrar (`?modal=new`) y desembolsar son pestañas de página; el detalle de cada crédito abre su
+    // propia pestaña (ADR-0152). Desembolsar es una acción, no un enlace (ADR-0168): estado de la página.
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("treasury.bankloan", { actions: [null, "detail"] })
     const registerPanel = useCreatePanelRoute({ actions: [] })
-    const disbursePanel = useCreatePanelRoute({ actions: ['disburse'], create: false })
+    const [disburseLoan, setDisburseLoan] = useState<BankLoan | null>(null)
 
     const handleReset = useCallback(() => {
         search.clearAll()
     }, [search.clearAll])
 
-    const openLoan = useCallback((id: number, actionType: string) => {
-        if (actionType === "detail") openEntity("treasury.bankloan", id)
-        else openAction(id, actionType)
-    }, [openAction, openEntity])
+    const openLoan = useCallback((id: number) => openEntity("treasury.bankloan", id), [openEntity])
 
     const registerAction = (
         <ToolbarCreateButton
@@ -96,10 +89,10 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
     )
 
     const actionsCtx: LoanActionsCtx = {
-        onViewDetail: (id) => openLoan(id, "detail"),
-        onDisburse: (loan) => openLoan(loan.id, "disburse"),
-        onPayNext: (id) => openLoan(id, "detail"),
-        onPrepay: (id) => openLoan(id, "detail"),
+        onViewDetail: (id) => openLoan(id),
+        onDisburse: (loan) => setDisburseLoan(loan),
+        onPayNext: (id) => openLoan(id),
+        onPrepay: (id) => openLoan(id),
     }
 
     return (
@@ -133,12 +126,19 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
                     />
                 )}
             </EntityPanelTab>
-            <EntityPanelTab label="treasury.bankloan" variant="disburse" display="Desembolso" {...disbursePanel.tab}>
+            <EntityPanelTab
+                label="treasury.bankloan"
+                variant="disburse"
+                display="Desembolso"
+                id={disburseLoan?.id ?? null}
+                open={disburseLoan !== null}
+                onClose={() => setDisburseLoan(null)}
+            >
                 {(open) => (
                     <LoanDisburseDrawer
                         open={open}
-                        onOpenChange={(open) => { if (!open) disbursePanel.close() }}
-                        loan={filteredLoans.find(l => l.id === selectedId) ?? null}
+                        onOpenChange={(open) => { if (!open) setDisburseLoan(null) }}
+                        loan={disburseLoan}
                     />
                 )}
             </EntityPanelTab>
