@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.9](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.8...v0.4.9) (2026-11-30)
+
+
+### 🚀 Maintenance
+
+* **deps-dev:** bump @types/node from 20.19.39 to 26.6.11 in /frontend ([d8fe7a4](https://github.com/Patricoaa/ERPGrafico/commit/d8fe7a43d582ee7d26ea95cc2ea03dd117d214da))
+* **deps:** bump the npm-minor-patch group across 1 directory with 10 updates ([a34274f](https://github.com/Patricoaa/ERPGrafico/commit/a34274f927bdc43ae601342159cb85937a9a8af6))
+
 ### [0.4.8](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.7...v0.4.8) (2026-11-30)
 
 
