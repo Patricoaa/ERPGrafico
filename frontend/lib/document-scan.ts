@@ -1,7 +1,7 @@
 import { DOMAIN_CONCEPTS } from "@/lib/entity-registry"
 
 /**
- * Códigos de escaneo de documentos internos (QR leídos por lector USB en modo teclado).
+ * Códigos de escaneo de documentos internos (Code 128 o QR leídos por lector USB en modo teclado).
  *
  * Formato: `ERP` + código de tipo + id (pk), solo `[A-Z0-9]`, p. ej. `ERPOV42`, `ERPOT1234`.
  * Sin símbolos: los lectores emulan teclado US y en distribución ES/LatAm los símbolos llegan cambiados.
@@ -40,3 +40,18 @@ export function buildDocumentScanCode(label: string, id: number): string | null 
     if (!code || !Number.isSafeInteger(id) || id <= 0) return null
     return `${SCAN_PREFIX}${code}${id}`
 }
+
+/**
+ * Simbología impresa del código (ADR-0167). Code 128 por defecto: los lectores actuales son 1D (láser) y no leen QR.
+ * Con lectores 2D se cambia a `qr` con `NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY=qr` (y `DOCUMENT_CODE_SYMBOLOGY=qr` en el backend).
+ * El contenido escaneado es el mismo en ambos casos.
+ */
+export type DocumentCodeSymbology = "code128" | "qr"
+
+export function resolveDocumentCodeSymbology(value: string | undefined): DocumentCodeSymbology {
+    return value?.trim().toLowerCase() === "qr" ? "qr" : "code128"
+}
+
+export const DOCUMENT_CODE_SYMBOLOGY: DocumentCodeSymbology = resolveDocumentCodeSymbology(
+    process.env.NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY,
+)

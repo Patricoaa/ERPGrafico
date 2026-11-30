@@ -179,7 +179,7 @@ export * from './Numpad'
 export * from './NumpadModal'
 
 export * from './PrintableReceipt'
-export * from './DocumentQr'
+export * from './DocumentCode'
 
 export * from './ContactSelector'
 // Product grid family relocated to `components/selectors/ProductGridPicker`
