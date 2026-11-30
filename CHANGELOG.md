@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.12](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.11...v0.4.12) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** el escaneo funciona sin foco en el buscador y no falla con productos sin código ([497a8a2](https://github.com/Patricoaa/ERPGrafico/commit/497a8a250543a40dc574f13be01ec9267c7a39d7))
+
 ### [0.4.11](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.10...v0.4.11) (2026-11-30)
 
 ### [0.4.10](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.9...v0.4.10) (2026-11-30)
