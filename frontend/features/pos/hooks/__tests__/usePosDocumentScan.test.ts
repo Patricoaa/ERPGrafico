@@ -48,6 +48,13 @@ describe("usePosDocumentScan", () => {
         await expect(resolve("ERPOT7")).resolves.toEqual({ kind: "error", message: "La OT no tiene una orden de venta asociada" })
     })
 
+    it("una OT sin permiso de lectura avisa el permiso, no que no existe", async () => {
+        api.impl = async () => {
+            throw Object.assign(new Error("403"), { response: { status: 403 } })
+        }
+        await expect(resolve("ERPOT7")).resolves.toEqual({ kind: "error", message: "No tienes permiso para ver órdenes de trabajo" })
+    })
+
     it("una OT que no se puede leer es un error", async () => {
         api.impl = async () => {
             throw new Error("404")
@@ -93,5 +100,18 @@ describe("handleScanEnter", () => {
         await expect(handle("ERPOT7")).resolves.toBe(true)
         expect(onError).toHaveBeenCalledWith("La OT no tiene una orden de venta asociada")
         expect(onOrder).not.toHaveBeenCalled()
+    })
+
+    it("ignora un segundo escaneo mientras el primero sigue consultando", async () => {
+        let release: (v: number | null) => void = () => {}
+        api.impl = () => new Promise<number | null>((r) => { release = r })
+        const { handle, onOrder } = setup()
+        const first = handle("ERPOT7")
+        await expect(handle("ERPOT7")).resolves.toBe(true)
+        release(42)
+        await expect(first).resolves.toBe(true)
+        expect(api.calls).toEqual([7])
+        expect(onOrder).toHaveBeenCalledTimes(1)
+        expect(onOrder).toHaveBeenCalledWith(42)
     })
 })

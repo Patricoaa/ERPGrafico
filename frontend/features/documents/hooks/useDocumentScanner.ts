@@ -7,11 +7,15 @@ import { hasEntityDrawer } from "@/lib/entity-drawers"
 import { SCAN_PREFIX, parseDocumentScan } from "@/lib/document-scan"
 import { createScanBuffer } from "../utils/scanBuffer"
 
+// Inputs donde se escribe texto: checkbox, radio, botones, rangos o archivos no cuentan.
+const NON_TEXT_INPUT_TYPES = new Set(["checkbox", "radio", "button", "submit", "reset", "image", "file", "range", "color", "hidden"])
+
 function isEditableFocus(): boolean {
     const el = document.activeElement
     if (!(el instanceof HTMLElement)) return false
     if (el.isContentEditable) return true
-    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+    if (el instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(el.type)
+    return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
 }
 
 /**

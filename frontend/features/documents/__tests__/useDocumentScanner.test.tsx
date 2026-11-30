@@ -72,6 +72,24 @@ describe("useDocumentScanner", () => {
         expect(rowEnter).not.toHaveBeenCalled()
     })
 
+    it("con un checkbox enfocado el escaneo sí abre (no es un campo de texto)", () => {
+        const checkbox = document.createElement("input")
+        checkbox.type = "checkbox"
+        document.body.appendChild(checkbox)
+        checkbox.focus()
+        scan("ERPOT15", 10, checkbox)
+        expect(openEntityMock).toHaveBeenCalledWith("production.workorder", 15)
+    })
+
+    it("con un input numérico enfocado no actúa", () => {
+        const input = document.createElement("input")
+        input.type = "number"
+        document.body.appendChild(input)
+        input.focus()
+        scan("ERPOT15", 10, input)
+        expect(openEntityMock).not.toHaveBeenCalled()
+    })
+
     it("avisa un código ERP no reconocido", () => {
         scan("ERPXX1")
         expect(openEntityMock).not.toHaveBeenCalled()

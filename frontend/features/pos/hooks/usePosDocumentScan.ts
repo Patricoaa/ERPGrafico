@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useRef } from "react"
 import { parseDocumentScan } from "@/lib/document-scan"
+import { errorStatus } from "@/lib/errors"
 import { posApi } from "../api/posApi"
 
 export type PosScanResult =
@@ -33,19 +34,30 @@ export function usePosDocumentScan(): {
                 return orderId
                     ? { kind: "order", id: orderId }
                     : { kind: "error", message: "La OT no tiene una orden de venta asociada" }
-            } catch {
-                return { kind: "error", message: "No se encontró la OT" }
+            } catch (err) {
+                return errorStatus(err) === 403
+                    ? { kind: "error", message: "No tienes permiso para ver órdenes de trabajo" }
+                    : { kind: "error", message: "No se encontró la OT" }
             }
         }
         return { kind: "error", message: "Este documento no se abre en el POS" }
     }, [])
 
-    /** Devuelve `true` si el texto era un escaneo de documento (ya atendido); `false` → búsqueda de producto. */
+    // Un escaneo de OT consulta el servidor: mientras tanto, otro Enter se ignora (no abre dos veces).
+    const resolving = useRef(false)
+
+    /** Devuelve `true` si el texto era un escaneo de documento (ya atendido o ignorado); `false` → búsqueda de producto. */
     const handleScanEnter = useCallback(async (raw: string, handlers: PosScanHandlers): Promise<boolean> => {
-        const scan = await resolveScan(raw)
-        if (scan.kind === "order") handlers.onOrder(scan.id)
-        else if (scan.kind === "error") handlers.onError(scan.message)
-        return scan.kind !== "not-document"
+        if (resolving.current) return true
+        resolving.current = true
+        try {
+            const scan = await resolveScan(raw)
+            if (scan.kind === "order") handlers.onOrder(scan.id)
+            else if (scan.kind === "error") handlers.onError(scan.message)
+            return scan.kind !== "not-document"
+        } finally {
+            resolving.current = false
+        }
     }, [resolveScan])
 
     return { resolveScan, handleScanEnter }

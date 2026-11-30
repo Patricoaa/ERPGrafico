@@ -20,7 +20,7 @@ El cajero que recibe a un cliente que vuelve a retirar un producto fabricado, y 
 2. **Dashboard:** `useDocumentScanner` (montado en `DashboardShell`, fase de captura: el Enter del escaneo no llega al elemento enfocado) reconoce una ráfaga (< 35 ms entre teclas, ≥ 6 caracteres, Enter) y llama `openEntity(label, id)`. Con el foco en un campo editable no actúa.
 3. **POS:** el buscador de productos resuelve primero el escaneo (`usePosDocumentScan`): una OV abre el modal de órdenes en esa OV; una OT abre su OV; todo lo que no sea un código de documento registrado (incluido un código de producto con forma `ERP…`) sigue como búsqueda de producto.
 4. **Escanear solo abre:** nunca cobra, entrega ni transiciona.
-5. **Impresos:** `DocumentQr` (componente compartido) en la impresión de la OV y en el Ticket de Venta del POS; el PDF de la OT usa el mismo código.
+5. **Impresos:** `DocumentQr` (componente compartido) en la impresión de la OV y en el Ticket de Venta del POS (solo si la OV queda con retiro pendiente: `delivery_status` distinto de `DELIVERED`); el PDF de la OT usa el mismo código.
 
 ## Consecuencias
 

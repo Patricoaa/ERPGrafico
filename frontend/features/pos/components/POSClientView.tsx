@@ -70,6 +70,7 @@ import { SessionOpenView } from '@/features/pos/components/SessionOpenView'
 import { POSTopBar } from '@/features/pos/components/flow/POSTopBar'
 import { POSIdleScreen, POSLiveTime } from '@/features/pos/components/flow/POSIdleScreen'
 import { useIdle } from '@/features/pos/hooks/useIdle'
+import { ticketScanOrderId } from '@/features/pos/utils/ticketScanOrderId'
 import { ScannerFeedback, type ScannerFeedbackHandle } from '@/features/pos/components/ScannerFeedback'
 import { PricingUtils } from '@/lib/pricing-utils'
 import { SalesOrdersModal } from '@/features/pos/components/SalesOrdersModal'
@@ -187,7 +188,7 @@ export function POSClientView() {
     })
     const { filteredProducts, categories, searchTerm, setSearchTerm, selectedCategoryId, setSelectedCategoryId, refreshProducts, toggleFavorite } = useProducts()
 
-    const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'> & Partial<Pick<CheckoutResponse, 'order_id'>>) | null>(null)
+    const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'>) | null>(null)
 
     useEffect(() => { if (lastSaved) refreshProducts(true) }, [lastSaved, refreshProducts])
 
@@ -444,7 +445,7 @@ export function POSClientView() {
 
     const handleCheckoutComplete = async (resData: TransactionData | CheckoutResponse) => {
         // Map CheckoutResponse to TransactionData if needed, or just cast if they overlap in usage
-        const transactionData = resData as TransactionData & Pick<CheckoutResponse, 'documents'> & Partial<Pick<CheckoutResponse, 'order_id'>>
+        const transactionData = resData as TransactionData & Pick<CheckoutResponse, 'documents'>
         setCompletedSaleData(transactionData)
         forgetOperatorPass() // el cobro ya consumió el pase en el backend
         await releaseCurrentLock()
@@ -852,7 +853,7 @@ export function POSClientView() {
                         }}
                         currentType={completedSaleData.sale_order_detail ? "sale_order" : "invoice"}
                         mainTitle="Ticket de Venta"
-                        scanOrderId={completedSaleData.order_id ?? null}
+                        scanOrderId={ticketScanOrderId(completedSaleData)}
                         subTitle={(completedSaleData as unknown as Record<string, unknown>)?.client_name as string || "Cliente Contado"}
                     />
                 )}
