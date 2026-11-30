@@ -37,3 +37,32 @@ def test_task203_workorder_pdf_generation(work_order_factory):
     # Check that it actually generated a PDF (PDF files start with %PDF)
     assert response.content.startswith(b"%PDF-")
     assert len(response.content) > 5000  # Should be > 5KB
+
+
+@pytest.mark.django_db
+def test_workorder_pdf_qr_uses_scan_code(work_order_factory):
+    """El QR de la OT lleva el código de escaneo `ERPOT<pk>`, no una URL dependiente del host."""
+    from unittest.mock import patch
+
+    import qrcode
+
+    from production.services import WorkOrderPdfService
+
+    wo = work_order_factory()
+    with patch.object(qrcode.QRCode, "add_data", autospec=True) as add_data:
+        WorkOrderPdfService.generate_pdf(wo)
+    assert [c.args[1] for c in add_data.call_args_list] == [f"ERPOT{wo.pk}"]
+
+
+@pytest.mark.django_db
+def test_workorder_bulk_pdf_qr_uses_scan_code(work_order_factory):
+    from unittest.mock import patch
+
+    import qrcode
+
+    from production.services import WorkOrderPdfService
+
+    wo = work_order_factory()
+    with patch.object(qrcode.QRCode, "add_data", autospec=True) as add_data:
+        WorkOrderPdfService.generate_bulk_pdf([wo])
+    assert [c.args[1] for c in add_data.call_args_list] == [f"ERPOT{wo.pk}"]

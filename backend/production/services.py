@@ -2629,6 +2629,24 @@ class WorkOrderService:
 
 class WorkOrderPdfService:
     @staticmethod
+    def _qr_png_base64(work_order) -> str:
+        """QR (PNG base64) con el código de escaneo de la OT (`ERPOT<pk>`), leído por el lector USB del sistema."""
+        import base64
+        from io import BytesIO
+
+        import qrcode
+
+        from core.prefix_registry import EntityPrefix
+        from core.scan_codes import document_scan_code
+
+        qr = qrcode.QRCode(version=1, box_size=6, border=2)
+        qr.add_data(document_scan_code(EntityPrefix.WORK_ORDER, work_order.pk))
+        qr.make(fit=True)
+        buf = BytesIO()
+        qr.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
+        return base64.b64encode(buf.getvalue()).decode()
+
+    @staticmethod
     def generate_pdf(work_order, request=None):
         """TASK-203: Generates a PDF using WeasyPrint from an HTML template."""
 
@@ -2639,20 +2657,7 @@ class WorkOrderPdfService:
         except ImportError:
             raise Exception("WeasyPrint is not installed. Please install it.")
 
-        import base64
-        from io import BytesIO
-
-        import qrcode
-
-        base_url = (
-            request.build_absolute_uri("/")[:-1] if request else "http://localhost:3000"
-        )
-        qr = qrcode.QRCode(version=1, box_size=6, border=2)
-        qr.add_data(f"{base_url}/production/orders/{work_order.pk}")
-        qr.make(fit=True)
-        buf = BytesIO()
-        qr.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
-        qr_base64 = base64.b64encode(buf.getvalue()).decode()
+        qr_base64 = WorkOrderPdfService._qr_png_base64(work_order)
 
         # Prepare flat stage data for rendering (filtering out None or complex objects if needed)
         flat_stage_data = {}
@@ -2704,10 +2709,6 @@ class WorkOrderPdfService:
     @staticmethod
     def generate_bulk_pdf(work_orders, request=None):
         """TASK-306: Render multiple OTs into a single PDF document."""
-        import base64
-        from io import BytesIO
-
-        import qrcode
         from django.template.loader import render_to_string
 
         try:
@@ -2718,15 +2719,7 @@ class WorkOrderPdfService:
         contexts = []
         for wo in work_orders:
             try:
-                base_url = (
-                    request.build_absolute_uri("/")[:-1] if request else "http://localhost:3000"
-                )
-                qr = qrcode.QRCode(version=1, box_size=6, border=2)
-                qr.add_data(f"{base_url}/production/orders/{wo.pk}")
-                qr.make(fit=True)
-                buf = BytesIO()
-                qr.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
-                qr_b64 = base64.b64encode(buf.getvalue()).decode()
+                qr_b64 = WorkOrderPdfService._qr_png_base64(wo)
                 stage_data = wo.canonical_stage_data or {}
                 contexts.append(
                     {
