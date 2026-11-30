@@ -16,12 +16,10 @@ import { useCardStatements } from '../hooks/useCardStatements'
 import { useCardAccounts } from '../hooks/useCardAccounts'
 import { useBanks } from '../hooks/useMasterData'
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { PayStatementModal } from './PayStatementModal'
 import { statementActions, type StatementActionsCtx } from './statementActions'
 import type { CreditCardStatement } from './types'
 import { useStatementsAnalyticsData } from '../hooks/useStatementsAnalyticsData'
-import { useEntityRouteActions } from '@/hooks/useEntityRouteActions'
 
 interface CardStatementsClientViewProps {
     /** Banco específico. Si se omite, agrega las tarjetas de todos los bancos. */
@@ -41,9 +39,6 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
     )
     const { cardAccounts: creditCardAccounts } = useCardAccounts(effectiveBankId)
 
-    const selectedId = searchParams.get("selected") ? Number(searchParams.get("selected")) : null
-    const action = searchParams.get("action")
-    const isPayOpen = !!selectedId && action === "pay"
 
     const statementFilterOptions = useMemo(
         () => ({ ...filterOptions, card: creditCardAccounts.map((a) => ({ label: a.name, value: String(a.id) })) }),
@@ -85,24 +80,14 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
         )
     }, [statements, search.filters])
 
-    const { openAction, clearActions } = useEntityRouteActions()
-
-    // ADR-0152: el detalle de cada estado abre su pestaña; pagar es una acción (`?action=pay`) de esta página.
+    // ADR-0152: el detalle de cada estado abre su pestaña; pagar es una acción de esta página, no un enlace (ADR-0168).
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("treasury.creditcardstatement", { actions: [null, "detail"] })
-    const openStatement = (id: number, actionType: string) => {
-        if (actionType === "detail") openEntity("treasury.creditcardstatement", id, statements.find(s => s.id === id))
-        else openAction(id, actionType)
-    }
-
-    const selectedStatement = useMemo(
-        () => selectedId ? statements.find(s => s.id === selectedId) ?? null : null,
-        [selectedId, statements],
-    )
+    const openStatement = (id: number) => openEntity("treasury.creditcardstatement", id, statements.find(s => s.id === id))
+    const [payStatement, setPayStatement] = useState<CreditCardStatement | null>(null)
 
     const actionsCtx: StatementActionsCtx = {
-        onPay: (stmt) => openStatement(stmt.id, "pay"),
-        onViewDetail: (id) => openStatement(id, "detail"),
+        onPay: (stmt) => setPayStatement(stmt),
+        onViewDetail: (id) => openStatement(id),
     }
 
 
@@ -123,7 +108,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                 collection={collection}
                 query={query}
                 actions={statementActions.forCollection(actionsCtx)}
-                onOpen={(stmt: CreditCardStatement) => openStatement(stmt.id, "detail")}
+                onOpen={(stmt: CreditCardStatement) => openStatement(stmt.id)}
             >
                 <Collection.Toolbar />
                 <Collection.View
@@ -394,9 +379,9 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
             </Collection.Root>
 
             <PayStatementModal
-                statement={selectedStatement}
-                open={isPayOpen}
-                onOpenChange={(open) => { if (!open) clearActions() }}
+                statement={payStatement}
+                open={payStatement !== null}
+                onOpenChange={(open) => { if (!open) setPayStatement(null) }}
             />
         </div>
     )

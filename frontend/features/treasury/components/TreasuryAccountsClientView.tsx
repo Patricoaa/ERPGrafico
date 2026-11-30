@@ -1,7 +1,6 @@
 "use client"
 
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import React, { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { useTreasuryAccounts, type TreasuryAccount, treasuryAccountActions, type TreasuryAccountActionsCtx } from "@/features/treasury"
@@ -43,8 +42,6 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     const searchParams = useSearchParams()
 
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada cuenta abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("treasury.treasuryaccount")
 
     const handleCloseModal = () => {
         setIsBankModalOpen(false)

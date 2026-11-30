@@ -10,7 +10,6 @@ const m = vi.hoisted(() => ({
     useTerminalSales: vi.fn(),
     filters: {} as Record<string, string>,
     push: vi.fn(),
-    deepLink: vi.fn(),
     open: vi.fn(),
 }))
 
@@ -20,7 +19,6 @@ vi.mock("next/navigation", () => ({
     usePathname: () => "/treasury/terminal-cobro/sales",
 }))
 vi.mock("@/hooks/useViewMode", () => ({ useViewMode: () => ({ currentView: "list", handleViewChange: vi.fn() }) }))
-vi.mock("@/hooks/useDeepLinkEntity", () => ({ useDeepLinkEntity: (label: string): void => { m.deepLink(label) } }))
 vi.mock("@/components/auth", () => ({
     Can: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
@@ -60,7 +58,6 @@ describe("TerminalSalesClientView", () => {
         m.filters = {}
         m.useTerminalSales.mockClear()
         m.push.mockClear()
-        m.deepLink.mockClear()
         m.open.mockClear()
     })
 
@@ -123,10 +120,5 @@ describe("TerminalSalesClientView", () => {
         fireEvent.click(screen.getByText("13347"))
         expect(m.open).toHaveBeenCalledWith("treasury.terminalsale", 1, expect.objectContaining({ id: 1 }))
         expect(m.push).not.toHaveBeenCalled()
-    })
-
-    it("trata ?selected como enlace profundo de la venta", () => {
-        render(<TerminalSalesClientView />)
-        expect(m.deepLink).toHaveBeenCalledWith("treasury.terminalsale")
     })
 })

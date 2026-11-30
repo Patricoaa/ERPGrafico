@@ -99,7 +99,7 @@ Universal search returns `detail_url = DocumentTypeRegistry.url_for(label, id)` 
 | `purchasing.purchaseorder` | `/purchasing/dtes/orders?open={label}:{id}` (document sheet, ADR-0083 / ADR-0168) |
 | `billing.invoice` | sale: `/sales/dtes?open=billing.invoice:{id}` · purchase: `/purchasing/dtes?open=billing.invoice:{id}` (ADR-0089 / ADR-0168) |
 | `treasury.possession` | `/sales/sessions?open={label}:{id}` (ADR-0168) |
-| `treasury.treasurymovement` | `/treasury/operaciones/movements?selected={id}` |
+| `treasury.treasurymovement` | `/treasury/operaciones/movements?open={label}:{id}` (ADR-0168) |
 | `accounting.journalentry` | `/accounting/entries?selected={id}` |
 | `inventory.stockmove` | `/inventory/operations/stock?open={label}:{id}` (ADR-0168) |
 | `inventory.subscription` | `/purchasing/subscriptions?open={label}:{id}` (ADR-0168) |

@@ -2,7 +2,7 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -26,7 +26,6 @@ import { mapToUnbilledItemRows } from './utils'
 import { CardPendingChargeDrawer } from './CardPendingChargeDrawer'
 import { BillChargesModal } from './BillChargesModal'
 import { useSearchParams, usePathname, useRouter } from 'next/navigation'
-import { useEntityRouteActions } from '@/hooks/useEntityRouteActions'
 import { useUnbilledCharges } from '../hooks/useUnbilledCharges'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { useUnbilledAnalyticsData } from "@/features/treasury/hooks/useUnbilledAnalyticsData"
@@ -55,7 +54,8 @@ export function UnbilledChargesClientView({
     const searchParams = useSearchParams()
     const pathname = usePathname()
     const router = useRouter()
-    const { selectedId, openSelected, clearActions } = useEntityRouteActions()
+    // Editar un cargo es estado de la página, no un enlace (ADR-0168).
+    const [editChargeId, setEditChargeId] = useState<number | null>(null)
 
     const bankParam = searchParams.get('bank')
     const selectedBankId = bankParam && !isNaN(Number(bankParam)) ? Number(bankParam) : undefined
@@ -97,8 +97,8 @@ export function UnbilledChargesClientView({
 
     const charges: PendingChargeRow[] = result?.charges ?? []
     const chargeToEdit = useMemo(
-        () => selectedId ? charges.find(c => String(c.id) === selectedId) ?? null : null,
-        [selectedId, charges],
+        () => editChargeId !== null ? charges.find(c => c.id === editChargeId) ?? null : null,
+        [editChargeId, charges],
     )
     const upcomingInstallments: UpcomingInstallment[] = result?.upcoming_installments ?? []
     const summary: UnbilledSummary | undefined = result?.summary
@@ -128,14 +128,19 @@ export function UnbilledChargesClientView({
         [filteredRows, currency],
     )
 
-    const chargePanel = useCreatePanelRoute({ enabled: !isAllCards, resolved: !!chargeToEdit })
-
-    useEffect(() => {
-        if (selectedId && !chargeToEdit) clearActions()
-    }, [selectedId, chargeToEdit, clearActions])
+    const createPanel = useCreatePanelRoute({ actions: [], enabled: !isAllCards })
+    const closeChargePanel = () => {
+        setEditChargeId(null)
+        if (createPanel.open) createPanel.close()
+    }
+    const chargePanelTab = {
+        id: createPanel.open ? null : chargeToEdit?.id ?? null,
+        open: createPanel.open || (!isAllCards && chargeToEdit !== null),
+        onClose: closeChargePanel,
+    }
 
     const handleChargeDrawerSuccess = () => {
-        chargePanel.close()
+        closeChargePanel()
         invalidateCrossFeature(queryClient, [['unbilled-charges']])
     }
 
@@ -218,7 +223,7 @@ export function UnbilledChargesClientView({
                 onOpen={(row: UnbilledItemRow) => {
                     if (isAllCards) return
                     if (row.source === 'pending' && row.originalPendingCharge) {
-                        openSelected(row.originalPendingCharge.id)
+                        setEditChargeId(row.originalPendingCharge.id)
                     }
                 }}
             >
@@ -433,15 +438,15 @@ export function UnbilledChargesClientView({
 
             {/* Editor ligado al contexto de la página (tarjeta, moneda, cargos del período): panel de página con `variant`
                 (ADR-0152 §3), no ficha de registro del registro de drawers. */}
-            <EntityPanelTab label="treasury.cardpendingcharge" variant="charge" display={chargeToEdit ? "Cargo de tarjeta" : "Nuevo cargo"} {...chargePanel.tab}>
+            <EntityPanelTab label="treasury.cardpendingcharge" variant="charge" display={chargeToEdit ? "Cargo de tarjeta" : "Nuevo cargo"} {...chargePanelTab}>
                 {(open) => (
                     <CardPendingChargeDrawer
                         open={open}
-                        onOpenChange={(open) => { if (!open) chargePanel.close() }}
+                        onOpenChange={(open) => { if (!open) closeChargePanel() }}
                         cardAccountId={selectedCardAccount ?? 0}
                         cardAccountName={cardAccountName}
                         currency={currency}
-                        charge={chargeToEdit}
+                        charge={createPanel.open ? null : chargeToEdit}
                         onSuccess={handleChargeDrawerSuccess}
                     />
                 )}

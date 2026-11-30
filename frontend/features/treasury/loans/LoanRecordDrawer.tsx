@@ -1,6 +1,8 @@
 "use client"
 
-import { useEntityRouteActions } from "@/hooks/useEntityRouteActions"
+import { useState } from "react"
+import type { BankLoan } from "./types"
+import { LoanDisburseDrawer } from "./LoanDisburseDrawer"
 import { LoanViewDrawer } from "./LoanViewDrawer"
 
 interface LoanRecordDrawerProps {
@@ -10,11 +12,21 @@ interface LoanRecordDrawerProps {
 }
 
 /**
- * Detalle de un crédito como pestaña propia (ADR-0152). Desembolsar es una acción sobre el crédito: la
- * pestaña de página `?selected&action=disburse` (variant `disburse`) la atiende, así que aquí solo se
- * pide abrirla.
+ * Detalle de un crédito como pestaña propia (ADR-0152). Desembolsar es una acción de la ficha: se resuelve
+ * dentro de la misma pestaña y al terminar o cancelar vuelve al detalle (ADR-0168: las acciones no son enlaces).
  */
 export function LoanRecordDrawer({ id, open, onOpenChange }: LoanRecordDrawerProps) {
-    const { openAction } = useEntityRouteActions()
-    return <LoanViewDrawer loanId={id} open={open} onOpenChange={onOpenChange} onDisburse={(loan) => openAction(loan.id, "disburse")} />
+    const [disbursing, setDisbursing] = useState<BankLoan | null>(null)
+
+    if (disbursing) {
+        return (
+            <LoanDisburseDrawer
+                open={open}
+                onOpenChange={(next) => { if (!next) setDisbursing(null) }}
+                loan={disbursing}
+                onSuccess={() => setDisbursing(null)}
+            />
+        )
+    }
+    return <LoanViewDrawer loanId={id} open={open} onOpenChange={onOpenChange} onDisburse={setDisbursing} />
 }

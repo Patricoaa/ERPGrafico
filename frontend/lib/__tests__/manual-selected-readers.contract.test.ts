@@ -12,10 +12,6 @@ import { describe, it, expect } from "vitest"
  */
 const ALLOWED = new Set([
     "features/workflow/components/TaskInbox.tsx",
-    "features/finance/bank-reconciliation/components/StatementsClientView.tsx",
-    "features/treasury/card-statements/CardStatementsClientView.tsx",
-    "features/treasury/loans/LoansClientView.tsx",
-    "features/treasury/checks/ChecksClientView.tsx",
     "hooks/useEntityRouteActions.ts",
 ])
 

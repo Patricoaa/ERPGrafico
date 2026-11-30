@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useCallback } from 'react'
+import React, { useMemo, useCallback, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import type { MultiSelectOption } from '@/types/unified-search'
@@ -11,7 +11,6 @@ import { checkActions, type CheckActionsCtx } from './checkActions'
 import { useBanks } from '@/features/treasury'
 import { checkEntity, checkViews } from '../entity-view/check.entity'
 import type { Check, CheckDirection } from './types'
-import { useEntityRouteActions } from '@/hooks/useEntityRouteActions'
 
 /** Search group keys → entity field ids (grouping uses the formatted cell text). */
 
@@ -54,19 +53,8 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
 
     const { clear, bounce, void: voidCheck, markCashed } = useCheckMutations()
 
-    const selectedId = searchParams.get("selected") ? Number(searchParams.get("selected")) : null
-    const action = searchParams.get("action")
-    const isDepositOpen = !!selectedId && action === "deposit"
-    const { openAction, clearActions } = useEntityRouteActions()
-
-    const depositCheck = useMemo(
-        () => isDepositOpen ? checks.find(c => c.id === selectedId) ?? null : null,
-        [selectedId, isDepositOpen, checks],
-    )
-
-    const clearModalParams = useCallback(() => {
-        clearActions()
-    }, [clearActions])
+    // Depositar es una acción de la página, no un enlace (ADR-0168).
+    const [depositCheck, setDepositCheck] = useState<Check | null>(null)
 
     const isFiltered = search.isFiltered
 
@@ -91,7 +79,7 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
         isIssued,
         canDo,
         onViewDetail: handleViewDetail,
-        onDeposit: (check) => openAction(check.id, "deposit"),
+        onDeposit: (check) => setDepositCheck(check),
         onClear: (id) => clear(id),
         onBounce: (id) => bounce({ id }),
         onMarkCashed: (id) => markCashed(id),
@@ -127,8 +115,8 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
             {depositCheck && (
                 <CheckDepositModal
                     check={depositCheck}
-                    open={isDepositOpen}
-                    onOpenChange={(open) => { if (!open) clearModalParams() }}
+                    open
+                    onOpenChange={(open) => { if (!open) setDepositCheck(null) }}
                 />
             )}
         </div>

@@ -1,6 +1,5 @@
 "use client"
 
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import React, { useState, useEffect, lazy, Suspense, useMemo } from "react"
 import { AnalyticsPanelContent } from '@/components/shared'
 import type { Granularity } from "@/components/shared"
@@ -60,8 +59,6 @@ export function TreasuryMovementsClientView({ externalOpen, createAction }: Trea
 
     const [openModal, setOpenModal] = useState(false)
 
-    // ADR-0152: `?selected` solo es enlace profundo; abrir un movimiento es `openEntity`.
-    useDeepLinkEntity("treasury.treasurymovement")
 
     // T-105: cancelAnimationFrame cleanup prevents setState on unmounted component
     useEffect(() => {

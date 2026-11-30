@@ -5,7 +5,6 @@ import { RefreshCw } from "lucide-react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { ToolbarCreateButton } from "@/components/shared"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { isFiscalMatchStatus } from "@/lib/fiscal-match"
 import { useTerminalSales } from "../hooks/useTerminalSales"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
@@ -51,8 +50,6 @@ export function TerminalSalesClientView() {
     // No default period: the tab lists every synced sale until the user filters.
     const filters = useMemo(() => toSalesFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsale")
-    // ADR-0152: cada registro abre su propia pestaña (abridor por defecto); `?selected` solo es enlace profundo.
-    useDeepLinkEntity("treasury.terminalsale")
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
     const { page, sales, isLoading, isRefetching, isError, refetch } = useTerminalSales({

@@ -15,7 +15,7 @@ def _installment_detail(installment):
 
 
 DocumentTypeRegistry.register(DocumentType(
-    label="treasury.treasurymovement", canonical_url="/treasury/operaciones/movements?selected={id}",
+    label="treasury.treasurymovement", canonical_url="/treasury/operaciones/movements?open={label}:{id}",
     amount_field="amount",
     detail=lambda m: join(
         display(m, "movement_type"), display(m, "payment_method"),
@@ -189,7 +189,7 @@ def terminal_batch_relations(batch):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.bankloan",
-    canonical_url=lambda loan: f"/treasury/bank-center/{loan.lender_id}/loans?selected={loan.id}",
+    canonical_url=lambda loan: f"/treasury/bank-center/{loan.lender_id}/loans?open=treasury.bankloan:{loan.id}",
     amount_field="principal",
     status_field="status",
 ))
@@ -225,7 +225,7 @@ def bank_loan_relations(loan):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.creditcardstatement",
-    canonical_url="/treasury/bank-center?selected={id}",
+    canonical_url="/treasury/bank-center?open={label}:{id}",
     amount_field="billed_amount",
     status_field="status",
 ))
@@ -241,7 +241,7 @@ def card_statement_relations(stmt):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.cardpurchasegroup",
-    canonical_url="/treasury/bank-center?selected={id}",
+    canonical_url="/treasury/bank-center",
     amount_field="total_amount",
 ))
 
@@ -255,7 +255,7 @@ def card_purchase_group_relations(group):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.creditline",
-    canonical_url="/treasury/bank-center?selected={id}",
+    canonical_url="/treasury/bank-center",
     amount_field="credit_limit",
     status_field="status",
 ))
@@ -269,7 +269,7 @@ def credit_line_relations(line):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.bankstatement",
-    canonical_url="/treasury/bank-center/reconciliation?selected={id}",
+    canonical_url="/treasury/bank-center/reconciliation?open={label}:{id}",
     status_field="status",
 ))
 
@@ -289,5 +289,5 @@ for _label in (
 ):
     DocumentTypeRegistry.register(DocumentType(label=_label, canonical_url="/treasury/bank-center"))
 DocumentTypeRegistry.register(DocumentType(
-    label="treasury.paymentmethod", canonical_url="/treasury/operaciones/methods?selected={id}",
+    label="treasury.paymentmethod", canonical_url="/treasury/operaciones/methods?open={label}:{id}",
 ))

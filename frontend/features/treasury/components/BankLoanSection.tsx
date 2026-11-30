@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useNavigator } from "@/hooks/useNavigator"
 import { HandCoins } from "lucide-react"
 import { SectionHeader } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function BankLoanSection({ data, bankId }: Props) {
-    const router = useRouter()
+    const { open } = useNavigator()
     const { active_loans } = data
     const collection = useEntityCollection(bankLoanOverviewEntity, { rows: active_loans }, { pagination: { mode: "none" } })
 
@@ -31,7 +31,7 @@ export function BankLoanSection({ data, bankId }: Props) {
             <Collection.Root
                 collection={collection}
                 defaultView="card"
-                onOpen={(loan) => router.push(`/treasury/bank-center/${bankId}/loans?selected=${loan.id}`)}
+                onOpen={(loan) => open({ label: "treasury.bankloan", id: loan.id })}
             >
                 <Collection.View card={bankLoanOverviewViews.card} />
             </Collection.Root>
