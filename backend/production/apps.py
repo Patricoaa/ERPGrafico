@@ -38,7 +38,7 @@ class ProductionConfig(AppConfig):
                     subtitle_template="{description}",
                     extra_info_template="{status}",
                     list_url="/production/orders",
-                    detail_url_pattern="/production/orders/{id}",
+                    detail_url_pattern="/production/orders?open=production.workorder:{id}",
                     permission="production.view_workorder",
                 )
             )
@@ -55,7 +55,7 @@ class ProductionConfig(AppConfig):
                     subtitle_template="{product.name}",
                     extra_info_template="{status}",
                     list_url="/production/boms",
-                    detail_url_pattern="/production/boms/{id}",
+                    detail_url_pattern="/production/boms?open=production.bom:{id}",
                     permission="production.view_billofmaterials",
                 )
             )

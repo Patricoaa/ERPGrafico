@@ -50,9 +50,8 @@ def check_product_margin_task(product_id):
         margin_percent = ((list_net - cost_price) / list_net) * 100
 
         if margin_percent < float(threshold):
-            # Create the link to the product editing page
-            # This points to the products tab, and standardizes 'action=edit' so the frontend opens the modal
-            link = f"/inventory/products?tab=products&action=edit&id={product.id}"
+            # Enlace a la ficha del producto (ADR-0168)
+            link = f"/inventory/products?open=inventory.product:{product.id}"
             title = "Alerta de Margen Bajo"
             message = (
                 f"El margen del producto {product.internal_code} - {product.name} "

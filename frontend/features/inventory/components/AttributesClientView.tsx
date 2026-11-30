@@ -11,7 +11,6 @@ import { ActionConfirmModal, type BulkAction } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useAttributes, type Attribute } from "@/features/inventory/hooks/useAttributes"
 import { attributeEntity, attributeViews } from "../entity-view/attribute.entity"
 import { attributeActions, type AttributeActionsCtx } from "./attributeActions"
@@ -44,8 +43,6 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
 
     const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("inventory.attribute")
 
     const archiveConfirm = useConfirmAction<Attribute>(async (attribute) => {
         const isArchiving = attribute.is_active

@@ -25,7 +25,6 @@ import { useProductAnalytics } from "@/features/inventory/hooks/useProductAnalyt
 import { type Product, type Restriction, type ProductFilters } from "@/features/inventory/types"
 import { productActions, type ProductActionsCtx } from "@/features/inventory/productActions"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 
 interface ProductClientViewProps {
     externalOpen?: boolean
@@ -127,8 +126,6 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
 
     const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("inventory.product")
 
     const handleArchive = async (product: Product, isConfirmed = false) => {
         const isArchiving = product.is_active

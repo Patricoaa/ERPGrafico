@@ -1,7 +1,6 @@
 "use client"
 
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useState, useMemo } from "react"
 import { stockMoveActions, type StockMoveActionsCtx } from "@/features/inventory/stockMoveActions"
 import { Collection, useCollectionAnalytics, useCollectionQuery, useEntityCollection, useServerPage } from "@/components/entity-view"
@@ -32,9 +31,7 @@ export function MovementClientView({ createAction }: MovementClientViewProps) {
     }, groupKey === null)
 
 
-    // Cada movimiento abre su detalle en una pestaña propia (ADR-0152); `?selected&action=view` es enlace profundo.
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("inventory.stockmove", { actions: [null, "view"] })
 
     const actionsCtx: StockMoveActionsCtx = {
         onViewDetails: (id) => openEntity("inventory.stockmove", id),

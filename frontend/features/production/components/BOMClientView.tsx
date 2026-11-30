@@ -2,7 +2,6 @@
 
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import React from "react"
 import { ActionConfirmModal } from '@/components/shared'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
@@ -27,7 +26,6 @@ export function BOMClientView({ initialBoms }: BOMClientViewProps) {
     // La creación (`?modal=new`) es la pestaña de página; editar abre la pestaña de la BOM (ADR-0152).
     const panel = useCreatePanelRoute({ resolved: false })
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("production.bom")
 
     const { deleteBom } = useDeleteBomMutation()
 

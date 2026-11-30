@@ -150,7 +150,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 501,
                         type: 'inventory.product',
                         display: 'Producto Test · PROD-001',
-                        detail_url: '/inventory/products/501',
+                        detail_url: '/inventory/products?open=inventory.product:501',
                         icon: 'package',
                         label: 'inventory.product'
                     }
@@ -178,7 +178,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/inventory\/products\/501/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Producto Test')).toBeVisible();
     });
 
@@ -190,7 +191,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 502,
                         type: 'inventory.productcategory',
                         display: 'CAT-001 · Categoría Test',
-                        detail_url: '/inventory/categories/502',
+                        detail_url: '/inventory/products/categories?open=inventory.category:502',
                         icon: 'folder-tree',
                         label: 'inventory.productcategory'
                     }
@@ -217,7 +218,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/inventory\/categories\/502/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Categoría Test')).toBeVisible();
     });
 
@@ -229,7 +231,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 503,
                         type: 'inventory.warehouse',
                         display: 'WH-001 · Bodega Test',
-                        detail_url: '/inventory/warehouses/503',
+                        detail_url: '/inventory/operations/warehouses?open=inventory.warehouse:503',
                         icon: 'warehouse',
                         label: 'inventory.warehouse'
                     }
@@ -256,7 +258,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/inventory\/warehouses\/503/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Bodega Test')).toBeVisible();
     });
 
@@ -268,7 +271,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 504,
                         type: 'inventory.stockmove',
                         display: 'MOV-504',
-                        detail_url: '/inventory/stock-moves/504',
+                        detail_url: '/inventory/operations/stock?open=inventory.stockmove:504',
                         icon: 'arrow-right-left',
                         label: 'inventory.stockmove'
                     }
@@ -299,7 +302,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/inventory\/stock-moves\/504/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=MOV-504')).toBeVisible();
         await expect(page.locator('text=Movimiento de Stock')).toBeVisible();
     });

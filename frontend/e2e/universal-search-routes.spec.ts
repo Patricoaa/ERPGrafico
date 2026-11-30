@@ -361,7 +361,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 920,
                         type: 'production.workorder',
                         display: 'OT-920 · Fabricación de piezas',
-                        detail_url: '/production/orders/920',
+                        detail_url: '/production/orders?open=production.workorder:920',
                         icon: 'wrench',
                         label: 'production.workorder',
                     }],
@@ -383,7 +383,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=OT-920 · Fabricación de piezas').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/production\/orders\/920/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------

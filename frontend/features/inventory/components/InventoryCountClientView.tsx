@@ -1,7 +1,6 @@
 "use client"
 
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useState, useCallback } from "react"
 import { LabeledSelect, LabeledInput } from '@/components/shared'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
@@ -42,8 +41,6 @@ export function InventoryCountClientView() {
     })
 
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada conteo abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("inventory.inventorycount")
     const { createCount, isCreating } = useInventoryCountMutations()
     const { warehouses } = useWarehouses()
 
