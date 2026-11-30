@@ -31,7 +31,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { useOnEntityStackClose } from '@/hooks/useOnEntityStackClose'
 import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from '@/features/documents'
-import { useWorkOrderMutations, productionApi } from '../hooks'
+import { useWorkOrderMutations, usePrintWorkOrder, productionApi } from '../hooks'
 import { completeTask } from '@/features/workflow'
 
 import { WizardProcessSidebar } from './WizardProcessSidebar'
@@ -207,6 +207,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrd
 
   // ── mutations (all write ops via hook) ─────────────────────────────────────
   const mutations = useWorkOrderMutations(localOrderId ?? 0, { onSuccess: () => { fetchOrder(); onSuccess?.() } })
+  const { printWorkOrder } = usePrintWorkOrder()
 
   // ── store ──────────────────────────────────────────────────────────────────
   const {
@@ -697,6 +698,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrd
 
                   return items
                 })()}
+                onPrint={() => printWorkOrder(order.id)}
               />
             </div>
           ) : undefined

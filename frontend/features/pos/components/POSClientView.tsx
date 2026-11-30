@@ -48,6 +48,7 @@ import {
     useStockValidation,
     useDrafts,
     useDraftSync,
+    usePosDocumentScan,
     type SyncDraft
 } from '@/features/pos/hooks'
 import { CheckoutDocumentsList } from './CheckoutDocumentsList'
@@ -69,6 +70,7 @@ import { SessionOpenView } from '@/features/pos/components/SessionOpenView'
 import { POSTopBar } from '@/features/pos/components/flow/POSTopBar'
 import { POSIdleScreen, POSLiveTime } from '@/features/pos/components/flow/POSIdleScreen'
 import { useIdle } from '@/features/pos/hooks/useIdle'
+import { ticketScanOrderId } from '@/features/pos/utils/ticketScanOrderId'
 import { ScannerFeedback, type ScannerFeedbackHandle } from '@/features/pos/components/ScannerFeedback'
 import { PricingUtils } from '@/lib/pricing-utils'
 import { SalesOrdersModal } from '@/features/pos/components/SalesOrdersModal'
@@ -202,6 +204,13 @@ export function POSClientView() {
     const [numpadConfig, setNumpadConfig] = useState<{ itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number } | null>(null)
     const [numpadValue, setNumpadValue] = useState("0")
     const [ordersModalOpen, setOrdersModalOpen] = useState(false)
+    // OV abierta por escaneo de su QR (o del QR de una OT): el modal de órdenes va directo a ella.
+    const [scannedOrderId, setScannedOrderId] = useState<number | null>(null)
+    const { handleScanEnter } = usePosDocumentScan()
+    const handleOrdersModalChange = (open: boolean) => {
+        setOrdersModalOpen(open)
+        if (!open) setScannedOrderId(null)
+    }
     const [, setIsSharedSession] = useState(false)
     const draftLoadedFromUrl = useRef(false)
     const checkoutWizardRef = useRef<SalesCheckoutWizardViewHandle>(null)
@@ -298,9 +307,24 @@ export function POSClientView() {
         } else addProductToCart(product)
     }
 
-    const handleSearchEnter = () => {
-        const term = searchTerm.toLowerCase().trim()
-        if (!term) return
+    const handleSearchEnter = async () => {
+        const raw = searchTerm.trim()
+        if (!raw) return
+        const handled = await handleScanEnter(raw, {
+            onOrder: (id) => {
+                setSearchTerm("")
+                setScannedOrderId(id)
+                setOrdersModalOpen(true)
+                scannerFeedbackRef.current?.triggerSuccess()
+            },
+            onError: (message) => {
+                setSearchTerm("")
+                toast.error(message)
+                scannerFeedbackRef.current?.triggerError()
+            },
+        })
+        if (handled) return
+        const term = raw.toLowerCase()
         const exact = filteredProducts.find(p => p.code.toLowerCase() === term || p.internal_code?.toLowerCase() === term)
         if (exact) { handleProductClick(exact); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
         if (filteredProducts.length === 1) { handleProductClick(filteredProducts[0]); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
@@ -777,7 +801,7 @@ export function POSClientView() {
                 mode={numpadConfig?.field === 'qty' ? "number" : "currency"}
             />
             <ScannerFeedback ref={scannerFeedbackRef} />
-            <SalesOrdersModal open={ordersModalOpen} onOpenChange={setOrdersModalOpen} posSessionId={currentSession?.id} />
+            <SalesOrdersModal open={ordersModalOpen} onOpenChange={handleOrdersModalChange} posSessionId={currentSession?.id} initialOrderId={scannedOrderId} />
 
             <BaseModal
                 open={!!completedSaleData}
@@ -829,6 +853,7 @@ export function POSClientView() {
                         }}
                         currentType={completedSaleData.sale_order_detail ? "sale_order" : "invoice"}
                         mainTitle="Ticket de Venta"
+                        scanOrderId={ticketScanOrderId(completedSaleData)}
                         subTitle={(completedSaleData as unknown as Record<string, unknown>)?.client_name as string || "Cliente Contado"}
                     />
                 )}

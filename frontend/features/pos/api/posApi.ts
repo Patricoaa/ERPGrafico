@@ -2,6 +2,14 @@ import api from '@/lib/api'
 import type { IdentifyOperatorPayload, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
 
 export const posApi = {
+    // ── Escaneo de documentos (QR internos) ──
+    /** OV a la que pertenece una OT (null si es manual). Acepta `sale_order` como objeto `{id}` o como id. */
+    getWorkOrderSaleOrderId: async (id: number): Promise<number | null> => {
+        const { data } = await api.get<{ sale_order?: { id: number } | number | null }>(`/production/orders/${id}/`)
+        const ref = data.sale_order
+        if (ref == null) return null
+        return typeof ref === 'object' ? ref.id : ref
+    },
     // ── Drafts ──
     getDrafts: async (params?: Record<string, unknown>) => {
         const { data } = await api.get<{ results: Record<string, unknown>[] }>('/sales/pos-drafts/', { params })

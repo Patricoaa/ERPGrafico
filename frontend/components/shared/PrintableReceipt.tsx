@@ -4,6 +4,7 @@ import React, { forwardRef } from "react"
 import { formatCurrency } from "@/lib/money"
 import type { TransactionData, TransactionLine } from "@/types/transactions"
 import { useBranding } from "@/contexts/BrandingProvider"
+import { DocumentQr } from "./DocumentQr"
 import { formatPlainDate } from "@/lib/utils"
 
 interface PrintableReceiptProps {
@@ -11,10 +12,12 @@ interface PrintableReceiptProps {
     currentType: "sale_order" | "invoice"
     mainTitle: string
     subTitle: string
+    /** OV cuyo QR interno se imprime al pie (el cliente lo trae al retirar). */
+    scanOrderId?: number | null
 }
 
 export const PrintableReceipt = forwardRef<HTMLDivElement, PrintableReceiptProps>(
-    function PrintableReceipt({ data, mainTitle, subTitle }, ref) {
+    function PrintableReceipt({ data, mainTitle, subTitle, scanOrderId }, ref) {
         const { logo } = useBranding()
 
         const lines = (data?.lines ?? data?.items ?? []) as TransactionLine[]
@@ -119,6 +122,12 @@ export const PrintableReceipt = forwardRef<HTMLDivElement, PrintableReceiptProps
                         <span>{formatCurrency(total)}</span>
                     </div>
                 </div>
+
+                {scanOrderId != null && (
+                    <div className="mt-3">
+                        <DocumentQr label="sales.saleorder" id={scanOrderId} caption="Presente este código al retirar" />
+                    </div>
+                )}
 
                 {/* Footer */}
                 <div className="text-center border-t border-dashed pt-2 mt-3 text-4xs text-muted-foreground/80">

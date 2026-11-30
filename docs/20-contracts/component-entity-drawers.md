@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-entity-drawers
 status: active
 owner: frontend-team
-last_review: 2026-11-07
+last_review: 2026-11-30
 stability: contract-changes-require-ADR
 preconditions:
   - component-drawer.md
@@ -427,6 +427,14 @@ son las que lo hacen operar como un detalle real (DET-02):
 > Estas reglas son surface-agnostic (modal centrado vs drawer embebido) — [ADR-0027](../10-architecture/adr/0027-basedrawer-crud-forms.md).
 
 ---
+
+### 5.3 Abrir por escaneo de QR interno (ADR-0166)
+
+- Formato `ERP<código><id>` (solo `[A-Z0-9]`); fuente única `lib/document-scan.ts` (`SCANNABLE_DOCUMENTS`, `parseDocumentScan`, `buildDocumentScanCode`). Escaneables hoy: `OV` → `sales.saleorder`, `OT` → `production.workorder`.
+- Dashboard: `useDocumentScanner` (en `DashboardShell`) llama `openEntity(label, id)`; no actúa con el foco en un campo editable; código `ERP…` desconocido o sin drawer → toast de error.
+- POS (layout propio, sin el detector global): `usePosDocumentScan` en el buscador; OV → `SalesOrdersModal` con `initialOrderId`; OT → su OV.
+- Impresos: `<DocumentQr label id />` de `@/components/shared`.
+- Registrar un tipo nuevo: entrada en `SCANNABLE_DOCUMENTS` + drawer en `ENTITY_DRAWERS` (+ `EntityPrefix` en backend si su PDF lleva QR).
 
 ## 6. Anti-patrones
 

@@ -4,6 +4,7 @@ export { DocumentRelationsTab, DocumentRefLink, DocumentRelationsButton, Documen
 export { DOCUMENTS_KEYS } from './hooks/queryKeys'
 export { useDocumentRef } from './hooks/useDocumentRef'
 export { useDocumentRelations } from './hooks/useDocumentRelations'
+export { useDocumentScanner } from './hooks/useDocumentScanner'
 export type { DocumentDomain, DocumentLink, DocumentRef, DocumentRelations, DocumentRelationsFilters, DocumentSemantic } from './types'
 export { DOCUMENT_DOMAINS } from './types'
 export { DOCUMENT_DOMAIN_META } from './utils/domains'

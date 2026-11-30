@@ -10,6 +10,7 @@ import {
     DocumentDrawerShell,
     DocumentBackAction,
     DocumentLifecycle,
+    DocumentQr,
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
@@ -221,6 +222,11 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                         <span>Total</span>
                         <span>{formatCurrency(Number(order.total))}</span>
                     </div>
+                    {isSale && (
+                        <div className="mt-4">
+                            <DocumentQr label="sales.saleorder" id={order.id} caption="Escanee para abrir esta orden" />
+                        </div>
+                    )}
                 </PrintableLayout>
             )}
 

@@ -111,6 +111,8 @@ def render_invoice_pdf(invoice) -> bytes:
     return HTML(string=html, base_url=settings.SITE_URL).write_pdf()
 ```
 
+**QR interno en PDFs (ADR-0166):** un PDF que lleve QR codifica `core.scan_codes.document_scan_code(EntityPrefix.X, obj.pk)` (`ERPOT1234`), nunca una URL armada con el host de la petición. Referencia: `WorkOrderPdfService._qr_png_base64`.
+
 ---
 
 ## Templating Excel (openpyxl)
