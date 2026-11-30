@@ -105,7 +105,7 @@
     "eslint-plugin-boundaries": "^7.4.5",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-storybook": "^10.6.9",
-    "jsdom": "^29.0.1",
+    "jsdom": "^31.0.1",
     "playwright": "^1.59.1",
     "storybook": "^10.3.6",
     "tailwindcss": "^4",
