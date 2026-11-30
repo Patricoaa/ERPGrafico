@@ -6,9 +6,9 @@ import { productionApi } from '../api/productionApi'
 
 /** Abre el PDF de la OT (con su QR de escaneo) en una pestaña nueva para imprimirlo desde el visor del navegador. */
 export function usePrintWorkOrder(): { printWorkOrder(id: number): void; isPrinting: boolean } {
-  // eslint-disable-next-line mutation/must-mark-local -- solo lee un PDF: no cambia datos, no hay eco realtime que suprimir
   const mutation = useMutation({
     mutationFn: (id: number) => productionApi.printWorkOrderPdf(id),
+    // eslint-disable-next-line mutation/must-mark-local -- solo lee un PDF: no cambia datos, no hay eco realtime que suprimir
     onSuccess: (blob) => {
       const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
       window.open(url, '_blank')
