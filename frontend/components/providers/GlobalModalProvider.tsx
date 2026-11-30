@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect } from "react"
+import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect, Suspense } from "react"
 import { ArrowLeftRight, FilePlus2, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { ENTITY_DRAWERS, hasEntityDrawer } from "@/lib/entity-drawers"
@@ -11,6 +11,9 @@ import { ErrorBoundary, PersistentPanelContext, UnsavedChangesDialog } from "@/c
 import { EntityViewBridge } from "./EntityViewBridge"
 import { EntityViewProvider, type RecentSave, type SavedRecord } from "./EntityOpenerContext"
 import { DirtyRegistry, type DirtyEntry } from "./dirtyGuardRegistry"
+import { DocumentLinkReader } from "./DocumentLinkReader"
+import { toast } from "sonner"
+import type { OpenTarget } from "@/lib/document-navigation"
 
 interface OpenEntityState {
     label: string
@@ -19,6 +22,8 @@ interface OpenEntityState {
     segmenter?: React.ReactNode
     /** Texto de la pestaña (p. ej. display_id). */
     display?: string
+    /** Vista inicial de la ficha (`?view=`, ADR-0168). */
+    view?: string
 }
 
 /**
@@ -77,6 +82,8 @@ const MAX_TABS = 8
 
 export interface OpenEntityOptions {
     display?: string
+    /** Vista inicial de la ficha (p. ej. `execution`); la ficha que no la conoce la ignora (ADR-0168). */
+    view?: string
 }
 
 interface PendingLeave {
@@ -455,8 +462,18 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         }
         const key = entityKey(label, id)
         if (live.activeKey === key) return
-        runGuarded(() => addTab({ type: "entity", label, id, data, segmenter, display: options?.display }))
+        runGuarded(() => addTab({ type: "entity", label, id, data, segmenter, display: options?.display, view: options?.view }))
     }, [runGuarded, live, addTab])
+
+    // Enlace profundo `?open=` (ADR-0168): llega tras el reinicio por cambio de ruta, cuando el espejo
+    // `live` aún refleja la página anterior; por eso no consulta `live.activeKey` como `openEntity`.
+    const openFromLink = useCallback((target: OpenTarget | null, raw: string) => {
+        if (!target || !hasEntityDrawer(target.label)) {
+            toast.warning("No se pudo abrir el documento del enlace", { description: `Referencia no reconocida: ${raw}` })
+            return
+        }
+        runGuarded(() => addTab({ type: "entity", label: target.label, id: target.id, view: target.view }))
+    }, [runGuarded, addTab])
 
     const registerPanelTab = useCallback((panel: PanelTabState, onClose: () => void) => {
         const tab: WorkspaceTab = { type: "panel", ...panel }
@@ -644,6 +661,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
                         onOpenChange: handleDrawerOpenChange,
                         onSuccess: closeActiveTab,
                         segmenter: activeTab.segmenter,
+                        view: activeTab.view,
                     })}
                 </React.Fragment>
             )
@@ -659,6 +677,9 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         <GlobalModalStateContext.Provider value={stateValue}>
         <EntityViewBridge openEntity={openEntity} recentSave={recentSave}>
             {children}
+            <Suspense fallback={null}>
+                <DocumentLinkReader onOpen={openFromLink} />
+            </Suspense>
             <ErrorBoundary variant="inline">
                 <PersistentPanelContext.Provider value={true}>
                     {renderActiveTab()}

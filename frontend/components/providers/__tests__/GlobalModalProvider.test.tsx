@@ -8,14 +8,21 @@ import { EntityPanelTab } from "../EntityPanelTab"
 import { useRecentSave } from "../EntityOpenerContext"
 import { Button } from "@/components/ui/button"
 
-const nav = vi.hoisted(() => ({ pathname: "/sales/orders", push: vi.fn() }))
-vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname, useRouter: () => ({ push: nav.push }) }))
+const nav = vi.hoisted(() => ({ pathname: "/sales/orders", search: "", push: vi.fn(), replace: vi.fn() }))
+vi.mock("next/navigation", () => ({
+    usePathname: () => nav.pathname,
+    useSearchParams: () => new URLSearchParams(nav.search),
+    useRouter: () => ({ push: nav.push, replace: nav.replace }),
+}))
+const toastWarning = vi.hoisted(() => vi.fn())
+vi.mock("sonner", () => ({ toast: { warning: toastWarning } }))
 
 // Drawer de prueba: muestra qué documento está abierto y permite cerrarlo (X).
-function FakeDrawer({ label, id, onOpenChange, onSuccess }: { label: string; id: number; onOpenChange?: (open: boolean) => void; onSuccess?: () => void }) {
+function FakeDrawer({ label, id, view, onOpenChange, onSuccess }: { label: string; id: number; view?: string; onOpenChange?: (open: boolean) => void; onSuccess?: () => void }) {
     return (
         <div>
             <span>open:{label}:{id}</span>
+            {view && <span>view:{view}</span>}
             <Button onClick={() => onOpenChange?.(false)}>x</Button>
             <Button onClick={() => onSuccess?.()}>guardado</Button>
         </div>
@@ -23,8 +30,8 @@ function FakeDrawer({ label, id, onOpenChange, onSuccess }: { label: string; id:
 }
 
 vi.mock("@/lib/entity-drawers", () => {
-    const render = (label: string) => function EntityDrawerStub({ id, onOpenChange, onSuccess }: { id: number; onOpenChange?: (open: boolean) => void; onSuccess?: () => void }) {
-        return <FakeDrawer label={label} id={id} onOpenChange={onOpenChange} onSuccess={onSuccess} />
+    const render = (label: string) => function EntityDrawerStub({ id, view, onOpenChange, onSuccess }: { id: number; view?: string; onOpenChange?: (open: boolean) => void; onSuccess?: () => void }) {
+        return <FakeDrawer label={label} id={id} view={view} onOpenChange={onOpenChange} onSuccess={onSuccess} />
     }
     const drawers: Record<string, unknown> = {
         "sales.saledelivery": render("sales.saledelivery"),
@@ -74,7 +81,7 @@ const setup = () => render(
 const click = (name: string) => act(() => screen.getByText(name).click())
 const tabTitles = () => screen.queryAllByText(/^tab:/).map((el) => el.textContent)
 
-beforeEach(() => { nav.pathname = "/sales/orders"; nav.push.mockReset() })
+beforeEach(() => { nav.pathname = "/sales/orders"; nav.search = ""; nav.push.mockReset(); nav.replace.mockReset(); toastWarning.mockReset() })
 
 /** ADR-0101: pestañas efímeras por página; solo la activa se monta. */
 describe("GlobalModalProvider workspace tabs", () => {
@@ -224,6 +231,54 @@ describe("GlobalModalProvider workspace tabs", () => {
         expect(screen.getByText(/^desc:.*MOV-7.*Inventario/)).toBeInTheDocument()
         click("abrir-ov") // sales.saleorder vive en Ventas = módulo de la página
         expect(screen.getByText(/^desc:.*OV-42$/)).toBeInTheDocument()
+    })
+})
+
+/** ADR-0168: `?open=label:id` es el único enlace profundo y lo lee el provider. */
+describe("GlobalModalProvider ?open deep link", () => {
+    const tree = () => <GlobalModalProvider><Controls /></GlobalModalProvider>
+
+    it("opens the linked record as the active tab and cleans the URL", () => {
+        nav.pathname = "/sales/dtes/fulfillment"
+        nav.search = "open=sales.saledelivery:9&tab=pending"
+        render(tree())
+        expect(screen.getByText("open:sales.saledelivery:9")).toBeInTheDocument()
+        expect(nav.replace).toHaveBeenCalledWith("/sales/dtes/fulfillment?tab=pending", { scroll: false })
+    })
+
+    it("passes the requested view to the sheet", () => {
+        nav.search = "open=inventory.stockmove:7&view=lines"
+        render(tree())
+        expect(screen.getByText("open:inventory.stockmove:7")).toBeInTheDocument()
+        expect(screen.getByText("view:lines")).toBeInTheDocument()
+        expect(nav.replace).toHaveBeenCalledWith("/sales/orders", { scroll: false })
+    })
+
+    it("opens the record after a route change even if the same record was active on the previous page", () => {
+        const { rerender } = render(tree())
+        click("abrir-despacho")
+        nav.pathname = "/sales/dtes/fulfillment"
+        nav.search = "open=sales.saledelivery:1"
+        rerender(tree())
+        expect(screen.getByText("open:sales.saledelivery:1")).toBeInTheDocument()
+        expect(tabTitles()).toHaveLength(1)
+    })
+
+    it("opens the link only once while the URL is being cleaned", () => {
+        nav.search = "open=sales.saledelivery:9"
+        const { rerender } = render(tree())
+        click("x")
+        rerender(tree())
+        expect(screen.queryByText(/open:/)).toBeNull()
+        expect(nav.replace).toHaveBeenCalledTimes(1)
+    })
+
+    it.each(["unknown.thing:3", "sales.saledelivery", "x"])("warns and opens nothing for an unusable value %j", (raw) => {
+        nav.search = `open=${raw}`
+        render(tree())
+        expect(screen.queryByText(/open:/)).toBeNull()
+        expect(toastWarning).toHaveBeenCalledTimes(1)
+        expect(nav.replace).toHaveBeenCalledWith("/sales/orders", { scroll: false })
     })
 })
 

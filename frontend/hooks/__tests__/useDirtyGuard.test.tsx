@@ -7,7 +7,7 @@ import { GlobalModalProvider, useGlobalModals } from "@/components/providers/Glo
 import { useInitializeDrawerForm } from "../useInitializeDrawerForm"
 import { useDraftDirtyGuard } from "../useDirtyGuard"
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/x", useRouter: () => ({ push: vi.fn() }) }))
+vi.mock("next/navigation", () => ({ usePathname: () => "/x", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock("@/lib/entity-drawers", () => ({ ENTITY_DRAWERS: {}, hasEntityDrawer: () => false }))
 
 interface Values { name: string }
