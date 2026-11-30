@@ -71,6 +71,8 @@ import { POSTopBar } from '@/features/pos/components/flow/POSTopBar'
 import { POSIdleScreen, POSLiveTime } from '@/features/pos/components/flow/POSIdleScreen'
 import { useIdle } from '@/features/pos/hooks/useIdle'
 import { ticketScanOrderId } from '@/features/pos/utils/ticketScanOrderId'
+import { findProductByCode } from '@/features/pos/utils/findProductByCode'
+import { useKeyboardScan } from '@/features/documents'
 import { ScannerFeedback, type ScannerFeedbackHandle } from '@/features/pos/components/ScannerFeedback'
 import { PricingUtils } from '@/lib/pricing-utils'
 import { SalesOrdersModal } from '@/features/pos/components/SalesOrdersModal'
@@ -307,29 +309,42 @@ export function POSClientView() {
         } else addProductToCart(product)
     }
 
-    const handleSearchEnter = async () => {
-        const raw = searchTerm.trim()
-        if (!raw) return
+    /** Resuelve un escaneo (o el Enter del buscador): documento ERP → modal de órdenes; si no, producto por código exacto. */
+    const resolveScannedText = async (raw: string, fromSearch: boolean) => {
         const handled = await handleScanEnter(raw, {
             onOrder: (id) => {
-                setSearchTerm("")
+                if (fromSearch) setSearchTerm("")
                 setScannedOrderId(id)
                 setOrdersModalOpen(true)
                 scannerFeedbackRef.current?.triggerSuccess()
             },
             onError: (message) => {
-                setSearchTerm("")
+                if (fromSearch) setSearchTerm("")
                 toast.error(message)
                 scannerFeedbackRef.current?.triggerError()
             },
         })
         if (handled) return
-        const term = raw.toLowerCase()
-        const exact = filteredProducts.find(p => p.code.toLowerCase() === term || p.internal_code?.toLowerCase() === term)
-        if (exact) { handleProductClick(exact); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
-        if (filteredProducts.length === 1) { handleProductClick(filteredProducts[0]); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
+        const exact = findProductByCode(filteredProducts, raw)
+        if (exact) { handleProductClick(exact); if (fromSearch) setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
+        if (fromSearch && filteredProducts.length === 1) { handleProductClick(filteredProducts[0]); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
+        // Escaneo sin foco en el buscador y sin coincidencia en la lista cargada: se deja como búsqueda para que el servidor lo resuelva.
+        if (!fromSearch) setSearchTerm(raw)
         scannerFeedbackRef.current?.triggerError()
     }
+
+    const handleSearchEnter = async () => {
+        const raw = searchTerm.trim()
+        if (raw) await resolveScannedText(raw, true)
+    }
+
+    // El lector escribe donde esté el foco: fuera del buscador (tras un clic en el carrito, un botón…) el escaneo
+    // se captura en la ventana. Solo en la vista de productos y sin un modal abierto encima.
+    useKeyboardScan((scanned) => {
+        if (posMode !== 'SHOPPING' || document.querySelector('[role="dialog"], [role="alertdialog"]')) return false
+        void resolveScannedText(scanned.trim(), false)
+        return true
+    })
 
     const handleOpenNumpad = (itemId: string, field: 'qty' | 'price' | 'discount', currentVal: number) => {
         setNumpadConfig({ itemId, field, initialValue: currentVal }); setNumpadValue(currentVal.toString()); setNumpadOpen(true)
