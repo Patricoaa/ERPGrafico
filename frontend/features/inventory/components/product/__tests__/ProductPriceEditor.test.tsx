@@ -44,7 +44,7 @@ const values = () => holder.form!.getValues("pricing")
 describe("ProductPriceEditor", () => {
     beforeEach(() => { updateProduct.mockClear() })
 
-    it("base y ajustes viven en una sola tabla: la base es su primera fila", () => {
+    it("base y reglas de precio viven en una sola tabla: la base es su primera fila", () => {
         render(<Harness />)
         expect(screen.getAllByRole("table")).toHaveLength(1)
         const rows = within(screen.getByRole("table")).getAllByRole("row").filter((r) => r.closest("tbody"))
@@ -56,6 +56,8 @@ describe("ProductPriceEditor", () => {
         expect(mode).toHaveAttribute("data-variant", "segmented")
         expect(within(mode).getByRole("radio", { name: "Fijo" })).toBeTruthy()
         expect(within(rows[1]).getByText("Mayorista")).toBeTruthy()
+        expect(screen.getByText("1 regla")).toBeTruthy()
+        expect(screen.queryByText(/ajuste/i)).toBeNull()
     })
 
     it("el bruto de la base se edita en su fila", () => {
@@ -64,20 +66,20 @@ describe("ProductPriceEditor", () => {
         expect(values().base).toMatchObject({ mode: "FIXED", gross: 2000 })
     })
 
-    it("Abierto oculta los ajustes, deshabilita agregar y muestra el texto de venta", () => {
+    it("Abierto oculta las reglas, deshabilita agregar y muestra el texto de venta", () => {
         render(<Harness adjustments={[]} />)
         fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
         expect(values().base).toMatchObject({ mode: "OPEN" })
-        expect(screen.getByText(/El precio se pide en la venta/)).toBeTruthy()
+        expect(screen.getByText("El precio se pide en la venta. Un precio abierto no admite reglas de precio.")).toBeTruthy()
         expect(screen.queryByRole("spinbutton", { name: "Precio base bruto" })).toBeNull()
-        expect((screen.getByRole("button", { name: "Ajuste" }) as HTMLButtonElement).disabled).toBe(true)
+        expect((screen.getByRole("button", { name: "Regla de precio" }) as HTMLButtonElement).disabled).toBe(true)
     })
 
-    it("pasar a Abierto con ajustes activos pide confirmación y al aceptar los desactiva", async () => {
+    it("pasar a Abierto con reglas activas pide confirmación y al aceptar las desactiva", async () => {
         render(<Harness adjustments={[adj(), adj({ id: 12, name: "Promo", min_quantity: "20" })]} />)
         fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
         const dialog = await screen.findByRole("dialog")
-        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar ajustes/ }))
+        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar reglas/ }))
         await waitFor(() => expect(values().base).toMatchObject({ mode: "OPEN" }))
         expect(values().adjustments).toHaveLength(2)
         expect(values().adjustments.map((a) => a.active)).toEqual([false, false])
@@ -104,9 +106,9 @@ describe("ProductPriceEditor", () => {
         expect(screen.queryByRole("button", { name: /Eliminar|Borrar/ })).toBeNull()
     })
 
-    it("agregar ajuste usa la unidad base", () => {
+    it("agregar una regla usa la unidad base", () => {
         render(<Harness adjustments={[]} />)
-        fireEvent.click(screen.getByRole("button", { name: /Ajuste/ }))
+        fireEvent.click(screen.getByRole("button", { name: "Regla de precio" }))
         expect(values().adjustments).toHaveLength(1)
         expect(values().adjustments[0]).toMatchObject({ uom: 1, operator: "GE", min_quantity: "1", rule_type: "FIXED", priority: 0, active: true })
     })
@@ -128,10 +130,10 @@ describe("ProductPriceEditor", () => {
     it("el editor no dispara mutaciones", async () => {
         render(<Harness />)
         fireEvent.click(screen.getByRole("button", { name: /Desactivar Mayorista/ }))
-        fireEvent.click(screen.getByRole("button", { name: /Ajuste/ }))
+        fireEvent.click(screen.getByRole("button", { name: "Regla de precio" }))
         fireEvent.click(screen.getByRole("radio", { name: "Abierto" }))
         const dialog = await screen.findByRole("dialog")
-        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar ajustes/ }))
+        fireEvent.click(within(dialog).getByRole("button", { name: /Desactivar reglas/ }))
         await waitFor(() => expect(values().base).toMatchObject({ mode: "OPEN" }))
         expect(updateProduct).not.toHaveBeenCalled()
     })
@@ -148,13 +150,13 @@ describe("ProductPriceEditor", () => {
         expect(await screen.findByText("Precio inconsistente")).toBeTruthy()
     })
 
-    it("dos ajustes nuevos quedan expandidos y contraer uno no contrae el otro", () => {
+    it("dos reglas nuevas quedan expandidas y contraer una no contrae la otra", () => {
         render(<Harness adjustments={[]} />)
-        fireEvent.click(screen.getByRole("button", { name: "Ajuste" }))
-        fireEvent.click(screen.getByRole("button", { name: "Ajuste" }))
+        fireEvent.click(screen.getByRole("button", { name: "Regla de precio" }))
+        fireEvent.click(screen.getByRole("button", { name: "Regla de precio" }))
         expect(screen.getAllByRole("group", { name: /Precio \(Bruto\)/ })).toHaveLength(2)
-        fireEvent.click(screen.getByRole("button", { name: "Contraer Ajuste 1" }))
+        fireEvent.click(screen.getByRole("button", { name: "Contraer Regla 1" }))
         expect(screen.getAllByRole("group", { name: /Precio \(Bruto\)/ })).toHaveLength(1)
-        expect(screen.getByRole("button", { name: "Contraer Ajuste 2" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Contraer Regla 2" })).toBeTruthy()
     })
 })

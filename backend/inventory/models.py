@@ -1736,7 +1736,7 @@ class PricingRule(models.Model):
 
     class Layer(models.TextChoices):
         BASE = "BASE", _("Precio base")
-        ADJUSTMENT = "ADJUSTMENT", _("Ajuste")
+        ADJUSTMENT = "ADJUSTMENT", _("Regla de precio")
 
     class BaseMode(models.TextChoices):
         FIXED = "FIXED", _("Precio fijo")

@@ -154,10 +154,10 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
             <FormLineItemsTable
                 icon={Tags}
                 title="Precio de venta"
-                subtitle={isOpenPrice ? "Abierto" : fields.length ? `${fields.length} ${fields.length === 1 ? "ajuste" : "ajustes"}` : undefined}
+                subtitle={isOpenPrice ? "Abierto" : fields.length ? `${fields.length} ${fields.length === 1 ? "regla" : "reglas"}` : undefined}
                 columns={PRICE_COLUMNS}
                 onAdd={addAdjustment}
-                addButtonText="Ajuste"
+                addButtonText="Regla de precio"
                 disabledAdd={isOpenPrice}
             >
                 <TableBody>
@@ -217,7 +217,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                     {isOpenPrice ? (
                         <TableRow className="hover:bg-transparent">
                             <TableCell colSpan={PRICE_COLUMNS.length} className="p-4 text-center text-sm text-muted-foreground">
-                                El precio se pide en la venta. Un precio abierto no admite ajustes.
+                                El precio se pide en la venta. Un precio abierto no admite reglas de precio.
                             </TableCell>
                         </TableRow>
                     ) : (
@@ -226,7 +226,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                                 const rule = adjustments[i] ?? item
                                 const key = item._key
                                 const isOpen = (rule.id === undefined) !== toggled.has(key) || !!adjustmentErrors?.[i]
-                                const label = rule.name || `Ajuste ${i + 1}`
+                                const label = rule.name || `Regla ${i + 1}`
                                 return (
                                     <Fragment key={key}>
                                         <TableRow className={cn("hover:bg-primary/5 transition-colors", !rule.active && "opacity-50")}>
@@ -268,7 +268,7 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                             {fields.length === 0 && (
                                 <TableRow className="hover:bg-transparent">
                                     <TableCell colSpan={PRICE_COLUMNS.length} className="p-4 text-center text-sm text-muted-foreground">
-                                        Sin ajustes: se vende al precio base.
+                                        Sin reglas de precio: se vende al precio base.
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -301,8 +301,8 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                 onOpenChange={setConfirmOpen}
                 onConfirm={deactivateAllAndOpen}
                 title="Pasar a precio abierto"
-                description="Un precio abierto no admite ajustes. Los ajustes activos quedarán desactivados (no se borran) al guardar el producto."
-                confirmText="Desactivar ajustes"
+                description="Un precio abierto no admite reglas de precio. Las reglas activas quedarán desactivadas (no se borran) al guardar el producto."
+                confirmText="Desactivar reglas"
                 cancelText="Cancelar"
                 variant="warning"
             />

@@ -139,7 +139,7 @@ export function VariantQuickEditForm({
 
               {inheritedRules.length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">Ajustes de la plantilla (solo lectura)</p>
+                  <p className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">Reglas de precio de la plantilla (solo lectura)</p>
                   <ul className="divide-y divide-border rounded-md border border-border text-sm">
                     {inheritedRules.map((r) => (
                       <li key={r.id} className="flex items-center justify-between px-3 py-2">
