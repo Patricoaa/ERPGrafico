@@ -4,7 +4,6 @@ export * from './AttributeDrawer';
 export * from './BarcodeModal';
 export * from './CategoryClientView';
 export * from './MovementClientView';
-export * from './PricingRuleClientView';
 export * from './ProductAnalyticsModal';
 export * from './ProductClientView';
 export * from './StockReport';
@@ -21,5 +20,4 @@ export * from './DocumentsClientView';
 export * from './InventoryDocumentDrawer';
 export * from './InventoryCountClientView';
 export * from './InventoryCountDetailDrawer';
-export { PricingRuleDrawer } from './pricing/PricingRuleDrawer'
 export { PricingRuleFieldsSection } from './pricing/PricingRuleFieldsSection'

@@ -10,7 +10,7 @@
  *    covers all detail queries; `PRODUCTS_KEYS.detail(id)` covers one.
  *
  * 2. **Flat constants** (`PRODUCTS_QUERY_KEY`, etc.) — legacy. Kept so that
- *    `production/useBOMs`, `inventory/usePricingRules`, and other consumers
+ *    `production/useBOMs` and other consumers
  *    don't break during incremental migration. New code should NOT use these.
  *    They alias `<KEYS>.all` so invalidating either form hits the same root.
  */
@@ -33,7 +33,6 @@ export const PRODUCTS_QUERY_KEY = PRODUCTS_KEYS.all
 export const BOMS_QUERY_KEY = ['boms'] as const
 export const VARIANTS_QUERY_KEY = ['product-variants'] as const
 export const STOCK_MOVES_QUERY_KEY = ['inventory', 'stockMoves'] as const
-export const PRICING_RULES_QUERY_KEY = ['pricingRules'] as const
 export const CATEGORIES_QUERY_KEY = ['inventoryCategories'] as const
 export const ATTRIBUTES_QUERY_KEY = ['inventoryAttributes'] as const
 export const WAREHOUSES_QUERY_KEY = ['warehouses'] as const

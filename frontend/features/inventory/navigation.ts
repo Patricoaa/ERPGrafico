@@ -40,15 +40,6 @@ export const INVENTORY_PRODUCTS_SUB_TABS: NavTabConfig[] = [
     metadataTitle: "Unidades de Medida | ERPGrafico",
   },
   {
-    value: "pricing-rules",
-    label: "Reglas de Precios",
-    href: "/inventory/products/pricing-rules",
-    iconName: getEntityIconName("inventory.pricingrule") ?? "tag",
-    headerTitle: "Reglas de Precios",
-    headerDescription: "Políticas de tarifas, descuentos y márgenes por cliente o volumen.",
-    metadataTitle: "Reglas de Precios | ERPGrafico",
-  },
-  {
     value: "attributes",
     label: "Atributos de Variantes",
     href: "/inventory/products/attributes",

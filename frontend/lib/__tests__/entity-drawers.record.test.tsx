@@ -8,7 +8,7 @@ vi.mock("next/dynamic", () => ({
     // Cada drawer perezoso se sustituye por un stub que expone las props que importan.
     default: () => function DrawerStub(props: Record<string, unknown>) {
         const record = props.employee ?? props.initialData ?? props.absence ?? props.movement ?? props.provider ?? props.device ?? props.bank ?? props.method
-        return <div data-testid="drawer">{JSON.stringify({ record, mode: props.mode ?? null })}</div>
+        return <div data-testid="drawer">{JSON.stringify({ record, mode: props.mode ?? null, ...(props.id !== undefined ? { id: props.id } : {}) })}</div>
     },
 }))
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }))
@@ -35,7 +35,6 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["inventory.warehouse", "/inventory/warehouses"],
         ["inventory.uom", "/inventory/uoms"],
         ["inventory.attribute", "/inventory/attributes"],
-        ["inventory.pricingrule", "/inventory/pricing-rules"],
         ["inventory.uomcategory", "/inventory/uom-categories"],
         ["treasury.terminalprovider", "/treasury/terminal-providers"],
         ["treasury.terminaldevice", "/treasury/terminal-devices"],
@@ -45,6 +44,13 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         render(<>{drawer(label, { id: 3, data: { id: 3, name: "x" } })}</>)
         expect(m.calls).toEqual([[_endpoint, null]])
         expect(screen.getByTestId("drawer").textContent).toBe(JSON.stringify({ record: { id: 3, name: "x" }, mode: null }))
+    })
+
+    it("una regla de precio abre el producto al que pertenece (ADR-0164: no hay vista de reglas)", () => {
+        m.record = { id: 7, name: "Mayorista", product: 42 }
+        render(<>{drawer("inventory.pricingrule", { id: 7 })}</>)
+        expect(m.calls[0]).toEqual(["/inventory/pricing-rules", 7])
+        expect(JSON.parse(screen.getByTestId("drawer").textContent ?? "{}")).toMatchObject({ id: 42 })
     })
 
     it("solo con id carga el registro por su endpoint y muestra el esqueleto mientras tanto", () => {
