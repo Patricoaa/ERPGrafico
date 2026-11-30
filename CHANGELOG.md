@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.16](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.15...v0.4.16) (2026-11-30)
+
+
+### ✨ Features
+
+* **navigation:** ADR-0168 PR 4 — tesorería sin ?selected ni ?action ([8e0d57e](https://github.com/Patricoaa/ERPGrafico/commit/8e0d57efa5df116b8663476524e65d0dd9f8bbaf)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+
 ### [0.4.15](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.14...v0.4.15) (2026-11-30)
 
 
