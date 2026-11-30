@@ -135,22 +135,22 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
 
     path = f"{prefix}.adjustments"
     if product.parent_template_id is not None:
-        raise _error(path, "Los ajustes de una variante se gestionan en su plantilla.")
+        raise _error(path, "Las reglas de precio de una variante se gestionan en su plantilla.")
     if not isinstance(items, list):
-        raise _error(path, "Formato de ajustes inválido.")
+        raise _error(path, "Formato de reglas de precio inválido.")
 
     existing = {r.pk: r for r in product.pricing_rules.filter(layer=PricingRule.Layer.ADJUSTMENT)}
     saved: list[tuple[int, PricingRule]] = []
     for i, item in enumerate(items):
         item_path = f"{path}.{i}"
         if not isinstance(item, dict):
-            raise _error(item_path, "Formato de ajuste inválido.")
+            raise _error(item_path, "Formato de regla de precio inválido.")
         rule_id = item.get("id")
         instance = None
         if rule_id is not None:
             instance = existing.get(rule_id)
             if instance is None:
-                raise _error(f"{item_path}.id", "El ajuste no pertenece a este producto.")
+                raise _error(f"{item_path}.id", "La regla de precio no pertenece a este producto.")
         data = {k: v for k, v in item.items() if k != "id"}
         ser = _AdjustmentInputSerializer(instance=instance, data=data, partial=instance is not None)
         if not ser.is_valid():
@@ -164,7 +164,7 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
         rule.layer = PricingRule.Layer.ADJUSTMENT
         rule.base_mode = None
         rule.category = None
-        rule.name = rule.name or "Ajuste"
+        rule.name = rule.name or "Regla de precio"
         if rule.uom_id is None:
             rule.uom_id = product.uom_id
         validate_adjustment_price(rule, error_path=f"{item_path}.fixed_price_gross")
@@ -194,7 +194,7 @@ def validate_adjustment_price(rule: PricingRule, *, error_path: str) -> None:
         return
     prices = (rule.fixed_price_gross, rule.fixed_price)
     if not any(price is not None and price > 0 for price in prices):
-        raise _error(error_path, "Un ajuste de precio fijo necesita un precio mayor a 0.")
+        raise _error(error_path, "Una regla de precio fijo necesita un precio mayor a 0.")
 
 
 def validate_adjustment_overlap(rule: PricingRule, *, error_path: str) -> None:
@@ -235,7 +235,7 @@ def validate_adjustment_overlap(rule: PricingRule, *, error_path: str) -> None:
     if other is not None:
         raise _error(
             error_path,
-            f"Se solapa con el ajuste «{other.name}» (#{other.pk}): misma prioridad, unidad, "
+            f"Se solapa con la regla «{other.name}» (#{other.pk}): misma prioridad, unidad, "
             "condición de cantidad y fechas. Cambie la prioridad, la cota o las fechas.",
         )
 
@@ -265,7 +265,7 @@ def _ensure_open_has_no_adjustments(product: Product, prefix: str) -> None:
     ):
         raise _error(
             f"{prefix}.base.mode",
-            "Un precio abierto no admite ajustes activos. Desactive los ajustes primero.",
+            "Un precio abierto no admite reglas de precio activas. Desactive las reglas primero.",
         )
 
 

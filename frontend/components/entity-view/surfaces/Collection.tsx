@@ -43,7 +43,7 @@ import { useSavedRowFlash } from "./useSavedRowFlash"
 import type { CollectionQuery } from "./useCollectionQuery"
 import type { AnalyticsScope } from "./useCollectionAnalytics"
 import { activeCount, FilterMenu, FilterMenuBody, type FilterMenuHandle, type MenuFilter } from "./toolbar/FilterMenu"
-import { DisplayMenu, DisplayMenuBody, GroupMenu, GroupMenuBody, SortMenu, SortMenuBody, ViewTabs } from "./toolbar/QueryMenus"
+import { ColumnsMenu, DisplayMenuBody, GroupMenu, LayoutToggle, GroupMenuBody, SortMenu, SortMenuBody, ViewTabs } from "./toolbar/QueryMenus"
 import { SettingsMenu } from "./toolbar/SettingsMenu"
 
 // ─── Context ─────────────────────────────────────────────────────────────────
@@ -503,7 +503,8 @@ function CommandToolbar({ query, modes, action, resultCount, children, utilities
             <FilterMenu {...filterProps} />
             <SortMenu {...sortProps} />
             <GroupMenu {...groupProps} />
-            <DisplayMenu {...displayProps} />
+            <ColumnsMenu columns={displayProps.columns} onColumnToggle={displayProps.onColumnToggle} />
+            <LayoutToggle layouts={displayProps.layouts} layout={displayProps.layout} onLayoutChange={displayProps.onLayoutChange} />
         </>
     )
     return (

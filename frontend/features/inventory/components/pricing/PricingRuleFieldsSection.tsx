@@ -118,7 +118,7 @@ export function PricingRuleFieldsSection<T extends FieldValues>({
 
             <div className="grid grid-cols-3 gap-4">
                 <FormField control={control} name={path("rule_type")} render={({ field }) => (
-                    <LabeledSelect label="Tipo de Ajuste" required disabled={disabled}
+                    <LabeledSelect label="Tipo de regla" required disabled={disabled}
                         options={RULE_TYPE_OPTIONS} value={inputValue(field.value)} onChange={field.onChange} />
                 )} />
                 {ruleType === "DISCOUNT_PERCENTAGE" ? (
