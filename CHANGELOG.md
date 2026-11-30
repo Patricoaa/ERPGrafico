@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.18](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.17...v0.4.18) (2026-11-30)
+
+
+### ✨ Features
+
+* **navigation:** ADR-0168 PR 6 — limpieza del frontend ([158b8f1](https://github.com/Patricoaa/ERPGrafico/commit/158b8f1cb5b181e76138fe1378c2f4a4816e154c))
+
 ### [0.4.17](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.16...v0.4.17) (2026-11-30)
 
 
