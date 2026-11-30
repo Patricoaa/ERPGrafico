@@ -53,6 +53,7 @@ const ToggleGroupItem = React.forwardRef<
                     variant: context.variant || variant,
                     size: context.size || size,
                 }),
+                "cursor-pointer data-[state=on]:cursor-default",
                 className
             )}
             {...props}
