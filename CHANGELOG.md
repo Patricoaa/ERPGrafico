@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.3](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.2...v0.4.3) (2026-11-30)
+
+
+### ✨ Features
+
+* **inventory:** precio de venta en un solo componente y sin vista de reglas (ADR-0164) ([1ad368a](https://github.com/Patricoaa/ERPGrafico/commit/1ad368a41d927d809e2413b5d68237d4c6fa500e))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** abrir un producto desde el listado carga su detalle ([430e362](https://github.com/Patricoaa/ERPGrafico/commit/430e362df7a5e6a566460da6e8a8e459502ea1ae))
+* **pos:** Configurar pedido se deshabilita con líneas sin precio, igual que Venta rápida ([3edf31d](https://github.com/Patricoaa/ERPGrafico/commit/3edf31dca2b40675ddfcc10994bd301fabf3bdce))
+* **pos:** la tarjeta de un producto no disponible ya no muestra el candado ([17005cd](https://github.com/Patricoaa/ERPGrafico/commit/17005cd46abf453e0cbdb5695ac20800e5b540ef))
+
 ### [0.4.2](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.1...v0.4.2) (2026-11-29)
 
 
