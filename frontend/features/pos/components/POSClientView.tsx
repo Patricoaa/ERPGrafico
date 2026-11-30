@@ -48,6 +48,7 @@ import {
     useStockValidation,
     useDrafts,
     useDraftSync,
+    usePosDocumentScan,
     type SyncDraft
 } from '@/features/pos/hooks'
 import { CheckoutDocumentsList } from './CheckoutDocumentsList'
@@ -186,7 +187,7 @@ export function POSClientView() {
     })
     const { filteredProducts, categories, searchTerm, setSearchTerm, selectedCategoryId, setSelectedCategoryId, refreshProducts, toggleFavorite } = useProducts()
 
-    const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'>) | null>(null)
+    const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'> & Partial<Pick<CheckoutResponse, 'order_id'>>) | null>(null)
 
     useEffect(() => { if (lastSaved) refreshProducts(true) }, [lastSaved, refreshProducts])
 
@@ -202,6 +203,13 @@ export function POSClientView() {
     const [numpadConfig, setNumpadConfig] = useState<{ itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number } | null>(null)
     const [numpadValue, setNumpadValue] = useState("0")
     const [ordersModalOpen, setOrdersModalOpen] = useState(false)
+    // OV abierta por escaneo de su QR (o del QR de una OT): el modal de órdenes va directo a ella.
+    const [scannedOrderId, setScannedOrderId] = useState<number | null>(null)
+    const { resolveScan } = usePosDocumentScan()
+    const handleOrdersModalChange = (open: boolean) => {
+        setOrdersModalOpen(open)
+        if (!open) setScannedOrderId(null)
+    }
     const [, setIsSharedSession] = useState(false)
     const draftLoadedFromUrl = useRef(false)
     const checkoutWizardRef = useRef<SalesCheckoutWizardViewHandle>(null)
@@ -298,9 +306,24 @@ export function POSClientView() {
         } else addProductToCart(product)
     }
 
-    const handleSearchEnter = () => {
-        const term = searchTerm.toLowerCase().trim()
-        if (!term) return
+    const handleSearchEnter = async () => {
+        const raw = searchTerm.trim()
+        if (!raw) return
+        const scan = await resolveScan(raw)
+        if (scan.kind === "order") {
+            setSearchTerm("")
+            setScannedOrderId(scan.id)
+            setOrdersModalOpen(true)
+            scannerFeedbackRef.current?.triggerSuccess()
+            return
+        }
+        if (scan.kind === "error") {
+            setSearchTerm("")
+            toast.error(scan.message)
+            scannerFeedbackRef.current?.triggerError()
+            return
+        }
+        const term = raw.toLowerCase()
         const exact = filteredProducts.find(p => p.code.toLowerCase() === term || p.internal_code?.toLowerCase() === term)
         if (exact) { handleProductClick(exact); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
         if (filteredProducts.length === 1) { handleProductClick(filteredProducts[0]); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
@@ -421,7 +444,7 @@ export function POSClientView() {
 
     const handleCheckoutComplete = async (resData: TransactionData | CheckoutResponse) => {
         // Map CheckoutResponse to TransactionData if needed, or just cast if they overlap in usage
-        const transactionData = resData as TransactionData & Pick<CheckoutResponse, 'documents'>
+        const transactionData = resData as TransactionData & Pick<CheckoutResponse, 'documents'> & Partial<Pick<CheckoutResponse, 'order_id'>>
         setCompletedSaleData(transactionData)
         forgetOperatorPass() // el cobro ya consumió el pase en el backend
         await releaseCurrentLock()
@@ -777,7 +800,7 @@ export function POSClientView() {
                 mode={numpadConfig?.field === 'qty' ? "number" : "currency"}
             />
             <ScannerFeedback ref={scannerFeedbackRef} />
-            <SalesOrdersModal open={ordersModalOpen} onOpenChange={setOrdersModalOpen} posSessionId={currentSession?.id} />
+            <SalesOrdersModal open={ordersModalOpen} onOpenChange={handleOrdersModalChange} posSessionId={currentSession?.id} initialOrderId={scannedOrderId} />
 
             <BaseModal
                 open={!!completedSaleData}
@@ -829,6 +852,7 @@ export function POSClientView() {
                         }}
                         currentType={completedSaleData.sale_order_detail ? "sale_order" : "invoice"}
                         mainTitle="Ticket de Venta"
+                        scanOrderId={completedSaleData.order_id ?? null}
                         subTitle={(completedSaleData as unknown as Record<string, unknown>)?.client_name as string || "Cliente Contado"}
                     />
                 )}

@@ -29,6 +29,8 @@ export interface SalesOrdersModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     posSessionId?: number | null
+    /** OV a abrir directamente al abrirse el modal (escaneo de su QR). */
+    initialOrderId?: number | null
 }
 
 export type SalesOrdersDrawerProps = SalesOrdersModalProps
@@ -36,7 +38,7 @@ export type SalesOrdersDrawerProps = SalesOrdersModalProps
 /** Ámbito del POS: los drawers abiertos desde aquí (drilldowns) se renderizan en línea dentro del modal. */
 const POS_DRAWER_SCOPE: DrawerScopeValue = { boundary: "screen" }
 
-export function SalesOrdersModal({ open, onOpenChange, posSessionId }: SalesOrdersModalProps) {
+export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrderId }: SalesOrdersModalProps) {
     const [viewMode, setViewMode] = useState<'orders' | 'notes'>('orders')
     const [shouldRenderContent, setShouldRenderContent] = useState(open)
     const { state, open: openInPanel, openNote, setRoot, back, reset } = usePosDocumentStack()
@@ -87,6 +89,13 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId }: SalesOrde
         () => topOverlay ? { title: null, subtitle: null, actions: null } : headerSlots,
         [topOverlay, headerSlots],
     )
+
+    // Escaneo del QR de una OV: al abrirse el modal se va directo a esa orden (una vez por apertura).
+    useEffect(() => {
+        if (open && initialOrderId) {
+            setRoot({ label: 'sales.saleorder', id: initialOrderId })
+        }
+    }, [open, initialOrderId, setRoot])
 
     useEffect(() => {
         if (open) {
