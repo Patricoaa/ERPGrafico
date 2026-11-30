@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.13](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.12...v0.4.13) (2026-11-30)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0168 navegador único de documentos ([b9f759e](https://github.com/Patricoaa/ERPGrafico/commit/b9f759e4dfc3ddaff1f4c221ca0e7d86167310d6)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+
+
+### ✨ Features
+
+* **navigation:** núcleo de ADR-0168 — useNavigator y enlace profundo ?open ([357a5f8](https://github.com/Patricoaa/ERPGrafico/commit/357a5f8476b686289e229415e2c63c12fd0bdcd9)), closes [#395](https://github.com/Patricoaa/ERPGrafico/issues/395)
+
 ### [0.4.12](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.11...v0.4.12) (2026-11-30)
 
 
