@@ -154,6 +154,14 @@ const panel = useCreatePanelRoute<Contact>({ endpoint: '/contacts', external: { 
 
 > **Histórico:** los openers `openWorkOrder(id)`, `openContact(id, data?)` y `openTreasuryAccount(id)` fueron **eliminados** — todo pasa por `openEntity(label, id, data?)`. No reintroducirlos.
 
+### 2.2.1 Enlace profundo `?open` y `useNavigator` (ADR-0168)
+
+- **Único enlace profundo:** `{fondo}?open={label}:{id}[&view={vista}]`. Lo lee **solo** `GlobalModalProvider` (`DocumentLinkReader`, bajo `Suspense`), después del reinicio de pestañas por cambio de ruta: abre la pestaña una vez y limpia `open`/`view` con `router.replace`. Funciona en cualquier página; la de fondo es contexto. Un valor que no se puede usar (formato inválido o tipo sin ficha) muestra un aviso y no abre nada.
+- **`view`** llega a la ficha como `EntityDrawerProps.view` (`OpenEntityOptions.view`); la ficha que no lo reconoce lo ignora. Las acciones que ejecutan algo no viajan en el enlace.
+- **`useNavigator()`** (`@/hooks/useNavigator`) es el único punto de apertura de «otro documento»: `open(ref)` (pestaña sobre la página actual; sin ficha → `go`), `go(ref, { replace? })` (`router.push` al fondo con `?open`, siempre por `runGuarded`) y `hrefFor(ref)` (el mismo enlace, para `<a href>`). Las funciones puras viven en `lib/document-navigation.ts` (`parseOpenParam`, `documentHref`, `documentHomeUrl`); el fondo de un tipo es su `listUrl` en `ENTITY_REGISTRY`.
+- `openEntity` directo queda para registros **de la propia página** (fila de su colección, «nuevo»).
+- **Transición:** `?selected` + `useDeepLinkEntity` / `useDocumentSheetRoute` / `useEntityRouteActions` siguen vigentes en las listas hasta su migración (ADR-0168, PR 2–6); no se agregan lectores nuevos.
+
 ### 2.3 `segmenter` — segmentador de datos opcional
 
 El prop `segmenter` permite inyectar un **segmentador de datos** (filtros de rango, categoría, etc.)

@@ -42,6 +42,8 @@ export interface EntityDrawerProps {
      * Each entity drawer may optionally render this slot for data-segmentation controls.
      */
     segmenter?: React.ReactNode
+    /** Vista inicial pedida por el enlace (`?view=`, ADR-0168); la ficha que no la conoce la ignora. */
+    view?: string
 }
 
 const skeleton = (label: string) => <SkeletonShell isLoading={true} ariaLabel={`Cargando ${label}`} />
