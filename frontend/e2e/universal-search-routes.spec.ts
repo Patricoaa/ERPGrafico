@@ -8,7 +8,7 @@
  *   core.user, core.attachment
  *
  * Patrón de cada test:
- *  1. Mockear /api/search/universal/?q=... → resultado con detail_url canónico
+ *  1. Mockear /api/search/universal/?q=... → resultado (label + id; el frontend arma ?open, ADR-0168)
  *  2. Mockear el endpoint REST del detalle → respuesta mínima
  *  3. Abrir Universal Search (Ctrl+K), escribir query, hacer click
  *  4. Verificar URL final y que la página renderiza sin error visible
@@ -75,8 +75,8 @@ function payrollRow(id: number, employeeName = 'Juan Empleado') {
     };
 }
 
-function searchResult(id: number, type: string, display: string, detail_url: string, icon: string) {
-    return { id, type, display, detail_url, icon, label: type };
+function searchResult(id: number, type: string, display: string, icon: string) {
+    return { id, type, display, icon, label: type };
 }
 
 async function mockUniversalSearch(page: Page, query: string, results: ReturnType<typeof searchResult>[]) {
@@ -143,7 +143,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 800,
                         type: 'sales.saledelivery',
                         display: 'DES-800',
-                        detail_url: '/d/sales.saledelivery/800',
                         icon: 'truck',
                         label: 'sales.saledelivery',
                     }],
@@ -155,7 +154,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                 json: {
                     label: 'sales.saledelivery', id: 800, display_id: 'DES-800', title: 'Despacho', icon: 'truck',
                     status: 'CONFIRMED', status_display: 'Confirmado', date: '2026-10-02', partner_name: 'Cliente Test',
-                    url: '/d/sales.saledelivery/800', accessible: true, exists: true,
+                    open: { label: 'sales.saledelivery', id: 800 }, accessible: true, exists: true,
                 },
             });
         });
@@ -192,7 +191,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 801,
                         type: 'sales.salereturn',
                         display: 'DEV-801',
-                        detail_url: '/d/sales.salereturn/801',
                         icon: 'undo-2',
                         label: 'sales.salereturn',
                     }],
@@ -230,7 +228,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 802,
                         type: 'purchasing.purchaseorder',
                         display: 'OCS-802 · Proveedor Test',
-                        detail_url: '/purchasing/dtes/orders?open=purchasing.purchaseorder:802',
                         icon: 'shopping-cart',
                         label: 'purchasing.purchaseorder',
                     }],
@@ -269,7 +266,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 900,
                         type: 'contacts.contact',
                         display: 'Empresa Test · 76.000.000-0',
-                        detail_url: '/contacts?open=contacts.contact:900',
                         icon: 'users',
                         label: 'contacts.contact',
                     }],
@@ -308,7 +304,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 910,
                         type: 'hr.employee',
                         display: 'Juan Empleado (EMP-001)',
-                        detail_url: '/hr/employees?open=hr.employee:910',
                         icon: 'user-check',
                         label: 'hr.employee',
                     }],
@@ -341,7 +336,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // ---------------------------------------------------------------------------
     test('Navega a la pestaña de Liquidación de Sueldo y limpia la URL (ADR-0152)', async ({ page }) => {
         await mockUniversalSearch(page, 'LIQ-911', [
-            searchResult(911, 'hr.payroll', 'LIQ-911 · Juan Empleado', '/hr/payrolls?selected=911', 'wallet'),
+            searchResult(911, 'hr.payroll', 'LIQ-911 · Juan Empleado', 'wallet'),
         ]);
         await mockPayrollEndpoints(page, [payrollRow(911)]);
 
@@ -365,7 +360,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 920,
                         type: 'production.workorder',
                         display: 'OT-920 · Fabricación de piezas',
-                        detail_url: '/production/orders?open=production.workorder:920',
                         icon: 'wrench',
                         label: 'production.workorder',
                     }],
@@ -402,7 +396,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 930,
                         type: 'tax.f29declaration',
                         display: 'F29 Folio 930',
-                        detail_url: '/accounting/closures?open=tax.taxperiod:930',
                         icon: 'file-badge',
                         label: 'tax.f29declaration',
                     }],
@@ -440,7 +433,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 931,
                         type: 'tax.accountingperiod',
                         display: 'Periodo 5/2026',
-                        detail_url: '/accounting/closures?open=tax.taxperiod:931',
                         icon: 'calendar-clock',
                         label: 'tax.accountingperiod',
                     }],
@@ -477,7 +469,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 940,
                         type: 'workflow.task',
                         display: 'Revisar contrato',
-                        detail_url: '/workflow/tasks/940',
                         icon: 'circle-check',
                         label: 'workflow.task',
                     }],
@@ -514,7 +505,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 1,
                         type: 'core.user',
                         display: 'Admin User',
-                        detail_url: '/settings/users?open=core.user:1',
                         icon: 'user',
                         label: 'core.user',
                     }],
@@ -552,7 +542,6 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 950,
                         type: 'core.attachment',
                         display: 'contrato.pdf',
-                        detail_url: '/files/950',
                         icon: 'paperclip',
                         label: 'core.attachment',
                     }],
@@ -629,10 +618,10 @@ test.describe('ADR-0168 — enlaces ?open y pestañas múltiples (#260)', () => 
 
     test('Dos liquidaciones abiertas desde la búsqueda conservan dos pestañas (#260)', async ({ page }) => {
         await mockUniversalSearch(page, 'LIQ-911', [
-            searchResult(911, 'hr.payroll', 'LIQ-911 · Juan Empleado', '/hr/payrolls?selected=911', 'wallet'),
+            searchResult(911, 'hr.payroll', 'LIQ-911 · Juan Empleado', 'wallet'),
         ]);
         await mockUniversalSearch(page, 'LIQ-912', [
-            searchResult(912, 'hr.payroll', 'LIQ-912 · María Empleada', '/hr/payrolls?selected=912', 'wallet'),
+            searchResult(912, 'hr.payroll', 'LIQ-912 · María Empleada', 'wallet'),
         ]);
         await mockPayrollEndpoints(page, [payrollRow(911), payrollRow(912, 'María Empleada')]);
 

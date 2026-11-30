@@ -25,7 +25,7 @@ export const purchaseReturnLineEntity = defineEntity<PurchaseReturnLine>()((f) =
         stockMove: docRef(
             f,
             (l) => l.stock_move_document
-                ? { label: l.stock_move_document.label, id: l.stock_move_document.id, display: l.stock_move_document.display_id, url: l.stock_move_document.url }
+                ? { label: l.stock_move_document.label, id: l.stock_move_document.id, display: l.stock_move_document.display_id, open: l.stock_move_document.open }
                 : null,
             { ...fixed, label: "Movimiento" },
         ),

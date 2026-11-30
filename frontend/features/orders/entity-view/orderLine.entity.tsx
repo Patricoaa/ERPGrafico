@@ -156,13 +156,13 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             (l) => {
                 const o = l.order
                 if (o && typeof o === "object" && "label" in o && "id" in o) {
-                    const ref = o as { label: string; id: number; display?: string | null; url?: string | null }
+                    const ref = o as { label: string; id: number; display?: string | null; open?: { label: string; id: number } | null }
                     if (ref.label === "sales.saleorder" || !ref.label) {
                         return {
                             label: "sales.saleorder",
                             id: Number(ref.id),
                             display: String(ref.display ?? `OV-${ref.id}`),
-                            url: ref.url,
+                            open: ref.open,
                         }
                     }
                 }
@@ -182,13 +182,13 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             (l) => {
                 const o = l.order
                 if (o && typeof o === "object" && "label" in o && "id" in o) {
-                    const ref = o as { label: string; id: number; display?: string | null; url?: string | null }
+                    const ref = o as { label: string; id: number; display?: string | null; open?: { label: string; id: number } | null }
                     if (ref.label === "purchasing.purchaseorder") {
                         return {
                             label: "purchasing.purchaseorder",
                             id: Number(ref.id),
                             display: String(ref.display ?? `OCS-${ref.id}`),
-                            url: ref.url,
+                            open: ref.open,
                         }
                     }
                 }
@@ -201,12 +201,12 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             (l) => {
                 const o = l.order
                 if (o && typeof o === "object" && "label" in o && "id" in o) {
-                    const ref = o as { label: string; id: number; display?: string | null; url?: string | null }
+                    const ref = o as { label: string; id: number; display?: string | null; open?: { label: string; id: number } | null }
                     return {
                         label: ref.label,
                         id: Number(ref.id),
                         display: String(ref.display ?? ref.id),
-                        url: ref.url,
+                        open: ref.open,
                     }
                 }
                 if (l.order_id) {

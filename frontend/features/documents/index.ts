@@ -1,6 +1,6 @@
 // First, before anything that can reach an import cycle: the `docRef` builder has no runtime imports (lote 3a).
 export { docRef, type DocRefValue } from './entity-view/docRef'
-export { DocumentRelationsTab, DocumentRefLink, DocumentRelationsButton, DocumentResolverView, DocumentSheet, SHEET_LEFT, type DocumentRelationsTabProps, type DocumentSheetProps, type DocumentSheetSection } from './components'
+export { DocumentRelationsTab, DocumentRefLink, DocumentRelationsButton, DocumentSheet, SHEET_LEFT, type DocumentRelationsTabProps, type DocumentSheetProps, type DocumentSheetSection } from './components'
 export { DOCUMENTS_KEYS } from './hooks/queryKeys'
 export { useDocumentRef } from './hooks/useDocumentRef'
 export { useDocumentRelations } from './hooks/useDocumentRelations'

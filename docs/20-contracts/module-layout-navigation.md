@@ -169,41 +169,11 @@ La página `[id]/page.tsx` es un **Server Component** que:
 | `core` (User) | `/settings` | Users viven bajo Settings |
 | `core` (Attachment) | `/files` | Módulo nuevo |
 
-### 7.3 Tabla de patrones canónicos (26 entidades)
+### 7.3 Tabla de patrones canónicos — retirada (ADR-0168)
 
-> **Estado 2026-08-04:** los redirectors `[id]/page.tsx` (T-72…T-77) están **implementados**. El patrón canónico es: `[id]/page.tsx` hace server-render y redirige a `<list_url>?selected={id}` (ver §7.4). Las celdas ✅ ya no requieren tarea pendiente.
-
-| app.model | `list_url` | `detail_url_pattern` | `[id]` existe | read-only |
-|-----------|------------|----------------------|---------------|-----------|
-| `sales.saleorder` | `/sales/dtes/orders` | `/sales/dtes/orders/{id}` | ✅ | No |
-| `sales.saledelivery` | `/sales/dtes/deliveries` | `/d/sales.saledelivery/{id}` (resolvedor; ADR-0090) | ❌ (vía `?selected` sobre la lista) | No |
-| `sales.salereturn` | `/sales/dtes/returns` | `/d/sales.salereturn/{id}` (resolvedor; ADR-0090) | ✅ | No |
-| `purchasing.purchaseorder` | `/purchasing/dtes/orders` | `/purchasing/dtes/orders/{id}` | ✅ | No |
-| `purchasing.purchasereceipt` | `/purchasing/dtes/receipts` | `/d/purchasing.purchasereceipt/{id}` (resolvedor; ADR-0090) | ✅ | No |
-| `purchasing.purchasereturn` | `/purchasing/dtes/returns` | `/d/purchasing.purchasereturn/{id}` (resolvedor; ADR-0090) | ✅ | No |
-| `billing.invoice` | `/sales/dtes` | `/d/billing.invoice/{id}` (resolvedor; ADR-0089) | ✅ | No |
-| `contacts.contact` | `/contacts` | `/contacts/{id}` | ✅ | No |
-| `accounting.account` | `/accounting/accounts` | `/accounting/accounts/{id}` | ✅ | Parcial |
-| `accounting.journalentry` | `/accounting/entries` | `/accounting/entries/{id}` | ✅ | No |
-| `accounting.fiscalyear` | `/accounting/closures` | `/accounting/closures/{id}` | ✅ | No |
-| `accounting.budget` | `/finances/budgets/list` | `/finances/budgets/list?selected={id}&action=execution` (redirect al panel de ejecución; ADR-0152) | ✅ (redirect) | No |
-| `inventory.product` | `/inventory/products` | `/inventory/products/{id}` | ✅ | No |
-| `inventory.productcategory` | `/inventory/settings/categories` | `/inventory/settings/categories/{id}` | ❌ (vía `?selected`) | No |
-| `inventory.warehouse` | `/inventory/warehouses` | `/inventory/warehouses/{id}` | ✅ | No |
-| `inventory.stockmove` | `/inventory/stock-moves` | `/inventory/stock-moves/{id}` | ✅ | **Sí** |
-| `treasury.treasurymovement` | `/treasury/operaciones/movements` | `/treasury/operaciones/movements/{id}` | ❌ (vía `?selected`) | No |
-| `treasury.treasuryaccount` | `/treasury/operaciones/accounts` | `/treasury/operaciones/accounts/{id}` | ❌ (vía `?selected`) | No |
-| `treasury.possession` | `/treasury/sessions` | `/treasury/sessions/{id}` | ✅ | **Sí** (cerrada) |
-| `treasury.bankstatement` | `/treasury/statements` | `/treasury/statements/{id}` | ✅ | **Sí** |
-| `treasury.terminalsale` | `/treasury/terminal-cobro/sales` | `/treasury/terminal-cobro/sales?selected={id}` | ❌ (vía `?selected`) | **Sí** (espejo de solo lectura de TUU) |
-| `hr.employee` | `/hr/employees` | `/hr/employees/{id}` | ✅ | No |
-| `hr.payroll` | `/hr/payrolls` | `/hr/payrolls?selected={id}` (redirect; ADR-0152) | ✅ (redirect) | No |
-| `production.workorder` | `/production/orders` | `/production/orders/{id}` | ✅ | No |
-| `tax.f29declaration` | `/tax/f29` | `/tax/f29/{id}` | ✅ | No |
-| `tax.accountingperiod` | `/tax/periods` | `/tax/periods/{id}` | ✅ | No |
-| `workflow.task` | `/workflow/tasks` | `/workflow/tasks/{id}` | ✅ | No |
-| `core.user` | `/security/users` | `/security/users/{id}` | ✅ | No |
-| `core.attachment` | `/files` | `/files/{id}` | ✅ | **Sí** |
+Ya no hay patrón de URL de detalle por entidad (`detail_url_pattern` se eliminó). Un registro se abre con
+`?open=label:id` sobre su página de fondo (`listUrl` en `lib/entity-registry.ts`, que coincide con `list_url` del
+backend — test T-103). Ver [document-relations.md](./document-relations.md) §4.
 
 ### 7.4 Shell `EntityDetailPage` — eliminado (T-95)
 

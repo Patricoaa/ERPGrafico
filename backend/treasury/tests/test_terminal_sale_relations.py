@@ -65,4 +65,4 @@ def test_relations_endpoint_returns_empty_list(admin_client):
     assert document["status"] == "COMPLETED"
     assert document["amount"] == "10000"
     assert document["date"].startswith("2026-11-10")
-    assert document["url"] == f"/d/treasury.terminalsale/{sale.id}"
+    assert document["open"] == {"label": "treasury.terminalsale", "id": sale.id}

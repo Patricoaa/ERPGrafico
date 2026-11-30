@@ -10,7 +10,7 @@ from core.documents import (
 from core.documents.details import display, join, lines_count, quantity
 
 DocumentTypeRegistry.register(DocumentType(
-    label="inventory.stockmove", canonical_url="/inventory/operations/stock?open={label}:{id}", status_field=None,
+    label="inventory.stockmove", status_field=None,
     amount_field=None,
     detail=lambda m: join(getattr(m.product, "name", None), f"{quantity(m.quantity)} {getattr(m.uom, 'name', '')}".strip()),
 ))
@@ -58,7 +58,3 @@ def inventory_document_relations(doc):
         if detail.stock_move_id:
             yield Link("derivation", "outgoing", "stock_move", detail.stock_move, quantity=detail.quantity)
 
-
-DocumentTypeRegistry.register(DocumentType(
-    label="inventory.subscription", canonical_url="/purchasing/subscriptions?open={label}:{id}",
-))

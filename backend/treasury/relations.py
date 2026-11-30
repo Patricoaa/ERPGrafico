@@ -15,8 +15,7 @@ def _installment_detail(installment):
 
 
 DocumentTypeRegistry.register(DocumentType(
-    label="treasury.treasurymovement", canonical_url="/treasury/operaciones/movements?open={label}:{id}",
-    amount_field="amount",
+    label="treasury.treasurymovement", amount_field="amount",
     detail=lambda m: join(
         display(m, "movement_type"), display(m, "payment_method"),
         f"ref. {m.reference or m.transaction_number}" if (m.reference or m.transaction_number) else None,
@@ -43,7 +42,6 @@ DocumentTypeRegistry.register(DocumentType(label="treasury.terminalbatch"))
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.possession",
-    canonical_url="/sales/sessions?open={label}:{id}",
     domain="origin",
     status_field="status",
     date_field="opened_at",
@@ -189,7 +187,6 @@ def terminal_batch_relations(batch):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.bankloan",
-    canonical_url=lambda loan: f"/treasury/bank-center/{loan.lender_id}/loans?open=treasury.bankloan:{loan.id}",
     amount_field="principal",
     status_field="status",
 ))
@@ -225,7 +222,6 @@ def bank_loan_relations(loan):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.creditcardstatement",
-    canonical_url="/treasury/bank-center?open={label}:{id}",
     amount_field="billed_amount",
     status_field="status",
 ))
@@ -241,7 +237,6 @@ def card_statement_relations(stmt):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.cardpurchasegroup",
-    canonical_url="/treasury/bank-center",
     amount_field="total_amount",
 ))
 
@@ -255,7 +250,6 @@ def card_purchase_group_relations(group):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.creditline",
-    canonical_url="/treasury/bank-center",
     amount_field="credit_limit",
     status_field="status",
 ))
@@ -269,7 +263,6 @@ def credit_line_relations(line):
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.bankstatement",
-    canonical_url="/treasury/bank-center/reconciliation?open={label}:{id}",
     status_field="status",
 ))
 
@@ -282,12 +275,11 @@ def bank_statement_relations(statement):
             yield Link("association", "outgoing", "reconciled_movement", movement,
                        amount=movement.amount, is_dependency=False, detail=_line_detail(line))
 
-# Tipos del centro bancario sin ficha propia: se abren en su vista (lista)
-for _label in (
-    "treasury.cardpurchaseinstallment",
-    "treasury.loaninstallment",
-):
-    DocumentTypeRegistry.register(DocumentType(label=_label, canonical_url="/treasury/bank-center"))
+# Las cuotas abren el registro al que pertenecen (ADR-0168).
 DocumentTypeRegistry.register(DocumentType(
-    label="treasury.paymentmethod", canonical_url="/treasury/operaciones/methods?open={label}:{id}",
+    label="treasury.loaninstallment", open_as=lambda i: ("treasury.bankloan", i.loan_id),
+))
+DocumentTypeRegistry.register(DocumentType(
+    label="treasury.cardpurchaseinstallment",
+    open_as=lambda i: ("treasury.cardpurchasegroup", i.card_purchase_group_id),
 ))

@@ -15,15 +15,7 @@ pytestmark = pytest.mark.ci_gate
 # `DRAWER_ENTITIES`: entidades que NO tienen una página de lista propia.
 #   Viven como drawer (componente de detalle abierto desde otra lista) o como
 #   tab/sección dentro de una página padre. No existe ruta standalone, así que
-#   no pueden mapearse ni tener `detail_url_pattern` real. Se omiten de ambos
-#   invariantes (T-79 y T-103).
-#
-# `DRAWER_DETAIL_ENTITIES`: entidades que SÍ tienen página de lista propia
-#   (su `list_url` se valida contra `searchableEntityRoutes.ts`), pero cuyo
-#   detalle es un drawer o una pestaña abierta por deep link (`?selected`) —
-#   no existe `[id]/page.tsx` real. Se omiten solo del invariante de rutas de
-#   detalle (T-79). Budget y payroll entran aquí al dejar de ser standalone
-#   (ADR-0022, ADR-0152).
+#   no tienen `list_url` propio en el frontend. Se omiten de T-103.
 #
 # Cualquier alta/baja aquí DEBE reflejarse en docs/10-architecture/adr/0022.
 # ---------------------------------------------------------------------------
@@ -40,31 +32,6 @@ DRAWER_ENTITIES: set[str] = {
     "treasury.posterminal",  # configuración de cajas POS, sin ficha documental propia
 }
 
-DRAWER_DETAIL_ENTITIES: set[str] = {
-    "accounting.budget",  # lista /finances/budgets/list; detalle en pestaña con ?selected (ADR-0022)
-    "production.bom",  # lista /production/boms; detalle en drawer
-    "treasury.check",  # lista /treasury/operaciones/checks; detalle en drawer
-    "treasury.paymentmethod",  # lista /treasury/operaciones/methods; detalle en drawer
-    "treasury.treasurymovement",  # lista /treasury/operaciones/movements; detalle en drawer
-    "treasury.treasuryaccount",  # lista /treasury/operaciones/accounts; detalle en drawer
-    "hr.absence",  # lista /hr/absences; detalle en drawer
-    "hr.employeemovement",  # lista /hr/movements; detalle en drawer (ADR-0156)
-    "hr.payroll",  # lista /hr/payrolls; detalle en pestaña con ?selected (ADR-0022)
-    "sales.saledelivery",  # lista /sales/dtes/fulfillment; detalle en drawer (ADR-0090)
-    "sales.salereturn",  # lista /sales/dtes/fulfillment; detalle en drawer (ADR-0090)
-    "purchasing.purchasereceipt",  # lista /purchasing/dtes/fulfillment; detalle en drawer (ADR-0090)
-    "purchasing.purchasereturn",  # lista /purchasing/dtes/fulfillment; detalle en drawer (ADR-0090)
-    "inventory.inventorydocument",  # lista /inventory/operations/manual-operations; detalle en drawer
-}
-
-
-def _route_matches(pattern: str, route: str) -> bool:
-    """`route` is an App Router path with dynamic segments as `{id}`: they match any value.
-    The query (`?open=label:{id}`, ADR-0168) is not part of the route."""
-    pattern_parts, route_parts = pattern.split("?")[0].strip("/").split("/"), route.strip("/").split("/")
-    return len(pattern_parts) == len(route_parts) and all(
-        r == "{id}" or r == p for p, r in zip(pattern_parts, route_parts)
-    )
 
 
 @pytest.mark.django_db
@@ -235,140 +202,45 @@ class TestArchitecturalInvariants:
             "Extrae la lógica a services.py o añade el nombre a VIEW_DEBT_WHITELIST con justificación."
         )
 
-    def test_search_routes_match_app_router(self):
-        """
-        T-79: cada SearchableEntity.detail_url_pattern en el UniversalRegistry
-        debe corresponder a un page.tsx real en el App Router de Next.js.
-
-        Algoritmo:
-        1. Descubrir todos los page.tsx bajo frontend/app/(dashboard)/.
-        2. Convertir la ruta de filesystem a patrón de URL canónico:
-           - segmentos [xxx] se normalizan a {id}.
-        3. Para cada entidad, verificar que su detail_url_pattern coincide segmento a
-           segmento: un segmento dinámico de la ruta acepta cualquier valor, así
-           `/d/billing.invoice/{id}` cae en el resolvedor genérico `/d/[label]/[id]`
-           (ADR-0080).
-        Entidades drawer/tab-only (DRAWER_ENTITIES / DRAWER_DETAIL_ENTITIES,
-        ver ADR-0022) se omiten: su detalle vive en un drawer, no en una página.
-        """
-        from core.registry import UniversalRegistry
-
-        # BASE_DIR → directorio backend. Frontend está un nivel arriba.
-        backend_dir = Path(settings.BASE_DIR)
-        frontend_dir = backend_dir.parent / "frontend" / "app" / "(dashboard)"
-
-        if not frontend_dir.exists():
-            pytest.skip(f"Directorio frontend no encontrado: {frontend_dir}")
-
-        # Construir mapa: ruta_filesystem → patrón_url_canónico
-        # Ejemplo: sales/orders/[id]/page.tsx → /sales/orders/{id}
-        dynamic_segment_re = re.compile(r"^\[.+\]$")
-        router_patterns: set[str] = set()
-
-        for page_file in frontend_dir.rglob("page.tsx"):
-            rel = page_file.parent.relative_to(frontend_dir)
-            parts = rel.parts  # () para la raíz, ('sales', 'orders', '[id]') etc.
-            if not parts:
-                router_patterns.add("/")
-                continue
-            normalised = "/".join("{id}" if dynamic_segment_re.match(p) else p for p in parts)
-            router_patterns.add(f"/{normalised}")
-
-        # Validar cada entidad registrada
-        violations: list[str] = []
-        for label, entity in UniversalRegistry._entities.items():
-            # Drawer/tab-only: sin [id]/page.tsx real (ver ADR-0022).
-            if label in DRAWER_ENTITIES or label in DRAWER_DETAIL_ENTITIES:
-                continue
-            pattern = entity.detail_url_pattern
-            if not pattern:
-                violations.append(f"  {label}: detail_url_pattern vacío")
-                continue
-            if not any(_route_matches(pattern, route) for route in router_patterns):
-                sample = sorted(r for r in router_patterns if "{id}" in r)[:6]
-                violations.append(
-                    f"  {label}: '{pattern}' no coincide con ninguna ruta real.\n"
-                    f"    Rutas con [id] disponibles (muestra): {sample}"
-                )
-
-        assert not violations, (
-            f"T-79 — {len(violations)} entidad(es) con detail_url_pattern sin página real:\n"
-            + "\n".join(violations)
-        )
-
     def test_list_url_matches_frontend_routes(self):
         """
-        T-103 / ADR-0022: UniversalRegistry.list_url debe coincidir con
-        searchableEntityRoutes.ts (fuente de verdad del frontend).
+        T-103 / ADR-0022: UniversalRegistry.list_url coincide con el `listUrl` del registro de entidades
+        del frontend (`lib/entity-registry.ts`), que es la página de fondo de `?open` (ADR-0168).
 
-        Excepción — entidad con vista standalone (no modal-on-list):
-          - billing.invoice*   → split client-side por is_sale_document
-        Budget y payroll ya no son excepciones: sus listas canónicas están en
-        searchableEntityRoutes.ts y su detalle se abre como pestaña con `?selected`
-        (ADR-0022 / ADR-0152). Se omiten solo de T-79 vía DRAWER_DETAIL_ENTITIES.
-        Excepciones en DRAWER_ENTITIES — entidades drawer/tab-only sin list page propia
-        (ver ADR-0022). Se omiten de la comparación.
-
-        Para añadir una excepción: documentarla en ADR-0022 y añadir al set.
+        Excepciones: `billing.invoice` (lista por lado: ventas / compras) y DRAWER_ENTITIES (sin lista
+        propia). Para añadir una, documentarla en ADR-0022.
         """
         from core.registry import UniversalRegistry
 
-        # Excepciones documentadas en ADR-0022 — NO añadir sin actualizar el ADR.
         STANDALONE_EXCEPTIONS: set[str] = {
             "billing.invoice",  # Split client-side por is_sale_document
         }
 
-        backend_dir = Path(settings.BASE_DIR)
-        routes_file = backend_dir.parent / "frontend" / "lib" / "searchableEntityRoutes.ts"
+        registry_file = Path(settings.BASE_DIR).parent / "frontend" / "lib" / "entity-registry.ts"
+        if not registry_file.exists():
+            pytest.skip(f"entity-registry.ts no encontrado: {registry_file}")
 
-        if not routes_file.exists():
-            pytest.skip(f"searchableEntityRoutes.ts no encontrado: {routes_file}")
-
-        # Parsear el objeto TypeScript — formato: 'label.key': '/some/path',
-        # Líneas de comentario (//) no hacen match porque no tienen el patrón de comillas.
-        ts_content = routes_file.read_text(encoding="utf-8")
-        entry_re = re.compile(
-            r"""['"]([a-z]+\.[a-z]+)['"]\s*:\s*['"]([^'"]+)['"]""",
-            re.MULTILINE,
-        )
-        frontend_routes: dict[str, str] = {
-            m.group(1): m.group(2) for m in entry_re.finditer(ts_content)
-        }
-
-        assert frontend_routes, (
-            "No se pudo parsear searchableEntityRoutes.ts — "
-            "verificar que el formato sigue siendo 'label': 'url'."
-        )
+        text = registry_file.read_text(encoding="utf-8")
+        frontend_routes: dict[str, str] = {}
+        for block in re.finditer(r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL):
+            url = re.search(r"listUrl: '([^']*)'", block.group(2))
+            if url:
+                frontend_routes[block.group(1)] = url.group(1)
+        assert frontend_routes, "No se pudo parsear entity-registry.ts (formato `'label': { … listUrl: '…' }`)."
 
         violations: list[str] = []
         for label, entity in UniversalRegistry._entities.items():
-            if any(label.startswith(exc) for exc in STANDALONE_EXCEPTIONS):
+            if label in STANDALONE_EXCEPTIONS or label in DRAWER_ENTITIES:
                 continue
-
-            # Drawer/tab-only: sin list page propia (ver DRAWER_ENTITIES / ADR-0022).
-            if label in DRAWER_ENTITIES:
-                continue
-
-            backend_url = entity.list_url
             frontend_url = frontend_routes.get(label)
-
             if frontend_url is None:
-                violations.append(
-                    f"  {label}: en UniversalRegistry (list_url='{backend_url}') "
-                    f"pero AUSENTE en searchableEntityRoutes.ts.\n"
-                    f"    → Agregar la entrada o documentar como excepción standalone en ADR-0022."
-                )
-            elif backend_url != frontend_url:
-                violations.append(
-                    f"  {label}: list_url divergente.\n"
-                    f"    backend  : '{backend_url}'\n"
-                    f"    frontend : '{frontend_url}'\n"
-                    f"    → Actualizar el desincronizado y registrar en ADR-0022."
-                )
+                violations.append(f"  {label}: list_url='{entity.list_url}' sin listUrl en entity-registry.ts")
+            elif entity.list_url != frontend_url:
+                violations.append(f"  {label}: backend '{entity.list_url}' ≠ frontend '{frontend_url}'")
 
         assert not violations, (
             f"T-103/ADR-0022 — {len(violations)} entidad(es) con list_url divergente "
-            f"entre UniversalRegistry y searchableEntityRoutes.ts:\n" + "\n".join(violations)
+            "entre UniversalRegistry y entity-registry.ts:\n" + "\n".join(violations)
         )
 
     # -----------------------------------------------------------------------

@@ -122,7 +122,10 @@ export interface Notification {
     message: string
     type: 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR'
     read: boolean
+    /** Destino que no es un documento (p. ej. `/sales/pos?draftId=`). */
     link?: string
+    /** Registro que abre la notificación (ADR-0168): `navigator.open(target)`. */
+    target?: { label: string; id: number } | null
     notification_type?: string
     /** Contexto libre; los comentarios (ADR-0111) envían `{ label, id, comment_id, thread_id }`. */
     data?: Record<string, unknown>

@@ -18,7 +18,7 @@ export interface PurchaseReceipt {
     supplier_name?: string | null
     supplier_id?: number | null
     warehouse_name?: string | null
-    purchase_order_document?: { label: string; id: number; display_id: string; url: string } | null
+    purchase_order_document?: { label: string; id: number; display_id: string; open?: { label: string; id: number } | null } | null
     total_cost?: string | number
     lines?: unknown[]
 }
@@ -28,7 +28,7 @@ export const purchaseReceiptEntity = defineEntity<PurchaseReceipt>()((f) => ({
     fields: {
         folio: f.code((r) => r.display_id ?? r.number, { label: "Folio", orderBy: "number" }),
         supplier: f.contact((r) => (r.supplier_name ? { id: r.supplier_id ?? 0, name: r.supplier_name } : null), { label: "Proveedor", orderBy: "purchase_order__supplier__name", groupKey: "supplier" }),
-        order: docRef(f, (r) => r.purchase_order_document ? { label: r.purchase_order_document.label, id: r.purchase_order_document.id, display: r.purchase_order_document.display_id, url: r.purchase_order_document.url } : null, { label: "Orden de Compra", sortable: false }),
+        order: docRef(f, (r) => r.purchase_order_document ? { label: r.purchase_order_document.label, id: r.purchase_order_document.id, display: r.purchase_order_document.display_id, open: r.purchase_order_document.open } : null, { label: "Orden de Compra", sortable: false }),
         date: f.date("receipt_date", { label: "Fecha", orderBy: "receipt_date", groupKey: "date" }),
         warehouse: f.text("warehouse_name", { label: "Bodega", tone: "secondary" }),
         status: f.status((r) => ({

@@ -7,7 +7,7 @@ import { documentsApi } from "../api/documentsApi"
 
 const ref = (domain: string) => ({
     label: "hr.payroll", id: 1, display_id: "LIQ-1", title: "Liquidación", icon: null, domain,
-    status: null, status_display: null, date: null, partner_name: null, url: null, accessible: true, exists: true,
+    status: null, status_display: null, date: null, partner_name: null, open: null, accessible: true, exists: true,
 })
 
 describe("documentsApi.getRelations", () => {

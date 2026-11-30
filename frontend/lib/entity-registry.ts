@@ -827,7 +827,7 @@ const REGISTRY = {
     description: 'Cuenta bancaria o de efectivo',
 
     shortTemplate: '{code}',
-    listUrl: '/treasury/bank-center',
+    listUrl: '/treasury/operaciones/accounts',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.bankstatement': {
@@ -839,7 +839,7 @@ const REGISTRY = {
     feminine: true,
     description: 'Extracto bancario importado',
     shortTemplate: 'CAR-{id}',
-    listUrl: '/treasury/bank-center',
+    listUrl: '/treasury/bank-center/reconciliation',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'custom' },
   },
   'treasury.check': {

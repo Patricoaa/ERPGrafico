@@ -37,7 +37,6 @@ class SearchableEntity:
     short_display_template: str  # e.g. 'OV-{number}'
     display_template: str  # Python str.format_map template, e.g. 'OV-{number} · {customer.name}'
     list_url: str  # frontend route, e.g. '/ventas/ordenes'
-    detail_url_pattern: str  # frontend route with {id}, e.g. '/ventas/ordenes/{id}'
     subtitle_template: str = ""  # e.g. '{customer.email}'
     extra_info_template: str = ""  # e.g. '{status}'
     permission: str | None = None  # Django permission codename, e.g. 'sales.view_saleorder'
@@ -132,7 +131,6 @@ class UniversalRegistry:
                 "subtitleTemplate": entity.subtitle_template,
                 "icon": entity.icon,
                 "listUrl": entity.list_url,
-                "detailUrlPattern": entity.detail_url_pattern,
             })
         return result
 

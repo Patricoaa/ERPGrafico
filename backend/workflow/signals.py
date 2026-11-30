@@ -23,6 +23,7 @@ def push_notification_to_channels(sender, instance, created, **kwargs):
             "type": instance.type,
             "notification_type": instance.notification_type,
             "link": instance.link,
+            "target": instance.target,
             "data": instance.data,
             "created_at": instance.created_at.isoformat(),
             "read": instance.read,

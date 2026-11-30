@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.db import transaction
 from django.utils import timezone
 
+from core.documents import DocumentTypeRegistry
 from workflow.approval_policies import document_type_candidates, document_type_label_candidates
 from workflow.models import (
     ApprovalPolicy,
@@ -725,31 +726,27 @@ class WorkflowService:
             task.save()
 
     @staticmethod
-    def _get_link_for_task(task):
-        """
-        Generate smart links based on content object.
-        """
-        if task.content_type and task.content_object:
-            model_name = task.content_type.model
-            if model_name == "workorder":
-                return f"/production/orders/{task.object_id}"
-            # Add other models here (e.g. saleorder, purchaseorder)
-
-        return f"/workflow/tasks/{task.id}"
+    def _task_data(task) -> dict:
+        """`data` de una notificación de tarea: su id y, si la tarea es de un documento, ese documento
+        como `target` (ADR-0168)."""
+        data = {"task_id": task.id}
+        target = DocumentTypeRegistry.open_ref_for(task.content_object) if task.content_type_id else None
+        if target:
+            data["target"] = target
+        return data
 
     @staticmethod
     def notify_group_assignment(task, group):
         """Notify all members of the assigned group about a new pool task."""
-        link = WorkflowService._get_link_for_task(task)
+        data = WorkflowService._task_data(task)
         for user in group.user_set.all():
             Notification.objects.create(
                 user=user,
                 title=f"Nueva tarea grupal: {task.title}",
                 message=f"Se ha asignado una nueva tarea al grupo {group.name}: {task.description}",
-                link=link,
                 type=Notification.Type.INFO,
                 content_object=task,
-                data={"task_id": task.id},
+                data=data,
                 notification_type="TASK_GROUP_ASSIGNMENT",
             )
 
@@ -763,10 +760,9 @@ class WorkflowService:
                 notification_type="TASK_ASSIGNMENT",
                 title=f"Nueva tarea asignada: {task.title}",
                 message=f"Se te ha asignado una nueva tarea: {task.description}",
-                link=WorkflowService._get_link_for_task(task),
                 content_object=task,
                 level=Notification.Type.INFO,
-                data={"task_id": task.id},
+                data=WorkflowService._task_data(task),
             )
 
     @staticmethod
@@ -862,12 +858,17 @@ class WorkflowService:
         content_object=None,
         level=Notification.Type.INFO,
         data=None,
+        target=None,
     ):
         """
         Sends notifications based on configured NotificationRules.
         Uses a list to collect notifications and saves them individually to trigger signals.
         """
-        notification_data = data or {}
+        # Registro que abre la notificación (ADR-0168): el indicado o el propio `content_object`.
+        notification_data = dict(data or {})
+        target = target or DocumentTypeRegistry.open_ref_for(content_object)
+        if target and "target" not in notification_data:
+            notification_data["target"] = target
         notifications_to_create = []
 
         try:

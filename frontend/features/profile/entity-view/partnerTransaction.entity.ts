@@ -7,10 +7,10 @@ export type PartnerTransactionRow = PartnerTransaction & { balance_after: number
 const fixed = { sortable: false } as const
 
 const resolveDocRef = (tx: PartnerTransactionRow): DocRefValue | null => {
-    if (tx.stock_move) return { label: 'inventory.stockmove', id: tx.stock_move, display: tx.journal_entry_display, url: null }
-    if (tx.treasury_movement) return { label: 'treasury.treasurymovement', id: tx.treasury_movement, display: tx.journal_entry_display, url: null }
-    if (tx.distribution_resolution) return { label: 'contacts.profitdistributionresolution', id: tx.distribution_resolution, display: tx.journal_entry_display, url: null }
-    if (tx.journal_entry_id) return { label: 'accounting.journalentry', id: tx.journal_entry_id, display: tx.journal_entry_display, url: null }
+    if (tx.stock_move) return { label: 'inventory.stockmove', id: tx.stock_move, display: tx.journal_entry_display }
+    if (tx.treasury_movement) return { label: 'treasury.treasurymovement', id: tx.treasury_movement, display: tx.journal_entry_display }
+    if (tx.distribution_resolution) return { label: 'contacts.profitdistributionresolution', id: tx.distribution_resolution, display: tx.journal_entry_display }
+    if (tx.journal_entry_id) return { label: 'accounting.journalentry', id: tx.journal_entry_id, display: tx.journal_entry_display }
     return null
 }
 

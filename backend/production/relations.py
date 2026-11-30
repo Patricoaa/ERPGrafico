@@ -25,5 +25,5 @@ def work_order_relations(work_order):
             yield Link("fulfillment", "outgoing", "stock_move", consumption.stock_move, quantity=consumption.quantity)
 
 
-# Sin ficha ni detalle: lista de BOM
-DocumentTypeRegistry.register(DocumentType(label="production.bom", canonical_url="/production/boms?open={label}:{id}", status_field=None))
+# BOM: sin estado propio
+DocumentTypeRegistry.register(DocumentType(label="production.bom", status_field=None))

@@ -11,7 +11,8 @@ function DocRefCell({ value, options }: ValueRenderProps<"docRef">) {
             ? <span className="text-xs font-medium">{options.fallback}</span>
             : <span className="text-xs text-muted-foreground">—</span>
     }
-    return <DocumentRefLink label={value.label} id={value.id} display={value.display} mono={false} />
+    const target = value.open ?? value
+    return <DocumentRefLink label={target.label} id={target.id} display={value.display} mono={false} />
 }
 
 let registered = false

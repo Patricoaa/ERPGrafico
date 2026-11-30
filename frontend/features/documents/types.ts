@@ -23,7 +23,8 @@ export const documentRefSchema = z.object({
     status_display: z.string().nullable(),
     date: z.string().nullable(),
     partner_name: z.string().nullable(),
-    url: z.string().nullable(),
+    /** Registro que abre el enlace (ADR-0168): el propio documento o el que declara `open_as`. */
+    open: z.object({ label: z.string(), id: z.number() }).nullable().catch(null),
     accessible: z.boolean(),
     exists: z.boolean(),
 })

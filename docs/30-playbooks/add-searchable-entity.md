@@ -49,8 +49,7 @@ class MyAppConfig(AppConfig):
                 display_template='ENT-{number} · {name}', # Título en resultados
                 subtitle_template='{customer.name}',      # Subtítulo en resultados
                 extra_info_template='{status}',           # Info adicional a la derecha
-                list_url='/myapp/entities',
-                detail_url_pattern='/myapp/entities/{id}',
+                list_url='/myapp/entities',  # página de fondo de ?open=label:id (ADR-0168)
                 permission='myapp.view_mymodel', # Permiso requerido para ver
             ))
         except Exception:
@@ -74,8 +73,7 @@ Para que los iconos y formatos coincidan, añade la entidad al registro del fron
   titlePlural: 'Mis Entidades',
   icon: Package, // Importar desde lucide-react
   shortTemplate: 'ENT-{number}',
-  listUrl: '/myapp/entities',
-  detailUrlPattern: '/myapp/entities/{id}',
+  listUrl: '/myapp/entities', // igual a list_url del backend (T-103)
 },
 ```
 

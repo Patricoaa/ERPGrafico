@@ -3,17 +3,8 @@
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 from core.documents.details import display, join
 
-
-def _invoice_url(invoice):
-    # La factura se abre como pestaña sobre la lista de su lado (ADR-0089, ADR-0168).
-    if invoice.is_sale_document():
-        return f"/sales/dtes?open=billing.invoice:{invoice.pk}"
-    return f"/purchasing/dtes?open=billing.invoice:{invoice.pk}"
-
-
 DocumentTypeRegistry.register(DocumentType(
-    label="billing.invoice", canonical_url=_invoice_url,
-    detail=lambda inv: join(display(inv, "dte_type"), display(inv, "payment_method")),
+    label="billing.invoice", detail=lambda inv: join(display(inv, "dte_type"), display(inv, "payment_method")),
 ))
 
 NOTE_ROLES = {"NOTA_CREDITO": "credit_note", "NOTA_DEBITO": "debit_note"}

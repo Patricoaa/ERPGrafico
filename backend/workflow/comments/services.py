@@ -225,6 +225,8 @@ class CommentService:
             "id": target.obj.pk,
             "comment_id": comment.pk,
             "thread_id": comment.parent_id or comment.pk,
+            # Registro que abre la notificación (ADR-0168).
+            "target": target.open,
         }
         for user_id in sorted(allowed):
             is_mention = user_id in mentioned
@@ -234,7 +236,6 @@ class CommentService:
                 user_id=user_id,
                 title=title,
                 message=f"{author} {verb}: {preview}",
-                link=target.url,
                 data=data,
                 notification_type=MENTION_TYPE if is_mention else REPLY_TYPE,
                 content_object=target.obj,

@@ -88,7 +88,7 @@ def test_document_ref(pilot):
 
     assert res.status_code == 200
     assert res.data["display_id"] == order.display_id
-    assert res.data["url"] == f"/sales/dtes/orders?open=sales.saleorder:{order.id}"
+    assert res.data["open"] == {"label": "sales.saleorder", "id": order.id}
     assert res.data["partner_name"] == "Imprenta Norte"
     assert res.data["accessible"] and res.data["exists"]
     assert res.data["domain"] == "origin"
@@ -105,8 +105,8 @@ def test_sale_order_relations_cover_pilot(pilot):
     assert data["unresolved"] == []
     delivery_link = next(r for r in data["relations"] if r["role"] == "delivery")
     assert delivery_link["semantic"] == "fulfillment" and delivery_link["direction"] == "outgoing"
-    # Despacho sin lista con `?selected` propio → resolvedor
-    assert delivery_link["target"]["url"] == f"/d/sales.saledelivery/{pilot['delivery'].id}"
+    # El despacho se abre a sí mismo (ADR-0168)
+    assert delivery_link["target"]["open"] == {"label": "sales.saledelivery", "id": pilot['delivery'].id}
 
 
 @pytest.mark.django_db
@@ -197,7 +197,7 @@ def test_purchase_receipt_relations(pilot):
     data = _relations(pilot["client"], "purchasing.purchasereceipt", receipt.id)
     assert ("purchase_order", "purchasing.purchaseorder", po.id) in _targets(data)
     assert _targets(data, "stock_move") and not _targets(data, "inventory_document")
-    assert data["document"]["url"] == f"/d/purchasing.purchasereceipt/{receipt.id}"
+    assert data["document"]["open"] == {"label": "purchasing.purchasereceipt", "id": receipt.id}
 
     po_data = _relations(pilot["client"], "purchasing.purchaseorder", po.id)
     assert ("receipt", "purchasing.purchasereceipt", receipt.id) in _targets(po_data)
@@ -224,7 +224,7 @@ def test_sale_return_relations_d6(pilot):
     assert _targets(data, "stock_move"), "la devolución enlaza el movimiento que repone stock"
     assert ("return", "sales.salereturn", sale_return.id) in _targets(
         _relations(pilot["client"], "sales.saleorder", order.id))
-    assert data["document"]["url"] == f"/d/sales.salereturn/{sale_return.id}"
+    assert data["document"]["open"] == {"label": "sales.salereturn", "id": sale_return.id}
 
 
 @pytest.mark.django_db

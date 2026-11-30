@@ -69,13 +69,15 @@ export function documentHref(ref: Pick<NavRef, "label" | "id" | "view">): string
 
 /**
  * Normaliza un payload con forma de `DocumentRef` (campo `*_document` de un serializer) a la referencia
- * que necesitan los enlaces. Prefiere `display_id`; `null` si no es un `DocumentRef` usable.
+ * que necesitan los enlaces. Abre `open` (el registro que declara el backend, ADR-0168) si viene;
+ * prefiere `display_id`; `null` si no es un `DocumentRef` usable.
  */
 export function documentRefTarget(ref: unknown): Required<Pick<NavRef, "label" | "id" | "display">> | null {
     if (!ref || typeof ref !== "object") return null
     const r = ref as Record<string, unknown>
-    const label = typeof r.label === "string" ? r.label : null
-    const id = typeof r.id === "number" ? r.id : null
+    const open = r.open && typeof r.open === "object" ? r.open as Record<string, unknown> : r
+    const label = typeof open.label === "string" ? open.label : null
+    const id = typeof open.id === "number" ? open.id : null
     const display =
         typeof r.display_id === "string" ? r.display_id
         : typeof r.display === "string" ? r.display

@@ -5,7 +5,8 @@ export interface DocRefValue {
     label: string
     id: number
     display: string
-    url?: string | null
+    /** Registro que abre el enlace, si no es el propio (`DocumentRef.open`, ADR-0168). */
+    open?: { label: string; id: number } | null
 }
 
 /**

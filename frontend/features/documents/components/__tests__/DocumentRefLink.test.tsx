@@ -46,9 +46,9 @@ describe("DocumentRefLink", () => {
         expect(openEntityMock).not.toHaveBeenCalled()
     })
 
-    it("reads a backend DocumentRef", () => {
-        render(<DocumentRefLink documentRef={{ label: "sales.saleorder", id: 4, display_id: "OV-4", url: "/ignored" }} />)
-        expect(screen.getByRole("link", { name: "OV-4" })).toHaveAttribute("href", "/sales/dtes/orders?open=sales.saleorder:4")
+    it("reads a backend DocumentRef and opens its `open` record", () => {
+        render(<DocumentRefLink documentRef={{ label: "sales.saledelivery", id: 4, display_id: "DES-4", open: { label: "sales.saleorder", id: 5 } }} />)
+        expect(screen.getByRole("link", { name: "DES-4" })).toHaveAttribute("href", "/sales/dtes/orders?open=sales.saleorder:5")
     })
 
     it("shows a type the app cannot open as plain text", () => {

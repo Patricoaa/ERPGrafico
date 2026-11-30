@@ -1,4 +1,4 @@
-export { ApprovalPoliciesView, NotificationBell, TaskActionCard, TaskInbox, WorkflowSettings } from './components'
+export { ApprovalPoliciesView, TaskActionCard, TaskInbox, WorkflowSettings } from './components'
 
 export { getTask, completeTask, rejectTask, getTasks, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, getApprovalPolicies, saveApprovalPolicy, deleteApprovalPolicy } from './api/workflowApi'
 export type { Task, TaskEvent, TaskAttachment, TaskDecisionResult, Notification, ApprovalPolicy, ApprovalPolicyPayload } from './api/workflowApi'

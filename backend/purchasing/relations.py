@@ -5,10 +5,10 @@ from core.documents.details import join, lines_count
 
 # OC: `?open` abre su ficha documental (ADR-0083, ADR-0168). Área "origin": encabeza el ciclo.
 DocumentTypeRegistry.register(DocumentType(
-    label="purchasing.purchaseorder", canonical_url="/purchasing/dtes/orders?open={label}:{id}", domain="origin",
+    label="purchasing.purchaseorder", domain="origin",
     detail=lambda o: join(getattr(o.warehouse, "name", None), lines_count(o)),
 ))
-# Recepción: sin URL declarada → resolvedor /d/ (transición hasta PR 7 de ADR-0168).
+# Recepción: se abre en su ficha (`?open=purchasing.purchasereceipt:id`, ADR-0168).
 DocumentTypeRegistry.register(DocumentType(
     label="purchasing.purchasereceipt", amount_field=None,
     detail=lambda r: join(lines_count(r), getattr(getattr(r, "warehouse", None), "name", None)),

@@ -2,9 +2,10 @@
 DocumentTypeRegistry — extensión de UniversalRegistry para el modelo documental (ADR-0080).
 
 UniversalRegistry ya aporta título, icono, permiso y plantillas de cada label. Aquí se
-declara lo que necesita la navegación documental: URL canónica y campos de estado,
-fecha y contraparte. Un label registrado en UniversalRegistry sin declaración propia
-usa los valores por defecto (introspección + resolvedor `/d/{label}/{id}`).
+declara lo que necesita la navegación documental: qué registro abre (`open_as`) y campos
+de estado, fecha y contraparte. Un label registrado en UniversalRegistry sin declaración
+propia usa los valores por defecto (introspección). El backend no emite URLs de documento:
+el frontend arma el enlace `?open=label:id` desde `DocumentRef.open` (ADR-0168).
 """
 
 from __future__ import annotations
@@ -17,8 +18,6 @@ from django.apps import apps
 from django.db import models
 
 from core.registry import SearchableEntity, UniversalRegistry
-
-RESOLVER_URL = "/d/{label}/{id}"
 
 DEFAULT_DATE_FIELDS = ("date", "delivery_date", "receipt_date", "return_date", "created_at")
 # Área operativa (ADR-0083): agrupa los relacionados en la ficha documental en el mismo
@@ -51,8 +50,9 @@ DEFAULT_PARTNER_PATHS = (
 @dataclass(frozen=True)
 class DocumentType:
     label: str
-    # Patrón con {id} o función (obj) -> url. None → resolvedor /d/{label}/{id}.
-    canonical_url: str | Callable[[models.Model], str] | None = None
+    # (obj) -> (label, id) del registro que se abre en su lugar (pago de remuneración → su
+    # liquidación). Lee solo FKs ya cargadas (`*_id`), sin consultas (ADR-0118). None → el propio.
+    open_as: Callable[[models.Model], tuple[str, int] | None] | None = None
     status_field: str | None = "status"
     date_field: str | None = None
     partner_path: str | None = None
@@ -124,19 +124,23 @@ class DocumentTypeRegistry:
         return entity.label if entity else model._meta.label_lower
 
     @classmethod
-    def canonical_url(cls, label: str, obj: models.Model) -> str:
-        url = cls.get(label).canonical_url
-        if callable(url):
-            return url(obj)
-        return (url or RESOLVER_URL).format(label=label, id=obj.pk)
+    def open_ref(cls, label: str, obj: models.Model) -> dict:
+        """`{label, id}` del registro que abre el enlace a `obj` (ADR-0168): el propio o su `open_as`."""
+        open_as = cls.get(label).open_as
+        target = open_as(obj) if open_as else None
+        if target and target[1] is not None:
+            return {"label": target[0], "id": target[1]}
+        return {"label": label, "id": obj.pk}
 
     @classmethod
-    def url_for(cls, label: str, pk) -> str:
-        """URL canónica sin cargar el objeto: patrón declarado o resolvedor (que redirige)."""
-        url = cls.get(label).canonical_url
-        if isinstance(url, str):
-            return url.format(label=label, id=pk)
-        return RESOLVER_URL.format(label=label, id=pk)
+    def open_ref_for(cls, obj: models.Model | None) -> dict | None:
+        """`open_ref` de un objeto cuyo tipo la app sabe abrir (registrado), o None (ADR-0168)."""
+        if obj is None:
+            return None
+        label = cls.label_for(type(obj))
+        if label not in cls._types and UniversalRegistry.get(label) is None:
+            return None
+        return cls.open_ref(label, obj)
 
     @classmethod
     def view_permission(cls, label: str) -> str:
