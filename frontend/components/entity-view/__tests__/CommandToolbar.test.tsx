@@ -159,9 +159,9 @@ describe("Collection command bar (ADR-0158 stage 3b)", () => {
         expect(within(toolbar()).getByRole("button", { name: "Agrupar: Cliente" })).toBeInTheDocument()
     })
 
-    it("hides a column from the display menu but never the identifier column", async () => {
+    it("hides a column from the columns menu but never the identifier column", async () => {
         const { user } = setup()
-        await user.click(within(toolbar()).getByRole("button", { name: "Vista" }))
+        await user.click(within(toolbar()).getByRole("button", { name: "Columnas" }))
         expect(screen.getByRole("checkbox", { name: "Folio" })).toBeDisabled()
         await user.click(screen.getByRole("checkbox", { name: "Cliente" }))
         await waitFor(() => expect(screen.queryByRole("columnheader", { name: /Cliente/ })).toBeNull())
@@ -264,7 +264,7 @@ describe("Collection utility row and narrow toolbar (ADR-0158 §1–2)", () => {
         const settings = within(bar).getByRole("button", { name: /Ajustes/ })
         expect(settings).toHaveAttribute("title", "Ajustes")
         expect(settings).toHaveTextContent("3")
-        for (const name of [/^Filtros/, /^Ordenar/, /^Agrupar/, /^Vista/]) {
+        for (const name of [/^Filtros/, /^Ordenar/, /^Agrupar/, /^Columnas/]) {
             expect(within(bar).queryByRole("button", { name })).toBeNull()
         }
         expect(within(bar).getByRole("button", { name: "Nueva nota" }).parentElement).toHaveClass("basis-full")

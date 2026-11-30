@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, Columns3, Layers, Plus, X, type
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
 import { MAX_SORT_KEYS, type CompiledSortField } from "../../core/define-query"
 import { CommandButton, CMYK_ACCENT } from "@/components/shared"
@@ -184,7 +185,35 @@ interface DisplayMenuProps {
     onColumnToggle: (id: string, visible: boolean) => void
 }
 
-/** Display body (layout + visible columns), shared by its own popover and «Ajustes». */
+interface LayoutToggleProps {
+    layouts: readonly LayoutOption[]
+    layout: string
+    onLayoutChange: (next: string) => void
+}
+
+interface ColumnsMenuProps {
+    columns: readonly ColumnOption[]
+    onColumnToggle: (id: string, visible: boolean) => void
+}
+
+/** Visible columns: checkboxes; the identifier column is disabled and marked «fija». */
+export function ColumnsMenuBody({ columns, onColumnToggle }: ColumnsMenuProps) {
+    return (
+        <ul aria-label="Columnas" className="max-h-64 overflow-y-auto pb-1">
+            {columns.map((column) => (
+                <li key={column.id}>
+                    <label className={cn("flex items-center gap-2 px-3 py-1.5 text-xs", column.locked ? "text-muted-foreground" : "cursor-pointer hover:bg-muted")}>
+                        <Checkbox aria-label={column.label} checked={column.visible} disabled={column.locked} onCheckedChange={(checked) => onColumnToggle(column.id, checked === true)} />
+                        <span className="truncate">{column.label}</span>
+                        {column.locked && <span className="ml-auto text-3xs">fija</span>}
+                    </label>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+/** Display body for the narrow-screen «Ajustes» popover: layout radios + visible columns. */
 export function DisplayMenuBody({ layouts, layout, onLayoutChange, columns, onColumnToggle }: DisplayMenuProps) {
     const showLayouts = layouts.length > 1
     const showColumns = columns.length > 0
@@ -213,35 +242,51 @@ export function DisplayMenuBody({ layouts, layout, onLayoutChange, columns, onCo
             {showColumns && (
                 <>
                     <p className={cn(SECTION, showLayouts && "border-t border-border/50")}>Columnas</p>
-                    <ul aria-label="Columnas" className="max-h-64 overflow-y-auto pb-1">
-                        {columns.map((column) => (
-                            <li key={column.id}>
-                                <label className={cn("flex items-center gap-2 px-3 py-1.5 text-xs", column.locked ? "text-muted-foreground" : "cursor-pointer hover:bg-muted")}>
-                                    <Checkbox aria-label={column.label} checked={column.visible} disabled={column.locked} onCheckedChange={(checked) => onColumnToggle(column.id, checked === true)} />
-                                    <span className="truncate">{column.label}</span>
-                                    {column.locked && <span className="ml-auto text-3xs">fija</span>}
-                                </label>
-                            </li>
-                        ))}
-                    </ul>
+                    <ColumnsMenuBody columns={columns} onColumnToggle={onColumnToggle} />
                 </>
             )}
         </>
     )
 }
 
-/** Layout and visible columns (ADR-0158 §10). */
-export function DisplayMenu({ layouts, layout, onLayoutChange, columns, onColumnToggle }: DisplayMenuProps) {
-    const [open, setOpen] = React.useState(false)
-    if (layouts.length <= 1 && columns.length === 0) return null
+/** Layout of the collection as a segmented toggle group (ADR-0165; was part of «Vista»). */
+export function LayoutToggle({ layouts, layout, onLayoutChange }: LayoutToggleProps) {
+    if (layouts.length <= 1) return null
     const current = layouts.find((l) => l.value === layout) ?? layouts[0]
+    return (
+        <ToggleGroup
+            type="single"
+            variant="segmented"
+            value={current?.value}
+            // Radix emits "" when the active option is pressed again: a layout is always chosen.
+            onValueChange={(next) => { if (next) onLayoutChange(next) }}
+            aria-label="Presentación"
+        >
+            {layouts.map((option) => {
+                const Icon = option.icon
+                return (
+                    <ToggleGroupItem key={option.value} value={option.value} aria-label={option.label} title={option.label} className="h-control-sm px-2">
+                        <Icon className="size-4" aria-hidden />
+                    </ToggleGroupItem>
+                )
+            })}
+        </ToggleGroup>
+    )
+}
+
+/** Visible columns in their own dropdown (ADR-0165). The value is how many are hidden. */
+export function ColumnsMenu({ columns, onColumnToggle }: ColumnsMenuProps) {
+    const [open, setOpen] = React.useState(false)
+    if (columns.length === 0) return null
+    const hidden = columns.filter((column) => !column.visible && !column.locked).length
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <CommandButton icon={current?.icon ?? Columns3} name="Vista" value={layouts.length > 1 ? current?.label : undefined} aria-expanded={open} />
+                <CommandButton icon={Columns3} name="Columnas" value={hidden > 0 ? `${hidden} ${hidden === 1 ? "oculta" : "ocultas"}` : undefined} aria-expanded={open} />
             </PopoverTrigger>
             <PopoverContent align="start" className="w-64 p-0">
-                <DisplayMenuBody layouts={layouts} layout={layout} onLayoutChange={onLayoutChange} columns={columns} onColumnToggle={onColumnToggle} />
+                <p className={SECTION}>Columnas</p>
+                <ColumnsMenuBody columns={columns} onColumnToggle={onColumnToggle} />
             </PopoverContent>
         </Popover>
     )

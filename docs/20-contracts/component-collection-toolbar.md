@@ -83,7 +83,8 @@ Las piezas tienen orden fijo. Cada una aparece solo si la entidad la declara:
 | `FilterMenu` | `query.filters` | E3 |
 | `SortMenu` | `query.sort` | E3 |
 | `GroupMenu` | `query.groupBy` | E3 |
-| `DisplayMenu` | más de un layout en `viewPolicy`, o columnas ocultables | E3 |
+| `ColumnsMenu` | columnas ocultables (desplegable propio, ADR-0165) | E3 |
+| `LayoutToggle` | más de un layout en `viewPolicy` (toggle group segmentado, ADR-0165) | E3 |
 | `divider` + `action` | solo si hay acción primaria; ninguna otra acción tras él | — |
 | `AppliedFilters` + total | hay un filtro activo, o siempre que el total sea conocido | E1 |
 
@@ -104,7 +105,7 @@ La página **no** arma la barra:
 
 | Regla | Detalle |
 |---|---|
-| Contenido | **Ícono + valor elegido**: Filtros `3` · Orden `Fecha ↓` (`Fecha ↓ +1` con más claves) · Grupo `Estado` · Vista `Tabla` |
+| Contenido | **Ícono + valor elegido**: Filtros `3` · Orden `Fecha ↓` (`Fecha ↓ +1` con más claves) · Grupo `Estado` · Columnas `2 ocultas`. La presentación no es un botón de comando: es un toggle group segmentado de íconos (`LayoutToggle`) |
 | Sin valor | Solo el ícono, sin borde de estado activo |
 | Con valor | Borde `--foreground` (estado activo) |
 | Nombre | Tooltip y `aria-label` con nombre y valor: `"Ordenar: Fecha descendente"`, `"Filtros: 3 activos"` |
@@ -112,7 +113,7 @@ La página **no** arma la barra:
 | Acción primaria | Conserva su texto (`ToolbarCreateButton`); es lo único después del separador |
 | Acciones extra | `extraActions: { id, icon, label, onClick?/href?, disabled? }[]` en la fila superior; el `action` sigue siendo sólo el primario |
 | `aria-expanded` | En todo botón que abre un popover |
-| Pantallas < `md` | Filtros, Orden, Grupo y Vista se juntan en un botón «Ajustes» (`SlidersHorizontal`) con el total de cambios; un solo popover sin popovers anidados. `Search` ocupa la fila y la acción primaria baja bajo ella (`basis-full md:basis-auto`). El popover respeta el ciclo del filtro: cerrar aplica, `Esc` descarta |
+| Pantallas < `md` | Filtros, Orden, Grupo, Columnas y Presentación se juntan en un botón «Ajustes» (`SlidersHorizontal`) con el total de cambios; un solo popover sin popovers anidados. `Search` ocupa la fila y la acción primaria baja bajo ella (`basis-full md:basis-auto`). El popover respeta el ciclo del filtro: cerrar aplica, `Esc` descarta |
 
 Tamaño `size="sm"` y tokens semánticos solamente (invariante 2). El badge de «Ajustes» cuenta: filtros con valor + orden distinto del `default` + grupo activo + columnas ocultas + layout distinto de tabla. No usa `query.isDirty` (ese estado sólo describe el desvío respecto a una vista guardada).
 
@@ -208,7 +209,7 @@ En ambos modos, el encabezado actúa solo sobre la primera clave y solo esa colu
 
 **Adaptador:** `useCollectionQuery(entity, { searchDef })` usa un `unifiedSearchDef` existente (vía `fromUnifiedSearchDef(def)`) en lugar de `entity.query`, para migrar la vista antes que su definición. Con el adaptador no hay orden múltiple, vistas ni agregados.
 
-**Montaje:** la pantalla pasa el resultado del hook a `<Collection.Root query={query}>`. Con `query`, `Collection.Toolbar` deja de ser la barra antigua y compone `ViewTabs` → fila de comandos (`Search`, `FilterMenu`, `SortMenu`, `GroupMenu`, `DisplayMenu`, `children`, analítica, `ExportMenu`, `action`) → `AppliedFilters`. `ExportMenu` recibe `query.params` salvo que se pase `exportFilters`. El buscador es `UnifiedSearchBar`: solo la caja de texto con sus sugerencias (Backspace en vacío quita el último filtro). La barra dibuja la fila de filtros aplicados. `useUnifiedSearch` expone `applyMany(values)`, que escribe varios parámetros en una sola actualización y resetea el cursor.
+**Montaje:** la pantalla pasa el resultado del hook a `<Collection.Root query={query}>`. Con `query`, `Collection.Toolbar` deja de ser la barra antigua y compone `ViewTabs` → fila de comandos (`Search`, `FilterMenu`, `SortMenu`, `GroupMenu`, `ColumnsMenu`, `LayoutToggle`, `children`, analítica, `ExportMenu`, `action`) → `AppliedFilters`. `ExportMenu` recibe `query.params` salvo que se pase `exportFilters`. El buscador es `UnifiedSearchBar`: solo la caja de texto con sus sugerencias (Backspace en vacío quita el último filtro). La barra dibuja la fila de filtros aplicados. `useUnifiedSearch` expone `applyMany(values)`, que escribe varios parámetros en una sola actualización y resetea el cursor.
 
 **Placeholder:** `query.search.placeholder` («Buscar guías de despacho…») es también el nombre accesible del buscador. Por defecto: «Buscar…».
 
@@ -249,10 +250,11 @@ El **encabezado de columna** usa el mismo estado: ordenar desde él reemplaza la
 - Elegir cierra el menú.
 - **Pendiente:** elegir el subtotal entre los `aggregate` declarados (llega con `groups/`, E4) y la preferencia «Grupos plegados al abrir».
 
-### 5.5 `DisplayMenu` (E3)
+### 5.5 `LayoutToggle` y `ColumnsMenu` (E3, ADR-0165)
 
-- **Layout:** radios con los layouts de `viewPolicy.availableViews`. El botón muestra el ícono y el nombre corto del layout actual.
-- **Columnas:** casillas de visibilidad para las columnas de la tabla montada. La columna identificadora (`primary`, o la primera) está deshabilitada y marcada «fija».
+- **`LayoutToggle`:** toggle group segmentado (`ToggleGroup variant="segmented"`) con un ícono por layout de `viewPolicy.availableViews`; nombre accesible y tooltip con el nombre corto. Siempre hay uno elegido: volver a pulsar el activo no lo deselecciona. No se muestra con un solo layout.
+- **`ColumnsMenu`:** desplegable propio (`CommandButton` «Columnas», valor `N ocultas`) con casillas de visibilidad para las columnas de la tabla montada. La columna identificadora (`primary`, o la primera) está deshabilitada y marcada «fija».
+- **Pantallas < `md`:** ambos viven en «Ajustes» (`DisplayMenuBody`: radios de presentación + casillas de columnas).
 - **Pendiente:** densidad ([density-system.md](./density-system.md)) y orden por arrastre.
 
 ### 5.6 `ExportMenu` (E1)

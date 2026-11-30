@@ -48,8 +48,13 @@ describe("ProductPriceEditor", () => {
         render(<Harness />)
         expect(screen.getAllByRole("table")).toHaveLength(1)
         const rows = within(screen.getByRole("table")).getAllByRole("row").filter((r) => r.closest("tbody"))
-        expect(within(rows[0]).getByText("Precio base")).toBeTruthy()
-        expect(within(rows[0]).getByRole("radio", { name: "Fijo" })).toBeTruthy()
+        const cells = within(rows[0]).getAllByRole("cell")
+        expect(within(cells[1]).getByText("Precio base")).toBeTruthy()
+        expect(within(cells[1]).queryByRole("radio")).toBeNull()
+        // El modo vive en la columna Condición, como toggle group segmentado.
+        const mode = within(cells[2]).getByRole("radiogroup", { name: "Modo del precio base" })
+        expect(mode).toHaveAttribute("data-variant", "segmented")
+        expect(within(mode).getByRole("radio", { name: "Fijo" })).toBeTruthy()
         expect(within(rows[1]).getByText("Mayorista")).toBeTruthy()
     })
 

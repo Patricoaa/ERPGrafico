@@ -164,20 +164,19 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                     <TableRow className="bg-primary/[0.03] hover:bg-primary/[0.03]">
                         <TableCell className="p-2" />
                         <TableCell className="p-2 text-left">
-                            <div className="flex flex-col gap-1.5">
-                                <span className="font-medium">Precio base</span>
-                                <ToggleGroup type="single" value={mode} onValueChange={changeMode} aria-label="Modo del precio base" className="justify-start gap-1">
-                                    {([["FIXED", "Fijo"], ["OPEN", "Abierto"]] as const).map(([value, label]) => (
-                                        <ToggleGroupItem key={value} value={value} size="sm"
-                                            className="h-control-xs px-2 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                                            {label}
-                                        </ToggleGroupItem>
-                                    ))}
-                                </ToggleGroup>
-                            </div>
+                            <span className="font-medium">Precio base</span>
+                            <p className="text-xs text-muted-foreground">
+                                {uomName(productUomId) ? `${uomName(productUomId)} · toda cantidad` : "Toda cantidad"}
+                            </p>
                         </TableCell>
-                        <TableCell className="p-2 text-left text-muted-foreground">
-                            {uomName(productUomId) ? `${uomName(productUomId)} · toda cantidad` : "Toda cantidad"}
+                        <TableCell className="p-2 text-left">
+                            <ToggleGroup type="single" variant="segmented" value={mode} onValueChange={changeMode} aria-label="Modo del precio base">
+                                {([["FIXED", "Fijo"], ["OPEN", "Abierto"]] as const).map(([value, label]) => (
+                                    <ToggleGroupItem key={value} value={value} className="h-control-xs px-3 text-xs">
+                                        {label}
+                                    </ToggleGroupItem>
+                                ))}
+                            </ToggleGroup>
                         </TableCell>
                         <TableCell className="p-2 text-right">
                             {isOpenPrice ? (

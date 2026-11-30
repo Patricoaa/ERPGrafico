@@ -14,6 +14,9 @@ const toggleVariants = cva(
                 default: "bg-transparent",
                 outline:
                     "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground",
+                // Opción de un control segmentado: el grupo dibuja el marco (ToggleGroup variant="segmented").
+                segmented:
+                    "rounded-sm bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm",
             },
             size: {
                 default: "h-10 px-3",
