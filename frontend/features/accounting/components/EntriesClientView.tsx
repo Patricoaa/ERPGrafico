@@ -47,7 +47,7 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
     const { openEntity } = useGlobalModals()
     // ADR-0152: ver un asiento abre su propia pestaña; crear y editar son el panel de la página. Editar es una
     // acción, no un enlace (ADR-0168): estado de la página.
-    const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const createPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const [editId, setEditId] = React.useState<number | null>(null)
     const { record: editingEntry } = useRecordById<JournalEntry>('/accounting/entries', createPanel.open ? null : editId)
     const closeEditor = () => {

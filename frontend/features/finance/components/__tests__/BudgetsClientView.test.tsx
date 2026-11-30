@@ -11,7 +11,6 @@ const m = vi.hoisted(() => ({
     rows: [] as Budget[],
     count: 0,
     navQuery: "",
-    selectedEntity: null as Budget | null,
     query: {
         params: {} as Record<string, string>,
         sorting: { mode: "server", state: null, onChange: vi.fn() },
@@ -51,9 +50,6 @@ vi.mock("@/components/providers", () => ({
 }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useOptionalGlobalModalActions: () => undefined,
-}))
-vi.mock("@/hooks/useSelectedEntity", () => ({
-    useSelectedEntity: () => ({ entity: m.selectedEntity, isLoading: false, clearSelection: vi.fn(), clearSelectionNow: vi.fn() }),
 }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: null }) }))
 vi.mock("../../entity-view/budget.entity", () => ({
@@ -148,7 +144,6 @@ beforeEach(() => {
     m.rows = [budget604]
     m.count = m.rows.length
     m.navQuery = ""
-    m.selectedEntity = null
     m.collectionProps = {}
     m.collectionOptions = {}
     m.panels = {}

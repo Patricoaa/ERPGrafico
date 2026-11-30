@@ -33,7 +33,7 @@ export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
     )
     const { employees } = useEmployees()
 
-    const panel = useCreatePanelRoute({ resolved: false })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const absenceActionsCtx: AbsenceActionsCtx = {

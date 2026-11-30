@@ -14,7 +14,7 @@ import {
     type CollectionViewMode,
 } from "@/components/entity-view"
 import { DocumentRowActions } from "@/features/orders"
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { EMPTY_SALES_ANALYTICS, useSaleOrderAnalytics, useSaleNoteGroups, useSaleOrderFacets, useSaleOrderGroups, useSalesNotes, useSalesOrders } from "@/features/sales"
 import { AlertTriangle } from "lucide-react"
 import type { SaleOrderFilters } from "@/features/sales/types"
@@ -38,9 +38,11 @@ const DEFAULT_PAGE = { pageIndex: 0, pageSize: 20 }
 
 
 export function SalesOrdersView({ viewMode, onSelectOrder, selectedId }: SalesOrdersViewProps) {
-    // ?selected abre la ficha documental en la pila (ADR-0083): OV en "orders", factura/nota
-    // en "notes". Con onSelectOrder (POS) la lista solo selecciona; el panel lo pone el host.
-    const sheet = useDocumentSheetRoute(onSelectOrder ? null : (viewMode === "orders" ? "sales.saleorder" : "billing.invoice"))
+    // La fila abre su ficha documental en una pestaña (ADR-0152): OV en "orders", factura/nota en "notes".
+    // Con onSelectOrder (POS) la lista solo selecciona; el panel lo pone el host.
+    const sheetLabel = onSelectOrder ? null : (viewMode === "orders" ? "sales.saleorder" : "billing.invoice")
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId(sheetLabel), toggle: (id: number, data?: unknown) => { if (sheetLabel) openEntity(sheetLabel, id, data) } }
     const selection: SheetSelection = onSelectOrder
         ? { selectedId: selectedId ?? null, toggle: (id) => onSelectOrder(selectedId === id ? null : id) }
         : { selectedId: sheet.selectedId ?? null, toggle: (id, data) => sheet.toggle(id, data) }

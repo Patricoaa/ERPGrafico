@@ -107,7 +107,7 @@ Hooks import from `./api/[name]Api`, never from `@/lib/api` directly. See [front
 - **Entity presentation first** (invariant #13): declare the entity once in `features/[name]/entity-view/[name].entity.ts` with `defineEntity<T>()` and compose it with `Collection.*`. See **step 4c**. `createEntityFields` / `*Fields.ts` / `AutoEntityCard` / `DataTable` are frozen: do not use them in a new feature.
 - Three states mandatory: loading (Skeleton), empty (EmptyState), error (toast handled by hook).
 - Status: `StatusBadge` only.
-- Forms: `react-hook-form` + `zodResolver(schema)`. El patrón canónico de edición desde lista es `useSelectedEntity` + modal local. Ver [list-modal-edit-pattern.md](../20-contracts/list-modal-edit-pattern.md).
+- Forms: `react-hook-form` + `zodResolver(schema)`. Editar un registro desde la lista abre su pestaña (`openEntity`, ADR-0152); el panel de página es solo para crear (`useCreatePanelRoute`).
 - Colors: semantic tokens only.
 
 ### 4b. Template: Drawer CRUD Canónico

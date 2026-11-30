@@ -37,7 +37,6 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
     const { openEntity } = useGlobalModals()
     // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea (con cuenta padre).
     const panel = useCreatePanelRoute({
-        resolved: false,
         external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open); if (!open) setFormParentId(null) } },
     })
 

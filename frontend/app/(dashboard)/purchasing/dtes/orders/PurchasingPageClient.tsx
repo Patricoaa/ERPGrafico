@@ -15,7 +15,7 @@ export default function PurchasingPageClient() {
 
     const isNew = searchParams.get('modal') === 'new'
 
-    // ?modal=new opens the purchase wizard; ?selected= opens the order's document sheet (useDocumentSheetRoute)
+    // ?modal=new opens the purchase wizard; the link to an order is ?open=purchasing.purchaseorder:id (ADR-0168)
     const closeWizard = () => {
         const params = new URLSearchParams(searchParams.toString())
         params.delete('modal')

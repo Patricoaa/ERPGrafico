@@ -68,7 +68,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
     const isLoading = isLoadingYr || isLoadingPeriods || isLoadingTax;
 
     // Nuevo año fiscal: ?modal=new o externalOpen.
-    const newFYPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } });
+    const newFYPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } });
 
     const previewModalOpen = !!previewResult;
     const previewData = previewResult ?? null;

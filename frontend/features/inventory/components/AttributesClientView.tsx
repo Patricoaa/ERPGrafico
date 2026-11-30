@@ -41,7 +41,7 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
         { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
     const archiveConfirm = useConfirmAction<Attribute>(async (attribute) => {

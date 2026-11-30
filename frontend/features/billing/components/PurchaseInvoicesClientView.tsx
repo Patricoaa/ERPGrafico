@@ -3,7 +3,7 @@
 import React from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { DocumentRowActions } from "@/features/orders"
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { usePurchaseInvoices } from "@/features/billing/hooks/usePurchaseInvoices"
 import { useInvoiceGroups } from "@/features/billing/hooks/useInvoiceGroups"
 import { type InvoiceFilters } from "@/features/billing/types"
@@ -20,7 +20,9 @@ export function PurchaseInvoicesClientView({ createAction }: Props) {
     const { search, groupBy, groupKey } = query
 
     // ?selected abre la ficha documental de la factura de compra (ADR-0083)
-    const sheet = useDocumentSheetRoute("billing.invoice")
+    // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId("billing.invoice"), toggle: (id: number, data?: unknown) => openEntity("billing.invoice", id, data) }
     const { view, onViewChange } = useCollectionViewMode("billing.invoice")
 
     const filters = { ...query.params } as InvoiceFilters

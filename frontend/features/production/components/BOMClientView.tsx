@@ -24,7 +24,7 @@ export function BOMClientView({ initialBoms }: BOMClientViewProps) {
 
 
     // La creación (`?modal=new`) es la pestaña de página; editar abre la pestaña de la BOM (ADR-0152).
-    const panel = useCreatePanelRoute({ resolved: false })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const { deleteBom } = useDeleteBomMutation()

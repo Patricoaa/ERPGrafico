@@ -781,3 +781,13 @@ export function useGlobalModals(): CombinedContextType {
     }
     return { ...actions, ...state }
 }
+
+/**
+ * Id del registro de `label` cuya pestaña está activa, o null (ADR-0168). Lo usan las listas para resaltar
+ * su fila; abrir una fila es `openEntity`. `label = null` lo desactiva (listas con selección propia, p. ej. POS).
+ */
+export function useActiveEntityId(label: string | null): number | null {
+    const state = useContext(GlobalModalStateContext)
+    const active = state?.activeEntity
+    return label && active?.label === label ? active.id : null
+}

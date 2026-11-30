@@ -53,7 +53,7 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
     }, [fetchPayrolls])
 
     // `?modal=new` crea una nómina; `?selected` abre el detalle (dos paneles sobre la misma ruta).
-    const createPanel = useCreatePanelRoute({ actions: [] })
+    const createPanel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null)

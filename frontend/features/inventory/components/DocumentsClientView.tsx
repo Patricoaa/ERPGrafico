@@ -8,7 +8,7 @@ import { documentActions, type InventoryDocumentActionsCtx } from "../documentAc
 import type { InventoryDocument } from "../types"
 import { inventoryDocumentEntity, inventoryDocumentViews } from "../entity-view/inventoryDocument.entity"
 import { toast } from "sonner"
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
 interface DocumentsClientViewProps {
@@ -42,7 +42,9 @@ export function DocumentsClientView({ documentTypeFilter, createAction }: Docume
     // Only the page grouping is bounded; server groups cover the whole result.
 
 
-    const sheet = useDocumentSheetRoute("inventory.inventorydocument")
+    // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId("inventory.inventorydocument"), toggle: (id: number, data?: unknown) => openEntity("inventory.inventorydocument", id, data) }
 
     const { annulDocument } = useInventoryDocumentMutations()
 

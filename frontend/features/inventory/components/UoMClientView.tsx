@@ -26,7 +26,7 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
     const query = useCollectionQuery(uomEntity, { sorting: "client" })
     const { search } = query
     const { uoms, isLoading, isError, refetch, archiveUoM } = useUoMs(search.filters)
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
     const { view, onViewChange } = useCollectionViewMode("inventory.uom")
     const collection = useEntityCollection(uomEntity, { rows: uoms, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })

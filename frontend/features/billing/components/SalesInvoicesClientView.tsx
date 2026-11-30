@@ -6,7 +6,7 @@ import { useInvoices } from "@/features/billing/hooks/useInvoices"
 import { useInvoiceGroups } from "@/features/billing/hooks/useInvoiceGroups"
 import { type InvoiceFilters } from "@/features/billing/types"
 import { DocumentRowActions } from "@/features/orders"
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { salesInvoiceEntity, salesInvoiceViews } from "../entity-view/salesInvoice.entity"
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 20 }
@@ -15,7 +15,9 @@ export function SalesInvoicesClientView() {
     const query = useCollectionQuery(salesInvoiceEntity)
     const { search, groupBy, groupKey } = query
     // ?selected abre la ficha documental de la factura (ADR-0083)
-    const sheet = useDocumentSheetRoute("billing.invoice")
+    // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId("billing.invoice"), toggle: (id: number, data?: unknown) => openEntity("billing.invoice", id, data) }
     const { view, onViewChange } = useCollectionViewMode("billing.invoice")
 
     const filters = { ...query.params, mode: 'sale' } as InvoiceFilters

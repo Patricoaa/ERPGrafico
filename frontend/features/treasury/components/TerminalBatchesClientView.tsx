@@ -32,8 +32,8 @@ export function TerminalBatchesClientView({
     const { batches, isLoading, isRefetching, isError, refetch } = useTerminalBatches(query.params)
     const filteredBatches = search.filterFn(batches)
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalbatch")
-    const batchPanel = useCreatePanelRoute({ actions: [], createValue: 'batch' })
-    const invoicePanel = useCreatePanelRoute({ actions: [], createValue: 'invoice' })
+    const batchPanel = useCreatePanelRoute({ createValue: 'batch' })
+    const invoicePanel = useCreatePanelRoute({ createValue: 'invoice' })
 
     const handleOpenBatch = useCallback(() => {
         const params = new URLSearchParams(searchParams.toString())

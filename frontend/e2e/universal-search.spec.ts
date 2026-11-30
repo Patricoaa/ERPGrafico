@@ -471,7 +471,7 @@ test.describe('Universal Search Navigation', () => {
             await route.fulfill({ json });
         });
 
-        // La lista alimenta `useBudgets`; el registro resuelve `useSelectedEntity` y la ejecución al panel.
+        // La lista alimenta `useBudgets`; la ficha carga el presupuesto por id.
         await page.route('**/api/accounting/budgets/?*', async route => {
             await route.fulfill({ json: { count: 1, next: null, previous: null, results: [budget] } });
         });

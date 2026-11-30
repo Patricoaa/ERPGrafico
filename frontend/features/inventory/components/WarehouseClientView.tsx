@@ -57,7 +57,7 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
    })
 
     // T-106: clearSelection viene directamente del hook — no re-declarar localmente (ADR-0020)
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
     const actionsCtx: WarehouseActionsCtx = {

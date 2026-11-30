@@ -69,7 +69,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
 
     // ADR-0152: editar una suscripción abre su pestaña (la ficha del producto); el panel de página solo crea.
     const { openEntity } = useGlobalModals()
-    const formPanel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen } })
+    const formPanel = useCreatePanelRoute({ external: { open: externalOpen } })
     // Historial de una suscripción: modal local de la página, no un enlace (ADR-0168).
     const [historyId, setHistoryId] = useState<number | null>(null)
 

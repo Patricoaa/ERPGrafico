@@ -246,7 +246,7 @@ if (hubEverOpenedRef.current && !isHubOpen && selectedId) {
 
 | Hook | Propósito | Documentación |
 |------|-----------|---------------|
-| `useSelectedEntity` | `?selected=<id>` → fetch + entity | `list-modal-edit-pattern.md` |
+| `GlobalModalProvider` (`DocumentLinkReader`) | `?open=label:id[&view=]` → pestaña del registro (ADR-0168) | `component-entity-drawers.md` §2.2.1 |
 | `useViewMode` | `?view=<mode>` → persist + URL | `component-datatable-views.md` |
 
 ---

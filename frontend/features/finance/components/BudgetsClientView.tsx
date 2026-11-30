@@ -44,7 +44,7 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
     const { view, onViewChange } = useCollectionViewMode("accounting.budget")
 
     // Crear (`?modal=new` / botón externo) es la pestaña de página; editar abre la pestaña del presupuesto.
-    const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const createPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     // Editar abre la pestaña del presupuesto; la ejecución es un panel de la página (ADR-0152). Por enlace,
     // `?open=accounting.budget:{id}&view=execution` abre la ejecución en la ficha (ADR-0168).
     const [executionBudget, setExecutionBudget] = useState<Budget | null>(null)

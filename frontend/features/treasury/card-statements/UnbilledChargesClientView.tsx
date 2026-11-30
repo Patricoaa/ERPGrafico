@@ -128,7 +128,7 @@ export function UnbilledChargesClientView({
         [filteredRows, currency],
     )
 
-    const createPanel = useCreatePanelRoute({ actions: [], enabled: !isAllCards })
+    const createPanel = useCreatePanelRoute({ enabled: !isAllCards })
     const closeChargePanel = () => {
         setEditChargeId(null)
         if (createPanel.open) createPanel.close()
