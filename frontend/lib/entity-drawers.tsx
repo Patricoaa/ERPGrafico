@@ -444,10 +444,11 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Inventory ─────────────────────────────────────────────────────────────
-    // Con datos completos (EntityBadge) abre directo; solo con id (enlaces desde documentos,
-    // ADR-0083) carga el producto primero. Sin ninguno → creación.
+    // Con id siempre carga el detalle: la fila del listado (o de un EntityBadge) no trae `pricing`,
+    // LdM ni atributos, y el formulario los inicializaría vacíos (p. ej. un precio abierto se
+    // vería como Fijo 0). Sin id → creación.
     "inventory.product": ({ id, open, onOpenChange, data, onSuccess }) => (
-        !data && id ? (
+        id ? (
             <ProductDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
         ) : (
             <ProductDrawer

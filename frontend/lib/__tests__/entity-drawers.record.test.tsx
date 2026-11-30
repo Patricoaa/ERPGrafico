@@ -53,6 +53,11 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         expect(JSON.parse(screen.getByTestId("drawer").textContent ?? "{}")).toMatchObject({ id: 42 })
     })
 
+    it("un producto con la fila del listado igual se carga por id: la fila no trae pricing ni LdM", () => {
+        render(<>{drawer("inventory.product", { id: 38, data: { id: 38, name: "Fila", price_mode: "OPEN" } })}</>)
+        expect(JSON.parse(screen.getByTestId("drawer").textContent ?? "{}")).toEqual({ mode: null, id: 38 })
+    })
+
     it("solo con id carga el registro por su endpoint y muestra el esqueleto mientras tanto", () => {
         const { rerender } = render(<>{drawer("hr.employee", { id: 8 })}</>)
         expect(m.calls[0]).toEqual(["/hr/employees", 8])
