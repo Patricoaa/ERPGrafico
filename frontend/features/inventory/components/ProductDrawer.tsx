@@ -379,6 +379,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 is_indefinite: data.is_indefinite ?? true,
                 contract_end_date: data.contract_end_date || "",
                 preferred_supplier: getId(data.preferred_supplier),
+                // Sin archivo nuevo. La clave debe existir: `ProductImageUpload` registra `image` y
+                // una clave ausente en los valores iniciales deja el formulario sucio al abrir.
+                image: undefined,
             } as Partial<ProductFormValues>
         },
         defaultValues: () => {
