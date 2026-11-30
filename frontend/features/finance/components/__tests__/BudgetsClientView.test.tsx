@@ -23,7 +23,6 @@ const m = vi.hoisted(() => ({
     },
     openEntity: vi.fn(),
     replace: vi.fn(),
-    deepLink: vi.fn(),
     getBudgets: vi.fn(),
     getBudgetDetail: vi.fn(),
     getBudgetExecution: vi.fn(),
@@ -53,7 +52,6 @@ vi.mock("@/components/providers", () => ({
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useOptionalGlobalModalActions: () => undefined,
 }))
-vi.mock("@/hooks/useDeepLinkEntity", () => ({ useDeepLinkEntity: m.deepLink }))
 vi.mock("@/hooks/useSelectedEntity", () => ({
     useSelectedEntity: () => ({ entity: m.selectedEntity, isLoading: false, clearSelection: vi.fn(), clearSelectionNow: vi.fn() }),
 }))
@@ -158,7 +156,6 @@ beforeEach(() => {
     m.query.search.isFiltered = false
     m.openEntity.mockReset()
     m.replace.mockReset()
-    m.deepLink.mockReset()
     m.query.search.applyFilter.mockReset()
     m.query.search.clearAll.mockReset().mockImplementation(() => { m.query.params = {} })
     m.getBudgets.mockReset().mockImplementation(async () => ({
@@ -215,30 +212,18 @@ describe("BudgetsClientView (ADR-0158/0152)", () => {
         expect(m.openEntity).toHaveBeenCalledWith("accounting.budget", 604)
     })
 
-    it("«Ver Ejecución» escribe selected + action sin abrir el editor", async () => {
+    it("«Ver Ejecución» abre el panel de ejecución de la página sin tocar la URL ni el editor (ADR-0168)", async () => {
         renderView()
         await userEvent.click(await screen.findByRole("button", { name: "Ver Ejecución" }))
-        expect(m.replace).toHaveBeenCalledWith(
-            "/finances/budgets/list?selected=604&action=execution",
-            { scroll: false },
-        )
+
+        expect(m.replace).not.toHaveBeenCalled()
         expect(m.openEntity).not.toHaveBeenCalled()
-        expect(m.panels["accounting.budget:default"]?.open).toBe(false)
-    })
-
-    it("el deep link con action=execution abre solo la pestaña de ejecución", () => {
-        m.navQuery = "selected=604&action=execution"
-        m.selectedEntity = budget604
-        renderView()
-
-        expect(m.deepLink).toHaveBeenCalledWith("accounting.budget", { actions: [null] })
         expect(m.panels["accounting.budget:execution"]).toMatchObject({
             open: true,
             variant: "execution",
             display: "Ejecución: Presupuesto 2026",
         })
         expect(screen.getByTestId("execution-panel")).toHaveTextContent("Presupuesto 2026")
-        expect(m.panels["accounting.budget:default"]?.open).toBe(false)
     })
 })
 

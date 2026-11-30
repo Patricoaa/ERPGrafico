@@ -3,12 +3,12 @@
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 from core.documents.details import join, lines_count
 
-# OC: `?selected` abre su ficha documental (ADR-0083). Área "origin": encabeza el ciclo.
+# OC: `?open` abre su ficha documental (ADR-0083, ADR-0168). Área "origin": encabeza el ciclo.
 DocumentTypeRegistry.register(DocumentType(
     label="purchasing.purchaseorder", canonical_url="/purchasing/dtes/orders?open={label}:{id}", domain="origin",
     detail=lambda o: join(getattr(o.warehouse, "name", None), lines_count(o)),
 ))
-# Recepción: sin lista con `?selected` propio → resolvedor /d/ (valor por defecto).
+# Recepción: sin URL declarada → resolvedor /d/ (transición hasta PR 7 de ADR-0168).
 DocumentTypeRegistry.register(DocumentType(
     label="purchasing.purchasereceipt", amount_field=None,
     detail=lambda r: join(lines_count(r), getattr(getattr(r, "warehouse", None), "name", None)),

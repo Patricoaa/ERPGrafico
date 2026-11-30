@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { Wallet } from "lucide-react"
 
@@ -14,7 +13,6 @@ import { budgetActions, type BudgetActionsCtx } from "@/features/finance/budgetA
 import { budgetEntity, budgetViews } from "@/features/finance/entity-view/budget.entity"
 import { useBudgets, type Budget } from "@/features/finance/hooks/useBudgets"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useServerDate } from '@/hooks/useServerDate'
 
 import { BudgetExecutionPanel } from "./BudgetExecutionPanel"
@@ -28,9 +26,6 @@ interface BudgetsClientViewProps {
 }
 
 export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAction }: BudgetsClientViewProps) {
-    const router = useRouter()
-    const pathname = usePathname()
-    const searchParams = useSearchParams()
 
     // ADR-0158: la barra canónica es dueña de búsqueda, filtros, orden y vistas; el viewset resuelve todo.
     const query = useCollectionQuery(budgetEntity)
@@ -50,14 +45,10 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
 
     // Crear (`?modal=new` / botón externo) es la pestaña de página; editar abre la pestaña del presupuesto.
     const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
-    // ADR-0152: `?selected` sin `action` abre el editor; con `action=execution` solo abre el panel de ejecución.
-    const executionPanel = useCreatePanelRoute<Budget>({
-        endpoint: "/accounting/budgets",
-        actions: ["execution"],
-        create: false,
-    })
+    // Editar abre la pestaña del presupuesto; la ejecución es un panel de la página (ADR-0152). Por enlace,
+    // `?open=accounting.budget:{id}&view=execution` abre la ejecución en la ficha (ADR-0168).
+    const [executionBudget, setExecutionBudget] = useState<Budget | null>(null)
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("accounting.budget", { actions: [null] })
 
     const [newBudget, setNewBudget] = useState({
         name: "",
@@ -76,13 +67,7 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
         }
     }
 
-    const openExecution = (id: number) => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("selected", String(id))
-        params.set("action", "execution")
-        // Simetría con `close()` (ADR-0152): «Atrás» no debe reabrir un panel ya cerrado.
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    }
+    const openExecution = (id: number) => setExecutionBudget(budgets.find(b => b.id === id) ?? null)
 
     const actionsCtx: BudgetActionsCtx = {
         onEdit: (id) => openEntity("accounting.budget", id),
@@ -183,12 +168,19 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
                 )}
             </EntityPanelTab>
 
-            <EntityPanelTab label="accounting.budget" {...executionPanel.tab} variant="execution" display={`Ejecución: ${executionPanel.entity?.name ?? "…"}`}>
+            <EntityPanelTab
+                label="accounting.budget"
+                variant="execution"
+                display={`Ejecución: ${executionBudget?.name ?? "…"}`}
+                id={executionBudget?.id ?? null}
+                open={executionBudget !== null}
+                onClose={() => setExecutionBudget(null)}
+            >
                 {(open) => (
                     <BudgetExecutionPanel
-                        budget={executionPanel.entity}
+                        budget={executionBudget}
                         open={open}
-                        onOpenChange={(next) => { if (!next) executionPanel.close() }}
+                        onOpenChange={(next) => { if (!next) setExecutionBudget(null) }}
                     />
                 )}
             </EntityPanelTab>

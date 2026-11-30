@@ -177,7 +177,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=DES-800').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/d\/sales\.saledelivery\/800/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -214,7 +215,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=DEV-801').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/d\/sales\.salereturn\/801/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -267,7 +269,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 900,
                         type: 'contacts.contact',
                         display: 'Empresa Test · 76.000.000-0',
-                        detail_url: '/contacts/900',
+                        detail_url: '/contacts?open=contacts.contact:900',
                         icon: 'users',
                         label: 'contacts.contact',
                     }],
@@ -291,7 +293,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=Empresa Test · 76.000.000-0').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/contacts\/900/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -305,7 +308,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 910,
                         type: 'hr.employee',
                         display: 'Juan Empleado (EMP-001)',
-                        detail_url: '/hr/employees/910',
+                        detail_url: '/hr/employees?open=hr.employee:910',
                         icon: 'user-check',
                         label: 'hr.employee',
                     }],
@@ -329,7 +332,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=Juan Empleado (EMP-001)').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/hr\/employees\/910/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -398,7 +402,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 930,
                         type: 'tax.f29declaration',
                         display: 'F29 Folio 930',
-                        detail_url: '/tax/f29/930',
+                        detail_url: '/accounting/closures?open=tax.taxperiod:930',
                         icon: 'file-badge',
                         label: 'tax.f29declaration',
                     }],
@@ -421,7 +425,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=F29 Folio 930').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/tax\/f29\/930/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -435,7 +440,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 931,
                         type: 'tax.accountingperiod',
                         display: 'Periodo 5/2026',
-                        detail_url: '/tax/periods/931',
+                        detail_url: '/accounting/closures?open=tax.taxperiod:931',
                         icon: 'calendar-clock',
                         label: 'tax.accountingperiod',
                     }],
@@ -457,7 +462,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=Periodo 5/2026').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/tax\/periods\/931/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -508,7 +514,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
                         id: 1,
                         type: 'core.user',
                         display: 'Admin User',
-                        detail_url: '/settings/users/1',
+                        detail_url: '/settings/users?open=core.user:1',
                         icon: 'user',
                         label: 'core.user',
                     }],
@@ -531,7 +537,8 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         const result = page.locator('text=Admin User').first();
         await expect(result).toBeVisible();
         await result.click();
-        await expect(page).toHaveURL(/.*\/settings\/users\/1/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
     });
 
     // ---------------------------------------------------------------------------
@@ -574,25 +581,25 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// ADR-0152 — links antiguos y regresión #260 (dos pestañas del mismo tipo)
+// ADR-0168 — enlaces ?open y regresión #260 (dos pestañas del mismo tipo)
 // ---------------------------------------------------------------------------
-test.describe('ADR-0152 — redirects y pestañas múltiples (#260)', () => {
+test.describe('ADR-0168 — enlaces ?open y pestañas múltiples (#260)', () => {
 
-    test('El enlace antiguo /finances/budgets/604 abre la ejecución en la lista', async ({ page }) => {
+    test('?open=accounting.budget:604&view=execution abre la ejecución en la ficha (ADR-0168)', async ({ page }) => {
         await mockBudgetEndpoints(page, [budgetRow(604, 'Presupuesto 2026')]);
 
-        await page.goto('/finances/budgets/604');
+        await page.goto('/finances/budgets/list?open=accounting.budget:604&view=execution');
 
-        await expect(page).toHaveURL(/\/finances\/budgets\/list\?selected=604&action=execution/);
-        await expect(page.locator('[data-tab-key="panel:accounting.budget:execution:604"]')).toBeVisible();
+        await expect(page).toHaveURL(/\/finances\/budgets\/list$/);
+        await expect(page.locator('[data-tab-key="accounting.budget:604"]')).toBeVisible();
         await expect(page.getByRole('dialog', { name: 'Ejecución: Presupuesto 2026' })).toBeVisible();
         await expect(page.getByText('Resumen de ejecución presupuestaria')).toBeVisible();
     });
 
-    test('El enlace antiguo /hr/payrolls/911 abre la pestaña y limpia la URL', async ({ page }) => {
+    test('?open=hr.payroll:911 abre la pestaña y limpia la URL (ADR-0168)', async ({ page }) => {
         await mockPayrollEndpoints(page, [payrollRow(911)]);
 
-        await page.goto('/hr/payrolls/911');
+        await page.goto('/hr/payrolls?open=hr.payroll:911');
 
         await expect(page).toHaveURL(/\/hr\/payrolls$/);
         await expect(page.locator('[data-tab-key="hr.payroll:911"]')).toBeVisible();

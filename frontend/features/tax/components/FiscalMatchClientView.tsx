@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
@@ -9,7 +9,6 @@ import { Collection, useCollectionQuery, useEntityCollection, useServerPage } fr
 import { Banner, Skeleton } from "@/components/shared"
 import { EntityPanelTab } from "@/components/providers"
 import { Button } from "@/components/ui/button"
-import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { FISCAL_MATCH_PAGE_SIZE } from "../api/fiscalMatchApi"
 import { useFiscalMatchCounts, useFiscalMatches } from "../hooks/useFiscalMatches"
 import { fiscalMatchEntity, fiscalMatchViews } from "../entity-view/fiscalMatch.entity"
@@ -35,8 +34,8 @@ export function FiscalMatchClientView() {
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
-    // `?selected={id}` abre la ficha del grupo (enlaces directos).
-    const panel = useCreatePanelRoute({ create: false })
+    // Ficha del grupo: panel de la página, sin URL (ADR-0168).
+    const [groupId, setGroupId] = useState<number | null>(null)
     // Los filtros por defecto viven en la URL: así se ven como chips y «Limpiar» vuelve a
     // ellos de forma visible. Solo escribe si faltan (tras escribir, ya no faltan: sin bucle).
     const query = searchParams.toString()
@@ -44,17 +43,9 @@ export function FiscalMatchClientView() {
         const next = withDefaultFilters(query)
         if (next !== null) router.replace(`${pathname}?${next}`, { scroll: false })
     }, [query, pathname, router])
-    const openGroup = useCallback((id: number) => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("selected", String(id))
-        router.push(`${pathname}?${params.toString()}`, { scroll: false })
-    }, [router, pathname, searchParams])
-    // La ficha siguió a otro grupo (el abierto se unió y se borró): `selected` apunta al nuevo.
-    const followGroup = useCallback((id: number) => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("selected", String(id))
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    }, [router, pathname, searchParams])
+    const openGroup = useCallback((id: number) => setGroupId(id), [])
+    // La ficha siguió a otro grupo (el abierto se unió y se borró): pasa a mostrar el nuevo.
+    const followGroup = useCallback((id: number) => setGroupId(id), [])
     // Los conteos se calculan desde la URL (no desde `search`) para alimentar las opciones
     // dinámicas del unified search sin circular dependencias. Ignoran el estado del filtro.
     const rawParams = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams])
@@ -91,7 +82,7 @@ export function FiscalMatchClientView() {
                     query={collectionQuery}
                     label="Cuadre"
                     selection="panel"
-                    selectedId={panel.selectedId}
+                    selectedId={groupId}
                     onOpen={(group) => openGroup(group.id)}
                 >
                     <Collection.Toolbar />
@@ -105,9 +96,9 @@ export function FiscalMatchClientView() {
                 </Collection.Root>
                 <CuadreInfo counts={counts} />
             </div>
-            <EntityPanelTab label={GROUP_LABEL} {...panel.tab}>
+            <EntityPanelTab label={GROUP_LABEL} id={groupId} open={groupId !== null} onClose={() => setGroupId(null)}>
                 {(open) => (
-                    <FiscalMatchDrawer id={panel.selectedId} open={open} onOpenChange={(o) => { if (!o) panel.close() }} onGroupChange={followGroup} />
+                    <FiscalMatchDrawer id={groupId} open={open} onOpenChange={(o) => { if (!o) setGroupId(null) }} onGroupChange={followGroup} />
                 )}
             </EntityPanelTab>
         </>

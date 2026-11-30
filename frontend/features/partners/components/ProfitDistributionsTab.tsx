@@ -13,7 +13,6 @@ import { ProfitDistributionActionModal, type ProfitDistributionActionRequest } f
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { profitDistributionEntity, profitDistributionViews } from "../entity-view/profitDistribution.entity"
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 
 interface ProfitDistributionsTabProps {
     /** Whether the new-distribution flow should open on mount (driven by URL ?modal=new-distribution) */
@@ -47,7 +46,6 @@ export function ProfitDistributionsTab({ initialFlowOpen = false, createAction }
 
     // Cada distribución abre su detalle en una pestaña propia (ADR-0152).
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("contacts.profitdistributionresolution")
 
     // Apertura del flujo desde la URL (?modal=new-distribution)
     useOnOpen(initialFlowOpen, () => setFlow(prev => ({ ...prev, selectedResolution: undefined, isFlowOpen: true })))

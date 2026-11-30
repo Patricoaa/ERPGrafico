@@ -136,7 +136,8 @@ test.describe('Universal Search Navigation', () => {
         await result.click();
 
         // Check if the resolver route was opened
-        await expect(page).toHaveURL(/.*\/d\/billing\.invoice\/1001/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
 
         // Check that the purchase invoice sheet opened as a drawer
         await expect(page.locator('text=Factura de Compra')).toBeVisible();
@@ -316,7 +317,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 601,
                         type: 'accounting.account',
                         display: '1.1.1.1 · Caja',
-                        detail_url: '/accounting/accounts/601',
+                        detail_url: '/accounting/accounts?open=accounting.account:601',
                         icon: 'book-open',
                         label: 'accounting.account'
                     }
@@ -345,7 +346,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/accounting\/accounts\/601/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Caja').first()).toBeVisible();
     });
 
@@ -357,7 +359,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 602,
                         type: 'accounting.journalentry',
                         display: 'AS-602',
-                        detail_url: '/accounting/entries/602',
+                        detail_url: '/accounting/entries?open=accounting.journalentry:602',
                         icon: 'notebook-pen',
                         label: 'accounting.journalentry'
                     }
@@ -388,7 +390,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/accounting\/entries\/602/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Asiento Contable').first()).toBeVisible();
     });
 
@@ -400,7 +403,7 @@ test.describe('Universal Search Navigation', () => {
                         id: 603,
                         type: 'accounting.fiscalyear',
                         display: 'Año Fiscal 2026',
-                        detail_url: '/accounting/closures/603',
+                        detail_url: '/accounting/closures?open=tax.taxperiod:603',
                         icon: 'calendar',
                         label: 'accounting.fiscalyear'
                     }
@@ -438,7 +441,8 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/.*\/accounting\/closures\/603/);
+        // Se abre como pestaña sobre la página actual (ADR-0168): la URL no cambia.
+        await expect(page).not.toHaveURL(/selected=|open=/);
         await expect(page.locator('text=Ejercicio 2026').first()).toBeVisible();
     });
 
@@ -493,10 +497,9 @@ test.describe('Universal Search Navigation', () => {
         await expect(result).toBeVisible();
         await result.click();
 
-        await expect(page).toHaveURL(/\/finances\/budgets\/list\?selected=604&action=execution/);
-        await expect(page.locator('[data-tab-key="panel:accounting.budget:execution:604"]')).toBeVisible();
-        await expect(page.getByRole('dialog', { name: 'Ejecución: Presupuesto 2026' })).toBeVisible();
-        await expect(page.getByText('Resumen de ejecución presupuestaria')).toBeVisible();
+        // El buscador abre la ficha del presupuesto en sitio (ADR-0168).
+        await expect(page).not.toHaveURL(/selected=|open=/);
+        await expect(page.locator('[data-tab-key="accounting.budget:604"]')).toBeVisible();
         // El PageHeader viejo de `/finances/budgets/[id]` traía un enlace «Volver»; aquí no existe.
         await expect(page.getByRole('link', { name: /Volver/ })).toHaveCount(0);
     });

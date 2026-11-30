@@ -41,7 +41,7 @@ class ContactsConfig(AppConfig):
                     subtitle_template="{tax_id} · {email}",
                     extra_info_template="",
                     list_url="/contacts",
-                    detail_url_pattern="/contacts/{id}",
+                    detail_url_pattern="/contacts?open=contacts.contact:{id}",
                     permission="contacts.view_contact",
                 )
             )
@@ -76,7 +76,7 @@ class ContactsConfig(AppConfig):
                     subtitle_template="Año {fiscal_year}",
                     extra_info_template="{status}",
                     list_url="/finances/partners/distributions",
-                    detail_url_pattern="/finances/partners/distributions",
+                    detail_url_pattern="/finances/partners/distributions?open=contacts.profitdistributionresolution:{id}",
                     permission="contacts.view_profitdistributionresolution",
                 )
             )

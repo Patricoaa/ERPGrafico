@@ -1,10 +1,9 @@
 "use client"
 
-import React, { useEffect, useState, useMemo } from "react"
+import React, { useState, useMemo } from "react"
 import { MoveHorizontal } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { useOnOpen } from "../hooks"
@@ -47,19 +46,6 @@ export function PartnersClientView({
         router.replace(query ? `?${query}` : pathname, { scroll: false })
     }, [searchParams, router, pathname])
     const { run, host } = usePartnerActions({ onClose: clearModalParams })
-
-    // Cada socio abre su ficha en una pestaña propia (ADR-0152); `?selected=id` solo es enlace profundo.
-    useDeepLinkEntity("contacts.partner")
-
-    // Enlaces antiguos `?ledger=id` (libro auxiliar) → ficha del socio.
-    const ledgerParam = searchParams.get("ledger")
-    useEffect(() => {
-        if (!ledgerParam) return
-        const params = new URLSearchParams(searchParams.toString())
-        params.delete("ledger")
-        params.set("selected", ledgerParam)
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    }, [ledgerParam, searchParams, router, pathname])
 
     useOnOpen(initialAddPartnerOpen, () => run({ type: "add-partner", contactId: Number(searchParams.get("contact")) || undefined }))
 

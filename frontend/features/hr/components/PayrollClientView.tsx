@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React, { useState, useMemo, useCallback } from "react"
 import { toast } from "sonner"
@@ -56,8 +55,6 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
     // `?modal=new` crea una nómina; `?selected` abre el detalle (dos paneles sobre la misma ruta).
     const createPanel = useCreatePanelRoute({ actions: [] })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada nómina abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("hr.payroll")
 
     const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null)
     const [paymentMode, setPaymentMode] = useState<'SALARY' | 'PREVIRED' | null>(null)

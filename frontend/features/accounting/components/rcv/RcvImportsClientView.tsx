@@ -5,7 +5,6 @@ import { Download } from "lucide-react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { ToolbarCreateButton } from "@/components/shared"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useRcvImports } from "../../hooks/useRcvImports"
 import { rcvImportEntity, rcvImportViews } from "../../entity-view/rcvImport.entity"
 import type { RcvDirection, RcvImportFilters, RcvImportStatus, RcvImportTrigger } from "../../types"
@@ -43,8 +42,6 @@ export function RcvImportsClientView() {
     const { search } = query
     const filters = useMemo(() => toImportFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("accounting.rcvimport")
-    // ADR-0152: cada documento abre su propia pestaña (abridor por defecto); `?selected` solo es enlace profundo.
-    useDeepLinkEntity("accounting.rcvimport")
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
     const { page, imports, isLoading, isRefetching, isError, refetch } = useRcvImports({

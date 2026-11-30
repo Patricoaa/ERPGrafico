@@ -59,7 +59,7 @@ class PurchasingConfig(AppConfig):
                     subtitle_template="{supplier_name}",
                     extra_info_template="{status}",
                     list_url="/purchasing/dtes/fulfillment",  # ADR-0090
-                    detail_url_pattern="/d/purchasing.purchasereturn/{id}",
+                    detail_url_pattern="/purchasing/dtes/fulfillment?open=purchasing.purchasereturn:{id}",
                     permission="purchasing.view_purchasereturn",
                 )
             )
@@ -80,7 +80,7 @@ class PurchasingConfig(AppConfig):
                     subtitle_template="{supplier_name}",
                     extra_info_template="{status}",
                     list_url="/purchasing/dtes/fulfillment",  # ADR-0090
-                    detail_url_pattern="/d/purchasing.purchasereceipt/{id}",
+                    detail_url_pattern="/purchasing/dtes/fulfillment?open=purchasing.purchasereceipt:{id}",
                     permission="purchasing.view_purchasereceipt",
                 )
             )

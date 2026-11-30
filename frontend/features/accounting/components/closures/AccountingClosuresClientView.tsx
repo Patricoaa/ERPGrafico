@@ -10,8 +10,7 @@ import { type AccountingPeriod, type TaxPeriod } from '../../types';
 import { useTaxPeriods, useReopenPeriod as useReopenTaxPeriod, DeclarationWizard } from '@/features/tax';
 import { AccountingPeriodCloseChecklistModal } from './AccountingPeriodCloseChecklist';
 
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { useSelectedFiscalYearPreview } from '../../hooks/useSelectedFiscalYearPreview';
+import { useFiscalYearPreview } from '../../hooks/useFiscalYearPreview';
 import { EmptyState, ToolbarCreateButton } from '@/components/shared';
 import { Collection, useCollectionQuery, useEntityCollection } from '@/components/entity-view';
 import { closureEntity, closureViews } from '../../entity-view/closure.entity';
@@ -25,9 +24,6 @@ interface AccountingClosuresClientViewProps {
 }
 
 export function AccountingClosuresClientView({ externalOpen, onExternalOpenChange }: AccountingClosuresClientViewProps) {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const pathname = usePathname();
 
     const {
         fiscalYears,
@@ -38,7 +34,9 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
         reopenFiscalYear
     } = useFiscalYears();
 
-    const { entity: selectedFromUrl, clearSelection: clearUrlSelection } = useSelectedFiscalYearPreview();
+    // Ejercicio cuyo cierre se previsualiza: estado de la página, no un enlace (ADR-0168).
+    const [previewYear, setPreviewYear] = useState<number | null>(null);
+    const { entity: previewResult } = useFiscalYearPreview(previewYear, () => setPreviewYear(null));
 
     const {
         periods,
@@ -69,16 +67,13 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
 
     const isLoading = isLoadingYr || isLoadingPeriods || isLoadingTax;
 
-    // Nuevo año fiscal: ?modal=new o externalOpen. Solo creación: ?selected es el preview de cierre.
+    // Nuevo año fiscal: ?modal=new o externalOpen.
     const newFYPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen, onOpenChange: onExternalOpenChange } });
 
-    // Derivado de URL: abrir preview wizard si hay ?selected= con datos
-    const previewModalOpen = !!selectedFromUrl;
-    const previewData = selectedFromUrl ?? null;
+    const previewModalOpen = !!previewResult;
+    const previewData = previewResult ?? null;
 
-    const clearSelection = () => {
-        clearUrlSelection();
-    };
+    const clearSelection = () => setPreviewYear(null);
 
     const handleCreateFY = async (year: number) => {
         try {
@@ -119,14 +114,10 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
             .sort((a, b) => b.year - a.year);
     }, [periods, taxPeriods, fiscalYears]);
 
-    const handlePreviewClosing = (year: number) => {
-        const params = new URLSearchParams(searchParams.toString());
-        params.set('selected', String(year));
-        router.push(`${pathname}?${params.toString()}`, { scroll: false });
-    };
+    const handlePreviewClosing = (year: number) => setPreviewYear(year);
 
     const handleConfirmClosing = async () => {
-        const year = selectedFromUrl?.year;
+        const year = previewResult?.year;
         if (!year) return;
         // Lanza si el cierre falla (el hook ya mostró el error). La selección se limpia al cerrar el wizard,
         // para que su pantalla de éxito siga visible.
@@ -252,7 +243,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
                     clearSelection();
                 }}
                 onConfirm={handleConfirmClosing}
-                year={selectedFromUrl?.year ?? 0}
+                year={previewResult?.year ?? 0}
                 preview={previewData}
                 isLoading={!previewData && previewModalOpen}
             />

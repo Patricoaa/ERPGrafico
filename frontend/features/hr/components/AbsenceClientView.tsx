@@ -9,7 +9,6 @@ import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollect
 import { AbsenceDrawer, useAbsences, deleteAbsence, absenceActions, type AbsenceActionsCtx, useEmployees } from "@/features/hr"
 import type { Absence } from "@/types/hr"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { absenceEntity, absenceViews } from "../entity-view/absence.entity"
 
 interface AbsenceClientViewProps {
@@ -36,8 +35,6 @@ export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
 
     const panel = useCreatePanelRoute({ resolved: false })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("hr.absence")
 
     const absenceActionsCtx: AbsenceActionsCtx = {
         onEdit: (absence) => openEntity("hr.absence", absence.id, absence),

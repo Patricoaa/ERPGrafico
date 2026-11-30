@@ -254,32 +254,30 @@ The `render()` method works with both patterns:
 
 > ⚠️ The former `CardActions` wrapper was removed with the dead-code cleanup ([ADR-0072](../10-architecture/adr/0072-dead-shared-exports-removal.md)): card/kanban surfaces use `DataCell.ActionGroup` + `DataCell.Action` / `DataCell.ActionMenu` directly.
 
-### 5.3 Routing — `useEntityRouteActions`
+### 5.3 Routing — row actions do not write the URL (ADR-0168)
 
-The hook **`frontend/hooks/useEntityRouteActions.ts`** centralises the query-param convention.
+`useEntityRouteActions` (`?selected` / `?action`) was removed (ADR-0168, PR 5).
 
-| Param | Reader | Writer |
-|--------|--------|--------|
-| `?selected={id}` | `useSelectedEntity` (existing — ADR-0020) | `openSelected(id)` |
-| `?detail={id}` | **deprecado** (ADR-0028) — preferir `openEntity(label, id)` con `mode='view'` | `openDetail(id)` |
-| ~~`?hub={id}`~~ | retirado con el Order Hub (ADR-0083 U6); los documentos usan `?selected` + `useDocumentSheetRoute` | — |
+- **Open the record:** `openEntity(label, id, row)` — its own workspace tab (ADR-0152).
+- **Action on the record** (deposit, pay, disburse, edit in a page panel): page state
+  (`useState`) feeding an `EntityPanelTab` or a modal. Actions are not deep links.
+- **Deep link to a record:** `?open=label:id[&view=]`, read only by `GlobalModalProvider`
+  (`useNavigator().hrefFor`). A `view` the ficha recognises (e.g. `execution` on a budget) opens that view.
+- `?modal=new` remains the creation trigger (`useCreatePanelRoute({ actions: [] })`).
 
-Mutually exclusive: opening any of the three closes the others. `clearActions()` removes all
-three while preserving every other param (filters, pagination, viewMode, etc).
-
-> Do not use `?view=` as a param — it is **reserved** for the table/card viewMode switch
-> (see `useViewMode`).
+> Do not use `?view=` as a list param — it is **reserved** for the table/card viewMode switch
+> (see `useViewMode`); `&view=` only travels next to `?open=`.
 
 ### 5.4 Card `onClick` — navigation convention
 
 The `<EntityCard>` component accepts an `onClick` prop that, when present, makes the card
 keyboard-accessible (`role="button"`, `tabIndex={0}`, `cursor-pointer`).
 
-**Convention:** `onClick` navigates to `?selected={id}` (ADR-0020) to open the entity's edit
-drawer. This is the predominant pattern (~64% of clickable cards).
+**Convention:** `onClick` opens the record's tab with `openEntity(label, id, item)` (ADR-0152). It never
+writes `?selected` (ADR-0168).
 
 ```tsx
-<EntityCard onClick={() => openSelected(item.id)} actions={myActions.render(item, ctx)}>
+<EntityCard onClick={() => openEntity("app.model", item.id, item)} actions={myActions.render(item, ctx)}>
   ...
 </EntityCard>
 ```

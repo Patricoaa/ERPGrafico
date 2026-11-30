@@ -12,7 +12,7 @@ def _partners():
 
 DocumentTypeRegistry.register(DocumentType(
     label="contacts.partnertransaction",
-    canonical_url=lambda tx: f"/finances/partners/composition?selected={tx.partner_id}",
+    canonical_url=lambda tx: f"/finances/partners/composition?open=contacts.partner:{tx.partner_id}",
     domain="capital",
     status_field=None,
     amount_field="amount",
@@ -26,7 +26,7 @@ DocumentTypeRegistry.register(DocumentType(
 # Ficha del socio (ADR-0133): etiqueta de vista sobre Contact restringida a socios. Un contacto
 # no socio no existe con esta etiqueta (404). Se lee con el permiso de contactos.
 DocumentTypeRegistry.register(DocumentType(
-    label="contacts.partner", canonical_url="/finances/partners/composition?selected={id}",
+    label="contacts.partner", canonical_url="/finances/partners/composition?open={label}:{id}",
     status_field=None, amount_field=None, date_field="partner_since",
     domain="capital",
     queryset=_partners, permission="contacts.view_contact",
@@ -35,7 +35,7 @@ DocumentTypeRegistry.register(DocumentType(
 # Ficha de distribución de utilidades (ADR-0083): resolución contable del resultado de un ejercicio.
 DocumentTypeRegistry.register(DocumentType(
     label="contacts.profitdistributionresolution",
-    canonical_url="/finances/partners/distributions?selected={id}",
+    canonical_url="/finances/partners/distributions?open={label}:{id}",
     status_field="status",
     amount_field="net_result",
     date_field="resolution_date",

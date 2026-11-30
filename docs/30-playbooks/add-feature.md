@@ -245,23 +245,12 @@ export type { [Name]Input } from './components/forms/schema'
 app/(dashboard)/[name]/
   page.tsx      # imports from features/[name]
   layout.tsx    # optional
-  [id]/page.tsx # redirect server-side a ?selected (ADR-0020)
+  # sin [id]/page.tsx: el enlace es ?open=label:id (ADR-0168)
 ```
 
-> **ADR-0152:** la fila abre el registro con `openEntity(label, id, fila)` (el comportamiento por defecto de `Collection.Root` si `entity.label` está en `ENTITY_DRAWERS`); registra el drawer en `lib/entity-drawers.tsx` y usa `useDeepLinkEntity(label)` para los enlaces `?selected=`. La página solo monta `EntityPanelTab` para creación o paneles con `variant`.
+> **ADR-0152:** la fila abre el registro con `openEntity(label, id, fila)` (el comportamiento por defecto de `Collection.Root` si `entity.label` está en `ENTITY_DRAWERS`); registra el drawer en `lib/entity-drawers.tsx`: el enlace `?open=label:id` (ADR-0168) funciona sin código en la vista. La página solo monta `EntityPanelTab` para creación o paneles con `variant`.
 
-> **Si la entidad está registrada en el `UniversalRegistry`** (aparece en la barra de búsqueda global), la ruta `[id]/page.tsx` DEBE ser un **redirect server-side** a `<list_url>?selected={id}` per [ADR-0020](../10-architecture/adr/0020-modal-on-list-edit-ux.md). La lista lee el param y abre su modal local con `initialData` fetcheado. Ver [list-modal-edit-pattern.md](../20-contracts/list-modal-edit-pattern.md) para el contrato completo.
-
-```tsx
-// app/(dashboard)/[module]/[entity-plural]/[id]/page.tsx
-import { redirect } from 'next/navigation'
-import { searchableEntityRoutes } from '@/lib/searchableEntityRoutes'
-
-export default async function [Name]DetailPage({ params }: { params: { id: string } }) {
-  const listUrl = searchableEntityRoutes['[app].[entity]']  // e.g. 'sales.saleorder'
-  redirect(`${listUrl}?selected=${params.id}`)
-}
-```
+> **No crees `[id]/page.tsx` redirectoras** (ADR-0168): el enlace a un registro es `{listUrl}?open={label}:{id}` y lo resuelve `GlobalModalProvider`. Basta con `listUrl` en `ENTITY_REGISTRY` y el drawer en `ENTITY_DRAWERS`.
 
 
 ### 7. Tests

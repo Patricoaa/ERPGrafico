@@ -70,10 +70,10 @@ def test_document_url_for_uses_canonical_url():
     # La factura depende del lado del documento: sin el objeto, el resolvedor (transición, ADR-0168).
     assert DocumentTypeRegistry.url_for("billing.invoice", 7) == "/d/billing.invoice/7"
     # Deep links canónicos: T-79 ya no valida estos patrones (ADR-0022 / ADR-0152).
-    assert DocumentTypeRegistry.url_for("accounting.budget", 604) == "/finances/budgets/list?selected=604"
-    assert DocumentTypeRegistry.url_for("hr.payroll", 911) == "/hr/payrolls?selected=911"
+    assert DocumentTypeRegistry.url_for("accounting.budget", 604) == "/finances/budgets/list?open=accounting.budget:604"
+    assert DocumentTypeRegistry.url_for("hr.payroll", 911) == "/hr/payrolls?open=hr.payroll:911"
 
 
 def test_payrollpayment_canonical_url_points_at_its_payroll():
     payment = SimpleNamespace(payroll_id=911)
-    assert DocumentTypeRegistry.canonical_url("hr.payrollpayment", payment) == "/hr/payrolls?selected=911"
+    assert DocumentTypeRegistry.canonical_url("hr.payrollpayment", payment) == "/hr/payrolls?open=hr.payroll:911"

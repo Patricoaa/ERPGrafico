@@ -10,7 +10,6 @@ import { ActionConfirmModal, MoneyDisplay } from '@/components/shared'
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { portfolioActions, type PortfolioActionsCtx } from "../portfolioActions"
 import { useCreditPortfolio, useCreditHistory } from "../hooks/useCredits"
-import { useEntityRouteActions } from "@/hooks/useEntityRouteActions"
 import { ShieldAlert } from "lucide-react"
 import { toast } from "sonner"
 import { formatMoney } from "@/lib/money"
@@ -36,19 +35,29 @@ export function CreditPortfolioClientView({
     const { contacts: rawContacts, isLoading, refetch } = useCreditPortfolio()
     const { data: rawHistory, isLoading: loadingHistory } = useCreditHistory()
 
-    const assignmentPanel = useCreatePanelRoute<CreditContact>({ endpoint: '/contacts', external: { open: externalOpen } })
-    const selectedContact = assignmentPanel.entity
-    const clearSelection = assignmentPanel.close
-    const { openSelected } = useEntityRouteActions()
+    // Asignar crédito: nuevo (`?modal=new` / botón externo) o sobre un contacto de la fila. Es una acción de la
+    // página, no un enlace (ADR-0168).
+    const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen } })
+    const [editContact, setEditContact] = useState<CreditContact | null>(null)
+    const selectedContact = createPanel.open ? null : editContact
+    const clearSelection = useCallback(() => {
+        setEditContact(null)
+        if (createPanel.open) createPanel.close()
+    }, [createPanel])
+    const assignmentTab = {
+        id: selectedContact?.id ?? null,
+        open: createPanel.open || editContact !== null,
+        onClose: clearSelection,
+    }
 
     const [writeOffContact, setWriteOffContact] = useState<CreditContact | null>(null)
     const [ledgerContact, setLedgerContact] = useState<CreditContact | null>(null)
 
     const portfolioCtx = useMemo<PortfolioActionsCtx>(() => ({
-        onEdit: (id) => openSelected(id),
+        onEdit: (id) => setEditContact(rawContacts.find(c => c.id === id) ?? null),
         onWriteOff: (contact) => setWriteOffContact(contact),
         canWriteOff: (contact) => !contact.is_default_customer && Number(contact.credit_balance_used) > 0,
-    }), [openSelected])
+    }), [rawContacts])
 
     const handleWriteOff = useCallback(async () => {
         if (!writeOffContact) return
@@ -91,11 +100,11 @@ export function CreditPortfolioClientView({
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
-            <EntityPanelTab label="contacts.contact" variant="credit" display={selectedContact ? `Asignar crédito · ${selectedContact.name}` : "Asignar crédito"} {...assignmentPanel.tab}>
+            <EntityPanelTab label="contacts.contact" variant="credit" display={selectedContact ? `Asignar crédito · ${selectedContact.name}` : "Asignar crédito"} {...assignmentTab}>
                 {(open) => (
                     <CreditAssignmentModal
                         open={open}
-                        onOpenChange={(open) => { if (!open) assignmentPanel.close() }}
+                        onOpenChange={(open) => { if (!open) clearSelection() }}
                         contact={selectedContact}
                         onSuccess={handleModalSuccess}
                     />

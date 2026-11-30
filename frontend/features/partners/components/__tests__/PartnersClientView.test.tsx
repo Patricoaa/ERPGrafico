@@ -19,7 +19,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/providers", () => ({
     useGlobalModals: () => ({ openEntity: m.openEntity }),
 }))
-vi.mock("@/hooks/useDeepLinkEntity", () => ({ useDeepLinkEntity: vi.fn() }))
 vi.mock("@/features/contacts", () => ({
     usePartners: () => ({ partners: m.partners, isLoading: false, isFetching: false, refetch: vi.fn(), error: null }),
     netEquityPercentages: () => ({}),
