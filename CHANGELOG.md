@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.5](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.4...v0.4.5) (2026-11-30)
+
+
+### ✨ Features
+
+* **pricing:** la UI y los mensajes llaman «regla de precio» a los ajustes ([eee21cb](https://github.com/Patricoaa/ERPGrafico/commit/eee21cbdd856239fe95ad733036dcbe3079fe798))
+* **ui:** presentación como toggle group segmentado y columnas en su propio menú (ADR-0165) ([09b7b03](https://github.com/Patricoaa/ERPGrafico/commit/09b7b03f128ea85b9ed46e66779d05d43c6e1345))
+
 ### [0.4.4](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.3...v0.4.4) (2026-11-30)
 
 
