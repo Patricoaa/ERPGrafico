@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.6](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.5...v0.4.6) (2026-11-30)
+
+
+### 🚀 Maintenance
+
+* **deps:** bump the pip-minor-patch group in /backend with 3 updates ([77d5992](https://github.com/Patricoaa/ERPGrafico/commit/77d5992fa0628d25f51d4197f6db92dc456398df))
+
 ### [0.4.5](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.4...v0.4.5) (2026-11-30)
 
 
