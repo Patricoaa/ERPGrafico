@@ -3,7 +3,6 @@ export * from './AttributesClientView';
 export * from './AttributeDrawer';
 export * from './BarcodeModal';
 export * from './CategoryClientView';
-export * from './MovementClientView';
 export * from './ProductAnalyticsModal';
 export * from './ProductClientView';
 export * from './StockReport';

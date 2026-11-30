@@ -23,9 +23,6 @@ vi.mock("next/navigation", async () => {
         useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(nav.subscribe, () => nav.query)),
     }
 })
-vi.mock("@/hooks/useSelectedEntity", () => ({
-    useSelectedEntity: (o: { endpoint: string | null }) => ({ entity: o.endpoint ? { id: 5, name: "Central", code: "C1", address: "" } : null, isLoading: false, clearSelection: vi.fn() }),
-}))
 const save = vi.hoisted(() => vi.fn(async () => { await new Promise(r => setTimeout(r, 30)) }))
 vi.mock("../../hooks/useWarehouseMutations", () => ({ useWarehouseMutations: () => ({ saveWarehouse: save }) }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
@@ -46,10 +43,10 @@ function Tabs() {
 }
 
 function Page() {
-    const panel = useCreatePanelRoute<{ id: number; name: string; code: string; address: string }>({ endpoint: "/inventory/warehouses" })
+    const panel = useCreatePanelRoute()
     return (
         <EntityPanelTab label="inventory.warehouse" {...panel.tab}>
-            {(open) => <WarehouseDrawer open={open} onOpenChange={(o) => { if (!o) panel.close() }} initialData={panel.entity ?? undefined} />}
+            {(open) => <WarehouseDrawer open={open} onOpenChange={(o) => { if (!o) panel.close() }} />}
         </EntityPanelTab>
     )
 }
@@ -78,7 +75,7 @@ describe("WarehouseDrawer in a workspace tab", () => {
         expect(screen.getByText(/^tabs:/).textContent).toBe("tabs:")
     })
 
-    for (const q of ["selected=5", "modal=new"]) {
+    for (const q of ["modal=new"]) {
         it(`saving the page panel closes its tab without the unsaved-changes dialog (${q})`, async () => {
             nav.set(q)
             render(<GlobalModalProvider><Page /><Tabs /></GlobalModalProvider>)

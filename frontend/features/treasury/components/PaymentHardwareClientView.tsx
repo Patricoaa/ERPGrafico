@@ -50,8 +50,8 @@ export function PaymentHardwareClientView({
     const { providers, refetch: refetchProviders, deleteProvider } = useTerminalProviders()
     const { refetch: refetchDevices, deleteDevice } = useTerminalDevices(deviceFilters)
 
-    const providerPanel = useCreatePanelRoute({ selectedParam: 'selected-provider', createValue: 'new-provider', resolved: false })
-    const devicePanel = useCreatePanelRoute({ selectedParam: 'selected-device', createValue: 'new-device', resolved: false })
+    const providerPanel = useCreatePanelRoute({ createValue: 'new-provider' })
+    const devicePanel = useCreatePanelRoute({ createValue: 'new-device' })
     const { openEntity } = useGlobalModals()
 
 

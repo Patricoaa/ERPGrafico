@@ -13,7 +13,7 @@ import {
     useServerPage,
 } from "@/components/entity-view"
 import { DocumentRowActions } from "@/features/orders"
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { AlertTriangle } from "lucide-react"
 import type { OrderFilters } from "../api/purchasingApi"
 import { purchaseOrderEntity, purchaseOrderViews } from "../entity-view/purchaseOrder.entity"
@@ -41,7 +41,9 @@ export function PurchaseOrdersView({ viewMode, createAction }: PurchaseOrdersVie
 }
 
 function PurchaseOrderCollection({ createAction }: { createAction?: React.ReactNode }) {
-    const sheet = useDocumentSheetRoute("purchasing.purchaseorder")
+    // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId("purchasing.purchaseorder"), toggle: (id: number, data?: unknown) => openEntity("purchasing.purchaseorder", id, data) }
     const query = useCollectionQuery(purchaseOrderEntity)
     const { groupBy, groupKey, params } = query
     const [pageState, setPageState] = useServerPage([params, groupBy], DEFAULT_PAGE)
@@ -133,7 +135,9 @@ function PurchaseOrderCollection({ createAction }: { createAction?: React.ReactN
 }
 
 function PurchaseNoteCollection() {
-    const sheet = useDocumentSheetRoute("billing.invoice")
+    // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
+    const { openEntity } = useGlobalModals()
+    const sheet = { selectedId: useActiveEntityId("billing.invoice"), toggle: (id: number, data?: unknown) => openEntity("billing.invoice", id, data) }
     const query = useCollectionQuery(purchaseNoteEntity)
     const { search, groupBy, groupKey } = query
     const filters = query.params

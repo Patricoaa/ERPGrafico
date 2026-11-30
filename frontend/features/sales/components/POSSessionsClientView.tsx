@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAuth } from "@/contexts/AuthContext"
 
-import { useDocumentSheetRoute } from "@/hooks/useDocumentSheetRoute"
+import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { posSessionEntity, posSessionViews } from "../entity-view/posSession.entity"
@@ -58,7 +58,9 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
     )
 
     // La ficha de la sesión (resumen + informe X/Z + relaciones) es la única superficie de la sesión.
-    const sheet = useDocumentSheetRoute("treasury.possession")
+    const { openEntity } = useGlobalModals()
+    const activeSessionId = useActiveEntityId("treasury.possession")
+    const openSession = (id: number, data?: POSSession) => openEntity("treasury.possession", id, data)
 
     const [selectedSession, setSelectedSession] = useState<POSSession | null>(null)
     const [closeDialogOpen, setCloseDialogOpen] = useState(false)
@@ -68,7 +70,7 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
         void queryClient.invalidateQueries({ queryKey: POS_SESSIONS_QUERY_KEY })
         void queryClient.invalidateQueries({ queryKey: ['pos-session', selectedSession?.id] })
         // Al cerrar se muestra su informe Z en la ficha.
-        if (selectedSession && !(sheet.selectedId === selectedSession.id && sheet.isOpen)) sheet.toggle(selectedSession.id)
+        if (selectedSession && activeSessionId !== selectedSession.id) openSession(selectedSession.id)
         refetch()
     }
 
@@ -79,7 +81,7 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
     const actionsCtx: POSSessionActionsCtx = {
         // #233: solo quien abrió la sesión de POS o un superusuario puede cerrarla.
         canClose: (session) => !!authUser && (authUser.is_superuser || authUser.id === Number(session.user)),
-        onOpen: (session) => sheet.toggle(session.id, session),
+        onOpen: (session) => openSession(session.id, session),
         onDownloadReport: async (session, type) => {
             try {
                 await downloadPdf(session.id, type)
@@ -99,7 +101,7 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
                 collection={collection}
                 view={view}
                 onViewChange={onViewChange}
-                onOpen={(session) => sheet.toggle(session.id, session)}
+                onOpen={(session) => openSession(session.id, session)}
                 actions={posSessionActions.forCollection(actionsCtx)}
                 query={query}
             >

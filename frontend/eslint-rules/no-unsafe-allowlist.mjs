@@ -64,7 +64,6 @@ export const NO_UNSAFE_BASELINE = {
     "features/users/hooks/useUserSearch.ts": 1,
     "features/workflow/api/workflowApi.ts": 17,
     "hooks/useAllowedPaymentMethods.ts": 3,
-    "hooks/useSelectedEntity.test.tsx": 2,
     "hooks/useStockValidation.ts": 1,
     "hooks/useTreasuryAccounts.ts": 6,
     "lib/server-fetch.ts": 2,

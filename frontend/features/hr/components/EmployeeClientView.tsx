@@ -31,7 +31,7 @@ export function EmployeeClientView({ initialEmployees }: EmployeeClientViewProps
         // Groups span the whole list, not one page.
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
-    const panel = useCreatePanelRoute({ resolved: false })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const { archiveEmployee } = useEmployeeMutations()

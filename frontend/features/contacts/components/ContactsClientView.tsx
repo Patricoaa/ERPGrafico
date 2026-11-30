@@ -35,7 +35,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction, initi
     const { openEntity } = useGlobalModals()
 
     // Esta pestaña de página queda solo para crear: `resolved: false` ignora `?selected`.
-    const panel = useCreatePanelRoute<Contact>({ external: { open: isNewModalOpen }, resolved: false })
+    const panel = useCreatePanelRoute({ external: { open: isNewModalOpen } })
 
     const confirmArchive = async () => {
         if (!archiveTarget) return

@@ -70,7 +70,6 @@ Central configuration: **`frontend/lib/query-config.ts`** exports a `staleTime` 
 
 - **Polling sync**: when a query uses `refetchInterval`, set `staleTime` to match the interval (or less) to avoid extra refetches between polls.
 - **WebSocket + staleTime**: entity-bus `invalidateQueries` bypasses staleTime. staleTime only applies between invalidations or on component remount.
-- **`useSelectedEntity`** uses `staleTime: 0 + gcTime: 0` intentionally (panel close → discard cache). Do not copy this pattern unless the same panel-lifecycle semantics are needed.
 
 ### Forbidden patterns
 
@@ -358,26 +357,15 @@ States: `idle | dirty | invalid | saving | synced | error`. Pair with `<AutoSave
 
 Attaches a `beforeunload` warning while the autosave status is `dirty | saving | invalid`. Pass the status returned by `useAutoSaveForm`.
 
-### `useSelectedEntity<T>(opts)` 🟢
+### ~~`useSelectedEntity<T>(opts)`~~ — eliminado (ADR-0168)
 
-Lee el query param `?selected=<id>` y fetchea la entidad desde el endpoint dado. Reutiliza cache de TanStack Query. Maneja 404 y 403 con toast y cleanup automático. Usado por listas para implementar el patrón deeplink → modal (ADR-0020).
+Leía `?selected=<id>` para abrir un modal de lista. Abrir un registro es `openEntity` (pestaña, ADR-0152); cargarlo por id
+dentro de su ficha es `useRecordById(endpoint, id)`; el enlace profundo es `?open=label:id`.
 
-```ts
-const { entity, isLoading, clearSelection } = useSelectedEntity<Category>({
-  endpoint: '/api/inventory/categories',
-  paramName: 'selected',  // default — omitible
-})
-```
+### `useActiveEntityId(label)` 🟢
 
-| prop/return | type | notes |
-|-------------|------|-------|
-| `endpoint` | `string` | Base API endpoint sin trailing slash ni id |
-| `paramName` | `string?` | Nombre del param. Default: `'selected'` |
-| `entity` | `T \| null` | Entidad fetcheada; null si param ausente, loading, o error |
-| `isLoading` | `boolean` | true solo cuando hay id presente y se está fetching |
-| `clearSelection` | `() => void` | `router.replace(pathname)` sin el param; preserva otros params |
-
-Ver contrato completo: [list-modal-edit-pattern.md §2.3](./list-modal-edit-pattern.md#23-hook-useselectedentity).
+`(label: string | null) => number | null` (`@/components/providers`). Id del registro de `label` cuya pestaña está activa;
+las listas lo usan para resaltar su fila (ADR-0168). `null` lo desactiva.
 
 ### `useInitializeForm<TData, TForm>(opts)` 🟢
 

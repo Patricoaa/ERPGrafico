@@ -14,7 +14,7 @@ import { budgetExecutionEntity, budgetExecutionViews, type BudgetExecutionItem }
 import { useBudgetDetailData, type Budget } from "../hooks/useBudgets"
 
 interface BudgetExecutionPanelProps {
-    /** Registro resuelto por `useSelectedEntity`; evita repetir el GET del presupuesto (ADR-0152). */
+    /** Fila de la lista o registro de la ficha; evita repetir el GET del presupuesto (ADR-0152). */
     budget: Budget | null
     open: boolean
     onOpenChange: (open: boolean) => void

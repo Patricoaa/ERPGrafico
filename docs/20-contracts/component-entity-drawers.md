@@ -141,7 +141,7 @@ const panel = useCreatePanelRoute<Contact>({ endpoint: '/contacts', external: { 
 - Varios paneles sobre una ruta se separan con `actions` (`[null, 'detail']`, `['disburse']`, `['view']`); `create: false` en los paneles que no crean; `enabled` / `resolved` cubren pestañas de la página y selecciones que la vista resuelve de sus filas.
 - `EntityPanelTab` (`@/components/providers`) registra la pestaña mientras `open`, muestra el drawer solo con su pestaña activa y a tamaño completo, y llama `onClose` al cerrar la pestaña. `id = null` = creación. Para estado no ligado a la URL (p. ej. libro de crédito) se pasan `id`/`open`/`onClose` a mano.
 - Alcance: **todo lo que crea o edita una entidad** es pestaña (drawers, wizards y modales de formulario). Quedan como overlay las acciones puntuales sobre un registro (pagar, depositar, cerrar sesión/año/periodo, confirmaciones, historiales y detalles de solo lectura).
-- Parámetros propios: `selectedParam` / `createValue` (`selected-device`, `modal=new-device`, `modal=batch`). Dos paneles del mismo registro se distinguen con `variant` en `EntityPanelTab`.
+- Parámetro propio: `createValue` (`modal=new-device`, `modal=batch`). Dos paneles del mismo registro se distinguen con `variant` en `EntityPanelTab`.
 - Un `BaseModal` (y por tanto un `GenericWizard` en `surface="modal"`) montado dentro de `EntityPanelTab` se renderiza solo como panel a tamaño completo (`PersistentPanelContext`); no hay que reescribirlo como `Drawer`.
 
 **Ficha documental (ADR-0083, revierte D4).** Los documentos abren su ficha documental ([component-document-sheet.md](./component-document-sheet.md)): OV y OC → `OrderSheet`, factura/nota → `InvoiceSheet` (U2–U3; `SaleOrderDrawer`, `PurchaseOrderDrawer` e `InvoiceDrawer` eliminados). Ningún label redirige al Order Hub. Las fichas documentales **no** reciben `onSuccess` en su adaptador: sus acciones no deben cerrar la pila.
@@ -160,7 +160,7 @@ const panel = useCreatePanelRoute<Contact>({ endpoint: '/contacts', external: { 
 - **`view`** llega a la ficha como `EntityDrawerProps.view` (`OpenEntityOptions.view`); la ficha que no lo reconoce lo ignora. Las acciones que ejecutan algo no viajan en el enlace.
 - **`useNavigator()`** (`@/hooks/useNavigator`) es el único punto de apertura de «otro documento»: `open(ref)` (pestaña sobre la página actual; sin ficha → `go`), `go(ref, { replace? })` (`router.push` al fondo con `?open`, siempre por `runGuarded`) y `hrefFor(ref)` (el mismo enlace, para `<a href>`). Las funciones puras viven en `lib/document-navigation.ts` (`parseOpenParam`, `documentHref`, `documentHomeUrl`); el fondo de un tipo es su `listUrl` en `ENTITY_REGISTRY`.
 - `openEntity` directo queda para registros **de la propia página** (fila de su colección, «nuevo»).
-- **Migración completa en las listas (ADR-0168, PR 2–5):** `useDeepLinkEntity` y `useEntityRouteActions` se eliminaron; ninguna vista lee `?selected` / `?action` (queda solo la bandeja de tareas, que sale con las notificaciones en PR 7). Las acciones —desembolsar, depositar, pagar, editar cargo o asiento, ejecución de presupuesto, preview de cierre, ficha de grupo del cuadre— son estado de la página. `useDocumentSheetRoute` ya no lee la URL.
+- **Migración completa en las listas (ADR-0168, PR 2–5):** `useDeepLinkEntity`, `useEntityRouteActions`, `useDocumentSheetRoute` y `useSelectedEntity` se eliminaron (PR 6: `useCreatePanelRoute` solo crea; la fila activa la da `useActiveEntityId`); ninguna vista lee `?selected` / `?action` (queda solo la bandeja de tareas, que sale con las notificaciones en PR 7). Las acciones —desembolsar, depositar, pagar, editar cargo o asiento, ejecución de presupuesto, preview de cierre, ficha de grupo del cuadre— son estado de la página.
 
 ### 2.3 `segmenter` — segmentador de datos opcional
 
@@ -411,10 +411,8 @@ son las que lo hacen operar como un detalle real (DET-02):
 
 **Recarga / "siempre-recargable"**
 
-- `?selected=` es state-en-URL: un F5/reload vuelve a montar el overlay con la entidad seleccionada.
-  El hook canónico `useSelectedEntity` re-fetchea `${endpoint}/${id}/` y reutiliza la cache de
-  TanStack Query si la lista ya cargó el mismo id (contrato `list-modal-edit-pattern.md` §2.3).
-- Al cambiar `?selected=` de un id a otro, la lista NO se re-monta; solo se actualiza el overlay.
+- Las pestañas no se serializan en la URL (ADR-0152): un F5 vuelve a la lista. Para compartir o recargar un registro
+  se usa su enlace `?open=label:id` (ADR-0168); la ficha lo carga con `useRecordById`.
 
 **Foco**
 
@@ -449,12 +447,12 @@ son las que lo hacen operar como un detalle real (DET-02):
 | `<TransactionViewModal>` (eliminado) | drawer de entidad en modo `view` vía `openEntity` |
 | Importar un `*Drawer` y montarlo a mano para drill-down genérico | registrar en `ENTITY_DRAWERS` + `openEntity` |
 | Página de detalle propia que renderiza contenido (`[id]/page.tsx` con UI) | server `redirect('${listUrl}?selected=${id}')` (ADR-0020, §5.1) |
-| Cerrar el overlay con `router.push` (deja historial falso) | `clearSelection` (`router.replace`) del hook `useSelectedEntity` |
+| Cerrar el overlay con `router.push` (deja historial falso) | `onOpenChange(false)` de la pestaña / `useCreatePanelRoute().close` |
 | `label` distinto entre `ENTITY_DRAWERS` y `ENTITY_REGISTRY` | misma clave `app.model` en ambos |
 | Drawer de entidad sin `mode` (dos componentes view/edit separados) | un drawer con `mode?: DrawerMode` |
 | Calcular modo manualmente: `mode ?? (initialData ? "view" : "create")` | Usar `useDrawerMode({ mode, initialData })` |
 | Combinar `initialData` con fetch interno (`useQuery` dentro del drawer) | Elegir UNA estrategia: O `initialData`, O fetch con `id` |
-| `handleClose*` / `isCreateOpen` / `useSelectedEntity` + `router.replace` escritos en cada vista | `useCreatePanelRoute` + `EntityPanelTab` |
+| `handleClose*` / `isCreateOpen` + `router.replace` escritos en cada vista | `useCreatePanelRoute` (creación) + `EntityPanelTab` |
 | Adaptador con aliases: `<Drawer accountId={id} onSaved={onSuccess} />` | Estandarizar props en el Drawer a `id` y `onSuccess` |
 | Cerrar tras guardar con `setTimeout(() => onOpenChange(false), …)` o en `mutate(…, { onSuccess })` sin `await` | `await` de la mutación y cerrar dentro del callback de `handleSubmit` |
 | Modal de confirmación que llama `save(pendingValues)` directo | `onConfirm={() => void form.handleSubmit(save)()}` |

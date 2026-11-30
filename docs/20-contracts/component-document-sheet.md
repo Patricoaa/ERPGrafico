@@ -73,7 +73,7 @@ The list row opens the sheet **through the `openEntity` stack** (not a page-loca
 
 ### Lists
 
-Document lists open the sheet with `useDocumentSheetRoute(label)` (`@/hooks`): `toggle(id, row)` opens the document's tab (`openEntity`, the row feeds the tab title), `selectedId` is the document of the active tab of that list (row highlight), `?selected` is deep link only. Lists embedded in a host with their own panel (POS) pass `null`.
+Document lists open the sheet with `openEntity(label, id, row)` (the row feeds the tab title) and highlight the row of the active tab with `useActiveEntityId(label)` (`@/components/providers`, ADR-0168). The deep link is `?open=label:id`, read by the provider. Lists embedded in a host with their own panel (POS) pass `null`.
 
 ## 6. Embedded mode
 

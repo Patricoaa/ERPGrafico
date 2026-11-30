@@ -7,7 +7,7 @@ import api from "@/lib/api"
 /**
  * Carga un registro por id desde `${endpoint}/${id}/` (ADR-0152). Lo usan los drawers del registro
  * (`ENTITY_DRAWERS`) cuando se abren solo con el id (enlace profundo, relaciones) y no con la fila.
- * Comparte la clave de caché de `useSelectedEntity`, así que reutiliza lo que la lista ya cargó.
+ * La clave de caché es `[endpoint, id]`.
  * `id` nulo/0 desactiva la consulta.
  */
 export function useRecordById<T>(endpoint: string, id: number | null | undefined) {

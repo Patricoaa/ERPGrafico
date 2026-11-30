@@ -65,7 +65,7 @@ describe("ContactsClientView (ADR-0152)", () => {
 
     it("keeps the page panel for creation only", () => {
         render(<ContactsClientView isNewModalOpen />)
-        expect(m.panelOptions).toEqual({ external: { open: true }, resolved: false })
+        expect(m.panelOptions).toEqual({ external: { open: true } })
         expect(screen.getByTestId("panel-tab")).toHaveTextContent("contacts.contact")
     })
 })

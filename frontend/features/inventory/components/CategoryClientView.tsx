@@ -35,7 +35,7 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
         { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
     const archiveConfirm = useConfirmAction<Category>(async (category) => {

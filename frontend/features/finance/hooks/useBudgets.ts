@@ -14,7 +14,7 @@ export function useBudgetDetailData(id: number | null, initialBudget?: Budget | 
         queryKey: [...FINANCE_KEYS.budgets.detailData(id ?? 0), source],
         queryFn: async () => {
             if (initialBudget) {
-                // The panel already has the row loaded by `useSelectedEntity`: no second GET.
+                // The panel already has the row (list row or record tab): no second GET.
                 const execution = await financeApi.getBudgetExecution(id as number)
                 return { budget: initialBudget, execution }
             }

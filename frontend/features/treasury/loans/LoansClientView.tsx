@@ -68,7 +68,7 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
     // Registrar (`?modal=new`) y desembolsar son pestañas de página; el detalle de cada crédito abre su
     // propia pestaña (ADR-0152). Desembolsar es una acción, no un enlace (ADR-0168): estado de la página.
     const { openEntity } = useGlobalModals()
-    const registerPanel = useCreatePanelRoute({ actions: [] })
+    const registerPanel = useCreatePanelRoute()
     const [disburseLoan, setDisburseLoan] = useState<BankLoan | null>(null)
 
     const handleReset = useCallback(() => {

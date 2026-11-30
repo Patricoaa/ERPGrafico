@@ -37,7 +37,7 @@ export function EmployeeMovementClientView({ initialMovements }: EmployeeMovemen
     )
     const { employees } = useEmployees()
 
-    const panel = useCreatePanelRoute({ resolved: false })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const [paymentModalOpen, setPaymentModalOpen] = useState(false)

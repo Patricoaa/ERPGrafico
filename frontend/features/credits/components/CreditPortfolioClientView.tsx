@@ -37,7 +37,7 @@ export function CreditPortfolioClientView({
 
     // Asignar crédito: nuevo (`?modal=new` / botón externo) o sobre un contacto de la fila. Es una acción de la
     // página, no un enlace (ADR-0168).
-    const createPanel = useCreatePanelRoute({ actions: [], external: { open: externalOpen } })
+    const createPanel = useCreatePanelRoute({ external: { open: externalOpen } })
     const [editContact, setEditContact] = useState<CreditContact | null>(null)
     const selectedContact = createPanel.open ? null : editContact
     const clearSelection = useCallback(() => {

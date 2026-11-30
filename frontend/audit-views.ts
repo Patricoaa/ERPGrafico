@@ -17,7 +17,6 @@ const files = [
   "features/inventory/components/CategoryClientView.tsx",
   "features/inventory/components/DocumentsClientView.tsx",
   "features/inventory/components/InventoryCountClientView.tsx",
-  "features/inventory/components/MovementClientView.tsx",
   "features/inventory/components/ProductClientView.tsx",
   "features/inventory/components/StockReport.tsx",
   "features/inventory/components/UoMCategoryClientView.tsx",

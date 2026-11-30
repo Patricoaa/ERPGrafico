@@ -36,7 +36,7 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
         { sorting: query.sorting },
     )
 
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
     const handleSave = async (category?: UoMCategory) => {

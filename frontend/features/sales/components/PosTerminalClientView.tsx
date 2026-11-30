@@ -30,7 +30,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     const router = useRouter()
 
     // Cada terminal abre su ficha en una pestaña propia (ADR-0152); esta pestaña de página solo crea.
-    const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
     const handleToggleActive = async (terminal: Terminal) => {
