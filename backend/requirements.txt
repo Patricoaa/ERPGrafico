@@ -3,13 +3,13 @@ djangorestframework==3.18.3
 django-cors-headers==4.9.0
 psycopg2==2.9.13
 redis==8.2.0
-django-allauth==65.22.1
+django-allauth==65.23.0
 djangorestframework-simplejwt==5.5.1
 uvicorn==0.54.0
 gunicorn==27.0.1
 python-dotenv==1.2.4
 dj-database-url==3.1.2
-reportlab==5.1.1
+reportlab==5.1.2
 django-filter==26.2
 celery==5.7.0
 django-celery-beat==2.9.0
@@ -32,7 +32,7 @@ channels==4.3.2
 channels-redis==4.3.0
 weasyprint==70.0
 qrcode[pil]==8.2
-sentry-sdk[django]==3.0.0
+sentry-sdk[django]==3.0.1
 # Reloj de depuración (ADR-0139 D4): solo se importa con DEBUG + DEBUG_CLOCK_ENABLED=1
 time-machine==3.6.0
 pytest-benchmark==5.3.1
