@@ -26,4 +26,4 @@ def work_order_relations(work_order):
 
 
 # Sin ficha ni detalle: lista de BOM
-DocumentTypeRegistry.register(DocumentType(label="production.bom", canonical_url="/production/boms", status_field=None))
+DocumentTypeRegistry.register(DocumentType(label="production.bom", canonical_url="/production/boms?open={label}:{id}", status_field=None))

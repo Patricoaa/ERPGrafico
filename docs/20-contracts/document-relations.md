@@ -101,7 +101,9 @@ Universal search returns `detail_url = DocumentTypeRegistry.url_for(label, id)` 
 | `treasury.possession` | `/sales/sessions?open={label}:{id}` (ADR-0168) |
 | `treasury.treasurymovement` | `/treasury/operaciones/movements?selected={id}` |
 | `accounting.journalentry` | `/accounting/entries?selected={id}` |
-| `inventory.stockmove` | `/inventory/reports/movements?selected={id}` |
+| `inventory.stockmove` | `/inventory/operations/stock?open={label}:{id}` (ADR-0168) |
+| `inventory.subscription` | `/purchasing/subscriptions?open={label}:{id}` (ADR-0168) |
+| `production.bom` | `/production/boms?open={label}:{id}` (ADR-0168) |
 | everything else (e.g. `sales.saledelivery`) | `/d/{label}/{id}` |
 
 ## 5. UI components

@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { showApiError } from "@/lib/errors"
 
 import React, { useMemo } from "react"
@@ -39,8 +38,6 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
 
     const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada categoría abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("inventory.uomcategory")
 
     const handleSave = async (category?: UoMCategory) => {
         if (category) {

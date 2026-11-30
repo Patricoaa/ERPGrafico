@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
 import { Eye, Factory, FileText, Plus, Keyboard, Printer, Link2 } from 'lucide-react'
@@ -187,12 +186,13 @@ interface WorkOrderWizardProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess?: (workOrderId?: number) => void
+  /** La OT acaba de crearse (modo `create`). Quien monta el wizard decide si sigue aquí o abre su pestaña (ADR-0168). */
+  onCreated?: (workOrderId: number) => void
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrderWizardProps) {
-  const router = useRouter()
+export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated }: WorkOrderWizardProps) {
   const { user } = useAuth()
   const { multiplier: vatMultiplier } = useVatRate()
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false)
@@ -879,16 +879,8 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess }: WorkOrd
                           const matIdx = unifiedStages.findIndex(s => s.id === 'MATERIAL_ASSIGNMENT')
                           setViewingStepIndex(matIdx >= 0 ? matIdx : 0)
 
-                          // Sync URL transition create -> manage
-                          const url = new URL(window.location.href)
-                          url.searchParams.delete('new')
-                          url.searchParams.delete('modal')
-                          url.searchParams.delete('type')
-                          url.searchParams.delete('product_id')
-                          url.searchParams.set('selected', String(workOrderId))
-                          router.replace(url.pathname + url.search, { scroll: false })
-
                           onSuccess?.(workOrderId)
+                          onCreated?.(workOrderId)
                         } else {
                           fetchOrder()
                           onSuccess?.(workOrderId)

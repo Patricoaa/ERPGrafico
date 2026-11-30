@@ -2,7 +2,6 @@
 
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { showApiError } from "@/lib/errors"
 
 import { useState, useMemo, useCallback } from "react"
@@ -68,42 +67,11 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
     const pathname = usePathname()
     const searchParams = useSearchParams()
 
-    // URL-driven state
-    const selectedId = searchParams.get("selected") ? Number(searchParams.get("selected")) : null
-    const action = searchParams.get("action")
     // ADR-0152: editar una suscripción abre su pestaña (la ficha del producto); el panel de página solo crea.
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("inventory.subscription", { actions: ["edit"] })
     const formPanel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen } })
-    const isHistoryOpen = !!selectedId && action === "history"
-
-    // Suscripción del historial abierto (`?selected&action=history`)
-    const selectedSubscription = useMemo(
-        () => selectedId && action === "history"
-            ? subscriptions.find(s => s.id === selectedId) ?? null
-            : null,
-        [selectedId, action, subscriptions],
-    )
-
-    const clearAll = useCallback(() => {
-        const params = new URLSearchParams(searchParams.toString())
-        const changed = params.has("selected") || params.has("action") || params.has("modal")
-        params.delete("selected")
-        params.delete("action")
-        params.delete("modal")
-        if (changed) {
-            const query = params.toString()
-            router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-        }
-    }, [router, pathname, searchParams])
-
-    const openSubscription = useCallback((id: number, actionType: string) => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("selected", String(id))
-        params.set("action", actionType)
-        params.delete("modal")
-        router.push(`${pathname}?${params.toString()}`, { scroll: false })
-    }, [router, pathname, searchParams])
+    // Historial de una suscripción: modal local de la página, no un enlace (ADR-0168).
+    const [historyId, setHistoryId] = useState<number | null>(null)
 
     // stats viene reactivo de useSubscriptionStats (declarado al inicio).
     // pause/resume invalidan SUBSCRIPTIONS + PRODUCTS_KEYS automáticamente.
@@ -162,12 +130,12 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
         },
         onPause: (id) => handlePause(id),
         onResume: (id) => handleResume(id),
-        onViewHistory: (id) => openSubscription(id, "history"),
+        onViewHistory: (id) => setHistoryId(id),
         onArchive: (product) => {
             setCurrentArchivingProduct(product)
             setIsConfirmModalOpen(true)
         },
-    }), [subscriptions, handlePause, handleResume, openSubscription, openEntity])
+    }), [subscriptions, handlePause, handleResume, openEntity])
 
     const bulkActions = useMemo<BulkAction<Subscription>[]>(() => [
         {
@@ -309,9 +277,9 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
             />
 
             <SubscriptionHistoryModal
-                open={isHistoryOpen}
-                onOpenChange={(open) => { if (!open) clearAll() }}
-                subscriptionId={selectedSubscription?.id ?? null}
+                open={historyId !== null}
+                onOpenChange={(open) => { if (!open) setHistoryId(null) }}
+                subscriptionId={historyId}
             />
 
             <ArchivingRestrictionsModal

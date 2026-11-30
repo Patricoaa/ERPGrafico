@@ -12,7 +12,6 @@ import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollect
 import { uomActions, type UoMActionsCtx } from "@/features/inventory/uomActions"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useUoMs, type UoM } from "@/features/inventory/hooks/useUoMs"
 import { uomEntity, uomViews } from "../entity-view/uom.entity"
 import { UoMDrawer } from "./UoMDrawer"
@@ -29,8 +28,6 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
     const { uoms, isLoading, isError, refetch, archiveUoM } = useUoMs(search.filters)
     const panel = useCreatePanelRoute({ resolved: false, external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
-    // ADR-0152: cada registro abre su propia pestaña; `?selected` solo es enlace profundo.
-    useDeepLinkEntity("inventory.uom")
     const { view, onViewChange } = useCollectionViewMode("inventory.uom")
     const collection = useEntityCollection(uomEntity, { rows: uoms, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })
 
@@ -85,7 +82,6 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
                 selection="bulk"
                 view={view}
                 onViewChange={onViewChange}
-                // Edit through the UoM modal (?selected, ADR-0020), not the drawer registry.
                 actions={uomActions.forCollection(actionsCtx)}
             >
                 <Collection.Toolbar action={createAction} />
@@ -100,8 +96,7 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
                 <Collection.BulkBar actions={bulkActions} />
             </Collection.Root>
 
-            {/* Unified Modal — UoMForm keeps rich FK + audit widgets for both create and edit.
-                Edit mode driven by ?selected={id} (ADR-0020); create mode driven by externalOpen. */}
+            {/* Panel de creación de la página; editar abre la pestaña del registro (ADR-0152). */}
             <EntityPanelTab label="inventory.uom" {...panel.tab}>
                 {(open) => (
                     <UoMDrawer

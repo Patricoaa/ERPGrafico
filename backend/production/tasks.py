@@ -73,7 +73,7 @@ def notify_overdue_work_orders(self):
                     notification_type="OT_OVERDUE",
                     content_type=ct_workorder,
                     object_id=ot.id,
-                    link=f"/production/orders?selected={ot.id}",
+                    link=f"/production/orders?open=production.workorder:{ot.id}",
                 )
                 notified_count += 1
 

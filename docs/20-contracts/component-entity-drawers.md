@@ -160,7 +160,7 @@ const panel = useCreatePanelRoute<Contact>({ endpoint: '/contacts', external: { 
 - **`view`** llega a la ficha como `EntityDrawerProps.view` (`OpenEntityOptions.view`); la ficha que no lo reconoce lo ignora. Las acciones que ejecutan algo no viajan en el enlace.
 - **`useNavigator()`** (`@/hooks/useNavigator`) es el único punto de apertura de «otro documento»: `open(ref)` (pestaña sobre la página actual; sin ficha → `go`), `go(ref, { replace? })` (`router.push` al fondo con `?open`, siempre por `runGuarded`) y `hrefFor(ref)` (el mismo enlace, para `<a href>`). Las funciones puras viven en `lib/document-navigation.ts` (`parseOpenParam`, `documentHref`, `documentHomeUrl`); el fondo de un tipo es su `listUrl` en `ENTITY_REGISTRY`.
 - `openEntity` directo queda para registros **de la propia página** (fila de su colección, «nuevo»).
-- **Transición:** `?selected` + `useDeepLinkEntity` / `useEntityRouteActions` siguen vigentes en las listas aún no migradas (ADR-0168, PR 3–6); no se agregan lectores nuevos. Ya migrado (PR 2): ventas, compras, facturas y sesiones POS; `useDocumentSheetRoute` ya no lee la URL.
+- **Transición:** `?selected` + `useDeepLinkEntity` / `useEntityRouteActions` siguen vigentes en las listas aún no migradas (ADR-0168, PR 4–6); no se agregan lectores nuevos. Ya migrado: ventas, compras, facturas y sesiones POS (PR 2); inventario, producción y suscripciones (PR 3). `useDocumentSheetRoute` ya no lee la URL.
 
 ### 2.3 `segmenter` — segmentador de datos opcional
 

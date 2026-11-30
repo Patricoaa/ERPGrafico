@@ -16,7 +16,6 @@ const ALLOWED = new Set([
     "features/treasury/card-statements/CardStatementsClientView.tsx",
     "features/treasury/loans/LoansClientView.tsx",
     "features/treasury/checks/ChecksClientView.tsx",
-    "features/purchasing/components/SubscriptionsClientView.tsx",
     "hooks/useEntityRouteActions.ts",
 ])
 

@@ -1,7 +1,6 @@
 "use client"
 
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useDeepLinkEntity } from "@/hooks/useDeepLinkEntity"
 import { useState, useMemo, useCallback } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { usePathname } from "next/navigation"
@@ -76,7 +75,6 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
 
     // ADR-0152: cada OT abre su propia pestaña (título = display_id de la fila); esta pestaña de página solo crea.
     const { openEntity } = useGlobalModals()
-    useDeepLinkEntity("production.workorder")
     const handleManage = useCallback((id: number) => {
         openEntity("production.workorder", id, (orders as WorkOrder[]).find(o => o.id === id))
     }, [openEntity, orders])
@@ -131,6 +129,7 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
                         open={open}
                         onOpenChange={(open) => { if (!open) closeWizard() }}
                         onSuccess={() => { void refetchOrders() }}
+                        onCreated={(id) => { closeWizard(); openEntity("production.workorder", id) }}
                     />
                 )}
             </EntityPanelTab>
