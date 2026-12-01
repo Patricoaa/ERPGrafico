@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { useGlobalModals } from "@/components/providers"
 import { ActionConfirmModal } from "@/components/shared"
+import { useArchiveRecordAction } from "@/features/_shared"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import type { DeviceActionsCtx, DeviceRecord } from "../components/deviceActions"
 import type { ProviderActionsCtx, ProviderRecord } from "../components/providerActions"
@@ -36,27 +37,18 @@ export function useDeviceRecordActions({ onDeleted }: Options = {}): { ctx: Devi
     }
 }
 
-/** Proveedor de terminal de cobro: same as above (ADR-0171). */
-export function useProviderRecordActions({ onDeleted }: Options = {}): { ctx: ProviderActionsCtx; dialogs: ReactNode } {
+/** Proveedor de terminal de cobro: archive/restore (the backend refuses deletes) shared by the row and the drawer (ADR-0171). */
+export function useProviderRecordActions(): { ctx: ProviderActionsCtx; dialogs: ReactNode } {
     const { openEntity } = useGlobalModals()
-    const { deleteProvider } = useTerminalProviders()
-    const remove = useConfirmAction<ProviderRecord>(async (provider) => {
-        try {
-            await deleteProvider(provider.id)
-            onDeleted?.()
-        } catch { /* reported by useTerminalProviders */ }
+    const { updateProvider } = useTerminalProviders()
+    const archive = useArchiveRecordAction<ProviderRecord>({
+        label: "treasury.terminalprovider",
+        isActive: (p) => p.is_active,
+        name: (p) => p.name,
+        toggle: (p, is_active) => updateProvider({ id: p.id, data: { is_active } }),
     })
     return {
-        ctx: { onEdit: (provider) => openEntity("treasury.terminalprovider", provider.id), onDelete: (provider) => remove.requestConfirm(provider) },
-        dialogs: (
-            <ActionConfirmModal
-                open={remove.isOpen}
-                onOpenChange={(open) => { if (!open) remove.cancel() }}
-                onConfirm={remove.confirm}
-                title="Eliminar proveedor"
-                description="¿Está seguro de eliminar este proveedor? Se perderá la configuración contable."
-                variant="destructive"
-            />
-        ),
+        ctx: { onEdit: (provider) => openEntity("treasury.terminalprovider", provider.id), onArchive: archive.request },
+        dialogs: archive.dialog,
     }
 }

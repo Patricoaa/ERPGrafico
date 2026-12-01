@@ -72,6 +72,8 @@ export function AttributeDrawer({ open, onOpenChange, initialData, recordPending
                 archetype="catalog"
                 size="simple"
                 label="inventory.attribute"
+                // Its comments model is `productattribute`, not the label's `attribute`.
+                auditType="attribute"
                 record={initialData?.id != null ? initialData : null}
                 recordPending={recordPending}
                 open={open}

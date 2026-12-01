@@ -14,6 +14,7 @@ import {
 import type { AFP, PayrollConcept } from '@/types/hr'
 import { useRealtime } from '@/features/realtime'
 import { staleTime } from '@/lib/query-config'
+import { invalidateRecordDetails } from '@/lib/invalidation'
 
 export const HR_SETTINGS_KEYS = {
     all: ['hr'] as const,
@@ -73,17 +74,16 @@ export function useHrSettings() {
         onSuccess: () => {
             markLocalMutation()
             queryClient.invalidateQueries({ queryKey: HR_SETTINGS_KEYS.concepts() })
-            // Detail loaded by id for the drawer (useRecordById, ADR-0170).
-            queryClient.invalidateQueries({ queryKey: ['/hr/concepts'] })
+            invalidateRecordDetails(queryClient, '/hr/concepts')
         },
     })
 
     const deleteConceptMutation = useMutation({
         mutationFn: (id: number) => deletePayrollConcept(id),
-        onSuccess: () => {
+        onSuccess: (_, id) => {
             markLocalMutation()
             queryClient.invalidateQueries({ queryKey: HR_SETTINGS_KEYS.concepts() })
-            queryClient.invalidateQueries({ queryKey: ['/hr/concepts'] })
+            invalidateRecordDetails(queryClient, '/hr/concepts', id)
         },
     })
 

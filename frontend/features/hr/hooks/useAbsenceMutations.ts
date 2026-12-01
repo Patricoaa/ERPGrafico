@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createAbsence, updateAbsence, deleteAbsence } from '../api/hrApi'
 import { toast } from 'sonner'
 import { useRealtime } from '@/features/realtime'
-import { invalidateCrossFeature } from '@/lib/invalidation'
+import { invalidateCrossFeature, invalidateRecordDetails } from '@/lib/invalidation'
 import { ABSENCES_QUERY_KEY } from './useAbsences'
 import type { Absence } from '@/types/hr'
 
@@ -12,10 +12,9 @@ export function useAbsenceMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const invalidate = () => {
+    const invalidate = (deletedId?: number) => {
         invalidateCrossFeature(queryClient, [ABSENCES_QUERY_KEY])
-        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
-        queryClient.invalidateQueries({ queryKey: ['/hr/absences'] })
+        invalidateRecordDetails(queryClient, '/hr/absences', deletedId)
     }
 
     const saveAbsence = useMutation({
@@ -35,10 +34,10 @@ export function useAbsenceMutations() {
 
     const removeAbsence = useMutation({
         mutationFn: async (id: number) => await deleteAbsence(id),
-        onSuccess: () => {
+        onSuccess: (_, id) => {
             markLocalMutation()
             toast.success('Inasistencia eliminada')
-            invalidate()
+            invalidate(id)
         },
         onError: (e: Error) => {
             toast.error(`Error al eliminar inasistencia: ${e.message}`)

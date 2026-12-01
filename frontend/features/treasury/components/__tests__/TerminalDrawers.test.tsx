@@ -56,11 +56,12 @@ describe("ProviderDrawer sobre EntityDrawer (ADR-0170)", () => {
         expect(screen.getByRole("button", { name: "Crear Proveedor de terminal de cobro" })).toBeInTheDocument()
     })
 
-    it("con registro: «Guardar cambios» y el ⋮ ofrece Eliminar", () => {
+    it("con registro: «Guardar cambios» y el ⋮ ofrece Archivar (el backend no permite borrar proveedores)", () => {
         render(<ProviderDrawer open onOpenChange={vi.fn()} provider={provider} />)
         expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled()
         openMenu()
-        expect(screen.getByRole("menuitem", { name: "Eliminar" })).toBeInTheDocument()
+        expect(screen.getByRole("menuitem", { name: "Archivar" })).toBeInTheDocument()
+        expect(screen.queryByRole("menuitem", { name: "Eliminar" })).not.toBeInTheDocument()
     })
 
     it("sin permiso: aviso y campos deshabilitados", () => {

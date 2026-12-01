@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { useRealtime } from "@/features/realtime"
-import { invalidateCrossFeature } from "@/lib/invalidation"
+import { invalidateCrossFeature, invalidateRecordDetails } from "@/lib/invalidation"
 import type { AppGroup } from "@/types/entities"
 import { usersApi } from "../api/usersApi"
 import { GROUP_KEYS } from "./queryKeys"
@@ -17,9 +17,9 @@ export interface SaveGroupInput {
 export function useGroupMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
-    const invalidate = () => {
+    const invalidate = (deletedId?: number) => {
         invalidateCrossFeature(queryClient, [GROUP_KEYS.all])
-        queryClient.invalidateQueries({ queryKey: ["/core/groups"] })
+        invalidateRecordDetails(queryClient, "/core/groups", deletedId)
     }
 
     const save = useMutation({
@@ -33,10 +33,10 @@ export function useGroupMutations() {
     })
     const remove = useMutation({
         mutationFn: (id: number) => usersApi.deleteGroup(id),
-        onSuccess: () => {
+        onSuccess: (_, id) => {
             markLocalMutation()
             toast.success("Grupo eliminado correctamente")
-            invalidate()
+            invalidate(id)
         },
     })
 

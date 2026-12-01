@@ -80,7 +80,7 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
     })
 
     // Record actions: same definition, confirmation and permission as the row (ADR-0171).
-    const recordActions = useProviderRecordActions({ onDeleted: () => { onOpenChange(false); onSuccess?.() } })
+    const recordActions = useProviderRecordActions()
     const { forDrawer } = useRecordActions(providerActions, recordActions.ctx, "treasury.terminalprovider")
 
     const onSubmit = async (values: ProviderFormValues) => {

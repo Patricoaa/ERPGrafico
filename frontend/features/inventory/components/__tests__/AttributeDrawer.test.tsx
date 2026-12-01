@@ -4,7 +4,10 @@ import { AttributeDrawer } from "../AttributeDrawer"
 
 const m = vi.hoisted(() => ({ can: vi.fn<(permission: string) => boolean>(() => true) }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => "attribute" }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: ({ entityType }: { entityType: string }) => <div data-testid="rail">{entityType}</div>,
+}))
 vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
 vi.mock("@/hooks/useSuggestions", () => ({ useSuggestions: () => ({ suggestions: [], isLoading: false }) }))
 vi.mock("@/features/inventory/hooks/useAttributes", () => ({
@@ -28,6 +31,11 @@ describe("AttributeDrawer sobre EntityDrawer (ADR-0170)", () => {
         expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled()
         openMenu()
         expect(screen.getByRole("menuitem", { name: "Archivar" })).toBeInTheDocument()
+    })
+
+    it("con registro muestra el riel de comentarios e historial del atributo", () => {
+        render(<AttributeDrawer open onOpenChange={vi.fn()} initialData={color} />)
+        expect(screen.getByTestId("rail")).toHaveTextContent("attribute")
     })
 
     it("sin permiso: aviso y campos deshabilitados", () => {

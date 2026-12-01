@@ -32,4 +32,12 @@ describe("terminales — detalle del drawer (ADR-0170)", () => {
         await act(async () => { await result.current.updateDevice({ id: 2, data: { name: "Caja" } }) })
         expect(client.getQueryState(["/treasury/terminal-devices", "2"])?.isInvalidated).toBe(true)
     })
+    it("eliminar un terminal no vuelve a pedir su detalle borrado (daría 404 «No encontrado»)", async () => {
+        const { client, wrapper } = setup()
+        client.setQueryData(["/treasury/terminal-devices", "3"], { id: 3 })
+        const { result } = renderHook(() => useTerminalDevices(), { wrapper })
+        await act(async () => { await result.current.deleteDevice(2) })
+        expect(client.getQueryState(["/treasury/terminal-devices", "2"])?.isInvalidated).toBe(false)
+        expect(client.getQueryState(["/treasury/terminal-devices", "3"])?.isInvalidated).toBe(true)
+    })
 })

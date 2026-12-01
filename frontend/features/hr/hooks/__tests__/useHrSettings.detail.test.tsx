@@ -19,4 +19,15 @@ describe("conceptos de nómina — detalle del drawer (ADR-0170)", () => {
         await act(async () => { await result.current.updateConcept(9, { name: "Bono colación" }) })
         expect(client.getQueryState(["/hr/concepts", "9"])?.isInvalidated).toBe(true)
     })
+
+    it("eliminar no vuelve a pedir el detalle borrado (daría 404 «No encontrado»)", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        client.setQueryData(["/hr/concepts", "9"], { id: 9 })
+        client.setQueryData(["/hr/concepts", "10"], { id: 10 })
+        const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        const { result } = renderHook(() => useHrSettings(), { wrapper })
+        await act(async () => { await result.current.deleteConcept(9) })
+        expect(client.getQueryState(["/hr/concepts", "9"])?.isInvalidated).toBe(false)
+        expect(client.getQueryState(["/hr/concepts", "10"])?.isInvalidated).toBe(true)
+    })
 })

@@ -21,4 +21,15 @@ describe("useGroupMutations (ADR-0170)", () => {
         expect(client.getQueryState(["groups"])?.isInvalidated).toBe(true)
         expect(client.getQueryState(["/core/groups", "4"])?.isInvalidated).toBe(true)
     })
+
+    it("eliminar no vuelve a pedir el detalle borrado (daría 404 «No encontrado»)", async () => {
+        const client = new QueryClient()
+        client.setQueryData(["/core/groups", "4"], { id: 4 })
+        client.setQueryData(["/core/groups", "5"], { id: 5 })
+        const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        const { result } = renderHook(() => useGroupMutations(), { wrapper })
+        await act(async () => { await result.current.deleteGroup(4) })
+        expect(client.getQueryState(["/core/groups", "4"])?.isInvalidated).toBe(false)
+        expect(client.getQueryState(["/core/groups", "5"])?.isInvalidated).toBe(true)
+    })
 })
