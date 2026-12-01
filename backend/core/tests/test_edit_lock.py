@@ -1,0 +1,83 @@
+"""ADR-0170 — edit_lock: the record's edit/delete lock, exposed on detail endpoints."""
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from core.edit_policy import DRAFT_ONLY_DOCUMENT, edit_lock
+from inventory.models import Warehouse
+from inventory.serializers import UoMSerializer
+
+UNLOCKED = {
+    "locked": False,
+    "code": None,
+    "reason": None,
+    "mutable_fields": [],
+    "deletable": True,
+    "delete_reason": None,
+}
+
+
+class _Doc:
+    """Stand-in with the shape of a TransactionalDocument."""
+
+    edit_policy = DRAFT_ONLY_DOCUMENT
+
+    def __init__(self, status, journal_entry_id=None):
+        self.pk = 1
+        self.status = status
+        self.journal_entry_id = journal_entry_id
+
+
+def test_posted_document_is_locked_with_notes_mutable():
+    lock = edit_lock(_Doc("CONFIRMED"))
+    assert lock["locked"] is True
+    assert lock["code"] == "posted"
+    assert lock["reason"] == DRAFT_ONLY_DOCUMENT.locked_message
+    assert lock["mutable_fields"] == ["notes"]
+    assert lock["deletable"] is False
+    assert lock["delete_reason"] == "Este registro no se puede eliminar; utilice la anulación."
+
+
+def test_draft_document_is_unlocked():
+    lock = edit_lock(_Doc("DRAFT"))
+    assert lock["locked"] is False
+    assert lock["mutable_fields"] == []
+
+
+@pytest.mark.django_db
+def test_model_without_policy_is_unlocked():
+    wh = Warehouse.objects.create(name="Central", code="BOD-01")
+    assert edit_lock(wh) == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_detail_exposes_edit_lock_and_list_does_not(api_client):
+    wh = Warehouse.objects.create(name="Central", code="BOD-01")
+    detail = api_client.get(f"/api/inventory/warehouses/{wh.pk}/").data
+    assert detail["edit_lock"] == UNLOCKED
+    listing = api_client.get("/api/inventory/warehouses/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert rows
+    assert all("edit_lock" not in row for row in rows)
+
+
+@pytest.mark.django_db
+def test_uom_detail_exposes_edit_lock(api_client, uom):
+    assert api_client.get(f"/api/inventory/uoms/{uom.pk}/").data["edit_lock"]["locked"] is False
+
+
+def _count_queries(client, url):
+    client.get(url)  # warm permission caches
+    with CaptureQueriesContext(connection) as ctx:
+        client.get(url)
+    return len(ctx)
+
+
+@pytest.mark.django_db
+def test_uom_detail_edit_lock_adds_no_queries(api_client, uom, monkeypatch):
+    url = f"/api/inventory/uoms/{uom.pk}/"
+    with_lock = _count_queries(api_client, url)
+    monkeypatch.setattr(UoMSerializer, "edit_lock_enabled", False)
+    without_lock = _count_queries(api_client, url)
+    assert with_lock == without_lock

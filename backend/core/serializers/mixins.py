@@ -1,7 +1,7 @@
 
 from rest_framework import serializers
 
-from core.edit_policy import frozen_fields, is_editable
+from core.edit_policy import edit_lock, frozen_fields, is_editable
 
 
 class CreatedByMixin:
@@ -37,3 +37,26 @@ class FrozenFieldsField(serializers.ReadOnlyField):
 
     def to_representation(self, instance):
         return frozen_fields(instance)
+
+
+class EditLockField(serializers.ReadOnlyField):
+    """Read-only ``edit_lock`` of the record (ADR-0170): lock, reason, mutable fields, deletability."""
+
+    def __init__(self, **kwargs):
+        super().__init__(source="*", **kwargs)
+
+    def to_representation(self, instance):
+        return edit_lock(instance)
+
+
+class EditLockDetailMixin:
+    """Adds ``edit_lock`` to every action but ``list`` (the entity drawer reads the detail)."""
+
+    edit_lock_enabled = True
+
+    def get_fields(self):
+        fields = super().get_fields()
+        view = self.context.get("view")
+        if self.edit_lock_enabled and getattr(view, "action", None) != "list":
+            fields["edit_lock"] = EditLockField()
+        return fields
