@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.25](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.24...v0.4.25) (2026-12-01)
+
+
+### ✨ Features
+
+* **documents:** fase 3 de la salida documental — documentos comerciales y operativos (ADR-0169) ([6a1fcad](https://github.com/Patricoaa/ERPGrafico/commit/6a1fcadadb6f2391a8dd5198552e9bc01eb27ba1))
+* **documents:** fase 4 de la salida documental — comprobantes, informes y liquidación (ADR-0169) ([60c218c](https://github.com/Patricoaa/ERPGrafico/commit/60c218cf31f07ea6e3d39e38001f2e6124106245))
+
+
+### 🧪 Testing
+
+* **documents:** material de OT con componente propio por línea ([9ca0215](https://github.com/Patricoaa/ERPGrafico/commit/9ca0215889ac844a9a2e0db63f3e1e11c4524d2d))
+
+
+### 📚 Documentation
+
+* **adr-0169:** ajustes de la implementación de la fase 3 ([fc2f83c](https://github.com/Patricoaa/ERPGrafico/commit/fc2f83ccf18574582321b828763d83c083d79986))
+* **adr-0169:** ajustes de la implementación de la fase 4 ([8d0eb19](https://github.com/Patricoaa/ERPGrafico/commit/8d0eb196e808006053db9d393504f0e3ef56a6b5))
+
+
+### 🚀 Maintenance
+
+* **lint:** sacar usePOSSessions del ratchet no-unsafe (ya sin advertencias) ([4581e58](https://github.com/Patricoaa/ERPGrafico/commit/4581e58e8cb53dccab695992e2e386142cfdd2a1))
+
 ### [0.4.24](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.23...v0.4.24) (2026-12-01)
 
 
