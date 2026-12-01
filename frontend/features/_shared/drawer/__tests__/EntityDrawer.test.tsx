@@ -110,7 +110,7 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
     it("Tabs en vista: solo las pestañas de formulario quedan deshabilitadas", () => {
         auth.can.mockReturnValue(false)
         render(
-            <EntityDrawer {...base} archetype="master" record={wh}>
+            <EntityDrawer {...base} archetype="master" record={wh} form={{ id: "warehouse-form" }}>
                 <EntityDrawer.Tabs
                     defaultTab="datos"
                     tabs={[
@@ -150,5 +150,12 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         )
         const panel = screen.getByText("Relaciones del registro").closest('[role="tabpanel"]')
         expect(panel?.className).toContain("p-6")
+    })
+
+    it("master sin form (ficha de lectura): sin permiso no muestra el aviso de edición", () => {
+        auth.can.mockReturnValue(false)
+        render(<EntityDrawer {...base} archetype="master" record={wh}><div>Resumen</div></EntityDrawer>)
+        expect(screen.queryByText("No tienes permiso para editar bodega")).toBeNull()
+        expect(screen.getByText("Resumen")).toBeInTheDocument()
     })
 })

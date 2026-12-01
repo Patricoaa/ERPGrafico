@@ -84,7 +84,8 @@ export function toDrawerItems(actions: StructuredAction[]): DocumentActionItem[]
             id: a.action,
             label: a.label ?? meta.label,
             icon: a.icon ?? meta.icon,
-            onClick: () => a.onClick(),
+            // A disabled action never runs, whatever renders it (the menu item only dims it).
+            onClick: () => { if (!a.disabled) a.onClick() },
             disabled: a.disabled ?? false,
             disabledReason: a.disabledReason,
             destructive: meta.intent === "destructive" || a.action === "archive",
