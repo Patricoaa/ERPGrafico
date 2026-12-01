@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.23](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.22...v0.4.23) (2026-12-01)
+
+
+### ✨ Features
+
+* remover ToolRail, mover herramientas a barra de pestañas, pestañas con solapa diagonal y modales consistentes ([8a8bf2f](https://github.com/Patricoaa/ERPGrafico/commit/8a8bf2f63ab7e86c652c9ce896a3088b06b570f5))
+
 ### [0.4.22](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.21...v0.4.22) (2026-12-01)
 
 
