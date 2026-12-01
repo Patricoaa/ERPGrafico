@@ -185,3 +185,15 @@ def test_account_detail_exposes_edit_lock_and_list_does_not(api_client):
     listing = api_client.get("/api/accounting/accounts/").data
     rows = listing["results"] if isinstance(listing, dict) else listing
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_pos_terminal_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la caja POS trae edit_lock; la lista no."""
+    from treasury.models import POSTerminal
+
+    terminal = POSTerminal.objects.create(name="Caja 1", code="T-1")
+    assert "edit_lock" in api_client.get(f"/api/treasury/pos-terminals/{terminal.pk}/").data
+    rows = api_client.get("/api/treasury/pos-terminals/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]

@@ -158,4 +158,9 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         expect(screen.queryByText("No tienes permiso para editar bodega")).toBeNull()
         expect(screen.getByText("Resumen")).toBeInTheDocument()
     })
+
+    it("form.disabled deshabilita el botón de guardar (bloqueo propio del drawer)", () => {
+        render(<EntityDrawer {...base} archetype="catalog" record={wh} form={{ id: "warehouse-form", disabled: true }}>{nameInput}</EntityDrawer>)
+        expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled()
+    })
 })

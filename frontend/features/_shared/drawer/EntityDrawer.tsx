@@ -32,6 +32,8 @@ export interface EntityDrawerForm {
     id: string
     pending?: boolean
     submitLabel?: string
+    /** The drawer's own block on saving (e.g. an open POS session), beyond the edit policy. */
+    disabled?: boolean
     /** Fields the form declares; with a locked record, the footer shows only if one is still editable. */
     fields?: string[]
 }
@@ -160,7 +162,7 @@ function EntityDrawerRoot({
                     actions={
                         <>
                             <CancelButton onClick={() => onOpenChange(false)} disabled={form.pending} />
-                            <SubmitButton type="submit" form={form.id} loading={form.pending} disabled={state.pending}>
+                            <SubmitButton type="submit" form={form.id} loading={form.pending} disabled={state.pending || form.disabled}>
                                 {submitText}
                             </SubmitButton>
                         </>

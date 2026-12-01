@@ -229,11 +229,6 @@ const PosTerminalDrawer = dynamic(
     { ssr: false, loading: () => skeleton("caja") }
 )
 
-const PosTerminalDrawerById = dynamic(
-    () => import("@/features/sales").then((m) => m.PosTerminalDrawerById),
-    { ssr: false, loading: () => skeleton("caja") }
-)
-
 const ProviderDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.ProviderDrawer),
     { ssr: false, loading: () => skeleton("proveedor de pago") }
@@ -553,18 +548,17 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Treasury hardware ─────────────────────────────────────────────────────
-    // * requires full terminal/provider data — EntityBadge always provides it
-    "treasury.terminal": ({ open, onOpenChange, data, onSuccess }) => (
-        <PosTerminalDrawer
-            open={open}
-            onOpenChange={onOpenChange}
-            terminal={(data as Terminal | null) ?? null}
-            onSuccess={() => onSuccess?.()}
-        />
+    // Cajas POS: se abren por id (el detalle trae `edit_lock`); `treasury.posterminal` es la etiqueta documental
+    // del modelo y `treasury.terminal` la que usan las insignias y la lista.
+    "treasury.terminal": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<Terminal> endpoint="/treasury/pos-terminals" id={id} data={data} label="caja POS" refetch>
+            {(record, pending) => <PosTerminalDrawer open={open} onOpenChange={onOpenChange} terminal={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
-    // Etiqueta documental del modelo POSTerminal: relaciones sesión ↔ caja abren aquí (solo id).
-    "treasury.posterminal": ({ id, open, onOpenChange, onSuccess }) => (
-        <PosTerminalDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
+    "treasury.posterminal": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<Terminal> endpoint="/treasury/pos-terminals" id={id} data={data} label="caja POS" refetch>
+            {(record, pending) => <PosTerminalDrawer open={open} onOpenChange={onOpenChange} terminal={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
     "treasury.terminalprovider": ({ id, open, onOpenChange, data, onSuccess }) => (
         <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal" refetch>

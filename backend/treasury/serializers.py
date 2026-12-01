@@ -175,7 +175,7 @@ class TreasuryAccountSerializer(serializers.ModelSerializer):
         ]
 
 
-class POSTerminalSerializer(serializers.ModelSerializer):
+class POSTerminalSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     pos_session_locked = PosSessionLockedField()
     # Computed field (read-only)
     allowed_payment_method_types = serializers.SerializerMethodField()

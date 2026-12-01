@@ -7,15 +7,15 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { showApiError } from "@/lib/errors"
 import { toast } from "sonner"
-import {Banknote, CreditCard, Landmark, Smartphone, FileCheck, CircleHelp, Link2, Lock, Settings2, type LucideIcon} from "lucide-react"
+import { Banknote, CreditCard, Landmark, Smartphone, FileCheck, CircleHelp, Lock, Settings2, type LucideIcon } from "lucide-react"
 import { usePaymentMethods, useTerminalDevices, type Terminal, type TerminalCreatePayload, type TerminalUpdatePayload } from "@/features/treasury"
-import { treasuryApi } from "@/features/treasury"
 import { Form, FormField } from "@/components/ui/form"
-import { Drawer, Banner, CancelButton, LabeledInput, LabeledSelect, FormFooter, DrawerLayout, FormSelectionGroup, SubmitButton, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { EntitySidebar } from "@/features/comments"
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { Banner, LabeledInput, LabeledSelect, FormSelectionGroup, Section } from "@/components/shared"
+import { useDocumentRelations, relationsTotal } from "@/features/documents"
+import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
+import { usePosTerminals } from "../hooks/usePosTerminals"
+import { usePosTerminalRecordActions } from "../hooks/usePosTerminalRecordActions"
+import { posTerminalActions } from "../posTerminalActions"
 
 /** Etiqueta documental del modelo POSTerminal en el backend (relaciones con sus sesiones). */
 const TERMINAL_RELATIONS_LABEL = "treasury.posterminal"
@@ -34,22 +34,25 @@ type TerminalFormValues = z.infer<typeof terminalSchema>
 interface PosTerminalDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Absent → create. */
     terminal?: Terminal | null
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mode: modeProp }: PosTerminalDrawerProps) {
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: terminal })
+const TERMINAL_FORM_FIELDS = ["name", "code", "location", "ip_address", "device_id"]
+
+/** Ficha de una caja POS: configuración y métodos de pago — arquetipo maestro (ADR-0170). */
+export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending = false, onSuccess }: PosTerminalDrawerProps) {
     // Con una sesión POS abierta la caja no se modifica ni se archiva (el backend lo rechaza igual).
     const sessionLocked = !!terminal?.pos_session_locked
 
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [activeTab, setActiveTab] = useState("config")
-    const [domain, setDomain] = useState<DocumentDomain | null>(null)
     const { data: relations } = useDocumentRelations(TERMINAL_RELATIONS_LABEL, terminal?.id ?? null)
     const [selectedMethodIds, setSelectedMethodIds] = useState<number[]>([])
 
+    const { saveTerminal } = usePosTerminals()
     const { methods: allPaymentMethods } = usePaymentMethods()
     const { devices: allDevices } = useTerminalDevices()
 
@@ -71,6 +74,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
         form,
         open,
         initialData: terminal,
+        recordPending,
         mapData: (data) => {
             setSelectedMethodIds(data.allowed_payment_methods?.map(m => m.id) ?? [])
             return {
@@ -129,13 +133,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
                 default_treasury_account: defaultAccount
             }
 
-            if (terminal) {
-                await treasuryApi.updateTerminal(terminal.id, payload as unknown as TerminalUpdatePayload)
-                toast.success("Punto de Venta actualizado correctamente")
-            } else {
-                await treasuryApi.createTerminal(payload as unknown as TerminalCreatePayload)
-                toast.success("Punto de Venta creado correctamente")
-            }
+            await saveTerminal({ id: terminal?.id, payload: payload as unknown as TerminalCreatePayload | TerminalUpdatePayload })
+            toast.success(terminal ? "Punto de Venta actualizado correctamente" : "Punto de Venta creado correctamente")
             onSuccess?.()
             onOpenChange(false)
         } catch (error: unknown) {
@@ -176,78 +175,22 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
         return acc
     }, {} as Record<string, Array<{ id: number; name: string; treasury_account_name: string; method_type: string }>>)
 
-    const identity = useDrawerIdentity('pos.terminal', mode, terminal, {
-        feminine: true,
-        overrideSubtitle: (
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                {terminal?.code && (
-                    <>
-                        <span>{terminal.code}</span>
-                        <span className="opacity-30">|</span>
-                    </>
-                )}
-                <span>{terminal ? "Modifique la configuración del punto de venta y revise su historial." : "Configuración del punto de venta y asignación de métodos de pago."}</span>
-            </div>
-        ),
-    })
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = usePosTerminalRecordActions({ onDeleted: () => onOpenChange(false) })
+    const { forDrawer } = useRecordActions(posTerminalActions, recordActions.ctx, "treasury.posterminal")
 
-    return (
-        <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={open}
-                onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("complex", !!terminal)}
-                mode={mode}
-                title={identity.title}
-                icon={identity.icon}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} />
-                                <SubmitButton type="submit" form="terminal-form" loading={isSubmitting} disabled={isSubmitting || sessionLocked}>
-                                    {mode === 'create' ? "Crear Punto de Venta" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
+    const renderForm = (locked: boolean) => (
+        <Form {...form}>
+            <form id="terminal-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* Custom radio groups sit in a div: the fieldset does not lock them, `locked` does. */}
+                {sessionLocked && (
+                    <Banner tone="warning" icon={Lock} bleed="lg" title="Sesión POS abierta">
+                        Esta caja no se puede modificar ni archivar hasta cerrar su sesión. Lo mismo vale para sus
+                        métodos de pago, cuentas de tesorería y cuentas contables vinculadas.
+                    </Banner>
                 )}
-            >
-                <Form {...form}>
-                    <form id="terminal-form" onSubmit={form.handleSubmit(onSubmit)} className="flex-1 w-full h-full flex flex-col min-h-0 overflow-visible">
-                        <DrawerLayout
-                            contentDisabled={isView || sessionLocked}
-                            activeTab={activeTab}
-                            onTabChange={setActiveTab}
-                            rightRail={terminal?.id ? (
-                                <EntitySidebar
-                                    entityType="terminal"
-                                    entityId={terminal.id}
-                                    className="h-full border-none"
-                                    title="Historial"
-                                />
-                            ) : undefined}
-                            rightRailCollapsible
-                            rightRailStorageKey="erpgrafico.drawer.sidebar.terminal_pos"
-                            className="min-w-0 h-full overflow-hidden"
-                            tabs={[
-                                {
-                                    value: "config",
-                                    label: "Configuración",
-                                    icon: Settings2,
-                                    content: (
-                                        <div className="space-y-6 p-6">
-                                            {sessionLocked && (
-                                                <Banner tone="warning" icon={Lock} bleed="lg" title="Sesión POS abierta">
-                                                    Esta caja no se puede modificar ni archivar hasta cerrar su sesión. Lo mismo vale para sus
-                                                    métodos de pago, cuentas de tesorería y cuentas contables vinculadas.
-                                                </Banner>
-                                            )}
-                                <div className="grid grid-cols-2 gap-4">
+                <fieldset disabled={locked || sessionLocked} className="contents">
+<div className="grid grid-cols-2 gap-4">
                                     <FormField
                                         control={form.control}
                                         name="name"
@@ -336,7 +279,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
                                                     columns={2}
                                                     value={selectedMethodIds}
                                                     onChange={handlePaymentMethodsChange}
-                                                    disabled={isView}
+                                                    disabled={locked || sessionLocked}
                                                     items={groupMethods.map((method) => ({
                                                         value: method.id,
                                                         label: method.name,
@@ -347,30 +290,39 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
                                         })}
                                     </div>
                                 </div>
-                                        </div>
-                                    ),
-                                },
-                                ...(terminal?.id ? [{
-                                    value: "relations",
-                                    label: "Relaciones",
-                                    icon: Link2,
-                                    badge: relationsTotal(relations),
-                                    content: (
-                                        <DocumentRelationsTab
-                                            label={TERMINAL_RELATIONS_LABEL}
-                                            id={terminal.id}
-                                            sectionActions={{}}
-                                            rowActions={() => []}
-                                            domain={domain}
-                                            onDomainChange={setDomain}
-                                        />
-                                    ),
-                                }] : []),
-                            ]}
-                        />
-                    </form>
-                </Form>
-            </Drawer>
+                </fieldset>
+            </form>
+        </Form>
+    )
+
+    return (
+        <>
+            <EntityDrawer
+                archetype="master"
+                label="treasury.posterminal"
+                size="complex"
+                record={terminal}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={forDrawer(terminal)}
+                form={{ id: "terminal-form", pending: isSubmitting, disabled: sessionLocked, fields: TERMINAL_FORM_FIELDS, submitLabel: terminal ? undefined : "Crear Punto de Venta" }}
+                identityOptions={{
+                    feminine: true,
+                    overrideSubtitle: terminal ? terminal.code : "Configuración del punto de venta y asignación de métodos de pago.",
+                }}
+            >
+                {(ctx) => terminal ? (
+                    <EntityDrawer.Tabs
+                        tabs={[
+                            // forceMount: the footer submits `terminal-form` from any tab.
+                            { value: "config", label: "Configuración", icon: Settings2, form: true, forceMount: true, content: <div className="p-6">{renderForm(ctx.readOnly || recordPending)}</div> },
+                            { ...relationsTab(TERMINAL_RELATIONS_LABEL, terminal.id), badge: relationsTotal(relations) },
+                        ]}
+                    />
+                ) : <div className="p-6">{renderForm(ctx.readOnly)}</div>}
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }
