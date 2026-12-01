@@ -51,8 +51,6 @@ export interface EntityMetadata {
     /** Default drawer subtitle / description for this entity */
     description?: string;
 
-    /** Whether the entity drawer shows a print button in the header */
-    printable?: boolean;
   /** Field to use for the main partner name in cards/headers */
   partnerField?: string | ((data: Record<string, unknown>) => string);
   /** Workflow status calculation strategy */
@@ -229,7 +227,6 @@ const REGISTRY = {
     iconName: 'ReceiptText',
     feminine: true,
     description: 'Documento de venta a cliente',
-    printable: true,
     shortTemplate: 'OV-{number}',
     listUrl: '/sales/dtes/orders',
     partnerField: (data): string => {
@@ -286,7 +283,6 @@ const REGISTRY = {
     iconName: 'ShoppingCart',
     feminine: true,
     description: 'Solicitud de compra a proveedor',
-    printable: true,
     shortTemplate: 'OCS-{number}',
     listUrl: '/purchasing/dtes/orders',
     partnerField: 'supplier_name',
@@ -312,7 +308,6 @@ const REGISTRY = {
     iconName: 'FileText',
     feminine: true,
     description: 'Documento tributario electrónico',
-    printable: true,
     shortTemplate: 'FAC-{number}',
     listUrl: '/sales/dtes',
     partnerField: (data) => String(data.partner_name ?? data.customer_name ?? data.supplier_name ?? '---'),
@@ -379,7 +374,6 @@ const REGISTRY = {
     description: 'Recepción, entrega o transferencia de mercadería',
     shortTemplate: 'INV-{id}',
     listUrl: '/inventory/operations/manual-operations',
-    printable: true,
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.product': {

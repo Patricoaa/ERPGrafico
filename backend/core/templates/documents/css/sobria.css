@@ -20,3 +20,6 @@
 .tpl-sobria .spec { border-bottom: 0.4pt solid var(--rule); }
 .tpl-sobria .spec dt { color: var(--soft); }
 .tpl-sobria .block-terms p { color: var(--soft); }
+.tpl-sobria .indicator-label, .tpl-sobria .amount-label, .tpl-sobria .amount-words { color: var(--soft); }
+.tpl-sobria .indicators td { border-top: 0.8pt solid var(--ink); }
+.tpl-sobria .block-amount { border-top: 0.8pt solid var(--ink); border-bottom: 0.4pt solid var(--rule); }

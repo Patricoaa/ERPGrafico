@@ -998,7 +998,6 @@ POST   /api/hr/payrolls/{id}/post_payroll/  Contabiliza (crea JournalEntry)
 POST   /api/hr/payrolls/{id}/recalculate/   Recalcula haberes/descuentos/totales
 POST   /api/hr/payrolls/{id}/pay_previred/  Registra pago Previred → 201 PayrollPaymentSerializer
 POST   /api/hr/payrolls/{id}/pay_salary/    Registra pago salario → 201 PayrollPaymentSerializer
-GET    /api/hr/payrolls/{id}/download_pdf/  Descarga PDF liquidación → application/pdf
 POST   /api/hr/payrolls/create_draft_payrolls/  Async (Celery): crea borradores del mes
 POST   /api/hr/payrolls/generate_proforma/      Genera preview sin guardar (body: employee, year, month)
 ```
@@ -1122,7 +1121,6 @@ POST   /api/tax/accounting-periods/{id}/close/   action
 GET    /api/tax/declarations/           list
 GET    /api/tax/declarations/{id}/      detail
 POST   /api/tax/declarations/{id}/pay/  action — register F29 payment
-GET    /api/tax/declarations/{id}/pdf/  action — PDF
 ```
 
 Key computed fields: `net_taxed_sales`, `net_taxed_purchases`, `vat_debit`, `vat_credit`, `total_amount_due`, `vat_to_pay`.

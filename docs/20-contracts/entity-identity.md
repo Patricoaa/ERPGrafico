@@ -52,7 +52,6 @@ export interface EntityMetadata {
   // Campos extendidos (todos opcionales salvo label/title/titlePlural/icon/iconName):
   feminine?: boolean;                    // "Nueva"/"Nuevo" en títulos accionados
   description?: string;                  // Subtítulo/descripción por defecto del drawer
-  printable?: boolean;                   // Muestra botón imprimir en el header del drawer
   partnerField?: string | ((data) => string); // Campo/selector del nombre de partner
   workflowType?: 'order' | 'invoice' | 'note'; // Estrategia de cálculo de estado workflow
   viewPolicy?: ViewPolicy;               // Modos de vista declarativos (DataTable)

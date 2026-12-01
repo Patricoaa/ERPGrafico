@@ -8,8 +8,7 @@ import { Printer, Download, Calculator, CreditCard, AlertTriangle } from "lucide
 import { Button } from "@/components/ui/button"
 import { useBranding } from "@/contexts/BrandingProvider"
 import { DataCell, SheetCloseButton, fadeInClass } from "@/components/shared"
-import { toast } from "sonner"
-import { useDownloadPOSReportPDF } from "../hooks/usePOSSessions"
+import { useDocumentDownload } from "@/features/documents"
 
 export interface POSReportData {
     session_id: number
@@ -104,21 +103,15 @@ function sentenceCase(str: string): string {
 export function POSReport({ data, title, type = "X", onClose, loading = false }: POSReportProps) {
     const { logo } = useBranding()
     const reportRef = useRef<HTMLDivElement>(null)
-    const { downloadPdf } = useDownloadPOSReportPDF()
+    const downloadDocument = useDocumentDownload()
 
     const handlePrint = useReactToPrint({
         contentRef: reportRef,
         documentTitle: title || `Informe POS ${type}`,
     })
 
-    const handleDownloadPdf = async () => {
-        try {
-            await downloadPdf(data.session_id, type)
-            toast.success("PDF descargado correctamente")
-        } catch {
-            toast.error("Error al descargar el PDF")
-        }
-    }
+    // Versión en hoja (Carta/A4) desde la salida documental (ADR-0169); este componente es el ticket de 80mm
+    const handleDownloadPdf = () => downloadDocument({ label: "treasury.possession", id: data.session_id })
 
     const totalInflows = Number(data.total_manual_inflow || 0)
     const totalOutflows = Number(data.total_manual_outflow || 0)

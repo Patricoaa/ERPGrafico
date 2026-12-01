@@ -134,7 +134,6 @@ export function GroupDrawer({
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

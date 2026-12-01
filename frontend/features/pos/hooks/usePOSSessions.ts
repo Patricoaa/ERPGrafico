@@ -90,25 +90,6 @@ export function usePOSSessionSummary<T = Record<string, unknown>>(sessionId: num
 }
 
 /**
- * Download a POS X/Z report as PDF.
- */
-export function useDownloadPOSReportPDF() {
-    return {
-        downloadPdf: async (sessionId: number, type: "X" | "Z") => {
-            const blob = await posApi.getSessionPdf(sessionId, type)
-            const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
-            const link = document.createElement('a')
-            link.href = url
-            link.download = `informe-pos-${type}-${sessionId}.pdf`
-            document.body.appendChild(link)
-            link.click()
-            link.remove()
-            window.URL.revokeObjectURL(url)
-        },
-    }
-}
-
-/**
  * ADR-0128: motivos de diferencia disponibles y cuentas de traspaso para apertura y cierre.
  * Legible por cualquier usuario autenticado (el cajero no tiene permisos de contabilidad/tesorería).
  */

@@ -30,7 +30,6 @@ from .models import (
     PayrollPayment,
 )
 from .movement_services import EmployeeMovementService
-from .payroll_pdf import generate_payroll_pdf
 from .selectors import employee_movements_for_list
 from .serializers import (
     AbsenceSerializer,
@@ -351,22 +350,6 @@ class PayrollViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
             return Response(PayrollDetailSerializer(payroll).data)
         except Exception as e:
             return Response({"detail": str(e)}, status=400)
-
-    @action(detail=True, methods=["get"])
-    def download_pdf(self, request, pk=None):
-        from django.http import HttpResponse
-
-        payroll = self.get_object()
-        try:
-            buffer = generate_payroll_pdf(payroll)
-        except ImportError as e:
-            return Response({"detail": str(e)}, status=500)
-
-        filename = f"Liquidacion_{payroll.display_id}_{payroll.period_label.replace(' ', '_')}.pdf"
-        response = HttpResponse(buffer, content_type="application/pdf")
-        response["Content-Disposition"] = f'attachment; filename="{filename}"'
-        return response
-
 
 # --- PayrollItems ---
 

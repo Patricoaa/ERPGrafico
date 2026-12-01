@@ -26,3 +26,8 @@
 .tpl-corporativa .spec { border-bottom: 0.4pt solid var(--rule); }
 .tpl-corporativa .spec dt { color: var(--brand-text); }
 .tpl-corporativa .block-terms { background: var(--brand-tint); border-radius: 1.5mm; padding: 2.5mm 3mm; }
+.tpl-corporativa .indicators { border-collapse: separate; border-spacing: 2mm 0; margin: 0 -2mm; width: calc(100% + 4mm); }
+.tpl-corporativa .indicators td { background: var(--brand-tint); border-radius: 1.5mm; padding: 2.5mm 3mm; }
+.tpl-corporativa .indicator-label, .tpl-corporativa .amount-label { color: var(--brand-text); font-weight: 600; }
+.tpl-corporativa .block-amount { background: var(--brand-tint); border-radius: 1.5mm; padding: 3mm 4mm; }
+.tpl-corporativa .amount-value { color: var(--brand-text); }

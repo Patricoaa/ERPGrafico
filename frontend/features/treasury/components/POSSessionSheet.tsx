@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Activity, Banknote, ClipboardCheck, Download, FileText, Link2, Lock, Monitor, ShoppingCart } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { Activity, Banknote, ClipboardCheck, FileText, Link2, Lock, Monitor, ShoppingCart } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 import { useAuth } from "@/contexts/AuthContext"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -15,8 +14,8 @@ import {
     type DocumentSheetTab,
 } from "@/components/shared"
 import { useDrawerIdentity } from "@/features/_shared"
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
-import { GatedSessionCloseModal, useDownloadPOSReportPDF, usePOSSessionRealtime, POS_SESSIONS_QUERY_KEY, type POSSession as POSSessionModal } from "@/features/pos"
+import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
+import { GatedSessionCloseModal, usePOSSessionRealtime, POS_SESSIONS_QUERY_KEY, type POSSession as POSSessionModal } from "@/features/pos"
 import { usePOSSession } from "../hooks/usePOSSession"
 import { usePOSSessionOverview } from "../hooks/usePOSSessionDetail"
 import { ActivityTab } from "./pos-session/ActivityTab"
@@ -48,7 +47,6 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
     const overviewQuery = usePOSSessionOverview(id ?? null)
     usePOSSessionRealtime(open ? (id ?? null) : null)
     const { data: relations } = useDocumentRelations(LABEL, id ?? null)
-    const { downloadPdf } = useDownloadPOSReportPDF()
     const { user: authUser } = useAuth()
     const queryClient = useQueryClient()
     const [tab, setTab] = useState<SessionTab>("summary")
@@ -68,15 +66,10 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
     const reportKind = isClosed ? "Z" : "X"
     const canClose = !!session && !!authUser && (authUser.is_superuser || authUser.id === Number(session.user))
 
-    const handleDownload = async () => {
-        if (!session) return
-        try {
-            await downloadPdf(session.id, reportKind)
-            toast.success("PDF descargado correctamente")
-        } catch {
-            toast.error("Error al descargar el PDF")
-        }
-    }
+    // Informe X (abierta) o Z (cerrada) en hoja desde la salida documental (ADR-0169)
+    const sessionId = session?.id
+    const outputRef = useMemo(() => (sessionId ? { label: LABEL, id: sessionId } : null), [sessionId])
+    const output = useDocumentOutput(outputRef)
 
     const handleCloseSuccess = () => {
         setCloseDialogOpen(false)
@@ -96,12 +89,6 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
             destructive: true,
             onClick: () => setCloseDialogOpen(true),
         }] : []),
-        {
-            id: "download-report",
-            label: `Descargar Reporte ${reportKind} (PDF)`,
-            icon: Download,
-            onClick: handleDownload,
-        },
     ] : []
 
     const tabs: DocumentSheetTab[] = session ? [
@@ -150,7 +137,10 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
                     <>
                         {onBack && <DocumentBackAction label="Volver a la lista" onClick={onBack} />}
                         <StatusBadge status={session.status} variant="badge" />
-                        <DocumentActionsMenu actions={actions} />
+                        <DocumentActionsMenu
+                            actions={actions}
+                            output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                        />
                     </>
                 ) : undefined}
                 isLoading={isLoading || (!session && !isError)}
@@ -168,6 +158,7 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
                     onSuccess={handleCloseSuccess}
                 />
             )}
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={`Informe ${reportKind} · ${displayId}`} />}
         </>
     )
 }

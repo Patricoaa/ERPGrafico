@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import React from "react"
 
-import { useDocumentOutput } from "../useDocumentOutput"
+import { useDocumentDownload, useDocumentOutput, type DocumentOutputRef } from "../useDocumentOutput"
 
 const getPdf = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 vi.mock("../../api/documentsApi", () => ({ documentsApi: { getPdf: (...args: unknown[]) => getPdf(...args) } }))
@@ -34,7 +34,35 @@ describe("useDocumentOutput", () => {
         act(() => result.current.download())
         await waitFor(() => expect(click).toHaveBeenCalled())
         expect(getPdf).toHaveBeenCalledTimes(1)
-        expect(getPdf).toHaveBeenCalledWith("sales.saleorder", 482)
+        expect(getPdf).toHaveBeenCalledWith("sales.saleorder", 482, undefined)
+    })
+
+    it("sends the document params and fetches again when they change (libro mayor)", async () => {
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+        const november = { label: "accounting.account", id: 7, params: { start_date: "2026-11-01", end_date: "2026-11-30" } }
+        const { result, rerender } = renderHook(({ target }: { target: DocumentOutputRef }) => useDocumentOutput(target), {
+            wrapper, initialProps: { target: november },
+        })
+
+        act(() => result.current.download())
+        await waitFor(() => expect(getPdf).toHaveBeenCalledWith("accounting.account", 7, november.params))
+
+        const december = { ...november, params: { start_date: "2026-12-01", end_date: "2026-12-31" } }
+        rerender({ target: december })
+        act(() => result.current.download())
+        await waitFor(() => expect(getPdf).toHaveBeenCalledWith("accounting.account", 7, december.params))
+        expect(getPdf).toHaveBeenCalledTimes(2)
+    })
+
+    it("downloads directly from a list action and frees the blob", async () => {
+        const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+        const { result } = renderHook(() => useDocumentDownload())
+
+        await act(() => result.current({ label: "treasury.possession", id: 4 }))
+
+        expect(getPdf).toHaveBeenCalledWith("treasury.possession", 4, undefined)
+        expect(click).toHaveBeenCalled()
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:ov")
     })
 
     it("does nothing without a document", () => {

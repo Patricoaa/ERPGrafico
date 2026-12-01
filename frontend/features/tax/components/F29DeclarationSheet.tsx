@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
 import { FileText, Link2, type LucideIcon } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -15,8 +15,10 @@ import {
     type LifecycleStep,
 } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout } from "@/features/_shared"
+import { useDrawerIdentity } from "@/features/_shared"
 import {
+    DocumentPreviewModal,
+    useDocumentOutput,
     DocumentRelationsTab,
     resolveRegistryActions,
     useDocumentRelations, relationsTotal,
@@ -63,7 +65,10 @@ export function F29DeclarationSheet({ id, open, onOpenChange, embedded = false, 
         onActionSuccess?.()
     }
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // PDF desde la salida documental (ADR-0169)
+    const outputId = declaration?.id
+    const outputRef = useMemo(() => (outputId ? { label: LABEL, id: outputId } : null), [outputId])
+    const output = useDocumentOutput(outputRef)
     const displayId = declaration?.id ?? `#${id}`
     const identity = useDrawerIdentity(LABEL, "view", declaration, { overrideTitle: `Declaración F29 — ${declaration?.period_display || id}` })
 
@@ -113,20 +118,6 @@ export function F29DeclarationSheet({ id, open, onOpenChange, embedded = false, 
 
     return (
         <>
-            {declaration && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Declaración F29"
-                    displayId={declaration.period_display ?? String(displayId)}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between"><span>Período:</span><span>{declaration.period_display}</span></div>
-                        <div className="flex justify-between"><span>Estado:</span><span>{declaration.is_registered ? "Registrada" : "Borrador"}</span></div>
-                        <div className="flex justify-between"><span>Fecha de Registro:</span><span>{declaration.declaration_date ? format(toDate(declaration.declaration_date), "dd/MM/yyyy") : "—"}</span></div>
-                        <div className="flex justify-between"><span>Asiento Contable:</span><span>{declaration.journal_entry_display || declaration.journal_entry || "—"}</span></div>
-                    </div>
-                </PrintableLayout>
-            )}
 
             <DocumentDrawerShell
                 open={open}
@@ -139,7 +130,7 @@ export function F29DeclarationSheet({ id, open, onOpenChange, embedded = false, 
                     <DocumentActionsMenu
                         primary={primary ? toItem(primary) : null}
                         actions={secondary.map(toItem)}
-                        onPrint={handlePrint}
+                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
                 )}
                 isLoading={loading || (!declaration && !isError)}
@@ -157,6 +148,7 @@ export function F29DeclarationSheet({ id, open, onOpenChange, embedded = false, 
                 onTabChange={setTab}
                 sidebar={declaration && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={declaration.id} /> : undefined}
             />
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
         </>
     )
 }

@@ -27,3 +27,7 @@
 .tpl-clasica .page-footer { color: var(--soft); font-style: italic; border-top: 0.5pt solid var(--rule); padding-top: 2mm; }
 .tpl-clasica .spec dt { text-transform: none; font-variant: small-caps; font-size: 9pt; color: var(--soft); }
 .tpl-clasica .block-terms p { font-style: italic; }
+.tpl-clasica .indicator-label, .tpl-clasica .amount-label { text-transform: none; font-variant: small-caps; font-size: 9pt; letter-spacing: 0.04em; color: var(--soft); }
+.tpl-clasica .indicator-value, .tpl-clasica .amount-value { font-weight: 600; }
+.tpl-clasica .block-amount { text-align: center; border-top: 0.6pt solid var(--ink); border-bottom: 0.6pt solid var(--ink); }
+.tpl-clasica .amount-words { font-style: italic; }

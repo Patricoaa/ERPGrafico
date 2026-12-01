@@ -5,7 +5,7 @@ from decimal import Decimal
 import django_filters
 from django.core.exceptions import ValidationError
 from django.db.models import Count
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse
 
 from core.services.grouping import GroupField
 
@@ -1118,28 +1118,6 @@ class POSSessionViewSet(viewsets.ModelViewSet):
         from .pos_session_overview import build_activity
 
         return Response(build_activity(self.get_object()))
-
-    @action(detail=True, methods=["get"])
-    def pdf(self, request, pk=None):
-        """Generate a downloadable PDF of the X/Z session report."""
-        from .pos_report_pdf import render_pos_report_pdf
-
-        session = self.get_object()
-        report_type = request.query_params.get("type", "X" if session.status == "OPEN" else "Z").upper()
-
-        audit = None
-        if report_type == "Z" and hasattr(session, "audit"):
-            audit = session.audit
-
-        try:
-            pdf_bytes = render_pos_report_pdf(session, request, report_type, audit)
-            filename = f"informe-pos-{report_type}-{session.id}.pdf"
-            response = HttpResponse(pdf_bytes, content_type="application/pdf")
-            response["Content-Disposition"] = f'inline; filename="{filename}"'
-            return response
-        except Exception as e:
-            logger.exception("Error generating POS report PDF")
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @action(detail=True, methods=['post'])
     def register_manual_movement(self, request, pk=None):

@@ -131,7 +131,6 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
                 defaultSize={width}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 mode={mode}
                 footer={footer}

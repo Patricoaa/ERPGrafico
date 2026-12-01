@@ -737,7 +737,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     // Custom header actions: Análisis de producto
     const customHeaderActions = (
         <>
-            {drawerIdentity.headerActions}
             {(mode === 'view' || mode === 'edit') && effectiveInitialData?.id && (
                 <DataCell.Action
                     icon={ChartColumn}

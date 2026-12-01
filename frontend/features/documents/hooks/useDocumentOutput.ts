@@ -9,6 +9,8 @@ import { documentsApi, type DocumentPdf } from "../api/documentsApi"
 export interface DocumentOutputRef {
     label: string
     id: number
+    /** Parámetros del documento, p. ej. el rango del libro mayor (`start_date`, `end_date`). */
+    params?: Record<string, string>
 }
 
 interface LoadedPdf extends DocumentPdf {
@@ -34,9 +36,9 @@ export interface DocumentOutput {
     previewState: DocumentPreviewState
 }
 
-const keyOf = (ref: DocumentOutputRef) => `${ref.label}:${ref.id}`
+const keyOf = (ref: DocumentOutputRef) => `${ref.label}:${ref.id}${ref.params ? `?${new URLSearchParams(ref.params).toString()}` : ""}`
 
-function saveFile(pdf: LoadedPdf) {
+function saveFile(pdf: { url: string; filename: string }) {
     const link = document.createElement("a")
     link.href = pdf.url
     link.download = pdf.filename
@@ -75,7 +77,7 @@ export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput
 
     const mutation = useMutation({
         mutationFn: async (target: DocumentOutputRef): Promise<LoadedPdf> => {
-            const file = await documentsApi.getPdf(target.label, target.id)
+            const file = await documentsApi.getPdf(target.label, target.id, target.params)
             return { ...file, key: keyOf(target), url: URL.createObjectURL(file.blob) }
         },
         // eslint-disable-next-line mutation/must-mark-local -- solo lee un PDF: no cambia datos ni hay eco realtime
@@ -131,4 +133,21 @@ export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput
             onPrint: print,
         },
     }
+}
+
+/**
+ * Descarga directa del PDF de un documento sin ficha abierta (acciones de lista). Mismo endpoint
+ * y manejo de errores que `useDocumentOutput`; el blob se libera apenas se descarga.
+ */
+export function useDocumentDownload(): (ref: DocumentOutputRef) => Promise<void> {
+    return useCallback(async (ref: DocumentOutputRef) => {
+        try {
+            const file = await documentsApi.getPdf(ref.label, ref.id, ref.params)
+            const url = URL.createObjectURL(file.blob)
+            saveFile({ url, filename: file.filename })
+            URL.revokeObjectURL(url)
+        } catch (error: unknown) {
+            showApiError(error, "No se pudo generar el PDF")
+        }
+    }, [])
 }

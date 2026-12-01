@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type Control, type FieldValues } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -20,11 +20,8 @@ import { useServerDate } from "@/hooks/useServerDate"
 import {
     useDrawerIdentity,
     useDrawerMode,
-    usePrintableDrawer,
-    PrintableLayout,
     type DrawerMode,
 } from "@/features/_shared"
-import { formatCurrency } from "@/lib/money"
 import {
     Chip,
     Drawer,
@@ -48,7 +45,7 @@ import {
 } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { EntitySidebar } from "@/features/comments"
-import { DocumentRefLink, DocumentRelationsButton, type DocumentRef } from "@/features/documents"
+import { DocumentPreviewModal, DocumentRefLink, DocumentRelationsButton, useDocumentOutput, type DocumentRef } from "@/features/documents"
 import { useGlobalModals, useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import {
     DocumentRelationsTab,
@@ -161,7 +158,10 @@ function JournalEntryViewContent({
     const { reverseEntry } = useReverseJournalEntry({ onSuccess: handleSuccess })
     const { deleteEntry } = useDeleteJournalEntry({ onSuccess: handleSuccess })
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // PDF desde la salida documental (ADR-0169)
+    const outputId = journalEntry?.id
+    const outputRef = useMemo(() => (outputId ? { label: LABEL, id: outputId } : null), [outputId])
+    const output = useDocumentOutput(outputRef)
     const displayId = journalEntry?.display_id ?? journalEntry?.number
     const identity = useDrawerIdentity(LABEL, "view", journalEntry, {
         overrideTitle: displayId ?? "Asiento Contable",
@@ -196,7 +196,6 @@ function JournalEntryViewContent({
     const secondary = resolved.filter((r) => r.action.id !== "post-entry" && r.action.id !== "delete-entry")
     const destructive = resolved.find((r) => r.action.id === "delete-entry") ?? null
 
-    const lines = journalEntry?.items ?? []
 
     const tabs: DocumentSheetTab[] = journalEntry
         ? [
@@ -227,51 +226,6 @@ function JournalEntryViewContent({
 
     return (
         <>
-            {journalEntry && (
-                <PrintableLayout ref={printRef} title="Asiento Contable" displayId={String(displayId ?? "")}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Glosa:</span>
-                            <span>{journalEntry.description || "-"}</span>
-                        </div>
-                        {journalEntry.source_document && (
-                            <div className="flex justify-between">
-                                <span>Documento origen:</span>
-                                <span>{journalEntry.source_document.display_id}</span>
-                            </div>
-                        )}
-                        <div className="flex justify-between">
-                            <span>Tipo:</span>
-                            <span>{journalEntry.is_manual ? "Manual" : journalEntry.reversal_of ? "Reversión" : "Automático"}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Fecha:</span>
-                            <span>{journalEntry.date ? format(toDate(journalEntry.date), "dd/MM/yyyy") : "-"}</span>
-                        </div>
-                    </div>
-                    <div className="text-4xs">
-                        <div className="grid grid-cols-[1fr,50px,50px] gap-1 font-bold border-b mb-1 pb-1">
-                            <span>Cuenta</span>
-                            <span className="text-right">Debe</span>
-                            <span className="text-right">Haber</span>
-                        </div>
-                        {lines.map((item, idx) => (
-                            <div key={item.id ?? idx} className="grid grid-cols-[1fr,50px,50px] gap-1 border-b border-dashed py-0.5">
-                                <span>
-                                    {item.account_code} · {item.account_name}
-                                </span>
-                                <span className="text-right">{item.debit > 0 ? formatCurrency(item.debit) : "-"}</span>
-                                <span className="text-right">{item.credit > 0 ? formatCurrency(item.credit) : "-"}</span>
-                            </div>
-                        ))}
-                        <div className="grid grid-cols-[1fr,50px,50px] gap-1 font-bold border-t mt-1 pt-1">
-                            <span>Total</span>
-                            <span className="text-right">{formatCurrency(lines.reduce((sum, l) => sum + (l.debit || 0), 0))}</span>
-                            <span className="text-right">{formatCurrency(lines.reduce((sum, l) => sum + (l.credit || 0), 0))}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
 
             <DocumentDrawerShell
                 open={open}
@@ -286,7 +240,7 @@ function JournalEntryViewContent({
                         <DocumentActionsMenu
                             primary={primary ? toItem(primary) : null}
                             actions={[...secondary.map(toItem), ...(destructive ? [toItem(destructive)] : [])]}
-                            onPrint={handlePrint}
+                            output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                         />
                     )
                 }
@@ -298,6 +252,7 @@ function JournalEntryViewContent({
                 onTabChange={setTab}
                 sidebar={journalEntry && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={journalEntry.id} /> : undefined}
             />
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
         </>
     )
 }
@@ -431,7 +386,6 @@ function JournalEntryFormContent({
     const { serverDate, isLoading: isServerDateLoading } = useServerDate()
     const isFetchingInitialData = open && (isAccountsLoading || isServerDateLoading)
 
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { setEntityDisplay } = useGlobalModalActions()
 
     useEffect(() => {
@@ -525,8 +479,6 @@ function JournalEntryFormContent({
     const identity = useDrawerIdentity(LABEL, mode, initialData as Record<string, unknown> | undefined, {
         overrideTitle: mode === "edit" ? "Editar Asiento" : undefined,
         overrideSubtitle: formValues.description || "Registro manual de movimiento",
-        onPrint: handlePrint,
-        printable: !!entityId && (mode === "view" || mode === "edit"),
     })
 
     const formFields = (
@@ -607,38 +559,6 @@ function JournalEntryFormContent({
 
     return (
         <>
-            {entityId && (
-                <PrintableLayout ref={printRef} title="Asiento Contable" displayId={`#${entityId}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Glosa:</span>
-                            <span>{formValues.description || "-"}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Tipo:</span>
-                            <span>Manual</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Fecha:</span>
-                            <span>{formValues.date ? format(formValues.date, "dd/MM/yyyy") : "-"}</span>
-                        </div>
-                    </div>
-                    <div className="text-4xs">
-                        <div className="grid grid-cols-[1fr,50px,50px] gap-1 font-bold border-b mb-1 pb-1">
-                            <span>Cuenta</span>
-                            <span className="text-right">Debe</span>
-                            <span className="text-right">Haber</span>
-                        </div>
-                        {(formValues.items ?? []).map((item, idx: number) => (
-                            <div key={idx} className="grid grid-cols-[1fr,50px,50px] gap-1 border-b border-dashed py-0.5">
-                                <span>{item.account ? item.account.toString() : "-"}</span>
-                                <span className="text-right">{Number(item.debit) > 0 ? formatCurrency(Number(item.debit)) : "-"}</span>
-                                <span className="text-right">{Number(item.credit) > 0 ? formatCurrency(Number(item.credit)) : "-"}</span>
-                            </div>
-                        ))}
-                    </div>
-                </PrintableLayout>
-            )}
 
             <Drawer
                 fillContent
@@ -650,7 +570,6 @@ function JournalEntryFormContent({
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={
                     isViewMode ? undefined : (

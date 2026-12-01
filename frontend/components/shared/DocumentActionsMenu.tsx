@@ -43,14 +43,12 @@ export interface DocumentActionsMenuProps {
     /** Siguiente paso del ciclo; se destaca primero. */
     primary?: DocumentActionItem | null
     actions?: DocumentActionItem[]
-    /** Vista previa · Descargar PDF · Imprimir. Reemplaza a `onPrint`. */
+    /** Vista previa · Descargar PDF · Imprimir (ADR-0169). */
     output?: DocumentOutputActions
-    /** @deprecated Impresión del navegador (80mm); se retira al migrar cada documento a `output` (ADR-0169). */
-    onPrint?: () => void
     label?: string
 }
 
-export function DocumentActionsMenu({ primary, actions = [], output, onPrint, label = "Acciones" }: DocumentActionsMenuProps) {
+export function DocumentActionsMenu({ primary, actions = [], output, label = "Acciones" }: DocumentActionsMenuProps) {
     const regular = actions.filter((a) => !a.destructive && a.id !== primary?.id)
     const destructive = actions.filter((a) => a.destructive)
     const outputItems: DocumentActionItem[] = output
@@ -59,7 +57,7 @@ export function DocumentActionsMenu({ primary, actions = [], output, onPrint, la
             { id: "download", label: "Descargar PDF", icon: Download, onClick: output.onDownload },
             { id: "print", label: "Imprimir", icon: Printer, onClick: output.onPrint },
         ]
-        : onPrint ? [{ id: "print", label: "Imprimir", icon: Printer, onClick: onPrint }] : []
+        : []
     if (!primary && regular.length === 0 && destructive.length === 0 && outputItems.length === 0) return null
 
     const groups = [
