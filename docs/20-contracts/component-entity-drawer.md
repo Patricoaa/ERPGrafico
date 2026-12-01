@@ -103,6 +103,8 @@ El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch
 
 `boundary="screen"` (opcional) se pasa al `Drawer` cuando el drawer se abre encima de otro (p. ej. `CreditLineDrawer` sobre `TreasuryAccountDrawer`); sin él hereda el ámbito del subárbol.
 
+`showOverlay` (opcional) se pasa al `Drawer` para oscurecer la página detrás cuando el drawer se abre desde un selector (p. ej. crear un contacto desde `ContactCardGrid`); por defecto lo decide `boundary`.
+
 `EntityDrawer.Tabs`: `tabs: (DrawerLayoutTab & { form?: boolean })[]`. En vista solo se deshabilitan las pestañas con `form: true`; Resumen, Relaciones y las colecciones siguen navegables. Pestañas predefinidas:
 
 - `summaryTab(content)` → `{ value: "resumen", label: "Resumen" }`

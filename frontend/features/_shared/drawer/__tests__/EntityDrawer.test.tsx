@@ -128,4 +128,12 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         rerender(<EntityDrawer {...base} archetype="catalog" record={wh} error={new Error("boom")}>{nameInput}</EntityDrawer>)
         expect(screen.getByText(/No se pudo cargar bodega/)).toBeInTheDocument()
     })
+
+    it("boundary screen: sin overlay por defecto; con showOverlay lo muestra", () => {
+        const { unmount } = render(<EntityDrawer {...base} archetype="catalog" boundary="screen" form={{ id: "f" }}>{nameInput}</EntityDrawer>)
+        expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull()
+        unmount()
+        render(<EntityDrawer {...base} archetype="catalog" boundary="screen" showOverlay form={{ id: "f" }}>{nameInput}</EntityDrawer>)
+        expect(document.querySelector('[data-slot="sheet-overlay"]')).not.toBeNull()
+    })
 })

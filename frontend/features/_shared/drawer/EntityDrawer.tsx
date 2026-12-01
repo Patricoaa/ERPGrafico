@@ -62,13 +62,15 @@ export interface EntityDrawerProps {
     error?: unknown
     /** `"screen"` when the drawer opens on top of another drawer (e.g. a credit line over its account). */
     boundary?: "screen" | "embedded"
+    /** Dims the page behind the drawer; default follows `boundary` (none on `"screen"`). */
+    showOverlay?: boolean
     children: ReactNode | ((ctx: EntityDrawerContext) => ReactNode)
 }
 
 /** Single frame for entity drawers (ADR-0170, component-entity-drawer.md). */
 function EntityDrawerRoot({
     archetype, label, record, recordPending = false, open, onOpenChange, size, status,
-    actions, primaryAction, output, form, recordLockReason, auditType, identityOptions, isLoading, error, boundary, children,
+    actions, primaryAction, output, form, recordLockReason, auditType, identityOptions, isLoading, error, boundary, showOverlay, children,
 }: EntityDrawerProps) {
     const preset = ENTITY_DRAWER_PRESETS[archetype]
     const hasRecord = record?.id != null
@@ -144,6 +146,7 @@ function EntityDrawerRoot({
             onOpenChange={onOpenChange}
             side={preset.side}
             boundary={boundary}
+            showOverlay={showOverlay}
             defaultSize={preset.size(size, hasRecord)}
             fillContent
             contentClassName="p-0"
