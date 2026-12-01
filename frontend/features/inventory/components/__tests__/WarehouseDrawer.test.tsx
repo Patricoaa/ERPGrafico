@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => "warehouse" }))
+vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
 vi.mock("../../hooks/useWarehouseMutations", () => ({
     useWarehouseMutations: () => ({ saveWarehouse: m.save, archiveWarehouse: m.archive, isSaving: false }),
 }))
@@ -60,5 +61,17 @@ describe("WarehouseDrawer sobre EntityDrawer (ADR-0170)", () => {
         render(<WarehouseDrawer open onOpenChange={vi.fn()} initialData={central} />)
         openMenu()
         expect(screen.getByRole("menuitem", { name: /Archivar/ })).toHaveAttribute("aria-disabled", "true")
+    })
+
+    it("archivar desde el ⋮ confirma, llama archiveWarehouse y el ⋮ pasa a Restaurar", async () => {
+        const { rerender } = render(<WarehouseDrawer open onOpenChange={vi.fn()} initialData={central} />)
+        openMenu()
+        fireEvent.click(screen.getByRole("menuitem", { name: "Archivar" }))
+        expect(screen.getByText("Archivar bodega")).toBeInTheDocument()
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Archivar" })) })
+        await waitFor(() => expect(m.archive).toHaveBeenCalledWith({ id: 5, is_active: false }))
+        rerender(<WarehouseDrawer open onOpenChange={vi.fn()} initialData={{ ...central, is_active: false }} />)
+        openMenu()
+        expect(screen.getByRole("menuitem", { name: "Restaurar" })).toBeInTheDocument()
     })
 })

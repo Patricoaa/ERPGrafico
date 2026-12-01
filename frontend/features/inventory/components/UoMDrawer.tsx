@@ -20,7 +20,9 @@ import { ChevronDown, Search, Check, Plus } from "lucide-react"
 import { useUoMs, type UoM } from "@/features/inventory/hooks/useUoMs"
 import { UoMCategoryDrawer, type UoMCategory } from "./UoMCategoryDrawer"
 import { cn } from "@/lib/utils"
-import { EntityDrawer } from "@/features/_shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useUoMRecordActions } from "../hooks/useUoMRecordActions"
+import { uomActions } from "../uomActions"
 
 const uomSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -117,6 +119,13 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
 
     const watchType = form.watch("uom_type")
 
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useUoMRecordActions()
+    const { forDrawer } = useRecordActions(uomActions, recordActions.ctx, "inventory.uom")
+    const record = initialData?.id != null
+        ? { id: initialData.id, name: initialData.name ?? "", is_active: initialData.is_active !== false }
+        : null
+
     return (
         <>
             <EntityDrawer
@@ -128,6 +137,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                 open={open}
                 onOpenChange={onOpenChange}
                 isLoading={isFetchingInitialData}
+                actions={forDrawer(record)}
                 form={{ id: "uom-form", pending: isSaving, fields: [...UOM_FORM_FIELDS] }}
             >
                 <Form {...form}>
@@ -377,6 +387,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                     </form>
                 </Form>
             </EntityDrawer>
+            {recordActions.dialogs}
 
 
             {isCreateCategoryOpen && (
