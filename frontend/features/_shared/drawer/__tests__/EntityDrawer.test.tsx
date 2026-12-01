@@ -82,6 +82,13 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         expect(screen.queryByText(/No tienes permiso|efectos contables/)).toBeNull()
     })
 
+    it("sin permiso y detalle pendiente: aviso de permiso y sin pie desde el primer render", () => {
+        auth.can.mockReturnValue(false)
+        render(<EntityDrawer {...base} archetype="catalog" record={wh} recordPending form={{ id: "f" }}>{nameInput}</EntityDrawer>)
+        expect(screen.getByText("No tienes permiso para editar bodega")).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Guardar cambios" })).toBeNull()
+    })
+
     it("con acciones muestra el menú ⋮", () => {
         render(
             <EntityDrawer {...base} archetype="catalog" record={wh}

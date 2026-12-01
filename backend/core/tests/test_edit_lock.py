@@ -81,3 +81,28 @@ def test_uom_detail_edit_lock_adds_no_queries(api_client, uom, monkeypatch):
     monkeypatch.setattr(UoMSerializer, "edit_lock_enabled", False)
     without_lock = _count_queries(api_client, url)
     assert with_lock == without_lock
+
+
+@pytest.mark.django_db
+def test_nested_serializer_without_view_has_no_edit_lock(uom):
+    """Nested use (e.g. ProductSerializer.available_uoms) never pays for edit_lock (ADR-0170)."""
+    assert "edit_lock" not in UoMSerializer(uom).data
+
+
+@pytest.mark.django_db
+def test_custom_collection_action_has_no_edit_lock(uom):
+    class _View:
+        action = "allowed"
+
+    assert "edit_lock" not in UoMSerializer(uom, context={"view": _View()}).data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action", ["retrieve", "create", "update", "partial_update"])
+def test_detail_and_write_actions_have_edit_lock(uom, action):
+    class _View:
+        pass
+
+    view = _View()
+    view.action = action
+    assert UoMSerializer(uom, context={"view": view}).data["edit_lock"] == UNLOCKED

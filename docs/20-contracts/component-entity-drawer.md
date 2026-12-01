@@ -49,14 +49,14 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 
 ## 3. Modo
 
-`resolveEntityDrawerMode` evalúa estas condiciones en orden y se queda con la primera que se cumple:
+`resolveEntityDrawerMode` evalúa estas condiciones en orden y se queda con la primera que se cumple. Lo que no depende del detalle (arquetipo, permiso) va antes de `recordPending`, para que el drawer no cambie de forma cuando el detalle llega:
 
 | Condición | Modo | Motivo |
 |---|---|---|
 | Sin registro | `create` | — |
-| Detalle aún no cargado (`recordPending`) | `edit`, `readOnly`, `pending` | — (submit deshabilitado) |
 | Arquetipo `record` / `ledger` | `view` | `recordLockReason` (solo en `record`) |
 | Sin permiso de cambio | `view` | «No tienes permiso para editar {entidad}» |
+| Detalle aún no cargado (`recordPending`) | `edit`, `readOnly`, `pending` | — (submit deshabilitado) |
 | `edit_lock.locked` | `view` | `edit_lock.reason`; los campos de `mutable_fields` quedan editables |
 | En otro caso | `edit` | — |
 
@@ -68,13 +68,18 @@ El permiso es `ENTITY_REGISTRY[label].changePermission` o, si no está declarado
 { "locked": true, "code": "posted", "reason": "…", "mutable_fields": ["notes"], "deletable": false, "delete_reason": "…" }
 ```
 
-- Va solo en el detalle (`EditLockDetailMixin` lo quita en `list`).
+- Va solo en las acciones del propio registro: `retrieve`, `create`, `update` y `partial_update` (`EditLockDetailMixin`). Las listas, las acciones de colección (`allowed`…) y el uso anidado (sin vista en el contexto) no lo llevan.
 - Un modelo sin `edit_policy` devuelve `locked: false`.
 - Una política que consulte relaciones debe anotarse en el queryset, como `annotate_edit_usage` (cero N+1).
 
 ### Carga del registro
 
-El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch` usa `useEntityRecord(endpoint, id, data)`: la fila de la lista es `placeholderData` y `pending` vale `true` hasta que llega el detalle.
+El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch` lo carga con `useRecordById(endpoint, id, { placeholderData: fila })`; un drawer que carga por id usa `useEntityRecord(endpoint, id, fila)`.
+
+- Mientras el detalle carga (o recarga sobre una caché que puede estar vieja) se muestra la fila de la lista y `pending` vale `true`: formulario y guardar deshabilitados.
+- Cuando llega el detalle, el formulario se re-inicializa con él si el usuario no lo tocó.
+- Si el detalle falla, la fila queda usable (`pending` = `false`).
+- Las mutaciones de la entidad invalidan también la clave del detalle (`[endpoint]`).
 
 ## 4. API
 

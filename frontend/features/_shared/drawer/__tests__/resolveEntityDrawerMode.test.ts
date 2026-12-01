@@ -35,6 +35,14 @@ describe("resolveEntityDrawerMode", () => {
         expect(resolveEntityDrawerMode({ ...base, recordPending: true }))
             .toMatchObject({ mode: "edit", readOnly: true, pending: true, lockReason: null, editableFields: [] })
     })
+    it("lo que no depende del detalle se resuelve antes de esperarlo: permiso, record y ledger", () => {
+        expect(resolveEntityDrawerMode({ ...base, recordPending: true, canChange: false }))
+            .toMatchObject({ mode: "view", pending: false, lockReason: "No tienes permiso para editar bodega" })
+        expect(resolveEntityDrawerMode({ ...base, recordPending: true, archetype: "ledger" }))
+            .toMatchObject({ mode: "view", pending: false })
+        expect(resolveEntityDrawerMode({ ...base, recordPending: true, archetype: "record", recordLockReason: "Importado" }))
+            .toMatchObject({ mode: "view", pending: false, lockReason: "Importado" })
+    })
 })
 
 describe("useEntityDrawerMode", () => {

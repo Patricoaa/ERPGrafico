@@ -70,6 +70,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
         form,
         open,
         initialData,
+        recordPending,
         mapData: (data) => ({
             name: data.name || "",
             name_singular: data.name_singular || "",

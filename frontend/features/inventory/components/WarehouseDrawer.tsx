@@ -35,7 +35,7 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
         resolver: zodResolver(warehouseSchema),
         defaultValues: initialData ? { ...EMPTY, ...initialData } : EMPTY,
     })
-    useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY })
+    useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY, recordPending })
 
     async function onSubmit(data: WarehouseFormValues) {
         setSaving(true)
