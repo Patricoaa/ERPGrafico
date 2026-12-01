@@ -27,7 +27,6 @@ vi.mock("@/features/contacts", () => ({
 }))
 vi.mock("../../entity-view/contact.entity", () => ({ contactEntity: { fields: {} }, contactViews: { table: { defaultSort: undefined }, card: {} } }))
 vi.mock("../ContactDrawer", () => ({ default: () => null }))
-vi.mock("@/components/shared/ActionConfirmModal", () => ({ ActionConfirmModal: () => null }))
 vi.mock("@/components/shared", () => ({
     LoadingFallback: () => null,
 }))
@@ -43,10 +42,12 @@ vi.mock("@/components/entity-view", () => {
         useEntityCollection: () => ({}),
     }
 })
-vi.mock("@/features/contacts/contactActions", () => ({
-    contactActions: {
-        forCollection: (ctx: { onEdit: (c: typeof ana) => void }) => { m.actionsCtx = ctx; return [] },
-    },
+vi.mock("@/features/contacts/contactActions", () => ({ contactActions: {} }))
+vi.mock("../../hooks/useContactRecordActions", () => ({
+    useContactRecordActions: () => ({ ctx: { tag: "ctx" }, dialogs: <div data-testid="dialogs" /> }),
+}))
+vi.mock("@/features/_shared", () => ({
+    useRecordActions: (_def: unknown, ctx: unknown, label: string) => { m.actionsCtx = { ctx, label }; return { forCollection: vi.fn() } },
 }))
 
 describe("ContactsClientView (ADR-0152)", () => {
@@ -57,10 +58,10 @@ describe("ContactsClientView (ADR-0152)", () => {
         expect(m.rootProps.onOpen).toBeUndefined()
     })
 
-    it("the edit action opens the contact's own tab with the row as data", async () => {
+    it("las acciones de la fila salen de la definición única y sus diálogos se montan", () => {
         render(<ContactsClientView />)
-        ;(m.actionsCtx as { onEdit: (c: typeof ana) => void }).onEdit(ana)
-        expect(m.openEntity).toHaveBeenCalledWith("contacts.contact", 1, ana)
+        expect(m.actionsCtx).toEqual({ ctx: { tag: "ctx" }, label: "contacts.contact" })
+        expect(screen.getByTestId("dialogs")).toBeInTheDocument()
     })
 
     it("keeps the page panel for creation only", () => {
