@@ -15,7 +15,7 @@ import { Drawer, Banner, CancelButton, LabeledInput, LabeledSelect, FormFooter, 
 import { formDrawerWidth } from "@/lib/form-widths"
 import { EntitySidebar } from "@/features/comments"
 import { DocumentRelationsTab, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 /** Etiqueta documental del modelo POSTerminal en el backend (relaciones con sus sesiones). */
 const TERMINAL_RELATIONS_LABEL = "treasury.posterminal"
@@ -43,7 +43,6 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: terminal })
     // Con una sesión POS abierta la caja no se modifica ni se archiva (el backend lo rechaza igual).
     const sessionLocked = !!terminal?.pos_session_locked
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [activeTab, setActiveTab] = useState("config")
@@ -190,34 +189,10 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
                 <span>{terminal ? "Modifique la configuración del punto de venta y revise su historial." : "Configuración del punto de venta y asignación de métodos de pago."}</span>
             </div>
         ),
-        onPrint: handlePrint,
-        printable: !!terminal?.id && (mode === 'view' || mode === 'edit'),
     })
 
     return (
         <>
-            {terminal?.id && (mode === 'view' || mode === 'edit') && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Terminal"
-                    displayId={terminal.code ? `#${terminal.code}` : `#${terminal.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{terminal?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{terminal?.code ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Ubicación:</span>
-                            <span>{terminal?.location ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

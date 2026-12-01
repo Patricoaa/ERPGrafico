@@ -11,7 +11,7 @@ import { employeeSelectOptions } from '../employeeOptions'
 import type { Absence, Employee } from "@/types/hr"
 import { CancelButton, SubmitButton } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { Drawer, LabeledInput, LabeledSelect, PeriodValidationDateInput, FormFooter, FormSplitLayout, DrawerLayout } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from "@/features/documents"
@@ -46,7 +46,6 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
     // Misma ventana que pide la pestaña → una sola petición compartida (ADR-0155).
     const { data: relations } = useDocumentRelations("hr.absence", absence?.id ?? null, { window: "recent" })
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: absence })
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { saveAbsence, isSaving: saving } = useAbsenceMutations()
 
     const width = formDrawerWidth("medium", !!absence)
@@ -106,8 +105,6 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
     const identity = useDrawerIdentity('hr.absence', mode, absence, {
         overrideTitle: mode === 'create' ? 'Registrar Inasistencia' : undefined,
         overrideSubtitle: "Ingrese los detalles de la ausencia del empleado.",
-        printable: (mode === 'view' || mode === 'edit') && !!absence?.id,
-        onPrint: handlePrint,
     })
 
     const footer = isView ? undefined : (
@@ -125,16 +122,6 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && absence?.id && (
-                <PrintableLayout ref={printRef} title="Inasistencia" displayId={`#${absence.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Empleado:</span>
-                            <span>{absence?.employee_name ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

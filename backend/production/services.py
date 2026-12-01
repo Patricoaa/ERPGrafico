@@ -2684,57 +2684,6 @@ class WorkOrderPdfService:
 
         return pdf_bytes
 
-    @staticmethod
-    @staticmethod
-    def get_orders_for_bulk_print(ids):
-        if not ids:
-            raise ValidationError("ids es requerido")
-        orders = list(
-            WorkOrder.objects.filter(pk__in=ids).select_related(
-                "warehouse", "sale_line__order__customer"
-            )
-        )
-        if not orders:
-            raise ValidationError("No se encontraron órdenes")
-        return orders
-
-    @staticmethod
-    def generate_bulk_pdf(work_orders, request=None):
-        """TASK-306: Render multiple OTs into a single PDF document."""
-        from django.template.loader import render_to_string
-
-        try:
-            from weasyprint import HTML
-        except ImportError:
-            raise Exception("WeasyPrint is not installed.")
-
-        contexts = []
-        for wo in work_orders:
-            try:
-                scan_code_image = WorkOrderPdfService._scan_code_image(wo)
-                stage_data = wo.canonical_stage_data or {}
-                contexts.append(
-                    {
-                        "work_order": wo,
-                        "materials": wo.materials.select_related(
-                            "component", "uom", "supplier"
-                        ).all(),
-                        "history_log": wo.stage_history.select_related("user").order_by(
-                            "-created_at"
-                        )[:3],
-                        "scan_code_image": scan_code_image,
-                        "flat_stage_data": {},
-                        "quantity": stage_data.get("quantity", ""),
-                        "uom_name": stage_data.get("uom_name", ""),
-                    }
-                )
-            except Exception:
-                continue
-
-        html_string = render_to_string("production/work_order_bulk_pdf.html", {"orders": contexts})
-        base = request.build_absolute_uri("/") if request else ""
-        return HTML(string=html_string, base_url=base).write_pdf()
-
 
 class WorkOrderMetricsService:
     @staticmethod

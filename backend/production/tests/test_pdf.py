@@ -51,16 +51,3 @@ def test_workorder_pdf_code_uses_scan_code(work_order_factory):
     with patch.object(scan_codes, "document_code_data_uri", wraps=scan_codes.document_code_data_uri) as image:
         WorkOrderPdfService.generate_pdf(wo)
     assert [c.args[0] for c in image.call_args_list] == [f"ERPOT{wo.pk}"]
-
-
-@pytest.mark.django_db
-def test_workorder_bulk_pdf_code_uses_scan_code(work_order_factory):
-    from unittest.mock import patch
-
-    import core.scan_codes as scan_codes
-    from production.services import WorkOrderPdfService
-
-    wo = work_order_factory()
-    with patch.object(scan_codes, "document_code_data_uri", wraps=scan_codes.document_code_data_uri) as image:
-        WorkOrderPdfService.generate_bulk_pdf([wo])
-    assert [c.args[0] for c in image.call_args_list] == [f"ERPOT{wo.pk}"]

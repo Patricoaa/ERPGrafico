@@ -28,8 +28,7 @@ import { EntitySidebar } from "@/features/comments"
 import { CancelButton, SubmitButton } from "@/components/shared"
 
 import { formDrawerWidth } from "@/lib/form-widths"
-import { PrintableLayout } from "@/features/_shared"
-import { useDrawerMode, useDrawerIdentity, usePrintableDrawer, drawerFooter, type DrawerMode } from "@/features/_shared"
+import { useDrawerMode, useDrawerIdentity, drawerFooter, type DrawerMode } from "@/features/_shared"
 import { DataCell } from "@/components/shared"
 import { ChartColumn } from "lucide-react"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
@@ -91,7 +90,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses()
 
     const { mode, isView } = useDrawerMode({ mode: createdProduct ? undefined : modeProp, initialData: effectiveInitialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [loading, setLoading] = useState(false)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -734,11 +732,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     const drawerIdentity = useDrawerIdentity('inventory.product', mode, effectiveInitialData, {
         overrideSubtitle: effectiveInitialData ? form.watch("name") : "",
-        printable: false, // We'll handle print manually in custom headerActions
-        onPrint: handlePrint,
     })
 
-    // Custom header actions: Print + Análisis de producto
+    // Custom header actions: Análisis de producto
     const customHeaderActions = (
         <>
             {drawerIdentity.headerActions}
@@ -818,24 +814,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && effectiveInitialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Product"
-                    displayId={`#${effectiveInitialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{effectiveInitialData?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{effectiveInitialData?.code ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 open={open}

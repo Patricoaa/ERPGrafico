@@ -56,7 +56,7 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
     // Actions refresh whichever is on screen.
     const refetchOrders = groupKey ? grouped.refetch : list.refetch
 
-    const { annulOrder, duplicateOrder, bulkPrint, isBulkPrinting } = useWorkOrderListActions({ onSuccess: refetchOrders })
+    const { annulOrder, duplicateOrder } = useWorkOrderListActions({ onSuccess: refetchOrders })
 
     const isNew = searchParams.get('new') === 'true' || searchParams.get('modal') === 'new'
     const requestedType = searchParams.get('type')
@@ -139,7 +139,6 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
                     <Collection.Root
                         collection={collection}
                         query={query}
-                        selection="bulk"
                         view={collectionView}
                         onViewChange={(v) => handleViewChange(v === "table" ? "list" : v)}
                         onOpen={(order: WorkOrder) => handleManage(order.id)}
@@ -175,17 +174,6 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
                             />
                         )}
 
-                        <Collection.BulkBar actions={[
-                            {
-                                key: 'print',
-                                label: 'Imprimir todas',
-                                intent: 'default',
-                                disabled: () => isBulkPrinting,
-                                onClick: async (items: WorkOrder[]) => {
-                                    await bulkPrint({ ids: items.map(o => o.id) })
-                                },
-                            },
-                        ]} />
                     </Collection.Root>
                 </FadeIn>
             </div>

@@ -21,7 +21,7 @@ import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from "@/lib/date-
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { EntitySidebar } from "@/features/comments"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import {
     JournalEntryDrawer,
     LedgerSummaryPanel,
@@ -82,7 +82,6 @@ export function AccountDrawer({
     mode: modeProp,
 }: AccountDrawerProps) {
     const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
     const [internalOpen, setInternalOpen] = useState(false)
     const open = openProp !== undefined ? openProp : internalOpen
     const setOpen = onOpenChange || setInternalOpen
@@ -282,8 +281,6 @@ export function AccountDrawer({
         overrideSubtitle: isViewMode
             ? `${(initialData?.code as string) || ""} • ${form.watch("name") || "Vista de detalle"}`
             : `${(initialData?.code as string) || ""} • ${form.watch("name") || "Plan de Cuentas • Contabilidad General"}`,
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
-        onPrint: handlePrint,
     })
 
     const formContent = formFields
@@ -381,28 +378,6 @@ export function AccountDrawer({
     return (
         <>
             {!isViewMode && <Trigger />}
-            {(isViewMode || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Comprobante Contable"
-                    displayId={(initialData?.code as string) || `#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{(initialData?.name as string) ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{(initialData?.code as string) ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Tipo:</span>
-                            <span>{(initialData?.account_type as string) ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 open={open}
