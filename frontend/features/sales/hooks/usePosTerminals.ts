@@ -11,7 +11,7 @@ export { TERMINALS_KEYS }
 interface UsePosTerminalsReturn {
     terminals: Terminal[]
     refetch: () => Promise<unknown>
-    toggleActive: (terminal: Terminal) => Promise<void>
+    toggleActive: (terminal: Pick<Terminal, 'id' | 'is_active'>) => Promise<void>
     /** Creates (no id) or updates a terminal; the drawer reports the outcome. */
     saveTerminal: (args: { id?: number; payload: TerminalCreatePayload | TerminalUpdatePayload }) => Promise<void>
     deleteTerminal: (terminal: Terminal) => Promise<void>
@@ -37,7 +37,7 @@ export function usePosTerminals(): UsePosTerminalsReturn {
     }
 
     const toggleActiveMutation = useMutation({
-        mutationFn: async (terminal: Terminal) => {
+        mutationFn: async (terminal: Pick<Terminal, 'id' | 'is_active'>) => {
             const payload: TerminalUpdatePayload = {
                 is_active: !terminal.is_active
             }
@@ -81,7 +81,7 @@ export function usePosTerminals(): UsePosTerminalsReturn {
     return {
         terminals: terminals ?? [],
         refetch,
-    toggleActive: async (terminal: Terminal) => { await toggleActiveMutation.mutateAsync(terminal); },
+    toggleActive: async (terminal: Pick<Terminal, 'id' | 'is_active'>) => { await toggleActiveMutation.mutateAsync(terminal); },
     saveTerminal: async (args) => { await saveMutation.mutateAsync(args); },
     deleteTerminal: async (terminal: Terminal) => { await deleteMutation.mutateAsync(terminal); },
         isLoading,

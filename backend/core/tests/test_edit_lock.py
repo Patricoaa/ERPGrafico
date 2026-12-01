@@ -197,3 +197,16 @@ def test_pos_terminal_detail_exposes_edit_lock_and_list_does_not(api_client):
     rows = api_client.get("/api/treasury/pos-terminals/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_inactive_pos_terminal_detail_and_patch_stay_reachable(api_client):
+    """Una caja archivada se puede abrir y reactivar (el filtro is_active es solo de la lista)."""
+    from treasury.models import POSTerminal
+
+    terminal = POSTerminal.objects.create(name="Caja 2", code="T-2", is_active=False)
+    assert api_client.get(f"/api/treasury/pos-terminals/{terminal.pk}/").status_code == 200
+    assert api_client.patch(f"/api/treasury/pos-terminals/{terminal.pk}/", {"is_active": True}, format="json").status_code == 200
+    rows = api_client.get("/api/treasury/pos-terminals/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert all(r["is_active"] for r in rows)

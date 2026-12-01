@@ -176,7 +176,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
     }, {} as Record<string, Array<{ id: number; name: string; treasury_account_name: string; method_type: string }>>)
 
     // Record actions: same definition, confirmation and permission as the row (ADR-0171).
-    const recordActions = usePosTerminalRecordActions({ onDeleted: () => onOpenChange(false) })
+    const recordActions = usePosTerminalRecordActions()
     const { forDrawer } = useRecordActions(posTerminalActions, recordActions.ctx, "treasury.posterminal")
 
     const renderForm = (locked: boolean) => (
@@ -305,7 +305,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                 recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                actions={forDrawer(terminal)}
+                // Partial data (an EntityBadge row) must not drive the toggle: wait for the detail.
+                actions={recordPending ? [] : forDrawer(terminal)}
                 form={{ id: "terminal-form", pending: isSubmitting, disabled: sessionLocked, fields: TERMINAL_FORM_FIELDS, submitLabel: terminal ? undefined : "Crear Punto de Venta" }}
                 identityOptions={{
                     feminine: true,

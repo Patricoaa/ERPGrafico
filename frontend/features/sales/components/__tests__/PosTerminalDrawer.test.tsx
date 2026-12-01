@@ -27,7 +27,7 @@ vi.mock("../../hooks/usePosTerminals", () => ({
     usePosTerminals: () => ({ saveTerminal: m.saveTerminal, terminals: [], toggleActive: vi.fn(), deleteTerminal: vi.fn() }),
 }))
 vi.mock("../../hooks/usePosTerminalRecordActions", () => ({
-    usePosTerminalRecordActions: () => ({ ctx: { onEdit: vi.fn(), onToggleActive: vi.fn(), onDelete: vi.fn() }, dialogs: null }),
+    usePosTerminalRecordActions: () => ({ ctx: { onEdit: vi.fn(), onToggleActive: vi.fn() }, dialogs: null }),
 }))
 
 const caja = { id: 4, code: "T-1", name: "Mostrador", location: "", is_active: true, allowed_payment_methods: [], pos_session_locked: false } as Terminal
@@ -42,13 +42,13 @@ describe("PosTerminalDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.queryByRole("tab", { name: /Relaciones/ })).toBeNull()
     })
 
-    it("con registro: pestañas, riel y ⋮ con Desactivar y Eliminar", () => {
+    it("con registro: pestañas, riel y ⋮ con Desactivar y sin Eliminar", () => {
         render(<PosTerminalDrawer open onOpenChange={vi.fn()} terminal={caja} />)
         expect(screen.getByRole("tab", { name: /Configuración/ })).toBeInTheDocument()
         expect(screen.getByRole("tab", { name: /Relaciones/ })).toBeInTheDocument()
         openMenu()
         expect(screen.getByRole("menuitem", { name: "Desactivar" })).toBeInTheDocument()
-        expect(screen.getByRole("menuitem", { name: "Eliminar" })).toBeInTheDocument()
+        expect(screen.queryByRole("menuitem", { name: "Eliminar" })).toBeNull()
     })
 
     it("sin permiso: aviso, campos deshabilitados y relaciones navegable", () => {

@@ -8,9 +8,9 @@ export type PosTerminalRecord = Pick<Terminal, "id" | "name" | "is_active" | "po
 export interface PosTerminalActionsCtx {
     onEdit: (terminal: PosTerminalRecord) => void
     onToggleActive: (terminal: PosTerminalRecord) => void
-    onDelete: (terminal: PosTerminalRecord) => void
 }
 
+// There is no hard delete (the endpoint answers 405): deactivating is the archive.
 const LOCKED_REASON = "Hay una sesión POS abierta con esta caja"
 
 export const posTerminalActions = createEntityActions<
@@ -26,11 +26,5 @@ export const posTerminalActions = createEntityActions<
         // The backend refuses it with an open session; saying so beats a failed request.
         ...(item.pos_session_locked ? { disabled: true, disabledReason: LOCKED_REASON } : {}),
         onClick: () => ctx.onToggleActive(item),
-    },
-    {
-        action: "delete",
-        className: "text-destructive hover:text-destructive",
-        ...(item.pos_session_locked ? { disabled: true, disabledReason: LOCKED_REASON } : {}),
-        onClick: () => ctx.onDelete(item),
     },
 ])
