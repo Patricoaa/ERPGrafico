@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.24](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.23...v0.4.24) (2026-12-01)
+
+
+### ✨ Features
+
+* **documents:** plantillas Corporativa, Clásica y Técnica, color de marca y Empresa → Documentos (ADR-0169 fase 2) ([9b6d1f4](https://github.com/Patricoaa/ERPGrafico/commit/9b6d1f4717176bccbefc476ae57b5278d0ae49e8))
+
+
+### 🧪 Testing
+
+* **contract:** allowlist del tamaño de hoja en la configuración documental (D1) ([bb41ab8](https://github.com/Patricoaa/ERPGrafico/commit/bb41ab8adb62711db2c18e37db04cb7e70a1b81f))
+
 ### [0.4.23](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.22...v0.4.23) (2026-12-01)
 
 
