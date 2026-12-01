@@ -414,7 +414,6 @@ export function ProductSelector({
 
             {creatable && isCreateOpen && (
                 <ProductCreateDrawer
-                    mode="create"
                     open={isCreateOpen}
                     onOpenChange={setIsCreateOpen}
                     lockedType={resolvedCreateType}

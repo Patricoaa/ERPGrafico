@@ -2,8 +2,8 @@
 
 import { Banner, Drawer, SkeletonShell } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
+import { useRecordById } from "@/hooks/useRecordById"
 import { type ProductInitialData } from "@/types/forms"
-import { useProduct } from "../hooks/useProducts"
 import { ProductDrawer } from "./ProductDrawer"
 
 interface ProductDrawerByIdProps {
@@ -15,16 +15,18 @@ interface ProductDrawerByIdProps {
 
 /**
  * Ficha de producto abierta solo con su id (enlaces desde documentos, ADR-0083): carga el
- * producto y abre `ProductDrawer` (edición, ADR-0152). `ProductDrawer` necesita el objeto completo.
+ * detalle (con `edit_lock`, ADR-0170) y abre `ProductDrawer`. La clave `["/inventory/products", id]`
+ * es la que invalidan las mutaciones del producto.
  */
 export function ProductDrawerById({ id, open, onOpenChange, onSuccess }: ProductDrawerByIdProps) {
-    const { product, isLoading, isError } = useProduct(id)
-    if (product) {
+    const { record, isError, isPlaceholderData } = useRecordById<ProductInitialData>("/inventory/products", id)
+    if (record) {
         return (
             <ProductDrawer
                 open={open}
                 onOpenChange={onOpenChange}
-                initialData={product as unknown as ProductInitialData}
+                initialData={record}
+                recordPending={isPlaceholderData}
                 onSuccess={() => onSuccess?.()}
             />
         )
@@ -33,7 +35,7 @@ export function ProductDrawerById({ id, open, onOpenChange, onSuccess }: Product
         <Drawer open={open} onOpenChange={onOpenChange} side="left" title="Producto" defaultSize={formDrawerWidth("master", true)} mode="view">
             {isError
                 ? <Banner tone="destructive" bleed="none" className="mt-6">No se pudo cargar el producto.</Banner>
-                : <SkeletonShell isLoading={isLoading} ariaLabel="Cargando producto" className="h-40 m-6 rounded-md bg-muted" />}
+                : <SkeletonShell isLoading ariaLabel="Cargando producto" className="h-40 m-6 rounded-md bg-muted" />}
         </Drawer>
     )
 }

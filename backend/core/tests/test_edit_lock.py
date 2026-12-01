@@ -249,3 +249,19 @@ def test_treasury_account_detail_exposes_edit_lock_and_list_does_not(api_client)
     rows = api_client.get("/api/treasury/accounts/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_product_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del producto trae edit_lock; la lista no."""
+    from inventory.models import Product, ProductCategory, UoM, UoMCategory
+
+    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    product = Product.objects.create(
+        name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"), uom=uom, sale_uom=uom,
+        purchase_uom=uom, product_type="STORABLE",
+    )
+    assert "edit_lock" in api_client.get(f"/api/inventory/products/{product.pk}/").data
+    rows = api_client.get("/api/inventory/products/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]

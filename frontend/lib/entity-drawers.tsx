@@ -445,7 +445,6 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             <ProductDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
         ) : (
             <ProductDrawer
-                mode={data ? undefined : 'create'}
                 open={open}
                 onOpenChange={onOpenChange}
                 initialData={data as ProductInitialData}

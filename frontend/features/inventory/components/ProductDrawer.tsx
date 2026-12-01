@@ -4,7 +4,7 @@ import {type UoM, type Product, type ProductType} from "@/types/entities"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { documentHref } from "@/lib/document-navigation"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useId, useState, useEffect, useMemo, useCallback } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -19,17 +19,11 @@ import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
-import {BaseModal, Drawer, DrawerLayout, SkeletonShell, type DrawerLayoutTab} from '@/components/shared'
+import { BaseModal } from '@/components/shared'
 import { Button } from "@/components/ui/button"
-import { EntitySidebar } from "@/features/comments"
 // Removed Badge import for governance compliance
 
-// Import dialogs
-import { CancelButton, SubmitButton } from "@/components/shared"
-
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerMode, useDrawerIdentity, drawerFooter, type DrawerMode } from "@/features/_shared"
-import { DataCell } from "@/components/shared"
+import { EntityDrawer, type EntityDrawerTab } from "@/features/_shared"
 import { ChartColumn } from "lucide-react"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
@@ -45,7 +39,6 @@ import { productSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
 interface ProductDrawerProps {
-    sidebar?: React.ReactNode
     open: boolean
     onOpenChange: (open: boolean) => void
     initialData?: ProductInitialData
@@ -54,9 +47,8 @@ interface ProductDrawerProps {
     onCreated?: (product: ProductInitialData) => void
     lockedType?: string
     variantMode?: boolean
-    inline?: boolean
-    onLoadingChange?: (loading: boolean) => void
-    mode?: DrawerMode
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
 }
 
 function toProductInitialData(product: InventoryProduct): ProductInitialData {
@@ -79,7 +71,7 @@ function toProductInitialData(product: InventoryProduct): ProductInitialData {
     }
 }
 
-export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCreated, lockedType, variantMode = false, inline = false, onLoadingChange, mode: modeProp }: ProductDrawerProps) {
+export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCreated, lockedType, variantMode = false, recordPending = false }: ProductDrawerProps) {
     const modals = useOptionalGlobalModalActions()
     const [createdProduct, setCreatedProduct] = useState<ProductInitialData | undefined>()
     const [postCreatePromptOpen, setPostCreatePromptOpen] = useState(false)
@@ -89,7 +81,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const { uoms, isUoMsLoading: isLoadingUoMs } = useUoMs()
     const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses()
 
-    const { mode, isView } = useDrawerMode({ mode: createdProduct ? undefined : modeProp, initialData: effectiveInitialData })
+    // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
+    const formId = useId()
 
     const [loading, setLoading] = useState(false)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -110,8 +103,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     const [activeTab, setActiveTab] = useState("general")
     const [insightsOpen, setInsightsOpen] = useState(false)
-
-    const width = formDrawerWidth("master", !!effectiveInitialData?.id)
 
     const productDefaultValues = useMemo(() => effectiveInitialData ? {
         code: effectiveInitialData.code || "",
@@ -309,6 +300,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         form,
         open,
         initialData: effectiveInitialData,
+        recordPending,
         mapData: (data) => {
             setActiveTab("general")
             setImagePreview(resolveMediaUrl(data.image) || null)
@@ -470,7 +462,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     const onSubmit = async (data: ProductFormValues) => {
         setLoading(true)
-        if (onLoadingChange) onLoadingChange(true)
         try {
             const formData = new FormData()
             if (data.code && data.code.trim()) {
@@ -617,7 +608,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
         } finally {
             setLoading(false)
-            if (onLoadingChange) onLoadingChange(false)
         }
     }
 
@@ -627,9 +617,10 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         onOpenChange(false)
     }
 
-    const productTabs: DrawerLayoutTab[] = [
+    const makeTabs = (locked: boolean): EntityDrawerTab[] => [
         {
             value: "general",
+            form: true,
             label: "General",
             icon: Package,
             hasErrors: !!tabErrors['general'],
@@ -647,6 +638,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         },
         {
             value: "manufacturing",
+            form: true,
             label: "Fabricación",
             icon: Factory,
             hidden: !(productType === 'MANUFACTURABLE' || hasBom),
@@ -658,12 +650,13 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     products={products as unknown as Product[]}
                     uoms={uoms as unknown as UoM[]}
                     variantMode={variantMode}
-                    disabled={isView}
+                    disabled={locked}
                 />
             ),
         },
         {
             value: "logistics",
+            form: true,
             label: productType === 'SERVICE' ? "Unidades" : "Logística",
             icon: Truck,
             hidden: !['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType),
@@ -680,6 +673,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         },
         {
             value: "commercial",
+            form: true,
             label: "Comercial",
             icon: ShoppingCart,
             hidden: productType !== 'SUBSCRIPTION',
@@ -688,6 +682,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         },
         {
             value: "pricing",
+            form: true,
             label: "Precios",
             icon: DollarSign,
             hidden: !canBeSold || productType === 'SUBSCRIPTION',
@@ -711,6 +706,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         },
         {
             value: "variants",
+            form: true,
             label: "Variantes",
             icon: Layers,
             hidden: !hasVariants || variantMode,
@@ -730,53 +726,39 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         },
     ]
 
-    const drawerIdentity = useDrawerIdentity('inventory.product', mode, effectiveInitialData, {
-        overrideSubtitle: effectiveInitialData ? form.watch("name") : "",
-    })
+    const analyticsAction = effectiveInitialData?.id && !recordPending
+        ? [{ id: "analytics", label: "Análisis del producto", icon: ChartColumn, onClick: () => setInsightsOpen(true) }]
+        : []
 
-    // Custom header actions: Análisis de producto
-    const customHeaderActions = (
-        <>
-            {(mode === 'view' || mode === 'edit') && effectiveInitialData?.id && (
-                <DataCell.Action
-                    icon={ChartColumn}
-                    onClick={() => setInsightsOpen(true)}
-                    title="Ver análisis del producto"
-                    aria-label="Ver análisis del producto"
-                />
-            )}
-        </>
-    )
-
-    const footerSlot = drawerFooter(isView, <>
-        <CancelButton onClick={() => onOpenChange(false)} disabled={form.formState.isSubmitting} />
-        <SubmitButton type="submit" form="product-form" loading={form.formState.isSubmitting}>
-            {mode === 'create' ? "Crear Producto" : "Guardar Cambios"}
-        </SubmitButton>
-    </>)
-
-    const formContent = (
-        <>
-            <Form {...form}>
-                <form id="product-form" onSubmit={form.handleSubmit(onSubmit, onSubmitError)} className="flex-1 w-full h-full flex flex-col min-h-0 overflow-visible">
-                        <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando ficha de producto" className="flex-1 flex flex-col h-full">
-                            <DrawerLayout
-                                contentDisabled={isView || loading}
-                                activeTab={activeTab}
-                                onTabChange={setActiveTab}
-                                tabs={productTabs}
-                                rightRail={
-                                    effectiveInitialData?.id ? (
-                                        <EntitySidebar entityId={effectiveInitialData.id} entityType="product" />
-                                    ) : undefined
-                                }
-                                rightRailCollapsible
-                                rightRailStorageKey="erpgrafico.drawer.sidebar.product"
-                                className="min-w-0 h-full overflow-hidden"
-                            />
-                        </SkeletonShell>
-                </form>
-            </Form>
+    return (
+        <Form {...form}>
+            <EntityDrawer
+                archetype="master"
+                label="inventory.product"
+                size="master"
+                record={effectiveInitialData}
+                recordPending={recordPending}
+                open={open}
+                // Unsaved changes: the shared dialog of GlobalModalProvider (Guardar / Descartar / Seguir editando)
+                onOpenChange={(newOpen) => {
+                    if (!newOpen && modals) modals.runGuarded(() => onOpenChange(false))
+                    else onOpenChange(newOpen)
+                }}
+                actions={analyticsAction}
+                isLoading={isFetchingInitialData}
+                form={{ id: formId, pending: loading || form.formState.isSubmitting, submitLabel: effectiveInitialData ? "Guardar Cambios" : "Crear Producto" }}
+                identityOptions={{ overrideSubtitle: effectiveInitialData ? form.watch("name") : "" }}
+            >
+                {(ctx) => (
+                    <EntityDrawer.Tabs
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={makeTabs(ctx.readOnly || recordPending)}
+                    />
+                )}
+            </EntityDrawer>
+            {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
+            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
 
             <BaseModal
                 asDialog
@@ -804,34 +786,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     Las reglas de precio y las LdM son opcionales. Puedes configurarlas ahora o más tarde.
                 </p>
             </BaseModal>
-        </>
-    )
-
-    if (inline) {
-        return formContent
-    }
-
-    return (
-        <>
-            <Drawer
-                fillContent
-                open={open}
-                onOpenChange={(newOpen) => {
-                    // Cambios sin guardar: diálogo compartido de GlobalModalProvider (Guardar / Descartar / Seguir editando)
-                    if (!newOpen && modals) modals.runGuarded(() => onOpenChange(false))
-                    else onOpenChange(newOpen)
-                }}
-                defaultSize={width}
-                className="h-[90vh]"
-                icon={drawerIdentity.icon}
-                title={drawerIdentity.title}
-                headerActions={customHeaderActions}
-                subtitle={drawerIdentity.subtitle}
-                mode={mode}
-                footer={footerSlot}
-                side="left"
-            >
-            {formContent}
 
             {/* Análisis de producto (modal) */}
             <ProductAnalyticsModal
@@ -840,7 +794,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 open={insightsOpen}
                 onOpenChange={setInsightsOpen}
             />
-        </Drawer>
-        </>
+        </Form>
     )
 }
