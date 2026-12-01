@@ -82,4 +82,15 @@ describe("EmployeeDrawer sobre EntityDrawer master (ADR-0170)", () => {
         await waitFor(() => expect(m.saveEmployee).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })))
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
     })
+
+    it("con un drawer de creación cerrado montado, guardar un registro usa el formulario del registro", async () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <EmployeeDrawer open={false} onOpenChange={vi.fn()} employee={null} onSaved={vi.fn()} />
+                <EmployeeDrawer open onOpenChange={vi.fn()} employee={employee} onSaved={vi.fn()} />
+            </QueryClientProvider>,
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Actualizar Registro" }))
+        await waitFor(() => expect(m.saveEmployee).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })))
+    })
 })

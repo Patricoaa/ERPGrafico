@@ -96,7 +96,7 @@ function EntityDrawerRoot({
     // Locked with fields still editable: the form disables the rest per field (ctx.isFieldEditable);
     // otherwise (or when the form does not declare its fields) the whole workspace is disabled.
     // A drawer without `form` (read-only sheet with its own actions) has nothing to lock or warn about.
-    const workspaceDisabled = state.pending || (!!form && state.readOnly && !formHasEditable)
+    const workspaceDisabled = state.pending || !!form?.pending || (!!form && state.readOnly && !formHasEditable)
     const showFooter = !!form && preset.footer && (!state.readOnly || state.pending || formHasEditable)
     const submitText = form?.submitLabel ?? (state.mode === "create" ? `Crear ${entityTitle}` : "Guardar cambios")
 

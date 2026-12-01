@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useEmployeeFormDeps } from "../hooks/useEmployees"
 import { toast } from "sonner"
@@ -86,6 +86,8 @@ const EMPLOYEE_FORM_FIELDS = ["contact", "position", "department", "start_date",
 /** Ficha de personal: contratación, jornada, haberes, movimientos y relaciones — arquetipo maestro (ADR-0170). */
 export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = false, onSaved }: EmployeeDrawerProps) {
     const { saveEmployee, isSaving: saving } = useEmployeeMutations()
+    // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
+    const formId = useId()
 
     const { dateString } = useServerDate()
 
@@ -569,7 +571,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                 onOpenChange={onOpenChange}
                 actions={recordPending ? [] : forDrawer(employee)}
                 isLoading={isFetchingInitialData}
-                form={{ id: "employee-form", pending: saving, fields: EMPLOYEE_FORM_FIELDS, submitLabel: employee ? "Actualizar Registro" : "Confirmar Contratación" }}
+                form={{ id: formId, pending: saving, fields: EMPLOYEE_FORM_FIELDS, submitLabel: employee ? "Actualizar Registro" : "Confirmar Contratación" }}
                 identityOptions={{
                     overrideSubtitle: employee ? `Ficha de Personal • ${employee.display_id} • ${employee.contact_detail?.name}` : "Ficha de Personal • Recursos Humanos",
                 }}
@@ -577,7 +579,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                 {renderTabs()}
             </EntityDrawer>
             {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
-            <form id="employee-form" onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />
+            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
             {recordActions.dialogs}
         </Form>
     )

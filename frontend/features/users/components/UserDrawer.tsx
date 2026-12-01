@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect, useMemo } from "react"
+import { useId, useState, useEffect, useMemo } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -146,6 +146,8 @@ export function UserDrawer({
     const open = isControlled ? controlledOpen : internalOpen
     const setOpen = isControlled ? (setControlledOpen as (v: boolean) => void) : setInternalOpen
     const { saveUser, isSaving: loading } = useUserMutations()
+    // Unique per instance: the toolbar and the empty state each mount a creation drawer.
+    const formId = useId()
     const [isFetchingDeps, setIsFetchingDeps] = useState(false)
     const [availableRoles, setAvailableRoles] = useState<AppGroup[]>([])
     const [availableTeams, setAvailableTeams] = useState<AppGroup[]>([])
@@ -253,6 +255,13 @@ export function UserDrawer({
 
     const tabErrors = getTabsWithErrors()
 
+    // The fields live in several tabs: take the user to the first one with an error.
+    const onSubmitError = () => {
+        const current = getTabsWithErrors()
+        const first = Object.keys(current).find((k) => current[k])
+        if (first) setActiveTab(first)
+    }
+
     const watchedRoles = form.watch("roles")
     const watchedTeams = form.watch("teams")
     const watchedIsSuperuser = form.watch("is_superuser")
@@ -297,7 +306,7 @@ export function UserDrawer({
                 open={open}
                 onOpenChange={setOpen}
                 isLoading={isFetchingInitialData}
-                form={{ id: "user-form", pending: loading, fields: USER_FORM_FIELDS, submitLabel: initialData ? "Guardar Cambios" : "Crear Usuario" }}
+                form={{ id: formId, pending: loading, fields: USER_FORM_FIELDS, submitLabel: initialData ? "Guardar Cambios" : "Crear Usuario" }}
                 identityOptions={{ overrideSubtitle: "Gestión de cuentas, roles y equipos." }}
             >
                 {(ctx) => {
@@ -454,7 +463,7 @@ export function UserDrawer({
                 }}
             </EntityDrawer>
             {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
-            <form id="user-form" onSubmit={form.handleSubmit(onSubmit)} />
+            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
         </Form>
     )
 }
