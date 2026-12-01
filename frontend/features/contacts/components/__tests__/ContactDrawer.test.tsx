@@ -78,6 +78,19 @@ describe("ContactDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByText(/Historial de Ventas/)).toBeInTheDocument()
     })
 
+    it("sin permiso: «Cliente por defecto» no se puede marcar (el fieldset no frena clics en div)", () => {
+        m.can.mockReturnValue(false)
+        render(<ContactDrawer open onOpenChange={vi.fn()} contact={ana} />)
+        fireEvent.click(screen.getByText("Cliente por defecto"))
+        expect(screen.getByRole("radio", { name: /Cliente por defecto/ })).toHaveAttribute("aria-checked", "false")
+    })
+
+    it("con el detalle pendiente tampoco se puede marcar", () => {
+        render(<ContactDrawer open onOpenChange={vi.fn()} contact={ana} recordPending />)
+        fireEvent.click(screen.getByText("Cliente por defecto"))
+        expect(screen.getByRole("radio", { name: /Cliente por defecto/ })).toHaveAttribute("aria-checked", "false")
+    })
+
     it("guarda con el id del contacto y cierra", async () => {
         const onOpenChange = vi.fn()
         render(<ContactDrawer open onOpenChange={onOpenChange} contact={ana} />)

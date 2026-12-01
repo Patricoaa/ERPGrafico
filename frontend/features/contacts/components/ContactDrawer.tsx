@@ -101,7 +101,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
         await saveContact(values)
     }
 
-    const formNode = (
+    const renderForm = (locked: boolean) => (
         <Form {...form}>
             <form id="contact-form" onSubmit={form.handleSubmit(onSubmit)}>
                     <div className="space-y-8">
@@ -238,7 +238,9 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                     label="Predeterminado en documentos"
                                     icon={<Scale className="h-4 w-4" />}
                                     columns={2}
-                                                                        value={commercialValue === "none" ? null : commercialValue}
+                                    // A fieldset does not stop clicks on div radios: lock the group itself.
+                                    disabled={locked}
+                                    value={commercialValue === "none" ? null : commercialValue}
                                     onChange={(value) => {
                                         form.setValue('is_default_customer', value === 'customer', { shouldDirty: true })
                                         form.setValue('is_default_vendor', value === 'vendor', { shouldDirty: true })
@@ -298,13 +300,13 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                 boundary={boundary}
                 showOverlay={showOverlay}
             >
-                {record?.id ? (
+                {(ctx) => record?.id ? (
                     <EntityDrawer.Tabs
                         activeTab={activeTab}
                         onTabChange={setActiveTab}
                         tabs={[
                             // forceMount: the footer submits `contact-form` from any tab.
-                            { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, className: "p-6", content: formNode },
+                            { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, className: "p-6", content: renderForm(ctx.readOnly || recordPending) },
                             {
                                 value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0, noPadding: true,
                                 content: <InsightsTable data={insightsData?.sales?.orders || []} type="sale" title={`Historial de Ventas (${getDomainConceptCode("ov")})`} icon={ShoppingCart} />,
@@ -329,7 +331,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                             },
                         ]}
                     />
-                ) : <div className="p-6">{formNode}</div>}
+                ) : <div className="p-6">{renderForm(ctx.readOnly)}</div>}
             </EntityDrawer>
 
             <ActionConfirmModal

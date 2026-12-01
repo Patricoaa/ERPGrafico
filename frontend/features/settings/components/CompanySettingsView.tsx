@@ -20,7 +20,7 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
 import { resolveMediaUrl } from "@/lib/media-url"
 import { type CompanySettings } from "@/features/settings/types"
-import { contactsApi } from "@/features/contacts"
+import { contactsApi, useContact } from "@/features/contacts"
 
 import {companySchema, type CompanyFormValues } from "./CompanySettingsView.schema"
 import { type Contact } from "@/features/contacts"
@@ -109,6 +109,9 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
             setSyncing(false)
         }
     }, [form])
+
+    // The list row lacks fields (address, edit_lock): the drawer needs the detail or saving would blank them.
+    const { data: contactDetail } = useContact(isEditContactOpen ? form.watch("contact") : undefined)
 
     if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración..." />
 
@@ -482,7 +485,8 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                 <ContactDrawer
                     open={isEditContactOpen}
                     onOpenChange={setIsEditContactOpen}
-                    contact={selectedContact}
+                    contact={contactDetail ?? selectedContact}
+                    recordPending={!contactDetail}
                     onSuccess={() => {
                         syncFromContact() // Refresh data after edit
                     }}

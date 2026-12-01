@@ -23,4 +23,17 @@ describe("contactos — detalle del drawer (ADR-0170)", () => {
         })
         expect(client.getQueryState(["/contacts", "7"])?.isInvalidated).toBe(true)
     })
+
+    it.each(["update", "archive"] as const)("%s no invalida el detalle de otro contacto abierto", async (kind) => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        client.setQueryData(["/contacts", "7"], { id: 7, name: "Ana" })
+        client.setQueryData(["/contacts", "8"], { id: 8, name: "Beto" })
+        const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        const { result } = renderHook(() => useContactMutations(), { wrapper })
+        await act(async () => {
+            if (kind === "update") await result.current.updateContact({ id: 7, payload: { name: "Ana M." } })
+            else await result.current.archiveContact({ id: 7, is_active: false })
+        })
+        expect(client.getQueryState(["/contacts", "8"])?.isInvalidated).toBe(false)
+    })
 })

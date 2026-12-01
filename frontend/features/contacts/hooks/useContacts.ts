@@ -64,7 +64,7 @@ export function useContactMutations() {
             // Contact name change propagates to order/purchase contact display
             invalidateCrossFeature(queryClient, [CONTACTS_KEYS.lists(), CONTACTS_KEYS.detail(data.id), [...SALES_KEYS.all, 'orders'], PURCHASING_KEYS.orders()])
             // Detail loaded by id for the drawer (useRecordById, ADR-0170).
-            invalidateRecordDetails(queryClient, '/contacts')
+            queryClient.invalidateQueries({ queryKey: ['/contacts', String(data.id)] })
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al actualizar el contacto')
@@ -89,10 +89,11 @@ export function useContactMutations() {
     const archiveMutation = useMutation({
         mutationFn: ({ id, is_active }: { id: number, is_active: boolean }) =>
             contactsApi.archiveContact(id, is_active),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [CONTACTS_KEYS.lists()])
-            invalidateRecordDetails(queryClient, '/contacts')
+            // Only this contact's detail: refreshing others would reset forms being edited (ADR-0170).
+            queryClient.invalidateQueries({ queryKey: ['/contacts', String(id)] })
         },
         onError: (error: Error) => {
             showApiError(error, 'No se pudo archivar el contacto')
