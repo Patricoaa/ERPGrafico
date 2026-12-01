@@ -4,7 +4,7 @@ import { resolveEntityDrawerMode } from "../resolveEntityDrawerMode"
 import { useEntityDrawerMode } from "../useEntityDrawerMode"
 import type { EditLock } from "@/lib/edit-policy"
 
-const auth = vi.hoisted(() => ({ can: vi.fn((_p: string) => true) }))
+const auth = vi.hoisted(() => ({ can: vi.fn<(permission: string) => boolean>(() => true) }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: auth.can }) }))
 
 const base = { archetype: "catalog" as const, hasRecord: true, recordPending: false, canChange: true, lock: null, entityTitle: "Bodega" }
