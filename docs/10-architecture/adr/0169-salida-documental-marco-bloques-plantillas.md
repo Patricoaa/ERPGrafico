@@ -62,7 +62,7 @@ Todo documento en hoja se renderiza con WeasyPrint desde **un marco** y un **cat
 | Firmas | Líneas de firma con su rol |
 | **Pie** *(marco)* | Texto de pie de la empresa, código de escaneo (ADR-0166/0167, solo el símbolo, sin el texto debajo), «Pág. x de y», fecha y usuario que generó |
 
-Un bloque propio solo se permite cuando ningún bloque del catálogo lo expresa. Hoy hay uno: **Especificaciones** de la OT (formato, pliego, papel, tintas, máquina, terminaciones).
+Un bloque propio solo se permite cuando ningún bloque del catálogo lo expresa. Hoy hay uno: **Especificaciones** de la OT, pares etiqueta–texto tomados de `stage_data`: descripción, tipo de impresión, el texto de cada fase activa (preimpresión, impresión, postimpresión), diseño y folio. La OT no guarda formato, papel o tintas en campos propios; van en el texto de cada fase.
 
 Los documentos se agrupan en **cinco arquetipos**. Son combinaciones habituales de bloques, no clases ni plantillas aparte:
 
@@ -123,7 +123,8 @@ Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest, Arch
 - **Máximo 600 caracteres** por texto, validado en el serializer, para que no empuje totales y firmas a una segunda hoja.
 - **Se guarda una copia al confirmar OV y OC.** `SaleOrder.terms_snapshot` y `PurchaseOrder.terms_snapshot` guardan el texto vigente en la transición a confirmado (en el service, dentro de la misma transacción). El PDF de un documento confirmado imprime la copia; el de un borrador imprime el texto vigente. Es coherente con ADR-0091: lo acordado en un documento confirmado no cambia al editar la configuración.
 - **La OT no guarda copia.** Es un documento interno y siempre imprime las instrucciones vigentes.
-- **`SaleOrder` recibe `notes`** (`DocumentNotesMixin`), que hoy no tiene a diferencia de OC, guía, factura y devoluciones, y su campo en el formulario de la OV.
+- **Notas de la OV.** `SaleOrder` ya tenía `notes` por `DocumentNotesMixin`, pero no se podía escribir: se agrega a `CreateSaleOrderSerializer` y al paso de entrega del checkout («Notas de la orden»). En la lectura de OV y OC, `notes` sigue siendo la lista de notas de crédito/débito; el PDF lee el campo del modelo directamente.
+- La OC creada automáticamente para un servicio tercerizado de la OT también guarda la copia, porque nace confirmada.
 
 ### 7. Un endpoint y un hook
 
