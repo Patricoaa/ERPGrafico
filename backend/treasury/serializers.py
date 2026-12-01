@@ -86,7 +86,7 @@ class PaymentMethodSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class TreasuryAccountSerializer(serializers.ModelSerializer):
+class TreasuryAccountSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     pos_session_locked = PosSessionLockedField()
     account_name = serializers.CharField(source="account.name", read_only=True)

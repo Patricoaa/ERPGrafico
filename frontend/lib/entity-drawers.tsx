@@ -8,7 +8,7 @@ import { useRecordById } from "@/hooks/useRecordById"
 import type { ProductCategory, AppGroup } from "@/types/entities"
 import type { Contact } from "@/features/contacts"
 import type { Account } from "@/features/accounting"
-import type { Terminal, PaymentTerminalProvider, PaymentTerminalDevice, Bank, PaymentMethod } from "@/features/treasury"
+import type { TreasuryAccount, Terminal, PaymentTerminalProvider, PaymentTerminalDevice, Bank, PaymentMethod } from "@/features/treasury"
 import type { UoM, Attribute } from "@/features/inventory"
 import type { UoMCategory } from "@/features/inventory/hooks/useUoMs"
 import type {
@@ -412,13 +412,10 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Treasury ──────────────────────────────────────────────────────────────
-    "treasury.treasuryaccount": ({ id, open, onOpenChange, onSuccess }) => (
-        <TreasuryAccountDrawer
-            open={open}
-            onOpenChange={onOpenChange}
-            accountId={id}
-            onSuccess={() => onSuccess?.()}
-        />
+    "treasury.treasuryaccount": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<TreasuryAccount> endpoint="/treasury/accounts" id={id} data={data} label="cuenta de tesorería" refetch>
+            {(record, pending) => <TreasuryAccountDrawer open={open} onOpenChange={onOpenChange} account={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
 
     // ── Production ────────────────────────────────────────────────────────────

@@ -235,3 +235,17 @@ def test_user_detail_exposes_edit_lock_and_list_does_not(api_client):
     rows = api_client.get("/api/core/users/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_treasury_account_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la cuenta de tesorería trae edit_lock; la lista no."""
+    from accounting.models import Account
+    from treasury.models import TreasuryAccount
+
+    acc = Account.objects.create(code="1.1.99", name="Caja test", account_type="ASSET")
+    ta = TreasuryAccount.objects.create(name="Caja 1", account=acc, account_type=TreasuryAccount.Type.CASH)
+    assert "edit_lock" in api_client.get(f"/api/treasury/accounts/{ta.pk}/").data
+    rows = api_client.get("/api/treasury/accounts/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]

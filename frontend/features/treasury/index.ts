@@ -33,7 +33,7 @@ export type {
   ApiErrorResponse, ApiError,
 } from './types'
 export { treasuryAccountActions } from './treasuryAccountActions'
-export type { TreasuryAccountActionsCtx } from './treasuryAccountActions'
+export type { TreasuryAccountActionsCtx, TreasuryAccountRecord } from './treasuryAccountActions'
 export { treasuryApi } from './api/treasuryApi'
 export { useProvisionAccount, useTreasuryAccounts } from './hooks/useTreasuryAccounts'
 export type { TreasuryAccountFilters } from './hooks/useTreasuryAccounts'

@@ -10,16 +10,16 @@ import { showApiError } from "@/lib/errors"
 
 import { Landmark, CreditCard, Lock, ScrollText, Plus, Pencil, Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
-import { EntitySidebar } from "@/features/comments"
 import { useCreditLineRecordActions } from "../hooks/useCreditLineRecordActions"
+import { useTreasuryAccountRecordActions } from "../hooks/useTreasuryAccountRecordActions"
+import { treasuryAccountActions } from "../treasuryAccountActions"
 import { useTreasuryAccounts, treasuryApi, CreditLineDrawer } from "@/features/treasury"
 import type { Bank, TreasuryAccount, TreasuryAccountCreatePayload, TreasuryAccountUpdatePayload } from "../types"
 import type { CreditLine } from "../credit-lines/types"
 
-import { CancelButton, LabeledInput, LabeledSelect, FormFooter, FormSplitLayout, SubmitButton, Drawer, Chip, SkeletonShell, StatusBadge, MoneyDisplay, Section, fadeInClass } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { LabeledInput, LabeledSelect, Chip, StatusBadge, MoneyDisplay, Section, fadeInClass } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
@@ -39,18 +39,23 @@ type TreasuryAccountFormValues = z.infer<typeof treasuryAccountSchema>
 interface TreasuryAccountDrawerProps {
     open: boolean
     onOpenChange: (o: boolean) => void
-    accountId?: number | null
+    /** Absent → create. */
+    account?: TreasuryAccount | null
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
 const SYSTEM_MANAGED_TYPES = new Set(['BRIDGE'])
 
-export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess, mode: modeProp }: TreasuryAccountDrawerProps) {
+const TREASURY_ACCOUNT_FORM_FIELDS = ["name", "account_type", "currency", "account", "bank", "account_number", "card_number", "credit_limit"]
+
+/** Ficha de una cuenta de tesorería: datos, banco y línea de crédito — arquetipo maestro (ADR-0170). */
+export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData = null, recordPending = false, onSuccess }: TreasuryAccountDrawerProps) {
+    const accountId = entityData?.id ?? null
     const { createAccount, updateAccount, isCreating, isUpdating } = useTreasuryAccounts()
     const [loading, setLoading] = useState(false)
     const [banks, setBanks] = useState<Bank[]>([])
-    const [entityData, setEntityData] = useState<TreasuryAccount | null>(null)
     const [creditLineData, setCreditLineData] = useState<CreditLine | null>(null)
     const [creditLineDrawerOpen, setCreditLineDrawerOpen] = useState(false)
     // Same confirmation and mutation as the credit-lines list (ADR-0171).
@@ -74,13 +79,12 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
     const isSubmitting = isCreating || isUpdating
     const isSystemManaged = SYSTEM_MANAGED_TYPES.has(type)
     const frozen = frozenFieldsOf(entityData)
-    const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData: accountId ? { id: accountId } : null })
-    const isView = isViewMode || isSystemManaged
 
     useInitializeDrawerForm({
         form,
         open,
         initialData: entityData,
+        recordPending,
         defaultValues: () => ({
             name: "",
             account_type: "CASH",
@@ -104,23 +108,16 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
     })
 
     useEffect(() => {
+        if (!open) return
         const fetchData = async () => {
-            if (!open) return
             try {
                 setLoading(true)
-                const [banksData, accountData] = await Promise.all([
-                    treasuryApi.getBanks(),
-                    accountId ? treasuryApi.getAccount(accountId) : Promise.resolve(null)
-                ])
-
-                setBanks(banksData)
-                setEntityData(accountData)
-
-                // Load credit line if CHECKING account
-                if (accountData?.account_type === 'CHECKING') {
+                setBanks(await treasuryApi.getBanks())
+                // Load the credit line if it is a CHECKING account
+                if (entityData?.account_type === 'CHECKING') {
                     try {
                         const response = await import('@/lib/api').then(m =>
-                            m.default.get<CreditLine[]>('/treasury/credit-lines/', { params: { treasury_account_id: accountData.id } })
+                            m.default.get<CreditLine[]>('/treasury/credit-lines/', { params: { treasury_account_id: entityData.id } })
                         )
                         setCreditLineData(response.data[0] || null)
                     } catch {
@@ -136,7 +133,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
             }
         }
         fetchData()
-    }, [open, accountId])
+    }, [open, entityData?.id, entityData?.account_type])
 
     const requiresBank = (accountType: string) => {
         return ['CHECKING', 'CREDIT_CARD', 'LOAN'].includes(accountType)
@@ -177,75 +174,14 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
         }
     }
 
-    const identity = useDrawerIdentity('treasury.treasuryaccount', mode, entityData ?? (accountId ? { id: accountId } : undefined), {
-        feminine: true,
-        overrideSubtitle: isSystemManaged
-            ? "Esta cuenta es gestionada automáticamente por el proveedor de terminal de cobro. No puede modificarse directamente."
-            : accountId
-                ? "Modifique los detalles de la cuenta y revise su historial."
-                : "Complete la información para registrar una nueva cuenta.",
-    })
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useTreasuryAccountRecordActions()
+    const { forDrawer } = useRecordActions(treasuryAccountActions, recordActions.ctx, "treasury.treasuryaccount")
 
-    return (
-        <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={open}
-                onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("medium", !!accountId)}
-                mode={mode}
-                title={
-                    <span className="flex items-center gap-3">
-                        {identity.title}
-                        {isSystemManaged && (
-                            <Chip icon={Lock}>Gestionada por sistema</Chip>
-                        )}
-                    </span>
-                }
-                icon={identity.icon}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)}>
-                                    {isSystemManaged ? "Cerrar" : "Cancelar"}
-                                </CancelButton>
-                                {!isSystemManaged && (
-                                    <SubmitButton
-                                        loading={isSubmitting || loading}
-                                        disabled={isSubmitting || loading}
-                                        onClick={form.handleSubmit(onSubmit)}
-                                    >
-                                        {accountId ? "Guardar Cambios" : "Crear Cuenta"}
-                                    </SubmitButton>
-                                )}
-                            </>
-                        }
-                    />
-                )}
-            >
-                <FormSplitLayout
-                    className="space-y-6 p-6"
-                    collapsible
-                    collapseStorageKey="erpgrafico.drawer.sidebar.treasuryaccount"
-                    showSidebar={!!accountId}
-                    sidebar={
-                        accountId && (
-                            <EntitySidebar
-                                entityType="treasuryaccount"
-                                entityId={accountId}
-                                title="Historial de Cambios"
-                            />
-                        )
-                    }
-                >
-                    <SkeletonShell isLoading={open && loading} ariaLabel="Cargando formulario de cuenta de tesorería">
+    const renderForm = (locked: boolean) => (
                         <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset disabled={isView} className="contents">
+                            <form id="treasury-account-form" onSubmit={form.handleSubmit(onSubmit)}>
+                                <fieldset disabled={locked || isSystemManaged} className="contents">
                                     {isSystemManaged && (
                                         <div className="flex items-start gap-3 p-3 rounded-md border border-warning/20 bg-warning/5 text-xs text-warning-text">
                                             <Lock className="h-4 w-4 mt-0.5 shrink-0" />
@@ -467,11 +403,34 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                                 </fieldset>
                             </form>
                         </Form>
-                    </SkeletonShell>
-                </FormSplitLayout>
-            </Drawer>
+    )
 
-            {creditLineActions.dialogs}
+    return (
+        <>
+            <EntityDrawer
+                archetype="master"
+                label="treasury.treasuryaccount"
+                size="medium"
+                record={entityData}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={recordPending ? [] : forDrawer(entityData)}
+                isLoading={open && loading}
+                form={{ id: "treasury-account-form", pending: isSubmitting, disabled: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
+                identityOptions={{
+                    feminine: true,
+                    overrideSubtitle: isSystemManaged
+                        ? "Esta cuenta es gestionada automáticamente por el proveedor de terminal de cobro. No puede modificarse directamente."
+                        : entityData
+                            ? "Modifique los detalles de la cuenta y revise su historial."
+                            : "Complete la información para registrar una nueva cuenta.",
+                }}
+            >
+                {(ctx) => <div className="space-y-6 p-6">{renderForm(ctx.readOnly || recordPending)}</div>}
+            </EntityDrawer>
+
+            {recordActions.dialogs}
             <CreditLineDrawer
                 open={creditLineDrawerOpen}
                 onOpenChange={(o) => {
