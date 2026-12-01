@@ -136,6 +136,8 @@ export function useUoMs(filters?: FilterState) {
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [UOMS_KEYS.all])
+            // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+            queryClient.invalidateQueries({ queryKey: ['/inventory/uoms'] })
         },
     })
 
@@ -190,6 +192,7 @@ export function useUoMs(filters?: FilterState) {
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [UOM_CATEGORIES_KEYS.all, UOMS_KEYS.all])
+            queryClient.invalidateQueries({ queryKey: ['/inventory/uom-categories'] })
         },
     })
     return {

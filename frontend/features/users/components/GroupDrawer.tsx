@@ -1,184 +1,81 @@
-import * as React from "react"
-import { useState } from "react"
+"use client"
+
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
-import { usersApi } from "../api/usersApi"
-
-import { Drawer, SubmitButton, LabeledInput, CancelButton, FormFooter, FormSplitLayout } from "@/components/shared"
-import { EntitySidebar } from "@/features/comments"
+import { LabeledInput, Section } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { showApiError } from "@/lib/errors"
-import { toast } from "sonner"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { type AppGroup } from "@/types/entities"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { useGroupMutations } from "../hooks/useGroupMutations"
+import { useGroupRecordActions } from "../hooks/useGroupRecordActions"
+import { groupActions } from "./groupActions"
+import { groupSchema, type GroupFormValues } from "./group/schema"
 
-const formSchema = z.object({
-    name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-})
+const EMPTY: GroupFormValues = { name: "" }
 
 interface GroupDrawerProps {
+    open: boolean
+    onOpenChange: (open: boolean) => void
     initialData?: AppGroup
-    trigger?: React.ReactNode
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
-    mode?: DrawerMode
 }
 
-function RenderTrigger({ trigger, isControlled, setOpen }: { trigger?: React.ReactNode, isControlled: boolean, setOpen: (val: boolean) => void }) {
-    if (isControlled) return null;
-    if (!trigger) return null;
-
-    if (React.isValidElement(trigger)) {
-        return React.cloneElement(trigger as React.ReactElement, {
-            // @ts-expect-error injected onClick on a ReactElement with untyped props
-            onClick: (e: React.MouseEvent) => {
-                // @ts-expect-error trigger.props is unknown for a generic ReactElement
-                if (trigger.props.onClick) trigger.props.onClick(e);
-                setOpen(true);
-            }
-        });
-    }
-
-    return (
-        <div onClick={() => setOpen?.(true)}>
-            {trigger}
-        </div>
-    )
-}
-
-export function GroupDrawer({
-    initialData,
-    trigger,
-    onSuccess,
-    open: controlledOpen,
-    onOpenChange: setControlledOpen,
-    mode: modeProp
-}: GroupDrawerProps) {
-    const [internalOpen, setInternalOpen] = useState(false)
-    const [isLoading, setIsLoading] = useState(false)
-
-    const isControlled = controlledOpen !== undefined
-    const isOpen = isControlled ? controlledOpen : internalOpen
-    const setOpen = (val: boolean) => {
-        if (isControlled) {
-            setControlledOpen?.(val)
-        } else {
-            setInternalOpen(val)
-        }
-    }
-
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
-        defaultValues: {
-            name: "",
-        },
-    })
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-    const overrideTitle = mode === 'create' ? undefined
-        : mode === 'view'
-            ? (initialData?.name || 'Grupo')
-            : `Editar: ${initialData?.name || ''}`
-    const identity = useDrawerIdentity('settings.group', mode, initialData, {
-        overrideTitle,
-        overrideSubtitle: "Configuración de grupo funcional y permisos de acceso",
-    })
-
-    const width = formDrawerWidth("micro", !!initialData?.id)
-
+/** Grupo (rol o equipo) — arquetipo catálogo (ADR-0170). */
+export function GroupDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: GroupDrawerProps) {
+    const { saveGroup, isSaving } = useGroupMutations()
+    const form = useForm<GroupFormValues>({ resolver: zodResolver(groupSchema), defaultValues: EMPTY })
     useInitializeDrawerForm({
-        form,
-        open: isOpen,
-        initialData,
-        mapData: (data) => ({
-            name: data.name || "",
-        }),
-        defaultValues: () => ({
-            name: "",
-        }),
+        form, open, initialData, recordPending,
+        mapData: (data) => ({ name: data.name || "" }),
+        defaultValues: () => EMPTY,
     })
 
-    async function onSubmit(values: z.infer<typeof formSchema>) {
-        setIsLoading(true)
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useGroupRecordActions({ onDeleted: () => { onOpenChange(false); onSuccess?.() } })
+    const { forDrawer } = useRecordActions(groupActions, recordActions.ctx, "settings.group")
+    const record = initialData?.id != null ? { id: initialData.id, name: initialData.name, kind: initialData.kind } : null
+
+    async function onSubmit(values: GroupFormValues) {
         try {
-            if (initialData) {
-                await usersApi.updateGroup(initialData.id, values)
-                toast.success("Grupo actualizado correctamente")
-            } else {
-                await usersApi.createGroup(values)
-                toast.success("Grupo creado correctamente")
-            }
-            setOpen?.(false)
+            await saveGroup({ id: initialData?.id ?? null, payload: values })
+            onOpenChange(false)
             onSuccess?.()
-        } catch (error) {
+        } catch (error: unknown) {
             showApiError(error, "Error al guardar el grupo")
-        } finally {
-            setIsLoading(false)
         }
     }
 
     return (
         <>
-            <RenderTrigger trigger={trigger} isControlled={isControlled} setOpen={setOpen} />
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={isOpen}
-                onOpenChange={setOpen}
-                side="left"
-                defaultSize={width}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} disabled={isLoading} />
-                                <SubmitButton type="submit" form="group-form" loading={isLoading}>
-                                    Guardar
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+            <EntityDrawer
+                archetype="catalog"
+                size="micro"
+                label="settings.group"
+                auditType="group"
+                record={initialData}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={forDrawer(record)}
+                form={{ id: "group-form", pending: isSaving, fields: ["name"] }}
             >
-                <FormSplitLayout
-                    className="space-y-6 p-6"
-                    collapsible
-                    collapseStorageKey="erpgrafico.drawer.sidebar.group"
-                    sidebar={initialData?.id ? (
-                        <EntitySidebar entityType="group" entityId={initialData.id} />
-                    ) : undefined}
-                    showSidebar={!!initialData?.id}
-                >
-                    <Form {...form}>
-                        <form id="group-form" onSubmit={form.handleSubmit(onSubmit)}>
-                            <fieldset disabled={isView} className="contents">
-                                <FormField
-                                    control={form.control}
-                                    name="name"
-                                    render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Nombre del Grupo"
-                                            required
-                                            placeholder="Ej: Bodega, Ventas..."
-                                            error={fieldState.error?.message}
-                                            {...field}
-                                        />
-                                    )}
-                                />
-                            </fieldset>
-                        </form>
-                    </Form>
-                </FormSplitLayout>
-            </Drawer>
+                <Form {...form}>
+                    <form id="group-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <Section title="General">
+                            <div className="pt-2">
+                                <FormField control={form.control} name="name" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Nombre del Grupo" required placeholder="Ej: Bodega, Ventas..." error={fieldState.error?.message} {...field} />
+                                )} />
+                            </div>
+                        </Section>
+                    </form>
+                </Form>
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }
-

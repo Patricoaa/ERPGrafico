@@ -262,11 +262,6 @@ const DeviceDrawer = dynamic(
     { ssr: false, loading: () => skeleton("terminal de cobro") }
 )
 
-const BankJournalDrawer = dynamic(
-    () => import("@/features/finance").then((m) => m.BankJournalDrawer),
-    { ssr: false, loading: () => skeleton("diario banco") }
-)
-
 const PaymentDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.PaymentDrawer),
     { ssr: false, loading: () => skeleton("pago") }
@@ -471,8 +466,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // Categoría, almacén, UdM, atributo y regla de precio: con la fila abren directo; solo con id cargan
     // el registro (ADR-0152). Siempre en edición, igual que al abrirlos desde su lista.
     "inventory.category": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<ProductCategory> endpoint="/inventory/categories" id={id} data={data} label="categoría">
-            {(record) => <CategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<ProductCategory> endpoint="/inventory/categories" id={id} data={data} label="categoría" refetch>
+            {(record, pending) => <CategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "inventory.warehouse": ({ id, open, onOpenChange, data, onSuccess }) => (
@@ -486,8 +481,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         </RecordDrawer>
     ),
     "inventory.attribute": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Partial<Attribute>> endpoint="/inventory/attributes" id={id} data={data} label="atributo">
-            {(record) => <AttributeDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<Partial<Attribute>> endpoint="/inventory/attributes" id={id} data={data} label="atributo" refetch>
+            {(record, pending) => <AttributeDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "treasury.bankloan": ({ id, open, onOpenChange }) => <LoanRecordDrawer id={id} open={open} onOpenChange={onOpenChange} />,
@@ -514,8 +509,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         <BudgetRecordEditor id={id} data={data} open={open} onOpenChange={onOpenChange} view={view} />
     ),
     "inventory.uomcategory": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<UoMCategory> endpoint="/inventory/uom-categories" id={id} data={data} label="categoría de unidades">
-            {(record) => <UoMCategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<UoMCategory> endpoint="/inventory/uom-categories" id={id} data={data} label="categoría de unidades" refetch>
+            {(record, pending) => <UoMCategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // El detalle del conteo dispara onApplied tras aplicarlo sin cerrarse: refresca la lista, no cierra la pestaña.
@@ -572,8 +567,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         <PosTerminalDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
     ),
     "treasury.terminalprovider": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal">
-            {(record) => <ProviderDrawer open={open} onOpenChange={onOpenChange} provider={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal" refetch>
+            {(record, pending) => <ProviderDrawer open={open} onOpenChange={onOpenChange} provider={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 
@@ -589,13 +584,15 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── HR extended ───────────────────────────────────────────────────────────
     // * requires full absence data — EntityBadge always provides it
     "hr.absence": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Absence> endpoint="/hr/absences" id={id} data={data} label="inasistencia">
-            {(record) => <AbsenceDrawer open={open} onOpenChange={onOpenChange} absence={record} onSaved={() => onSuccess?.()} />}
+        <RecordDrawer<Absence> endpoint="/hr/absences" id={id} data={data} label="inasistencia" refetch>
+            {(record, pending) => <AbsenceDrawer open={open} onOpenChange={onOpenChange} absence={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // * requires full concept data — EntityBadge always provides it
-    "hr.payrollconcept": ({ open, onOpenChange, data, onSuccess }) => (
-        <PayrollConceptDrawer open={open} onOpenChange={onOpenChange} concept={(data as PayrollConcept | undefined) ?? null} onSuccess={() => onSuccess?.()} />
+    "hr.payrollconcept": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<PayrollConcept> endpoint="/hr/concepts" id={id} data={data} label="concepto" refetch>
+            {(record, pending) => <PayrollConceptDrawer open={open} onOpenChange={onOpenChange} concept={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
     // * requires full movement data — EntityBadge always provides it
     "hr.employeemovement": ({ id, open, onOpenChange, data, onSuccess }) => (
@@ -607,22 +604,12 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── Treasury hardware extended ────────────────────────────────────────────
     // * requires full device data — EntityBadge always provides it
     "treasury.terminaldevice": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PaymentTerminalDevice> endpoint="/treasury/terminal-devices" id={id} data={data} label="terminal de cobro">
-            {(record) => <DeviceDrawer open={open} onOpenChange={onOpenChange} device={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PaymentTerminalDevice> endpoint="/treasury/terminal-devices" id={id} data={data} label="terminal de cobro" refetch>
+            {(record, pending) => <DeviceDrawer open={open} onOpenChange={onOpenChange} device={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 
     // ── Finance ───────────────────────────────────────────────────────────────
-    // * requires full bank journal data — EntityBadge always provides it
-    "finance.bankjournal": ({ open, onOpenChange, data, onSuccess }) => (
-        <BankJournalDrawer
-            mode={data ? 'view' : 'create'}
-            open={open}
-            onOpenChange={onOpenChange}
-            initialData={data as Record<string, unknown>}
-            onSuccess={() => onSuccess?.()}
-        />
-    ),
     // * requires full payment data — EntityBadge always provides it
     // Con data o id → vista (el id sin data venía abriendo el formulario de creación)
     "finance.payment": ({ id, open, onOpenChange, data, onSuccess }) => (
@@ -637,16 +624,11 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Users ─────────────────────────────────────────────────────────────────
-    // * requires full group data — EntityBadge always provides it
     // Key must match ENTITY_REGISTRY / backend label (`settings.group`).
-    "settings.group": ({ open, onOpenChange, data, onSuccess }) => (
-        <GroupDrawer
-            mode={data ? 'view' : 'create'}
-            open={open}
-            onOpenChange={onOpenChange}
-            initialData={data as AppGroup}
-            onSuccess={() => onSuccess?.()}
-        />
+    "settings.group": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<AppGroup> endpoint="/core/groups" id={id} data={data} label="grupo" refetch>
+            {(record, pending) => <GroupDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
 
     // ── Purchasing (read-only detail drawers) ────────────────────────────────

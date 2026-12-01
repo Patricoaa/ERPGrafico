@@ -4,48 +4,31 @@ import { useEffect, useState } from 'react'
 import { useInitializeDrawerForm } from '@/hooks/useInitializeDrawerForm'
 import { useForm, Controller, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { useCreditLineMutations } from '../hooks/useCreditLines'
-import { Drawer, SubmitButton, LabeledInput, LabeledSelect, LabeledCheckbox } from '@/components/shared'
-import { Button } from '@/components/ui/button'
+import { LabeledInput, LabeledSelect, LabeledCheckbox, Section } from '@/components/shared'
+import { EntityDrawer, useRecordActions } from '@/features/_shared'
+import { showApiError } from "@/lib/errors"
+import { useCreditLineRecordActions } from '../hooks/useCreditLineRecordActions'
+import { creditLineActions } from './creditLineActions'
+import { creditLineSchema as schema, type CreditLineFormValues as FormValues } from './schema'
 import type { CreditLine, CreditLineCreatePayload } from './types'
 import type { TreasuryAccount } from '../types'
 import { treasuryApi } from '@/features/treasury'
 
-const schema = z.object({
-    treasury_account: z.number(),
-    code: z.string().optional(),
-    currency: z.string().default('CLP'),
-    credit_limit: z.string().min(1, 'Requerido'),
-    interest_rate: z.string().optional(),
-    rate_basis: z.enum(['MONTHLY', 'ANNUAL']).optional(),
-    spread: z.string().optional(),
-    commitment_fee: z.string().optional(),
-    valid_from: z.string().min(1, 'Requerido'),
-    valid_until: z.string().optional().nullable(),
-    auto_renewal: z.boolean().default(false),
-    renewal_term_months: z.coerce.number().optional().nullable(),
-    collateral_notes: z.string().optional(),
-    notes: z.string().optional(),
-    status: z.enum(['ACTIVE', 'EXPIRED', 'CANCELED', 'SUSPENDED']).default('ACTIVE'),
-})
-
-type FormValues = z.infer<typeof schema>
+const FIELDS = ['treasury_account', 'code', 'currency', 'credit_limit', 'interest_rate', 'rate_basis', 'spread', 'commitment_fee', 'valid_from', 'valid_until', 'auto_renewal', 'renewal_term_months', 'collateral_notes', 'notes', 'status']
 
 interface Props {
     open: boolean
     onOpenChange: (open: boolean) => void
     creditLine?: CreditLine | null
-    creditLineId?: number | null
     treasuryAccountId?: number
 }
 
-export function CreditLineDrawer({ open, onOpenChange, creditLine, creditLineId, treasuryAccountId }: Props) {
+/** Línea de crédito (sobregiro) de una cuenta corriente — arquetipo catálogo (ADR-0170). */
+export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccountId }: Props) {
     const { create, update } = useCreditLineMutations()
     const [checkingAccounts, setCheckingAccounts] = useState<TreasuryAccount[]>([])
     const [accountName, setAccountName] = useState('')
-    const resolvedCreditLine = creditLine ?? null
-    const isEditing = !!resolvedCreditLine || !!creditLineId
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
@@ -122,13 +105,21 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, creditLineId,
         load()
     }, [open, creditLine, treasuryAccountId])
 
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useCreditLineRecordActions({ onArchived: () => onOpenChange(false) })
+    const { forDrawer } = useRecordActions(creditLineActions, recordActions.ctx, 'treasury.creditline')
+
     const onSubmit = async (values: FormValues) => {
-        if (isEditing && resolvedCreditLine) {
-            await update.mutateAsync({ id: resolvedCreditLine.id, data: values })
-        } else {
-            await create.mutateAsync(values as unknown as CreditLineCreatePayload)
+        try {
+            if (creditLine) {
+                await update.mutateAsync({ id: creditLine.id, data: values })
+            } else {
+                await create.mutateAsync(values as unknown as CreditLineCreatePayload)
+            }
+            onOpenChange(false)
+        } catch (error: unknown) {
+            showApiError(error, "No se pudo guardar la línea de crédito")
         }
-        onOpenChange(false)
     }
 
     const accountOptions = checkingAccounts.map((a: TreasuryAccount) => ({
@@ -146,159 +137,158 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, creditLineId,
         { value: 'ANNUAL', label: 'Anual' },
     ]
 
-    // Use boundary="screen" since this drawer opens on top of another drawer (TreasuryAccountDrawer)
     return (
-        <Drawer
-            open={open}
-            onOpenChange={onOpenChange}
-            side="right"
-            title={isEditing ? 'Editar Línea de Crédito' : 'Nueva Línea de Crédito'}
-            subtitle="Configure los términos del sobregiro para la cuenta bancaria."
-            className="w-full sm:max-w-lg overflow-y-auto"
-            boundary="screen"
-            footer={
-                <div className="flex justify-end gap-3 pt-4">
-                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                        Cancelar
-                    </Button>
-                    <SubmitButton type="submit" form="credit-line-form" loading={create.isPending || update.isPending}>
-                        {isEditing ? 'Guardar' : 'Crear'}
-                    </SubmitButton>
-                </div>
-            }
-        >
-            <form id="credit-line-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-6">
-                {/* Cuenta Bancaria */}
-                <Controller control={form.control} name="treasury_account" render={({ field }) => (
-                    treasuryAccountId ? (
+        <>
+            <EntityDrawer
+                archetype="catalog"
+                size="medium"
+                label="treasury.creditline"
+                record={creditLine}
+                open={open}
+                onOpenChange={onOpenChange}
+                // Opens on top of TreasuryAccountDrawer: anchor to the screen, not to that drawer.
+                boundary="screen"
+                actions={forDrawer(creditLine)}
+                form={{ id: 'credit-line-form', pending: create.isPending || update.isPending, fields: FIELDS }}
+            >
+                <form id="credit-line-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <Section title="Términos">
+                        <div className="space-y-4 pt-2">
+                        {/* Cuenta Bancaria */}
+                        <Controller control={form.control} name="treasury_account" render={({ field }) => (
+                            treasuryAccountId ? (
+                                <LabeledInput
+                                    name={field.name}
+                                    value={accountName || `Cuenta #${treasuryAccountId}`}
+                                    disabled
+                                    label="Cuenta Bancaria"
+                                />
+                            ) : (
+                                <LabeledSelect
+                                    value={field.value ? String(field.value) : ''}
+                                    onChange={(v) => {
+                                        field.onChange(Number(v))
+                                        const acc = checkingAccounts.find((a: TreasuryAccount) => a.id === Number(v))
+                                        setAccountName(acc?.name ?? '')
+                                    }}
+                                    label="Cuenta Bancaria"
+                                    options={accountOptions}
+                                    placeholder="Seleccionar cuenta"
+                                />
+                            )
+                        )} />
+
+                        <div className="grid grid-cols-2 gap-4">
+                            {/* Código */}
+                            <LabeledInput
+                                {...form.register('code')}
+                                label="Código"
+                                placeholder="Código opcional"
+                            />
+
+                            {/* Moneda */}
+                            <Controller control={form.control} name="currency" render={({ field }) => (
+                                <LabeledSelect
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    label="Moneda"
+                                    options={currencyOptions}
+                                />
+                            )} />
+                        </div>
+
+                        {/* Límite de Crédito */}
                         <LabeledInput
-                            name={field.name}
-                            value={accountName || `Cuenta #${treasuryAccountId}`}
-                            disabled
-                            label="Cuenta Bancaria"
+                            {...form.register('credit_limit')}
+                            label="Límite de Crédito"
+                            type="number"
+                            step="1"
+                            placeholder="Ej: 5000000"
                         />
-                    ) : (
-                        <LabeledSelect
-                            value={field.value ? String(field.value) : ''}
-                            onChange={(v) => {
-                                field.onChange(Number(v))
-                                const acc = checkingAccounts.find((a: TreasuryAccount) => a.id === Number(v))
-                                setAccountName(acc?.name ?? '')
-                            }}
-                            label="Cuenta Bancaria"
-                            options={accountOptions}
-                            placeholder="Seleccionar cuenta"
+
+                        <div className="grid grid-cols-3 gap-4">
+                            {/* Tasa % */}
+                            <LabeledInput
+                                {...form.register('interest_rate')}
+                                label="Tasa %"
+                                type="number"
+                                step="0.0001"
+                                placeholder="Ej: 1.5"
+                            />
+
+                            {/* Base */}
+                            <Controller control={form.control} name="rate_basis" render={({ field }) => (
+                                <LabeledSelect
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    label="Base"
+                                    options={rateBasisOptions}
+                                />
+                            )} />
+
+                            {/* Spread % */}
+                            <LabeledInput
+                                {...form.register('spread')}
+                                label="Spread %"
+                                type="number"
+                                step="0.0001"
+                                placeholder="0"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            {/* Vigencia Desde */}
+                            <LabeledInput
+                                {...form.register('valid_from')}
+                                label="Vigencia Desde"
+                                type="date"
+                            />
+
+                            {/* Vigencia Hasta */}
+                            <LabeledInput
+                                {...form.register('valid_until')}
+                                label="Vigencia Hasta"
+                                type="date"
+                            />
+                        </div>
+
+                        {/* Renovación Automática */}
+                        <Controller control={form.control} name="auto_renewal" render={({ field }) => (
+                            <LabeledCheckbox
+                                label="Renovación Automática"
+                                description="Renovar la línea de crédito automáticamente al vencer"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                            />
+                        )} />
+
+                        {form.watch('auto_renewal') && (
+                            <LabeledInput
+                                {...form.register('renewal_term_months')}
+                                label="Plazo Renovación (meses)"
+                                type="number"
+                                placeholder="Ej: 12"
+                            />
+                        )}
+
+                        {/* Garantías */}
+                        <LabeledInput
+                            {...form.register('collateral_notes')}
+                            label="Garantías"
+                            placeholder="Detalle de garantías..."
                         />
-                    )
-                )} />
 
-                <div className="grid grid-cols-2 gap-4">
-                    {/* Código */}
-                    <LabeledInput
-                        {...form.register('code')}
-                        label="Código"
-                        placeholder="Código opcional"
-                    />
-
-                    {/* Moneda */}
-                    <Controller control={form.control} name="currency" render={({ field }) => (
-                        <LabeledSelect
-                            value={field.value}
-                            onChange={field.onChange}
-                            label="Moneda"
-                            options={currencyOptions}
+                        {/* Notas */}
+                        <LabeledInput
+                            {...form.register('notes')}
+                            label="Notas"
+                            placeholder="Notas adicionales..."
                         />
-                    )} />
-                </div>
-
-                {/* Límite de Crédito */}
-                <LabeledInput
-                    {...form.register('credit_limit')}
-                    label="Límite de Crédito"
-                    type="number"
-                    step="1"
-                    placeholder="Ej: 5000000"
-                />
-
-                <div className="grid grid-cols-3 gap-4">
-                    {/* Tasa % */}
-                    <LabeledInput
-                        {...form.register('interest_rate')}
-                        label="Tasa %"
-                        type="number"
-                        step="0.0001"
-                        placeholder="Ej: 1.5"
-                    />
-
-                    {/* Base */}
-                    <Controller control={form.control} name="rate_basis" render={({ field }) => (
-                        <LabeledSelect
-                            value={field.value}
-                            onChange={field.onChange}
-                            label="Base"
-                            options={rateBasisOptions}
-                        />
-                    )} />
-
-                    {/* Spread % */}
-                    <LabeledInput
-                        {...form.register('spread')}
-                        label="Spread %"
-                        type="number"
-                        step="0.0001"
-                        placeholder="0"
-                    />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                    {/* Vigencia Desde */}
-                    <LabeledInput
-                        {...form.register('valid_from')}
-                        label="Vigencia Desde"
-                        type="date"
-                    />
-
-                    {/* Vigencia Hasta */}
-                    <LabeledInput
-                        {...form.register('valid_until')}
-                        label="Vigencia Hasta"
-                        type="date"
-                    />
-                </div>
-
-                {/* Renovación Automática */}
-                <Controller control={form.control} name="auto_renewal" render={({ field }) => (
-                    <LabeledCheckbox
-                        label="Renovación Automática"
-                        description="Renovar la línea de crédito automáticamente al vencer"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                    />
-                )} />
-
-                {form.watch('auto_renewal') && (
-                    <LabeledInput
-                        {...form.register('renewal_term_months')}
-                        label="Plazo Renovación (meses)"
-                        type="number"
-                        placeholder="Ej: 12"
-                    />
-                )}
-
-                {/* Garantías */}
-                <LabeledInput
-                    {...form.register('collateral_notes')}
-                    label="Garantías"
-                    placeholder="Detalle de garantías..."
-                />
-
-                {/* Notas */}
-                <LabeledInput
-                    {...form.register('notes')}
-                    label="Notas"
-                    placeholder="Notas adicionales..."
-                />
-            </form>
-        </Drawer>
+                        </div>
+                    </Section>
+                </form>
+            </EntityDrawer>
+            {recordActions.dialogs}
+        </>
     )
 }

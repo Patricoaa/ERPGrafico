@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button"
 import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { EntitySidebar } from "@/features/comments"
-import { useTreasuryAccounts, treasuryApi, useCreditLineMutations, CreditLineDrawer } from "@/features/treasury"
+import { useCreditLineRecordActions } from "../hooks/useCreditLineRecordActions"
+import { useTreasuryAccounts, treasuryApi, CreditLineDrawer } from "@/features/treasury"
 import type { Bank, TreasuryAccount, TreasuryAccountCreatePayload, TreasuryAccountUpdatePayload } from "../types"
 import type { CreditLine } from "../credit-lines/types"
 
@@ -52,7 +53,8 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
     const [entityData, setEntityData] = useState<TreasuryAccount | null>(null)
     const [creditLineData, setCreditLineData] = useState<CreditLine | null>(null)
     const [creditLineDrawerOpen, setCreditLineDrawerOpen] = useState(false)
-    const { remove: deleteCreditLine } = useCreditLineMutations()
+    // Same confirmation and mutation as the credit-lines list (ADR-0171).
+    const creditLineActions = useCreditLineRecordActions({ onArchived: () => setCreditLineData(null) })
 
     const form = useForm<TreasuryAccountFormValues>({
         resolver: zodResolver(treasuryAccountSchema),
@@ -416,12 +418,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
-                                                                onClick={async () => {
-                                                                    if (confirm('¿Archivar esta línea de crédito?')) {
-                                                                        await deleteCreditLine.mutateAsync(creditLineData.id)
-                                                                        setCreditLineData(null)
-                                                                    }
-                                                                }}
+                                                                onClick={() => creditLineActions.ctx.onArchive(creditLineData.id)}
                                                             >
                                                                 <Archive className="h-3.5 w-3.5 mr-1" />
                                                                 Archivar
@@ -474,6 +471,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                 </FormSplitLayout>
             </Drawer>
 
+            {creditLineActions.dialogs}
             <CreditLineDrawer
                 open={creditLineDrawerOpen}
                 onOpenChange={(o) => {
@@ -489,7 +487,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                     }
                 }}
                 treasuryAccountId={type === 'CHECKING' ? accountId ?? undefined : undefined}
-                creditLineId={creditLineData?.id ?? null}
+                creditLine={creditLineData}
             />
         </>
     )

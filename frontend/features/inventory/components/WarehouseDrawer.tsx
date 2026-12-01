@@ -3,15 +3,15 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Archive, ArchiveRestore } from "lucide-react"
-import { ActionConfirmModal, LabeledInput, Section, type DocumentActionItem } from "@/components/shared"
+import { LabeledInput, Section } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { useAuth } from "@/contexts/AuthContext"
-import { EntityDrawer, changePermissionOf } from "@/features/_shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { showApiError } from "@/lib/errors"
 import { type WarehouseInitialData } from "@/types/forms"
 import { useWarehouseMutations } from "../hooks/useWarehouseMutations"
+import { useWarehouseRecordActions } from "../hooks/useWarehouseRecordActions"
+import { warehouseActions } from "../warehouseActions"
 import { WAREHOUSE_FORM_FIELDS, warehouseSchema, type WarehouseFormValues } from "./warehouse/schema"
 
 const EMPTY: WarehouseFormValues = { name: "", code: "", address: "" }
@@ -27,15 +27,14 @@ interface WarehouseDrawerProps {
 
 /** Bodega — arquetipo catálogo (ADR-0170). */
 export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: WarehouseDrawerProps) {
-    const { saveWarehouse, archiveWarehouse } = useWarehouseMutations()
+    const { saveWarehouse } = useWarehouseMutations()
     const [saving, setSaving] = useState(false)
-    const [confirmArchive, setConfirmArchive] = useState(false)
 
     const form = useForm<WarehouseFormValues>({
         resolver: zodResolver(warehouseSchema),
         defaultValues: initialData ? { ...EMPTY, ...initialData } : EMPTY,
     })
-    useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY })
+    useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY, recordPending })
 
     async function onSubmit(data: WarehouseFormValues) {
         setSaving(true)
@@ -51,25 +50,12 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
         }
     }
 
-    const isActive = initialData?.is_active !== false
-    // Archiving is an edit (PATCH is_active): without the change permission it stays visible, disabled.
-    const canChange = useAuth().can(changePermissionOf("inventory.warehouse"))
-    const gate = canChange ? {} : { disabled: true, disabledReason: "No tienes permiso para editar bodega" }
-    const actions: DocumentActionItem[] = initialData?.id ? [
-        isActive
-            ? { id: "archive", label: "Archivar", icon: Archive, destructive: true, onClick: () => setConfirmArchive(true), ...gate }
-            : { id: "restore", label: "Restaurar", icon: ArchiveRestore, onClick: () => setConfirmArchive(true), ...gate },
-    ] : []
-
-    async function toggleArchive() {
-        if (!initialData?.id) return
-        try {
-            await archiveWarehouse({ id: initialData.id, is_active: !isActive })
-            onSuccess?.()
-        } catch (error: unknown) {
-            showApiError(error, `No se puede ${isActive ? "archivar" : "restaurar"} la bodega`)
-        }
-    }
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useWarehouseRecordActions()
+    const { forDrawer } = useRecordActions(warehouseActions, recordActions.ctx, "inventory.warehouse")
+    const record = initialData?.id != null
+        ? { id: initialData.id, name: initialData.name ?? "", is_active: initialData.is_active !== false }
+        : null
 
     return (
         <>
@@ -81,7 +67,7 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
                 recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                actions={actions}
+                actions={forDrawer(record)}
                 form={{ id: "warehouse-form", pending: saving, fields: [...WAREHOUSE_FORM_FIELDS] }}
             >
                 <Form {...form}>
@@ -102,17 +88,7 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
                     </form>
                 </Form>
             </EntityDrawer>
-            <ActionConfirmModal
-                open={confirmArchive}
-                onOpenChange={setConfirmArchive}
-                onConfirm={toggleArchive}
-                title={isActive ? "Archivar bodega" : "Restaurar bodega"}
-                description={isActive
-                    ? `¿Archivar la bodega ${initialData?.name ?? ""}? Dejará de estar disponible para nuevas operaciones; puede restaurarla más adelante.`
-                    : `¿Restaurar la bodega ${initialData?.name ?? ""}?`}
-                variant={isActive ? "warning" : "default"}
-                confirmText={isActive ? "Archivar" : "Restaurar"}
-            />
+            {recordActions.dialogs}
         </>
     )
 }

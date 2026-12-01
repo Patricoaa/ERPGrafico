@@ -2,18 +2,18 @@
 
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ClipboardList } from "lucide-react"
 import { Form, FormField } from "@/components/ui/form"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
-import { CancelButton, Chip, Drawer, FormFooter, FormSplitLayout, LabeledInput, LabeledSelect, SubmitButton } from "@/components/shared"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { Chip, LabeledInput, LabeledSelect, Section } from "@/components/shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { FormulaBuilder, useHrSettings } from "@/features/hr"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { frozenFieldsOf } from "@/lib/edit-policy"
 import { showApiError } from "@/lib/errors"
-import { formDrawerWidth } from "@/lib/form-widths"
 import type { PayrollConcept } from "@/types/hr"
 import { conceptSchema, type ConceptFormValues } from "./HRSettingsView.schema"
+import { payrollConceptActions } from "./payrollConceptActions"
+import { usePayrollConceptRecordActions } from "../hooks/usePayrollConceptRecordActions"
 
 const CATEGORY_OPTIONS = [
     { value: "HABER_IMPONIBLE", label: "Haber Imponible" },
@@ -39,18 +39,20 @@ function accountTypeFor(category: ConceptFormValues["category"]) {
     return undefined
 }
 
+const FIELDS = ["name", "category", "account", "formula_type", "formula", "default_amount"]
+
 export interface PayrollConceptDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     concept: PayrollConcept | null
-    onSuccess: () => void
-    mode?: DrawerMode
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
+    onSuccess?: () => void
 }
 
-/** Mantenimiento de un concepto de nómina (haber, descuento o aporte) y su cuenta contable. */
-export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, mode: modeProp }: PayrollConceptDrawerProps) {
+/** Concepto de nómina (haber, descuento o aporte) y su cuenta contable — arquetipo catálogo (ADR-0170). */
+export function PayrollConceptDrawer({ open, onOpenChange, concept, recordPending = false, onSuccess }: PayrollConceptDrawerProps) {
     const { createConcept, updateConcept } = useHrSettings()
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: concept })
     const frozen = frozenFieldsOf(concept ?? undefined)
     const form = useForm<ConceptFormValues>({ resolver: zodResolver(conceptSchema), defaultValues: EMPTY })
 
@@ -58,6 +60,7 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, m
         form,
         open,
         initialData: concept,
+        recordPending,
         mapData: (c) => ({
             name: c.name,
             category: c.category,
@@ -69,6 +72,10 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, m
         defaultValues: () => EMPTY,
     })
 
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = usePayrollConceptRecordActions({ onDeleted: () => { onOpenChange(false); onSuccess?.() } })
+    const { forDrawer } = useRecordActions(payrollConceptActions, recordActions.ctx, "hr.payrollconcept")
+
     const category = form.watch("category")
     const formulaType = form.watch("formula_type")
     const saving = form.formState.isSubmitting
@@ -79,48 +86,29 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, m
             if (concept) await updateConcept(concept.id, payload)
             else await createConcept(payload)
             onOpenChange(false)
-            onSuccess()
+            onSuccess?.()
         } catch (e: unknown) {
             showApiError(e, "Error al guardar concepto")
         }
     }
 
-    const identity = useDrawerIdentity("hr.payrollconcept", mode, concept, {
-        overrideTitle: mode === "create" ? "Nuevo Concepto" : undefined,
-        overrideSubtitle: "Defina el comportamiento y la cuenta contable de este ítem de nómina.",
-    })
-
-    const footer = isView ? undefined : (
-        <FormFooter
-            actions={
-                <>
-                    <CancelButton onClick={() => onOpenChange(false)} />
-                    <SubmitButton type="submit" form="payroll-concept-form" loading={saving} disabled={saving}>
-                        {mode === "create" ? "Crear" : "Guardar"}
-                    </SubmitButton>
-                </>
-            }
-        />
-    )
-
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
-            open={open}
-            onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("simple", !!concept)}
-            icon={identity.icon ?? ClipboardList}
-            title={identity.title}
-            subtitle={identity.subtitle}
-            mode={mode}
-            footer={footer}
-        >
-            <FormSplitLayout className="space-y-6 p-6">
+        <>
+            <EntityDrawer
+                archetype="catalog"
+                size="simple"
+                label="hr.payrollconcept"
+                record={concept}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={forDrawer(concept)}
+                form={{ id: "payroll-concept-form", pending: saving, fields: FIELDS }}
+            >
                 <Form {...form}>
-                    <form id="payroll-concept-form" onSubmit={form.handleSubmit(save)} className="space-y-4">
-                      <fieldset disabled={isView} className="contents space-y-4">
+                    <form id="payroll-concept-form" onSubmit={form.handleSubmit(save)}>
+                        <Section title="General">
+                            <div className="space-y-4 pt-2">
                         <FormField control={form.control} name="name" render={({ field, fieldState }) => (
                             <LabeledInput label="Nombre Público" required error={fieldState.error?.message} {...field} />
                         )} />
@@ -172,10 +160,12 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, m
                                 />
                             )} />
                         )}
-                      </fieldset>
+                            </div>
+                        </Section>
                     </form>
                 </Form>
-            </FormSplitLayout>
-        </Drawer>
+            </EntityDrawer>
+            {recordActions.dialogs}
+        </>
     )
 }

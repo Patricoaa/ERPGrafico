@@ -81,3 +81,83 @@ def test_uom_detail_edit_lock_adds_no_queries(api_client, uom, monkeypatch):
     monkeypatch.setattr(UoMSerializer, "edit_lock_enabled", False)
     without_lock = _count_queries(api_client, url)
     assert with_lock == without_lock
+
+
+@pytest.mark.django_db
+def test_nested_serializer_without_view_has_no_edit_lock(uom):
+    """Nested use (e.g. ProductSerializer.available_uoms) never pays for edit_lock (ADR-0170)."""
+    assert "edit_lock" not in UoMSerializer(uom).data
+
+
+@pytest.mark.django_db
+def test_custom_collection_action_has_no_edit_lock(uom):
+    class _View:
+        action = "allowed"
+
+    assert "edit_lock" not in UoMSerializer(uom, context={"view": _View()}).data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action", ["retrieve", "create", "update", "partial_update"])
+def test_detail_and_write_actions_have_edit_lock(uom, action):
+    class _View:
+        pass
+
+    view = _View()
+    view.action = action
+    assert UoMSerializer(uom, context={"view": view}).data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url",
+    ["/api/inventory/uom-categories/{pk}/", "/api/inventory/categories/{pk}/", "/api/inventory/attributes/{pk}/"],
+)
+def test_catalog_details_expose_edit_lock(api_client, url):
+    """ADR-0170 fase 4: los catálogos migrados traen edit_lock en el detalle."""
+    from inventory.models import ProductAttribute, ProductCategory, UoMCategory
+
+    obj = {
+        "uom-categories": lambda: UoMCategory.objects.create(name="Masa"),
+        "categories": lambda: ProductCategory.objects.create(name="Insumos"),
+        "attributes": lambda: ProductAttribute.objects.create(name="Color"),
+    }[url.split("/")[3]]()
+    assert api_client.get(url.format(pk=obj.pk)).data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_group_and_payroll_concept_details_expose_edit_lock(api_client):
+    """ADR-0170 fase 4: grupos y conceptos de nómina traen edit_lock en el detalle."""
+    from django.contrib.auth.models import Group
+
+    from accounting.models import Account
+    from hr.models import PayrollConcept
+
+    group = Group.objects.create(name="Bodega")
+    assert api_client.get(f"/api/core/groups/{group.pk}/").data["edit_lock"] == UNLOCKED
+    account = Account.objects.create(code="9.9.99", name="Gasto bono", account_type="EXPENSE")
+    concept = PayrollConcept.objects.create(name="Bono", category="HABER_NO_IMPONIBLE", account=account, formula_type="FIXED")
+    assert api_client.get(f"/api/hr/concepts/{concept.pk}/").data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_terminal_provider_and_device_details_expose_edit_lock(api_client):
+    """ADR-0170 fase 4: proveedores y terminales de cobro traen edit_lock en el detalle."""
+    from treasury.models import PaymentTerminalDevice
+    from treasury.tests.helpers import make_terminal_provider
+
+    provider = make_terminal_provider()
+    device = PaymentTerminalDevice.objects.create(name="Caja 1", serial_number="SN-EL-1", provider=provider)
+    assert api_client.get(f"/api/treasury/terminal-providers/{provider.pk}/").data["edit_lock"] == UNLOCKED
+    assert api_client.get(f"/api/treasury/terminal-devices/{device.pk}/").data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_absence_detail_exposes_edit_lock(api_client):
+    """ADR-0170 fase 4: las inasistencias traen edit_lock en el detalle."""
+    from contacts.models import Contact
+    from hr.models import Absence, Employee
+
+    employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
+    absence = Absence.objects.create(employee=employee, absence_type="AUSENTISMO", start_date="2026-09-02", end_date="2026-09-03", days=2)
+    assert api_client.get(f"/api/hr/absences/{absence.pk}/").data["edit_lock"] == UNLOCKED

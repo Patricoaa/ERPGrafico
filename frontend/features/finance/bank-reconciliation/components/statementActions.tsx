@@ -18,25 +18,25 @@ export const statementActions = createEntityActions<BankStatement, StatementActi
     {
         action: 'detail',
         label: 'Ver detalle',
-        onClick: (e) => { e.stopPropagation(); ctx.onView(item) },
+        onClick: (e) => { e?.stopPropagation(); ctx.onView(item) },
     },
     {
         action: 'post',
         label: 'Reconciliar',
         icon: Activity,
-        onClick: (e) => { e.stopPropagation(); ctx.onReconcile(item) },
+        onClick: (e) => { e?.stopPropagation(); ctx.onReconcile(item) },
         visible: canReconcileStatement(item),
     },
     {
         action: 'download',
         label: 'Descargar original',
-        onClick: (e) => { e.stopPropagation(); ctx.onDownload(item) },
+        onClick: (e) => { e?.stopPropagation(); ctx.onDownload(item) },
         visible: !!item.has_file,
     },
     {
         action: 'delete',
         label: 'Eliminar',
-        onClick: (e) => { e.stopPropagation(); ctx.onDelete(item) },
+        onClick: (e) => { e?.stopPropagation(); ctx.onDelete(item) },
         disabled: !canDeleteStatement(item),
     },
 ])

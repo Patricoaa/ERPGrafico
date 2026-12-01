@@ -13,7 +13,7 @@ export const profilePayrollActions = createEntityActions<Payroll, ProfilePayroll
         action: "detail",
         label: "Ver detalle",
         onClick: (e) => {
-            e.stopPropagation()
+            e?.stopPropagation()
             ctx.onViewDetail(payroll.id)
         },
     },
@@ -21,7 +21,7 @@ export const profilePayrollActions = createEntityActions<Payroll, ProfilePayroll
         action: "history",
         label: "Ver pagos",
         onClick: (e) => {
-            e.stopPropagation()
+            e?.stopPropagation()
             ctx.onViewPayments(payroll)
         },
     },
@@ -30,7 +30,7 @@ export const profilePayrollActions = createEntityActions<Payroll, ProfilePayroll
         icon: Download,
         label: "Descargar PDF",
         onClick: async (e) => {
-            e.stopPropagation()
+            e?.stopPropagation()
             await ctx.onDownloadPdf(payroll.id)
         },
     },

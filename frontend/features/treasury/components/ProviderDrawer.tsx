@@ -4,16 +4,18 @@ import { useState } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Building2, KeyRound, Settings } from "lucide-react"
-import { useTerminalProviders, type PaymentTerminalProvider, type PaymentTerminalProviderCreatePayload, type PaymentTerminalProviderUpdatePayload } from "@/features/treasury"
+import { KeyRound, Settings } from "lucide-react"
+import { useTerminalProviders } from "../hooks/useTerminalProviders"
+import { useProviderRecordActions } from "../hooks/useTerminalRecordActions"
+import type { PaymentTerminalProvider, PaymentTerminalProviderCreatePayload, PaymentTerminalProviderUpdatePayload } from "../types"
+import { providerActions } from "./providerActions"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { Drawer, CancelButton, SubmitButton, LabeledInput, FormFooter, FormSplitLayout, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { LabeledInput, Section } from "@/components/shared"
 import { toast } from "sonner"
 import { providerSchema, type ProviderFormValues } from "./providerDrawerSchema"
 
@@ -21,13 +23,14 @@ interface ProviderDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     provider?: PaymentTerminalProvider | null
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: modeProp }: ProviderDrawerProps) {
+/** Proveedor de terminal de cobro y sus cuentas de recaudación y comisiones — arquetipo catálogo (ADR-0170). */
+export function ProviderDrawer({ open, onOpenChange, provider, recordPending = false, onSuccess }: ProviderDrawerProps) {
     const { createProvider, updateProvider } = useTerminalProviders()
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: provider })
     const [loading, setLoading] = useState(false)
 
     const form = useForm<ProviderFormValues>({
@@ -51,6 +54,7 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
         form,
         open,
         initialData: provider,
+        recordPending,
         defaultValues: () => ({
             name: "",
             provider_type: "MANUAL",
@@ -74,6 +78,10 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
             api_key: "",
         }),
     })
+
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useProviderRecordActions()
+    const { forDrawer } = useRecordActions(providerActions, recordActions.ctx, "treasury.terminalprovider")
 
     const onSubmit = async (values: ProviderFormValues) => {
         if (!values.name) {
@@ -110,47 +118,22 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
         }
     }
 
-    const overrideTitle = isView
-        ? `Ficha de Proveedor${provider?.id ? ` #${provider.id}` : ""}`
-        : mode === 'edit'
-            ? "Editar Proveedor"
-            : undefined
-    const identity = useDrawerIdentity('treasury.terminalprovider', mode, provider, {
-        overrideTitle,
-        overrideSubtitle: "Configure las cuentas contables para recaudación y comisiones.",
-    })
-
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="medium"
+                label="treasury.terminalprovider"
+                record={provider}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("medium", !!provider)}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} />
-                                <SubmitButton type="submit" loading={loading} onClick={form.handleSubmit(onSubmit)}>
-                                    {mode === 'create' ? "Crear Proveedor" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                actions={forDrawer(provider)}
+                form={{ id: "provider-form", pending: loading, fields: ["name", "provider_type", "supplier", "api_key", "receivable_account", "commission_expense_account", "commission_iva_account", "commission_product", "default_deposit_account"] }}
             >
                 <Form {...form}>
-                    <FormSplitLayout className="space-y-6 p-6">
-                        <form onSubmit={form.handleSubmit(onSubmit)}>
-                            <fieldset disabled={isView} className="contents">
-                                <Section.Header spaced title="Información General" icon={Building2} />
+                    <form id="provider-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                                <Section title="Información General">
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Controller
@@ -187,10 +170,11 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
                                         />
                                     </div>
                                 </div>
+                                </Section>
 
                                 {isTuu && (
                                     <>
-                                        <Section.Header spaced title="Integración TUU" icon={KeyRound} className="my-4" />
+                                        <Section.Header spaced title="Integración TUU" icon={KeyRound} />
                                         <FormField
                                             control={form.control}
                                             name="api_key"
@@ -209,7 +193,7 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
                                     </>
                                 )}
 
-                                <Section.Header spaced title="Configuración Contable" icon={Settings} className="my-4" />
+                                <Section.Header spaced title="Configuración Contable" icon={Settings} />
 
                                 <div className="space-y-4">
                                     <div className="space-y-2">
@@ -275,11 +259,10 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
                                         )}
                                     />
                                 </div>
-                            </fieldset>
-                        </form>
-                    </FormSplitLayout>
+                    </form>
                 </Form>
-            </Drawer>
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }

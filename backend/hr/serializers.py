@@ -2,7 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from contacts.models import Contact
-from core.serializers.mixins import FrozenFieldsField, IsEditableField
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField, IsEditableField
 
 from .models import (
     AFP,
@@ -57,7 +57,7 @@ class AFPSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class PayrollConceptSerializer(serializers.ModelSerializer):
+class PayrollConceptSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_display = serializers.CharField(source="get_category_display", read_only=True)
     formula_type_display = serializers.CharField(source="get_formula_type_display", read_only=True)
@@ -223,7 +223,7 @@ class EmployeeWriteSerializer(serializers.ModelSerializer):
         return EmployeeService.update_employee(instance, validated_data)
 
 
-class AbsenceSerializer(serializers.ModelSerializer):
+class AbsenceSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     employee_name = serializers.CharField(source="employee.contact.name", read_only=True)
     employee_display_id = serializers.CharField(source="employee.display_id", read_only=True)
     absence_type_display = serializers.CharField(source="get_absence_type_display", read_only=True)

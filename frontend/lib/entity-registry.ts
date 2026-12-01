@@ -419,6 +419,7 @@ const REGISTRY = {
   'inventory.attribute': {
     label: 'inventory.attribute',
     title: 'Atributo',
+    changePermission: 'inventory.change_productattribute',
     titlePlural: 'Atributos',
     icon: Tag,
     iconName: 'Tag',
@@ -600,6 +601,7 @@ const REGISTRY = {
   'hr.absence': {
     label: 'hr.absence',
     title: 'Inasistencia',
+    changePermission: 'hr.change_absence',
     titlePlural: 'Inasistencias',
     icon: CalendarX2,
     iconName: 'CalendarX2',
@@ -645,17 +647,6 @@ const REGISTRY = {
     listUrl: '/settings/workflow/tasks',
     viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
-  'finance.bankjournal': {
-    label: 'finance.bankjournal',
-    title: 'Diario Banco',
-    titlePlural: 'Diarios de Banco',
-    icon: Landmark,
-    iconName: 'Landmark',
-    description: 'Bitácora de transacciones bancarias',
-    shortTemplate: 'BJ-{id}',
-    listUrl: '/finances/statements',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
-  },
   'finance.payment': {
     label: 'finance.payment',
     title: 'Pago',
@@ -692,6 +683,7 @@ const REGISTRY = {
   'settings.group': {
     label: 'settings.group',
     title: 'Grupo',
+    changePermission: 'auth.change_group',
     titlePlural: 'Grupos',
     icon: Users,
     iconName: 'Users',
@@ -864,6 +856,7 @@ const REGISTRY = {
   'treasury.creditline': {
     label: 'treasury.creditline',
     title: 'Línea de Crédito',
+    changePermission: 'treasury.change_creditline',
     titlePlural: 'Líneas de Crédito',
     icon: ScrollText,
     iconName: 'ScrollText',
@@ -920,6 +913,7 @@ const REGISTRY = {
   'treasury.terminalprovider': {
     label: 'treasury.terminalprovider',
     title: 'Proveedor de terminal de cobro',
+    changePermission: 'treasury.change_paymentterminalprovider',
     titlePlural: 'Proveedores de terminal de cobro',
     icon: Building2,
     iconName: 'Building2',
@@ -931,6 +925,7 @@ const REGISTRY = {
   'treasury.terminaldevice': {
     label: 'treasury.terminaldevice',
     title: 'Terminal de cobro',
+    changePermission: 'treasury.change_paymentterminaldevice',
     titlePlural: 'Terminales de cobro',
     icon: Smartphone,
     iconName: 'Smartphone',
@@ -988,6 +983,7 @@ const REGISTRY = {
   'hr.payrollconcept': {
     label: 'hr.payrollconcept',
     title: 'Concepto de Nómina',
+    changePermission: 'hr.change_payrollconcept',
     titlePlural: 'Conceptos de Nómina',
     icon: ClipboardList,
     iconName: 'ClipboardList',
@@ -1012,6 +1008,7 @@ const REGISTRY = {
   'inventory.category': {
     label: 'inventory.category',
     title: 'Categoría',
+    changePermission: 'inventory.change_productcategory',
     titlePlural: 'Categorías',
     icon: LayoutGrid,
     iconName: 'LayoutGrid',
@@ -1037,6 +1034,7 @@ const REGISTRY = {
   'inventory.uomcategory': {
     label: 'inventory.uomcategory',
     title: 'Categoría de Medida',
+    changePermission: 'inventory.change_uomcategory',
     titlePlural: 'Categorías de Medida',
     icon: Scale,
     iconName: 'Scale',

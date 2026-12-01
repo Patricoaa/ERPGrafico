@@ -1,6 +1,7 @@
 import { type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 import { DataCell, type ActionMenuItem } from "./DataTableCells"
+import type { DocumentActionItem } from "./DocumentActionsMenu"
 import { ROW_ACTIONS, type RowActionKey } from "@/lib/row-actions"
 
 // ─── Structured Action Types ────────────────────────────────────────────────
@@ -14,7 +15,13 @@ import { ROW_ACTIONS, type RowActionKey } from "@/lib/row-actions"
 export type StructuredAction =
     | {
         action: RowActionKey
-        onClick: (e: React.MouseEvent) => void
+        /** The event is absent when the action runs from the drawer's ⋮ (ADR-0171). */
+        onClick: (e?: React.MouseEvent) => void
+        /**
+         * Where the action shows (ADR-0171). Default: `"row"` for navigation (`detail`, `view`, `hub`,
+         * `edit`: inside the drawer you are already there) and `"both"` for the rest.
+         */
+        surface?: "row" | "drawer" | "both"
         /** Whether this action is visible (default: true). Filtered before counting. */
         visible?: boolean
         /** Whether this action is visually disabled (dimmed, pointer-events-none). */
@@ -37,6 +44,53 @@ export type StructuredAction =
  * Used by `createEntityActions` to enable the `auto()` method.
  */
 export type StructuredActions<T, Ctx> = (item: T, ctx: Ctx) => StructuredAction[]
+
+// ─── Surfaces (ADR-0171) ────────────────────────────────────────────────────
+
+const ROW_ONLY: ReadonlySet<RowActionKey> = new Set<RowActionKey>(["detail", "view", "hub", "edit"])
+
+/** Navigation actions (open the record): row-only by default and never gated by the change permission. */
+export function isNavigationAction(action: RowActionKey): boolean {
+    return ROW_ONLY.has(action)
+}
+
+function surfaceOf(a: Extract<StructuredAction, { action: RowActionKey }>): "row" | "drawer" | "both" {
+    return a.surface ?? (ROW_ONLY.has(a.action) ? "row" : "both")
+}
+
+/** Visible in the row: not hidden and not drawer-only. Separators pass. */
+function inRow(a: StructuredAction): boolean {
+    if (!('action' in a)) return true
+    return a.visible !== false && surfaceOf(a) !== "drawer"
+}
+
+/** Click of the row's only visible action, or `null` with 0, 2+ or a disabled one (a disabled action never runs from a row click). */
+export function defaultActionOf(actions: StructuredAction[]): ((e: React.MouseEvent) => void) | null {
+    const visible = actions.filter(inRow)
+    const only = visible.length === 1 ? visible[0] : null
+    if (!only || !('action' in only) || only.disabled) return null
+    return only.onClick as (e: React.MouseEvent) => void
+}
+
+/**
+ * Structured actions → items of the drawer's ⋮ (`DocumentActionsMenu`, ADR-0171): drops row-only
+ * navigation, hidden actions and separators; archive and destructive intents go last, separated.
+ */
+export function toDrawerItems(actions: StructuredAction[]): DocumentActionItem[] {
+    return actions.flatMap((a) => {
+        if (!('action' in a) || a.visible === false || surfaceOf(a) === "row") return []
+        const meta = ROW_ACTIONS[a.action]
+        return [{
+            id: a.action,
+            label: a.label ?? meta.label,
+            icon: a.icon ?? meta.icon,
+            onClick: () => a.onClick(),
+            disabled: a.disabled ?? false,
+            disabledReason: a.disabledReason,
+            destructive: meta.intent === "destructive" || a.action === "archive",
+        }]
+    })
+}
 
 // ─── renderActions utility ──────────────────────────────────────────────────
 
@@ -63,9 +117,7 @@ function singleAction(visible: StructuredAction[]): { onClick: (e: React.MouseEv
 export function renderActions(
     structuredActions: StructuredAction[],
 ): ReactNode {
-    const visible = structuredActions.filter(
-        (a) => !('visible' in a) || a.visible !== false,
-    )
+    const visible = structuredActions.filter(inRow)
     if (visible.length === 0) return null
 
     const single = singleAction(visible)
@@ -86,7 +138,7 @@ export function renderActions(
  */
 export function toMenuItems(actions: StructuredAction[]): ActionMenuItem[] {
     return actions
-        .filter((a) => !('visible' in a) || a.visible !== false)
+        .filter(inRow)
         .map((a) => {
             if (!('action' in a)) return { separator: true as const }
             return {
@@ -138,6 +190,8 @@ export type EntityActionsReturn<T, Ctx> = {
     /** entity-view `Collection.Root actions`: table cell (`.cell`) or card actions (`.render`) per surface (ADR-0087). */
     forCollection: (ctx: Ctx) => (item: T, surface: "table" | "card") => ReactNode
     render: (item: T, ctx: Ctx) => ReactNode
+    /** The structured actions of a record (ADR-0171); `[]` for a legacy JSX definition. */
+    structured: (item: T, ctx: Ctx) => StructuredAction[]
     defaultAction: (ctx: Ctx) => ((item: T) => ((e: React.MouseEvent) => void) | null)
 }
 
@@ -156,7 +210,7 @@ export function createEntityActions<T, Ctx = object>(
     const tableCell = (item: T, ctx: Ctx): ReactNode => {
         const result = render(item, ctx)
         if (!isStructured(result)) return result as ReactNode
-        const visible = result.filter((a) => !('visible' in a) || a.visible !== false)
+        const visible = result.filter(inRow)
         if (visible.length === 0) return null
         const single = singleAction(visible)
         if (single) return <DataCell.ActionSingle onClick={single.onClick} title={single.title} />
@@ -164,6 +218,11 @@ export function createEntityActions<T, Ctx = object>(
     }
 
     return {
+        structured: (item: T, ctx: Ctx) => {
+            const result = render(item, ctx)
+            return isStructured(result) ? result : []
+        },
+
         forCollection: (ctx: Ctx) => (item: T, surface: "table" | "card") => {
             if (surface === "table") return tableCell(item, ctx)
             const result = render(item, ctx)
@@ -202,9 +261,7 @@ export function createEntityActions<T, Ctx = object>(
             return (item: T) => {
                 const result = render(item, ctx)
                 if (!isStructured(result)) return null
-                const visible = (result as StructuredAction[]).filter(
-                    (a) => !('visible' in a) || a.visible !== false,
-                )
+                const visible = (result as StructuredAction[]).filter(inRow)
                 if (visible.length === 1 && 'action' in visible[0]) {
                     return visible[0].onClick as (e: React.MouseEvent) => void
                 }

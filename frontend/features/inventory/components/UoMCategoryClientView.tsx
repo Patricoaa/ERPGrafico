@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
 import React, { useMemo } from "react"
@@ -9,7 +9,9 @@ import { Archive, ArchiveRestore } from "lucide-react"
 import { toast } from "sonner"
 import { ActionConfirmModal, type BulkAction } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { uomCategoryActions, type UoMCategoryActionsCtx } from "@/features/inventory/uomCategoryActions"
+import { uomCategoryActions } from "@/features/inventory/uomCategoryActions"
+import { useUoMCategoryRecordActions } from "@/features/inventory/hooks/useUoMCategoryRecordActions"
+import { useRecordActions } from "@/features/_shared"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useUoMs, type UoMCategory } from "@/features/inventory/hooks/useUoMs"
@@ -37,7 +39,6 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
     )
 
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
-    const { openEntity } = useGlobalModals()
 
     const handleSave = async (category?: UoMCategory) => {
         if (category) {
@@ -46,15 +47,6 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
         }
     }
 
-    const archiveConfirm = useConfirmAction<UoMCategory>(async (cat) => {
-        const isArchiving = cat.is_active
-        try {
-            await archiveUoMCategory({ id: cat.id, is_active: !cat.is_active })
-            toast.success(`Categoría ${isArchiving ? "archivada" : "restaurada"} correctamente`)
-        } catch (error) {
-            showApiError(error, `No se puede ${isArchiving ? "archivar" : "restaurar"} (puede estar en uso)`)
-        }
-   })
 
     const bulkArchiveConfirm = useConfirmAction<UoMCategory[]>(async (items) => {
         const isArchiving = items.every(c => c.is_active)
@@ -67,10 +59,8 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
         }
    })
 
-    const actionsCtx: UoMCategoryActionsCtx = {
-        onEdit: (item) => openEntity("inventory.uomcategory", item.id, item),
-        onArchive: (item) => archiveConfirm.requestConfirm(item),
-    }
+    const recordActions = useUoMCategoryRecordActions()
+    const rowActions = useRecordActions(uomCategoryActions, recordActions.ctx, "inventory.uomcategory")
 
     const bulkActions = useMemo<BulkAction<UoMCategory>[]>(() => [
         {
@@ -99,7 +89,7 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
                 selection="bulk"
                 view={view}
                 onViewChange={onViewChange}
-                actions={uomCategoryActions.forCollection(actionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -125,17 +115,7 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title={archiveConfirm.payload?.is_active ? "Archivar Categoría" : "Restaurar Categoría"}
-                description={archiveConfirm.payload?.is_active
-                    ? "¿Archivar categoría? Dejará de estar disponible para nuevas unidades de medida."
-                    : "¿Restaurar esta categoría de unidades de medida?"}
-                variant={archiveConfirm.payload?.is_active ? "warning" : "default"}
-                confirmText={archiveConfirm.payload?.is_active ? "Archivar" : "Restaurar"}
-            />
+            {recordActions.dialogs}
 
             <ActionConfirmModal
                 open={bulkArchiveConfirm.isOpen}

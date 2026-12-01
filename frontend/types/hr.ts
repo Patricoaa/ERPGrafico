@@ -45,6 +45,8 @@ export interface PayrollConcept {
   formula: string
   default_amount: string
   is_system: boolean
+  /** EditPolicy (ADR-0091): fields the backend no longer accepts changes to. */
+  frozen_fields?: string[]
 }
 
 export interface EmployeeConceptAmount {

@@ -50,13 +50,18 @@ class EditLockField(serializers.ReadOnlyField):
 
 
 class EditLockDetailMixin:
-    """Adds ``edit_lock`` to every action but ``list`` (the entity drawer reads the detail)."""
+    """Adds ``edit_lock`` only on the record's own actions (ADR-0170): the entity drawer reads the detail.
+
+    Lists, custom collection actions and nested use (no view in context) never carry it, so a policy
+    whose ``is_locked`` reads relations cannot turn into one query per row.
+    """
 
     edit_lock_enabled = True
+    EDIT_LOCK_ACTIONS = frozenset({"retrieve", "create", "update", "partial_update"})
 
     def get_fields(self):
         fields = super().get_fields()
-        view = self.context.get("view")
-        if self.edit_lock_enabled and getattr(view, "action", None) != "list":
+        action = getattr(self.context.get("view"), "action", None)
+        if self.edit_lock_enabled and action in self.EDIT_LOCK_ACTIONS:
             fields["edit_lock"] = EditLockField()
         return fields

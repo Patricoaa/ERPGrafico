@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
 import React, { useMemo } from "react"
@@ -9,7 +9,9 @@ import { Archive, ArchiveRestore } from "lucide-react"
 import { toast } from "sonner"
 import { ActionConfirmModal, type BulkAction } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { uomActions, type UoMActionsCtx } from "@/features/inventory/uomActions"
+import { uomActions } from "@/features/inventory/uomActions"
+import { useUoMRecordActions } from "@/features/inventory/hooks/useUoMRecordActions"
+import { useRecordActions } from "@/features/_shared"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useUoMs, type UoM } from "@/features/inventory/hooks/useUoMs"
@@ -27,19 +29,9 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
     const { search } = query
     const { uoms, isLoading, isError, refetch, archiveUoM } = useUoMs(search.filters)
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
-    const { openEntity } = useGlobalModals()
     const { view, onViewChange } = useCollectionViewMode("inventory.uom")
     const collection = useEntityCollection(uomEntity, { rows: uoms, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })
 
-    const archiveConfirm = useConfirmAction<UoM>(async (uom) => {
-        const isArchiving = uom.is_active
-        try {
-            await archiveUoM({ id: uom.id, is_active: !uom.is_active })
-            toast.success(`Unidad ${isArchiving ? "archivada" : "restaurada"} correctamente`)
-        } catch (error) {
-            showApiError(error, `No se puede ${isArchiving ? "archivar" : "restaurar"} (puede estar en uso)`)
-        }
-   })
     const bulkArchiveConfirm = useConfirmAction<UoM[]>(async (items) => {
         const isArchiving = items.every(u => u.is_active)
         try {
@@ -50,10 +42,8 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
             throw error
         }
    })
-    const actionsCtx: UoMActionsCtx = {
-        onEdit: (id) => openEntity("inventory.uom", id),
-        onArchive: (uom) => archiveConfirm.requestConfirm(uom),
-    }
+    const recordActions = useUoMRecordActions()
+    const rowActions = useRecordActions(uomActions, recordActions.ctx, "inventory.uom")
 
     const bulkActions = useMemo<BulkAction<UoM>[]>(() => [
         {
@@ -82,7 +72,7 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
                 selection="bulk"
                 view={view}
                 onViewChange={onViewChange}
-                actions={uomActions.forCollection(actionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -107,17 +97,7 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title={archiveConfirm.payload?.is_active ? "Archivar Unidad de Medida" : "Restaurar Unidad de Medida"}
-                description={archiveConfirm.payload?.is_active
-                    ? "¿Seguro que deseas archivar esta unidad de medida? Dejará de estar disponible para nuevas operaciones."
-                    : "¿Seguro que deseas restaurar esta unidad de medida?"}
-                variant={archiveConfirm.payload?.is_active ? "warning" : "default"}
-                confirmText={archiveConfirm.payload?.is_active ? "Archivar" : "Restaurar"}
-            />
+            {recordActions.dialogs}
 
             <ActionConfirmModal
                 open={bulkArchiveConfirm.isOpen}

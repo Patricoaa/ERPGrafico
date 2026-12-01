@@ -11,6 +11,11 @@ export function changePermissionOf(label: string): string {
     return `${app}.change_${model}`
 }
 
+/** Permission to delete a record: `delete_*` of the same model as the change permission (DRF checks it on DELETE). */
+export function deletePermissionOf(label: string): string {
+    return changePermissionOf(label).replace(".change_", ".delete_")
+}
+
 export function useEntityDrawerMode(
     label: string,
     record: unknown,
