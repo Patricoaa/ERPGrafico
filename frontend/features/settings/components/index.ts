@@ -8,7 +8,6 @@ export * from './PayrollConceptClientView';
 export * from './PayrollConceptDrawer';
 export * from './RcvSettingsView';
 export * from './SalesSettingsView';
-export * from './TerminalDrawer';
 export * from './TreasurySettingsView';
 export * from './UsersSettingsClientView';
 export * from './UnifiedAccountsView';

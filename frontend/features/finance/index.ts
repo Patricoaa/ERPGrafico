@@ -12,8 +12,6 @@ export {
   AccountDrawer,
   AccountingEquationCard,
   BalanceSheetKPIs,
-
-  TransactionNumberDrawer,
 } from './components'
 
 export type { CashFlowData } from './components'
@@ -26,7 +24,6 @@ export {
   ReconciliationPanel,
   StatementImportModal,
   ReconciliationBreadcrumbs,
-  BankJournalDrawer,
   StatementDetailPanel,
   ReconciliationWorkbenchTab,
 } from './bank-reconciliation/components'

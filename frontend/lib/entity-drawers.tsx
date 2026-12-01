@@ -262,11 +262,6 @@ const DeviceDrawer = dynamic(
     { ssr: false, loading: () => skeleton("terminal de cobro") }
 )
 
-const BankJournalDrawer = dynamic(
-    () => import("@/features/finance").then((m) => m.BankJournalDrawer),
-    { ssr: false, loading: () => skeleton("diario banco") }
-)
-
 const PaymentDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.PaymentDrawer),
     { ssr: false, loading: () => skeleton("pago") }
@@ -615,16 +610,6 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Finance ───────────────────────────────────────────────────────────────
-    // * requires full bank journal data — EntityBadge always provides it
-    "finance.bankjournal": ({ open, onOpenChange, data, onSuccess }) => (
-        <BankJournalDrawer
-            mode={data ? 'view' : 'create'}
-            open={open}
-            onOpenChange={onOpenChange}
-            initialData={data as Record<string, unknown>}
-            onSuccess={() => onSuccess?.()}
-        />
-    ),
     // * requires full payment data — EntityBadge always provides it
     // Con data o id → vista (el id sin data venía abriendo el formulario de creación)
     "finance.payment": ({ id, open, onOpenChange, data, onSuccess }) => (

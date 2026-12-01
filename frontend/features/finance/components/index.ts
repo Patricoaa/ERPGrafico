@@ -13,4 +13,3 @@ export * from './AccountingEquationCard';
 export * from './BalanceSheetKPIs';
 
 
-export * from './TransactionNumberDrawer';
