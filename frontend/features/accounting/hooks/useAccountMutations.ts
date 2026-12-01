@@ -56,10 +56,11 @@ export function useAccountMutations() {
     /** Archive pattern: soft-delete via `is_active=false`. Hard DELETE is blocked server-side (405). */
     const archiveAccount = useMutation({
         mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) => accountingApi.archiveAccount(id, is_active),
-        onSuccess: (_, { id }) => {
+        onSuccess: (_, { id, is_active }) => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [ACCOUNTS_QUERY_KEY])
             queryClient.invalidateQueries({ queryKey: ['/accounting/accounts', String(id)] })
+            toast.success(is_active ? 'Cuenta restaurada correctamente' : 'Cuenta archivada correctamente')
         },
     })
 

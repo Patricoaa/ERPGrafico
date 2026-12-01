@@ -10,7 +10,6 @@ vi.mock("@/features/treasury", () => ({
         getTerminals: vi.fn(async () => []),
         updateTerminal: vi.fn(async (id: number) => ({ id })),
         createTerminal: vi.fn(async () => ({ id: 9 })),
-        deleteTerminal: vi.fn(async () => undefined),
     },
 }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -34,11 +33,5 @@ describe("cajas POS — detalle del drawer (ADR-0170)", () => {
         })
         expect(client.getQueryState(["/treasury/pos-terminals", "7"])?.isInvalidated).toBe(true)
         expect(client.getQueryState(["/treasury/pos-terminals", "8"])?.isInvalidated).toBe(false)
-    })
-
-    it("eliminar no invalida el detalle de la caja eliminada", async () => {
-        const { client, result } = setup()
-        await act(async () => { await result.current.deleteTerminal(t(7)) })
-        expect(client.getQueryState(["/treasury/pos-terminals", "7"])?.isInvalidated).toBe(false)
     })
 })

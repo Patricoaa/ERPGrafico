@@ -36,7 +36,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     const recordActions = usePosTerminalRecordActions()
     const { forCollection } = useRecordActions(posTerminalActions, recordActions.ctx, "treasury.posterminal")
 
-    // The terminals endpoint returns every terminal: status and free text filter here.
+    // The management list returns every terminal, archived included: status and free text filter here.
     const filteredTerminals = useMemo(() => {
         const needle = text?.trim().toLowerCase()
         return terminals.filter((t) => {

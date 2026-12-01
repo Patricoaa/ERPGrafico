@@ -387,7 +387,7 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
         # Filter by is_active (default: true; allow ?is_active=all/false). Only the list is
         # filtered: an archived terminal must still open and be reactivated by id.
         is_active = self.request.query_params.get("is_active")
-        if self.action != "list" or is_active == "all":
+        if self.action in ("retrieve", "update", "partial_update", "history") or is_active == "all":
             pass  # no filter
         elif is_active == "false":
             qs = qs.filter(is_active=False)

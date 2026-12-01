@@ -305,7 +305,8 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                 recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                actions={forDrawer(account)}
+                // Partial data (an EntityBadge row) must not drive archive/restore: wait for the detail.
+                actions={recordPending ? [] : forDrawer(account)}
                 form={{ id: "account-form", pending: loading, fields: FORM_FIELDS }}
                 identityOptions={account ? { overrideSubtitle: `${account.code || ""} • ${form.watch("name") || account.name}` } : undefined}
             >

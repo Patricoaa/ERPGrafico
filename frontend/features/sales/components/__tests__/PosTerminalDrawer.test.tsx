@@ -24,7 +24,7 @@ vi.mock("@/features/treasury", async (importOriginal) => ({
     useTerminalDevices: () => ({ devices: [] }),
 }))
 vi.mock("../../hooks/usePosTerminals", () => ({
-    usePosTerminals: () => ({ saveTerminal: m.saveTerminal, terminals: [], toggleActive: vi.fn(), deleteTerminal: vi.fn() }),
+    usePosTerminals: () => ({ saveTerminal: m.saveTerminal, terminals: [], toggleActive: vi.fn() }),
 }))
 vi.mock("../../hooks/usePosTerminalRecordActions", () => ({
     usePosTerminalRecordActions: () => ({ ctx: { onEdit: vi.fn(), onToggleActive: vi.fn() }, dialogs: null }),

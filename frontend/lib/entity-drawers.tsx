@@ -532,7 +532,7 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     "hr.payroll": ({ id, open, onOpenChange }) => <PayrollDrawerEntry id={id} open={open} onOpenChange={onOpenChange} />,
 
     // ── Accounting ────────────────────────────────────────────────────────────
-    // * requires full account data — EntityBadge always provides it
+    // * the account detail is loaded by id (RecordDrawer) — EntityBadge always provides it
     "accounting.account": ({ id, open, onOpenChange, data, onSuccess }) => (
         <RecordDrawer<Account> endpoint="/accounting/accounts" id={id} data={data} label="cuenta contable" refetch>
             {(record, pending) => <AccountRecordDrawer account={record} recordPending={pending} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />}
