@@ -19,19 +19,18 @@ interface ModuleSidebarPanelProps {
     currentModuleId: string
     /** Navegación publicada por el `[Module]Header` (estable por módulo, ver DashboardShell). */
     navigation?: NavigationConfig
-    /** Herramientas del riel en fila: solo en el menú móvil, donde el riel se oculta. */
-    toolRow?: React.ReactNode
     onNavigate?: () => void
     onProfileOpen: () => void
     onSettingsOpen?: () => void
 }
 
 /**
- * Panel único de navegación (ADR-0162): identidad de la empresa, Punto de Venta,
- * módulos como primer nivel y, bajo el activo, sus vistas. Pie con Cuenta y Configuración.
- * En móvil se renderiza dentro del `Sheet` de `DashboardShell`.
+ * Panel único de navegación (ADR-0162): identidad de la empresa, módulos como primer
+ * nivel y, bajo el activo, sus vistas. Pie con Punto de Venta, Configuración y Cuenta.
+ * En móvil se renderiza dentro del `Sheet` de `DashboardShell`; las herramientas
+ * viven en la barra de pestañas (ADR-0162 Enmienda 4).
  */
-export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNavigate, onProfileOpen, onSettingsOpen }: ModuleSidebarPanelProps) {
+export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen }: ModuleSidebarPanelProps) {
     const { logo, company } = useBranding()
     const companyName = company?.trade_name || company?.name || "ERP"
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
@@ -67,13 +66,6 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNav
                 </div>
             </TooltipProvider>
 
-            {/* Utilidades: solo el Punto de Venta; Buscar, Calculadora y Bandeja viven en el riel derecho (spec 2026-11-27) */}
-            <div className="shrink-0 bg-background/40 px-2 pt-2 flex flex-col gap-px">
-                {toolRow}
-                <SidebarQuickActions />
-            </div>
-            <div className="h-px bg-border/60 mx-2 shrink-0" aria-hidden />
-
             {/* Primer nivel = módulos como acordeones; la fila nunca navega */}
             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2 py-2 flex flex-col gap-px">
                 <nav aria-label="Módulos y vistas" className="flex flex-col gap-px">
@@ -106,9 +98,10 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, toolRow, onNav
                 </nav>
             </div>
 
-            {/* Pie: Configuración y Cuenta, antes en el riel de íconos; separador como el de Utilidades */}
+            {/* Pie: Punto de Venta sobre Configuración global y Cuenta */}
             <div className="h-px bg-border/60 mx-2 shrink-0" aria-hidden />
             <div className="shrink-0 bg-background/40 px-2 py-2 flex flex-col gap-px">
+                <SidebarQuickActions />
                 <Can permission="core.change_companysettings">
                     <SidebarNavItem
                         label="Configuración"

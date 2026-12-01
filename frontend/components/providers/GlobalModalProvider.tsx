@@ -78,8 +78,6 @@ export interface WorkspaceTabView {
     active: boolean
 }
 
-const MAX_TABS = 8
-
 export interface OpenEntityOptions {
     display?: string
     /** Vista inicial de la ficha (p. ej. `execution`); la ficha que no la conoce la ignora (ADR-0168). */
@@ -445,15 +443,11 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             : prev)
     }, [])
 
-    /** Añade la pestaña (o solo la activa si ya existe). Con el tope, descarta la más antigua que no sea la nueva. */
+    /** Añade la pestaña (o solo la activa si ya existe). Sin tope: la barra comprime y desplaza las pestañas. */
     const addTab = useCallback((tab: WorkspaceTab) => {
         const key = tabKey(tab)
         if (!live.tabs.some(t => tabKey(t) === key)) origins.set(key, live.activeKey === key ? null : live.activeKey)
-        setTabs(prev => {
-            if (prev.some(t => tabKey(t) === key)) return prev
-            const next = [...prev, tab]
-            return next.length > MAX_TABS ? next.slice(next.length - MAX_TABS) : next
-        })
+        setTabs(prev => (prev.some(t => tabKey(t) === key) ? prev : [...prev, tab]))
         setActiveKey(key)
     }, [live, origins])
 

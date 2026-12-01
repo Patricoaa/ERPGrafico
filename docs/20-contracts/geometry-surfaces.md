@@ -43,6 +43,8 @@ Un contenedor lleva un radio mayor o igual que su contenido.
 
 `rounded-xl` queda en la escala pero hoy no tiene superficie asignada; no lo uses como "card grande".
 
+Excepción deliberada: todas las pestañas de `WorkspaceTabBar` combinan `rounded-tr-md` con un recorte de 10 px en la esquina superior derecha sobre `h-9` (≈15°) para emular una solapa de archivado (ADR-0101 Enmienda 3). El hueco que deja el recorte se pinta `bg-muted/30`; es un `clip-path`, no un radio nuevo. Las inactivas añaden borde arriba/izquierda/derecha, sin borde inferior.
+
 ## 3. Utilidades de superficie
 
 | Utilidad | Qué aplica | Uso |
