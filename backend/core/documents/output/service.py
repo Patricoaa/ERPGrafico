@@ -1,0 +1,40 @@
+"""Generación del PDF de un documento registrado (ADR-0169 §7). Lo usa el endpoint único."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .blocks import PrintDocument
+from .registry import PrintableRegistry
+from .renderer import render_pdf
+
+
+@dataclass(frozen=True)
+class RenderedDocument:
+    content: bytes
+    filename: str
+
+
+def build_document(label: str, pk: int) -> PrintDocument | None:
+    """`PrintDocument` del registro, o None si no existe. El label debe estar registrado."""
+    printable = PrintableRegistry.get(label)
+    if printable is None:
+        raise LookupError(label)
+    obj = printable.queryset().filter(pk=pk).first()
+    return printable.build(obj) if obj is not None else None
+
+
+def render_document_pdf(label: str, pk: int, user) -> RenderedDocument | None:
+    from core.models import CompanySettings, DocumentSettings
+
+    doc = build_document(label, pk)
+    if doc is None:
+        return None
+    generated_by = (user.get_full_name() or user.get_username()) if user else ""
+    content = render_pdf(
+        doc,
+        company=CompanySettings.get_solo(),
+        settings=DocumentSettings.get_solo(),
+        generated_by=generated_by,
+    )
+    return RenderedDocument(content=content, filename=doc.filename)

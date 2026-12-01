@@ -176,7 +176,7 @@ CORS_ALLOW_CREDENTIALS = True
 from corsheaders.defaults import default_headers  # noqa: E402
 
 CORS_ALLOW_HEADERS = (*default_headers, "x-pos-external-reason")
-CORS_EXPOSE_HEADERS = ["X-POS-External-Reason-Required"]
+CORS_EXPOSE_HEADERS = ["X-POS-External-Reason-Required", "Content-Disposition"]  # ADR-0169: nombre del PDF
 
 ROOT_URLCONF = "config.urls"
 

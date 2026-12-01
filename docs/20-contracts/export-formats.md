@@ -87,6 +87,19 @@ Documento singular es **casi siempre sync** (un solo PDF, <100 KB típico). Repo
 
 ---
 
+## Documentos imprimibles — salida documental única (ADR-0169)
+
+Un documento del ERP (OV, OC, OT, recibos…) **no** escribe su propia plantilla ni su propio endpoint. Se declara en `{app}/printables.py` (autodescubierto por `core`) y lo atiende un único endpoint:
+
+- `GET /api/core/documents/{label}/{id}/pdf/` → `application/pdf`, `inline`; con `?download=1`, `attachment`. Permiso: `view_permission(label)` del registro documental (ADR-0080); 404 si el `label` no es imprimible o el objeto no existe. `Content-Disposition` está en `CORS_EXPOSE_HEADERS` para que el frontend lea el nombre del archivo.
+- Builder: `PrintableRegistry.register(label, queryset=..., build=...)`. `queryset()` precarga todo lo que lee `build(obj)` (ADR-0118: test de consultas constantes con 1 y N líneas); `build` devuelve un `PrintDocument` con bloques tipados del catálogo cerrado (`PartiesBlock`, `ContextBlock`, `TableBlock`, `TotalsBlock`, `NotesBlock`, `SignaturesBlock`). Sin HTML ni formato en el builder: los valores van crudos con su `value_kind` (`money`, `quantity`, `date`…) y `core.documents.output.formatting` los formatea (CLP `$491.470`, `dd/mm/aaaa`).
+- Marco y bloques: `core/templates/documents/frame.html` + `blocks/{kind}.html`; estilo común en `css/base.css` y aspecto en `css/{plantilla}.css` (hoy `sobria`). Encabezado con datos de `CompanySettings`, pie con `DocumentSettings.footer_text`, página «N de M», código de escaneo sin texto y marca de agua para borrador/anulado.
+- Tamaño de página: `DocumentSettings.paper_size` (Carta por defecto, A4, Oficio). Solo el ticket POS usa 80mm.
+- Fuente: Onest variable empaquetada en `core/documents/output/fonts/` (OFL); no depende de fuentes del sistema.
+- Frontend: `useDocumentOutput({ label, id })` + `DocumentPreviewModal` de `@/features/documents`, conectados a `DocumentActionsMenu` vía la prop `output` (Vista previa · Descargar PDF · Imprimir).
+
+Documentos migrados: OV (`sales.saleorder`). Los PDFs listados arriba y la impresión de navegador de 80mm del resto siguen hasta su fase de migración.
+
 ## Templating PDF (WeasyPrint)
 
 - Templates en `backend/{app}/templates/exports/{entity}.html`.

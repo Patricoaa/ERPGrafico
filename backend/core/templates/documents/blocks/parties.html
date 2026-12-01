@@ -1,0 +1,9 @@
+<section class="block block-parties parties-{{ block.parties|length }}">
+    {% for party in block.parties %}
+    <div class="party">
+        <div class="block-title">{{ party.title }}</div>
+        <strong>{{ party.name }}</strong>
+        {% for line in party.lines %}<span>{{ line }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+</section>
