@@ -14,7 +14,7 @@ import { financeApi } from "../../api/financeApi"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, FormSplitLayout } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 
 const journalSchema = z.object({
@@ -41,7 +41,6 @@ export function BankJournalDrawer({ auditSidebar, onSuccess, initialData, open: 
     const setOpen = onOpenChange || setOpenState
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [loading, setLoading] = useState(false)
     const width = formDrawerWidth("simple", !!initialData)
@@ -105,30 +104,10 @@ export function BankJournalDrawer({ auditSidebar, onSuccess, initialData, open: 
                 ? "Crear Caja o Banco"
                 : "Editar Caja/Banco",
         overrideSubtitle: initialData ? `${(initialData?.code as string) || ""} • ${form.watch("name") || ""}` : "Tesorería • Configuración de Caja o Banco",
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
-        onPrint: handlePrint,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="BankJournal"
-                    displayId={`#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{(initialData?.name as string) ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{(initialData?.code as string) ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"
@@ -139,7 +118,6 @@ export function BankJournalDrawer({ auditSidebar, onSuccess, initialData, open: 
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

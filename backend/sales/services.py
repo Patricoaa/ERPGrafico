@@ -1404,8 +1404,11 @@ class SaleOrderService(DocumentService):
                                 f"Disponible: {product.qty_available} {product.uom.name}"
                             )
 
-            # 2. Update Order Status
+            # 2. Update Order Status (+ copia del texto fijo vigente, ADR-0169 §6)
+            from core.models import DocumentSettings
+
             order.status = SaleOrder.Status.CONFIRMED
+            order.terms_snapshot = DocumentSettings.get_solo().sale_order_terms
             order.save()
 
             # 3. Trigger Work Order creation ONLY for ADVANCED manufacturable products

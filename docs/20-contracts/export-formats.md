@@ -3,15 +3,14 @@ layer: 20-contracts
 doc: export-formats
 status: active
 owner: backend-team
-last_review: 2026-05-21
+last_review: 2026-12-01
 stability: beta
 ---
 
 # Export Formats — PDF / Excel / CSV
 
 > **Estado de implementación al 2026-08-04 (reconciliado con código):**
-> - **WeasyPrint → IMPLEMENTADO** (sync): PDFs de órdenes de producción (`production.services.WorkOrderPdfService.generate_pdf`, [production/services.py:2159](../../backend/production/services.py#L2159)) y reportes POS de tesorería (`treasury/pos_report_pdf.render_pos_report_pdf`, [treasury/views.py:869](../../backend/treasury/views.py#L869)). `weasyprint` en [requirements.txt:33](../../backend/requirements.txt#L33).
-> - **WeasyPrint → resultado del periodo:** `contacts/period_result_pdf.render_period_result_pdf` imprime `FiscalYear.income_statement_snapshot` (copia congelada del estado de resultados, tomada en `close_fiscal_year` antes del asiento de cierre y descartada al reabrir). Endpoint `GET /api/contacts/profit-distributions/{id}/result_pdf/`.
+> - **WeasyPrint → IMPLEMENTADO** (sync): todos los documentos del ERP salen por la salida documental única (ADR-0169, sección abajo). `weasyprint` en [requirements.txt:33](../../backend/requirements.txt#L33).
 > - **openpyxl → presente** en [requirements.txt:21](../../backend/requirements.txt#L21) (sin export xlsx en producción todavía).
 > - **NO implementado:** el pipeline async (`ExportJob`, `/api/jobs/`, subida a storage + signed URL, cron de purge de 7 días) y `core/excel.py` helpers. Los PDFs actuales son sync.
 > - Este doc sigue siendo la convención canónica: cualquier export nuevo debe seguir esto o levantar ADR.
@@ -86,6 +85,24 @@ Dos tipos canónicos:
 Documento singular es **casi siempre sync** (un solo PDF, <100 KB típico). Reportes listables son los candidatos a async.
 
 ---
+
+## Documentos imprimibles — salida documental única (ADR-0169)
+
+Un documento del ERP (OV, OC, OT, recibos…) **no** escribe su propia plantilla ni su propio endpoint. Se declara en `{app}/printables.py` (autodescubierto por `core`) y lo atiende un único endpoint:
+
+- `GET /api/core/documents/{label}/{id}/pdf/` → `application/pdf`, `inline`; con `?download=1`, `attachment`. Permiso: `view_permission(label)` del registro documental (ADR-0080); 404 si el `label` no es imprimible o el objeto no existe. `Content-Disposition` está en `CORS_EXPOSE_HEADERS` para que el frontend lea el nombre del archivo.
+- Builder: `PrintableRegistry.register(label, queryset=..., build=..., params=None)`. Un documento que depende de un rango declara `params`: recibe el querystring, devuelve los argumentos de `build` o levanta `PrintableParamsError` (→ 400). Hoy solo el libro mayor (`accounting.account`, `?start_date=&end_date=`, hasta 200 movimientos). `queryset()` precarga todo lo que lee `build(obj)` (ADR-0118: test de consultas constantes con 1 y N líneas); `build` devuelve un `PrintDocument` con bloques tipados del catálogo cerrado (`PartiesBlock`, `ContextBlock`, `IndicatorsBlock` (≤4 cifras), `AmountBlock` (monto en grande y en palabras, `amount_in_words`), `TableBlock` (con `TableSection` y subtotales), `TotalsBlock`, `NotesBlock`, `TermsBlock`, `SpecificationsBlock`, `SignaturesBlock`). `value_kind`: `text`, `money`, `quantity`, `percent`, `date`, `datetime`. Ayudantes comunes en `core.documents.output.common` (`contact_party`, `net_tax_total`, `product_label`, `document_terms`, `watermark`, `blocks`…). Sin HTML ni formato en el builder: los valores van crudos con su `value_kind` (`money`, `quantity`, `date`…) y `core.documents.output.formatting` los formatea (CLP `$491.470`, `dd/mm/aaaa`).
+- Marco y bloques: `core/templates/documents/frame.html` + `blocks/{kind}.html`; estilo común en `css/base.css` y aspecto en `css/{plantilla}.css`: `sobria` (por defecto), `corporativa`, `clasica`, `tecnica`. Una plantilla solo cambia estilos, nunca la estructura ni los datos. Encabezado con datos de `CompanySettings`, pie con `DocumentSettings.footer_text`, página «N de M», código de escaneo sin texto y marca de agua para borrador/anulado.
+- Tamaño de página: `DocumentSettings.paper_size` (Carta por defecto, A4, Oficio). Solo el ticket POS usa 80mm.
+- Color de marca: `CompanySettings.brand_color` (`#RRGGBB`, Identidad Visual), solo para Corporativa. El renderer lo valida otra vez antes de ponerlo en el CSS y deriva un tinte para filas, el color de texto encima (blanco o tinta según luminancia) y una variante oscura para texto sobre blanco cuando el color es claro.
+- Texto fijo por tipo (`DocumentSettings.sale_order_terms` / `purchase_order_terms` / `work_order_terms`, texto plano ≤600): la OV y la OC copian el vigente en `terms_snapshot` al confirmarse y el PDF imprime esa copia (el borrador imprime el vigente); la OT imprime siempre el vigente como «Instrucciones de planta». El bloque Especificaciones (pares etiqueta–texto) solo lo usa la OT.
+- Configuración: `GET/PATCH /api/core/document-settings/current/` (ver `core.view_documentsettings`, escribir `core.change_documentsettings` → `core.manage`). `POST /api/core/document-settings/preview/` recibe `template`, `paper_size`, `footer_text`, `sale_order_terms` y `brand_color` sin guardarlos y devuelve el PDF de una OV ficticia (`core/documents/output/sample.py`); exige `core.change_documentsettings`. Pantalla: Configuración Global → Empresa → Documentos (`DocumentSettingsView`).
+- Fuentes empaquetadas en `core/documents/output/fonts/` (OFL, variables, recortadas a latín): Onest, Archivo, Source Serif 4 y JetBrains Mono. Cada plantilla declara su `@font-face`; ningún PDF depende de fuentes del sistema ni de la red.
+- Frontend: `useDocumentOutput({ label, id })` + `DocumentPreviewModal` de `@/features/documents`, conectados a `DocumentActionsMenu` vía la prop `output` (Vista previa · Descargar PDF · Imprimir). Las fichas sobre `DocumentSheet` solo pasan `printable`. `useDocumentOutput` acepta `params` (libro mayor); `useDocumentDownload()` descarga sin ficha abierta (acciones de lista).
+
+Documentos migrados: OV, despacho y devolución de venta (`sales.saleorder`, `sales.saledelivery`, `sales.salereturn`); OC, recepción y devolución de compra (`purchasing.*`); copia interna de factura/boleta/nota (`billing.invoice`, con pie «Copia interna — no válida como documento tributario»); documento de inventario y movimiento de stock (`inventory.*`); OT y LdM (`production.workorder`, `production.bom`); comprobantes de movimiento de tesorería, cheque, lote de terminal y movimiento con empleado (`treasury.treasurymovement`, `treasury.check`, `treasury.terminalbatch`, `hr.employeemovement`); distribución de resultados con el estado de resultados congelado del ejercicio (`contacts.profitdistributionresolution`); cartola, informe POS X/Z según el estado de la sesión, asiento, libro mayor, período contable y F29 (`treasury.bankstatement`, `treasury.possession`, `accounting.journalentry`, `accounting.account`, `tax.accountingperiod`, `tax.f29declaration`); liquidación de sueldo (`hr.payroll`).
+
+Retirados: `WorkOrderPdfService` y `production/…/print_pdf`, `hr/payroll_pdf.py` (ReportLab) y `hr/payrolls/{id}/download_pdf`, `treasury/pos_report_pdf.py` y `treasury/pos-sessions/{id}/pdf`, `contacts/period_result_pdf.py` y `contacts/profit-distributions/{id}/result_pdf`; en el frontend `PrintableLayout`, `usePrintableDrawer`, `DrawerPrintButton`, `usePrintTransaction`, `onPrint` de `DocumentActionsMenu`/`DocumentSheet` y `printable` del registro de entidades. Solo el POS imprime desde el navegador en 80mm: ticket de venta (`PrintableReceipt`) e informe de caja (`POSReport`).
 
 ## Templating PDF (WeasyPrint)
 

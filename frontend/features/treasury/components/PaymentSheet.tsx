@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
 import { FileText, Link2, type LucideIcon } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -16,8 +16,10 @@ import {
     ActionConfirmModal,
 } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout } from "@/features/_shared"
+import { useDrawerIdentity } from "@/features/_shared"
 import {
+    DocumentPreviewModal,
+    useDocumentOutput,
     DocumentRelationsTab,
     resolveRegistryActions,
     useDocumentRelations, relationsTotal,
@@ -26,7 +28,6 @@ import {
     type DocumentLink,
     type ResolvedDocumentAction,
 } from "@/features/documents"
-import { formatCurrency } from "@/lib/money"
 import { format } from "date-fns"
 import { toDate } from "@/lib/utils"
 import { financeApi } from "@/features/finance"
@@ -100,7 +101,10 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
         })
     }
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // PDF desde la salida documental (ADR-0169)
+    const outputId = payment?.id
+    const outputRef = useMemo(() => (outputId ? { label: "treasury.treasurymovement", id: outputId } : null), [outputId])
+    const output = useDocumentOutput(outputRef)
     const displayId = payment?.display_id ?? `#${id}`
     const identity = useDrawerIdentity(LABEL, "view", payment, { overrideTitle: displayId })
 
@@ -168,22 +172,6 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
 
     return (
         <>
-            {payment && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Comprobante de Pago"
-                    displayId={String(displayId)}
-                    subtitle={payment.movement_type === "INBOUND" ? "Cobro" : "Pago"}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between"><span>Monto:</span><span className={`font-bold ${payment.movement_type === "INBOUND" ? "text-income" : "text-expense"}`}>{formatCurrency(Number(payment.amount))}</span></div>
-                        <div className="flex justify-between"><span>Flujo:</span><span>{payment.movement_type === "INBOUND" ? "Ingreso (Cobro)" : "Egreso (Pago)"}</span></div>
-                        <div className="flex justify-between"><span>Método:</span><span>{payment.payment_method_new_name || payment.payment_method_display || "-"}</span></div>
-                        <div className="flex justify-between"><span>Referencia:</span><span>{payment.reference || "-"}</span></div>
-                        <div className="flex justify-between"><span>Fecha:</span><span>{payment.date ? format(toDate(payment.date), "dd/MM/yyyy") : "-"}</span></div>
-                    </div>
-                </PrintableLayout>
-            )}
 
             <DocumentDrawerShell
                 open={open}
@@ -199,7 +187,7 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
                             ...secondary.map(toItem),
                             ...(destructive ? [toItem(destructive)] : []),
                         ]}
-                        onPrint={handlePrint}
+                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
                 )}
                 isLoading={loading || (!payment && !isError)}
@@ -244,6 +232,7 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
                     reasonLabel="Motivo"
                 />
             )}
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
         </>
     )
 }

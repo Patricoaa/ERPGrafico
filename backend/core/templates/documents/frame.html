@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ doc.type }} {{ doc.number }}</title>
+<style>
+@font-face { font-family: "DocSans"; src: url("{{ fonts_url }}/Onest-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@page {
+    size: {{ page_size }};
+    margin: 14mm 15mm 26mm;
+    @bottom-center { content: element(page-footer); width: 100%; }
+    @top-right { content: string(doc-type) " " string(doc-number); font-family: "DocSans", sans-serif; font-size: 7.5pt; color: #6b6b74; }
+}
+@page :first { @top-right { content: none; } }
+body { --brand: {{ brand.color }}; --brand-tint: {{ brand.tint }}; --brand-ink: {{ brand.ink }}; --brand-text: {{ brand.text }}; }
+{% include "documents/css/base.css" %}
+{% include template_css %}
+</style>
+</head>
+<body class="tpl-{{ template_id }}">
+{% if doc.watermark %}<div class="watermark">{{ doc.watermark }}</div>{% endif %}
+
+<footer class="page-footer">
+    <div class="foot-text">
+        {% if doc.footer_note %}<span class="foot-note">{{ doc.footer_note }}</span>{% endif %}
+        {% if footer_text %}<span>{{ footer_text }}</span>{% endif %}
+        <span>Pág. <span class="page-number"></span> · Generado {{ generated }}</span>
+    </div>
+    {% if doc.scan_code_image %}<img class="scan-code" src="{{ doc.scan_code_image }}" alt="">{% endif %}
+</footer>
+
+<header class="doc-head">
+    <div class="brand">
+        {% if company.logo %}<img class="logo" src="{{ company.logo }}" alt="">{% else %}<div class="logo-fallback">{{ company.initials }}</div>{% endif %}
+        <div class="company">
+            <strong>{{ company.name }}</strong>
+            {% if company.legal_name %}<span>{{ company.legal_name }}</span>{% endif %}
+            {% if company.details %}<span>{{ company.details }}</span>{% endif %}
+            {% if company.address %}<span>{{ company.address }}</span>{% endif %}
+            {% if company.contact %}<span>{{ company.contact }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="doc-id">
+        <span class="doc-type">{{ doc.type }}</span>
+        <span class="doc-number">{{ doc.number }}</span>
+        <span class="doc-date">{{ doc.date }}</span>
+        {% if doc.status %}<span class="doc-status">{{ doc.status }}</span>{% endif %}
+    </div>
+</header>
+
+<main class="doc-body">
+{% for block in blocks %}{% include block.template %}{% endfor %}
+</main>
+</body>
+</html>

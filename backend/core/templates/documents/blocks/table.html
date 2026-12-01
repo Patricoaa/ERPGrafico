@@ -1,0 +1,22 @@
+<section class="block block-table">
+    {% if block.title %}<div class="block-title">{{ block.title }}</div>{% endif %}
+    <table class="lines">
+        <thead>
+            <tr>{% for column in block.columns %}<th class="align-{{ column.align }}">{{ column.header }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+            {% for row in block.rows %}
+            <tr>{% for cell in row %}<td class="align-{{ cell.align }}">{{ cell.text }}{% if cell.detail %}<small>{{ cell.detail }}</small>{% endif %}</td>{% endfor %}</tr>
+            {% endfor %}
+            {% for section in block.sections %}
+            <tr class="section"><td colspan="{{ block.columns|length }}">{{ section.title }}</td></tr>
+            {% for row in section.rows %}
+            <tr>{% for cell in row %}<td class="align-{{ cell.align }}">{{ cell.text }}{% if cell.detail %}<small>{{ cell.detail }}</small>{% endif %}</td>{% endfor %}</tr>
+            {% endfor %}
+            {% if section.subtotal %}
+            <tr class="subtotal">{% for cell in section.subtotal %}<td class="align-{{ cell.align }}">{{ cell.text }}</td>{% endfor %}</tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+</section>

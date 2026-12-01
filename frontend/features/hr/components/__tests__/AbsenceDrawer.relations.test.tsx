@@ -13,7 +13,7 @@ vi.mock("@/features/documents", async (importOriginal) => ({
 }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
 vi.mock("@/features/_shared", () => ({
-    useDrawerIdentity: () => ({ title: "x", subtitle: "", icon: null, headerActions: null }),
+    useDrawerIdentity: () => ({ title: "x", subtitle: "", icon: null }),
     useDrawerMode: ({ mode, initialData }: { mode?: string; initialData: unknown }) => {
         const resolved = mode ?? (initialData ? "edit" : "create")
         return { mode: resolved, isView: resolved === "view" }

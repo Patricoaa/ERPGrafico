@@ -1,0 +1,33 @@
+/* Plantilla Clásica (ADR-0169 §4): Source Serif 4, membrete centrado, versalitas, filetes. */
+@font-face { font-family: "DocSerif"; src: url("{{ fonts_url }}/SourceSerif4-Variable.woff2") format("woff2"); font-weight: 200 900; }
+.tpl-clasica { font-family: "DocSerif", serif; font-size: 9.5pt; --ink: #1c1917; --soft: #57534e; --rule: #a8a29e; color: var(--ink); }
+.tpl-clasica .doc-head { flex-direction: column; align-items: center; text-align: center; gap: 4mm; padding-bottom: 4mm; border-bottom: 0.6pt solid var(--ink); }
+.tpl-clasica .brand { flex-direction: column; gap: 2mm; }
+.tpl-clasica .company { text-align: center; }
+.tpl-clasica .company strong { font-size: 14pt; font-weight: 600; font-variant: small-caps; letter-spacing: 0.04em; }
+.tpl-clasica .company span,
+.tpl-clasica .field dt,
+.tpl-clasica .party span,
+.tpl-clasica .doc-date,
+.tpl-clasica .lines td small { color: var(--soft); }
+.tpl-clasica .logo-fallback { border: 0.8pt solid var(--ink); border-radius: 50%; font-variant: small-caps; }
+.tpl-clasica .doc-id { text-align: center; border-top: 0.6pt solid var(--rule); padding-top: 3mm; width: 100%; }
+.tpl-clasica .doc-type { font-variant: small-caps; font-size: 11pt; letter-spacing: 0.1em; }
+.tpl-clasica .doc-number { font-size: 15pt; font-weight: 600; }
+.tpl-clasica .doc-status { font-style: italic; color: var(--soft); }
+.tpl-clasica .block-title,
+.tpl-clasica .field dt,
+.tpl-clasica .lines th { text-transform: none; font-variant: small-caps; letter-spacing: 0.06em; font-size: 9pt; font-weight: 600; }
+.tpl-clasica .field dd { font-weight: 500; }
+.tpl-clasica .lines thead th { border-top: 0.8pt solid var(--ink); border-bottom: 0.5pt solid var(--ink); }
+.tpl-clasica .lines tbody tr:last-child td { border-bottom: 0.8pt solid var(--ink); }
+.tpl-clasica .lines tr.section td { font-variant: small-caps; text-transform: none; font-style: italic; }
+.tpl-clasica .totals tr.grand td { border-top: 2.2pt double var(--ink); font-weight: 600; }
+.tpl-clasica .signature { border-top: 0.6pt solid var(--ink); font-style: italic; color: var(--soft); }
+.tpl-clasica .page-footer { color: var(--soft); font-style: italic; border-top: 0.5pt solid var(--rule); padding-top: 2mm; }
+.tpl-clasica .spec dt { text-transform: none; font-variant: small-caps; font-size: 9pt; color: var(--soft); }
+.tpl-clasica .block-terms p { font-style: italic; }
+.tpl-clasica .indicator-label, .tpl-clasica .amount-label { text-transform: none; font-variant: small-caps; font-size: 9pt; letter-spacing: 0.04em; color: var(--soft); }
+.tpl-clasica .indicator-value, .tpl-clasica .amount-value { font-weight: 600; }
+.tpl-clasica .block-amount { text-align: center; border-top: 0.6pt solid var(--ink); border-bottom: 0.6pt solid var(--ink); }
+.tpl-clasica .amount-words { font-style: italic; }

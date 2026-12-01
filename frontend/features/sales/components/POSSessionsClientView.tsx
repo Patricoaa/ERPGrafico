@@ -42,7 +42,8 @@ interface POSSessionsClientViewProps {
     hideHeader?: boolean
 }
 
-import { usePOSSessions, useDownloadPOSReportPDF, POS_SESSIONS_QUERY_KEY } from "@/features/pos"
+import { usePOSSessions, POS_SESSIONS_QUERY_KEY } from "@/features/pos"
+import { useDocumentDownload } from "@/features/documents"
 
 
 export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
@@ -76,19 +77,14 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
 
     const { user: authUser } = useAuth()
 
-    const { downloadPdf } = useDownloadPOSReportPDF()
+    const downloadDocument = useDocumentDownload()
 
     const actionsCtx: POSSessionActionsCtx = {
         // #233: solo quien abrió la sesión de POS o un superusuario puede cerrarla.
         canClose: (session) => !!authUser && (authUser.is_superuser || authUser.id === Number(session.user)),
         onOpen: (session) => openSession(session.id, session),
-        onDownloadReport: async (session, type) => {
-            try {
-                await downloadPdf(session.id, type)
-            } catch {
-                // toast handled inside downloadPdf
-            }
-        },
+        // X o Z según el estado de la sesión (lo decide el backend, ADR-0169)
+        onDownloadReport: (session) => downloadDocument({ label: "treasury.possession", id: session.id }),
         onCloseRegister: (session) => {
             setSelectedSession(session)
             setCloseDialogOpen(true)

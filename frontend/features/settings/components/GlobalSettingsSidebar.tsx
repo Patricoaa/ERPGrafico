@@ -30,6 +30,7 @@ const sections: RailNavSection[] = [
         items: [
             { label: "General", value: "company_general", icon: Building },
             { label: "Identidad Visual", value: "company_branding", icon: Palette },
+            { label: "Documentos", value: "company_documents", icon: FileText },
         ],
     },
     {

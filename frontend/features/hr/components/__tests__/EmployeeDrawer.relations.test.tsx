@@ -13,7 +13,7 @@ vi.mock("@/features/documents", async (importOriginal) => ({
 }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
 vi.mock("@/features/_shared", () => ({
-    useDrawerIdentity: () => ({ title: "Empleado", subtitle: "", icon: null, headerActions: null }),
+    useDrawerIdentity: () => ({ title: "Empleado", subtitle: "", icon: null }),
     useDrawerMode: ({ initialData }: { initialData: unknown }) => ({ mode: initialData ? "view" : "create", isView: !!initialData }),
 }))
 vi.mock("../../hooks/useEmployees", () => ({

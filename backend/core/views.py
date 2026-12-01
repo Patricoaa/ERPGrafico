@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.db.models import Count
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view
@@ -11,14 +12,18 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from core.api.pagination import StandardResultsSetPagination
 from core.api.permissions import require_perms
+from core.cache import load_singleton
+from core.documents.output import render_preview_pdf
 from core.mixins import AuditHistoryMixin
 
-from .models import ActionLog, CompanySettings, User
+from .models import ActionLog, CompanySettings, DocumentSettings, User
 from .serializers import (
     ActionLogSerializer,
     BackgroundJobSerializer,
     CompanySettingsSerializer,
     CustomTokenRefreshSerializer,
+    DocumentPreviewSerializer,
+    DocumentSettingsSerializer,
     GroupSerializer,
     MeSerializer,
     PublicCompanyBrandingSerializer,
@@ -359,6 +364,40 @@ class CompanySettingsViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         obj = CoreService.get_or_create_company_settings()
         serializer = PublicCompanyBrandingSerializer(obj)
         return Response(serializer.data)
+
+
+class DocumentSettingsViewSet(viewsets.GenericViewSet):
+    """Empresa → Documentos (ADR-0169 §5): plantilla, papel y pie, con vista previa sin guardar."""
+
+    queryset = DocumentSettings.objects.all()
+    serializer_class = DocumentSettingsSerializer
+    action_permissions = {
+        # current: GET → view_*, PUT/PATCH → change_* (manage, ADR-0116 Clase A)
+        "current": None,
+        "preview": "core.change_documentsettings",
+    }
+
+    @action(detail=False, methods=["get", "patch"])
+    def current(self, request):
+        obj = load_singleton(DocumentSettings)
+        if request.method == "GET":
+            return Response(self.get_serializer(obj).data)
+        serializer = self.get_serializer(obj, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["post"])
+    def preview(self, request):
+        """PDF de una OV de ejemplo con los valores enviados, sin guardarlos."""
+        serializer = DocumentPreviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        brand_color = data.pop("brand_color", None)
+        content = render_preview_pdf(DocumentSettings(**data), request.user, brand_color=brand_color)
+        response = HttpResponse(content, content_type="application/pdf")
+        response["Content-Disposition"] = 'inline; filename="vista-previa.pdf"'
+        return response
 
 
 class ActionLogViewSet(viewsets.ReadOnlyModelViewSet):

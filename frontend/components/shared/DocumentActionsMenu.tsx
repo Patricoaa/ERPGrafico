@@ -1,6 +1,6 @@
 "use client"
 
-import { MoreVertical, Printer, type LucideIcon } from "lucide-react"
+import { Download, Eye, MoreVertical, Printer, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     DropdownMenu,
@@ -32,23 +32,38 @@ export interface DocumentActionItem {
     destructive?: boolean
 }
 
+/** Salida del documento en PDF (ADR-0169 §7): la ficha conecta aquí `useDocumentOutput`. */
+export interface DocumentOutputActions {
+    onPreview: () => void
+    onDownload: () => void
+    onPrint: () => void
+}
+
 export interface DocumentActionsMenuProps {
     /** Siguiente paso del ciclo; se destaca primero. */
     primary?: DocumentActionItem | null
     actions?: DocumentActionItem[]
-    onPrint?: () => void
+    /** Vista previa · Descargar PDF · Imprimir (ADR-0169). */
+    output?: DocumentOutputActions
     label?: string
 }
 
-export function DocumentActionsMenu({ primary, actions = [], onPrint, label = "Acciones" }: DocumentActionsMenuProps) {
+export function DocumentActionsMenu({ primary, actions = [], output, label = "Acciones" }: DocumentActionsMenuProps) {
     const regular = actions.filter((a) => !a.destructive && a.id !== primary?.id)
     const destructive = actions.filter((a) => a.destructive)
-    if (!primary && regular.length === 0 && destructive.length === 0 && !onPrint) return null
+    const outputItems: DocumentActionItem[] = output
+        ? [
+            { id: "preview", label: "Vista previa", icon: Eye, onClick: output.onPreview },
+            { id: "download", label: "Descargar PDF", icon: Download, onClick: output.onDownload },
+            { id: "print", label: "Imprimir", icon: Printer, onClick: output.onPrint },
+        ]
+        : []
+    if (!primary && regular.length === 0 && destructive.length === 0 && outputItems.length === 0) return null
 
     const groups = [
         primary ? [<DropdownMenuLabel key="next" className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Siguiente paso</DropdownMenuLabel>, <Item key={primary.id} action={primary} emphasis />] : [],
         regular.map((action) => <Item key={action.id} action={action} />),
-        onPrint ? [<Item key="print" action={{ id: "print", label: "Imprimir", icon: Printer, onClick: onPrint }} />] : [],
+        outputItems.map((action) => <Item key={action.id} action={action} />),
         destructive.map((action) => <Item key={action.id} action={action} />),
     ].filter((group) => group.length > 0)
 

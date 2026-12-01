@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { FileText, Link2, type LucideIcon } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -17,9 +17,11 @@ import {
 } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
+import { useDocumentOutput } from "../hooks/useDocumentOutput"
 import { useDocumentRelations } from "../hooks/useDocumentRelations"
 import { relationsTotal } from "../utils/relationsTotal"
 import type { DocumentDomain, DocumentLink } from "../types"
+import { DocumentPreviewModal } from "./DocumentPreviewModal"
 import { DocumentRelationsTab } from "./DocumentRelationsTab"
 
 type AuditEntityType = Parameters<typeof EntitySidebar>[0]["entityType"]
@@ -56,7 +58,11 @@ export interface DocumentSheetProps {
     lifecycle?: LifecycleStep[]
     primaryAction?: DocumentActionItem | null
     actions?: DocumentActionItem[]
-    onPrint?: () => void
+    /**
+     * El documento tiene PDF en la salida documental (ADR-0169): el menú ofrece Vista previa ·
+     * Descargar PDF · Imprimir con el `label` y el id de la ficha.
+     */
+    printable?: boolean
     /** Acciones por área del tab Relaciones / sobre cada relacionado. */
     sectionActions?: Partial<Record<DocumentDomain, DocumentActionItem[]>>
     rowActions?: (link: DocumentLink) => DocumentActionItem[]
@@ -80,7 +86,7 @@ export interface DocumentSheetProps {
  */
 export function DocumentSheet({
     label, open, onOpenChange, document, isLoading, error, loadingLabel, title, status, statusLabel,
-    context, sections = [], lifecycle, primaryAction, actions = [], onPrint,
+    context, sections = [], lifecycle, primaryAction, actions = [], printable = false,
     sectionActions, rowActions, extraTabs = [], auditType, embedded = false, drawerSize, footer,
 }: DocumentSheetProps) {
     const displayId = title ?? document?.display_id ?? undefined
@@ -125,9 +131,15 @@ export function DocumentSheet({
         },
     ] : []
 
-    const hasMenu = !!primaryAction || actions.length > 0 || !!onPrint
+    const documentId = document?.id
+    const outputRef = useMemo(() => (printable && documentId ? { label, id: documentId } : null), [printable, documentId, label])
+    const output = useDocumentOutput(outputRef)
+    const outputActions = outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined
+
+    const hasMenu = !!primaryAction || actions.length > 0 || !!outputActions
 
     return (
+        <>
         <DocumentDrawerShell
             open={open}
             onOpenChange={onOpenChange}
@@ -138,7 +150,7 @@ export function DocumentSheet({
             headerActions={document ? (
                 <>
                     {status && <StatusBadge status={status} label={statusLabel ?? undefined} variant="badge" />}
-                    {hasMenu && <DocumentActionsMenu primary={primaryAction} actions={actions} onPrint={onPrint} />}
+                    {hasMenu && <DocumentActionsMenu primary={primaryAction} actions={actions} output={outputActions} />}
                 </>
             ) : undefined}
             isLoading={isLoading || (!document && !error)}
@@ -158,6 +170,8 @@ export function DocumentSheet({
             drawerSize={drawerSize}
             footer={document ? footer : undefined}
         />
+        {outputRef && <DocumentPreviewModal {...output.previewState} title={displayId ?? ""} />}
+        </>
     )
 }
 

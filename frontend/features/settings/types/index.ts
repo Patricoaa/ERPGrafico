@@ -181,13 +181,32 @@ export interface CompanySettings {
     website: string
     logo_url: string
     logo: string | null // This will be the URL of the uploaded file
-    primary_color: string
-    secondary_color: string
+    /** Color de marca (#RRGGBB) para la plantilla Corporativa de los documentos (ADR-0169). */
+    brand_color: string
     business_activity: string
     contact: number | null
 }
 
 export type CompanySettingsUpdatePayload = Partial<CompanySettings> | FormData
+
+// Document output settings (ADR-0169 §5)
+export type DocumentTemplate = "sobria" | "corporativa" | "clasica" | "tecnica"
+export type DocumentPaperSize = "letter" | "a4" | "legal"
+
+export interface DocumentSettings {
+    template: DocumentTemplate
+    paper_size: DocumentPaperSize
+    footer_text: string
+    /** Textos fijos por tipo (ADR-0169 §6): texto plano, ≤600. OV y OC guardan copia al confirmar. */
+    sale_order_terms: string
+    purchase_order_terms: string
+    work_order_terms: string
+}
+
+/** Valores sin guardar para la vista previa; `brand_color` vacío usa el azul por defecto. */
+export interface DocumentPreviewPayload extends DocumentSettings {
+    brand_color?: string
+}
 
 // Public branding (unauthenticated: login, 404, sidebar)
 export interface CompanyBranding {

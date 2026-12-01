@@ -3,8 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { SessionCashSummary } from "../SessionCashSummary"
 import type { POSReportData } from "../POSReport"
 
-const downloadPdf = vi.fn<(id: number, type: "X" | "Z") => Promise<void>>()
-vi.mock("../../hooks/usePOSSessions", () => ({ useDownloadPOSReportPDF: () => ({ downloadPdf }) }))
+const downloadDocument = vi.fn<(ref: { label: string; id: number }) => Promise<void>>()
+vi.mock("@/features/documents", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/documents")>(),
+    useDocumentDownload: () => downloadDocument,
+}))
 
 const data = {
     session_id: 4, opening_balance: 10000, total_cash_sales: 15000, total_card_sales: 8000,
@@ -24,11 +27,11 @@ describe("SessionCashSummary", () => {
         expect(screen.getByText(/3 ventas/)).toBeTruthy()
     })
 
-    it("solo exporta a PDF (sin imprimir) el informe Z de la sesión", async () => {
-        downloadPdf.mockResolvedValue()
+    it("solo exporta a PDF (sin imprimir) el informe de la sesión desde la salida documental", async () => {
+        downloadDocument.mockResolvedValue()
         render(<SessionCashSummary data={data} expected={22000} sessionId={4} />)
         expect(screen.queryByRole("button", { name: /Imprimir/i })).toBeNull()
         fireEvent.click(screen.getByRole("button", { name: /PDF/ }))
-        await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(4, "Z"))
+        await waitFor(() => expect(downloadDocument).toHaveBeenCalledWith({ label: "treasury.possession", id: 4 }))
     })
 })

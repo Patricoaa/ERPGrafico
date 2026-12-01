@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
-import { Users, Play, Wand2, Wallet, Trash2, FileText, Split, Download } from 'lucide-react'
+import { Users, Play, Wand2, Wallet, Trash2, FileText, Split } from 'lucide-react'
 import { Collection, useEntityCollection } from '@/components/entity-view'
 import { formatCurrency } from '@/lib/money'
 import { formatPlainDate } from '@/lib/utils'
-import { PrintableLayout, usePrintableDrawer, type TransactionDrawerProps } from '@/features/_shared'
-import { useProfitDistribution, useDownloadPeriodResult } from '../hooks'
+import { type TransactionDrawerProps } from '@/features/_shared'
+import { useProfitDistribution } from '../hooks'
 import { DocumentSheet } from '@/features/documents'
 import { Section, type DocumentActionItem } from '@/components/shared'
 import { CreateDistributionWizard } from './CreateDistributionWizard'
@@ -27,12 +27,9 @@ interface ProfitDistributionDrawerProps extends TransactionDrawerProps {
 export function ProfitDistributionDrawer({ id, open, onOpenChange, distributionId }: ProfitDistributionDrawerProps) {
   const entityId = id ?? distributionId ?? null
   const { profitDistribution: distribution, isLoading } = useProfitDistribution(entityId)
-  const { printRef, handlePrint } = usePrintableDrawer()
   const { setEntityDisplay, openEntity } = useGlobalModals()
   const [request, setRequest] = useState<ProfitDistributionActionRequest | null>(null)
   const [wizard, setWizard] = useState<'retake' | 'pay' | null>(null)
-  const periodResult = useDownloadPeriodResult(entityId ?? 0, distribution?.fiscal_year)
-  const displayId = distribution?.display_id ?? `#${entityId}`
 
   useEffect(() => {
     if (distribution?.id && distribution.display_id) {
@@ -71,21 +68,6 @@ export function ProfitDistributionDrawer({ id, open, onOpenChange, distributionI
 
   return (
     <>
-      <PrintableLayout ref={printRef} title="Distribución de Resultados" displayId={displayId}>
-        <div className="text-4xs space-y-1 mb-2">
-          <div className="flex justify-between"><span>Resultado:</span><span>{formatCurrency(Number(distribution?.net_result ?? 0))}</span></div>
-        </div>
-        {lines.map((line, idx) => (
-          <div key={(line.id as number) ?? idx} className="flex justify-between text-3xs">
-            <span className="flex-1">{line.partner_name as string}</span>
-            <span className="w-16 text-right">{formatCurrency(Number(line.net_amount))}</span>
-          </div>
-        ))}
-        <div className="flex justify-between font-bold border-t mt-2 pt-1 text-xs">
-          <span>Total Distribuido</span>
-          <span>{formatCurrency(lines.reduce((s, l) => s + Number(l.net_amount ?? 0), 0))}</span>
-        </div>
-      </PrintableLayout>
 
       <DocumentSheet
         label="contacts.profitdistributionresolution"
@@ -99,7 +81,7 @@ export function ProfitDistributionDrawer({ id, open, onOpenChange, distributionI
         status={distribution?.status ?? null}
         primaryAction={primaryAction}
         actions={actions}
-        onPrint={handlePrint}
+        printable
         drawerSize="100%"
         context={[]}
         sections={distribution ? [
@@ -122,8 +104,7 @@ export function ProfitDistributionDrawer({ id, open, onOpenChange, distributionI
                 {distribution.result_snapshot_available && (
                   <Section.Row
                     title="Resultado del periodo"
-                    description="Estado de resultados del ejercicio, tal como estaba al cerrarlo."
-                    actions={<Section.Action text="Descargar PDF" icon={Download} onClick={() => void periodResult.download()} disabled={periodResult.isDownloading} />}
+                    description="El PDF de la distribución incluye el estado de resultados del ejercicio, tal como estaba al cerrarlo."
                   />
                 )}
               </Section>

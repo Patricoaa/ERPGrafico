@@ -157,7 +157,7 @@ class FiscalYearMappingSnapshotTest(TransactionTestCase):
         fy.refresh_from_db()
         self.assertIsNone(fy.income_statement_snapshot)
 
-    def test_result_pdf_endpoint_uses_snapshot(self):
+    def test_distribution_pdf_includes_frozen_income_statement(self):
         from rest_framework.test import APIClient
 
         from contacts.partner_models import ProfitDistributionResolution
@@ -175,11 +175,20 @@ class FiscalYearMappingSnapshotTest(TransactionTestCase):
         base = "/api/contacts/profit-distributions"
         self.assertTrue(client.get(f"{base}/{res.pk}/").json()["result_snapshot_available"])
         self.assertFalse(client.get(f"{base}/{orphan.pk}/").json()["result_snapshot_available"])
-        ok = client.get(f"{base}/{res.pk}/result_pdf/")
+        # ADR-0169: el estado de resultados va dentro del PDF de la distribución (salida documental)
+        ok = client.get(f"/api/core/documents/contacts.profitdistributionresolution/{res.pk}/pdf/")
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(ok["Content-Type"], "application/pdf")
         self.assertTrue(ok.content.startswith(b"%PDF"))
-        self.assertEqual(client.get(f"{base}/{orphan.pk}/result_pdf/").status_code, 400)
+
+        from core.documents.output import TableBlock, build_document
+
+        def statement_titles(pk):
+            doc = build_document("contacts.profitdistributionresolution", pk)
+            return [b.title for b in doc.blocks if isinstance(b, TableBlock) and b.title.startswith("Estado de resultados")]
+
+        self.assertEqual(len(statement_titles(res.pk)), 1)
+        self.assertEqual(statement_titles(orphan.pk), [])  # sin copia congelada no se imprime el estado
 
 
 class HistoricalCategoryResolutionTest(TransactionTestCase):

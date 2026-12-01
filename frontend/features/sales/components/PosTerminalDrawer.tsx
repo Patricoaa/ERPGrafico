@@ -203,7 +203,6 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, onSuccess, mod
                 mode={mode}
                 title={identity.title}
                 icon={identity.icon}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

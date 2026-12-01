@@ -1,0 +1,6 @@
+<section class="block block-specifications">
+    <div class="block-title">{{ block.title }}</div>
+    <dl class="specs">
+        {% for spec in block.specs %}<div class="spec"><dt>{{ spec.label }}</dt><dd>{{ spec.text|linebreaksbr }}</dd></div>{% endfor %}
+    </dl>
+</section>

@@ -4,7 +4,8 @@ import { Download, Eye, Lock } from "lucide-react"
 
 export interface POSSessionActionsCtx {
     onOpen: (session: POSSession) => void
-    onDownloadReport: (session: POSSession, type: 'X' | 'Z') => void
+    /** Informe X (abierta) o Z (cerrada): el tipo lo decide el backend según el estado. */
+    onDownloadReport: (session: POSSession) => void
     onCloseRegister: (session: POSSession) => void
     canClose: (session: POSSession) => boolean
 }
@@ -28,7 +29,7 @@ export const posSessionActions = createEntityActions<
             icon: Download,
             label: "Descargar reporte X",
             className: "text-info",
-            onClick: () => ctx.onDownloadReport(item, 'X'),
+            onClick: () => ctx.onDownloadReport(item),
             visible: isOpen,
         },
         {
@@ -36,7 +37,7 @@ export const posSessionActions = createEntityActions<
             icon: Download,
             label: "Descargar reporte Z",
             className: "text-success-text",
-            onClick: () => ctx.onDownloadReport(item, 'Z'),
+            onClick: () => ctx.onDownloadReport(item),
             visible: !isOpen,
         },
         {

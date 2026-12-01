@@ -202,7 +202,6 @@ export function TerminalDrawer({ open, onOpenChange, terminal, onSuccess, mode: 
                 mode={mode}
                 title={identity.title}
                 icon={identity.icon}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

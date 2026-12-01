@@ -320,7 +320,6 @@ export function UserDrawer({
                 open={open}
                 onOpenChange={setOpen}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 defaultSize="100%"
                 contentClassName="p-0"

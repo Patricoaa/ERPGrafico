@@ -890,9 +890,7 @@ POST   /api/production/orders/{id}/restart/     action — reiniciar
 POST   /api/production/orders/{id}/add_material/     action — agregar material
 POST   /api/production/orders/{id}/update_material/  action — actualizar material
 POST   /api/production/orders/{id}/remove_material/  action — quitar material
-GET    /api/production/orders/{id}/print_pdf/   action — PDF (WeasyPrint)
 POST   /api/production/orders/bulk_transition/  action — transición masiva (detail=False)
-POST   /api/production/orders/bulk_print/       action — impresión masiva (detail=False)
 GET    /api/production/orders/{id}/comments/    hilo de comentarios (GET/POST)
 GET    /api/production/orders/metrics/          métricas agregadas (detail=False)
 ```
@@ -1000,7 +998,6 @@ POST   /api/hr/payrolls/{id}/post_payroll/  Contabiliza (crea JournalEntry)
 POST   /api/hr/payrolls/{id}/recalculate/   Recalcula haberes/descuentos/totales
 POST   /api/hr/payrolls/{id}/pay_previred/  Registra pago Previred → 201 PayrollPaymentSerializer
 POST   /api/hr/payrolls/{id}/pay_salary/    Registra pago salario → 201 PayrollPaymentSerializer
-GET    /api/hr/payrolls/{id}/download_pdf/  Descarga PDF liquidación → application/pdf
 POST   /api/hr/payrolls/create_draft_payrolls/  Async (Celery): crea borradores del mes
 POST   /api/hr/payrolls/generate_proforma/      Genera preview sin guardar (body: employee, year, month)
 ```
@@ -1124,7 +1121,6 @@ POST   /api/tax/accounting-periods/{id}/close/   action
 GET    /api/tax/declarations/           list
 GET    /api/tax/declarations/{id}/      detail
 POST   /api/tax/declarations/{id}/pay/  action — register F29 payment
-GET    /api/tax/declarations/{id}/pdf/  action — PDF
 ```
 
 Key computed fields: `net_taxed_sales`, `net_taxed_purchases`, `vat_debit`, `vat_credit`, `total_amount_due`, `vat_to_pay`.

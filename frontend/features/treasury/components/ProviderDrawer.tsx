@@ -132,7 +132,6 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

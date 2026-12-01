@@ -203,7 +203,6 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                     </span>
                 }
                 icon={identity.icon}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

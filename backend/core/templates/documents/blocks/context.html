@@ -1,0 +1,5 @@
+<section class="block block-context">
+    <dl class="fields">
+        {% for field in block.fields %}<div class="field"><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>{% endfor %}
+    </dl>
+</section>

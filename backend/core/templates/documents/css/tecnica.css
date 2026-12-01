@@ -1,0 +1,40 @@
+/* Plantilla Técnica (ADR-0169 §4): Onest + JetBrains Mono, grilla completa, alto contraste. */
+@font-face { font-family: "DocMono"; src: url("{{ fonts_url }}/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; }
+.tpl-tecnica { --ink: #000; --soft: #3f3f46; --grid: 0.6pt solid #000; color: var(--ink); }
+.tpl-tecnica .doc-number,
+.tpl-tecnica .doc-date,
+.tpl-tecnica .field dd,
+.tpl-tecnica td.align-right,
+.tpl-tecnica .lines td small,
+.tpl-tecnica .page-footer { font-family: "DocMono", monospace; }
+.tpl-tecnica .doc-head { border: var(--grid); padding: 3mm; align-items: stretch; }
+.tpl-tecnica .logo-fallback { background: var(--ink); color: #fff; }
+.tpl-tecnica .company span,
+.tpl-tecnica .party span,
+.tpl-tecnica .field dt,
+.tpl-tecnica .lines td small { color: var(--soft); }
+.tpl-tecnica .doc-id { border: 1.2pt solid var(--ink); padding: 2mm 3mm; min-width: 48mm; }
+.tpl-tecnica .doc-type { font-size: 7pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+.tpl-tecnica .doc-number { font-size: 15pt; font-weight: 700; }
+.tpl-tecnica .doc-status { margin-top: 1mm; font-size: 7pt; font-weight: 700; text-transform: uppercase; background: var(--ink); color: #fff; padding: 0.3mm 2mm; display: inline-block; }
+.tpl-tecnica .block { margin-top: 4mm; }
+.tpl-tecnica .block-title { font-weight: 800; color: var(--ink); }
+.tpl-tecnica .block-parties .party { border: var(--grid); padding: 2.5mm 3mm; }
+.tpl-tecnica .fields { border: var(--grid); }
+.tpl-tecnica .field { padding: 2mm 3mm; border-right: var(--grid); }
+.tpl-tecnica .field:last-child { border-right: 0; }
+.tpl-tecnica .lines th,
+.tpl-tecnica .lines td { border: var(--grid); }
+.tpl-tecnica .lines th { background: var(--ink); color: #fff; font-weight: 700; }
+.tpl-tecnica .lines tr.section td { background: #e4e4e7; }
+.tpl-tecnica .totals td { border: var(--grid); }
+.tpl-tecnica .totals tr.grand td { background: var(--ink); color: #fff; }
+.tpl-tecnica .signature { border-top: 1pt solid var(--ink); }
+.tpl-tecnica .page-footer { border-top: 1pt solid var(--ink); padding-top: 2mm; font-size: 6.5pt; }
+.tpl-tecnica .specs { border: var(--grid); }
+.tpl-tecnica .spec { padding: 1.5mm 3mm; border-bottom: var(--grid); }
+.tpl-tecnica .spec:last-child { border-bottom: 0; }
+.tpl-tecnica .block-terms { border: var(--grid); padding: 2.5mm 3mm; }
+.tpl-tecnica .indicators td { border: var(--grid); padding: 2mm 3mm; }
+.tpl-tecnica .indicator-value, .tpl-tecnica .amount-value { font-family: "DocMono", monospace; }
+.tpl-tecnica .block-amount { border: var(--grid); padding: 3mm; }

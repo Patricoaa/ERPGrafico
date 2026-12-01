@@ -10,17 +10,18 @@ import {
     DocumentDrawerShell,
     DocumentBackAction,
     DocumentLifecycle,
-    DocumentCode,
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
 import { formatCurrency } from "@/lib/money"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { EntitySidebar } from "@/features/comments"
-import { PrintableLayout, useDrawerIdentity, usePrintableDrawer } from "@/features/_shared"
+import { useDrawerIdentity } from "@/features/_shared"
 import {
+    DocumentPreviewModal,
     DocumentRelationsTab,
     resolveRegistryActions,
+    useDocumentOutput,
     useDocumentRelations, relationsTotal,
     useInvalidateDocuments,
     type DocumentDomain,
@@ -89,7 +90,10 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
 
     const { confirmPurchaseOrder, isConfirmingPurchaseOrder } = useConfirmPurchaseOrder()
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // PDF de la OV o la OC desde la salida documental (ADR-0169)
+    const orderId = order?.id
+    const outputRef = useMemo(() => (orderId ? { label, id: orderId } : null), [orderId, label])
+    const output = useDocumentOutput(outputRef)
     const displayId = order?.display_id ?? order?.number
     const identity = useDrawerIdentity(label, "view", order, {
         overrideTitle: displayId ?? (isSale ? getDomainConceptTitle('ov') : "Orden de Compra"),
@@ -204,31 +208,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
 
     return (
         <>
-            {order && (
-                <PrintableLayout
-                    ref={printRef}
-                    title={isSale ? "Comprobante de Venta" : "Orden de Compra"}
-                    displayId={order.display_id ?? order.number}
-                    subtitle={isSale ? (typeof order.customer_name === "string" ? order.customer_name : undefined) : order.supplier_name}
-                >
-                    {lines.map((line, idx) => (
-                        <div key={line.id ?? idx} className="flex justify-between text-3xs">
-                            <span className="flex-1">{line.description || line.product_name}</span>
-                            <span className="w-12 text-right">{Math.round(Number(line.quantity))}</span>
-                            <span className="w-16 text-right">{formatCurrency(Number(line.unit_price ?? line.price_unit ?? 0))}</span>
-                        </div>
-                    ))}
-                    <div className="flex justify-between font-bold border-t mt-2 pt-1 text-xs">
-                        <span>Total</span>
-                        <span>{formatCurrency(Number(order.total))}</span>
-                    </div>
-                    {isSale && (
-                        <div className="mt-4">
-                            <DocumentCode label="sales.saleorder" id={order.id} caption="Escanee para abrir esta orden" />
-                        </div>
-                    )}
-                </PrintableLayout>
-            )}
+            {order && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
 
             <DocumentDrawerShell
                 open={open}
@@ -244,7 +224,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                             <DocumentActionsMenu
                                 primary={plan.primary ? toItem(plan.primary) : null}
                                 actions={[...plan.secondary.map(toItem), ...plan.overflow.map(toItem), ...managementActions]}
-                                onPrint={handlePrint}
+                                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                             />
                         )}
                     </>

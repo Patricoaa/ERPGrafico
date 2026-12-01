@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
 import { Activity, Download, FileText, Link2, ListChecks, Trash2 } from "lucide-react"
 import { useGlobalModalActions, useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -24,8 +24,10 @@ import {
     useDeleteStatementMutation,
     useDownloadStatementFile,
 } from "@/features/finance"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout } from "@/features/_shared"
+import { useDrawerIdentity } from "@/features/_shared"
 import {
+    DocumentPreviewModal,
+    useDocumentOutput,
     DocumentRelationsTab,
     useDocumentRelations, relationsTotal,
     useInvalidateDocuments,
@@ -65,7 +67,10 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
     const [domain, setDomain] = useState<DocumentDomain | null>(null)
     const [deleteOpen, setDeleteOpen] = useState(false)
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // PDF desde la salida documental (ADR-0169)
+    const outputId = statement?.id
+    const outputRef = useMemo(() => (outputId ? { label: LABEL, id: outputId } : null), [outputId])
+    const output = useDocumentOutput(outputRef)
     const displayId = statement?.display_id ?? `#${id}`
     const identity = useDrawerIdentity(LABEL, "view", statement, { overrideTitle: displayId })
 
@@ -136,21 +141,6 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
 
     return (
         <>
-            {statement && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Cartola Bancaria"
-                    displayId={String(displayId)}
-                    subtitle={statement.treasury_account_name}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between"><span>Cuenta:</span><span>{statement.treasury_account_name}</span></div>
-                        <div className="flex justify-between"><span>Saldo Inicial:</span><span className="font-bold">{formatCurrency(Number(statement.opening_balance || 0))}</span></div>
-                        <div className="flex justify-between"><span>Saldo Final:</span><span className="font-bold">{formatCurrency(Number(statement.closing_balance || 0))}</span></div>
-                        <div className="flex justify-between"><span>Fecha:</span><span>{statement.statement_date ? format(toDate(statement.statement_date), "dd/MM/yyyy") : "-"}</span></div>
-                    </div>
-                </PrintableLayout>
-            )}
 
             <DocumentDrawerShell
                 open={open}
@@ -163,7 +153,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                     <DocumentActionsMenu
                         primary={null}
                         actions={actions}
-                        onPrint={handlePrint}
+                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
                 )}
                 isLoading={loading || (!statement && !isError)}
@@ -196,6 +186,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                 variant="destructive"
                 confirmText="Eliminar"
             />
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
         </>
     )
 }

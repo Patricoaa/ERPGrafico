@@ -4,6 +4,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
@@ -22,6 +23,7 @@ from .user_preference import UserPreference
 __all__ = [
     "User",
     "CompanySettings",
+    "DocumentSettings",
     "ActionLog",
     "Attachment",
     "attachment_upload_path",
@@ -100,6 +102,13 @@ class CompanySettings(models.Model):
     )
 
     # Corporate Identity
+    brand_color = models.CharField(
+        _("Color de marca"),
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$", _("Use un color hexadecimal, por ejemplo #1D4ED8."))],
+        help_text=_("Lo usa la plantilla Corporativa de los documentos impresos (ADR-0169)."),
+    )
     business_activity = models.CharField(
         _("Giro / Actividad Económica"), max_length=255, blank=True
     )
@@ -141,6 +150,57 @@ class CompanySettings(models.Model):
         from core.cache import CACHE_KEY_COMPANY_SETTINGS, cached_singleton
 
         return cached_singleton(cls, CACHE_KEY_COMPANY_SETTINGS)
+
+
+TERMS_MAX_LENGTH = 600  # que el texto fijo no empuje totales y firmas a otra hoja
+
+
+class DocumentSettings(models.Model):
+    """Presentación de los documentos impresos (ADR-0169 §5). Singleton de configuración (ADR-0116)."""
+
+    class Template(models.TextChoices):
+        SOBRIA = "sobria", _("Sobria")
+        CORPORATIVA = "corporativa", _("Corporativa")
+        CLASICA = "clasica", _("Clásica")
+        TECNICA = "tecnica", _("Técnica")
+
+    class PaperSize(models.TextChoices):
+        LETTER = "letter", _("Carta")
+        A4 = "a4", _("A4")
+        LEGAL = "legal", _("Oficio")
+
+    template = models.CharField(
+        _("Plantilla"), max_length=20, choices=Template.choices, default=Template.SOBRIA
+    )
+    paper_size = models.CharField(
+        _("Tamaño de papel"), max_length=10, choices=PaperSize.choices, default=PaperSize.LETTER
+    )
+    footer_text = models.CharField(_("Texto del pie"), max_length=300, blank=True)
+    # Textos fijos por tipo (ADR-0169 §6): texto plano, sin variables. OV y OC guardan copia al confirmar.
+    sale_order_terms = models.TextField(_("Condiciones comerciales (OV)"), max_length=TERMS_MAX_LENGTH, blank=True)
+    purchase_order_terms = models.TextField(_("Condiciones de compra (OC)"), max_length=TERMS_MAX_LENGTH, blank=True)
+    work_order_terms = models.TextField(_("Instrucciones de planta (OT)"), max_length=TERMS_MAX_LENGTH, blank=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = _("Configuración de Documentos")
+        verbose_name_plural = _("Configuración de Documentos")
+
+    def __str__(self):
+        return str(_("Configuración de Documentos"))
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from core.cache import CACHE_KEY_DOCUMENT_SETTINGS, invalidate_singleton
+
+        invalidate_singleton(CACHE_KEY_DOCUMENT_SETTINGS)
+
+    @classmethod
+    def get_solo(cls):
+        from core.cache import CACHE_KEY_DOCUMENT_SETTINGS, cached_singleton
+
+        return cached_singleton(cls, CACHE_KEY_DOCUMENT_SETTINGS)
 
 
 class ActionLog(models.Model):

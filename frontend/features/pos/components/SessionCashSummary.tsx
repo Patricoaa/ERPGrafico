@@ -2,12 +2,11 @@
 
 import { useState } from "react"
 import { Download } from "lucide-react"
-import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/shared"
 import { formatCurrency } from "@/lib/money"
 import { cn, formatTimeWith } from "@/lib/utils"
-import { useDownloadPOSReportPDF } from "../hooks/usePOSSessions"
+import { useDocumentDownload } from "@/features/documents"
 import type { POSReportData } from "./POSReport"
 
 interface SessionCashSummaryProps {
@@ -26,18 +25,14 @@ type Line = { label: string; amount: number; sign: "+" | "−" | "±" }
  * cuánto se vendió por método. No es el ticket impreso: el informe Z completo se exporta a PDF.
  */
 export function SessionCashSummary({ data, expected, sessionId, className }: SessionCashSummaryProps) {
-    const { downloadPdf } = useDownloadPOSReportPDF()
+    const downloadDocument = useDocumentDownload()
     const [downloading, setDownloading] = useState(false)
 
+    // Informe en hoja desde la salida documental (ADR-0169); antes del cierre sale como X
     const handlePdf = async () => {
         setDownloading(true)
-        try {
-            await downloadPdf(sessionId, "Z")
-        } catch {
-            toast.error("No se pudo descargar el PDF del informe")
-        } finally {
-            setDownloading(false)
-        }
+        await downloadDocument({ label: "treasury.possession", id: sessionId })
+        setDownloading(false)
     }
 
     const b = data?.cash_breakdown ?? null
