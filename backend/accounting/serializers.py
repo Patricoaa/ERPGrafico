@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from billing.dte_policy import CONFIGURABLE_DTE_TYPES
-from core.serializers.mixins import FrozenFieldsField
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField
 from treasury.pos_lock import PosSessionLockedField
 
 from .models import (
@@ -17,7 +17,7 @@ from .models import (
 )
 
 
-class AccountSerializer(serializers.ModelSerializer):
+class AccountSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     pos_session_locked = PosSessionLockedField()
     account_type_display = serializers.CharField(source="get_account_type_display", read_only=True)

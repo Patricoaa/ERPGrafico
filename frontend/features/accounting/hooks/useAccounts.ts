@@ -69,9 +69,10 @@ export function useAccounts({ filters }: UseAccountsProps = {}) {
     const archiveMutation = useMutation({
         mutationFn: ({ id, is_active }: { id: number, is_active: boolean }) =>
             accountingApi.archiveAccount(id, is_active),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [ACCOUNTS_QUERY_KEY])
+            queryClient.invalidateQueries({ queryKey: ['/accounting/accounts', String(id)] })
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al archivar la cuenta')

@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useCallback, type ReactNode } from "react"
 import { ActionConfirmModal } from "@/components/shared"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { getEntityMetadata } from "@/lib/entity-registry"
@@ -48,5 +48,8 @@ export function useArchiveRecordAction<T>({ label, isActive, name, toggle }: Arc
             confirmText={archiving ? "Archivar" : "Restaurar"}
         />
     )
-    return { request: (target: T) => confirm.requestConfirm(target), dialog }
+    const { requestConfirm } = confirm
+    // Stable: lists that re-render every row when row callbacks change depend on it.
+    const request = useCallback((target: T) => requestConfirm(target), [requestConfirm])
+    return { request, dialog }
 }

@@ -173,3 +173,15 @@ def test_contact_detail_exposes_edit_lock_and_list_does_not(api_client):
     listing = api_client.get("/api/contacts/").data
     rows = listing["results"] if isinstance(listing, dict) else listing
     assert "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_account_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la cuenta contable trae edit_lock; la lista no."""
+    from accounting.models import Account
+
+    account = Account.objects.create(code="9.9.9", name="Caja de prueba", account_type="ASSET")
+    assert "edit_lock" in api_client.get(f"/api/accounting/accounts/{account.pk}/").data
+    listing = api_client.get("/api/accounting/accounts/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert rows and "edit_lock" not in rows[0]

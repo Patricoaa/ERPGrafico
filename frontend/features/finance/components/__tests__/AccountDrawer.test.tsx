@@ -1,0 +1,80 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { vi, describe, it, expect, beforeEach } from "vitest"
+import { AccountDrawer } from "../AccountDrawer"
+import type { Account } from "@/features/accounting"
+
+const m = vi.hoisted(() => ({
+    can: vi.fn<(permission: string) => boolean>(() => true),
+    updateAccount: vi.fn(async () => ({})),
+    createAccount: vi.fn(async () => ({})),
+}))
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: ({ entityType }: { entityType: string }) => <div data-testid="rail">{entityType}</div>,
+}))
+vi.mock("@/features/accounting", () => ({
+    useAccountMutations: () => ({ createAccount: m.createAccount, updateAccount: m.updateAccount, isCreating: false, isUpdating: false }),
+    useAccountRecordActions: () => ({ ctx: { onEdit: vi.fn(), onArchive: vi.fn() }, dialogs: null }),
+    accountActions: {
+        structured: (item: { is_active: boolean }) => [{ action: item.is_active ? "archive" : "restore", onClick: vi.fn() }],
+    },
+    JournalEntryDrawer: () => null,
+    LedgerSummaryPanel: () => null,
+    ledgerMovementActions: { forCollection: () => undefined },
+    ledgerMovementDrawerViews: { table: {} },
+    ledgerMovementEntity: { fields: {} },
+    useLedger: () => ({ data: undefined, isLoading: false }),
+}))
+vi.mock("@/components/entity-view", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/components/entity-view")>(),
+    Collection: Object.assign(() => null, { Root: () => null, Toolbar: () => null, View: () => null }),
+    useCollectionQuery: () => ({ search: { filterFn: (rows: unknown[]) => rows, isFiltered: false } }),
+    useEntityCollection: () => ({}),
+}))
+vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: new Date("2026-12-01") }) }))
+vi.mock("@/components/selectors/AccountSelector", () => ({ AccountSelector: ({ disabled }: { disabled?: boolean }) => <button disabled={disabled}>Cuenta padre</button> }))
+
+const caja = { id: 7, code: "1.1.01", name: "Caja", account_type: "ASSET", parent: null, is_selectable: true, is_active: true } as unknown as Account
+const openMenu = () => fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones" }), { button: 0, ctrlKey: false })
+
+describe("AccountDrawer sobre EntityDrawer master (ADR-0170)", () => {
+    beforeEach(() => { m.can.mockReset(); m.can.mockReturnValue(true); m.updateAccount.mockClear(); m.createAccount.mockClear() })
+
+    it("creación: «Nueva Cuenta», pie «Crear Cuenta», sin pestaña de libro mayor", () => {
+        render(<AccountDrawer open onOpenChange={vi.fn()} />)
+        expect(screen.getByText("Nueva Cuenta Contable")).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Crear Cuenta Contable" })).toBeInTheDocument()
+        expect(screen.queryByRole("tab", { name: /Libro Mayor/ })).toBeNull()
+    })
+
+    it("con registro: pestañas Ficha y Libro Mayor, riel de la cuenta y ⋮ con Archivar", () => {
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} />)
+        expect(screen.getByRole("tab", { name: /Ficha/ })).toBeInTheDocument()
+        expect(screen.getByRole("tab", { name: /Libro Mayor/ })).toBeInTheDocument()
+        expect(screen.getByTestId("rail")).toHaveTextContent("account")
+        openMenu()
+        expect(screen.getByRole("menuitem", { name: "Archivar" })).toBeInTheDocument()
+    })
+
+    it("sin permiso: aviso, campos deshabilitados y el libro mayor sigue navegable", () => {
+        m.can.mockReturnValue(false)
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} />)
+        expect(screen.getByText("No tienes permiso para editar cuenta contable")).toBeInTheDocument()
+        expect(screen.getByDisplayValue("Caja")).toBeDisabled()
+        expect(screen.getByRole("tab", { name: /Libro Mayor/ })).toBeEnabled()
+    })
+
+    it("con el detalle pendiente el selector de cuenta padre está deshabilitado", () => {
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} recordPending />)
+        expect(screen.getByRole("button", { name: "Cuenta padre" })).toBeDisabled()
+    })
+
+    it("guarda con el id y cierra", async () => {
+        const onOpenChange = vi.fn()
+        render(<AccountDrawer open onOpenChange={onOpenChange} account={caja} />)
+        fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }))
+        await waitFor(() => expect(m.updateAccount).toHaveBeenCalledWith(expect.objectContaining({ id: 7 })))
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    })
+})

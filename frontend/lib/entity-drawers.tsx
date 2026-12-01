@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRecordById } from "@/hooks/useRecordById"
 import type { ProductCategory, AppGroup } from "@/types/entities"
 import type { Contact } from "@/features/contacts"
+import type { Account } from "@/features/accounting"
 import type { Terminal, PaymentTerminalProvider, PaymentTerminalDevice, Bank, PaymentMethod } from "@/features/treasury"
 import type { UoM, Attribute } from "@/features/inventory"
 import type { UoMCategory } from "@/features/inventory/hooks/useUoMs"
@@ -538,7 +539,9 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── Accounting ────────────────────────────────────────────────────────────
     // * requires full account data — EntityBadge always provides it
     "accounting.account": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <AccountRecordDrawer id={id} data={data} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />
+        <RecordDrawer<Account> endpoint="/accounting/accounts" id={id} data={data} label="cuenta contable" refetch>
+            {(record, pending) => <AccountRecordDrawer account={record} recordPending={pending} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />}
+        </RecordDrawer>
     ),
 
     // ── Users ─────────────────────────────────────────────────────────────────
