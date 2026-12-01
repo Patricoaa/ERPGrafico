@@ -320,8 +320,6 @@ Con `boundary="embedded"` el panel se posiciona `absolute` con `border border-bo
 
 ## Excepciones Documentadas
 
-### Formularios con Layout Custom (Fichas Maestras de Múltiples Tabs)
+### Drawers de entidades → `EntityDrawer` (ADR-0170)
 
-Aunque `FormSplitLayout` es el estándar para edición, existen formularios muy complejos (fichas maestras como `ContactDrawer`) que requieren múltiples tabs a nivel raíz, donde el `ActivitySidebar` solo tiene sentido dentro del primer tab. 
-
-**Regla de excepción:** Si el formulario tiene excesivas secciones que justifican un sistema de navegación por tabs primario, está permitido prescindir de `FormSplitLayout` en el Drawer y colocar el `ActivitySidebar` manualmente dentro de la primera pestaña (`TabBarContent`). Esta es una excepción arquitectural aceptada, documentada y reservada solo para *Master Drawers* que superan las capacidades del Split Layout genérico.
+La antigua excepción de las «fichas maestras de múltiples tabs» (riel dentro de la primera pestaña) queda **retirada**. Todo drawer que muestra una entidad se arma con el marco `EntityDrawer` y su arquetipo (`master` para las fichas con pestañas), que compone `Drawer` + `DrawerLayout` y pone el riel a nivel del drawer. Ver [component-entity-drawer.md](./component-entity-drawer.md). Mientras dura la migración (ADR-0170 §Consecuencias), los drawers aún no migrados conservan su armado actual.

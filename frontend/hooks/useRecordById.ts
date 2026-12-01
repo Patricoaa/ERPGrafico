@@ -10,9 +10,10 @@ import api from "@/lib/api"
  * La clave de caché es `[endpoint, id]`.
  * `id` nulo/0 desactiva la consulta.
  */
-export function useRecordById<T>(endpoint: string, id: number | null | undefined) {
+export function useRecordById<T>(endpoint: string, id: number | null | undefined, opts?: { placeholderData?: T }) {
     const baseEndpoint = endpoint.replace(/\/$/, "")
-    const { data, isLoading, isError } = useQuery<T>({
+    const placeholder = opts?.placeholderData
+    const { data, isLoading, isError, isFetching } = useQuery<T>({
         queryKey: [baseEndpoint, id ? String(id) : null],
         queryFn: async () => {
             try {
@@ -29,5 +30,9 @@ export function useRecordById<T>(endpoint: string, id: number | null | undefined
         enabled: !!id,
         retry: false,
     })
-    return { record: data ?? null, isLoading, isError }
+    // ADR-0170: the placeholder (the list row, fresh) shows until the detail arrives — also over a
+    // cached detail that is being refetched, which may be stale. A failed detail leaves the row usable.
+    const isPlaceholderData = placeholder !== undefined && !isError && (data === undefined || isFetching)
+    const record = isPlaceholderData || data === undefined ? placeholder : data
+    return { record: record ?? null, isLoading, isError, isPlaceholderData }
 }

@@ -64,6 +64,7 @@ Task routing — common intents:
 | Implement new bulk import | [add-bulk-import.md](docs/30-playbooks/add-bulk-import.md) |
 | Postgres backup / restore / disaster recovery | [backup-and-restore-postgres.md](docs/30-playbooks/backup-and-restore-postgres.md) + [disaster-recovery-pyme.md](docs/30-playbooks/disaster-recovery-pyme.md) |
 | Feature aggregator pattern (no root barrel, no own backend) | [frontend-fsd.md#aggregator-pattern](docs/10-architecture/frontend-fsd.md#aggregator-pattern-read-only-feature-without-root-barrel) |
+| Entity drawer frame / arquetipo (catálogo, ficha maestra, registro, libro) / modo vista-edición / `edit_lock` / `EntityDrawer` | [component-entity-drawer.md](docs/20-contracts/component-entity-drawer.md) + [ADR-0170](docs/10-architecture/adr/0170-marco-unico-drawers-de-entidades.md) |
 | Entity drawer / `openEntity` / source-document drill-down / drawer registry / drawer modes | [component-entity-drawers.md](docs/20-contracts/component-entity-drawers.md) |
 | Abrir documento / enlace profundo / `useNavigator` / `?open=label:id` / DocumentRef / relation provider / `open_as` | [document-relations.md](docs/20-contracts/document-relations.md) |
 | Document sheet / ficha documental / relations tab / lifecycle / document action bar (Order Hub replacement) | [component-document-sheet.md](docs/20-contracts/component-document-sheet.md) |

@@ -1,203 +1,118 @@
- 
 "use client"
 
-import { showApiError } from "@/lib/errors"
 import { useState } from "react"
-import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Archive, ArchiveRestore } from "lucide-react"
+import { ActionConfirmModal, LabeledInput, Section, type DocumentActionItem } from "@/components/shared"
+import { Form, FormField } from "@/components/ui/form"
+import { useAuth } from "@/contexts/AuthContext"
+import { EntityDrawer, changePermissionOf } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { showApiError } from "@/lib/errors"
 import { type WarehouseInitialData } from "@/types/forms"
-import * as z from "zod"
-import { Drawer, CancelButton, LabeledInput, FormFooter, FormSplitLayout } from "@/components/shared"
-import {
-    Form,
-    FormField,
-} from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
 import { useWarehouseMutations } from "../hooks/useWarehouseMutations"
-import { SubmitButton } from "@/components/shared"
-import { EntitySidebar } from "@/features/comments"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { WAREHOUSE_FORM_FIELDS, warehouseSchema, type WarehouseFormValues } from "./warehouse/schema"
 
-const warehouseSchema = z.object({
-    name: z.string().min(1, "El nombre es requerido"),
-    code: z.string().min(1, "El código es requerido"),
-    address: z.string().optional(),
-})
-
-type WarehouseFormValues = z.infer<typeof warehouseSchema>
+const EMPTY: WarehouseFormValues = { name: "", code: "", address: "" }
 
 interface WarehouseDrawerProps {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    initialData?: WarehouseInitialData & { is_active?: boolean }
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    initialData?: WarehouseInitialData
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
-    inline?: boolean
-    onLoadingChange?: (loading: boolean) => void
-    mode?: DrawerMode
 }
 
-export function WarehouseDrawer({ onSuccess, initialData, open: openProp, onOpenChange, inline = false, onLoadingChange, mode: modeProp }: WarehouseDrawerProps) {
-    const [openState, setOpenState] = useState(false)
-    const open = openProp !== undefined ? openProp : openState
-    const setOpen = onOpenChange || setOpenState
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-
-    const { saveWarehouse } = useWarehouseMutations()
-    const [loading, setLoading] = useState(false)
-
-    const width = formDrawerWidth("simple", !!initialData)
+/** Bodega — arquetipo catálogo (ADR-0170). */
+export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: WarehouseDrawerProps) {
+    const { saveWarehouse, archiveWarehouse } = useWarehouseMutations()
+    const [saving, setSaving] = useState(false)
+    const [confirmArchive, setConfirmArchive] = useState(false)
 
     const form = useForm<WarehouseFormValues>({
         resolver: zodResolver(warehouseSchema),
-        defaultValues: initialData || {
-            name: "",
-            code: "",
-            address: "",
-        },
+        defaultValues: initialData ? { ...EMPTY, ...initialData } : EMPTY,
     })
-
-    useInitializeDrawerForm({
-        form,
-        open,
-        initialData,
-        defaultValues: () => ({
-            name: "",
-            code: "",
-            address: "",
-        }),
-    })
+    useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY })
 
     async function onSubmit(data: WarehouseFormValues) {
-        setLoading(true)
-        if (onLoadingChange) onLoadingChange(true)
+        setSaving(true)
         try {
-            // saveWarehouse invalida WAREHOUSES_KEYS.all (lista + detalle).
-            // El toast de éxito y markLocalMutation() los hace el hook.
             await saveWarehouse({ id: initialData?.id ?? null, payload: { ...data, address: data.address || "" } })
             form.reset()
-            setOpen(false)
-            if (onSuccess) onSuccess()
+            onOpenChange(false)
+            onSuccess?.()
         } catch (error: unknown) {
-            console.error("Error saving warehouse:", error)
-            showApiError(error, "Error al guardar el almacén")
+            showApiError(error, "Error al guardar la bodega")
         } finally {
-            setLoading(false)
-            if (onLoadingChange) onLoadingChange(false)
+            setSaving(false)
         }
     }
 
-    const formContent = (
-        <FormSplitLayout
-            className="space-y-6 p-6"
-            collapsible
-            collapseStorageKey="erpgrafico.drawer.sidebar.warehouse"
-            sidebar={initialData?.id ? (
-                <EntitySidebar
-                    entityId={initialData.id}
-                    entityType="warehouse"
-                />
-            ) : undefined}
-            showSidebar={!!initialData?.id}
-        >
-            <Form {...form}>
-                <form
-                    id="warehouse-form"
-                    onSubmit={form.handleSubmit(onSubmit)}
-                >
-                    <fieldset disabled={isView} className="contents">
-                        <div className="space-y-6">
-                            <FormField
-                                control={form.control}
-                                name="name"
-                                render={({ field, fieldState }) => (
-                                    <LabeledInput
-                                        label="Nombre de Bodega"
-                                        required
-                                        placeholder="Ej: Bodega Central"
-                                        error={fieldState.error?.message}
-                                        {...field}
-                                    />
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="code"
-                                render={({ field, fieldState }) => (
-                                    <LabeledInput
-                                        label="Código Interno"
-                                        required
-                                        placeholder="Ej: BOD-01"
-                                        error={fieldState.error?.message}
-                                        {...field}
-                                    />
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="address"
-                                render={({ field, fieldState }) => (
-                                    <LabeledInput
-                                        label="Dirección Física"
-                                        placeholder="Ej: Av. Industrial 1234, Santiago"
-                                        error={fieldState.error?.message}
-                                        {...field}
-                                    />
-                                )}
-                            />
-                        </div>
-                    </fieldset>
-                </form>
-            </Form>
-        </FormSplitLayout>
-    )
+    const isActive = initialData?.is_active !== false
+    // Archiving is an edit (PATCH is_active): without the change permission it stays visible, disabled.
+    const canChange = useAuth().can(changePermissionOf("inventory.warehouse"))
+    const gate = canChange ? {} : { disabled: true, disabledReason: "No tienes permiso para editar bodega" }
+    const actions: DocumentActionItem[] = initialData?.id ? [
+        isActive
+            ? { id: "archive", label: "Archivar", icon: Archive, destructive: true, onClick: () => setConfirmArchive(true), ...gate }
+            : { id: "restore", label: "Restaurar", icon: ArchiveRestore, onClick: () => setConfirmArchive(true), ...gate },
+    ] : []
 
-    const identity = useDrawerIdentity('inventory.warehouse', mode, initialData, {
-        overrideTitle: isView
-            ? `Ficha de Almacén${initialData?.id ? ` #${initialData.id}` : ""}`
-            : mode === 'create' ? "Nuevo Almacén" : "Editar Almacén",
-        overrideSubtitle: form.watch("name")
-            ? `${form.watch("code") ? `${form.watch("code")} | ` : ""}${form.watch("name")}`
-            : (initialData ? undefined : "Nuevo Almacén"),
-    })
-
-    if (inline) {
-        return <>{formContent}</>
+    async function toggleArchive() {
+        if (!initialData?.id) return
+        try {
+            await archiveWarehouse({ id: initialData.id, is_active: !isActive })
+            onSuccess?.()
+        } catch (error: unknown) {
+            showApiError(error, `No se puede ${isActive ? "archivar" : "restaurar"} la bodega`)
+        }
     }
 
     return (
         <>
-            {!isView && openProp === undefined && !initialData && (
-                <Button onClick={() => setOpen(true)}>Nuevo Almacén</Button>
-            )}
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="simple"
+                label="inventory.warehouse"
+                record={initialData}
+                recordPending={recordPending}
                 open={open}
-                onOpenChange={setOpen}
-                side="left"
-                defaultSize={width}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} />
-                                <SubmitButton type="submit" form="warehouse-form" loading={loading}>
-                                    {mode === 'create' ? "Crear Almacén" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                onOpenChange={onOpenChange}
+                actions={actions}
+                form={{ id: "warehouse-form", pending: saving, fields: [...WAREHOUSE_FORM_FIELDS] }}
             >
-                {formContent}
-            </Drawer>
+                <Form {...form}>
+                    <form id="warehouse-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <Section title="General">
+                            <div className="space-y-6 pt-2">
+                                <FormField control={form.control} name="name" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Nombre" required placeholder="Ej: Bodega Central" error={fieldState.error?.message} {...field} />
+                                )} />
+                                <FormField control={form.control} name="code" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Código interno" required placeholder="Ej: BOD-01" error={fieldState.error?.message} {...field} />
+                                )} />
+                                <FormField control={form.control} name="address" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Dirección" placeholder="Ej: Av. Industrial 1234, Santiago" error={fieldState.error?.message} {...field} />
+                                )} />
+                            </div>
+                        </Section>
+                    </form>
+                </Form>
+            </EntityDrawer>
+            <ActionConfirmModal
+                open={confirmArchive}
+                onOpenChange={setConfirmArchive}
+                onConfirm={toggleArchive}
+                title={isActive ? "Archivar bodega" : "Restaurar bodega"}
+                description={isActive
+                    ? `¿Archivar la bodega ${initialData?.name ?? ""}? Dejará de estar disponible para nuevas operaciones; puede restaurarla más adelante.`
+                    : `¿Restaurar la bodega ${initialData?.name ?? ""}?`}
+                variant={isActive ? "warning" : "default"}
+                confirmText={isActive ? "Archivar" : "Restaurar"}
+            />
         </>
     )
 }

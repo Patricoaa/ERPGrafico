@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.fields import empty
 
-from core.serializers.mixins import FrozenFieldsField
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +182,7 @@ class UoMCategorySerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class UoMSerializer(serializers.ModelSerializer):
+class UoMSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
 
@@ -760,7 +760,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             detail = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
             raise serializers.ValidationError(detail) from exc
 
-class WarehouseSerializer(serializers.ModelSerializer):
+class WarehouseSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     stocked_product_count = serializers.IntegerField(read_only=True)
     stock_units = serializers.DecimalField(max_digits=14, decimal_places=4, read_only=True)
 

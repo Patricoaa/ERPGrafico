@@ -35,6 +35,8 @@ Reference implementations: `OrderSheet` (OV/OC, owner-approved pilot 2026-10-15)
 | Money/quantities | `formatCurrency`/`DataCell.Currency`/`QuantityDisplay`, `tabular-nums`. No `toLocaleString`. |
 | Cards | No cards inside the sheet; groups are `FormSection`/`SectionHeader` + borders. |
 
+> **ADR-0170:** `DocumentDrawerShell` pasará a apoyarse en el marco `EntityDrawer` (fase 7) tomando solo su cabecera, ⋮, riel y estados de carga/error; los documentos **no** usan el modo según política ni el aviso de bloqueo, y no cambian por fuera. Ver [component-entity-drawer.md](./component-entity-drawer.md).
+
 ## 3. Lifecycle — `DocumentLifecycle`
 
 `steps: { id, label, icon, status: success|active|neutral|destructive|not_applicable, progress?, detail? }[]`, `onStepClick?`, `activeStepId?`. No figures: amounts live in the Resumen totals box.

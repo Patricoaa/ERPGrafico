@@ -149,6 +149,8 @@ export function useUoMs(filters?: FilterState) {
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [UOMS_KEYS.all])
+            // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+            queryClient.invalidateQueries({ queryKey: ['/inventory/uoms'] })
         },
     })
 
