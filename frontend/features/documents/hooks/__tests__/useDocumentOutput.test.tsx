@@ -5,7 +5,7 @@ import React from "react"
 
 import { useDocumentOutput } from "../useDocumentOutput"
 
-const getPdf = vi.fn()
+const getPdf = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 vi.mock("../../api/documentsApi", () => ({ documentsApi: { getPdf: (...args: unknown[]) => getPdf(...args) } }))
 vi.mock("@/lib/errors", () => ({ showApiError: vi.fn() }))
 
