@@ -210,3 +210,16 @@ def test_inactive_pos_terminal_detail_and_patch_stay_reachable(api_client):
     rows = api_client.get("/api/treasury/pos-terminals/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert all(r["is_active"] for r in rows)
+
+
+@pytest.mark.django_db
+def test_employee_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del empleado trae edit_lock; la lista no."""
+    from contacts.models import Contact
+    from hr.models import Employee
+
+    employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
+    assert "edit_lock" in api_client.get(f"/api/hr/employees/{employee.pk}/").data
+    rows = api_client.get("/api/hr/employees/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]

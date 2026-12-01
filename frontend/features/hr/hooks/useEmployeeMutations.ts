@@ -12,8 +12,10 @@ export function useEmployeeMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const invalidate = () => {
+    const invalidate = (id?: number | null) => {
         invalidateCrossFeature(queryClient, [EMPLOYEES_QUERY_KEY])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this employee's.
+        if (id) queryClient.invalidateQueries({ queryKey: ['/hr/employees', String(id)] })
     }
 
     const saveEmployee = useMutation({
@@ -28,7 +30,7 @@ export function useEmployeeMutations() {
             markLocalMutation()
             // toast success is handled in the component for now, or we can move it here. Let's keep it here for consistency
             toast.success(vars.id === null ? 'Empleado creado' : 'Empleado actualizado')
-            invalidate()
+            invalidate(vars.id)
         },
     })
 
@@ -37,7 +39,7 @@ export function useEmployeeMutations() {
         onSuccess: (_, vars) => {
             markLocalMutation()
             toast.success(vars.is_active ? 'Empleado restaurado' : 'Empleado archivado')
-            invalidate()
+            invalidate(vars.id)
         },
         onError: (e: Error) => {
             toast.error(`No se pudo actualizar el empleado: ${e.message}`)

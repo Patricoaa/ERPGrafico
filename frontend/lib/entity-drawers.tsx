@@ -524,8 +524,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── HR ────────────────────────────────────────────────────────────────────
     // * requires full employee data — EntityBadge always provides it
     "hr.employee": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Employee> endpoint="/hr/employees" id={id} data={data} label="empleado">
-            {(record) => <EmployeeDrawer open={open} onOpenChange={onOpenChange} employee={record} onSaved={() => onSuccess?.()} />}
+        <RecordDrawer<Employee> endpoint="/hr/employees" id={id} data={data} label="empleado" refetch>
+            {(record, pending) => <EmployeeDrawer open={open} onOpenChange={onOpenChange} employee={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // El detalle dispara onUpdate tras confirmar/pagar/anular sin cerrarse: refresca la lista, no cierra la pestaña.

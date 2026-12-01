@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ record: null as unknown, isError: false, isPlaceho
 vi.mock("next/dynamic", () => ({
     // Cada drawer perezoso se sustituye por un stub que expone las props que importan.
     default: () => function DrawerStub(props: Record<string, unknown>) {
-        const record = props.employee ?? props.initialData ?? props.absence ?? props.movement ?? props.provider ?? props.device ?? props.bank ?? props.method ?? props.concept ?? props.contact ?? props.account ?? props.terminal
+        const record = props.employee ?? props.initialData ?? props.absence ?? props.movement ?? props.provider ?? props.device ?? props.bank ?? props.method ?? props.concept ?? props.contact ?? props.account ?? props.terminal ?? props.employee
         return <div data-testid="drawer">{JSON.stringify({ record, mode: props.mode ?? null, ...(props.id !== undefined ? { id: props.id } : {}), ...(props.recordPending !== undefined ? { recordPending: props.recordPending } : {}) })}</div>
     },
 }))
@@ -40,6 +40,7 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["hr.absence", "/hr/absences"],
         ["contacts.contact", "/contacts"],
         ["accounting.account", "/accounting/accounts"],
+        ["hr.employee", "/hr/employees"],
         ["treasury.terminal", "/treasury/pos-terminals"],
         ["treasury.posterminal", "/treasury/pos-terminals"],
     ])("%s (ADR-0170): siempre pide el detalle, con la fila como placeholder", (label, endpoint) => {
@@ -54,7 +55,6 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
     })
 
     it.each([
-        ["hr.employee", "/hr/employees"],
         ["hr.employeemovement", "/hr/employee-movements"],
         ["core.user", "/core/users"],
         ["treasury.bank", "/treasury/banks"],
@@ -79,7 +79,7 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
 
     it("solo con id carga el registro por su endpoint y muestra el esqueleto mientras tanto", () => {
         const { rerender } = render(<>{drawer("hr.employee", { id: 8 })}</>)
-        expect(m.calls[0]).toEqual(["/hr/employees", 8])
+        expect(m.calls[0].slice(0, 2)).toEqual(["/hr/employees", 8])
         expect(screen.queryByTestId("drawer")).toBeNull()
         expect(screen.getByLabelText("Cargando empleado")).toBeInTheDocument()
 
