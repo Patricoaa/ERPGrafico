@@ -5,7 +5,6 @@ import { useFormWithToast } from "@/hooks/useFormWithToast"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import * as z from "zod"
 import {ActionConfirmModal, Drawer, Metric, MetricStrip} from '@/components/shared'
-import { DocumentActionsMenu } from '@/components/shared'
 import { formDrawerWidth } from "@/lib/form-widths"
 import {
     Form,
@@ -25,7 +24,7 @@ import { EntitySidebar } from "@/features/comments"
 
 import {ShoppingCart, Package, Wand2, User, Banknote, Scale, Truck, Receipt, ClipboardList, Mail, MapPin, Link2} from "lucide-react"
 import { DocumentRelationsTab } from "@/features/documents"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { EmptyState, Chip } from '@/components/shared'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { saleOrderEntity, saleOrderViews, type SaleOrder } from "@/features/sales"
@@ -69,7 +68,6 @@ export default function ContactDrawer({ open, onOpenChange, contact, onSuccess, 
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: contact })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [activeTab, setActiveTab] = useState("profile")
     const c = contact
@@ -179,47 +177,16 @@ export default function ContactDrawer({ open, onOpenChange, contact, onSuccess, 
         await saveContact(values)
     }
 
-
-
-    const identity = useDrawerIdentity('contacts.contact', mode, contact, {
-        printable: false,
-    })
-
-    const headerActions = c?.id && (mode === 'view' || mode === 'edit') ? (
-        <DocumentActionsMenu onPrint={handlePrint} />
-    ) : undefined
+    const identity = useDrawerIdentity('contacts.contact', mode, contact)
 
     return (
         <>
-            {contact?.id && (mode === 'view' || mode === 'edit') && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Contact"
-                    displayId={`#${contact.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{contact?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>RUT:</span>
-                            <span>{contact?.tax_id ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Email:</span>
-                            <span>{contact?.email ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 open={open}
                 onOpenChange={onOpenChange}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={headerActions}
                 subtitle={identity.subtitle}
                 defaultSize={formDrawerWidth("master", !!c)}
                 className="h-[90vh]"

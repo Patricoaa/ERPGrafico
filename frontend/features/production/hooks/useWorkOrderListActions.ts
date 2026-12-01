@@ -19,7 +19,6 @@ import { WORK_ORDERS_LIST_KEY, WORK_ORDER_QUERY_KEY } from './useWorkOrderMutati
 interface AnnulPayload  { id: number | string; notes?: string }
 interface TransitionListPayload { id: number | string; nextStage: string }
 interface BulkTransitionPayload { ids: number[]; nextStage: string }
-interface BulkPrintPayload { ids: number[] }
 
 /**
  * Mutations scoped to the list page (no single orderId at hook level).
@@ -107,38 +106,14 @@ export function useWorkOrderListActions(
     onError: (err) => showApiError(err, 'Error al cambiar etapas'),
   })
 
-  // ── bulk print ─────────────────────────────────────────────────────────────
-  const bulkPrintMutation = useMutation({
-    mutationFn: async ({ ids }: BulkPrintPayload) => {
-      const res = await api.post(
-        '/production/orders/bulk_print/',
-        { ids },
-        { responseType: 'blob' },
-      )
-      const url = URL.createObjectURL(new Blob([res.data as BlobPart], { type: 'application/pdf' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `OTs-${ids.join('-')}.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
-    },
-    onSuccess: () => {
-      markLocalMutation()
-      toast.success('PDF generado correctamente.')
-    },
-    onError: (err) => showApiError(err, 'Error al generar PDF'),
-  })
-
   return {
     annulOrder:   annulMutation.mutateAsync,
     transition:   transitionMutation.mutateAsync,
     duplicateOrder: duplicateMutation.mutateAsync,
     bulkTransition: bulkTransitionMutation.mutateAsync,
-    bulkPrint:    bulkPrintMutation.mutateAsync,
     isAnnuling:   annulMutation.isPending,
     isTransitioning: transitionMutation.isPending,
     isDuplicating: duplicateMutation.isPending,
     isBulkTransitioning: bulkTransitionMutation.isPending,
-    isBulkPrinting: bulkPrintMutation.isPending,
   }
 }

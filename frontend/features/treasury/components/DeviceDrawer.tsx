@@ -8,7 +8,7 @@ import * as z from "zod"
 import { Smartphone } from "lucide-react"
 import { useTerminalDevices, useTerminalProviders, type PaymentTerminalProvider, type PaymentTerminalDevice } from "@/features/treasury"
 import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { Drawer, CancelButton, SubmitButton, LabeledInput, LabeledSelect, FormFooter, FormSplitLayout, MultiSelectTagInput, Section } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { toast } from "sonner"
@@ -37,7 +37,6 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
     const { providers: fetchedProviders } = useTerminalProviders()
     const providers = providersProp ?? fetchedProviders
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: device })
-    const { printRef, handlePrint } = usePrintableDrawer()
     const [loading, setLoading] = useState(false)
 
     const form = useForm<DeviceFormValues>({
@@ -105,22 +104,10 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
     const identity = useDrawerIdentity('treasury.terminaldevice', mode, device, {
         overrideTitle: mode === 'create' ? "Registrar terminal de cobro" : undefined,
         overrideSubtitle: "Vincule el terminal de cobro con su proveedor.",
-        printable: (mode === 'view' || mode === 'edit') && !!device?.id,
-        onPrint: handlePrint,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && device?.id && (
-                <PrintableLayout ref={printRef} title="Terminal de cobro" displayId={`#${device.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{device?.name ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

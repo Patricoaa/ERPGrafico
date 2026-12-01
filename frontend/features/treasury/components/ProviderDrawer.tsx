@@ -11,7 +11,7 @@ import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountS
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { Drawer, CancelButton, SubmitButton, LabeledInput, FormFooter, FormSplitLayout, Section } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { toast } from "sonner"
@@ -28,7 +28,6 @@ interface ProviderDrawerProps {
 export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: modeProp }: ProviderDrawerProps) {
     const { createProvider, updateProvider } = useTerminalProviders()
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: provider })
-    const { printRef, handlePrint } = usePrintableDrawer()
     const [loading, setLoading] = useState(false)
 
     const form = useForm<ProviderFormValues>({
@@ -119,26 +118,10 @@ export function ProviderDrawer({ open, onOpenChange, provider, onSuccess, mode: 
     const identity = useDrawerIdentity('treasury.terminalprovider', mode, provider, {
         overrideTitle,
         overrideSubtitle: "Configure las cuentas contables para recaudación y comisiones.",
-        printable: (mode === 'view' || mode === 'edit') && !!provider?.id,
-        onPrint: handlePrint,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && provider?.id && (
-                <PrintableLayout ref={printRef} title="Proveedor" displayId={`#${provider.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{provider?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Cta. Destino Liquidación:</span>
-                            <span>{provider?.bank_treasury_account_name ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

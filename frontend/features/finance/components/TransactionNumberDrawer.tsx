@@ -13,7 +13,7 @@ import {
 import { showApiError } from "@/lib/errors"
 import { financeApi } from "../api/financeApi"
 import { toast } from "sonner"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { Drawer, LabeledInput, FormFooter, FormSplitLayout, CancelButton, SubmitButton } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { formDrawerWidth } from "@/lib/form-widths"
@@ -42,7 +42,6 @@ export function TransactionNumberDrawer({
     mode: modeProp
 }: TransactionNumberDrawerProps) {
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: paymentId ? { id: paymentId } : null })
-    const { printRef, handlePrint } = usePrintableDrawer()
     const [loading, setLoading] = useState(false)
 
     const form = useForm<FormData>({
@@ -88,22 +87,10 @@ export function TransactionNumberDrawer({
             ? `Ficha de Transacción${paymentId ? ` #${paymentId}` : ""}`
             : "Registrar N° de Transacción",
         overrideSubtitle: "Ingrese el número de comprobante o transacción bancaria.",
-        printable: (mode === 'view' || mode === 'edit') && !!paymentId,
-        onPrint: handlePrint,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && paymentId && (
-                <PrintableLayout ref={printRef} title="N° de Transacción" displayId={`#${paymentId}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>N° de Transacción:</span>
-                            <span>{initialValue ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

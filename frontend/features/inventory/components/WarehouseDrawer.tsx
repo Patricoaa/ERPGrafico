@@ -18,7 +18,7 @@ import { useWarehouseMutations } from "../hooks/useWarehouseMutations"
 import { SubmitButton } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 const warehouseSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -44,7 +44,6 @@ export function WarehouseDrawer({ onSuccess, initialData, open: openProp, onOpen
     const setOpen = onOpenChange || setOpenState
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const { saveWarehouse } = useWarehouseMutations()
     const [loading, setLoading] = useState(false)
@@ -162,8 +161,6 @@ export function WarehouseDrawer({ onSuccess, initialData, open: openProp, onOpen
         overrideSubtitle: form.watch("name")
             ? `${form.watch("code") ? `${form.watch("code")} | ` : ""}${form.watch("name")}`
             : (initialData ? undefined : "Nuevo Almacén"),
-        onPrint: handlePrint,
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
     })
 
     if (inline) {
@@ -174,24 +171,6 @@ export function WarehouseDrawer({ onSuccess, initialData, open: openProp, onOpen
         <>
             {!isView && openProp === undefined && !initialData && (
                 <Button onClick={() => setOpen(true)}>Nuevo Almacén</Button>
-            )}
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Warehouse"
-                    displayId={`#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{initialData?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{initialData?.code ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
             )}
             <Drawer
                 fillContent

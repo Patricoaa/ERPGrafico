@@ -147,7 +147,6 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "rectify": "production.reopen_workorder",
         "restart": "production.reopen_workorder",
         # Read-like POSTs → view_*
-        "bulk_print": "production.view_workorder",
         "comments": "production.view_workorder",
         # Edit via POST → change_*
         "update_section": "production.change_workorder",
@@ -400,19 +399,6 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
             return Response(results)
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=False, methods=["post"], url_path="bulk_print")
-    def bulk_print(self, request):
-        ids = request.data.get("ids", [])
-        try:
-            orders = WorkOrderPdfService.get_orders_for_bulk_print(ids)
-            merged = WorkOrderPdfService.generate_bulk_pdf(orders, request)
-            response = HttpResponse(merged, content_type="application/pdf")
-            response["Content-Disposition"] = f'attachment; filename="ots_bulk_{len(ids)}.pdf"'
-            return response
-        except Exception as e:
-            logger.exception("Error generating bulk PDF")
-            return Response({"error": _error_message(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @action(detail=True, methods=["get", "post"], url_path="comments")
     def comments(self, request, pk=None):
