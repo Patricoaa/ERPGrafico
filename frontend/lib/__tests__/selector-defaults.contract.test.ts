@@ -59,6 +59,8 @@ const ALLOWED_PRE_SELECTED: Record<string, string> = {
     '"none" es el centinela de "sin cuenta contable" (se traduce a null en el payload)',
   'features/treasury/components/PaymentFormDrawer.tsx::payment_type':
     'Dirección del movimiento (ingreso/egreso) — default técnico del flujo de pagos; el formulario se construye sobre él',
+  'features/settings/components/DocumentSettingsView.tsx::paper_size':
+    'Tamaño de hoja de la configuración documental (singleton, Carta por defecto según ADR-0169); el formulario se reinicia con el valor guardado',
 };
 
 /** Selector-ish components: a field bound to one of these must start empty. */
