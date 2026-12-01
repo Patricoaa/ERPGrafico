@@ -39,7 +39,6 @@ export const NO_UNSAFE_BASELINE = {
     "features/pos/hooks/useCart.ts": 1,
     "features/pos/hooks/useDraftSync.ts": 5,
     "features/pos/hooks/useDrafts.ts": 1,
-    "features/pos/hooks/usePOSSessions.ts": 1,
     "features/pos/hooks/useProducts.ts": 2,
     "features/pos/utils/bom-resolver.ts": 5,
     "features/production/api/productionApi.ts": 32,
