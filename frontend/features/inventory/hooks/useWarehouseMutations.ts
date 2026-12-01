@@ -8,12 +8,16 @@ import { WAREHOUSES_KEYS } from './useWarehouses'
 import { useRealtime } from '@/features/realtime'
 import type { Warehouse, WarehousePayload } from './useWarehouses'
 
+const WAREHOUSE_DETAIL_ENDPOINT = '/inventory/warehouses'
+
 export function useWarehouseMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [WAREHOUSES_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: [WAREHOUSE_DETAIL_ENDPOINT] })
     }
 
     const saveWarehouse = useMutation({

@@ -6,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Archive, ArchiveRestore } from "lucide-react"
 import { ActionConfirmModal, LabeledInput, Section, type DocumentActionItem } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { EntityDrawer } from "@/features/_shared"
+import { useAuth } from "@/contexts/AuthContext"
+import { EntityDrawer, changePermissionOf } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { showApiError } from "@/lib/errors"
 import { type WarehouseInitialData } from "@/types/forms"
@@ -51,10 +52,13 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
     }
 
     const isActive = initialData?.is_active !== false
+    // Archiving is an edit (PATCH is_active): without the change permission it stays visible, disabled.
+    const canChange = useAuth().can(changePermissionOf("inventory.warehouse"))
+    const gate = canChange ? {} : { disabled: true, disabledReason: "No tienes permiso para editar bodega" }
     const actions: DocumentActionItem[] = initialData?.id ? [
         isActive
-            ? { id: "archive", label: "Archivar", icon: Archive, destructive: true, onClick: () => setConfirmArchive(true) }
-            : { id: "restore", label: "Restaurar", icon: ArchiveRestore, onClick: () => setConfirmArchive(true) },
+            ? { id: "archive", label: "Archivar", icon: Archive, destructive: true, onClick: () => setConfirmArchive(true), ...gate }
+            : { id: "restore", label: "Restaurar", icon: ArchiveRestore, onClick: () => setConfirmArchive(true), ...gate },
     ] : []
 
     async function toggleArchive() {

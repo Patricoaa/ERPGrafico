@@ -13,7 +13,7 @@ import api from "@/lib/api"
 export function useRecordById<T>(endpoint: string, id: number | null | undefined, opts?: { placeholderData?: T }) {
     const baseEndpoint = endpoint.replace(/\/$/, "")
     const placeholder = opts?.placeholderData
-    const { data, isLoading, isError } = useQuery<T>({
+    const { data, isLoading, isError, isFetching } = useQuery<T>({
         queryKey: [baseEndpoint, id ? String(id) : null],
         queryFn: async () => {
             try {
@@ -30,7 +30,9 @@ export function useRecordById<T>(endpoint: string, id: number | null | undefined
         enabled: !!id,
         retry: false,
     })
-    // The placeholder (e.g. the list row) shows until the detail arrives (ADR-0170).
-    const isPlaceholderData = data === undefined && placeholder !== undefined
-    return { record: data ?? placeholder ?? null, isLoading, isError, isPlaceholderData }
+    // ADR-0170: the placeholder (the list row, fresh) shows until the detail arrives — also over a
+    // cached detail that is being refetched, which may be stale. A failed detail leaves the row usable.
+    const isPlaceholderData = placeholder !== undefined && !isError && (data === undefined || isFetching)
+    const record = isPlaceholderData || data === undefined ? placeholder : data
+    return { record: record ?? null, isLoading, isError, isPlaceholderData }
 }

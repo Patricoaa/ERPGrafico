@@ -54,4 +54,11 @@ describe("WarehouseDrawer sobre EntityDrawer (ADR-0170)", () => {
         expect(screen.getByText("No tienes permiso para editar bodega")).toBeInTheDocument()
         expect(screen.getByPlaceholderText("Ej: Bodega Central")).toBeDisabled()
     })
+
+    it("sin permiso: Archivar visible pero deshabilitado con su motivo", () => {
+        m.can.mockReturnValue(false)
+        render(<WarehouseDrawer open onOpenChange={vi.fn()} initialData={central} />)
+        openMenu()
+        expect(screen.getByRole("menuitem", { name: /Archivar/ })).toHaveAttribute("aria-disabled", "true")
+    })
 })
