@@ -1,0 +1,19 @@
+/* Plantilla Sobria (por defecto, ADR-0169 §4): Onest, solo negro, filetes finos. */
+.tpl-sobria { --ink: #18181b; --soft: #6b6b74; --rule: #dcdce0; }
+.tpl-sobria .page-footer { color: var(--soft); border-top: 0.5pt solid var(--rule); padding-top: 2mm; }
+.tpl-sobria .doc-head { padding-bottom: 4mm; border-bottom: 0.5pt solid var(--rule); }
+.tpl-sobria .logo-fallback { background: var(--ink); color: #fff; border-radius: 2mm; }
+.tpl-sobria .company span,
+.tpl-sobria .doc-date,
+.tpl-sobria .doc-type,
+.tpl-sobria .block-title,
+.tpl-sobria .field dt,
+.tpl-sobria .party span,
+.tpl-sobria .lines td small { color: var(--soft); }
+.tpl-sobria .doc-type { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.12em; }
+.tpl-sobria .doc-status { margin-top: 1.5mm; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.1em; border: 0.6pt solid currentColor; border-radius: 1mm; padding: 0.4mm 2mm; }
+.tpl-sobria .lines th { color: var(--soft); border-bottom: 0.8pt solid var(--ink); }
+.tpl-sobria .lines td { border-bottom: 0.4pt solid var(--rule); }
+.tpl-sobria .lines tr.section td { border-bottom: 0.6pt solid var(--rule); }
+.tpl-sobria .totals tr.grand td { border-top: 0.8pt solid var(--ink); }
+.tpl-sobria .signature { border-top: 0.6pt solid var(--ink); color: var(--soft); }

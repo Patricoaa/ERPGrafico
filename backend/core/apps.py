@@ -13,6 +13,8 @@ class CoreConfig(AppConfig):
 
         # ADR-0080: tipos documentales y proveedores de relaciones de cada app
         autodiscover_modules("relations")
+        # ADR-0169: documentos imprimibles de cada app
+        autodiscover_modules("printables")
 
         register_receivers()
 

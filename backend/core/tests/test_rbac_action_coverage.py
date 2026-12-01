@@ -27,6 +27,7 @@ AUTHENTICATED_ONLY_VIEWS: frozenset[str] = frozenset({
     # --- @api_view system/utility endpoints (read-only or personal) ---
     "core.api.documents.document_ref",
     "core.api.documents.document_relations",
+    "core.api.documents.document_pdf",  # ADR-0169: exige view_permission(label) vía _denied
     "core.api.search.universal_search",
     "core.views.entity_config",
     "core.views.entity_prefixes",

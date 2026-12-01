@@ -30,6 +30,23 @@ describe("DocumentActionsMenu", () => {
         expect(print).toHaveBeenCalled()
     })
 
+    it("offers preview, download and print when the document has PDF output (ADR-0169)", () => {
+        const output = { onPreview: vi.fn(), onDownload: vi.fn(), onPrint: vi.fn() }
+        render(
+            <DocumentActionsMenu
+                actions={[{ id: "annul", label: "Anular orden", onClick: vi.fn(), destructive: true }]}
+                output={output}
+                onPrint={vi.fn()}
+            />,
+        )
+        open()
+        const items = screen.getAllByRole("menuitem").map((el) => el.textContent)
+        expect(items).toEqual(["Vista previa", "Descargar PDF", "Imprimir", "Anular orden"])
+
+        fireEvent.click(screen.getByText("Descargar PDF"))
+        expect(output.onDownload).toHaveBeenCalled()
+    })
+
     it("renders nothing without actions", () => {
         const { container } = render(<DocumentActionsMenu actions={[]} />)
         expect(container).toBeEmptyDOMElement()

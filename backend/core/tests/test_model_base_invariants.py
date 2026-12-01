@@ -35,6 +35,7 @@ EXEMPT_MODELS = {
     "core.ActionLog",
     "core.Attachment",
     "core.CompanySettings",
+    "core.DocumentSettings",  # ADR-0169: singleton de configuración, como CompanySettings
     "core.GlobalSearchIndex",
     "core.GroupProfile",  # RBAC metadata — not a business transaction model
     # ADR-0125: registros de auditoría del operador de caja; llevan sus propias fechas

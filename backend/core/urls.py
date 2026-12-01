@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .api.documents import document_ref, document_relations
+from .api.documents import document_pdf, document_ref, document_relations
 from .api.rbac import catalog_view, bundles_view
 from .api.search import universal_search
 from .debug_clock_views import DebugClockView
@@ -53,4 +53,6 @@ urlpatterns = [
     # ADR-0080: DocumentRef y relaciones (label = app.model)
     path("documents/<str:label>/<int:pk>/", document_ref, name="document-ref"),
     path("documents/<str:label>/<int:pk>/relations/", document_relations, name="document-relations"),
+    # ADR-0169: PDF del documento (salida documental única)
+    path("documents/<str:label>/<int:pk>/pdf/", document_pdf, name="document-pdf"),
 ]

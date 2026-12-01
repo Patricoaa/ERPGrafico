@@ -1,0 +1,5 @@
+<section class="block block-totals">
+    <table class="totals">
+        {% for row in block.rows %}<tr{% if row.grand %} class="grand"{% endif %}><td>{{ row.label }}</td><td class="align-right">{{ row.amount }}</td></tr>{% endfor %}
+    </table>
+</section>
