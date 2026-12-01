@@ -1,71 +1,52 @@
 "use client"
 
-import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
-import { showApiError } from "@/lib/errors"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { useAbsenceMutations } from '../hooks/useAbsenceMutations'
-import { useEmployees } from '@/features/hr/hooks/useEmployees'
-import { employeeSelectOptions } from '../employeeOptions'
-import type { Absence, Employee } from "@/types/hr"
-import { CancelButton, SubmitButton } from "@/components/shared"
+import { FileText } from "lucide-react"
+import { LabeledInput, LabeledSelect, PeriodValidationDateInput } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { Drawer, LabeledInput, LabeledSelect, PeriodValidationDateInput, FormFooter, FormSplitLayout, DrawerLayout } from "@/components/shared"
-import { EntitySidebar } from "@/features/comments"
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from "@/features/documents"
-import { FileText, Link2 } from "lucide-react"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
+import { DocumentRelationsTab, relationsTotal, useDocumentRelations } from "@/features/documents"
+import { useEmployees } from "@/features/hr/hooks/useEmployees"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { showApiError } from "@/lib/errors"
+import type { Absence, Employee } from "@/types/hr"
+import { absenceActions } from "../absenceActions"
+import { employeeSelectOptions } from "../employeeOptions"
+import { useAbsenceMutations } from "../hooks/useAbsenceMutations"
+import { useAbsenceRecordActions } from "../hooks/useAbsenceRecordActions"
+import { absenceSchema, type AbsenceFormValues } from "./absenceDrawerSchema"
 
-export const absenceSchema = z.object({
-    employee: z.string().min(1, "Empleado requerido"),
-    absence_type: z.enum(["AUSENTISMO", "LICENCIA", "PERMISO_SIN_GOCE", "AUSENCIA_HORAS"]).or(z.literal("")).refine((v): boolean => v !== "", "Selecciona un tipo de ausencia"),
-    start_date: z.string().min(1, "Fecha de inicio requerida"),
-    end_date: z.string().min(1, "Fecha de fin requerida"),
-    days: z.number().min(0.5, "Los días deben ser mayores a 0"),
-    notes: z.string().optional(),
-})
+export { absenceSchema, type AbsenceFormValues } from "./absenceDrawerSchema"
 
-export type AbsenceFormValues = z.infer<typeof absenceSchema>
+const EMPTY: AbsenceFormValues = { employee: "", absence_type: "", start_date: "", end_date: "", days: 1, notes: "" }
+const FIELDS = ["employee", "absence_type", "days", "start_date", "end_date", "notes"]
 
 export interface AbsenceDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     absence: Absence | null
     employees?: Employee[]
-    onSaved: () => void
-    trigger?: React.ReactNode
-    mode?: DrawerMode
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
+    onSaved?: () => void
 }
 
-export function AbsenceDrawer({ open, onOpenChange, absence, employees: employeesProp, onSaved, mode: modeProp }: AbsenceDrawerProps) {
+/** Inasistencia de un empleado (ausentismo, licencia, permiso) — arquetipo catálogo (ADR-0170). */
+export function AbsenceDrawer({ open, onOpenChange, absence, employees: employeesProp, recordPending = false, onSaved }: AbsenceDrawerProps) {
     const { employees: fetchedEmployees } = useEmployees()
     const employees = employeesProp ?? fetchedEmployees
     const employeeOptions = employeeSelectOptions(employees, absence)
     // Misma ventana que pide la pestaña → una sola petición compartida (ADR-0155).
     const { data: relations } = useDocumentRelations("hr.absence", absence?.id ?? null, { window: "recent" })
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: absence })
     const { saveAbsence, isSaving: saving } = useAbsenceMutations()
 
-    const width = formDrawerWidth("medium", !!absence)
-
-    const form = useForm<AbsenceFormValues>({
-        resolver: zodResolver(absenceSchema),
-        defaultValues: {
-            employee: "",
-            absence_type: "",
-            start_date: "",
-            end_date: "",
-            days: 1,
-            notes: "",
-        }
-    })
-
+    const form = useForm<AbsenceFormValues>({ resolver: zodResolver(absenceSchema), defaultValues: EMPTY })
     useInitializeDrawerForm({
         form,
         open,
         initialData: absence,
+        recordPending,
         mapData: (data) => ({
             employee: data.employee.toString(),
             absence_type: data.absence_type,
@@ -74,270 +55,139 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
             days: Number(data.days),
             notes: data.notes || "",
         }),
-        defaultValues: () => ({
-            employee: "",
-            absence_type: "" as const,
-            start_date: "",
-            end_date: "",
-            days: 1,
-            notes: "",
-        }),
+        defaultValues: () => EMPTY,
     })
+
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useAbsenceRecordActions({ onDeleted: () => { onOpenChange(false); onSaved?.() } })
+    const { forDrawer } = useRecordActions(absenceActions, recordActions.ctx, "hr.absence")
 
     const onSubmit = async (data: AbsenceFormValues) => {
         try {
-            const payload = {
-                ...data,
-                employee: parseInt(data.employee),
-            }
-            await saveAbsence({
-                id: absence?.id ?? null,
-                payload: payload as Partial<Absence>
-            })
+            const payload: Partial<Absence> = { ...data, absence_type: data.absence_type || undefined, employee: parseInt(data.employee) }
+            await saveAbsence({ id: absence?.id ?? null, payload })
             form.reset()
             onOpenChange(false)
-            onSaved()
+            onSaved?.()
         } catch (e: unknown) {
             showApiError(e, "Error al guardar ausencia")
         }
     }
 
-    const identity = useDrawerIdentity('hr.absence', mode, absence, {
-        overrideTitle: mode === 'create' ? 'Registrar Inasistencia' : undefined,
-        overrideSubtitle: "Ingrese los detalles de la ausencia del empleado.",
-    })
-
-    const footer = isView ? undefined : (
-        <FormFooter
-            actions={
-                <>
-                    <CancelButton onClick={() => onOpenChange(false)} />
-                    <SubmitButton type="submit" disabled={saving} onClick={form.handleSubmit(onSubmit)} loading={saving}>
-                        {mode === 'create' ? "Registrar" : "Actualizar"}
-                    </SubmitButton>
-                </>
-            }
-        />
+    const formNode = (
+        <Form {...form}>
+            <form id="absence-form" onSubmit={form.handleSubmit(onSubmit)}>
+                <div className="space-y-6">
+                            <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
+                                <LabeledSelect
+                                    label="Empleado"
+                                    required
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    error={fieldState.error?.message}
+                                    options={employeeOptions}
+                                />
+                            )} />
+                            <FormField control={form.control} name="absence_type" render={({ field, fieldState }) => (
+                                <LabeledSelect
+                                    label="Tipo de Inasistencia"
+                                    required
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    error={fieldState.error?.message}
+                                    options={[
+                                        { value: "AUSENTISMO", label: "Ausentismo Injustificado" },
+                                        { value: "LICENCIA", label: "Licencia Médica" },
+                                        { value: "PERMISO_SIN_GOCE", label: "Permiso sin Goce de Sueldo" },
+                                        { value: "AUSENCIA_HORAS", label: "Ausencia de Horas" }
+                                    ]}
+                                />
+                            )} />
+                            <FormField control={form.control} name="days" render={({ field, fieldState }) => (
+                                <LabeledInput
+                                    label="Días Totales"
+                                    required
+                                    type="number"
+                                    step="0.5"
+                                    min="0"
+                                    hint="Para ausencia de horas, calcule su equivalente en días (ej. 0.5)."
+                                    error={fieldState.error?.message}
+                                    {...field}
+                                    onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                            )} />
+                            <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
+                                <PeriodValidationDateInput
+                                    label="Fecha Inicio"
+                                    required
+                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            field.onChange("")
+                                            return
+                                        }
+                                        field.onChange(d.toISOString().split('T')[0])
+                                    }}
+                                    error={fieldState.error?.message}
+                                    validationType="accounting"
+                                />
+                            )} />
+                            <FormField control={form.control} name="end_date" render={({ field, fieldState }) => (
+                                <PeriodValidationDateInput
+                                    label="Fecha Fin"
+                                    required
+                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            field.onChange("")
+                                            return
+                                        }
+                                        field.onChange(d.toISOString().split('T')[0])
+                                    }}
+                                    error={fieldState.error?.message}
+                                    validationType="accounting"
+                                />
+                            )} />
+                            <FormField control={form.control} name="notes" render={({ field, fieldState }) => (
+                                <LabeledInput
+                                    label="Notas Adicionales"
+                                    error={fieldState.error?.message}
+                                    {...field}
+                                />
+                            )} />
+                </div>
+            </form>
+        </Form>
     )
 
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="medium"
+                label="hr.absence"
+                record={absence}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={width}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                mode={mode}
-                footer={footer}
+                actions={forDrawer(absence)}
+                form={{ id: "absence-form", pending: saving, fields: FIELDS }}
             >
                 {absence ? (
-                    <DrawerLayout
-                        rightRail={<EntitySidebar entityType="absence" entityId={absence.id} />}
-                        rightRailCollapsible
-                        rightRailStorageKey="erpgrafico.drawer.sidebar.absence"
-                        noPadding
+                    <EntityDrawer.Tabs
                         tabs={[
+                            // forceMount: the footer submits `absence-form` from any tab.
+                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, className: "space-y-6 p-6", content: formNode },
                             {
-                                value: "details",
-                                label: "Datos",
-                                icon: FileText,
-                                className: "space-y-6 p-6",
-                                content: (
-
-                            <Form {...form}>
-                                <form onSubmit={form.handleSubmit(onSubmit)}>
-
-                                    <fieldset disabled={isView} className="contents">
-                                        <div className="space-y-6">
-                                            <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Empleado"
-                                                    required
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    error={fieldState.error?.message}
-                                                    options={employeeOptions}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="absence_type" render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Tipo de Inasistencia"
-                                                    required
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    error={fieldState.error?.message}
-                                                    options={[
-                                                        { value: "AUSENTISMO", label: "Ausentismo Injustificado" },
-                                                        { value: "LICENCIA", label: "Licencia Médica" },
-                                                        { value: "PERMISO_SIN_GOCE", label: "Permiso sin Goce de Sueldo" },
-                                                        { value: "AUSENCIA_HORAS", label: "Ausencia de Horas" }
-                                                    ]}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="days" render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Días Totales"
-                                                    required
-                                                    type="number"
-                                                    step="0.5"
-                                                    min="0"
-                                                    hint="Para ausencia de horas, calcule su equivalente en días (ej. 0.5)."
-                                                    error={fieldState.error?.message}
-                                                    {...field}
-                                                    onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
-                                                <PeriodValidationDateInput
-                                                    label="Fecha Inicio"
-                                                    required
-                                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
-                                                    onDateChange={(d) => {
-                                                        if (!d) {
-                                                            field.onChange("")
-                                                            return
-                                                        }
-                                                        field.onChange(d.toISOString().split('T')[0])
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                    validationType="accounting"
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="end_date" render={({ field, fieldState }) => (
-                                                <PeriodValidationDateInput
-                                                    label="Fecha Fin"
-                                                    required
-                                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
-                                                    onDateChange={(d) => {
-                                                        if (!d) {
-                                                            field.onChange("")
-                                                            return
-                                                        }
-                                                        field.onChange(d.toISOString().split('T')[0])
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                    validationType="accounting"
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="notes" render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Notas Adicionales"
-                                                    error={fieldState.error?.message}
-                                                    {...field}
-                                                />
-                                            )} />
-                                        </div>
-                                    </fieldset>
-
-                                </form>
-                            </Form>
-)
-                            },
-                            {
-                                value: "relations",
-                                label: "Relaciones",
-                                icon: Link2,
+                                ...relationsTab("hr.absence", absence.id),
                                 badge: relationsTotal(relations),
-                                className: "p-6",
                                 content: <DocumentRelationsTab label="hr.absence" id={absence.id} sectionActions={{}} rowActions={() => []} />,
                             },
                         ]}
                     />
-                ) : (
-                    <FormSplitLayout className="space-y-6 p-6">
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)}>
-                                    <fieldset disabled={isView} className="contents">
-                                        <div className="space-y-6">
-                                            <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Empleado"
-                                                    required
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    error={fieldState.error?.message}
-                                                    options={employeeOptions}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="absence_type" render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Tipo de Inasistencia"
-                                                    required
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    error={fieldState.error?.message}
-                                                    options={[
-                                                        { value: "AUSENTISMO", label: "Ausentismo Injustificado" },
-                                                        { value: "LICENCIA", label: "Licencia Médica" },
-                                                        { value: "PERMISO_SIN_GOCE", label: "Permiso sin Goce de Sueldo" },
-                                                        { value: "AUSENCIA_HORAS", label: "Ausencia de Horas" }
-                                                    ]}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="days" render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Días Totales"
-                                                    required
-                                                    type="number"
-                                                    step="0.5"
-                                                    min="0"
-                                                    hint="Para ausencia de horas, calcule su equivalente en días (ej. 0.5)."
-                                                    error={fieldState.error?.message}
-                                                    {...field}
-                                                    onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
-                                                <PeriodValidationDateInput
-                                                    label="Fecha Inicio"
-                                                    required
-                                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
-                                                    onDateChange={(d) => {
-                                                        if (!d) {
-                                                            field.onChange("")
-                                                            return
-                                                        }
-                                                        field.onChange(d.toISOString().split('T')[0])
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                    validationType="accounting"
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="end_date" render={({ field, fieldState }) => (
-                                                <PeriodValidationDateInput
-                                                    label="Fecha Fin"
-                                                    required
-                                                    date={field.value ? new Date(field.value + 'T12:00:00') : undefined}
-                                                    onDateChange={(d) => {
-                                                        if (!d) {
-                                                            field.onChange("")
-                                                            return
-                                                        }
-                                                        field.onChange(d.toISOString().split('T')[0])
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                    validationType="accounting"
-                                                />
-                                            )} />
-                                            <FormField control={form.control} name="notes" render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Notas Adicionales"
-                                                    error={fieldState.error?.message}
-                                                    {...field}
-                                                />
-                                            )} />
-                                        </div>
-                                    </fieldset>
-                                </form>
-                            </Form>
-                    </FormSplitLayout>
-                )}
-            </Drawer >
+                ) : formNode}
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }

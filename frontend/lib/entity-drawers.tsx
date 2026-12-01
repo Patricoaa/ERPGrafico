@@ -589,8 +589,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── HR extended ───────────────────────────────────────────────────────────
     // * requires full absence data — EntityBadge always provides it
     "hr.absence": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Absence> endpoint="/hr/absences" id={id} data={data} label="inasistencia">
-            {(record) => <AbsenceDrawer open={open} onOpenChange={onOpenChange} absence={record} onSaved={() => onSuccess?.()} />}
+        <RecordDrawer<Absence> endpoint="/hr/absences" id={id} data={data} label="inasistencia" refetch>
+            {(record, pending) => <AbsenceDrawer open={open} onOpenChange={onOpenChange} absence={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // * requires full concept data — EntityBadge always provides it

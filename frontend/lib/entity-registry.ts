@@ -601,6 +601,7 @@ const REGISTRY = {
   'hr.absence': {
     label: 'hr.absence',
     title: 'Inasistencia',
+    changePermission: 'hr.change_absence',
     titlePlural: 'Inasistencias',
     icon: CalendarX2,
     iconName: 'CalendarX2',

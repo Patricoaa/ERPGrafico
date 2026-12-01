@@ -14,6 +14,8 @@ export function useAbsenceMutations() {
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [ABSENCES_QUERY_KEY])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: ['/hr/absences'] })
     }
 
     const saveAbsence = useMutation({

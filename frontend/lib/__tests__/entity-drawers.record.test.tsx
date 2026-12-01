@@ -37,6 +37,7 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["hr.payrollconcept", "/hr/concepts"],
         ["treasury.terminalprovider", "/treasury/terminal-providers"],
         ["treasury.terminaldevice", "/treasury/terminal-devices"],
+        ["hr.absence", "/hr/absences"],
     ])("%s (ADR-0170): siempre pide el detalle, con la fila como placeholder", (label, endpoint) => {
         const row = { id: 5, name: "Central" }
         const { rerender } = render(<>{drawer(label, { id: 5, data: row })}</>)
@@ -50,7 +51,6 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
 
     it.each([
         ["hr.employee", "/hr/employees"],
-        ["hr.absence", "/hr/absences"],
         ["hr.employeemovement", "/hr/employee-movements"],
         ["core.user", "/core/users"],
         ["treasury.bank", "/treasury/banks"],

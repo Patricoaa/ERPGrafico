@@ -223,7 +223,7 @@ class EmployeeWriteSerializer(serializers.ModelSerializer):
         return EmployeeService.update_employee(instance, validated_data)
 
 
-class AbsenceSerializer(serializers.ModelSerializer):
+class AbsenceSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     employee_name = serializers.CharField(source="employee.contact.name", read_only=True)
     employee_display_id = serializers.CharField(source="employee.display_id", read_only=True)
     absence_type_display = serializers.CharField(source="get_absence_type_display", read_only=True)

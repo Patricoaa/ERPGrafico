@@ -150,3 +150,14 @@ def test_terminal_provider_and_device_details_expose_edit_lock(api_client):
     device = PaymentTerminalDevice.objects.create(name="Caja 1", serial_number="SN-EL-1", provider=provider)
     assert api_client.get(f"/api/treasury/terminal-providers/{provider.pk}/").data["edit_lock"] == UNLOCKED
     assert api_client.get(f"/api/treasury/terminal-devices/{device.pk}/").data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_absence_detail_exposes_edit_lock(api_client):
+    """ADR-0170 fase 4: las inasistencias traen edit_lock en el detalle."""
+    from contacts.models import Contact
+    from hr.models import Absence, Employee
+
+    employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
+    absence = Absence.objects.create(employee=employee, absence_type="AUSENTISMO", start_date="2026-09-02", end_date="2026-09-03", days=2)
+    assert api_client.get(f"/api/hr/absences/{absence.pk}/").data["edit_lock"] == UNLOCKED
