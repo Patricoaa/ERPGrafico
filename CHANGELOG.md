@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.26](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.25...v0.4.26) (2026-12-01)
+
+
+### 🚀 Maintenance
+
+* **deps:** bump python from 3.13-slim to 3.15-slim in /backend ([a90f98a](https://github.com/Patricoaa/ERPGrafico/commit/a90f98a39889e196093d9fde617f3e63d241d6bd))
+
 ### [0.4.25](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.24...v0.4.25) (2026-12-01)
 
 
