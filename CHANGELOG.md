@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.27](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.26...v0.4.27) (2026-12-01)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0170 marco único y arquetipos para drawers de entidades ([14f7cea](https://github.com/Patricoaa/ERPGrafico/commit/14f7ceafa7e5d078a834eaad41a18d3221754b55))
+* **plan:** marco EntityDrawer + piloto catálogo ([7faae0c](https://github.com/Patricoaa/ERPGrafico/commit/7faae0c1183a7d80c6ce459659a36d323b408500))
+* **spec:** marco único y arquetipos para drawers de entidades ([b601767](https://github.com/Patricoaa/ERPGrafico/commit/b601767d759b1c4fad8f433bab186318db062a57))
+
+
+### ✨ Features
+
+* **core:** edit_lock en el detalle de registros con EditPolicy (ADR-0170) ([946e68f](https://github.com/Patricoaa/ERPGrafico/commit/946e68f0e5065ae861bed9610851dcd0f8f2f76d))
+* **drawer:** marco EntityDrawer con arquetipos (ADR-0170) ([dae8164](https://github.com/Patricoaa/ERPGrafico/commit/dae8164887177831863c16a2655bb53f0eea3c66))
+* **drawer:** modo del drawer según permiso y edit_lock (ADR-0170) ([5de12f2](https://github.com/Patricoaa/ERPGrafico/commit/5de12f2153c423e8a2f8606255a70b1f3dc5de22))
+* **inventory:** bodega sobre EntityDrawer, arquetipo catálogo (ADR-0170) ([3798c2c](https://github.com/Patricoaa/ERPGrafico/commit/3798c2c93d2e0209f6923ec01dbae4e62f269c09))
+* **inventory:** unidad de medida sobre EntityDrawer (ADR-0170) ([772f87b](https://github.com/Patricoaa/ERPGrafico/commit/772f87ba789cb34a71693c26ff3be828daedaf9c))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** el detalle por id no pisa ediciones ni bloquea el drawer (ADR-0170) ([129bcbc](https://github.com/Patricoaa/ERPGrafico/commit/129bcbc0a8f193aa3ae4e885d820ad58e6d2acbb))
+
 ### [0.4.26](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.25...v0.4.26) (2026-12-01)
 
 
