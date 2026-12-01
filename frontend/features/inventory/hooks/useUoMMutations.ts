@@ -66,7 +66,30 @@ export function useUoMMutations() {
         },
     })
 
+    /** Archive pattern: PATCH is_active (hard delete is blocked server-side with 405). */
+    const archiveUoM = useMutation({
+        mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) =>
+            (await api.patch<UoM>(`/inventory/uoms/${id}/`, { is_active })).data,
+        onSuccess: () => {
+            markLocalMutation()
+            invalidateUoMs()
+            // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+            queryClient.invalidateQueries({ queryKey: ['/inventory/uoms'] })
+        },
+    })
+
+    const archiveUoMCategory = useMutation({
+        mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) =>
+            (await api.patch<UoMCategory>(`/inventory/uom-categories/${id}/`, { is_active })).data,
+        onSuccess: () => {
+            markLocalMutation()
+            invalidateUoMsAndCategories()
+        },
+    })
+
     return {
+        archiveUoM: archiveUoM.mutateAsync,
+        archiveUoMCategory: archiveUoMCategory.mutateAsync,
         saveUoM: saveUoM.mutateAsync,
         isSaving: saveUoM.isPending,
         deleteUoM: deleteUoM.mutateAsync,

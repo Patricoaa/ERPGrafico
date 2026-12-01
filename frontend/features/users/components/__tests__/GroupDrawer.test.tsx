@@ -30,7 +30,7 @@ describe("GroupDrawer sobre EntityDrawer (ADR-0170)", () => {
     })
 
     it("sin permiso (auth.change_group): aviso, campos deshabilitados y Eliminar deshabilitado", () => {
-        m.can.mockImplementation((p) => p !== "auth.change_group")
+        m.can.mockImplementation((p) => p !== "auth.change_group" && p !== "auth.delete_group")
         render(<GroupDrawer open onOpenChange={vi.fn()} initialData={role} />)
         expect(screen.getByText("No tienes permiso para editar grupo")).toBeInTheDocument()
         expect(screen.getByPlaceholderText("Ej: Bodega, Ventas...")).toBeDisabled()

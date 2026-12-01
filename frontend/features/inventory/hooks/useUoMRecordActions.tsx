@@ -5,12 +5,12 @@ import { toast } from "sonner"
 import { useGlobalModals } from "@/components/providers"
 import { useArchiveRecordAction } from "@/features/_shared"
 import type { UoMActionsCtx, UoMRecord } from "../uomActions"
-import { useUoMs } from "./useUoMs"
+import { useUoMMutations } from "./useUoMMutations"
 
 /** Unidad de medida: confirmation and mutation of its record actions, shared by the row and the drawer (ADR-0171). */
 export function useUoMRecordActions(): { ctx: UoMActionsCtx; dialogs: ReactNode } {
     const { openEntity } = useGlobalModals()
-    const { archiveUoM } = useUoMs()
+    const { archiveUoM } = useUoMMutations()
     const archive = useArchiveRecordAction<UoMRecord>({
         label: "inventory.uom",
         isActive: (u) => u.is_active,

@@ -12,6 +12,10 @@ const both = createEntityActions<W, object>((item) => [
     { action: item.is_active ? "archive" : "restore", onClick: vi.fn() },
 ])
 const onlyArchive = createEntityActions<W, object>(() => [{ action: "archive", onClick: vi.fn() }])
+const withDelete = createEntityActions<W, object>(() => [
+    { action: "delete", onClick: vi.fn() },
+    { action: "archive", onClick: vi.fn() },
+])
 const w: W = { id: 4, is_active: true }
 
 describe("useRecordActions (ADR-0171)", () => {
@@ -45,5 +49,28 @@ describe("useRecordActions (ADR-0171)", () => {
     it("forDrawer(null) → []", () => {
         const { result } = renderHook(() => useRecordActions(both, {}, "inventory.warehouse"))
         expect(result.current.forDrawer(null)).toEqual([])
+    })
+
+    it("eliminar pide delete_*, no change_*; archivar sigue pidiendo change_*", () => {
+        auth.can.mockImplementation((p) => p === "inventory.change_warehouse")
+        const { result, rerender } = renderHook(() => useRecordActions(withDelete, {}, "inventory.warehouse"))
+        expect(result.current.forDrawer(w)).toEqual([
+            expect.objectContaining({ id: "delete", disabled: true, disabledReason: "No tienes permiso para eliminar bodega" }),
+            expect.objectContaining({ id: "archive", disabled: false }),
+        ])
+        auth.can.mockImplementation((p) => p === "inventory.delete_warehouse")
+        rerender()
+        expect(result.current.forDrawer(w)).toEqual([
+            expect.objectContaining({ id: "delete", disabled: false }),
+            expect.objectContaining({ id: "archive", disabled: true, disabledReason: "No tienes permiso para editar bodega" }),
+        ])
+    })
+
+    it("defaultAction: devuelve el clic de la única acción solo si está habilitada", () => {
+        const { result } = renderHook(() => useRecordActions(onlyArchive, {}, "inventory.warehouse"))
+        expect(result.current.defaultAction(w)).toBeTypeOf("function")
+        auth.can.mockReturnValue(false)
+        const { result: denied } = renderHook(() => useRecordActions(onlyArchive, {}, "inventory.warehouse"))
+        expect(denied.current.defaultAction(w)).toBeNull()
     })
 })

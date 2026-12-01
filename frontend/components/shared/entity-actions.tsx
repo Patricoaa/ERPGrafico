@@ -64,6 +64,14 @@ function inRow(a: StructuredAction): boolean {
     return a.visible !== false && surfaceOf(a) !== "drawer"
 }
 
+/** Click of the row's only visible action, or `null` with 0, 2+ or a disabled one (a disabled action never runs from a row click). */
+export function defaultActionOf(actions: StructuredAction[]): ((e: React.MouseEvent) => void) | null {
+    const visible = actions.filter(inRow)
+    const only = visible.length === 1 ? visible[0] : null
+    if (!only || !('action' in only) || only.disabled) return null
+    return only.onClick as (e: React.MouseEvent) => void
+}
+
 /**
  * Structured actions → items of the drawer's ⋮ (`DocumentActionsMenu`, ADR-0171): drops row-only
  * navigation, hidden actions and separators; archive and destructive intents go last, separated.

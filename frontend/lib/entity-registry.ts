@@ -647,17 +647,6 @@ const REGISTRY = {
     listUrl: '/settings/workflow/tasks',
     viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
-  'finance.bankjournal': {
-    label: 'finance.bankjournal',
-    title: 'Diario Banco',
-    titlePlural: 'Diarios de Banco',
-    icon: Landmark,
-    iconName: 'Landmark',
-    description: 'Bitácora de transacciones bancarias',
-    shortTemplate: 'BJ-{id}',
-    listUrl: '/finances/statements',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
-  },
   'finance.payment': {
     label: 'finance.payment',
     title: 'Pago',

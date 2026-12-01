@@ -44,7 +44,7 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
             await Promise.all(items.map(w => archiveWarehouse({ id: w.id, is_active: !isArchiving })))
             toast.success(`${items.length} bodegas ${isArchiving ? "archivadas" : "restauradas"}`)
         } catch (error) {
-            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} los bodegas`)
+            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} las bodegas`)
             throw error
         }
    })

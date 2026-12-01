@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useCreditLineMutations } from '../hooks/useCreditLines'
 import { LabeledInput, LabeledSelect, LabeledCheckbox, Section } from '@/components/shared'
 import { EntityDrawer, useRecordActions } from '@/features/_shared'
+import { showApiError } from "@/lib/errors"
 import { useCreditLineRecordActions } from '../hooks/useCreditLineRecordActions'
 import { creditLineActions } from './creditLineActions'
 import { creditLineSchema as schema, type CreditLineFormValues as FormValues } from './schema'
@@ -109,12 +110,16 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccou
     const { forDrawer } = useRecordActions(creditLineActions, recordActions.ctx, 'treasury.creditline')
 
     const onSubmit = async (values: FormValues) => {
-        if (creditLine) {
-            await update.mutateAsync({ id: creditLine.id, data: values })
-        } else {
-            await create.mutateAsync(values as unknown as CreditLineCreatePayload)
+        try {
+            if (creditLine) {
+                await update.mutateAsync({ id: creditLine.id, data: values })
+            } else {
+                await create.mutateAsync(values as unknown as CreditLineCreatePayload)
+            }
+            onOpenChange(false)
+        } catch (error: unknown) {
+            showApiError(error, "No se pudo guardar la línea de crédito")
         }
-        onOpenChange(false)
     }
 
     const accountOptions = checkingAccounts.map((a: TreasuryAccount) => ({

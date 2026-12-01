@@ -67,10 +67,10 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
                 serial_number: values.serial_number,
                 model: values.model || undefined,
                 supported_payment_methods: (values.supported_payment_methods || []).map(v => parseInt(v)),
-                is_active: true,
             }
+            // Editing keeps the device's state: only a new device starts active.
             if (device) await updateDevice({ id: device.id, data })
-            else await createDevice(data)
+            else await createDevice({ ...data, is_active: true })
             onSuccess?.()
             onOpenChange(false)
         } catch {

@@ -5,12 +5,12 @@ import { toast } from "sonner"
 import { useGlobalModals } from "@/components/providers"
 import { useArchiveRecordAction } from "@/features/_shared"
 import type { AttributeActionsCtx, AttributeRecord } from "../components/attributeActions"
-import { useAttributes } from "./useAttributes"
+import { useAttributeMutations } from "./useAttributeMutations"
 
 /** Atributo: confirmation and mutation of its record actions, shared by the row and the drawer (ADR-0171). */
 export function useAttributeRecordActions(): { ctx: AttributeActionsCtx; dialogs: ReactNode } {
     const { openEntity } = useGlobalModals()
-    const { archiveAttribute } = useAttributes()
+    const { archiveAttribute } = useAttributeMutations()
     const archive = useArchiveRecordAction<AttributeRecord>({
         label: "inventory.attribute",
         isActive: (a) => a.is_active,

@@ -40,3 +40,9 @@ El resultado: Bodega tenía dos confirmaciones distintas para Archivar, una con 
 - Un drawer migrado a `EntityDrawer` no arma su ⋮ a mano para acciones que la fila también tenga: usa `forDrawer(record)`.
 - Las definiciones legadas en JSX siguen funcionando en la fila. `structured()` devuelve `[]` para ellas, así que no llegan al drawer hasta convertirlas a forma estructurada.
 - Las 52 definiciones existentes no cambian de comportamiento en la fila. Solo se ajustaron los cinco archivos que usaban el evento (`e?.stopPropagation()`).
+
+## Enmienda (2026-12-01): permiso de borrado y `defaultAction`
+
+- La acción `delete` se habilita con `<app>.delete_<modelo>` (DRF lo exige en DELETE); el resto de las acciones de escritura siguen con `change_*` del registry.
+- `useRecordActions` expone `defaultAction(item)`: el clic de la única acción visible, `null` si está deshabilitada. No usar el `defaultAction` de la fábrica, que no pasa por el control de permisos.
+- Las acciones de archivar leen solo hooks de mutaciones, sin cargar la lista.

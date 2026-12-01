@@ -33,7 +33,7 @@ export function useCreditLineRecordActions({ onEdit, onArchived }: Options = {})
                 onConfirm={archive.confirm}
                 title="Archivar línea de crédito"
                 description="¿Archivar esta línea de crédito? Dejará de estar disponible para nuevos giros."
-                variant="destructive"
+                variant="warning"
             />
         ),
     }

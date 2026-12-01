@@ -12,7 +12,7 @@ export type { DrawerMode, DrawerBaseProps } from './types'
 
 export { resolveEntityDrawerMode } from './resolveEntityDrawerMode'
 export type { EntityDrawerArchetype, EntityDrawerModeInput, EntityDrawerModeResult } from './resolveEntityDrawerMode'
-export { useEntityDrawerMode, changePermissionOf } from './useEntityDrawerMode'
+export { useEntityDrawerMode, changePermissionOf, deletePermissionOf } from './useEntityDrawerMode'
 export { EntityDrawer } from './EntityDrawer'
 export type { EntityDrawerProps, EntityDrawerForm, EntityDrawerContext } from './EntityDrawer'
 export { summaryTab, relationsTab } from './EntityDrawerTabs'

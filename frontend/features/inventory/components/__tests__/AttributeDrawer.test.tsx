@@ -8,6 +8,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/comments")>(),
     EntitySidebar: ({ entityType }: { entityType: string }) => <div data-testid="rail">{entityType}</div>,
 }))
+vi.mock("@/features/inventory/hooks/useAttributeMutations", () => ({ useAttributeMutations: () => ({ archiveAttribute: vi.fn() }) }))
 vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
 vi.mock("@/hooks/useSuggestions", () => ({ useSuggestions: () => ({ suggestions: [], isLoading: false }) }))
 vi.mock("@/features/inventory/hooks/useAttributes", () => ({

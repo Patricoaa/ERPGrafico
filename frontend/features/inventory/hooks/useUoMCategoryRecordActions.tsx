@@ -5,12 +5,12 @@ import { toast } from "sonner"
 import { useGlobalModals } from "@/components/providers"
 import { useArchiveRecordAction } from "@/features/_shared"
 import type { UoMCategoryActionsCtx, UoMCategoryRecord } from "../uomCategoryActions"
-import { useUoMs } from "./useUoMs"
+import { useUoMMutations } from "./useUoMMutations"
 
 /** Categoría de UdM: confirmation and mutation of its record actions, shared by the row and the drawer (ADR-0171). */
 export function useUoMCategoryRecordActions(): { ctx: UoMCategoryActionsCtx; dialogs: ReactNode } {
     const { openEntity } = useGlobalModals()
-    const { archiveUoMCategory } = useUoMs()
+    const { archiveUoMCategory } = useUoMMutations()
     const archive = useArchiveRecordAction<UoMCategoryRecord>({
         label: "inventory.uomcategory",
         isActive: (c) => c.is_active,

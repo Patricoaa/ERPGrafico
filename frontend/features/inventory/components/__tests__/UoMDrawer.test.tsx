@@ -9,6 +9,7 @@ vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForL
 vi.mock("@/features/inventory/hooks/useUoMs", () => ({
     useUoMs: () => ({ categories: [{ id: 1, name: "Peso" }], isLoading: false, saveUoM: vi.fn(), archiveUoM: vi.fn(), isSaving: false, refetch: vi.fn() }),
 }))
+vi.mock("@/features/inventory/hooks/useUoMMutations", () => ({ useUoMMutations: () => ({ archiveUoM: vi.fn(), archiveUoMCategory: vi.fn() }) }))
 vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
 
 const kilo = { id: 9, name: "Kilogramo", category: 1, uom_type: "BIGGER" as const, ratio: "1000", frozen_fields: ["ratio", "category", "uom_type"] }

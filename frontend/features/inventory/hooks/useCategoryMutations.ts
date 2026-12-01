@@ -48,7 +48,18 @@ export function useCategoryMutations() {
         },
     })
 
+    /** Archive pattern: PATCH is_active (hard delete is blocked server-side with 405). */
+    const archiveCategory = useMutation({
+        mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) =>
+            (await api.patch<Category>(`/inventory/categories/${id}/`, { is_active })).data,
+        onSuccess: () => {
+            markLocalMutation()
+            invalidate()
+        },
+    })
+
     return {
+        archiveCategory: archiveCategory.mutateAsync,
         saveCategory: saveCategory.mutateAsync,
         isSaving: saveCategory.isPending,
         deleteCategory: deleteCategory.mutateAsync,
