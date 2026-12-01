@@ -46,8 +46,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
             website: "",
             logo_url: "",
             logo: null,
-            primary_color: "#0f172a",
-            secondary_color: "#3b82f6",
+            brand_color: "",
             business_activity: "",
             contact: null,
         }
@@ -57,8 +56,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
         if (settings) {
             form.reset({
                 ...settings,
-                primary_color: settings.primary_color || "#000000",
-                secondary_color: settings.secondary_color || "#ffffff",
+                brand_color: settings.brand_color || "",
                 contact: settings.contact || null,
             })
         }
@@ -445,6 +443,35 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                                         </div>
                                     </div>
 
+                                    <div className="space-y-4">
+                                        <p className="text-3xs font-bold uppercase text-muted-foreground">Color de marca</p>
+                                        <FormField
+                                            control={form.control as unknown as Control<CompanyFormValues>}
+                                            name="brand_color"
+                                            render={({ field, fieldState }) => (
+                                                <div className="flex items-end gap-3 max-w-sm">
+                                                    <input
+                                                        type="color"
+                                                        aria-label="Elegir color de marca"
+                                                        value={field.value || "#1d4ed8"}
+                                                        onChange={(e) => field.onChange(e.target.value)}
+                                                        className="h-control-lg w-12 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                                                    />
+                                                    <LabeledInput
+                                                        label="Hexadecimal"
+                                                        placeholder="#1D4ED8"
+                                                        maxLength={7}
+                                                        error={fieldState.error?.message}
+                                                        containerClassName="flex-1"
+                                                        {...field}
+                                                    />
+                                                </div>
+                                            )}
+                                        />
+                                        <p className="text-2xs text-muted-foreground italic">
+                                            Lo usa la plantilla Corporativa de los documentos impresos. Vacío: azul por defecto.
+                                        </p>
+                                    </div>
                                 </CardContent>
                             </Card>
                         </TabsContent>

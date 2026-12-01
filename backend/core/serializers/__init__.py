@@ -3,7 +3,15 @@ from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
-from core.models import ActionLog, Attachment, BackgroundJob, CompanySettings, User, UserPreference
+from core.models import (
+    ActionLog,
+    Attachment,
+    BackgroundJob,
+    CompanySettings,
+    DocumentSettings,
+    User,
+    UserPreference,
+)
 
 
 class CustomTokenRefreshSerializer(TokenRefreshSerializer):
@@ -241,6 +249,23 @@ class CompanySettingsSerializer(serializers.ModelSerializer):
             if not attrs.get("address") and contact.address:
                 attrs["address"] = contact.address
         return attrs
+
+
+class DocumentSettingsSerializer(serializers.ModelSerializer):
+    """Presentación de los documentos impresos (ADR-0169 §5)."""
+
+    class Meta:
+        model = DocumentSettings
+        fields = ["template", "paper_size", "footer_text"]
+
+
+class DocumentPreviewSerializer(DocumentSettingsSerializer):
+    """Valores sin guardar para la vista previa; `brand_color` vacío usa el color por defecto."""
+
+    brand_color = serializers.RegexField(r"^#[0-9A-Fa-f]{6}$", required=False, allow_blank=True)
+
+    class Meta(DocumentSettingsSerializer.Meta):
+        fields = [*DocumentSettingsSerializer.Meta.fields, "brand_color"]
 
 
 class ActionLogSerializer(serializers.ModelSerializer):

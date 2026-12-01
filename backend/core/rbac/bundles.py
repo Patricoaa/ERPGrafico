@@ -194,6 +194,8 @@ OVERRIDES: dict[str, list[str]] = {
     "treasury.change_reconciliationsettings":   ["treasury.manage"],
     "core.add_companysettings":                 ["core.manage"],
     "core.change_companysettings":              ["core.manage"],
+    "core.add_documentsettings":                ["core.manage"],
+    "core.change_documentsettings":             ["core.manage"],
 
     # ---------------------------------------------------------------------------
     # Datos maestros (ADR-0116, Clase B) — write requires {app}.manage

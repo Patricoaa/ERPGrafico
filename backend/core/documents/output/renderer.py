@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import logging
 import mimetypes
+import re
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,26 @@ logger = logging.getLogger(__name__)
 
 FONTS_DIR = Path(__file__).resolve().parent / "fonts"
 PAGE_SIZES = {"letter": "letter", "a4": "A4", "legal": "216mm 330mm"}
+TEMPLATES = ("sobria", "corporativa", "clasica", "tecnica")
+DEFAULT_BRAND_COLOR = "#1d4ed8"  # azul de la plantilla Corporativa si la empresa no definió color
+_HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def brand_color(company) -> str:
+    """Color de marca validado: entra en el CSS, así que nunca se interpola un valor libre."""
+    value = getattr(company, "brand_color", "") or ""
+    return value if _HEX_COLOR.match(value) else DEFAULT_BRAND_COLOR
+
+
+def brand_palette(color: str) -> dict[str, str]:
+    """Color de marca + un tinte claro para filas y un color de texto legible encima (blanco o tinta)."""
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    tint = "#" + "".join(f"{round(c + (255 - c) * 0.9):02x}" for c in (r, g, b))
+    luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    light = luminance > 0.6
+    # Texto con el color de marca sobre blanco: un color claro (amarillo) se oscurece para leerse.
+    text = "#" + "".join(f"{round(c * 0.5):02x}" for c in (r, g, b)) if light else color
+    return {"color": color, "tint": tint, "ink": "#18181b" if light else "#ffffff", "text": text}
 
 
 def _logo_data_uri(company) -> str | None:
@@ -102,7 +123,7 @@ def _block_context(block: Block) -> dict[str, Any]:
 def render_html(doc: PrintDocument, *, company, settings, generated_by: str = "") -> str:
     from core.scan_codes import document_code_data_uri
 
-    template = settings.template
+    template = settings.template if settings.template in TEMPLATES else TEMPLATES[0]
     context = {
         "doc": {
             "type": doc.doc_type,
@@ -121,6 +142,7 @@ def render_html(doc: PrintDocument, *, company, settings, generated_by: str = ""
         "fonts_url": FONTS_DIR.as_uri(),
         "template_css": f"documents/css/{template}.css",
         "template_id": template,
+        "brand": brand_palette(brand_color(company)),
     }
     return render_to_string("documents/frame.html", context)
 

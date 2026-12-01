@@ -11,6 +11,8 @@ import type {
     CompanySettings,
     CompanySettingsUpdatePayload,
     CompanyBranding,
+    DocumentSettings,
+    DocumentPreviewPayload,
     PartnerSettings,
     PartnerSettingsUpdatePayload,
     SystemStatus,
@@ -173,7 +175,25 @@ export const settingsApi = {
         return data
     },
  
-     // ========== Partner Settings ==========
+     // ========== Document Settings (ADR-0169) ==========
+
+    getDocumentSettings: async (): Promise<DocumentSettings> => {
+        const { data } = await api.get<DocumentSettings>('/core/document-settings/current/')
+        return data
+    },
+
+    updateDocumentSettings: async (payload: Partial<DocumentSettings>): Promise<DocumentSettings> => {
+        const { data } = await api.patch<DocumentSettings>('/core/document-settings/current/', payload)
+        return data
+    },
+
+    /** PDF de una OV de ejemplo con valores sin guardar. */
+    previewDocument: async (payload: DocumentPreviewPayload): Promise<Blob> => {
+        const { data } = await api.post<Blob>('/core/document-settings/preview/', payload, { responseType: 'blob' })
+        return new Blob([data], { type: 'application/pdf' })
+    },
+
+    // ========== Partner Settings ==========
  
      /**
       * Fetch partner settings

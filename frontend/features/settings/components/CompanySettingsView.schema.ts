@@ -10,8 +10,7 @@ export const companySchema = z.object({
     website: z.string().url("URL inválida").or(z.literal("")).default(""),
     logo_url: z.string().default(""),
     logo: z.string().nullable().default(null),
-    primary_color: z.string().default("#0f172a"),
-    secondary_color: z.string().default("#3b82f6"),
+    brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use un color hexadecimal, por ejemplo #1D4ED8").or(z.literal("")).default(""),
     business_activity: z.string().default(""),
     contact: z.number().nullable().default(null),
 }).refine(data => {

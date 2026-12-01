@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Settings } from "lucide-react"
 import { BaseModal, DrawerLayout } from "@/components/shared"
 import { CompanySettingsView } from "./CompanySettingsView"
+import { DocumentSettingsView } from "./DocumentSettingsView"
 import { UnifiedAccountsView } from "./UnifiedAccountsView"
 import { WorkflowSettings } from "@/features/workflow"
 import { GlobalSettingsSidebar } from "./GlobalSettingsSidebar"
@@ -54,6 +55,7 @@ export function GlobalSettingsModal({
                     {activeSection === "company_branding" && (
                         <CompanySettingsView activeTab="branding" />
                     )}
+                    {activeSection === "company_documents" && <DocumentSettingsView />}
                     {activeSection.startsWith("accounts_") && (
                         <UnifiedAccountsView activeTab={activeSection.replace("accounts_", "")} />
                     )}

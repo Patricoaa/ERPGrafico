@@ -1,0 +1,25 @@
+/* Plantilla Corporativa (ADR-0169 §4): Archivo, banda con el color de marca, tablas rellenas. */
+@font-face { font-family: "DocArchivo"; src: url("{{ fonts_url }}/Archivo-Variable.woff2") format("woff2"); font-weight: 100 900; }
+.tpl-corporativa { font-family: "DocArchivo", "DocSans", sans-serif; --ink: #18181b; --soft: #5f5f69; --rule: #e4e4e7; }
+.tpl-corporativa .doc-head { background: var(--brand); color: var(--brand-ink); margin: -14mm -15mm 0; padding: 9mm 15mm 7mm; }
+.tpl-corporativa .doc-head .company span,
+.tpl-corporativa .doc-head .doc-type,
+.tpl-corporativa .doc-head .doc-date { opacity: 0.85; }
+.tpl-corporativa .logo { background: #fff; padding: 1.5mm; border-radius: 1.5mm; }
+.tpl-corporativa .logo-fallback { background: var(--brand-ink); color: var(--brand); border-radius: 50%; }
+.tpl-corporativa .doc-type { font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; }
+.tpl-corporativa .doc-number { font-weight: 800; }
+.tpl-corporativa .doc-status { margin-top: 1.5mm; font-size: 7pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; background: var(--brand-ink); color: var(--brand); border-radius: 4mm; padding: 0.5mm 2.5mm; }
+.tpl-corporativa .block-title { color: var(--brand-text); font-weight: 700; }
+.tpl-corporativa .field dt,
+.tpl-corporativa .party span,
+.tpl-corporativa .lines td small { color: var(--soft); }
+.tpl-corporativa .block-context .fields { background: var(--brand-tint); border-radius: 1.5mm; padding: 2.5mm 3mm; }
+.tpl-corporativa .lines,
+.tpl-corporativa .totals { border-collapse: separate; border-spacing: 0; }
+.tpl-corporativa .lines th { background: var(--brand); color: var(--brand-ink); }
+.tpl-corporativa .lines tbody tr:nth-child(even) td { background: var(--brand-tint); }
+.tpl-corporativa .lines tr.section td { color: var(--brand-text); border-bottom: 0.8pt solid var(--brand); background: none; }
+.tpl-corporativa .totals tr.grand td { background: var(--brand); color: var(--brand-ink); padding: 2mm; }
+.tpl-corporativa .signature { border-top: 0.8pt solid var(--brand); color: var(--soft); }
+.tpl-corporativa .page-footer { color: var(--soft); border-top: 1.5pt solid var(--brand); padding-top: 2mm; }

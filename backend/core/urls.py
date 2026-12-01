@@ -10,6 +10,7 @@ from .views import (
     BackgroundJobViewSet,
     ChangePasswordView,
     CompanySettingsViewSet,
+    DocumentSettingsViewSet,
     CurrentUserView,
     GlobalAuditLogView,
     GroupViewSet,
@@ -27,6 +28,7 @@ router = DefaultRouter()
 router.register(r"users", UserViewSet, basename="user")
 router.register(r"groups", GroupViewSet, basename="group")
 router.register(r"company", CompanySettingsViewSet, basename="companysettings")
+router.register(r"document-settings", DocumentSettingsViewSet, basename="documentsettings")
 router.register(r"action-logs", ActionLogViewSet, basename="actionlog")
 router.register(r"jobs", BackgroundJobViewSet, basename="jobs")
 
