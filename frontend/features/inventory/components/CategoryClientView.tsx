@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 import React, { useMemo } from "react"
 
@@ -8,7 +8,9 @@ import { Archive, ArchiveRestore } from "lucide-react"
 import { toast } from "sonner"
 import { ActionConfirmModal, type BulkAction } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { categoryActions, type CategoryActionsCtx } from "@/features/inventory/categoryActions"
+import { categoryActions } from "@/features/inventory/categoryActions"
+import { useCategoryRecordActions } from "@/features/inventory/hooks/useCategoryRecordActions"
+import { useRecordActions } from "@/features/_shared"
 import { useCategories, type Category } from "@/features/inventory/hooks/useCategories"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
@@ -36,17 +38,7 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
     )
 
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
-    const { openEntity } = useGlobalModals()
 
-    const archiveConfirm = useConfirmAction<Category>(async (category) => {
-        const isArchiving = category.is_active
-        try {
-            await archiveCategory({ id: category.id, is_active: !category.is_active })
-            toast.success(`Categoría ${isArchiving ? "archivada" : "restaurada"} correctamente`)
-        } catch (error) {
-            showApiError(error, `No se puede ${isArchiving ? "archivar" : "restaurar"} la categoría`)
-        }
-   })
 
     const bulkArchiveConfirm = useConfirmAction<Category[]>(async (items) => {
         const isArchiving = items.every(c => c.is_active)
@@ -59,10 +51,8 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
         }
    })
 
-    const actionsCtx: CategoryActionsCtx = {
-        onEdit: (id) => openEntity("inventory.category", id),
-        onArchive: (category) => archiveConfirm.requestConfirm(category),
-    }
+    const recordActions = useCategoryRecordActions()
+    const rowActions = useRecordActions(categoryActions, recordActions.ctx, "inventory.category")
 
     const bulkActions = useMemo<BulkAction<Category>[]>(() => [
         {
@@ -91,7 +81,7 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
                 selection="bulk"
                 view={view}
                 onViewChange={onViewChange}
-                actions={categoryActions.forCollection(actionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -112,31 +102,11 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
                         onSuccess={() => { void refetch() }}
                         open={open}
                         onOpenChange={(open) => { if (!open) panel.close() }}
-                        // mode is handled internally by CategoryDrawer via useDrawerMode
                     />
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title={archiveConfirm.payload?.is_active ? "Archivar Categoría" : "Restaurar Categoría"}
-                variant={archiveConfirm.payload?.is_active ? "warning" : "default"}
-                confirmText={archiveConfirm.payload?.is_active ? "Archivar" : "Restaurar"}
-                description={
-                    archiveConfirm.payload?.is_active ? (
-                        <p>
-                            ¿Está seguro de que desea archivar la categoría <strong>{archiveConfirm.payload?.name}</strong>?
-                            Dejará de estar disponible para nuevos productos. Puede restaurarla más adelante.
-                        </p>
-                    ) : (
-                        <p>
-                            ¿Está seguro de que desea restaurar la categoría <strong>{archiveConfirm.payload?.name}</strong>?
-                        </p>
-                    )
-                }
-            />
+            {recordActions.dialogs}
 
             <ActionConfirmModal
                 open={bulkArchiveConfirm.isOpen}

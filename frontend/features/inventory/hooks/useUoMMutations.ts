@@ -13,7 +13,11 @@ export function useUoMMutations() {
     const { markLocalMutation } = useRealtime()
 
     const invalidateUoMs = () => invalidateCrossFeature(queryClient, [UOMS_KEYS.all])
-    const invalidateUoMsAndCategories = () => invalidateCrossFeature(queryClient, [UOMS_KEYS.all, UOM_CATEGORIES_KEYS.all])
+    const invalidateUoMsAndCategories = () => {
+        invalidateCrossFeature(queryClient, [UOMS_KEYS.all, UOM_CATEGORIES_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: ['/inventory/uom-categories'] })
+    }
 
     const deleteUoM = useMutation({
         mutationFn: async (id: number) => api.delete(`/inventory/uoms/${id}/`),

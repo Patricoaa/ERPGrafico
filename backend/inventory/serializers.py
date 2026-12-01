@@ -143,7 +143,7 @@ def _pricing_block(obj: Product, context: dict) -> dict:
     }
 
 
-class ProductAttributeSerializer(serializers.ModelSerializer):
+class ProductAttributeSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     class Meta:
         model = ProductAttribute
         fields = ["id", "name", "created_at", "is_active"]
@@ -157,7 +157,7 @@ class ProductAttributeValueSerializer(serializers.ModelSerializer):
         fields = ["id", "attribute", "attribute_name", "value"]
 
 
-class ProductCategorySerializer(serializers.ModelSerializer):
+class ProductCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
 
     class Meta:
@@ -176,7 +176,7 @@ class ProductCategorySerializer(serializers.ModelSerializer):
         ]
 
 
-class UoMCategorySerializer(serializers.ModelSerializer):
+class UoMCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     class Meta:
         model = UoMCategory
         fields = "__all__"

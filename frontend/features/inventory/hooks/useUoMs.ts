@@ -192,6 +192,7 @@ export function useUoMs(filters?: FilterState) {
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [UOM_CATEGORIES_KEYS.all, UOMS_KEYS.all])
+            queryClient.invalidateQueries({ queryKey: ['/inventory/uom-categories'] })
         },
     })
     return {

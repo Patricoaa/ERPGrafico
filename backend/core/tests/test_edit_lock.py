@@ -106,3 +106,20 @@ def test_detail_and_write_actions_have_edit_lock(uom, action):
     view = _View()
     view.action = action
     assert UoMSerializer(uom, context={"view": view}).data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url",
+    ["/api/inventory/uom-categories/{pk}/", "/api/inventory/categories/{pk}/", "/api/inventory/attributes/{pk}/"],
+)
+def test_catalog_details_expose_edit_lock(api_client, url):
+    """ADR-0170 fase 4: los catálogos migrados traen edit_lock en el detalle."""
+    from inventory.models import ProductAttribute, ProductCategory, UoMCategory
+
+    obj = {
+        "uom-categories": lambda: UoMCategory.objects.create(name="Masa"),
+        "categories": lambda: ProductCategory.objects.create(name="Insumos"),
+        "attributes": lambda: ProductAttribute.objects.create(name="Color"),
+    }[url.split("/")[3]]()
+    assert api_client.get(url.format(pk=obj.pk)).data["edit_lock"] == UNLOCKED

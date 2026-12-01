@@ -419,6 +419,7 @@ const REGISTRY = {
   'inventory.attribute': {
     label: 'inventory.attribute',
     title: 'Atributo',
+    changePermission: 'inventory.change_productattribute',
     titlePlural: 'Atributos',
     icon: Tag,
     iconName: 'Tag',
@@ -1012,6 +1013,7 @@ const REGISTRY = {
   'inventory.category': {
     label: 'inventory.category',
     title: 'Categoría',
+    changePermission: 'inventory.change_productcategory',
     titlePlural: 'Categorías',
     icon: LayoutGrid,
     iconName: 'LayoutGrid',
@@ -1037,6 +1039,7 @@ const REGISTRY = {
   'inventory.uomcategory': {
     label: 'inventory.uomcategory',
     title: 'Categoría de Medida',
+    changePermission: 'inventory.change_uomcategory',
     titlePlural: 'Categorías de Medida',
     icon: Scale,
     iconName: 'Scale',

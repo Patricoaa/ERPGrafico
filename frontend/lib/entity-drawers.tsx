@@ -471,8 +471,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // Categoría, almacén, UdM, atributo y regla de precio: con la fila abren directo; solo con id cargan
     // el registro (ADR-0152). Siempre en edición, igual que al abrirlos desde su lista.
     "inventory.category": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<ProductCategory> endpoint="/inventory/categories" id={id} data={data} label="categoría">
-            {(record) => <CategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<ProductCategory> endpoint="/inventory/categories" id={id} data={data} label="categoría" refetch>
+            {(record, pending) => <CategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "inventory.warehouse": ({ id, open, onOpenChange, data, onSuccess }) => (
@@ -486,8 +486,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         </RecordDrawer>
     ),
     "inventory.attribute": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Partial<Attribute>> endpoint="/inventory/attributes" id={id} data={data} label="atributo">
-            {(record) => <AttributeDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<Partial<Attribute>> endpoint="/inventory/attributes" id={id} data={data} label="atributo" refetch>
+            {(record, pending) => <AttributeDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "treasury.bankloan": ({ id, open, onOpenChange }) => <LoanRecordDrawer id={id} open={open} onOpenChange={onOpenChange} />,
@@ -514,8 +514,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         <BudgetRecordEditor id={id} data={data} open={open} onOpenChange={onOpenChange} view={view} />
     ),
     "inventory.uomcategory": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<UoMCategory> endpoint="/inventory/uom-categories" id={id} data={data} label="categoría de unidades">
-            {(record) => <UoMCategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<UoMCategory> endpoint="/inventory/uom-categories" id={id} data={data} label="categoría de unidades" refetch>
+            {(record, pending) => <UoMCategoryDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // El detalle del conteo dispara onApplied tras aplicarlo sin cerrarse: refresca la lista, no cierra la pestaña.

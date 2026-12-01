@@ -60,7 +60,11 @@ export function useAttributes({ filters }: { filters?: AttributeFilters } = {}) 
         staleTime: staleTime.reference, // 15 min — datos de configuración
     })
 
-    const invalidate = () => invalidateCrossFeature(queryClient, [ATTRIBUTES_QUERY_KEY])
+    const invalidate = () => {
+        invalidateCrossFeature(queryClient, [ATTRIBUTES_QUERY_KEY])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: ['/inventory/attributes'] })
+    }
 
     const saveAttributeMutation = useMutation({
         mutationFn: async ({ id, payload }: { id: number | null, payload: Partial<Attribute> }) => {

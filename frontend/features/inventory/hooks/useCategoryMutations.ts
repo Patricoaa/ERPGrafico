@@ -14,6 +14,8 @@ export function useCategoryMutations() {
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [CATEGORIES_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: ['/inventory/categories'] })
     }
 
     const saveCategory = useMutation({

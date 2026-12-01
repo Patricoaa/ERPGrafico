@@ -61,8 +61,8 @@ describe("useEntityDrawerMode", () => {
     })
     it("deriva el permiso del label cuando el registry no lo declara", () => {
         auth.can.mockReturnValue(true)
-        renderHook(() => useEntityDrawerMode("inventory.attribute", { id: 1 }, { archetype: "catalog", recordPending: false }))
-        expect(auth.can).toHaveBeenCalledWith("inventory.change_attribute")
+        renderHook(() => useEntityDrawerMode("hr.employee", { id: 1 }, { archetype: "catalog", recordPending: false }))
+        expect(auth.can).toHaveBeenCalledWith("hr.change_employee")
     })
     it("lee edit_lock del registro", () => {
         auth.can.mockReturnValue(true)

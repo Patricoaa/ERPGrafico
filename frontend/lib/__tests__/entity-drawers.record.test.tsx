@@ -30,6 +30,9 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
     it.each([
         ["inventory.warehouse", "/inventory/warehouses"],
         ["inventory.uom", "/inventory/uoms"],
+        ["inventory.category", "/inventory/categories"],
+        ["inventory.attribute", "/inventory/attributes"],
+        ["inventory.uomcategory", "/inventory/uom-categories"],
     ])("%s (ADR-0170): siempre pide el detalle, con la fila como placeholder", (label, endpoint) => {
         const row = { id: 5, name: "Central" }
         const { rerender } = render(<>{drawer(label, { id: 5, data: row })}</>)
@@ -46,9 +49,6 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["hr.absence", "/hr/absences"],
         ["hr.employeemovement", "/hr/employee-movements"],
         ["core.user", "/core/users"],
-        ["inventory.category", "/inventory/categories"],
-        ["inventory.attribute", "/inventory/attributes"],
-        ["inventory.uomcategory", "/inventory/uom-categories"],
         ["treasury.terminalprovider", "/treasury/terminal-providers"],
         ["treasury.terminaldevice", "/treasury/terminal-devices"],
         ["treasury.bank", "/treasury/banks"],
