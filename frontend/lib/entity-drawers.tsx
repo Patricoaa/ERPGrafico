@@ -481,8 +481,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         </RecordDrawer>
     ),
     "inventory.uom": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Partial<UoM>> endpoint="/inventory/uoms" id={id} data={data} label="unidad de medida">
-            {(record) => <UoMDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<Partial<UoM>> endpoint="/inventory/uoms" id={id} data={data} label="unidad de medida" refetch>
+            {(record, pending) => <UoMDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "inventory.attribute": ({ id, open, onOpenChange, data, onSuccess }) => (
