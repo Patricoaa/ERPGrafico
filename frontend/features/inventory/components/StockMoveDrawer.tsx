@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react'
 import { DataCell } from '@/components/shared'
-import { PrintableLayout, usePrintableDrawer, type TransactionDrawerProps } from '@/features/_shared'
+import { type TransactionDrawerProps } from '@/features/_shared'
 import { DocumentRefLink, DocumentSheet, SHEET_LEFT } from '@/features/documents'
 import { useGlobalModalActions } from '@/components/providers/GlobalModalProvider'
 import { useStockMove } from '@/features/inventory/hooks/useStockMoves'
@@ -18,7 +18,6 @@ interface StockMoveDrawerProps extends TransactionDrawerProps {
 export function StockMoveDrawer({ id, open, onOpenChange, stockMoveId }: StockMoveDrawerProps) {
     const entityId = id ?? stockMoveId ?? null
     const { data: move, isLoading, isError } = useStockMove(entityId)
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { setEntityDisplay } = useGlobalModalActions()
     const productId = Number((move as unknown as Record<string, unknown> | undefined)?.product) || null
 
@@ -30,14 +29,6 @@ export function StockMoveDrawer({ id, open, onOpenChange, stockMoveId }: StockMo
 
     return (
         <>
-            <PrintableLayout ref={printRef} title="Movimiento de Stock" displayId={move?.display_id ?? `#${entityId}`}>
-                <div className="text-4xs space-y-1 mb-2">
-                    <div className="flex justify-between"><span>Producto:</span><span>{move?.product_name ?? '-'}</span></div>
-                    <div className="flex justify-between"><span>Cantidad:</span><span>{move?.quantity ?? '0'} {move?.uom_name ?? ''}</span></div>
-                    <div className="flex justify-between"><span>Origen:</span><span>{move?.source_location_name ?? '-'}</span></div>
-                    <div className="flex justify-between"><span>Destino:</span><span>{move?.destination_location_name ?? '-'}</span></div>
-                </div>
-            </PrintableLayout>
 
             <DocumentSheet
                 label="inventory.stockmove"
@@ -47,7 +38,7 @@ export function StockMoveDrawer({ id, open, onOpenChange, stockMoveId }: StockMo
                 isLoading={isLoading}
                 error={isError ? new Error("No se pudo cargar el movimiento.") : undefined}
                 loadingLabel="Cargando movimiento de stock"
-                onPrint={handlePrint}
+                printable
                 auditType="stock_move"
                 context={move ? [
                     {

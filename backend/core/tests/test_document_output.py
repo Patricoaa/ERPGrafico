@@ -72,6 +72,7 @@ def test_sale_order_build_query_count_does_not_grow_with_lines(sale_order_with_l
             build_document("sales.saleorder", sale_order_with_lines.pk)
         return len(ctx.captured_queries)
 
+    queries()  # la primera lectura crea y cachea los singletons de configuración
     baseline = queries()
     for i in range(4):
         SaleLine.objects.create(
@@ -154,7 +155,7 @@ def test_pdf_endpoint_requires_view_permission(sale_order_with_lines):
 
 @pytest.mark.django_db
 def test_pdf_endpoint_rejects_non_printable_label(api_client, sale_order_with_lines):
-    response = api_client.get(_url("sales.saledelivery", 1))
+    response = api_client.get(_url("treasury.bankstatement", 1))  # imprimible desde la fase 4
 
     assert response.status_code == 404
     assert "no es imprimible" in response.json()["detail"]
@@ -224,7 +225,10 @@ PREVIEW_URL = "/api/core/document-settings/preview/"
 
 @pytest.mark.django_db
 def test_document_settings_get_and_patch(api_client):
-    assert api_client.get(SETTINGS_URL).json() == {"template": "sobria", "paper_size": "letter", "footer_text": ""}
+    assert api_client.get(SETTINGS_URL).json() == {
+        "template": "sobria", "paper_size": "letter", "footer_text": "",
+        "sale_order_terms": "", "purchase_order_terms": "", "work_order_terms": "",
+    }
 
     response = api_client.patch(SETTINGS_URL, {"template": "clasica", "paper_size": "a4"}, format="json")
 

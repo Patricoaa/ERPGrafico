@@ -61,6 +61,13 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         related_name="purchase_order",
     )
 
+    terms_snapshot = models.TextField(
+        _("Texto fijo al confirmar"),
+        blank=True,
+        default="",
+        editable=False,
+        help_text=_("Copia del texto fijo vigente al confirmar; el PDF la imprime (ADR-0169 §6)."),
+    )
     supplier_reference = models.CharField(
         _("Referencia Proveedor"), max_length=50, blank=True, help_text="Ej: Nro Factura Proveedor"
     )

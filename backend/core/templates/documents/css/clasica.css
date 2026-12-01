@@ -25,3 +25,5 @@
 .tpl-clasica .totals tr.grand td { border-top: 2.2pt double var(--ink); font-weight: 600; }
 .tpl-clasica .signature { border-top: 0.6pt solid var(--ink); font-style: italic; color: var(--soft); }
 .tpl-clasica .page-footer { color: var(--soft); font-style: italic; border-top: 0.5pt solid var(--rule); padding-top: 2mm; }
+.tpl-clasica .spec dt { text-transform: none; font-variant: small-caps; font-size: 9pt; color: var(--soft); }
+.tpl-clasica .block-terms p { font-style: italic; }

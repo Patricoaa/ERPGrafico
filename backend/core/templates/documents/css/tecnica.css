@@ -31,3 +31,7 @@
 .tpl-tecnica .totals tr.grand td { background: var(--ink); color: #fff; }
 .tpl-tecnica .signature { border-top: 1pt solid var(--ink); }
 .tpl-tecnica .page-footer { border-top: 1pt solid var(--ink); padding-top: 2mm; font-size: 6.5pt; }
+.tpl-tecnica .specs { border: var(--grid); }
+.tpl-tecnica .spec { padding: 1.5mm 3mm; border-bottom: var(--grid); }
+.tpl-tecnica .spec:last-child { border-bottom: 0; }
+.tpl-tecnica .block-terms { border: var(--grid); padding: 2.5mm 3mm; }

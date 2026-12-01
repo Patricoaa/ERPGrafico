@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, useFieldArray, type Resolver, type Control } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -12,7 +12,8 @@ import {
 
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { Trash2, Save, Workflow, Box, CheckCircle2, Truck, Package } from "lucide-react"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { DocumentPreviewModal, useDocumentOutput } from "@/features/documents"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
@@ -23,7 +24,7 @@ import { productionApi, useAllowedDteTypes } from "../hooks"
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { SubmitButton, CancelButton, DataCell, Drawer, FormFooter, FormLineItemsTable, FormSplitLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
+import { SubmitButton, CancelButton, DataCell, DocumentActionsMenu, Drawer, FormFooter, FormLineItemsTable, FormSplitLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
 import { formDrawerWidth } from "@/lib/form-widths"
@@ -106,7 +107,6 @@ export function BOMDrawer({
     const [, setLoading] = useState(false)
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: bomToEdit })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [selectedProduct, setSelectedProduct] = useState<ProductMinimal | null>(initialProduct || null)
     const [selectedVariant, setSelectedVariant] = useState<ProductMinimal | null>(null)
@@ -326,26 +326,16 @@ export function BOMDrawer({
                 : selectedProduct
                     ? `${getDomainConceptTitle('ldm')} • P: ${selectedProduct.name}`
                     : `${getDomainConceptTitle('ldm')} • Componentes y servicios de fabricación`,
-        printable: (mode === 'view' || mode === 'edit') && !!bomToEdit?.id,
-        onPrint: handlePrint,
     })
+
+    // ADR-0169: PDF de la LdM desde la salida documental (se usa en planta).
+    const bomId = (mode === 'view' || mode === 'edit') ? bomToEdit?.id : undefined
+    const outputRef = useMemo(() => (bomId ? { label: 'production.bom', id: bomId } : null), [bomId])
+    const output = useDocumentOutput(outputRef)
 
     return (
         <>
-            {isView && bomToEdit?.id && (
-                <PrintableLayout ref={printRef} title={getDomainConceptCode('ldm')} displayId={`#${bomToEdit.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{bomToEdit.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Rendimiento:</span>
-                            <span>{bomToEdit.yield_quantity ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
             <Drawer
                 fillContent
                 contentClassName="p-0"
@@ -356,7 +346,9 @@ export function BOMDrawer({
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
+                headerActions={outputRef ? (
+                    <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} />
+                ) : undefined}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

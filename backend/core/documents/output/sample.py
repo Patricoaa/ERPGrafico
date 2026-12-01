@@ -22,6 +22,7 @@ from .blocks import (
     TotalRow,
     TotalsBlock,
 )
+from .common import blocks, terms_block
 
 _LINES = (
     ("Tarjetas de presentación 9 × 5,5 cm", "TAR-300", "1000", "Unidad", "31933"),
@@ -31,7 +32,7 @@ _LINES = (
 )
 
 
-def sample_document() -> PrintDocument:
+def sample_document(terms: str = "") -> PrintDocument:
     rows = []
     for description, code, quantity, uom, net in _LINES:
         qty, total = Decimal(quantity), Decimal(net)
@@ -46,7 +47,7 @@ def sample_document() -> PrintDocument:
         status="Ejemplo",
         filename="vista-previa.pdf",
         scan_code="ERPOV0",
-        blocks=(
+        blocks=blocks(
             PartiesBlock(
                 parties=(
                     Party(
@@ -81,5 +82,6 @@ def sample_document() -> PrintDocument:
                     TotalRow("Total", net_total + tax, grand=True),
                 )
             ),
+            terms_block(terms, "Condiciones comerciales"),
         ),
     )

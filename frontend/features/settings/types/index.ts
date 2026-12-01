@@ -197,6 +197,10 @@ export interface DocumentSettings {
     template: DocumentTemplate
     paper_size: DocumentPaperSize
     footer_text: string
+    /** Textos fijos por tipo (ADR-0169 §6): texto plano, ≤600. OV y OC guardan copia al confirmar. */
+    sale_order_terms: string
+    purchase_order_terms: string
+    work_order_terms: string
 }
 
 /** Valores sin guardar para la vista previa; `brand_color` vacío usa el azul por defecto. */

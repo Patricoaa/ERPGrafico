@@ -4,7 +4,6 @@ import { useEffect } from "react"
 import { Package } from "lucide-react"
 import { DataCell } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { PrintableLayout, usePrintableDrawer } from "@/features/_shared"
 import { DocumentRefLink, DocumentSheet, SHEET_LEFT } from "@/features/documents"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useSaleReturn } from "../hooks/useSaleDeliveries"
@@ -25,7 +24,6 @@ type Row = Record<string, unknown>
  */
 export function SaleReturnDrawer({ id, open, onOpenChange }: SaleReturnDrawerProps) {
     const { data: returnData, isLoading } = useSaleReturn(id ?? null, open)
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { setEntityDisplay } = useGlobalModalActions()
     const r = returnData as Row | undefined
 
@@ -39,23 +37,6 @@ export function SaleReturnDrawer({ id, open, onOpenChange }: SaleReturnDrawerPro
 
     return (
         <>
-            <PrintableLayout ref={printRef} title="Devolución de Venta" displayId={String(r?.display_id ?? `#${id}`)} subtitle={String(r?.customer_name ?? '')}>
-                {r && (
-                    <>
-                        <div className="text-4xs space-y-1 mb-2 border-b pb-2">
-                            <div className="flex justify-between"><span>Cliente:</span><span>{String(r.customer_name ?? '-')}</span></div>
-                            <div className="flex justify-between"><span>Bodega:</span><span>{String(r.warehouse_name ?? '-')}</span></div>
-                            <div className="flex justify-between"><span>OV:</span><span>{String(r.sale_order_number ?? '-')}</span></div>
-                        </div>
-                        {lines.map((line, idx) => (
-                            <div key={idx} className="flex justify-between text-3xs">
-                                <span className="flex-1">{String(line.product_name)}</span>
-                                <span className="w-12 text-right">{String(line.quantity_returned)}</span>
-                            </div>
-                        ))}
-                    </>
-                )}
-            </PrintableLayout>
 
             <DocumentSheet
                 label="sales.salereturn"
@@ -67,7 +48,7 @@ export function SaleReturnDrawer({ id, open, onOpenChange }: SaleReturnDrawerPro
                 error={!isLoading && !r ? new Error("No se pudo cargar la devolución.") : undefined}
                 loadingLabel="Cargando devolución"
                 status={r ? String(r.status) : null}
-                onPrint={handlePrint}
+                printable
                 auditType="sale_return"
                 context={r ? [
                     { label: "Cliente", value: String(r.customer_name ?? "") },

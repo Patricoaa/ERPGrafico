@@ -406,6 +406,7 @@ class CreateSaleOrderSerializer(serializers.ModelSerializer):
             "payment_method",
             "payment_method_id",
             "total_discount_amount",
+            "notes",
             "lines",
         ]
         read_only_fields = ["id", "number", "status", "journal_entry"]

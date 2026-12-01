@@ -546,6 +546,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 payment_method_id: paymentData.paymentMethodId ?? null,
                 channel: channel,
                 total_discount_amount: totalDiscountAmount,
+                notes: deliveryData.notes ?? "",
                 lines: currentOrderLines.map(serializeLine)
             }
             formData.append('order_data', JSON.stringify(payloadOrder))
@@ -723,6 +724,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 payment_method_id: paymentData.paymentMethodId ?? null,
                 channel: channel,
                 total_discount_amount: totalDiscountAmount,
+                notes: deliveryData.notes ?? "",
                 // Same lines as the checkout: the approved sale must keep its manufacturing data
                 lines: currentOrderLines.map(serializeLine)
             }

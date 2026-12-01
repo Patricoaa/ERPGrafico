@@ -1684,6 +1684,8 @@ class WorkOrderService:
             from core.services import SequenceService
 
             # 1. Create Purchase Order in CONFIRMED status
+            from core.models import DocumentSettings
+
             po = PurchaseOrder.objects.create(
                 number=SequenceService.get_next_number(PurchaseOrder),
                 supplier_id=supplier_id,
@@ -1691,6 +1693,7 @@ class WorkOrderService:
                 warehouse=work_order.warehouse or WorkOrderService._default_warehouse(),
                 status=PurchaseOrder.Status.CONFIRMED,
                 notes=f"Generado automáticamente desde {work_order.display_id}",
+                terms_snapshot=DocumentSettings.get_solo().purchase_order_terms,  # ADR-0169 §6
             )
 
             for mat in mats:
@@ -2625,64 +2628,6 @@ class WorkOrderService:
             uom=uom,
             stage_data=stage_data,
         )
-
-
-class WorkOrderPdfService:
-    @staticmethod
-    def _scan_code_image(work_order) -> str:
-        """Imagen (data URI) del código de escaneo de la OT (`ERPOT<pk>`): Code 128 o QR según ADR-0167."""
-        from core import scan_codes
-        from core.prefix_registry import EntityPrefix
-
-        return scan_codes.document_code_data_uri(
-            scan_codes.document_scan_code(EntityPrefix.WORK_ORDER, work_order.pk)
-        )
-
-    @staticmethod
-    def generate_pdf(work_order, request=None):
-        """TASK-203: Generates a PDF using WeasyPrint from an HTML template."""
-
-        from django.template.loader import render_to_string
-
-        try:
-            from weasyprint import HTML
-        except ImportError:
-            raise Exception("WeasyPrint is not installed. Please install it.")
-
-        scan_code_image = WorkOrderPdfService._scan_code_image(work_order)
-
-        # Prepare flat stage data for rendering (filtering out None or complex objects if needed)
-        flat_stage_data = {}
-        stage_data = work_order.canonical_stage_data
-        if stage_data:
-            for k, v in stage_data.items():
-                if k not in ["quantity", "uom_id", "uom_name", "_version"] and v:
-                    # Make key readable
-                    readable_key = k.replace("_", " ").title()
-                    flat_stage_data[readable_key] = v
-
-        quantity = stage_data.get("quantity") if stage_data else 1
-        uom_name = stage_data.get("uom_name") if stage_data else ""
-
-        context = {
-            "work_order": work_order,
-            "materials": work_order.materials.select_related("component", "uom", "supplier").all(),
-            "history_log": work_order.stage_history.select_related("user").order_by("-created_at")[
-                :5
-            ],
-            "scan_code_image": scan_code_image,
-            "flat_stage_data": flat_stage_data,
-            "quantity": quantity,
-            "uom_name": uom_name,
-        }
-
-        html_string = render_to_string("production/work_order_pdf.html", context)
-
-        # WeasyPrint generation
-        html = HTML(string=html_string, base_url=request.build_absolute_uri("/") if request else "")
-        pdf_bytes = html.write_pdf()
-
-        return pdf_bytes
 
 
 class WorkOrderMetricsService:

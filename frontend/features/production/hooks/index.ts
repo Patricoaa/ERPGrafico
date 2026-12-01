@@ -19,7 +19,6 @@ export type {
   UpdateMaterialPayload,
 } from './useWorkOrderMutations'
 export { useWorkOrderListActions } from './useWorkOrderListActions'
-export { usePrintWorkOrder } from './usePrintWorkOrder'
 export { useWorkOrderIdentityActions } from './useWorkOrderIdentityActions'
 export type { RestartResult, CorrectionResult } from './useWorkOrderIdentityActions'
 export { useProductionMetrics, useAllowedDteTypes, useCoreAllowedDteTypes } from './useProductionQueries'

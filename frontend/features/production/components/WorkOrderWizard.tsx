@@ -28,8 +28,8 @@ import { Collection, useEntityCollection } from '@/components/entity-view'
 import { outsourcedPurchaseEntity, outsourcedPurchaseViews, toOutsourcedPurchaseLines } from '../entity-view/outsourcedPurchase.entity'
 import { useAuth } from '@/contexts/AuthContext'
 import { useOnEntityStackClose } from '@/hooks/useOnEntityStackClose'
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from '@/features/documents'
-import { useWorkOrderMutations, usePrintWorkOrder, productionApi } from '../hooks'
+import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from '@/features/documents'
+import { useWorkOrderMutations, productionApi } from '../hooks'
 import { completeTask } from '@/features/workflow'
 
 import { WizardProcessSidebar } from './WizardProcessSidebar'
@@ -205,7 +205,6 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
 
   // ── mutations (all write ops via hook) ─────────────────────────────────────
   const mutations = useWorkOrderMutations(localOrderId ?? 0, { onSuccess: () => { fetchOrder(); onSuccess?.() } })
-  const { printWorkOrder } = usePrintWorkOrder()
 
   // ── store ──────────────────────────────────────────────────────────────────
   const {
@@ -227,6 +226,11 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     setTaskConfirmation,
     reset: resetStore,
   } = useWizardStore()
+
+  // ADR-0169: PDF de la OT desde la salida documental (reemplaza a /production/orders/{id}/print_pdf/)
+  const orderId = order?.id
+  const outputRef = useMemo(() => (orderId ? { label: 'production.workorder', id: orderId } : null), [orderId])
+  const output = useDocumentOutput(outputRef)
   // Preview of the outsourced purchase orders (entity-view, read only).
   const outsourcedLines = useMemo(() => toOutsourcedPurchaseLines(outsourcedPending, vatMultiplier), [outsourcedPending, vatMultiplier])
   const outsourcedCollection = useEntityCollection(outsourcedPurchaseEntity, { rows: outsourcedLines, rowCount: outsourcedLines.length }, { pagination: { mode: 'none' } })
@@ -687,7 +691,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
 
                   return items
                 })()}
-                onPrint={() => printWorkOrder(order.id)}
+                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
               />
             </div>
           ) : undefined
@@ -1143,6 +1147,9 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
           ))}
         </div>
       </BaseModal>
+      {outputRef && order && (
+        <DocumentPreviewModal {...output.previewState} title={formatEntityDisplay('production.workorder', order as unknown as Record<string, unknown>)} />
+      )}
     </>
   )
 }
