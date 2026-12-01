@@ -542,8 +542,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── Users ─────────────────────────────────────────────────────────────────
     // * requires full user data — EntityBadge always provides it
     "core.user": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<UserInitialData> endpoint="/core/users" id={id} data={data} label="usuario">
-            {(record) => <UserDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<UserInitialData> endpoint="/core/users" id={id} data={data} label="usuario" refetch>
+            {(record, pending) => <UserDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 

@@ -223,3 +223,15 @@ def test_employee_detail_exposes_edit_lock_and_list_does_not(api_client):
     rows = api_client.get("/api/hr/employees/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_user_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del usuario trae edit_lock; la lista no."""
+    from django.contrib.auth import get_user_model
+
+    user = get_user_model().objects.create(username="ana")
+    assert "edit_lock" in api_client.get(f"/api/core/users/{user.pk}/").data
+    rows = api_client.get("/api/core/users/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
