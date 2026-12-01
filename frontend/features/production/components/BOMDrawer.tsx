@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect, useMemo } from "react"
+import { useId, useState, useEffect, useMemo } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, useFieldArray, type Resolver, type Control } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -104,6 +104,8 @@ export function BOMDrawer({
     const [, setLoading] = useState(false)
 
     const invalidateBomDetail = useInvalidateBomDetail()
+    // Unique per instance: several BOM drawers can be open (record tabs, product tab).
+    const formId = useId()
 
     const [selectedProduct, setSelectedProduct] = useState<ProductMinimal | null>(initialProduct || null)
     const [selectedVariant, setSelectedVariant] = useState<ProductMinimal | null>(null)
@@ -333,7 +335,7 @@ export function BOMDrawer({
                 <FormSplitLayout className="p-6">
                     <SkeletonShell isLoading={isFetchingInitialData} ariaLabel={`Cargando formulario de ${getDomainConceptTitle('ldm').toLowerCase()}`} className="flex-1 flex flex-col">
                         <Form {...form}>
-                            <form id="bom-form"
+                            <form id={formId}
                                 onSubmit={(e) => {
                                     e.stopPropagation(); form.handleSubmit(onSubmit, (errors) => {
                                         console.log("Validation errors:", errors)
@@ -941,7 +943,7 @@ if (p.has_variants) fetchLineVariants(p.id)
                 onOpenChange={onOpenChange}
                 output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
                 form={{
-                    id: "bom-form",
+                    id: formId,
                     pending: form.formState.isSubmitting,
                     submitLabel: bomToEdit ? "Guardar Cambios" : `Crear ${getDomainConceptLabel('ldm')}`,
                     footerStart: (

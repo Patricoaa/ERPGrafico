@@ -2,8 +2,8 @@
 
 import { Banner, Drawer, SkeletonShell } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { useRecordById } from "@/hooks/useRecordById"
 import { type ProductInitialData } from "@/types/forms"
+import { useProduct } from "../hooks/useProducts"
 import { ProductDrawer } from "./ProductDrawer"
 
 interface ProductDrawerByIdProps {
@@ -15,18 +15,17 @@ interface ProductDrawerByIdProps {
 
 /**
  * Ficha de producto abierta solo con su id (enlaces desde documentos, ADR-0083): carga el
- * detalle (con `edit_lock`, ADR-0170) y abre `ProductDrawer`. La clave `["/inventory/products", id]`
- * es la que invalidan las mutaciones del producto.
+ * detalle (con `edit_lock`, ADR-0170) y abre `ProductDrawer`. `useProduct` usa `PRODUCTS_KEYS.detail`,
+ * que se invalida con cualquier escritura de productos, movimientos o pedidos.
  */
 export function ProductDrawerById({ id, open, onOpenChange, onSuccess }: ProductDrawerByIdProps) {
-    const { record, isError, isPlaceholderData } = useRecordById<ProductInitialData>("/inventory/products", id)
-    if (record) {
+    const { product, isError } = useProduct(id)
+    if (product) {
         return (
             <ProductDrawer
                 open={open}
                 onOpenChange={onOpenChange}
-                initialData={record}
-                recordPending={isPlaceholderData}
+                initialData={product as unknown as ProductInitialData}
                 onSuccess={() => onSuccess?.()}
             />
         )

@@ -4,6 +4,7 @@ import {type UoM, type Product, type ProductType} from "@/types/entities"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { documentHref } from "@/lib/document-navigation"
 
+import { createPortal } from "react-dom"
 import { useId, useState, useEffect, useMemo, useCallback } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form"
@@ -758,7 +759,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 )}
             </EntityDrawer>
             {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
-            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
+            {/* Portaled: the drawer can be opened from a selector inside another <form>. */}
+            {open && typeof document !== "undefined" && createPortal(<form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />, document.body)}
 
             <BaseModal
                 asDialog

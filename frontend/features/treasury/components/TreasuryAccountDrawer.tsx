@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useId, useState, useEffect } from "react"
 import { frozenFieldsOf } from "@/lib/edit-policy"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, useWatch } from "react-hook-form"
@@ -60,6 +60,8 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     const [creditLineDrawerOpen, setCreditLineDrawerOpen] = useState(false)
     // Same confirmation and mutation as the credit-lines list (ADR-0171).
     const creditLineActions = useCreditLineRecordActions({ onArchived: () => setCreditLineData(null) })
+    // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
+    const formId = useId()
 
     const form = useForm<TreasuryAccountFormValues>({
         resolver: zodResolver(treasuryAccountSchema),
@@ -180,7 +182,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
 
     const renderForm = (locked: boolean) => (
                         <Form {...form}>
-                            <form id="treasury-account-form" onSubmit={form.handleSubmit(onSubmit)}>
+                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                                 <fieldset disabled={locked || isSystemManaged} className="contents">
                                     {isSystemManaged && (
                                         <div className="flex items-start gap-3 p-3 rounded-md border border-warning/20 bg-warning/5 text-xs text-warning-text">
@@ -343,6 +345,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                     </div>
                                                     <div className="flex gap-2 pt-2 border-t">
                                                         <Button
+                                                            type="button"
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => setCreditLineDrawerOpen(true)}
@@ -352,6 +355,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                         </Button>
                                                         {creditLineData.status === 'ACTIVE' && (
                                                             <Button
+                                                                type="button"
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() => creditLineActions.ctx.onArchive(creditLineData.id)}
@@ -366,6 +370,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                 <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
                                                     <p className="mb-2">No tiene línea de crédito asociada</p>
                                                     <Button
+                                                        type="button"
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => setCreditLineDrawerOpen(true)}
@@ -417,7 +422,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                 onOpenChange={onOpenChange}
                 actions={recordPending ? [] : forDrawer(entityData)}
                 isLoading={open && loading}
-                form={{ id: "treasury-account-form", pending: isSubmitting, disabled: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
+                form={{ id: formId, pending: isSubmitting, disabled: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
                 identityOptions={{
                     feminine: true,
                     overrideSubtitle: isSystemManaged
@@ -431,6 +436,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
             </EntityDrawer>
 
             {recordActions.dialogs}
+            {creditLineActions.dialogs}
             <CreditLineDrawer
                 open={creditLineDrawerOpen}
                 onOpenChange={(o) => {

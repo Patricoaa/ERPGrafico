@@ -47,6 +47,12 @@ describe("BOMDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByRole("button", { name: "Acciones" })).toBeInTheDocument()
     })
 
+    it("consulta el permiso real de la LdM", async () => {
+        setup()
+        await screen.findByRole("button", { name: "Guardar Cambios" })
+        expect(m.can).toHaveBeenCalledWith("production.change_billofmaterials")
+    })
+
     it("sin permiso: aviso, sin pie de guardado", async () => {
         m.can.mockReturnValue(false)
         setup()
