@@ -99,11 +99,11 @@ La empresa elige **una plantilla entera**; no hay controles por elemento. La est
 | **Clásica** | Source Serif 4 | Membrete centrado, versalitas | Filetes arriba y abajo, doble filete en el total | Solo negro |
 | **Técnica** | Onest + JetBrains Mono | Grilla con el número en recuadro | Grilla completa | Solo negro, contraste alto |
 
-Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest variable, OFL) y se declaran con `@font-face` local; la imagen de Docker no cambia. Ningún PDF depende de fuentes del sistema ni de la red.
+Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest, Archivo, Source Serif 4 y JetBrains Mono; OFL, variables y recortadas a latín) y se declaran con `@font-face` local; la imagen de Docker no cambia. Ningún PDF depende de fuentes del sistema ni de la red.
 
 ### 5. Configuración
 
-- **`CompanySettings.brand_color`** (nuevo, en Empresa → Identidad Visual): color hexadecimal opcional. Lo usa solo la plantilla Corporativa; si está vacío, usa un azul por defecto de la plantilla.
+- **`CompanySettings.brand_color`** (nuevo, en Empresa → Identidad Visual): color hexadecimal opcional. Lo usa solo la plantilla Corporativa; si está vacío, usa un azul por defecto de la plantilla. Con un color claro (por ejemplo amarillo) el texto sobre el color pasa a tinta y los títulos sobre blanco usan una variante oscura, para que se lean. Reemplaza a `primary_color`/`secondary_color`, que el frontend aún enviaba aunque el modelo los había eliminado.
 - **`DocumentSettings`** (nuevo singleton en `core`, entidad de configuración solo de gestión según ADR-0116), editable en **Configuración Global → Empresa → Documentos**:
 
   | Campo | Tipo |
@@ -115,7 +115,7 @@ Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest varia
   | `purchase_order_terms` | Texto fijo de la OC («Condiciones de compra») |
   | `work_order_terms` | Texto fijo de la OT («Instrucciones de planta») |
 
-- La pantalla incluye una **vista previa**: el endpoint de PDF acepta los valores sin guardar y renderiza una OV de ejemplo.
+- La pantalla incluye una **vista previa**: `POST /api/core/document-settings/preview/` recibe los valores sin guardar (y el color de marca) y renderiza una OV ficticia; no toca documentos reales ni el endpoint de PDF. Exige el permiso de cambiar la configuración. La configuración se lee y guarda en `GET/PATCH /api/core/document-settings/current/`.
 
 ### 6. Textos fijos por tipo (OV, OC, OT)
 
