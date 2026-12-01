@@ -159,7 +159,7 @@ Sin permiso de cambio (`change_*`), la vista es completa: no hay campos editable
 
 ### 4.4 API de `EntityDrawer`
 
-Ubicación: `components/shared/EntityDrawer/`, exportado desde `@/components/shared` (invariante 6). El hook de modo vive en `features/_shared/drawer/`, porque usa el usuario autenticado y `@/lib/api` no entra en los componentes (invariante 4).
+Ubicación: `features/_shared/drawer/`, exportado desde `@/features/_shared` (ajustado en el plan: el marco necesita `useAuth`, `EntitySidebar` de `@/features/comments` y la carga del registro, que no corresponden a `components/shared`). Las primitivas que compone siguen en `@/components/shared`.
 
 ```tsx
 interface EntityDrawerProps<T extends { id?: number | string; edit_lock?: EditLock }> {

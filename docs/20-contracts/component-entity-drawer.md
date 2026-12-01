@@ -1,0 +1,124 @@
+---
+layer: 20-contracts
+doc: component-entity-drawer
+status: active
+owner: frontend-team
+last_review: 2026-12-01
+stability: contract-changes-require-ADR
+---
+
+# `EntityDrawer` — marco único de los drawers de entidades
+
+> **Decisión:** [ADR-0170](../10-architecture/adr/0170-marco-unico-drawers-de-entidades.md).
+> **Código:** `features/_shared/drawer/` (`EntityDrawer`, `EntityDrawer.Tabs`, `summaryTab`, `relationsTab`, `useEntityDrawerMode`, `resolveEntityDrawerMode`, `useEntityRecord`), exportado desde `@/features/_shared`.
+> **Backend:** `core.edit_policy.edit_lock`, `core.serializers.mixins.EditLockDetailMixin`.
+
+Todo drawer que muestra **una entidad** (crear, ver o editar un registro) se arma con `EntityDrawer` y uno de sus arquetipos. El drawer solo declara qué entidad es, qué arquetipo usa, qué acciones ofrece y qué va en el cuerpo. El marco resuelve el resto.
+
+Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-notas-sobre-drawer-layout.md)), el modo incrustado del POS y los formularios de operación (ejecutan una acción, no muestran una entidad). Estos siguen en `Drawer` + `Section`.
+
+## 1. Marco
+
+| Zona | Regla |
+|---|---|
+| **Cabecera** | El icono, el título y el subtítulo salen de `useDrawerIdentity(label, mode, record)`. `identityOptions` (override) solo con un comentario que lo justifique. `status` → `StatusBadge`. |
+| **Menú ⋮** | `DocumentActionsMenu`, con un orden fijo: siguiente paso (`primaryAction`) · `actions` · salida documental (`output`, ADR-0169) · destructivas (`destructive: true`) al final. Las deshabilitadas se muestran igual, con su motivo. Sin acciones, no se renderiza. |
+| **Aviso de bloqueo** | Una línea `Banner tone="warning"` con el motivo, solo cuando el registro se muestra en vista. |
+| **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Como máximo 5; las vacías van con `hidden`. |
+| **Área de trabajo** | En vista sin campos editables, queda dentro de un `fieldset disabled`. El riel, las pestañas y el ⋮ siguen activos. En vista con campos editables, el formulario deshabilita el resto con `ctx.isFieldEditable`. |
+| **Riel** | `EntitySidebar` (comentarios y actividad, ADR-0111) cuando `record.id` existe, también en vista. Es colapsable. No aparece al crear ni en `ledger`. |
+| **Pie** | `FormFooter` con Cancelar · `Crear {título}` / `Guardar cambios`, solo si el drawer pasa `form` y hay algo que guardar. |
+
+## 2. Arquetipos
+
+Árbol de decisión, de arriba abajo:
+
+1. Documento transaccional con ciclo de vida → `document` (`DocumentSheet`, [component-document-sheet.md](./component-document-sheet.md)).
+2. Creado por el sistema o una importación, nunca editable → `record`.
+3. Lista filtrada de otra entidad → `ledger`.
+4. Con datos derivados o más de 6 campos → `master`.
+5. Ninguno de los anteriores → `catalog`.
+
+| Arquetipo | Lado · ancho | Cuerpo | Riel | Pie | Editable |
+|---|---|---|---|---|---|
+| `catalog` | izquierda · `formDrawerWidth(size ?? "simple")` | `Section` + campos | sí | sí | según política |
+| `master` | izquierda · `master` | `EntityDrawer.Tabs`: `summaryTab` · temas · `relationsTab` | sí | sí | según política |
+| `document` | izquierda · `master` | `DocumentSheet` | sí | barra de acciones | sin cambios (ADR-0083) |
+| `record` | izquierda · `size ?? "complex"` | `Section.Row variant="stat"` + `relationsTab` | sí | no | nunca |
+| `ledger` | abajo · `75vh` | `MetricStrip` + `Collection` | no | no | nunca |
+
+## 3. Modo
+
+`resolveEntityDrawerMode` evalúa estas condiciones en orden y se queda con la primera que se cumple:
+
+| Condición | Modo | Motivo |
+|---|---|---|
+| Sin registro | `create` | — |
+| Detalle aún no cargado (`recordPending`) | `edit`, `readOnly`, `pending` | — (submit deshabilitado) |
+| Arquetipo `record` / `ledger` | `view` | `recordLockReason` (solo en `record`) |
+| Sin permiso de cambio | `view` | «No tienes permiso para editar {entidad}» |
+| `edit_lock.locked` | `view` | `edit_lock.reason`; los campos de `mutable_fields` quedan editables |
+| En otro caso | `edit` | — |
+
+El permiso es `ENTITY_REGISTRY[label].changePermission` o, si no está declarado, `{app}.change_{model}` derivado del label. Se evalúa con `useAuth().can()` (incluye a los superusuarios).
+
+### `edit_lock` (backend)
+
+```json
+{ "locked": true, "code": "posted", "reason": "…", "mutable_fields": ["notes"], "deletable": false, "delete_reason": "…" }
+```
+
+- Va solo en el detalle (`EditLockDetailMixin` lo quita en `list`).
+- Un modelo sin `edit_policy` devuelve `locked: false`.
+- Una política que consulte relaciones debe anotarse en el queryset, como `annotate_edit_usage` (cero N+1).
+
+### Carga del registro
+
+El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch` usa `useEntityRecord(endpoint, id, data)`: la fila de la lista es `placeholderData` y `pending` vale `true` hasta que llega el detalle.
+
+## 4. API
+
+```tsx
+<EntityDrawer
+  archetype="catalog"                 // "catalog" | "master" | "record" | "ledger"
+  label="inventory.warehouse"         // ENTITY_REGISTRY
+  record={warehouse}                  // ausente → creación
+  recordPending={pending}
+  open={open} onOpenChange={onOpenChange}
+  size="simple"                       // FormComplexity; catalog/record
+  status={{ value: "ACTIVE" }}
+  actions={actions} primaryAction={next} output={output}
+  form={{ id: "warehouse-form", pending, fields: ["name", "code", "address"] }}
+>
+  {(ctx) => <WarehouseForm disabledField={(f) => !ctx.isFieldEditable(f)} />}
+</EntityDrawer>
+```
+
+`children` puede ser un nodo o una función que recibe `{ mode, readOnly, editableFields, isFieldEditable }`.
+
+`EntityDrawer.Tabs`: `tabs: (DrawerLayoutTab & { form?: boolean })[]`. En vista solo se deshabilitan las pestañas con `form: true`; Resumen, Relaciones y las colecciones siguen navegables. Pestañas predefinidas:
+
+- `summaryTab(content)` → `{ value: "resumen", label: "Resumen" }`
+- `relationsTab(label, id)` → `DocumentRelationsTab`, oculta sin `id`
+
+## 5. Anti-patrones
+
+- Props de escape (`className`, `headerActions`, `footer`, `contentClassName`). Si un drawer no cabe en el marco, se propone un bloque nuevo con un ADR.
+- Pasar `mode="view"` para elegir la vista a mano: la vista sale del permiso o de la política, siempre con un motivo.
+- Un `fieldset disabled` propio en el formulario.
+- `overrideTitle`/`overrideSubtitle` sin una justificación escrita.
+- Íconos sueltos en la cabecera o un botón Eliminar en el pie: todas las acciones van al ⋮.
+
+## 6. Migración
+
+| Se retira del drawer | Lo reemplaza |
+|---|---|
+| `useDrawerMode` y `mode=` | `useEntityDrawerMode` dentro del marco |
+| `<fieldset disabled={isView}>` | El área de trabajo del marco |
+| `formDrawerWidth`, `side`, `fillContent`, `contentClassName="p-0"` | El preset del arquetipo |
+| `FormFooter` + `CancelButton` + `SubmitButton` | `form={{ id, pending }}` |
+| `FormSplitLayout` / `DrawerLayout` + `EntitySidebar` | El riel del marco |
+| `headerActions` sueltos, Eliminar en el pie | `actions` → ⋮ |
+| Pestañas Resumen o Relaciones hechas a mano | `summaryTab` / `relationsTab` |
+
+Estado de la migración: ADR-0170 §Consecuencias.
