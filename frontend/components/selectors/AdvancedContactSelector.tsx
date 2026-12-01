@@ -239,7 +239,6 @@ export function AdvancedContactSelector({
                         onOpenChange={setIsCreateModalOpen}
                         onSuccess={handleCreateSuccess}
                         contact={null}
-                        mode="create"
                     />
                 </Suspense>
             )}

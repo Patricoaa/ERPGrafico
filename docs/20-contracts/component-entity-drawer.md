@@ -131,3 +131,11 @@ El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch
 | Pestañas Resumen o Relaciones hechas a mano | `summaryTab` / `relationsTab` |
 
 Estado de la migración: ADR-0170 §Consecuencias.
+
+### Receta `master` (piloto: `ContactDrawer`)
+
+1. `archetype="master"`, `label`, `record`, `recordPending`, `actions={forDrawer(record)}`, `form={{ id, pending, fields }}`.
+2. El cuerpo es `EntityDrawer.Tabs` cuando hay registro y el formulario plano en creación.
+3. La pestaña con el formulario lleva `form: true` y `forceMount: true` (el pie envía `<id>` desde cualquier pestaña). Las pestañas de historial, colecciones y relaciones **no** llevan `form`: siguen navegables en vista.
+4. Las pestañas controladas (`activeTab`/`onTabChange`) permiten cargar datos pesados solo cuando la pestaña está activa (p. ej. la cuenta corriente).
+5. Se abre por id con `RecordDrawer … refetch` y los llamadores dejan de pasar `mode=`; `showOverlay` y `boundary` se pasan al marco cuando se abre desde un selector.
