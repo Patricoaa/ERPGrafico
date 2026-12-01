@@ -103,7 +103,7 @@ def documents(db, sale_order_with_lines, purchase_order, invoice, work_order, pr
             document=inventory_doc, product=product, quantity=Decimal("3"), source_location=source,
             destination_location=destination)),
         "production.workorder": (work_order.pk, lambda: WorkOrderMaterial.objects.create(
-            work_order=work_order, component=product, quantity_planned=Decimal("2"), uom=uom)),
+            work_order=work_order, component=component(), quantity_planned=Decimal("2"), uom=uom)),  # material único por OT
         "production.bom": (bom.pk, lambda: BillOfMaterialsLine.objects.create(
             bom=bom, component=component(), quantity=Decimal("1"), uom=uom)),  # un componente no se repite
     }
