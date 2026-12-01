@@ -12,7 +12,7 @@ import { DocumentSheet, useInvalidateDocuments, type DocumentSheetSection } from
 import { PaymentModal } from "@/features/treasury"
 import { showApiError } from "@/lib/errors"
 import { formatCurrency } from "@/lib/money"
-import { deletePayroll, downloadPayrollPdf, generateProformaPayroll, payPrevired, paySalary, postPayroll } from "@/features/hr/api/hrApi"
+import { deletePayroll, generateProformaPayroll, payPrevired, paySalary, postPayroll } from "@/features/hr/api/hrApi"
 import { usePayrollDetail } from "@/features/hr/hooks/usePayrolls"
 import { suggestedAdvanceAmount, usePayrollDraft } from "@/features/hr/hooks/usePayrollDraft"
 import type { Payroll, PayrollPayment } from "@/types/hr"
@@ -241,7 +241,7 @@ export function PayrollDetailDrawer({ payrollId, open, onOpenChange, onUpdate, e
                 statusLabel={payroll?.status_display}
                 primaryAction={primaryAction}
                 actions={actions}
-                onPrint={payroll ? () => void downloadPayrollPdf(payroll.id, `${payroll.display_id}.pdf`).catch((e: unknown) => showApiError(e, "No se pudo descargar el PDF")) : undefined}
+                printable
                 context={[]}
                 sections={isPosted ? readOnlySections : draftSections}
                 footer={footer}

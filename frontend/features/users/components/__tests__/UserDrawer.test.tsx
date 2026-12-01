@@ -43,7 +43,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/features/_shared", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/features/_shared")>()),
-    useDrawerIdentity: () => ({ title: "Usuario", subtitle: "", icon: null, headerActions: null }),
+    useDrawerIdentity: () => ({ title: "Usuario", subtitle: "", icon: null }),
 }))
 
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))

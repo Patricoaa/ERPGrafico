@@ -313,7 +313,6 @@ export function PaymentFormDrawer({
                 icon={identity.icon}
                 contentClassName="p-0"
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 mode={mode}
                 footer={isViewMode ? undefined : (

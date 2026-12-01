@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileText, Link2 } from "lucide-react"
@@ -13,14 +13,15 @@ import { employeeMovementFormSchema, type EmployeeMovementFormValues } from "../
 import { LoanScheduleTable } from "./LoanScheduleTable"
 import type { Employee, EmployeeMovement, LoanSchedulePreviewRow } from "@/types/hr"
 import { EntitySidebar } from "@/features/comments"
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from "@/features/documents"
+import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from "@/features/documents"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import {
+    DocumentActionsMenu,
     CancelButton, Drawer, DrawerLayout, FormFooter, FormSplitLayout, LabeledInput, LabeledSelect,
     PeriodValidationDateInput, SubmitButton,
 } from "@/components/shared"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { formatCurrency } from "@/lib/money"
@@ -76,7 +77,6 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
         : movement.is_editable === false ? "view"
         : (modeProp ?? "edit")
     const isView = mode === "view"
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { createMovement, isSaving: saving, previewSchedule, isPreviewing } = useEmployeeMovementMutations()
     const { dateString } = useServerDate()
     const [preview, setPreview] = useState<LoanSchedulePreviewRow[]>([])
@@ -168,9 +168,11 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
 
     const identity = useDrawerIdentity("hr.employeemovement", mode, movement, {
         overrideSubtitle: movement ? "Revise los datos del movimiento con el empleado." : "Registre un anticipo o un préstamo para descontar en la liquidación.",
-        printable: (mode === "view" || mode === "edit") && !!movement?.id,
-        onPrint: handlePrint,
     })
+    // ADR-0169: comprobante en PDF desde la salida documental
+    const movementId = movement?.id
+    const outputRef = useMemo(() => (movementId ? { label: "hr.employeemovement", id: movementId } : null), [movementId])
+    const output = useDocumentOutput(outputRef)
 
     const scheduleRows = movement?.installments?.length ? movement.installments : preview
 
@@ -251,16 +253,6 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
 
     return (
         <>
-            {(mode === "view" || mode === "edit") && movement?.id && (
-                <PrintableLayout ref={printRef} title="Movimiento con empleado" displayId={movement.display_id}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Empleado:</span>
-                            <span>{movement.employee_name ?? "-"}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"
@@ -270,7 +262,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                 defaultSize={width}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
+                headerActions={outputRef ? <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} /> : undefined}
                 subtitle={identity.subtitle}
                 mode={mode}
                 footer={isView ? undefined : (
@@ -308,6 +300,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                     <FormSplitLayout className="space-y-6 p-6">{fields}</FormSplitLayout>
                 )}
             </Drawer>
+            {outputRef && movement && <DocumentPreviewModal {...output.previewState} title={movement.display_id ?? ""} />}
         </>
     )
 }

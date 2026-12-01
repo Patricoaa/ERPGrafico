@@ -1,11 +1,14 @@
 """Salida documental (ADR-0169): marco común, bloques, plantillas y PDF con WeasyPrint."""
 
 from .blocks import (
+    AmountBlock,
     Block,
     Cell,
     Column,
     ContextBlock,
     ContextField,
+    Indicator,
+    IndicatorsBlock,
     NotesBlock,
     PartiesBlock,
     Party,
@@ -29,19 +32,23 @@ from .common import (
     terms_block,
     watermark,
 )
-from .registry import PrintableRegistry
+from .registry import PrintableParamsError, PrintableRegistry
 from .service import RenderedDocument, build_document, render_document_pdf, render_preview_pdf
 
 __all__ = [
+    "AmountBlock",
     "Block",
     "Cell",
     "Column",
     "ContextBlock",
     "ContextField",
+    "Indicator",
+    "IndicatorsBlock",
     "NotesBlock",
     "PartiesBlock",
     "Party",
     "PrintDocument",
+    "PrintableParamsError",
     "PrintableRegistry",
     "RenderedDocument",
     "SignaturesBlock",

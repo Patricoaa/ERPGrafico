@@ -20,8 +20,8 @@ export const documentsApi = {
     },
 
     /** PDF del documento (ADR-0169 §7) con el nombre de archivo que propone el backend. */
-    getPdf: async (label: string, id: number): Promise<DocumentPdf> => {
-        const response = await api.get<Blob>(`/core/documents/${label}/${id}/pdf/`, { responseType: "blob" })
+    getPdf: async (label: string, id: number, params?: Record<string, string>): Promise<DocumentPdf> => {
+        const response = await api.get<Blob>(`/core/documents/${label}/${id}/pdf/`, { responseType: "blob", params })
         const disposition = String(response.headers["content-disposition"] ?? "")
         const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `${label}-${id}.pdf`
         return { blob: new Blob([response.data], { type: "application/pdf" }), filename }

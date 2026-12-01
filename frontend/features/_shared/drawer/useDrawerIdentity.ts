@@ -2,7 +2,6 @@
 
 import React from "react"
 import { getEntityMetadata, getEntityIcon, renderEntitySubtitle, renderEntitySubtitleSuffix, formatEntityDisplay } from "@/lib/entity-registry"
-import { DrawerPrintButton } from "./DrawerPrintButton"
 import type { DrawerMode } from "./types"
 import type { ReactNode } from "react"
 
@@ -24,10 +23,6 @@ export interface UseDrawerIdentityOptions {
   overrideTitle?: string
   /** Icono custom (anula el del registry) */
   icon?: React.ComponentType<{ className?: string }>
-  /** Si mostrar el botón de imprimir en headerActions (default: de ENTITY_REGISTRY) */
-  printable?: boolean
-  /** Callback para imprimir (requerido si printable es true) */
-  onPrint?: () => void
 }
 
 function feminineArticle(feminine: boolean): string {
@@ -90,15 +85,9 @@ export function useDrawerIdentity(
 
   const IconComponent = options?.icon ?? getEntityIcon(label)
 
-  const showPrint = options?.printable ?? meta?.printable ?? false
-  const headerActions: ReactNode = showPrint && options?.onPrint
-    ? React.createElement(DrawerPrintButton, { onPrint: options.onPrint })
-    : undefined
-
   return {
     title,
     subtitle: subtitleValue,
     icon: IconComponent,
-    headerActions,
   }
 }

@@ -387,7 +387,6 @@ export function AccountDrawer({
                 contentClassName="p-0 flex flex-col overflow-hidden"
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 mode={mode}
                 footer={isViewMode ? undefined : (

@@ -155,7 +155,7 @@ def test_pdf_endpoint_requires_view_permission(sale_order_with_lines):
 
 @pytest.mark.django_db
 def test_pdf_endpoint_rejects_non_printable_label(api_client, sale_order_with_lines):
-    response = api_client.get(_url("treasury.bankstatement", 1))  # imprimible desde la fase 4
+    response = api_client.get(_url("treasury.creditline", 1))  # registrado, sin PDF
 
     assert response.status_code == 404
     assert "no es imprimible" in response.json()["detail"]

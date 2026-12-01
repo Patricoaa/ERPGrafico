@@ -275,7 +275,6 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
                 onOpenChange={onOpenChange}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 defaultSize={formDrawerWidth("master", !!employee)}
                 contentClassName="p-0 flex flex-col overflow-hidden"

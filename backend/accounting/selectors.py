@@ -71,11 +71,14 @@ def list_budgetable_accounts(*, account_types: str | None) -> QuerySet:
 
 
 def get_account_ledger(
-    *, account: Account, start_date: str | None, end_date: str | None, limit: int | None = None
+    *, account: Account, start_date: str | None, end_date: str | None, limit: int | None = None,
+    with_source: bool = True,
 ) -> dict:
     """
     Computes the libro mayor for an account.
     Returns opening_balance, period_debit, period_credit, closing_balance, movements list.
+    `with_source=False` omits the source document of each entry (one query per row): the
+    printed ledger (ADR-0169) does not show it.
     """
     page_size = DEFAULT_LEDGER_LIMIT
     if limit is not None:
@@ -148,7 +151,7 @@ def get_account_ledger(
                 "balance": float(balance),
                 "partner": item.partner.name if item.partner else "",
                 "label": item.label or "",
-                "source": item.entry.source_info,
+                "source": item.entry.source_info if with_source else None,
             }
         )
 

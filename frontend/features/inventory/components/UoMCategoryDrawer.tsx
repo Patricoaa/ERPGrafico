@@ -127,7 +127,6 @@ export function UoMCategoryDrawer({ open: openProp, onOpenChange, initialData, o
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

@@ -114,7 +114,6 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, onSuccess, m
             icon={identity.icon ?? ClipboardList}
             title={identity.title}
             subtitle={identity.subtitle}
-            headerActions={identity.headerActions}
             mode={mode}
             footer={footer}
         >

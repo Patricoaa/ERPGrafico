@@ -1,1 +1,1 @@
-export { getPayrollPdfUrl, getEmployeePayrollPreview } from './profileApi'
+export { getEmployeePayrollPreview } from './profileApi'

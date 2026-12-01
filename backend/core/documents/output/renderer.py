@@ -18,8 +18,10 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .blocks import (
+    AmountBlock,
     Block,
     ContextBlock,
+    IndicatorsBlock,
     NotesBlock,
     PartiesBlock,
     PrintDocument,
@@ -29,7 +31,7 @@ from .blocks import (
     TermsBlock,
     TotalsBlock,
 )
-from .formatting import format_cell, format_date, format_money, format_value
+from .formatting import amount_in_words, format_cell, format_date, format_money, format_value
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +115,10 @@ def _block_context(block: Block) -> dict[str, Any]:
         return {"fields": [{"label": f.label, "value": format_value(f.value, f.value_kind)} for f in block.fields]}
     if isinstance(block, TableBlock):
         return _table_context(block)
+    if isinstance(block, IndicatorsBlock):
+        return {"items": [{"label": i.label, "value": format_value(i.value, i.value_kind)} for i in block.items]}
+    if isinstance(block, AmountBlock):
+        return {"label": block.label, "amount": format_money(block.amount), "words": amount_in_words(block.amount)}
     if isinstance(block, TotalsBlock):
         return {"rows": [{"label": r.label, "amount": format_money(r.amount), "grand": r.grand} for r in block.rows]}
     if isinstance(block, (NotesBlock, TermsBlock)):

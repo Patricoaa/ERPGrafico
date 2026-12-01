@@ -138,7 +138,6 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                 mode={mode}
                 icon={identity.icon}
                 title={identity.title}
-                headerActions={identity.headerActions}
                 subtitle={identity.subtitle}
                 footer={isView ? undefined : (
                     <FormFooter

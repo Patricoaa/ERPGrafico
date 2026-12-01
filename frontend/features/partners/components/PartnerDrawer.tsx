@@ -38,7 +38,7 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
         onDemoted: () => { onSuccess?.(); onOpenChange(false) },
     })
 
-    const identity = useDrawerIdentity("contacts.partner", "view", partner ?? (id ? { id } : undefined), { printable: false })
+    const identity = useDrawerIdentity("contacts.partner", "view", partner ?? (id ? { id } : undefined))
     // Misma query que los paneles (mismo key): sin petición extra.
     const { data: overview } = usePartnerOverview(partner ? id : null)
     const taxId = overview?.info.tax_id || partner?.tax_id

@@ -4,18 +4,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { EmployeeMovement } from "@/types/hr"
 import { EmployeeMovementDrawer } from "../EmployeeMovementDrawer"
 
-const m = vi.hoisted(() => ({ relationsCalls: [] as unknown[][], create: vi.fn(), preview: vi.fn() }))
+const m = vi.hoisted(() => ({
+    relationsCalls: [] as unknown[][], create: vi.fn(), preview: vi.fn(),
+    // objeto estable: un mock nuevo en cada render re-dispara los efectos
+    output: { preview: () => {}, download: () => {}, print: () => {}, isLoading: false, previewState: {} },
+}))
 
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
     DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div data-testid="relations-tab">{label}#{id}</div>,
     useDocumentRelations: (...args: unknown[]) => (m.relationsCalls.push(args), { data: { relations: [1, 2, 3] } }),
+    useDocumentOutput: () => m.output,
+    DocumentPreviewModal: () => null,
 }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
 vi.mock("@/features/_shared", () => ({
-    useDrawerIdentity: () => ({ title: "x", subtitle: "", icon: null, headerActions: null }),
-    usePrintableDrawer: () => ({ printRef: { current: null }, handlePrint: vi.fn() }),
-    PrintableLayout: () => null,
+    useDrawerIdentity: () => ({ title: "x", subtitle: "", icon: null }),
 }))
 vi.mock("@/features/hr/hooks/useEmployees", () => ({ useEmployees: () => ({ employees: [] }) }))
 vi.mock("../../hooks/useEmployeeMovementMutations", () => ({

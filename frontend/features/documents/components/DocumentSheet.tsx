@@ -63,8 +63,6 @@ export interface DocumentSheetProps {
      * Descargar PDF · Imprimir con el `label` y el id de la ficha.
      */
     printable?: boolean
-    /** @deprecated Impresión del navegador; usar `printable` (ADR-0169). */
-    onPrint?: () => void
     /** Acciones por área del tab Relaciones / sobre cada relacionado. */
     sectionActions?: Partial<Record<DocumentDomain, DocumentActionItem[]>>
     rowActions?: (link: DocumentLink) => DocumentActionItem[]
@@ -88,7 +86,7 @@ export interface DocumentSheetProps {
  */
 export function DocumentSheet({
     label, open, onOpenChange, document, isLoading, error, loadingLabel, title, status, statusLabel,
-    context, sections = [], lifecycle, primaryAction, actions = [], printable = false, onPrint,
+    context, sections = [], lifecycle, primaryAction, actions = [], printable = false,
     sectionActions, rowActions, extraTabs = [], auditType, embedded = false, drawerSize, footer,
 }: DocumentSheetProps) {
     const displayId = title ?? document?.display_id ?? undefined
@@ -138,7 +136,7 @@ export function DocumentSheet({
     const output = useDocumentOutput(outputRef)
     const outputActions = outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined
 
-    const hasMenu = !!primaryAction || actions.length > 0 || !!outputActions || !!onPrint
+    const hasMenu = !!primaryAction || actions.length > 0 || !!outputActions
 
     return (
         <>
@@ -152,7 +150,7 @@ export function DocumentSheet({
             headerActions={document ? (
                 <>
                     {status && <StatusBadge status={status} label={statusLabel ?? undefined} variant="badge" />}
-                    {hasMenu && <DocumentActionsMenu primary={primaryAction} actions={actions} output={outputActions} onPrint={outputActions ? undefined : onPrint} />}
+                    {hasMenu && <DocumentActionsMenu primary={primaryAction} actions={actions} output={outputActions} />}
                 </>
             ) : undefined}
             isLoading={isLoading || (!document && !error)}

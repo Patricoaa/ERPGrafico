@@ -35,3 +35,6 @@
 .tpl-tecnica .spec { padding: 1.5mm 3mm; border-bottom: var(--grid); }
 .tpl-tecnica .spec:last-child { border-bottom: 0; }
 .tpl-tecnica .block-terms { border: var(--grid); padding: 2.5mm 3mm; }
+.tpl-tecnica .indicators td { border: var(--grid); padding: 2mm 3mm; }
+.tpl-tecnica .indicator-value, .tpl-tecnica .amount-value { font-family: "DocMono", monospace; }
+.tpl-tecnica .block-amount { border: var(--grid); padding: 3mm; }

@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react"
 import { POSReport, type POSReportData } from "../POSReport"
 
 vi.mock("@/contexts/BrandingProvider", () => ({ useBranding: () => ({ logo: null }) }))
-vi.mock("../../hooks/usePOSSessions", () => ({ useDownloadPOSReportPDF: () => ({ downloadPdf: vi.fn() }) }))
+vi.mock("@/features/documents", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/documents")>(),
+    useDocumentDownload: () => vi.fn(),
+}))
 
 const base: POSReportData = {
     session_id: 7,

@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Literal
 
 Value = str | int | Decimal | date | datetime | None
-ValueKind = Literal["text", "money", "quantity", "date", "datetime"]
+ValueKind = Literal["text", "money", "quantity", "percent", "date", "datetime"]
 Align = Literal["left", "right", "center"]
 
 
@@ -50,7 +50,7 @@ class Column:
 
     @property
     def align(self) -> Align:
-        return "right" if self.value_kind in ("money", "quantity") else "left"
+        return "right" if self.value_kind in ("money", "quantity", "percent") else "left"
 
 
 @dataclass(frozen=True)
@@ -125,13 +125,50 @@ class SpecificationsBlock:
 
 
 @dataclass(frozen=True)
+class AmountBlock:
+    """Importe en grande y en palabras (comprobantes de monto)."""
+
+    amount: Decimal
+    label: str = "Monto"
+    kind: Literal["amount"] = field(default="amount", init=False)
+
+
+@dataclass(frozen=True)
+class Indicator:
+    label: str
+    value: Value
+    value_kind: ValueKind = "money"
+
+
+@dataclass(frozen=True)
+class IndicatorsBlock:
+    """Hasta 4 cifras destacadas (informes y liquidación)."""
+
+    items: tuple[Indicator, ...]
+    kind: Literal["indicators"] = field(default="indicators", init=False)
+
+    def __post_init__(self) -> None:
+        if len(self.items) > 4:
+            raise ValueError("Un bloque de indicadores tiene como máximo 4 cifras.")
+
+
+@dataclass(frozen=True)
 class SignaturesBlock:
     roles: tuple[str, ...]
     kind: Literal["signatures"] = field(default="signatures", init=False)
 
 
 Block = (
-    PartiesBlock | ContextBlock | TableBlock | TotalsBlock | NotesBlock | TermsBlock | SpecificationsBlock | SignaturesBlock
+    PartiesBlock
+    | ContextBlock
+    | IndicatorsBlock
+    | AmountBlock
+    | TableBlock
+    | TotalsBlock
+    | NotesBlock
+    | TermsBlock
+    | SpecificationsBlock
+    | SignaturesBlock
 )
 
 

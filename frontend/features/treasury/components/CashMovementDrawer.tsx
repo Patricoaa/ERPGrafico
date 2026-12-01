@@ -3,12 +3,12 @@
 import React, { useEffect } from 'react'
 import { DataCell } from '@/components/shared'
 import { formatCurrency } from '@/lib/money'
-import { PrintableLayout, usePrintableDrawer, type TransactionDrawerProps } from '@/features/_shared'
+import { type TransactionDrawerProps } from '@/features/_shared'
 import { DocumentSheet, SHEET_LEFT } from '@/features/documents'
 import { useGlobalModalActions } from '@/components/providers/GlobalModalProvider'
 import { useTreasuryMovement } from '@/features/treasury/hooks/useTreasuryMovement'
 import { useCashMovementActions } from '@/features/treasury/hooks/useCashMovementActions'
-import { movementEndpoints, formatMovementEndpoint } from '@/features/treasury/lib/movementPath'
+import { movementEndpoints } from '@/features/treasury/lib/movementPath'
 import { MovementEndpointValue } from '@/features/treasury/entity-view/movementPath'
 
 interface CashMovementDrawerProps extends TransactionDrawerProps {
@@ -23,13 +23,10 @@ interface CashMovementDrawerProps extends TransactionDrawerProps {
 export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashMovementDrawerProps) {
   const entityId = id ?? movementId ?? null
   const { data: movement, isLoading, isError } = useTreasuryMovement(entityId)
-  const { printRef, handlePrint } = usePrintableDrawer()
   const { setEntityDisplay } = useGlobalModalActions()
   const displayId = movement?.display_id ?? `#${entityId}`
   const movementType = movement?.movement_type_display ?? movement?.movement_type ?? ''
   const path = movement ? movementEndpoints(movement) : null
-  const from = path ? formatMovementEndpoint(path.from) : null
-  const to = path ? formatMovementEndpoint(path.to) : null
   const isOutbound = movement?.movement_type === 'OUTBOUND'
 
   useEffect(() => {
@@ -42,15 +39,6 @@ export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashM
 
   return (
     <>
-      <PrintableLayout ref={printRef} title="Movimiento de Tesorería" displayId={displayId} subtitle={movementType}>
-        <div className="text-4xs space-y-1 mb-2">
-          <div className="flex justify-between"><span>Origen:</span><span>{from ?? '-'}</span></div>
-          <div className="flex justify-between"><span>Destino:</span><span>{to ?? '-'}</span></div>
-          <div className="flex justify-between font-bold pt-1 border-t mt-1">
-            <span>Monto:</span><span>{formatCurrency(Number(movement?.amount ?? 0))}</span>
-          </div>
-        </div>
-      </PrintableLayout>
 
       <DocumentSheet
         label="treasury.treasurymovement"
@@ -61,7 +49,7 @@ export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashM
         error={isError ? new Error("No se pudo cargar el movimiento.") : undefined}
         loadingLabel="Cargando movimiento"
         status={movement?.status ?? null}
-        onPrint={handlePrint}
+        printable
         actions={cashActions.actions}
         rowActions={cashActions.rowActions}
         auditType="payment"

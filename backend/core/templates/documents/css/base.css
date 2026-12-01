@@ -48,6 +48,15 @@ table { width: 100%; border-collapse: collapse; }
 .align-right { text-align: right !important; }
 .align-center { text-align: center !important; }
 
+.indicators { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: avoid; }
+.indicators td { padding: 2mm 3mm 2mm 0; vertical-align: top; }
+.indicator-label, .amount-label { font-size: 7pt; text-transform: uppercase; letter-spacing: 0.08em; }
+.indicator-value { font-size: 13pt; font-weight: 700; margin-top: 0.8mm; }
+
+.block-amount { page-break-inside: avoid; padding: 3mm 0; }
+.amount-value { font-size: 20pt; font-weight: 700; margin-top: 0.8mm; }
+.amount-words { font-size: 9pt; margin-top: 1mm; }
+
 .block-totals { display: flex; justify-content: flex-end; page-break-inside: avoid; }
 .totals { width: auto; min-width: 70mm; }
 .totals td { padding: 1mm 2mm; }

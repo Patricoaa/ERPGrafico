@@ -31,14 +31,11 @@ export async function changePassword(data: ChangePasswordPayload): Promise<{ det
   return res.data
 }
 
-export function getPayrollPdfUrl(payrollId: number): string {
-  const baseURL = api.defaults.baseURL || ''
-  return `${baseURL}/hr/payrolls/${payrollId}/download_pdf/`
-}
-
 export async function downloadPayrollPdf(payrollId: number, filename?: string): Promise<void> {
-  const res = await api.get<Blob>(`/hr/payrolls/${payrollId}/download_pdf/`, {
-    responseType: 'blob'
+  // Salida documental única (ADR-0169); `download=1` → adjunto
+  const res = await api.get<Blob>(`/core/documents/hr.payroll/${payrollId}/pdf/`, {
+    responseType: 'blob',
+    params: { download: '1' },
   })
   const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
   const link = document.createElement('a')

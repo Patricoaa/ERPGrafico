@@ -4,12 +4,12 @@ import React, {useState, useEffect, useMemo} from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { useServerDate } from "@/hooks/useServerDate"
 import { Book } from "lucide-react"
-import { useDrawerIdentity, usePrintableDrawer, PrintableLayout } from "@/features/_shared"
-import { Drawer, IconButton, PeriodPicker, SkeletonShell } from '@/components/shared'
+import { useDrawerIdentity } from "@/features/_shared"
+import { DocumentActionsMenu, Drawer, IconButton, PeriodPicker, SkeletonShell } from '@/components/shared'
+import { DocumentPreviewModal, useDocumentOutput } from '@/features/documents'
 import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from '@/lib/date-presets'
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { formatCurrency } from "@/lib/money"
 
 import { JournalEntryDrawer } from "@/features/accounting/components/JournalEntryDrawer"
 
@@ -61,7 +61,6 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
         }
     }
 
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [dateRange, setDateRange] = useState<{ from: Date; to: Date } | undefined>(undefined)
 
@@ -85,9 +84,13 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
     const identity = useDrawerIdentity('accounting.account', 'view', { code: accountCode, name: accountName }, {
         overrideTitle: "Libro Mayor",
         overrideSubtitle: accountCode && accountName ? `${accountCode} — ${accountName}` : accountName || accountCode || undefined,
-        onPrint: handlePrint,
-        printable: open && !!data,
     })
+    // ADR-0169: libro mayor en PDF con el mismo rango que se ve en pantalla
+    const outputRef = useMemo(
+        () => (open && startStr && endStr ? { label: 'accounting.account', id: accountId, params: { start_date: startStr, end_date: endStr } } : null),
+        [open, accountId, startStr, endStr],
+    )
+    const output = useDocumentOutput(outputRef)
 
     return (
         <>
@@ -117,42 +120,6 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                     <Book className="h-4 w-4 text-primary" />
                 </IconButton>
             ))}
-            {open && data && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Libro Mayor"
-                    displayId={`${accountCode} - ${accountName}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Desde:</span>
-                            <span>{startStr ? format(new Date(startStr + 'T00:00:00'), 'dd/MM/yyyy') : '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Hasta:</span>
-                            <span>{endStr ? format(new Date(endStr + 'T00:00:00'), 'dd/MM/yyyy') : '-'}</span>
-                        </div>
-                    </div>
-                    <div className="text-4xs">
-                        <div className="grid grid-cols-[60px,1fr,50px,50px,50px] gap-1 font-bold border-b mb-1 pb-1">
-                            <span>Fecha</span>
-                            <span>Descripción</span>
-                            <span className="text-right">Debe</span>
-                            <span className="text-right">Haber</span>
-                            <span className="text-right">Saldo</span>
-                        </div>
-                        {(data.movements || []).map((item, idx) => (
-                            <div key={idx} className="grid grid-cols-[60px,1fr,50px,50px,50px] gap-1 border-b border-dashed py-0.5 break-inside-avoid">
-                                <span>{format(new Date(item.date + 'T00:00:00'), 'dd/MM/yyyy')}</span>
-                                <span className="truncate">{item.label || item.description || '-'}</span>
-                                <span className="text-right">{Number(item.debit) > 0 ? formatCurrency(Number(item.debit)) : '-'}</span>
-                                <span className="text-right">{Number(item.credit) > 0 ? formatCurrency(Number(item.credit)) : '-'}</span>
-                                <span className="text-right">{formatCurrency(Number(item.balance))}</span>
-                            </div>
-                        ))}
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 open={open}
@@ -167,7 +134,7 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                 defaultSize={formDrawerWidth("master", false)}
                 mode="view"
                 contentClassName="p-0"
-                headerActions={identity.headerActions}
+                headerActions={outputRef && data ? <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} /> : undefined}
             >
                  {open && dateRange && (
                      <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
@@ -185,6 +152,7 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                      </div>
                  )}
              </Drawer>
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={`Libro mayor ${accountCode ?? ""}`.trim()} />}
         </>
     )
 }

@@ -7,7 +7,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.documents import DocumentRelationService, DocumentTypeRegistry, ref_for
-from core.documents.output import PrintableRegistry, render_document_pdf
+from core.documents.output import PrintableParamsError, PrintableRegistry, render_document_pdf
 from core.documents.relations import WINDOWS
 
 
@@ -54,7 +54,10 @@ def document_pdf(request: Request, label: str, pk: int) -> HttpResponse | Respon
         return denied
     if PrintableRegistry.get(label) is None:
         return Response({"detail": f"El tipo {label} no es imprimible."}, status=404)
-    rendered = render_document_pdf(label, pk, request.user)
+    try:
+        rendered = render_document_pdf(label, pk, request.user, request.query_params)
+    except PrintableParamsError as error:
+        return Response({"detail": str(error)}, status=400)
     if rendered is None:
         return Response({"detail": "Documento no encontrado."}, status=404)
     disposition = "attachment" if request.query_params.get("download") == "1" else "inline"
