@@ -165,3 +165,108 @@ def test_pdf_endpoint_missing_document(api_client, sale_order_with_lines):
     response = api_client.get(_url("sales.saleorder", sale_order_with_lines.pk + 999))
 
     assert response.status_code == 404
+
+
+# ── plantillas y configuración (fase 2) ──────────────────────────────────────
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("template", ["sobria", "corporativa", "clasica", "tecnica"])
+def test_every_template_renders_the_same_structure(template):
+    from core.documents.output.renderer import render_pdf
+    from core.documents.output.sample import sample_document
+
+    settings = DocumentSettings(template=template)
+    company = CompanySettings.get_solo()
+    html = render_html(sample_document(), company=company, settings=settings)
+
+    assert f'class="tpl-{template}"' in html
+    for block in ("block-parties", "block-context", "block-table", "block-totals"):
+        assert block in html
+    assert render_pdf(sample_document(), company=company, settings=settings).startswith(b"%PDF")
+
+
+def test_brand_color_never_reaches_css_unvalidated():
+    from types import SimpleNamespace
+
+    from core.documents.output.renderer import DEFAULT_BRAND_COLOR, brand_color
+
+    assert brand_color(SimpleNamespace(brand_color="#0F766E")) == "#0F766E"
+    assert brand_color(SimpleNamespace(brand_color="red; } body { display:none")) == DEFAULT_BRAND_COLOR
+    assert brand_color(SimpleNamespace(brand_color="")) == DEFAULT_BRAND_COLOR
+
+
+def test_light_brand_color_gets_dark_ink_and_darker_text():
+    from core.documents.output.renderer import brand_palette
+
+    yellow = brand_palette("#facc15")
+    assert yellow["ink"] == "#18181b"
+    assert yellow["text"] != "#facc15"
+    navy = brand_palette("#1e3a8a")
+    assert navy["ink"] == "#ffffff"
+    assert navy["text"] == "#1e3a8a"
+
+
+@pytest.mark.django_db
+def test_corporativa_uses_company_brand_color(sale_order_with_lines):
+    company = CompanySettings.get_solo()
+    company.brand_color = "#0f766e"
+    company.save()
+
+    doc = build_document("sales.saleorder", sale_order_with_lines.pk)
+    html = render_html(doc, company=CompanySettings.get_solo(), settings=DocumentSettings(template="corporativa"))
+
+    assert "--brand: #0f766e;" in html
+
+
+SETTINGS_URL = "/api/core/document-settings/current/"
+PREVIEW_URL = "/api/core/document-settings/preview/"
+
+
+@pytest.mark.django_db
+def test_document_settings_get_and_patch(api_client):
+    assert api_client.get(SETTINGS_URL).json() == {"template": "sobria", "paper_size": "letter", "footer_text": ""}
+
+    response = api_client.patch(SETTINGS_URL, {"template": "clasica", "paper_size": "a4"}, format="json")
+
+    assert response.status_code == 200
+    assert DocumentSettings.get_solo().template == "clasica"
+    assert DocumentSettings.get_solo().paper_size == "a4"
+
+
+@pytest.mark.django_db
+def test_document_settings_rejects_unknown_template(api_client):
+    response = api_client.patch(SETTINGS_URL, {"template": "barroca"}, format="json")
+
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_document_settings_write_requires_manage():
+    from core.tests.rbac_factories import make_user
+
+    client = APIClient()
+    client.force_authenticate(make_user("lector", "core.view_documentsettings"))
+
+    assert client.get(SETTINGS_URL).status_code == 200
+    assert client.patch(SETTINGS_URL, {"template": "tecnica"}, format="json").status_code == 403
+    assert client.post(PREVIEW_URL, {"template": "tecnica"}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+def test_preview_renders_unsaved_values(api_client):
+    response = api_client.post(
+        PREVIEW_URL, {"template": "corporativa", "paper_size": "legal", "brand_color": "#be123c"}, format="json"
+    )
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
+    assert DocumentSettings.get_solo().template == "sobria"  # no se guardó nada
+    assert CompanySettings.get_solo().brand_color == ""
+
+
+@pytest.mark.django_db
+def test_preview_rejects_invalid_brand_color(api_client):
+    response = api_client.post(PREVIEW_URL, {"template": "corporativa", "brand_color": "rojo"}, format="json")
+
+    assert response.status_code == 400

@@ -12,6 +12,7 @@
     @top-right { content: string(doc-type) " " string(doc-number); font-family: "DocSans", sans-serif; font-size: 7.5pt; color: #6b6b74; }
 }
 @page :first { @top-right { content: none; } }
+body { --brand: {{ brand.color }}; --brand-tint: {{ brand.tint }}; --brand-ink: {{ brand.ink }}; --brand-text: {{ brand.text }}; }
 {% include "documents/css/base.css" %}
 {% include template_css %}
 </style>

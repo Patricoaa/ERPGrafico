@@ -188,6 +188,7 @@ def test_settings_singleton_write_perms_require_manage():
         ("workflow.change_workflowsettings",     "workflow.operate",   "workflow.manage"),
         ("treasury.change_reconciliationsettings", "treasury.operate", "treasury.manage"),
         ("core.change_companysettings",          "core.operate",       "core.manage"),
+        ("core.change_documentsettings",         "core.operate",       "core.manage"),
     ]
     for perm, operate_bundle, manage_bundle in cases:
         operate = expand([operate_bundle])
@@ -212,6 +213,7 @@ def test_settings_singleton_read_perms_in_read_bundle():
         ("workflow.view_workflowsettings",     "workflow.read"),
         ("treasury.view_reconciliationsettings", "treasury.read"),
         ("core.view_companysettings",          "core.read"),
+        ("core.view_documentsettings",         "core.read"),
     ]
     for perm, read_bundle in cases:
         read = expand([read_bundle])

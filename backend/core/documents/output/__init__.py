@@ -17,7 +17,7 @@ from .blocks import (
     TotalsBlock,
 )
 from .registry import PrintableRegistry
-from .service import RenderedDocument, build_document, render_document_pdf
+from .service import RenderedDocument, build_document, render_document_pdf, render_preview_pdf
 
 __all__ = [
     "Block",
@@ -38,4 +38,5 @@ __all__ = [
     "TotalsBlock",
     "build_document",
     "render_document_pdf",
+    "render_preview_pdf",
 ]

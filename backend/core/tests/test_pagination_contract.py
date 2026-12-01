@@ -24,6 +24,7 @@ def test_all_list_viewsets_have_pagination():
         "ReconciliationSettingsViewSet",
         "TerminalSyncSettingsViewSet",
         "CompanySettingsViewSet",
+        "DocumentSettingsViewSet",
         "WorkflowSettingsViewSet",
         "GlobalHRSettingsViewSet",
         "ActionLogViewSet",

@@ -38,3 +38,19 @@ def render_document_pdf(label: str, pk: int, user) -> RenderedDocument | None:
         generated_by=generated_by,
     )
     return RenderedDocument(content=content, filename=doc.filename)
+
+
+def render_preview_pdf(settings, user, *, brand_color: str | None = None) -> bytes:
+    """OV de ejemplo con una configuración sin guardar (vista previa de Empresa → Documentos)."""
+    from copy import copy
+
+    from core.models import CompanySettings
+
+    from .sample import sample_document
+
+    company = CompanySettings.get_solo()
+    if brand_color is not None:
+        company = copy(company)  # no tocar el singleton cacheado
+        company.brand_color = brand_color
+    generated_by = (user.get_full_name() or user.get_username()) if user else ""
+    return render_pdf(sample_document(), company=company, settings=settings, generated_by=generated_by)

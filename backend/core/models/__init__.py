@@ -4,6 +4,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
@@ -101,6 +102,13 @@ class CompanySettings(models.Model):
     )
 
     # Corporate Identity
+    brand_color = models.CharField(
+        _("Color de marca"),
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$", _("Use un color hexadecimal, por ejemplo #1D4ED8."))],
+        help_text=_("Lo usa la plantilla Corporativa de los documentos impresos (ADR-0169)."),
+    )
     business_activity = models.CharField(
         _("Giro / Actividad Económica"), max_length=255, blank=True
     )
@@ -149,6 +157,9 @@ class DocumentSettings(models.Model):
 
     class Template(models.TextChoices):
         SOBRIA = "sobria", _("Sobria")
+        CORPORATIVA = "corporativa", _("Corporativa")
+        CLASICA = "clasica", _("Clásica")
+        TECNICA = "tecnica", _("Técnica")
 
     class PaperSize(models.TextChoices):
         LETTER = "letter", _("Carta")

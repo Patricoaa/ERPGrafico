@@ -5,6 +5,7 @@ export { useAccountingSettings, ACCOUNTING_SETTINGS_QUERY_KEY } from "./useAccou
 export { useBillingSettings, useBillingSettingsQuery } from "./useBillingSettings"
 export { useCompanyBranding, COMPANY_BRANDING_QUERY_KEY } from "./useCompanyBranding"
 export { useCompanySettings } from "./useCompanySettings"
+export { useDocumentSettings, useDocumentPreview, DOCUMENT_SETTINGS_QUERY_KEY } from "./useDocumentSettings"
 export { useInventorySettings } from "./useInventorySettings"
 export { usePartnerSettings } from "./usePartnerSettings"
 export { useSalesSettings } from "./useSalesSettings"
