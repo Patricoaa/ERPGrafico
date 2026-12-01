@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.22](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.21...v0.4.22) (2026-12-01)
+
+
+### ✨ Features
+
+* **documents:** salida documental única con marco, bloques y plantilla Sobria (ADR-0169 fase 1) ([fb461c3](https://github.com/Patricoaa/ERPGrafico/commit/fb461c3310e0d4395d607d1a0abf032947567b96))
+
+
+### 🧪 Testing
+
+* **documents:** tipar el mock de getPdf (no-unsafe-return) ([63c5333](https://github.com/Patricoaa/ERPGrafico/commit/63c533335e79e021e61f92698c4b11a63b6d2bea))
+
 ### [0.4.21](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.20...v0.4.21) (2026-12-01)
 
 
