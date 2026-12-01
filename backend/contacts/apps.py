@@ -38,7 +38,7 @@ class ContactsConfig(AppConfig):
                     search_fields=("name", "tax_id", "contact_name", "code"),
                     short_display_template=f"{EntityPrefix.CONTACT}-{{id}}",
                     display_template="{name}",
-                    subtitle_template="{tax_id} · {email}",
+                    subtitle_template="{tax_id} · {name}",
                     extra_info_template="",
                     list_url="/contacts",
                     permission="contacts.view_contact",

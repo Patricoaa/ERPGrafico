@@ -306,7 +306,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                         onTabChange={setActiveTab}
                         tabs={[
                             // forceMount: the footer submits `contact-form` from any tab.
-                            { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, className: "p-6", content: renderForm(ctx.readOnly || recordPending) },
+                            { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
                             {
                                 value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0, noPadding: true,
                                 content: <InsightsTable data={insightsData?.sales?.orders || []} type="sale" title={`Historial de Ventas (${getDomainConceptCode("ov")})`} icon={ShoppingCart} />,
