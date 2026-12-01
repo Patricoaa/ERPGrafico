@@ -123,3 +123,18 @@ def test_catalog_details_expose_edit_lock(api_client, url):
         "attributes": lambda: ProductAttribute.objects.create(name="Color"),
     }[url.split("/")[3]]()
     assert api_client.get(url.format(pk=obj.pk)).data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_group_and_payroll_concept_details_expose_edit_lock(api_client):
+    """ADR-0170 fase 4: grupos y conceptos de nómina traen edit_lock en el detalle."""
+    from django.contrib.auth.models import Group
+
+    from accounting.models import Account
+    from hr.models import PayrollConcept
+
+    group = Group.objects.create(name="Bodega")
+    assert api_client.get(f"/api/core/groups/{group.pk}/").data["edit_lock"] == UNLOCKED
+    account = Account.objects.create(code="9.9.99", name="Gasto bono", account_type="EXPENSE")
+    concept = PayrollConcept.objects.create(name="Bono", category="HABER_NO_IMPONIBLE", account=account, formula_type="FIXED")
+    assert api_client.get(f"/api/hr/concepts/{concept.pk}/").data["edit_lock"] == UNLOCKED

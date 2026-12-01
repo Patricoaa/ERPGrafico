@@ -1,4 +1,5 @@
 export { useUsers } from './useUsers'
+export { useGroupMutations } from './useGroupMutations'
 export { useUserSearch, useSingleUser } from './useUserSearch'
 export { useGroupSearch, useSingleGroup } from './useGroupSearch'
 export { USER_KEYS, GROUP_KEYS } from './queryKeys'

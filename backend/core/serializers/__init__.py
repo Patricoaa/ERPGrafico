@@ -12,6 +12,7 @@ from core.models import (
     User,
     UserPreference,
 )
+from core.serializers.mixins import EditLockDetailMixin
 
 
 class CustomTokenRefreshSerializer(TokenRefreshSerializer):
@@ -146,7 +147,7 @@ class MeSerializer(UserSerializer):
         self.fields.pop("password", None)
 
 
-class GroupSerializer(serializers.ModelSerializer):
+class GroupSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     user_count = serializers.IntegerField(read_only=True)
     kind = serializers.SerializerMethodField()
     is_system = serializers.SerializerMethodField()

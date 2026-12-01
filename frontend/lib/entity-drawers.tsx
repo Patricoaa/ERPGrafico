@@ -594,8 +594,10 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         </RecordDrawer>
     ),
     // * requires full concept data — EntityBadge always provides it
-    "hr.payrollconcept": ({ open, onOpenChange, data, onSuccess }) => (
-        <PayrollConceptDrawer open={open} onOpenChange={onOpenChange} concept={(data as PayrollConcept | undefined) ?? null} onSuccess={() => onSuccess?.()} />
+    "hr.payrollconcept": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<PayrollConcept> endpoint="/hr/concepts" id={id} data={data} label="concepto" refetch>
+            {(record, pending) => <PayrollConceptDrawer open={open} onOpenChange={onOpenChange} concept={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
     // * requires full movement data — EntityBadge always provides it
     "hr.employeemovement": ({ id, open, onOpenChange, data, onSuccess }) => (
@@ -637,16 +639,11 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Users ─────────────────────────────────────────────────────────────────
-    // * requires full group data — EntityBadge always provides it
     // Key must match ENTITY_REGISTRY / backend label (`settings.group`).
-    "settings.group": ({ open, onOpenChange, data, onSuccess }) => (
-        <GroupDrawer
-            mode={data ? 'view' : 'create'}
-            open={open}
-            onOpenChange={onOpenChange}
-            initialData={data as AppGroup}
-            onSuccess={() => onSuccess?.()}
-        />
+    "settings.group": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<AppGroup> endpoint="/core/groups" id={id} data={data} label="grupo" refetch>
+            {(record, pending) => <GroupDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
 
     // ── Purchasing (read-only detail drawers) ────────────────────────────────

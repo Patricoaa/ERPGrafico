@@ -59,7 +59,6 @@ export const NO_UNSAFE_BASELINE = {
     "features/settings/api/settingsApi.ts": 6,
     "features/treasury/api/treasuryApi.ts": 20,
     "features/users/api/usersApi.ts": 8,
-    "features/users/components/GroupDrawer.tsx": 1,
     "features/users/hooks/useUserSearch.ts": 1,
     "features/workflow/api/workflowApi.ts": 17,
     "hooks/useAllowedPaymentMethods.ts": 3,

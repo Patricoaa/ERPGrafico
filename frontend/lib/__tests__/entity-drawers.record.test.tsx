@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ record: null as unknown, isError: false, isPlaceho
 vi.mock("next/dynamic", () => ({
     // Cada drawer perezoso se sustituye por un stub que expone las props que importan.
     default: () => function DrawerStub(props: Record<string, unknown>) {
-        const record = props.employee ?? props.initialData ?? props.absence ?? props.movement ?? props.provider ?? props.device ?? props.bank ?? props.method
+        const record = props.employee ?? props.initialData ?? props.absence ?? props.movement ?? props.provider ?? props.device ?? props.bank ?? props.method ?? props.concept
         return <div data-testid="drawer">{JSON.stringify({ record, mode: props.mode ?? null, ...(props.id !== undefined ? { id: props.id } : {}), ...(props.recordPending !== undefined ? { recordPending: props.recordPending } : {}) })}</div>
     },
 }))
@@ -33,6 +33,8 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["inventory.category", "/inventory/categories"],
         ["inventory.attribute", "/inventory/attributes"],
         ["inventory.uomcategory", "/inventory/uom-categories"],
+        ["settings.group", "/core/groups"],
+        ["hr.payrollconcept", "/hr/concepts"],
     ])("%s (ADR-0170): siempre pide el detalle, con la fila como placeholder", (label, endpoint) => {
         const row = { id: 5, name: "Central" }
         const { rerender } = render(<>{drawer(label, { id: 5, data: row })}</>)

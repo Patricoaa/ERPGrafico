@@ -693,6 +693,7 @@ const REGISTRY = {
   'settings.group': {
     label: 'settings.group',
     title: 'Grupo',
+    changePermission: 'auth.change_group',
     titlePlural: 'Grupos',
     icon: Users,
     iconName: 'Users',
@@ -989,6 +990,7 @@ const REGISTRY = {
   'hr.payrollconcept': {
     label: 'hr.payrollconcept',
     title: 'Concepto de Nómina',
+    changePermission: 'hr.change_payrollconcept',
     titlePlural: 'Conceptos de Nómina',
     icon: ClipboardList,
     iconName: 'ClipboardList',

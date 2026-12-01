@@ -73,6 +73,8 @@ export function useHrSettings() {
         onSuccess: () => {
             markLocalMutation()
             queryClient.invalidateQueries({ queryKey: HR_SETTINGS_KEYS.concepts() })
+            // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+            queryClient.invalidateQueries({ queryKey: ['/hr/concepts'] })
         },
     })
 
@@ -81,6 +83,7 @@ export function useHrSettings() {
         onSuccess: () => {
             markLocalMutation()
             queryClient.invalidateQueries({ queryKey: HR_SETTINGS_KEYS.concepts() })
+            queryClient.invalidateQueries({ queryKey: ['/hr/concepts'] })
         },
     })
 

@@ -15,6 +15,6 @@ export * from './UnifiedAccountsView';
 export * from './VatRatesView';
 export * from './GlobalSettingsSidebar';
 export * from './GlobalSettingsModal';
-export * from './groupActions';
+export { groupActions, type GroupActionsCtx } from '@/features/users';
 export * from './payrollConceptActions';
 export * from './userActions';
