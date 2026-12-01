@@ -22,7 +22,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 | Zona | Regla |
 |---|---|
 | **Cabecera** | El icono, el título y el subtítulo salen de `useDrawerIdentity(label, mode, record)`. `identityOptions` (override) solo con un comentario que lo justifique. `status` → `StatusBadge`. |
-| **Menú ⋮** | `DocumentActionsMenu`, con un orden fijo: siguiente paso (`primaryAction`) · `actions` · salida documental (`output`, ADR-0169) · destructivas (`destructive: true`) al final. Las deshabilitadas se muestran igual, con su motivo. Sin acciones, no se renderiza. |
+| **Menú ⋮** | `DocumentActionsMenu`, con un orden fijo: siguiente paso (`primaryAction`) · `actions` · salida documental (`output`, ADR-0169) · destructivas (`destructive: true`) al final. Las deshabilitadas se muestran igual, con su motivo. Sin acciones, no se renderiza. Las acciones del registro salen de su definición única: `actions={useRecordActions(xActions, ctx, label).forDrawer(record)}` (ADR-0171); no se arman a mano si la fila también las tiene. |
 | **Aviso de bloqueo** | Una línea `Banner tone="warning"` con el motivo, solo cuando el registro se muestra en vista. |
 | **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Como máximo 5; las vacías van con `hidden`. |
 | **Área de trabajo** | En vista sin campos editables, queda dentro de un `fieldset disabled`. El riel, las pestañas y el ⋮ siguen activos. En vista con campos editables, el formulario deshabilita el resto con `ctx.isFieldEditable`. |

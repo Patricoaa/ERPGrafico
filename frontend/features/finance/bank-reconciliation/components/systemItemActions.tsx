@@ -14,7 +14,7 @@ export function systemItemActionItems(item: ReconciliationSystemItem, ctx: Syste
             label: "Distribuir",
             icon: SplitSquareHorizontal,
             iconColor: "text-primary",
-            onClick: (e) => { e.stopPropagation(); ctx.onSplit(item) },
+            onClick: (e) => { e?.stopPropagation(); ctx.onSplit(item) },
         },
     ]
 }
