@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.20](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.19...v0.4.20) (2026-12-01)
+
+
+### ⚡ Performance
+
+* **ci,tests:** reduce PR test wall time ([0f3b6ac](https://github.com/Patricoaa/ERPGrafico/commit/0f3b6ac312cb3e6f714fef31701b4100f9e06b44))
+* **ci:** skip coverage instrumentation on PR fast path ([78e13bf](https://github.com/Patricoaa/ERPGrafico/commit/78e13bf3f9b10f9234e0ce5f9b88966862038099))
+
 ### [0.4.19](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.18...v0.4.19) (2026-11-30)
 
 
