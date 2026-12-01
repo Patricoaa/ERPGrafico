@@ -90,7 +90,7 @@ Una OV en borrador se imprime como **Orden de venta**, con su estado en la cabec
 
 ### 4. Cuatro plantillas completas
 
-La empresa elige **una plantilla entera**; no hay controles por elemento. La estructura (bloques y su orden) es idéntica en las cuatro. Cada plantilla es un archivo de estilos (`core/static/documents/{id}.css`) sobre el mismo HTML.
+La empresa elige **una plantilla entera**; no hay controles por elemento. La estructura (bloques y su orden) es idéntica en las cuatro. Cada plantilla es un archivo de estilos (`core/templates/documents/css/{id}.css`, incluido en línea sobre una base común `base.css`) sobre el mismo HTML.
 
 | Plantilla | Letra | Cabecera | Tablas | Color |
 |---|---|---|---|---|
@@ -99,7 +99,7 @@ La empresa elige **una plantilla entera**; no hay controles por elemento. La est
 | **Clásica** | Source Serif 4 | Membrete centrado, versalitas | Filetes arriba y abajo, doble filete en el total | Solo negro |
 | **Técnica** | Onest + JetBrains Mono | Grilla con el número en recuadro | Grilla completa | Solo negro, contraste alto |
 
-Las fuentes se incluyen en la imagen de Docker (`backend/Dockerfile`) y se declaran con `@font-face` local. Ningún PDF depende de fuentes del sistema ni de la red.
+Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest variable, OFL) y se declaran con `@font-face` local; la imagen de Docker no cambia. Ningún PDF depende de fuentes del sistema ni de la red.
 
 ### 5. Configuración
 
@@ -129,8 +129,8 @@ Las fuentes se incluyen en la imagen de Docker (`backend/Dockerfile`) y se decla
 
 - **Backend:** `GET /api/core/documents/{label}/{id}/pdf/`, junto a las rutas `documents/{label}/{id}/` existentes. Exige `DocumentTypeRegistry.view_permission(label)` y que el label esté en `PrintableRegistry`. Responde `application/pdf` con `Content-Disposition: inline` (o `attachment` con `?download=1`). Síncrono: un documento singular cabe en el umbral sync de `export-formats.md`. La vista no supera 20 líneas (invariante 10).
 - Se eliminan los endpoints `production/…/print_pdf`, `production/…/bulk_pdf`, `hr/payrolls/{id}/download_pdf`, `treasury/…/pdf` y `contacts/profit-distributions/{id}/result_pdf`.
-- **Frontend:** `useDocumentOutput(label, id)` en `features/documents/hooks/` con `preview()`, `download()` y `print()`, y `DocumentPreviewModal` (PDF en un iframe, con Descargar e Imprimir). Es el único lugar que pide el PDF y maneja el blob.
-- `DocumentActionsMenu` recibe `output?: { label: string; id: number }` y muestra **Vista previa · Descargar PDF · Imprimir** en lugar de `onPrint`. Lo usan todas las fichas de documentos imprimibles.
+- **Frontend:** `useDocumentOutput({ label, id })` en `features/documents/hooks/` con `preview()`, `download()` y `print()`, y `DocumentPreviewModal` (PDF en un iframe, con Descargar e Imprimir). Es el único lugar que pide el PDF y maneja el blob.
+- `DocumentActionsMenu` recibe `output?: { onPreview, onDownload, onPrint }` (callbacks; `components/shared` no importa hooks de features) y muestra **Vista previa · Descargar PDF · Imprimir** en lugar de `onPrint`. La ficha conecta ahí las acciones de `useDocumentOutput` y monta `DocumentPreviewModal`. `onPrint` queda deprecado hasta que el último documento migre. El backend expone `Content-Disposition` en `CORS_EXPOSE_HEADERS` para que el frontend lea el nombre del archivo.
 
 ### 8. Retiros
 
@@ -173,7 +173,7 @@ Las fuentes se incluyen en la imagen de Docker (`backend/Dockerfile`) y se decla
 | Fase | Alcance | Días aprox. |
 |---|---|---|
 | 0 | Este ADR. Retiro de la impresión masiva de OT y de «Imprimir» en los 18 drawers de datos maestros. | 1–2 |
-| 1 | `core/documents/output/` (bloques, registro, renderer), marco y plantilla Sobria, fuentes en Docker, `DocumentSettings` + migración, endpoint único, `useDocumentOutput`, `DocumentPreviewModal`, `DocumentActionsMenu.output`. Validación con la OV. | 4–5 |
+| 1 | `core/documents/output/` (bloques, registro, renderer), marco y plantilla Sobria, fuentes empaquetadas, `DocumentSettings` (plantilla, papel, pie) + migración, endpoint único, `useDocumentOutput`, `DocumentPreviewModal`, `DocumentActionsMenu.output`. Validación con la OV. | 4–5 |
 | 2 | Plantillas Corporativa, Clásica y Técnica. `CompanySettings.brand_color` en Identidad Visual. Empresa → Documentos con vista previa. | 3–4 |
 | 3 | Arquetipos comercial y operativo: OV, OC, factura / nota, guía, recepción, devoluciones, documentos de inventario, OT y LdM. Bloque Texto fijo, `SaleOrder.notes`, `terms_snapshot` en OV y OC. Retiro de `WorkOrderPdfService`. | 5–6 |
 | 4 | Comprobantes, informes y liquidación. Retiro de `payroll_pdf.py`, `pos_report_pdf.py`, `period_result_pdf.py`, del A4 propio del informe POS y del código de impresión restante del frontend. | 4–5 |
