@@ -18,14 +18,14 @@ function Panel({ fullViewport }: { fullViewport: boolean }) {
     )
 }
 
-describe("CollapsibleSheet junto al riel de herramientas", () => {
-    it("un panel derecho a pantalla completa termina donde empieza el riel", async () => {
+describe("CollapsibleSheet bajo la barra de pestañas (sin riel derecho)", () => {
+    it("un panel derecho a pantalla completa usa el ancho disponible", async () => {
         render(<Panel fullViewport />)
         const panel = await screen.findByRole("dialog", { name: "Panel" })
         expect(panel.style.right).toBe("calc(var(--tool-rail-width, 0px) + 0px)")
     })
 
-    it("a pantalla completa el ancho nunca supera el viewport menos el riel", async () => {
+    it("a pantalla completa el ancho nunca supera el viewport", async () => {
         render(
             <GlobalModalProvider>
                 <CollapsibleSheet sheetId="w" open onOpenChange={() => {}} tabLabel="Ancho" tabIcon={Inbox} side="right" fullViewport fullWidth={900} blockingOverlay registerInStack={false}>
@@ -43,11 +43,11 @@ describe("CollapsibleSheet junto al riel de herramientas", () => {
         expect(panel.style.right).toBe("0px")
     })
 
-    describe("clics en el riel con un overlay bloqueante abierto", () => {
+    describe("clics en las herramientas con un overlay bloqueante abierto", () => {
         function Blocking({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
             return (
                 <GlobalModalProvider>
-                    <div data-tool-rail><Button type="button">riel</Button></div>
+                    <div data-tool-rail><Button type="button">herramientas</Button></div>
                     <Button type="button">afuera</Button>
                     <CollapsibleSheet sheetId="b" open onOpenChange={onOpenChange} tabLabel="Panel" tabIcon={Inbox} side="right" fullViewport blockingOverlay registerInStack={false}>
                         contenido
@@ -56,17 +56,17 @@ describe("CollapsibleSheet junto al riel de herramientas", () => {
             )
         }
 
-        it("no cierran el panel: el riel decide (alternar o cambiar de herramienta)", async () => {
+        it("no cierran el panel: la herramienta decide (alternar o cambiar de panel)", async () => {
             const onOpenChange = vi.fn()
             render(<Blocking onOpenChange={onOpenChange} />)
             await screen.findByRole("dialog", { name: "Panel" })
-            // body queda con pointer-events:none bajo un modal de Radix; el riel lo reactiva con pointer-events-auto
+            // body queda con pointer-events:none bajo un modal de Radix; las herramientas lo reactivan
             const user = userEvent.setup({ pointerEventsCheck: 0 })
-            await user.click(screen.getByText("riel"))
+            await user.click(screen.getByText("herramientas"))
             expect(onOpenChange).not.toHaveBeenCalledWith(false)
         })
 
-        it("un clic fuera del riel y del panel sí lo cierra", async () => {
+        it("un clic fuera de las herramientas y del panel sí lo cierra", async () => {
             const onOpenChange = vi.fn()
             render(<Blocking onOpenChange={onOpenChange} />)
             await screen.findByRole("dialog", { name: "Panel" })

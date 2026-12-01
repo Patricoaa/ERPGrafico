@@ -29,7 +29,6 @@ const INK_UTILITY =
  * Layer 1 inks (cyan/magenta/yellow) are reserved for categorical identity.
  */
 const INK_ALLOWLIST = [
-    "components/layout/ToolRail.tsx",
     "components/shared/Badge.tsx",
     "components/shared/DataTableCells.tsx",
     "components/shared/TabBar.tsx",

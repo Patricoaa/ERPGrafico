@@ -51,22 +51,44 @@ describe("WorkspaceTabBar", () => {
         expect(modals.closeTab).toHaveBeenCalledWith("billing.invoice:9")
     })
 
-    it("renders borderless folder tabs flush against each other, active on card surface and idle darker", () => {
+    it("pinta activas e inactivas con solapa de ~15°, borde parcial en las inactivas y behind muted/30", () => {
         modals.tabs = [tab("a.b:1", "A-1", true), tab("a.b:2", "A-2")]
         render(<WorkspaceTabBar page={page} />)
 
         const [pageTab, activeTab, idleTab] = screen.getAllByRole("tab").map((el) => el.parentElement as HTMLElement)
-        expect(activeTab).toHaveClass("bg-card", "text-card-foreground")
-        expect(activeTab.className).not.toContain("bg-primary")
-        expect(pageTab).toHaveClass("bg-[color-mix(in_oklch,var(--background)_92%,black)]")
-        expect(idleTab).toHaveClass("bg-[color-mix(in_oklch,var(--background)_92%,black)]")
-        for (const tabEl of [pageTab, activeTab, idleTab]) {
-            expect(tabEl).toHaveClass("overflow-hidden", "rounded-tr-md")
-            expect(tabEl.className).not.toMatch(/(^|\s)border(?!-0(\s|$))(-|$)/)
+        for (const [tabEl, isActive] of [[pageTab, false], [activeTab, true], [idleTab, false]] as const) {
+            expect(tabEl).toHaveClass("min-w-12")
+            expect(tabEl.className).not.toContain("shrink-0")
+            const surface = tabEl.querySelector("[data-tab-surface]")
+            expect(surface).toHaveClass("rounded-tr-md")
+            expect(surface?.className).toContain("clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_100%,0_100%)")
+            expect(tabEl.querySelector("[data-tab-back]")).toHaveClass("bg-muted/30")
+            if (isActive) expect(surface).toHaveClass("bg-card")
+            else {
+                expect(surface).toHaveClass("bg-muted/30", "border-x", "border-t", "border-border/60")
+                expect(surface?.className.split(/\s+/)).not.toContain("border-b")
+            }
         }
         const list = screen.getByRole("tablist")
-        expect(list).toHaveClass("gap-0")
+        expect(list).toHaveClass("gap-0", "overflow-x-auto")
         expect(list.parentElement?.className).not.toMatch(/(^|\s)(pl|pr|px)-/)
+    })
+
+    it("la cruz de cierre no pinta fondo al pasar el ratón", () => {
+        modals.tabs = [tab("a.b:1", "A-1", true)]
+        render(<WorkspaceTabBar page={page} />)
+        const close = screen.getByRole("button", { name: "Cerrar A-1" })
+        expect(close).toHaveClass("hover:!bg-transparent")
+        expect(close.className).not.toContain("hover:bg-foreground/10")
+    })
+
+    it("admite N pestañas: se comprimen y la activa se desplaza a la vista", () => {
+        const scrollIntoView = vi.fn()
+        Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView })
+        modals.tabs = Array.from({ length: 12 }, (_, i) => tab(`a.b:${i}`, `D-${i}`, i === 11))
+        render(<WorkspaceTabBar page={page} />)
+        expect(screen.getAllByRole("tab")).toHaveLength(13)
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" })
     })
 
     it("has no module navigation links nor a permanent calculator button", () => {
@@ -97,18 +119,21 @@ describe("WorkspaceTabBar", () => {
         expect(modals.closeTab).toHaveBeenCalledWith("a.b:1")
     })
 
-    it("hosts the view's actions and breadcrumbs on the right and the nav button on the left", () => {
+    it("hosts breadcrumbs, actions and tools at the far right, and the nav button on the left", () => {
         render(
             <WorkspaceTabBar
                 page={page}
                 breadcrumbs={[{ label: "Banco", href: "/banks/1" }, { label: "Cartola" }]}
                 actions={<span>Nuevo</span>}
+                tools={<div>herramientas</div>}
                 leading={<span>Menú</span>}
             />
         )
         expect(screen.getByRole("link", { name: "Banco" })).toHaveAttribute("href", "/banks/1")
         expect(screen.getByText("Cartola")).toBeInTheDocument()
-        expect(screen.getByText("Nuevo")).toBeInTheDocument()
+        const actions = screen.getByText("Nuevo")
+        const tools = screen.getByText("herramientas")
+        expect(actions.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         expect(screen.getByText("Menú")).toBeInTheDocument()
     })
 
