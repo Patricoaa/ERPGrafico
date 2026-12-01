@@ -13,10 +13,12 @@ import {
 } from "@/components/shared"
 import { formatCurrency } from "@/lib/money"
 import { EntitySidebar } from "@/features/comments"
-import { PrintableLayout, useDrawerIdentity, usePrintableDrawer } from "@/features/_shared"
+import { useDrawerIdentity } from "@/features/_shared"
 import {
+    DocumentPreviewModal,
     DocumentRelationsTab,
     resolveRegistryActions,
+    useDocumentOutput,
     useDocumentRelations, relationsTotal,
     useInvalidateDocuments,
     type DocumentDomain,
@@ -73,7 +75,10 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
     const engine = useOrderActionEngine({ order: invoice, posSessionId, onActionSuccess: handleSuccess })
     const related = useOrderRelatedActions({ order: invoice, isSale, permissions, onSuccess: handleSuccess })
 
-    const { printRef, handlePrint } = usePrintableDrawer()
+    // Copia interna en PDF desde la salida documental (ADR-0169); el documento tributario es el DTE.
+    const invoiceId = invoice?.id
+    const outputRef = useMemo(() => (invoiceId ? { label: LABEL, id: invoiceId } : null), [invoiceId])
+    const output = useDocumentOutput(outputRef)
     const displayId = invoice?.display_id ?? invoice?.number
     const identity = useDrawerIdentity(LABEL, "view", invoice, { overrideTitle: displayId ?? "Factura" })
 
@@ -148,26 +153,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
 
     return (
         <>
-            {invoice && (
-                <PrintableLayout
-                    ref={printRef}
-                    title={invoice.dte_type_display ?? "Comprobante"}
-                    displayId={String(displayId ?? "")}
-                    subtitle={invoice.partner_name}
-                >
-                    {lines.map((line, idx) => (
-                        <div key={line.id ?? idx} className="flex justify-between text-3xs">
-                            <span className="flex-1">{line.product_name ?? line.description ?? "-"}</span>
-                            <span className="w-12 text-right">{Math.round(Number(line.quantity ?? 0))}</span>
-                            <span className="w-16 text-right">{formatCurrency(Number(line.subtotal ?? 0))}</span>
-                        </div>
-                    ))}
-                    <div className="flex justify-between font-bold border-t mt-2 pt-1 text-xs">
-                        <span>Total</span>
-                        <span>{formatCurrency(Number(invoice.total))}</span>
-                    </div>
-                </PrintableLayout>
-            )}
+            {invoice && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
 
             <DocumentDrawerShell
                 open={open}
@@ -183,7 +169,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
                             <DocumentActionsMenu
                                 primary={primary ? toItem(primary) : null}
                                 actions={[...resolved.map(toItem), ...related.invoiceActions({ id: invoice.id, status: invoice.status })]}
-                                onPrint={handlePrint}
+                                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                             />
                         )}
                     </>

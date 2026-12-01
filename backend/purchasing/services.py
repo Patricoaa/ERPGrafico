@@ -1339,9 +1339,12 @@ class PurchasingService:
                 raise ValidationError(order_serializer.errors)
             order = order_serializer.save()
 
-        # Confirm order if still DRAFT
+        # Confirm order if still DRAFT (+ copia del texto fijo vigente, ADR-0169 §6)
         if order.status == PurchaseOrder.Status.DRAFT:
+            from core.models import DocumentSettings
+
             order.status = PurchaseOrder.Status.CONFIRMED
+            order.terms_snapshot = DocumentSettings.get_solo().purchase_order_terms
             order.save()
 
         # 2. Register Bill (Invoice)
@@ -1600,7 +1603,10 @@ class PurchaseOrderService(DocumentService):
             if hasattr(order, "totals_strategy") and order.totals_strategy:
                 order.totals_strategy().compute(order)
 
+            from core.models import DocumentSettings
+
             order.status = PurchaseOrder.Status.CONFIRMED
+            order.terms_snapshot = DocumentSettings.get_solo().purchase_order_terms  # ADR-0169 §6
             order.save()
 
             # Create HUB stage tasks for the inbox

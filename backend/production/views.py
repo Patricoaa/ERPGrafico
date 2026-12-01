@@ -55,7 +55,6 @@ class WorkOrderFilterSet(FilterSet):
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse
 
 from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, GroupedListMixin
@@ -67,7 +66,7 @@ from .serializers import (
     WorkOrderSerializer,
     WorkOrderWriteSerializer,
 )
-from .services import WorkOrderMetricsService, WorkOrderPdfService, WorkOrderService
+from .services import WorkOrderMetricsService, WorkOrderService
 
 
 def _error_message(exc):
@@ -332,22 +331,6 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         except Exception as e:
             logger.exception("Error calculating metrics")
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=True, methods=["get"])
-    def print_pdf(self, request, pk=None):
-        """TASK-203: Generate a PDF for the Work Order using WeasyPrint"""
-        work_order = self.get_object()
-
-        try:
-            pdf_bytes = WorkOrderPdfService.generate_pdf(work_order, request)
-            from core.prefix_registry import EntityPrefix
-            filename = f"{EntityPrefix.WORK_ORDER}-{work_order.number}.pdf"
-            response = HttpResponse(pdf_bytes, content_type="application/pdf")
-            response["Content-Disposition"] = f'inline; filename="{filename}"'
-            return response
-        except Exception as e:
-            logger.exception("Error generating PDF")
-            return Response({"error": _error_message(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @action(detail=True, methods=["post"])
     def add_material(self, request, pk=None):

@@ -14,7 +14,7 @@ from core.strategies.totals import GrossFirstTotals
 from core.utils import get_current_date
 
 
-class SaleOrder(TransactionalDocument, TotalsCalculationMixin):
+class SaleOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixin):
     edit_policy = DRAFT_ONLY_DOCUMENT  # ADR-0091
 
     class Status(models.TextChoices):
@@ -112,6 +112,13 @@ class SaleOrder(TransactionalDocument, TotalsCalculationMixin):
     immediate_dispatch = models.BooleanField(_("Despacho Inmediato"), default=False)
 
     salesperson = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    terms_snapshot = models.TextField(
+        _("Texto fijo al confirmar"),
+        blank=True,
+        default="",
+        editable=False,
+        help_text=_("Copia del texto fijo vigente al confirmar; el PDF la imprime (ADR-0169 §6)."),
+    )
     total_discount_amount = models.DecimalField(
         _("Descuento Total"), max_digits=12, decimal_places=0, default=0
     )

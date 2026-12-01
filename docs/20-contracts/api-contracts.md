@@ -890,9 +890,7 @@ POST   /api/production/orders/{id}/restart/     action — reiniciar
 POST   /api/production/orders/{id}/add_material/     action — agregar material
 POST   /api/production/orders/{id}/update_material/  action — actualizar material
 POST   /api/production/orders/{id}/remove_material/  action — quitar material
-GET    /api/production/orders/{id}/print_pdf/   action — PDF (WeasyPrint)
 POST   /api/production/orders/bulk_transition/  action — transición masiva (detail=False)
-POST   /api/production/orders/bulk_print/       action — impresión masiva (detail=False)
 GET    /api/production/orders/{id}/comments/    hilo de comentarios (GET/POST)
 GET    /api/production/orders/metrics/          métricas agregadas (detail=False)
 ```

@@ -23,3 +23,6 @@
 .tpl-corporativa .totals tr.grand td { background: var(--brand); color: var(--brand-ink); padding: 2mm; }
 .tpl-corporativa .signature { border-top: 0.8pt solid var(--brand); color: var(--soft); }
 .tpl-corporativa .page-footer { color: var(--soft); border-top: 1.5pt solid var(--brand); padding-top: 2mm; }
+.tpl-corporativa .spec { border-bottom: 0.4pt solid var(--rule); }
+.tpl-corporativa .spec dt { color: var(--brand-text); }
+.tpl-corporativa .block-terms { background: var(--brand-tint); border-radius: 1.5mm; padding: 2.5mm 3mm; }

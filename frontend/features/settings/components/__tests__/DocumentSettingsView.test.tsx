@@ -6,7 +6,10 @@ import { fireEvent, render, screen } from "@testing-library/react"
 const state = vi.hoisted(() => ({
     previewPayloads: [] as unknown[],
     documentSettings: {
-        settings: { template: "sobria", paper_size: "letter", footer_text: "Banco Estado" },
+        settings: {
+            template: "sobria", paper_size: "letter", footer_text: "Banco Estado",
+            sale_order_terms: "Validez 15 días", purchase_order_terms: "", work_order_terms: "",
+        },
         isLoading: false,
         updateSettings: () => Promise.resolve(),
     },
@@ -46,7 +49,9 @@ describe("DocumentSettingsView", () => {
         expect(screen.getByTitle("Vista previa del documento")).toBeTruthy()
         expect(state.previewPayloads.at(-1)).toEqual({
             template: "sobria", paper_size: "letter", footer_text: "Banco Estado", brand_color: "",
+            sale_order_terms: "Validez 15 días", purchase_order_terms: "", work_order_terms: "",
         })
+        expect(screen.getByText("Instrucciones de planta (orden de trabajo)")).toBeTruthy()
     })
 
     it("previews the picked template with the company brand color before saving", () => {

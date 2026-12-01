@@ -12,7 +12,7 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { useCompanySettings } from "../hooks/useCompanySettings"
 import { useDocumentPreview, useDocumentSettings } from "../hooks/useDocumentSettings"
 import type { DocumentPaperSize, DocumentTemplate } from "../types"
-import { documentSettingsSchema, type DocumentSettingsFormValues } from "./DocumentSettingsView.schema"
+import { documentSettingsSchema, TERMS_MAX, type DocumentSettingsFormValues } from "./DocumentSettingsView.schema"
 
 const TEMPLATES: { value: DocumentTemplate; title: string; description: string; icon: typeof FileText }[] = [
     { value: "sobria", title: "Sobria", description: "Solo negro y filetes finos. Neutra para cualquier documento.", icon: FileText },
@@ -27,6 +27,12 @@ const PAPER_SIZES: { value: DocumentPaperSize; label: string }[] = [
     { value: "legal", label: "Oficio (216 × 330 mm)" },
 ]
 
+const TERMS: { name: "sale_order_terms" | "purchase_order_terms" | "work_order_terms"; label: string; placeholder: string }[] = [
+    { name: "sale_order_terms", label: "Condiciones comerciales (orden de venta)", placeholder: "Validez, plazos de entrega, forma de pago…" },
+    { name: "purchase_order_terms", label: "Condiciones de compra (orden de compra)", placeholder: "Facturación, horario de recepción, despacho…" },
+    { name: "work_order_terms", label: "Instrucciones de planta (orden de trabajo)", placeholder: "Controles de calidad, normas de seguridad…" },
+]
+
 /**
  * Configuración Global → Empresa → Documentos (ADR-0169 §5). La empresa elige una plantilla
  * completa, el papel y el texto del pie; la vista previa muestra una OV de ejemplo con los
@@ -38,7 +44,10 @@ export function DocumentSettingsView() {
 
     const form = useForm<DocumentSettingsFormValues>({
         resolver: zodResolver(documentSettingsSchema),
-        defaultValues: { template: "sobria", paper_size: "letter", footer_text: "" },
+        defaultValues: {
+            template: "sobria", paper_size: "letter", footer_text: "",
+            sale_order_terms: "", purchase_order_terms: "", work_order_terms: "",
+        },
     })
 
     useEffect(() => {
@@ -52,11 +61,14 @@ export function DocumentSettingsView() {
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: !!settings })
     useUnsavedChangesGuard(status)
 
-    const [template, paperSize, footerText] = form.watch(["template", "paper_size", "footer_text"])
+    const [template, paperSize, footerText, saleTerms] = form.watch(["template", "paper_size", "footer_text", "sale_order_terms"])
     const brandColor = company?.brand_color ?? ""
+    // La OV de ejemplo muestra el texto fijo de la OV; los de OC y OT no cambian su aspecto.
     const previewPayload = useMemo(
-        () => (settings ? { template, paper_size: paperSize, footer_text: footerText, brand_color: brandColor } : null),
-        [settings, template, paperSize, footerText, brandColor],
+        () => (settings ? {
+            ...settings, template, paper_size: paperSize, footer_text: footerText, sale_order_terms: saleTerms, brand_color: brandColor,
+        } : null),
+        [settings, template, paperSize, footerText, saleTerms, brandColor],
     )
     const preview = useDocumentPreview(previewPayload)
 
@@ -135,6 +147,32 @@ export function DocumentSettingsView() {
                                         />
                                     )}
                                 />
+                                <div className="space-y-4 border-t border-border pt-6">
+                                    <div>
+                                        <p className="text-sm font-medium">Textos fijos</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Texto plano que se imprime al final de cada documento. La OV y la OC guardan una copia al confirmarse: cambiarlo aquí no altera lo ya acordado.
+                                        </p>
+                                    </div>
+                                    {TERMS.map((terms) => (
+                                        <FormField
+                                            key={terms.name}
+                                            control={form.control}
+                                            name={terms.name}
+                                            render={({ field, fieldState }) => (
+                                                <LabeledInput
+                                                    as="textarea"
+                                                    rows={3}
+                                                    label={terms.label}
+                                                    placeholder={terms.placeholder}
+                                                    error={fieldState.error?.message}
+                                                    hint={`${field.value.length}/${TERMS_MAX}`}
+                                                    {...field}
+                                                />
+                                            )}
+                                        />
+                                    ))}
+                                </div>
                             </form>
                         </Form>
                     </CardContent>

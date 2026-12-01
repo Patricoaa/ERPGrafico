@@ -152,6 +152,9 @@ class CompanySettings(models.Model):
         return cached_singleton(cls, CACHE_KEY_COMPANY_SETTINGS)
 
 
+TERMS_MAX_LENGTH = 600  # que el texto fijo no empuje totales y firmas a otra hoja
+
+
 class DocumentSettings(models.Model):
     """Presentación de los documentos impresos (ADR-0169 §5). Singleton de configuración (ADR-0116)."""
 
@@ -173,6 +176,10 @@ class DocumentSettings(models.Model):
         _("Tamaño de papel"), max_length=10, choices=PaperSize.choices, default=PaperSize.LETTER
     )
     footer_text = models.CharField(_("Texto del pie"), max_length=300, blank=True)
+    # Textos fijos por tipo (ADR-0169 §6): texto plano, sin variables. OV y OC guardan copia al confirmar.
+    sale_order_terms = models.TextField(_("Condiciones comerciales (OV)"), max_length=TERMS_MAX_LENGTH, blank=True)
+    purchase_order_terms = models.TextField(_("Condiciones de compra (OC)"), max_length=TERMS_MAX_LENGTH, blank=True)
+    work_order_terms = models.TextField(_("Instrucciones de planta (OT)"), max_length=TERMS_MAX_LENGTH, blank=True)
 
     history = HistoricalRecords()
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { PeriodValidationDateInput, ChoiceCard, ChoiceGroup, Banner, fadeInClass } from "@/components/shared"
+import { PeriodValidationDateInput, ChoiceCard, ChoiceGroup, Banner, LabeledInput, fadeInClass } from "@/components/shared"
 import {Truck, Package, Calendar} from "lucide-react"
 import { useAllowedUoMsByProduct } from "@/features/inventory"
 import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
@@ -15,7 +15,26 @@ interface Step3_DeliveryProps {
     orderLines: SaleOrderLine[]
 }
 
-export function Step3_Delivery({ deliveryData, setDeliveryData, orderLines }: Step3_DeliveryProps) {
+/** Paso Entrega: modo de entrega y notas que se imprimen en la orden de venta (ADR-0169 §6). */
+export function Step3_Delivery(props: Step3_DeliveryProps) {
+    const { deliveryData, setDeliveryData } = props
+    return (
+        <div className="space-y-6">
+            <DeliveryOptions {...props} />
+            <LabeledInput
+                as="textarea"
+                rows={3}
+                label="Notas de la orden"
+                placeholder="Indicaciones para el cliente: se imprimen en la orden de venta"
+                maxLength={1000}
+                value={deliveryData.notes ?? ""}
+                onChange={(e) => setDeliveryData((prev) => ({ ...prev, notes: e.target.value }))}
+            />
+        </div>
+    )
+}
+
+function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_DeliveryProps) {
     const isOnlyService = orderLines.every(line => line.product_type === 'SERVICE')
     const hasPhysical = orderLines.some(line => line.product_type !== 'SERVICE')
 

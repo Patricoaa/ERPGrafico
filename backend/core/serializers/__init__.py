@@ -256,7 +256,7 @@ class DocumentSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DocumentSettings
-        fields = ["template", "paper_size", "footer_text"]
+        fields = ["template", "paper_size", "footer_text", "sale_order_terms", "purchase_order_terms", "work_order_terms"]
 
 
 class DocumentPreviewSerializer(DocumentSettingsSerializer):

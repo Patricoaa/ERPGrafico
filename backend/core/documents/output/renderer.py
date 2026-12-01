@@ -24,7 +24,9 @@ from .blocks import (
     PartiesBlock,
     PrintDocument,
     SignaturesBlock,
+    SpecificationsBlock,
     TableBlock,
+    TermsBlock,
     TotalsBlock,
 )
 from .formatting import format_cell, format_date, format_money, format_value
@@ -113,8 +115,10 @@ def _block_context(block: Block) -> dict[str, Any]:
         return _table_context(block)
     if isinstance(block, TotalsBlock):
         return {"rows": [{"label": r.label, "amount": format_money(r.amount), "grand": r.grand} for r in block.rows]}
-    if isinstance(block, NotesBlock):
+    if isinstance(block, (NotesBlock, TermsBlock)):
         return {"title": block.title, "text": block.text}
+    if isinstance(block, SpecificationsBlock):
+        return {"title": block.title, "specs": [{"label": s.label, "text": s.text} for s in block.specs if s.text]}
     if isinstance(block, SignaturesBlock):
         return {"roles": list(block.roles)}
     raise TypeError(f"Bloque desconocido: {type(block).__name__}")

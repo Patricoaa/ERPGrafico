@@ -17,3 +17,6 @@
 .tpl-sobria .lines tr.section td { border-bottom: 0.6pt solid var(--rule); }
 .tpl-sobria .totals tr.grand td { border-top: 0.8pt solid var(--ink); }
 .tpl-sobria .signature { border-top: 0.6pt solid var(--ink); color: var(--soft); }
+.tpl-sobria .spec { border-bottom: 0.4pt solid var(--rule); }
+.tpl-sobria .spec dt { color: var(--soft); }
+.tpl-sobria .block-terms p { color: var(--soft); }

@@ -53,4 +53,5 @@ def render_preview_pdf(settings, user, *, brand_color: str | None = None) -> byt
         company = copy(company)  # no tocar el singleton cacheado
         company.brand_color = brand_color
     generated_by = (user.get_full_name() or user.get_username()) if user else ""
-    return render_pdf(sample_document(), company=company, settings=settings, generated_by=generated_by)
+    doc = sample_document(terms=getattr(settings, "sale_order_terms", ""))
+    return render_pdf(doc, company=company, settings=settings, generated_by=generated_by)

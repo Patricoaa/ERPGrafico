@@ -179,6 +179,8 @@ export interface CheckoutDeliveryData {
         dispatchedQty: number
         uom: string | number
     }>
+    /** Notas de la OV: se imprimen en su PDF (ADR-0169 §6). */
+    notes?: string
 }
 
 export interface AccountingSettings {

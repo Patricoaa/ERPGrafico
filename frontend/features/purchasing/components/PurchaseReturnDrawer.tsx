@@ -4,7 +4,6 @@ import { useEffect } from "react"
 import { Package } from "lucide-react"
 import { DataCell } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { PrintableLayout, usePrintableDrawer } from "@/features/_shared"
 import { DocumentRefLink, DocumentSheet, SHEET_LEFT } from "@/features/documents"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { usePurchaseReturn } from "../hooks/usePurchasing"
@@ -27,7 +26,6 @@ type Row = Record<string, unknown>
 export function PurchaseReturnDrawer({ returnId, id, open, onOpenChange }: PurchaseReturnDrawerProps) {
     const entityId = returnId ?? id ?? null
     const { returnData, isLoading } = usePurchaseReturn(entityId, open)
-    const { printRef, handlePrint } = usePrintableDrawer()
     const { setEntityDisplay } = useGlobalModalActions()
     const r = returnData as Row | undefined
     const lines = (r?.lines as PurchaseReturnLine[] | undefined) ?? []
@@ -41,23 +39,6 @@ export function PurchaseReturnDrawer({ returnId, id, open, onOpenChange }: Purch
 
     return (
         <>
-            <PrintableLayout ref={printRef} title="Devolución de Compra" displayId={String(r?.number ?? `#${entityId}`)} subtitle={String(r?.supplier_name ?? '')}>
-                {r && (
-                    <>
-                        <div className="text-4xs space-y-1 mb-2 border-b pb-2">
-                            <div className="flex justify-between"><span>Proveedor:</span><span>{String(r.supplier_name ?? '-')}</span></div>
-                            <div className="flex justify-between"><span>Bodega:</span><span>{String(r.warehouse_name ?? '-')}</span></div>
-                            <div className="flex justify-between"><span>OC:</span><span>{String(r.purchase_order_number ?? '-')}</span></div>
-                        </div>
-                        {lines.map((line, idx) => (
-                            <div key={idx} className="flex justify-between text-3xs">
-                                <span className="flex-1">{String(line.product_name)}</span>
-                                <span className="w-12 text-right">{String(line.quantity_returned)}</span>
-                            </div>
-                        ))}
-                    </>
-                )}
-            </PrintableLayout>
 
             <DocumentSheet
                 label="purchasing.purchasereturn"
@@ -69,7 +50,7 @@ export function PurchaseReturnDrawer({ returnId, id, open, onOpenChange }: Purch
                 error={!isLoading && !r ? new Error("No se pudo cargar la devolución.") : undefined}
                 loadingLabel="Cargando devolución"
                 status={r ? String(r.status) : null}
-                onPrint={handlePrint}
+                printable
                 auditType="purchase_return"
                 context={r ? [
                     { label: "Proveedor", value: String(r.supplier_name ?? "") },

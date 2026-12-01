@@ -101,12 +101,38 @@ class NotesBlock:
 
 
 @dataclass(frozen=True)
+class TermsBlock:
+    """Texto fijo del tipo de documento (ADR-0169 §6): texto plano configurado en Empresa → Documentos."""
+
+    text: str
+    title: str
+    kind: Literal["terms"] = field(default="terms", init=False)
+
+
+@dataclass(frozen=True)
+class Spec:
+    label: str
+    text: str
+
+
+@dataclass(frozen=True)
+class SpecificationsBlock:
+    """Especificaciones de la OT (ADR-0169 §2): el único bloque propio de un documento."""
+
+    specs: tuple[Spec, ...]
+    title: str = "Especificaciones"
+    kind: Literal["specifications"] = field(default="specifications", init=False)
+
+
+@dataclass(frozen=True)
 class SignaturesBlock:
     roles: tuple[str, ...]
     kind: Literal["signatures"] = field(default="signatures", init=False)
 
 
-Block = PartiesBlock | ContextBlock | TableBlock | TotalsBlock | NotesBlock | SignaturesBlock
+Block = (
+    PartiesBlock | ContextBlock | TableBlock | TotalsBlock | NotesBlock | TermsBlock | SpecificationsBlock | SignaturesBlock
+)
 
 
 @dataclass(frozen=True)

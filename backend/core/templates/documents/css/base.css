@@ -54,7 +54,13 @@ table { width: 100%; border-collapse: collapse; }
 .totals td.align-right { min-width: 30mm; }
 .totals tr.grand td { font-weight: 700; font-size: 11pt; padding-top: 2mm; }
 
-.block-notes p { margin: 0; }
+.block-notes p, .block-terms p { margin: 0; }
+.block-terms { page-break-inside: avoid; font-size: 8pt; }
+
+.specs { margin: 0; }
+.spec { display: flex; gap: 4mm; padding: 1.2mm 0; page-break-inside: avoid; }
+.spec dt { flex: 0 0 34mm; font-size: 7pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding-top: 0.6mm; }
+.spec dd { flex: 1; margin: 0; }
 
 .block-signatures { display: flex; gap: 14mm; padding-top: 14mm; page-break-inside: avoid; }
 .signature { flex: 1; text-align: center; padding-top: 1.5mm; font-size: 8pt; }
