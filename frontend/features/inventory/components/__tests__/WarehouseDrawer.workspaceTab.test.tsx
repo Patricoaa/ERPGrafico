@@ -25,7 +25,8 @@ vi.mock("next/navigation", async () => {
 })
 const save = vi.hoisted(() => vi.fn(async () => { await new Promise(r => setTimeout(r, 30)) }))
 vi.mock("../../hooks/useWarehouseMutations", () => ({ useWarehouseMutations: () => ({ saveWarehouse: save }) }))
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
+vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => "warehouse" }))
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
 const holder = vi.hoisted(() => ({ Drawer: null as null | ((p: Record<string, unknown>) => React.ReactNode) }))
 vi.mock("@/lib/entity-drawers", () => {
     const drawers = {
@@ -68,7 +69,7 @@ describe("WarehouseDrawer in a workspace tab", () => {
         act(() => screen.getByText("abrir").click())
         const name = await screen.findByPlaceholderText("Ej: Bodega Central")
         fireEvent.change(name, { target: { value: "Nueva" } })
-        await act(async () => { screen.getByRole("button", { name: /Guardar Cambios/ }).click() })
+        await act(async () => { screen.getByRole("button", { name: "Guardar cambios" }).click() })
         await waitFor(() => expect(save).toHaveBeenCalled())
         await act(async () => { await new Promise(r => setTimeout(r, 200)) })
         expect(screen.queryByText("Cambios sin guardar")).toBeNull()
@@ -84,7 +85,7 @@ describe("WarehouseDrawer in a workspace tab", () => {
             fireEvent.change(name, { target: { value: "Nueva" } })
             const code = document.querySelector<HTMLInputElement>("input[name=code]")!
             fireEvent.change(code, { target: { value: "N1" } })
-            await act(async () => { screen.getByRole("button", { name: /Guardar Cambios|Crear Almacén/ }).click() })
+            await act(async () => { screen.getByRole("button", { name: /Guardar cambios|Crear Bodega/ }).click() })
             await waitFor(() => expect(save).toHaveBeenCalled())
             await act(async () => { await new Promise(r => setTimeout(r, 200)) })
             expect(screen.queryByText("Cambios sin guardar")).toBeNull()

@@ -18,3 +18,4 @@ export type { EntityDrawerProps, EntityDrawerForm, EntityDrawerContext } from '.
 export { summaryTab, relationsTab } from './EntityDrawerTabs'
 export type { EntityDrawerTab, EntityDrawerTabsProps } from './EntityDrawerTabs'
 export { ENTITY_DRAWER_PRESETS } from './entityDrawerPresets'
+export { useEntityRecord } from './useEntityRecord'

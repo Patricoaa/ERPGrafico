@@ -17,7 +17,7 @@ vi.mock("@/features/documents", async (importOriginal) => ({
 }))
 
 const lockedNotes: EditLock = { locked: true, code: "posted", reason: "Tiene efectos contables.", mutable_fields: ["notes"], deletable: false, delete_reason: null }
-const wh = { id: 3, code: "BOD-01", name: "Central" }
+const wh: { id: number; code: string; name: string; edit_lock?: EditLock } = { id: 3, code: "BOD-01", name: "Central" }
 const base = { label: "inventory.warehouse", open: true, onOpenChange: vi.fn() }
 const nameInput = <input aria-label="Nombre" />
 

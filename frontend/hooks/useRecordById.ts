@@ -10,8 +10,9 @@ import api from "@/lib/api"
  * La clave de caché es `[endpoint, id]`.
  * `id` nulo/0 desactiva la consulta.
  */
-export function useRecordById<T>(endpoint: string, id: number | null | undefined) {
+export function useRecordById<T>(endpoint: string, id: number | null | undefined, opts?: { placeholderData?: T }) {
     const baseEndpoint = endpoint.replace(/\/$/, "")
+    const placeholder = opts?.placeholderData
     const { data, isLoading, isError } = useQuery<T>({
         queryKey: [baseEndpoint, id ? String(id) : null],
         queryFn: async () => {
@@ -29,5 +30,7 @@ export function useRecordById<T>(endpoint: string, id: number | null | undefined
         enabled: !!id,
         retry: false,
     })
-    return { record: data ?? null, isLoading, isError }
+    // The placeholder (e.g. the list row) shows until the detail arrives (ADR-0170).
+    const isPlaceholderData = data === undefined && placeholder !== undefined
+    return { record: data ?? placeholder ?? null, isLoading, isError, isPlaceholderData }
 }

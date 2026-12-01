@@ -52,16 +52,22 @@ const skeleton = (label: string) => <SkeletonShell isLoading={true} ariaLabel={`
  * Drawer de registro (ADR-0152): usa la fila si el llamador la trae (`data`) y, si solo hay id
  * (enlace profundo, relaciones), carga el registro de `endpoint` antes de montar el formulario.
  */
-function RecordDrawer<T>({ endpoint, id, data, label, children }: {
+function RecordDrawer<T>({ endpoint, id, data, label, refetch = false, children }: {
     endpoint: string
     id: number
     data: unknown
     label: string
-    children: (record: T) => React.ReactNode
+    /** ADR-0170: always load the detail (it carries `edit_lock`), using the row as placeholder. */
+    refetch?: boolean
+    children: (record: T, pending: boolean) => React.ReactNode
 }) {
-    const { record, isError } = useRecordById<T>(endpoint, data ? null : id)
-    const resolved = (data as T | undefined) ?? record
-    if (resolved) return <>{children(resolved)}</>
+    const { record, isError, isPlaceholderData } = useRecordById<T>(
+        endpoint,
+        refetch || !data ? id : null,
+        refetch && data ? { placeholderData: data as T } : undefined,
+    )
+    const resolved = refetch ? record ?? (data as T | undefined) : (data as T | undefined) ?? record
+    if (resolved) return <>{children(resolved, refetch && (isPlaceholderData || !record))}</>
     return isError ? null : skeleton(label)
 }
 
@@ -470,8 +476,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         </RecordDrawer>
     ),
     "inventory.warehouse": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<WarehouseInitialData> endpoint="/inventory/warehouses" id={id} data={data} label="almacén">
-            {(record) => <WarehouseDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<WarehouseInitialData> endpoint="/inventory/warehouses" id={id} data={data} label="almacén" refetch>
+            {(record, pending) => <WarehouseDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "inventory.uom": ({ id, open, onOpenChange, data, onSuccess }) => (

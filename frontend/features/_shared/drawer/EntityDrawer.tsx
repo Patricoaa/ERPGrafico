@@ -17,6 +17,7 @@ import {
 import { EntitySidebar, auditTypeForLabel, type AuditEntityType } from "@/features/comments"
 import { getEntityMetadata } from "@/lib/entity-registry"
 import { getErrorMessage } from "@/lib/errors"
+import type { EditLock } from "@/lib/edit-policy"
 import type { FormComplexity } from "@/lib/form-widths"
 import { ENTITY_DRAWER_PRESETS } from "./entityDrawerPresets"
 import type { EntityDrawerArchetype } from "./resolveEntityDrawerMode"
@@ -40,7 +41,7 @@ export interface EntityDrawerProps {
     /** ENTITY_REGISTRY label: identity, change permission, rail key. */
     label: string
     /** Absent → create. */
-    record?: ({ id?: number | string | null } & Record<string, unknown>) | null
+    record?: { id?: number | string | null; edit_lock?: EditLock } | null
     /** The detail (with `edit_lock`) is still loading; `record` is the list row. */
     recordPending?: boolean
     open: boolean
