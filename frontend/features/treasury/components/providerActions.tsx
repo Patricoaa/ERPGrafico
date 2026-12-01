@@ -1,13 +1,16 @@
 import { createEntityActions } from '@/components/shared'
 import type { PaymentTerminalProvider } from '../hooks/useTerminalProviders'
 
+/** What the record actions read (ADR-0171): a list row and the drawer's record both fit. */
+export type ProviderRecord = Pick<PaymentTerminalProvider, 'id' | 'name'>
+
 export interface ProviderActionsCtx {
-    onEdit: (provider: PaymentTerminalProvider) => void
-    onDelete: (provider: PaymentTerminalProvider) => void
+    onEdit: (provider: ProviderRecord) => void
+    onDelete: (provider: ProviderRecord) => void
 }
 
 export const providerActions = createEntityActions<
-    PaymentTerminalProvider,
+    ProviderRecord,
     ProviderActionsCtx
 >((item, ctx) => [
     { action: "edit", onClick: () => ctx.onEdit(item) },

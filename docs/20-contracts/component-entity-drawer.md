@@ -101,6 +101,8 @@ El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch
 
 `children` puede ser un nodo o una función que recibe `{ mode, readOnly, editableFields, isFieldEditable }`.
 
+`boundary="screen"` (opcional) se pasa al `Drawer` cuando el drawer se abre encima de otro (p. ej. `CreditLineDrawer` sobre `TreasuryAccountDrawer`); sin él hereda el ámbito del subárbol.
+
 `EntityDrawer.Tabs`: `tabs: (DrawerLayoutTab & { form?: boolean })[]`. En vista solo se deshabilitan las pestañas con `form: true`; Resumen, Relaciones y las colecciones siguen navegables. Pestañas predefinidas:
 
 - `summaryTab(content)` → `{ value: "resumen", label: "Resumen" }`

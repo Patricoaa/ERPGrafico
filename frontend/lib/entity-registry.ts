@@ -866,6 +866,7 @@ const REGISTRY = {
   'treasury.creditline': {
     label: 'treasury.creditline',
     title: 'Línea de Crédito',
+    changePermission: 'treasury.change_creditline',
     titlePlural: 'Líneas de Crédito',
     icon: ScrollText,
     iconName: 'ScrollText',
@@ -922,6 +923,7 @@ const REGISTRY = {
   'treasury.terminalprovider': {
     label: 'treasury.terminalprovider',
     title: 'Proveedor de terminal de cobro',
+    changePermission: 'treasury.change_paymentterminalprovider',
     titlePlural: 'Proveedores de terminal de cobro',
     icon: Building2,
     iconName: 'Building2',
@@ -933,6 +935,7 @@ const REGISTRY = {
   'treasury.terminaldevice': {
     label: 'treasury.terminaldevice',
     title: 'Terminal de cobro',
+    changePermission: 'treasury.change_paymentterminaldevice',
     titlePlural: 'Terminales de cobro',
     icon: Smartphone,
     iconName: 'Smartphone',

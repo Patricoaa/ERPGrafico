@@ -138,3 +138,15 @@ def test_group_and_payroll_concept_details_expose_edit_lock(api_client):
     account = Account.objects.create(code="9.9.99", name="Gasto bono", account_type="EXPENSE")
     concept = PayrollConcept.objects.create(name="Bono", category="HABER_NO_IMPONIBLE", account=account, formula_type="FIXED")
     assert api_client.get(f"/api/hr/concepts/{concept.pk}/").data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_terminal_provider_and_device_details_expose_edit_lock(api_client):
+    """ADR-0170 fase 4: proveedores y terminales de cobro traen edit_lock en el detalle."""
+    from treasury.models import PaymentTerminalDevice
+    from treasury.tests.helpers import make_terminal_provider
+
+    provider = make_terminal_provider()
+    device = PaymentTerminalDevice.objects.create(name="Caja 1", serial_number="SN-EL-1", provider=provider)
+    assert api_client.get(f"/api/treasury/terminal-providers/{provider.pk}/").data["edit_lock"] == UNLOCKED
+    assert api_client.get(f"/api/treasury/terminal-devices/{device.pk}/").data["edit_lock"] == UNLOCKED

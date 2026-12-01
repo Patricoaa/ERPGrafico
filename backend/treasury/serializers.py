@@ -3,7 +3,7 @@ from rest_framework import serializers
 from core.crypto import CryptoError
 from core.fiscal_match import FiscalMatchStatus
 from core.serializers.fiscal_match import FiscalMatchRefSerializer
-from core.serializers.mixins import FrozenFieldsField, IsEditableField
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField, IsEditableField
 
 from .models import (
     Bank,
@@ -869,7 +869,7 @@ class ReconciliationSettingsSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class PaymentTerminalProviderSerializer(serializers.ModelSerializer):
+class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     supplier_name = serializers.CharField(source="supplier.name", read_only=True)
     receivable_account_name = serializers.CharField(
         source="receivable_account.name", read_only=True
@@ -973,7 +973,7 @@ class PaymentTerminalProviderSerializer(serializers.ModelSerializer):
 _TERMINAL_CODE_TO_TYPE = {1: "CREDIT_CARD", 2: "DEBIT_CARD"}
 
 
-class PaymentTerminalDeviceSerializer(serializers.ModelSerializer):
+class PaymentTerminalDeviceSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.name", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     # TC-067: translate integer codes to stable method_type strings so the frontend

@@ -1,20 +1,17 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from 'react'
-import {
-    ActionConfirmModal,
-    ToolbarCreateButton,
-    StaleDataBanner,
-} from '@/components/shared'
+import { ToolbarCreateButton, StaleDataBanner } from '@/components/shared'
+import { useRecordActions } from '@/features/_shared'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from '@/components/entity-view'
-import { useCreditLines, useCreditLineMutations } from '../hooks/useCreditLines'
+import { useCreditLines } from '../hooks/useCreditLines'
+import { useCreditLineRecordActions } from '../hooks/useCreditLineRecordActions'
 import { creditLineEntity, creditLineViews } from '../entity-view/creditLine.entity'
 import { CreditLineDrawer } from './CreditLineDrawer'
-import { creditLineActions, type CreditLineActionsCtx } from './creditLineActions'
+import { creditLineActions } from './creditLineActions'
 import type { CreditLine } from './types'
 import type { TreasuryAccount } from '../types'
 import { treasuryApi } from '@/features/treasury'
-import { useConfirmAction } from '@/hooks/useConfirmAction'
 
 interface Props {
     bankId?: number
@@ -24,7 +21,6 @@ interface Props {
 
 export function CreditLinesClientView({ bankId }: Props) {
     const { data: creditLines, isLoading, isError, refetch } = useCreditLines({ bank_id: bankId })
-    const { remove } = useCreditLineMutations()
     const [drawerOpen, setDrawerOpen] = useState(false)
     const [editingLine, setEditingLine] = useState<CreditLine | null>(null)
     const [bankCheckingAccounts, setBankCheckingAccounts] = useState<TreasuryAccount[]>([])
@@ -52,12 +48,14 @@ export function CreditLinesClientView({ bankId }: Props) {
         setDrawerOpen(true)
     }
 
-    // Archiving sits in the row menu next to edit: confirm it like every other treasury master.
-    const archiveConfirm = useConfirmAction<number>(async (id) => { await remove.mutateAsync(id) })
-    const actionsCtx: CreditLineActionsCtx = {
-        onEdit: (line) => { setEditingLine(line); setDrawerOpen(true) },
-        onArchive: (id) => archiveConfirm.requestConfirm(id),
-    }
+    // Record actions: same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useCreditLineRecordActions({
+        onEdit: (line) => {
+            setEditingLine((creditLines ?? []).find((l) => l.id === line.id) ?? null)
+            setDrawerOpen(true)
+        },
+    })
+    const rowActions = useRecordActions(creditLineActions, recordActions.ctx, 'treasury.creditline')
     const createAction = <ToolbarCreateButton label="Nueva Línea" onClick={handleNewLine} />
 
     return (
@@ -69,8 +67,8 @@ export function CreditLinesClientView({ bankId }: Props) {
                 query={query}
                 view={view}
                 onViewChange={onViewChange}
-                onOpen={(line) => actionsCtx.onEdit(line)}
-                actions={creditLineActions.forCollection(actionsCtx)}
+                onOpen={(line) => recordActions.ctx.onEdit(line)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -92,14 +90,7 @@ export function CreditLinesClientView({ bankId }: Props) {
                 }
             />
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title="Archivar línea de crédito"
-                description="¿Archivar esta línea de crédito? Dejará de estar disponible para nuevos giros."
-                variant="destructive"
-            />
+            {recordActions.dialogs}
         </div>
     )
 }

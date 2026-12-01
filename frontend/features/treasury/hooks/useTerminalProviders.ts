@@ -22,6 +22,8 @@ export function useTerminalProviders() {
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [TERMINAL_PROVIDERS_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: ["/treasury/terminal-providers"] })
     }
 
     const createProvider = useMutation({
@@ -78,6 +80,7 @@ export function useTerminalDevices(filters?: Record<string, string>) {
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [TERMINAL_DEVICES_KEYS.all])
+        queryClient.invalidateQueries({ queryKey: ["/treasury/terminal-devices"] })
     }
 
     const createDevice = useMutation({

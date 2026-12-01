@@ -489,7 +489,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
                     }
                 }}
                 treasuryAccountId={type === 'CHECKING' ? accountId ?? undefined : undefined}
-                creditLineId={creditLineData?.id ?? null}
+                creditLine={creditLineData}
             />
         </>
     )

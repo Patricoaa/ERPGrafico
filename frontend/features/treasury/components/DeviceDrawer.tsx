@@ -1,81 +1,64 @@
 "use client"
 
 import { useState } from "react"
-import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { Smartphone } from "lucide-react"
-import { useTerminalDevices, useTerminalProviders, type PaymentTerminalProvider, type PaymentTerminalDevice } from "@/features/treasury"
-import { Form, FormField } from "@/components/ui/form"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { Drawer, CancelButton, SubmitButton, LabeledInput, LabeledSelect, FormFooter, FormSplitLayout, MultiSelectTagInput, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
 import { toast } from "sonner"
+import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
+import { Form, FormField } from "@/components/ui/form"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { useTerminalDevices, useTerminalProviders } from "../hooks/useTerminalProviders"
+import { useDeviceRecordActions } from "../hooks/useTerminalRecordActions"
+import type { PaymentTerminalDevice, PaymentTerminalProvider } from "../types"
+import { deviceActions } from "./deviceActions"
+import { deviceSchema, type DeviceFormValues } from "./deviceDrawerSchema"
 
-const deviceSchema = z.object({
-    name: z.string().min(1, "El nombre es requerido"),
-    provider: z.string().min(1, "El proveedor es requerido"),
-    serial_number: z.string().min(1, "El número de serie es requerido"),
-    model: z.string().optional(),
-    supported_payment_methods: z.array(z.string()).optional(),
-})
-
-type DeviceFormValues = z.infer<typeof deviceSchema>
+const EMPTY: DeviceFormValues = { name: "", provider: "", serial_number: "", model: "", supported_payment_methods: ["1", "2"] }
+const FIELDS = ["name", "provider", "serial_number", "model", "supported_payment_methods"]
 
 interface DeviceDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     device?: PaymentTerminalDevice | null
     providers?: PaymentTerminalProvider[]
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function DeviceDrawer({ open, onOpenChange, device, providers: providersProp, onSuccess, mode: modeProp }: DeviceDrawerProps) {
+/** Terminal de cobro vinculado a su proveedor — arquetipo catálogo (ADR-0170). */
+export function DeviceDrawer({ open, onOpenChange, device, providers: providersProp, recordPending = false, onSuccess }: DeviceDrawerProps) {
     const { createDevice, updateDevice } = useTerminalDevices()
     const { providers: fetchedProviders } = useTerminalProviders()
     const providers = providersProp ?? fetchedProviders
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: device })
     const [loading, setLoading] = useState(false)
 
-    const form = useForm<DeviceFormValues>({
-        resolver: zodResolver(deviceSchema),
-        defaultValues: {
-            name: "",
-            provider: "",
-            serial_number: "",
-            model: "",
-            supported_payment_methods: ["1", "2"],
-        }
-    })
-
+    const form = useForm<DeviceFormValues>({ resolver: zodResolver(deviceSchema), defaultValues: EMPTY })
     useInitializeDrawerForm({
         form,
         open,
         initialData: device,
-        defaultValues: () => ({
-            name: "",
-            provider: "",
-            serial_number: "",
-            model: "",
-            supported_payment_methods: ["1", "2"],
-        }),
+        recordPending,
+        defaultValues: () => EMPTY,
         mapData: (data) => ({
             name: data.name,
             provider: data.provider.toString(),
             serial_number: data.serial_number,
             model: data.model || "",
             supported_payment_methods: (data.supported_payment_methods || []).map((m: number) => m.toString()),
-        })
+        }),
     })
+
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useDeviceRecordActions({ onDeleted: () => { onOpenChange(false); onSuccess?.() } })
+    const { forDrawer } = useRecordActions(deviceActions, recordActions.ctx, "treasury.terminaldevice")
 
     const onSubmit = async (values: DeviceFormValues) => {
         if (!values.provider) {
             toast.error("Seleccione un proveedor")
             return
         }
-
         setLoading(true)
         try {
             const data = {
@@ -86,12 +69,8 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
                 supported_payment_methods: (values.supported_payment_methods || []).map(v => parseInt(v)),
                 is_active: true,
             }
-
-            if (device) {
-                await updateDevice({ id: device.id, data })
-            } else {
-                await createDevice(data)
-            }
+            if (device) await updateDevice({ id: device.id, data })
+            else await createDevice(data)
             onSuccess?.()
             onOpenChange(false)
         } catch {
@@ -101,43 +80,23 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
         }
     }
 
-    const identity = useDrawerIdentity('treasury.terminaldevice', mode, device, {
-        overrideTitle: mode === 'create' ? "Registrar terminal de cobro" : undefined,
-        overrideSubtitle: "Vincule el terminal de cobro con su proveedor.",
-    })
-
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="medium"
+                label="treasury.terminaldevice"
+                record={device}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("medium", !!device)}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} />
-                                <SubmitButton type="submit" loading={loading} onClick={form.handleSubmit(onSubmit)}>
-                                    {mode === 'create' ? "Registrar" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                actions={forDrawer(device)}
+                form={{ id: "device-form", pending: loading, fields: FIELDS }}
             >
                 <Form {...form}>
-                    <FormSplitLayout className="space-y-6 p-6">
-                        <form onSubmit={form.handleSubmit(onSubmit)}>
-                            <fieldset disabled={isView} className="contents">
-                                <Section.Header spaced title="Información General" icon={Smartphone} />
-                                <div className="space-y-4">
+                    <form id="device-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <Section title="Información General">
+                            <div className="space-y-4 pt-2">
                                     <FormField
                                         control={form.control}
                                         name="name"
@@ -207,12 +166,12 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
                                             />
                                         )}
                                     />
-                                </div>
-                            </fieldset>
-                        </form>
-                    </FormSplitLayout>
+                            </div>
+                        </Section>
+                    </form>
                 </Form>
-            </Drawer>
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }

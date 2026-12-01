@@ -572,8 +572,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         <PosTerminalDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
     ),
     "treasury.terminalprovider": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal">
-            {(record) => <ProviderDrawer open={open} onOpenChange={onOpenChange} provider={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal" refetch>
+            {(record, pending) => <ProviderDrawer open={open} onOpenChange={onOpenChange} provider={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 
@@ -609,8 +609,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── Treasury hardware extended ────────────────────────────────────────────
     // * requires full device data — EntityBadge always provides it
     "treasury.terminaldevice": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PaymentTerminalDevice> endpoint="/treasury/terminal-devices" id={id} data={data} label="terminal de cobro">
-            {(record) => <DeviceDrawer open={open} onOpenChange={onOpenChange} device={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PaymentTerminalDevice> endpoint="/treasury/terminal-devices" id={id} data={data} label="terminal de cobro" refetch>
+            {(record, pending) => <DeviceDrawer open={open} onOpenChange={onOpenChange} device={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 
