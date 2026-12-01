@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.21](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.20...v0.4.21) (2026-12-01)
+
+
+### 🚀 Maintenance
+
+* **print:** ADR-0169 fase 0 — retira PDF masivo de OT e impresión de datos maestros ([e3df963](https://github.com/Patricoaa/ERPGrafico/commit/e3df963bbff0de34c14166600a24389b9afc0463)), closes [#394](https://github.com/Patricoaa/ERPGrafico/issues/394)
+
+
+### 📚 Documentation
+
+* **adr-0169:** ajustes de la implementación de la fase 1 ([cd23de6](https://github.com/Patricoaa/ERPGrafico/commit/cd23de6afdc2f01d625fbf11b14cb9f1c64d52c5))
+* **adr-0169:** ajustes de la implementación de la fase 2 ([f82a359](https://github.com/Patricoaa/ERPGrafico/commit/f82a35973c2ecac3278e4b57d6712fc2a55ab1cf))
+* **adr:** ADR-0169 aceptado ([0edebf9](https://github.com/Patricoaa/ERPGrafico/commit/0edebf984bb25bc88c44d05df658d2453650401a))
+* **adr:** ADR-0169 salida documental — marco, bloques y plantillas ([7f73037](https://github.com/Patricoaa/ERPGrafico/commit/7f7303748341d44dbf8fff81abab7ffd63a04cf8)), closes [#394](https://github.com/Patricoaa/ERPGrafico/issues/394) [#394](https://github.com/Patricoaa/ERPGrafico/issues/394)
+
+### [0.4.20](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.19...v0.4.20) (2026-12-01)
+
+
+### ⚡ Performance
+
+* **ci,tests:** reduce PR test wall time ([0f3b6ac](https://github.com/Patricoaa/ERPGrafico/commit/0f3b6ac312cb3e6f714fef31701b4100f9e06b44))
+* **ci:** skip coverage instrumentation on PR fast path ([78e13bf](https://github.com/Patricoaa/ERPGrafico/commit/78e13bf3f9b10f9234e0ce5f9b88966862038099))
+
 ### [0.4.19](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.18...v0.4.19) (2026-11-30)
 
 

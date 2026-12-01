@@ -143,16 +143,14 @@ class FinancialBaselineTests(_SnapshotMixin, TestCase):
     sola vez por clase (en `setUpTestData`) y comparan los reportes contra
     snapshots versionados.
 
-    Cobertura mínima exigida por T-56:
-        - Balance General (1 snapshot)
-        - Estado de Resultados (1 snapshot)
-        - Estado de Flujo de Efectivo (1 snapshot)
-        - Balance de Comprobación (1 snapshot)
-        - Mayor por cuenta hoja (~30 snapshots)
-        - Análisis financiero (1 snapshot — ratios)
+    Una sola build del dataset (antes eran 3 clases = 3 builds, ~465s de setup).
+    Los tests y snapshots son idénticos; solo cambia la agrupación.
 
-    Snapshots adicionales (Auxiliar Clientes/Proveedores, F29) se agregan
-    en T-56 fase 2 cuando la integración con esos selectors esté disponible.
+    Cobertura (T-56):
+        - Balance General, ER, Cash Flow, Trial Balance, Mayor por cuenta hoja
+        - Análisis financiero (ratios)
+        - Variantes trimestrales/semestrales (filtrado por fecha)
+        - Auxiliares de Clientes/Proveedores (aging)
     """
 
     @classmethod
@@ -233,16 +231,7 @@ class FinancialBaselineTests(_SnapshotMixin, TestCase):
         )
         self.assertSnapshot("financial_analysis", report)
 
-
-class FinancialBaselineQuarterlyTests(_SnapshotMixin, TestCase):
-    """
-    Variantes trimestrales de los reportes principales para detectar bugs de
-    filtrado por fecha (común durante la migración a `TransactionalDocument`).
-    """
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.dataset = build_baseline_dataset(seed=42)
+    # ----- Variantes trimestrales/semestrales (filtrado por fecha) -----
 
     def test_balance_sheet_q1(self):
         from finances.services import FinanceService
@@ -289,28 +278,7 @@ class FinancialBaselineQuarterlyTests(_SnapshotMixin, TestCase):
         )
         self.assertSnapshot("cash_flow_q4", report)
 
-
-class FinancialBaselineAgingTests(_SnapshotMixin, TestCase):
-    """
-    T-56 Fase 2 — Tests de Auxiliar de Clientes y Proveedores.
-
-    Congela el reporte de aging (saldos por tramo de mora) para los
-    5 clientes y 3 proveedores del dataset baseline.
-
-    Uso de `cutoff_date=END_DATE`:
-        Los buckets de mora dependen de `today - due_date`. Para que los
-        snapshots sean estables sin importar cuándo se corre el test, se
-        pasa `cutoff_date=END_DATE` (2026-12-31) como fecha de corte fija.
-        Esto es coherente con los otros snapshots del año 2026.
-
-    Cobertura exigida por T-56 fase 2:
-        - customer_aging (top-20 clientes por saldo) — 1 snapshot
-        - supplier_aging (top-20 proveedores por saldo) — 1 snapshot
-    """
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.dataset = build_baseline_dataset(seed=42)
+    # ----- Auxiliares (aging) -----
 
     def test_customer_aging(self):
         """
