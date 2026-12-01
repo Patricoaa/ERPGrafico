@@ -265,3 +265,18 @@ def test_product_detail_exposes_edit_lock_and_list_does_not(api_client):
     rows = api_client.get("/api/inventory/products/").data
     rows = rows["results"] if isinstance(rows, dict) else rows
     assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_bom_detail_exposes_edit_lock(api_client):
+    """ADR-0170 fase 5: la LdM trae edit_lock en su detalle."""
+    from inventory.models import Product, ProductCategory, UoM, UoMCategory
+    from production.models import BillOfMaterials
+
+    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    product = Product.objects.create(
+        name="Cuaderno", category=ProductCategory.objects.create(name="Impresos"), uom=uom, sale_uom=uom,
+        purchase_uom=uom, product_type="MANUFACTURABLE",
+    )
+    bom = BillOfMaterials.objects.create(product=product, name="LdM base", yield_uom=uom)
+    assert "edit_lock" in api_client.get(f"/api/production/boms/{bom.pk}/").data

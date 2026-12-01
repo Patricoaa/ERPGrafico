@@ -36,6 +36,8 @@ export interface EntityDrawerForm {
     disabled?: boolean
     /** Fields the form declares; with a locked record, the footer shows only if one is still editable. */
     fields?: string[]
+    /** Left side of the footer (e.g. running totals). */
+    footerStart?: ReactNode
 }
 
 export interface EntityDrawerProps {
@@ -159,6 +161,7 @@ function EntityDrawerRoot({
             headerActions={headerActions}
             footer={showFooter && form ? (
                 <FormFooter
+                    leftActions={form.footerStart}
                     actions={
                         <>
                             <CancelButton onClick={() => onOpenChange(false)} disabled={form.pending} />

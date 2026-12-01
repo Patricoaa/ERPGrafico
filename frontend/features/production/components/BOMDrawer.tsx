@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/form"
 
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
-import { Trash2, Save, Workflow, Box, CheckCircle2, Truck, Package } from "lucide-react"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { Trash2, Workflow, Box, CheckCircle2, Truck, Package } from "lucide-react"
+import { EntityDrawer } from "@/features/_shared"
 import { DocumentPreviewModal, useDocumentOutput } from "@/features/documents"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
@@ -20,14 +20,13 @@ import { UoMSelector } from "@/components/selectors/UoMSelector"
 import { cn } from "@/lib/utils"
 import { getDomainConceptTitle, getDomainConceptLabel, getDomainConceptCode, getDomainConceptMessage } from "@/lib/entity-registry"
 import { toast } from "sonner"
-import { productionApi, useAllowedDteTypes } from "../hooks"
+import { productionApi, useAllowedDteTypes, useInvalidateBomDetail } from "../hooks"
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { SubmitButton, CancelButton, DataCell, DocumentActionsMenu, Drawer, FormFooter, FormLineItemsTable, FormSplitLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
+import { DataCell, FormLineItemsTable, FormSplitLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
-import { formDrawerWidth } from "@/lib/form-widths"
 import { formatQuantity } from "@/lib/money"
 
 const tableInputClass = "h-9 w-full bg-card border border-border/80 rounded-sm px-2 text-sm font-normal text-foreground placeholder:text-muted-foreground/60 focus:border-primary/40 focus:outline-none transition-all disabled:opacity-50"
@@ -92,7 +91,6 @@ interface BOMDrawerProps {
     product?: ProductMinimal
     bomToEdit?: BOM
     onSuccess: () => void
-    mode?: DrawerMode
 }
 
 export function BOMDrawer({
@@ -101,12 +99,11 @@ export function BOMDrawer({
     product: initialProduct,
     bomToEdit,
     onSuccess,
-    mode: modeProp
 }: BOMDrawerProps) {
     const { multiplier: vatMultiplier } = useVatRate()
     const [, setLoading] = useState(false)
 
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: bomToEdit })
+    const invalidateBomDetail = useInvalidateBomDetail()
 
     const [selectedProduct, setSelectedProduct] = useState<ProductMinimal | null>(initialProduct || null)
     const [selectedVariant, setSelectedVariant] = useState<ProductMinimal | null>(null)
@@ -289,6 +286,7 @@ export function BOMDrawer({
                 await productionApi.createBom(payload)
                 toast.success(getDomainConceptMessage('ldm', 'created'))
             }
+            if (bomToEdit?.id) invalidateBomDetail(bomToEdit.id)
             if (onSuccess) onSuccess()
             // Cerrar dentro del envío: un cierre diferido llega con el formulario aún "sucio" y la guarda
             // de cambios sin guardar lo bloquearía (useDirtyGuard).
@@ -318,76 +316,20 @@ export function BOMDrawer({
         perYieldUnit: yieldQuantity > 0 ? (materialsCost + servicesCost) / yieldQuantity : 0,
     }
 
-    const identity = useDrawerIdentity('production.bom', mode, bomToEdit, {
-        overrideSubtitle: selectedVariant
+    const overrideSubtitle = selectedVariant
             ? `${getDomainConceptTitle('ldm')} • Variante: ${selectedVariant.variant_display_name || selectedVariant.name}`
             : (selectedProduct && selectedProduct.has_variants)
                 ? `${getDomainConceptTitle('ldm')} • Plantilla Base: ${selectedProduct.name}`
                 : selectedProduct
                     ? `${getDomainConceptTitle('ldm')} • P: ${selectedProduct.name}`
-                    : `${getDomainConceptTitle('ldm')} • Componentes y servicios de fabricación`,
-    })
+                    : `${getDomainConceptTitle('ldm')} • Componentes y servicios de fabricación`
 
     // ADR-0169: PDF de la LdM desde la salida documental (se usa en planta).
-    const bomId = (mode === 'view' || mode === 'edit') ? bomToEdit?.id : undefined
+    const bomId = bomToEdit?.id
     const outputRef = useMemo(() => (bomId ? { label: 'production.bom', id: bomId } : null), [bomId])
     const output = useDocumentOutput(outputRef)
 
-    return (
-        <>
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={open}
-                onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("complex", !!bomToEdit)}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                headerActions={outputRef ? (
-                    <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} />
-                ) : undefined}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        leftActions={
-                            <dl className="flex items-center gap-6">
-                                <div className="flex flex-col gap-0.5">
-                                    <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Costo total {getDomainConceptLabel('ldm')}</dt>
-                                    <dd><DataCell.Currency value={costs.total} weight="medium" className="w-auto justify-start text-sm" /></dd>
-                                </div>
-                                <div className="flex flex-col gap-0.5">
-                                    <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
-                                        Costo por {yieldUomName ? yieldUomName.toLowerCase() : "unidad de rendimiento"}
-                                    </dt>
-                                    <dd className="flex items-baseline gap-1.5">
-                                        <DataCell.Currency value={costs.perYieldUnit} weight="bold" className="w-auto justify-start text-sm" />
-                                        {yieldQuantity !== 1 && yieldQuantity > 0 && (
-                                            <span className="text-xs text-muted-foreground">rinde {formatQuantity(yieldQuantity)}</span>
-                                        )}
-                                    </dd>
-                                </div>
-                            </dl>
-                        }
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} />
-                                <SubmitButton
-                                    form="bom-form"
-                                    type="submit"
-                                    loading={form.formState.isSubmitting}
-                                    icon={Save}
-                                    disabled={form.formState.isSubmitting}
-                                >
-                                    {bomToEdit ? "Guardar Cambios" : `Crear ${getDomainConceptLabel('ldm')}`}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
-            >
+    const renderForm = (isView: boolean) => (
                 <FormSplitLayout className="p-6">
                     <SkeletonShell isLoading={isFetchingInitialData} ariaLabel={`Cargando formulario de ${getDomainConceptTitle('ldm').toLowerCase()}`} className="flex-1 flex flex-col">
                         <Form {...form}>
@@ -985,7 +927,47 @@ if (p.has_variants) fetchLineVariants(p.id)
                         </Form>
                     </SkeletonShell>
                 </FormSplitLayout>
-            </Drawer>
+    )
+
+    return (
+        <>
+            {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
+            <EntityDrawer
+                archetype="master"
+                label="production.bom"
+                size="complex"
+                record={bomToEdit}
+                open={open}
+                onOpenChange={onOpenChange}
+                output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
+                form={{
+                    id: "bom-form",
+                    pending: form.formState.isSubmitting,
+                    submitLabel: bomToEdit ? "Guardar Cambios" : `Crear ${getDomainConceptLabel('ldm')}`,
+                    footerStart: (
+                            <dl className="flex items-center gap-6">
+                            <div className="flex flex-col gap-0.5">
+                                <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Costo total {getDomainConceptLabel('ldm')}</dt>
+                                <dd><DataCell.Currency value={costs.total} weight="medium" className="w-auto justify-start text-sm" /></dd>
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                                <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
+                                    Costo por {yieldUomName ? yieldUomName.toLowerCase() : "unidad de rendimiento"}
+                                </dt>
+                                <dd className="flex items-baseline gap-1.5">
+                                    <DataCell.Currency value={costs.perYieldUnit} weight="bold" className="w-auto justify-start text-sm" />
+                                    {yieldQuantity !== 1 && yieldQuantity > 0 && (
+                                        <span className="text-xs text-muted-foreground">rinde {formatQuantity(yieldQuantity)}</span>
+                                    )}
+                                </dd>
+                            </div>
+                        </dl>
+                    ),
+                }}
+                identityOptions={{ overrideSubtitle }}
+            >
+                {(ctx) => renderForm(ctx.readOnly)}
+            </EntityDrawer>
         </>
     )
 }

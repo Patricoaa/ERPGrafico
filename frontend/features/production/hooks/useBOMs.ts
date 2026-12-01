@@ -25,6 +25,12 @@ export function useBOM(id: number | undefined) {
     })
 }
 
+/** Drops the cached detail of one BOM after saving it (the drawer reads it by id, ADR-0170). */
+export function useInvalidateBomDetail() {
+    const queryClient = useQueryClient()
+    return (id: number) => queryClient.invalidateQueries({ queryKey: [...ALL_BOMS_QUERY_KEY, 'detail', id] })
+}
+
 export function useDeleteBomMutation() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
