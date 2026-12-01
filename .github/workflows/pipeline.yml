@@ -91,6 +91,8 @@ jobs:
       REDIS_URL: "redis://localhost:6379"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -148,9 +150,29 @@ jobs:
       - name: Invariants and query-count gate (blocking, ADR-0118)
         run: pytest -m ci_gate -q
 
-      - name: Full test suite (blocking)
+      - name: Full test suite (blocking, PR fast path)
         # Blocking since the known-failure list reached 0 (docs/40-quality/testing.md).
         # A red test is fixed or quarantined with a tracked reason, never silenced here.
+        # PR fast path: excludes migration_test and coverage instrumentation for wall time.
+        # Coverage and migration_test run on push to master/main.
+        if: github.event_name == 'pull_request'
+        run: pytest -m "not migration_test"
+
+      - name: Migration tests (blocking when migrations/models changed)
+        # Keeps migration safety on PRs that touch schema/model code without paying
+        # the cost on every PR. Full suite on push still runs all migration tests.
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$changed" | grep -qE '(^|/)(migrations/|models\.py$)|(^|/)pytest\.ini$'; then
+            echo "Migration/model/config files changed; running migration_test."
+            pytest -m migration_test -q
+          else
+            echo "No migration/model changes; skipping migration_test on PR."
+          fi
+
+      - name: Full test suite including migration tests (blocking)
+        if: github.event_name != 'pull_request'
         run: pytest --cov=. --cov-report=xml
 
   security:
