@@ -36,5 +36,5 @@ calculadora de costos. Import: `@/components/shared`.
 
 ## Consumidores
 
-POS (`features/pos/components/Cart.tsx`, `CartItem.tsx`) y `components/tools/CostCalculatorDrawer.tsx`.
+POS (`features/pos/components/Cart.tsx`, `CartItem.tsx`) y `components/tools/CostCalculatorModal.tsx`.
 Promoción a shared con 2 consumidores: la calculadora no puede importar internals de `features/pos`.

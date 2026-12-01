@@ -1,27 +1,42 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import type { ToolPanel } from "./ToolRail"
 
-/** Panel abierto desde el riel: uno a la vez; clic en el activo lo cierra. */
+/**
+ * Estado de las herramientas del workspace: buscador, calculadora y bandeja son modales,
+ * por lo que solo uno puede estar abierto a la vez (ADR-0162 Enmienda 5).
+ */
 export function useToolPanels() {
-    const [activePanel, setActivePanel] = useState<ToolPanel | null>(null)
-    // La calculadora conserva lo cargado: una vez abierta, el shell la deja montada.
+    const [isSearchOpen, setIsSearchOpenState] = useState(false)
+    const [isCalculatorOpen, setIsCalculatorOpen] = useState(false)
+    const [isInboxOpen, setIsInboxOpen] = useState(false)
+    // La calculadora conserva lo cargado: el shell la deja montada tras la primera apertura.
     const [hasOpenedCalculator, setHasOpenedCalculator] = useState(false)
 
-    const togglePanel = useCallback((panel: ToolPanel) => {
-        if (panel === "calculator") setHasOpenedCalculator(true)
-        setActivePanel(current => (current === panel ? null : panel))
-    }, [])
-
-    const closePanel = useCallback(() => setActivePanel(null), [])
-
-    // Los diálogos (buscador, configuración) viven en z 50: abrir uno cierra el overlay del riel (z 110)
-    const [isSearchOpen, setIsSearchOpenState] = useState(false)
     const setSearchOpen = useCallback((open: boolean) => {
-        if (open) setActivePanel(null)
+        if (open) { setIsCalculatorOpen(false); setIsInboxOpen(false) }
         setIsSearchOpenState(open)
     }, [])
 
-    return { activePanel, hasOpenedCalculator, togglePanel, closePanel, isSearchOpen, setSearchOpen }
+    const openCalculator = useCallback(() => {
+        setIsSearchOpenState(false)
+        setIsInboxOpen(false)
+        setHasOpenedCalculator(true)
+        setIsCalculatorOpen(true)
+    }, [])
+
+    const openInbox = useCallback(() => {
+        setIsSearchOpenState(false)
+        setIsCalculatorOpen(false)
+        setIsInboxOpen(true)
+    }, [])
+
+    const closeCalculator = useCallback(() => setIsCalculatorOpen(false), [])
+    const closeInbox = useCallback(() => setIsInboxOpen(false), [])
+
+    return {
+        isSearchOpen, setSearchOpen,
+        isCalculatorOpen, openCalculator, closeCalculator, hasOpenedCalculator,
+        isInboxOpen, openInbox, closeInbox,
+    }
 }

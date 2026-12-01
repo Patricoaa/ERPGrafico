@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useRef, type ReactNode } from "react"
+import React, { useCallback, useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { X, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -26,24 +26,49 @@ interface WorkspaceTabBarProps {
     actions?: ReactNode
     /** Extremo izquierdo (botón de navegación en móvil). */
     leading?: ReactNode
+    /** Herramientas de apoyo, al extremo derecho de la barra (ADR-0162 Enmienda 4). */
+    tools?: ReactNode
 }
 
-const TAB_BASE = "group/tab relative flex h-9 min-w-0 shrink-0 items-center overflow-hidden rounded-tr-md border-0 text-xs transition-colors"
-const TAB_ACTIVE = "bg-card text-card-foreground"
-const TAB_IDLE = "bg-[color-mix(in_oklch,var(--background)_92%,black)] text-muted-foreground cursor-pointer hover:bg-[color-mix(in_oklch,var(--background)_86%,black)] hover:text-foreground"
-const TAB_TRIGGER = "h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+const TAB_BASE = "group/tab relative flex h-9 min-w-12 items-center overflow-hidden text-xs transition-colors"
+const TAB_ACTIVE = "text-card-foreground"
+const TAB_IDLE = "cursor-pointer text-muted-foreground hover:text-foreground"
+// 10 px de recorte sobre h-9 ≈ 15°: solapa de archivado en la esquina superior derecha.
+const TAB_SURFACE = "pointer-events-none absolute inset-0 rounded-tr-md border-r border-border/60 [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_100%,0_100%)]"
+const TAB_SURFACE_ACTIVE = `${TAB_SURFACE} bg-card`
+const TAB_SURFACE_IDLE = `${TAB_SURFACE} border-x border-t border-border/60 bg-muted/30`
+// Parte trasera que deja ver la inclinación: mismo fondo que la barra (bg-muted/30).
+const TAB_BACK = "pointer-events-none absolute right-0 top-0 h-full w-[10px] bg-muted/30 [clip-path:polygon(0_0,100%_0,100%_100%)]"
+const TAB_TRIGGER = "relative h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+
+function TabSurface({ active }: { active: boolean }) {
+    return (
+        <>
+            <span data-tab-surface aria-hidden className={active ? TAB_SURFACE_ACTIVE : TAB_SURFACE_IDLE} />
+            <span data-tab-back aria-hidden className={TAB_BACK} />
+        </>
+    )
+}
 
 /**
  * Barra de trabajo: primer panel del viewport (ADR-0101, sustituye a la topbar).
- * Una sola fila de pestañas con el mismo estilo: la de la página elegida en el riel (la lista), las de
- * los documentos abiertos desde ella y, si se eligió en el riel, la de la Calculadora de Costos.
- * Las pestañas de documento y herramienta se cierran al cambiar de página; la de la página no se cierra.
- * El contenido de la pestaña activa se abre en el panel derecho, con la lista visible al lado.
+ * Una sola fila de pestañas con el mismo estilo: la de la página elegida en el riel (la lista) y las de
+ * los documentos abiertos desde ella. No hay tope: las pestañas se comprimen y, al llegar a su ancho
+ * mínimo, la fila se desplaza horizontalmente como en un navegador. Las herramientas son modales y no
+ * ocupan pestaña. La pestaña de la página no se cierra.
  */
-export function WorkspaceTabBar({ page, breadcrumbs, actions, leading }: WorkspaceTabBarProps) {
+export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: WorkspaceTabBarProps) {
     const { tabs, activateTab, closeTab, showPage } = useGlobalModals()
     const listRef = useRef<HTMLDivElement>(null)
     const pageActive = !tabs.some((tab) => tab.active)
+    const activeKey = tabs.find((tab) => tab.active)?.key ?? "__page__"
+
+    // Como en un navegador: al abrir/cambiar de pestaña, la activa entra en el area visible.
+    useEffect(() => {
+        listRef.current
+            ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+            ?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }, [activeKey, tabs.length])
 
     // Flechas mueven el foco entre pestañas; Enter/Espacio activan (activar descarta el formulario actual).
     const onKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -79,6 +104,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading }: Workspa
                 className="flex min-w-0 flex-1 items-end gap-0 overflow-x-auto scrollbar-hide"
             >
                 <div className={cn(TAB_BASE, "max-w-64", pageActive ? TAB_ACTIVE : TAB_IDLE)}>
+                    <TabSurface active={pageActive} />
                     <Button
                         type="button"
                         variant="ghost"
@@ -110,6 +136,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading }: Workspa
                             onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); closeTab(tab.key) } }}
                             className={cn(TAB_BASE, "max-w-48", tab.active ? TAB_ACTIVE : TAB_IDLE)}
                         >
+                            <TabSurface active={tab.active} />
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -134,7 +161,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading }: Workspa
                                 title="Cerrar pestaña"
                                 onClick={() => closeTab(tab.key)}
                                 className={cn(
-                                    "mr-1 size-5 shrink-0 border-0 p-0 transition-opacity hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/30",
+                                    "relative z-10 mr-1 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring/30",
                                     tab.active ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/tab:opacity-100 sm:focus-visible:opacity-100",
                                 )}
                             >
@@ -161,6 +188,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading }: Workspa
                     </nav>
                 )}
                 {actions}
+                {tools}
             </div>
         </div>
     )

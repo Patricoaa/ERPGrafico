@@ -1,12 +1,14 @@
 ---
 id: 0161
 title: Bandeja de entrada como overlay bloqueante a pantalla completa desde la derecha
-status: Accepted
+status: Superseded by ADR-0162 Enmienda 5
 date: 2026-11-26
 author: frontend-team
 ---
 
 # 0161 — Bandeja de entrada como overlay bloqueante desde la derecha
+
+> **Estado: supersedida (2026-11-30).** La bandeja y la calculadora pasan a modales `BaseModal` (`md` y `2xl`) según [ADR-0162 Enmienda 5](./0162-sidebar-unico-y-modulos-como-primer-nivel.md). Este documento se conserva como registro histórico.
 
 **Relacionado:**
 - ADR-0013 (ActionDock: regla 3, centrado reactivo según paneles abiertos).

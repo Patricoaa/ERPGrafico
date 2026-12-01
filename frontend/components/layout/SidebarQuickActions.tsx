@@ -5,8 +5,8 @@ import { Can } from "@/components/auth"
 import { SidebarNavItem } from "./SidebarNavItem"
 
 /**
- * Acceso central del bloque de utilidades del panel (ADR-0162): el Punto de Venta.
- * Las herramientas de apoyo (Buscar, Calculadora, Bandeja) viven en el riel derecho (spec 2026-11-27).
+ * Acceso al Punto de Venta en el pie del panel, sobre Configuración (ADR-0162 Enmienda 3).
+ * Las herramientas de apoyo (Buscar, Calculadora, Bandeja) viven en la barra de pestañas.
  */
 export function SidebarQuickActions() {
     return (

@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { describe, it, expect, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { CostCalculatorDrawer } from "@/components/tools/CostCalculatorDrawer"
+import { CostCalculatorModal } from "@/components/tools/CostCalculatorModal"
 import { GlobalModalProvider } from "@/components/providers/GlobalModalProvider"
 
 // Como lo entrega el listado (`ProductListSerializer`): sin `available_uoms`.
@@ -37,15 +37,15 @@ vi.mock("@/components/selectors", async (importOriginal) => ({
 }))
 
 function renderCalculator(open: boolean) {
-    return <GlobalModalProvider><CostCalculatorDrawer open={open} onOpenChange={() => {}} /></GlobalModalProvider>
+    return <GlobalModalProvider><CostCalculatorModal open={open} onOpenChange={() => {}} /></GlobalModalProvider>
 }
 
-describe("CostCalculatorDrawer", () => {
-    it("se abre como panel derecho a todo el ancho disponible hasta el riel", async () => {
+describe("CostCalculatorModal", () => {
+    it("se abre como modal 2xl, no como panel lateral", async () => {
         render(renderCalculator(true))
         const panel = await screen.findByRole("dialog", { name: /calculadora de costos/i })
-        expect(panel).toHaveAttribute("data-side", "right")
-        expect(panel.style.width).toBe("calc(100vw - var(--tool-rail-width, 0px))")
+        expect(panel).toHaveClass("sm:max-w-[1400px]")
+        expect(panel).not.toHaveAttribute("data-side")
     })
 
     it("agrega un producto aunque el listado no traiga available_uoms", async () => {
@@ -58,12 +58,13 @@ describe("CostCalculatorDrawer", () => {
 
     it("conserva los productos elegidos al cerrar y volver a abrir", async () => {
         const user = userEvent.setup()
-        const { rerender } = render(renderCalculator(true))
+        const change = vi.fn()
+        const { rerender } = render(<GlobalModalProvider><CostCalculatorModal open onOpenChange={change} /></GlobalModalProvider>)
         await user.click(await screen.findByRole("button", { name: "agregar-papel" }))
         expect(screen.getByText("Papel couché")).toBeInTheDocument()
-        rerender(renderCalculator(false))
+        rerender(<GlobalModalProvider><CostCalculatorModal open={false} onOpenChange={change} /></GlobalModalProvider>)
         await waitFor(() => expect(screen.queryByText("Papel couché")).not.toBeInTheDocument())
-        rerender(renderCalculator(true))
+        rerender(<GlobalModalProvider><CostCalculatorModal open onOpenChange={change} /></GlobalModalProvider>)
         expect(await screen.findByText("Papel couché")).toBeInTheDocument()
     })
 })

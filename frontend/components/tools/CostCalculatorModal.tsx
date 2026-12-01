@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Trash2, Calculator, Info, Minus, Plus, Package } from "lucide-react"
 import {
-    CollapsibleSheet, PanelHeader, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
+    BaseModal, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
     SummaryPanel, SummaryPanelHeader, SummaryPanelLayout, SummaryTotal,
 } from '@/components/shared'
 import { ProductGridPicker } from "@/components/selectors"
@@ -56,7 +56,7 @@ interface SelectedItem {
     subtotal: number
 }
 
-interface CostCalculatorDrawerProps {
+interface CostCalculatorModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
 }
@@ -65,7 +65,7 @@ import { useVatRate } from '@/hooks/useVatRate'
 import { grossFromNet } from '@/lib/vat'
 import { useProducts } from "@/features/inventory/hooks/useProducts"
 import { useCategories } from "@/features/inventory/hooks/useCategories"
-export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawerProps) {
+export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalProps) {
     const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([])
     const idCounterRef = React.useRef(0)
     const [searchTerm, setSearchTerm] = useState("")
@@ -190,31 +190,20 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
     })
 
     return (
-        // Overlay derecho abierto desde el riel de herramientas, como la bandeja (spec 2026-11-27)
-        <CollapsibleSheet
-            sheetId="cost-calculator"
+        // Modal 2xl abierto desde las herramientas de la barra (ADR-0162 Enmienda 5)
+        <BaseModal
             open={open}
             onOpenChange={onOpenChange}
-            tabLabel="Calculadora de Costos"
-            tabIcon={Calculator}
-            variant="global"
-            // Todo el ancho disponible hasta el riel de herramientas
-            fullWidth="calc(100vw - var(--tool-rail-width, 0px))"
-            side="right"
-            fullViewport
-            blockingOverlay
-            registerInStack={false}
-            overlayClassName="rail-overlay"
-            className="bg-card shadow-overlay flex flex-col"
+            title="Calculadora de Costos"
+            description="Estima el costo de producción de tus productos"
+            icon={<Calculator className="size-5 text-muted-foreground/80" aria-hidden />}
+            size="2xl"
+            variant="raw"
+            hideScrollArea
+            headerClassName="border-b border-border"
+            className="h-[90vh] max-h-[95vh] gap-0"
+            contentClassName="overflow-hidden"
         >
-            <div className="border-b border-border shrink-0 h-14 flex items-center px-4">
-                <PanelHeader
-                    title="Calculadora de Costos"
-                    icon={Calculator}
-                    onClose={() => onOpenChange(false)}
-                    closeTooltip="Cerrar calculadora"
-                />
-            </div>
             {/* Mismo reparto que el POS: catálogo 7/12, lista 5/12 */}
             <SummaryPanelLayout
                 main={
@@ -386,6 +375,6 @@ export function CostCalculatorDrawer({ open, onOpenChange }: CostCalculatorDrawe
                     </SummaryPanel>
                 }
             />
-        </CollapsibleSheet>
+        </BaseModal>
     )
 }
