@@ -9,3 +9,7 @@ export type { DrawerIdentityData, DrawerIdentityInput, UseDrawerIdentityOptions 
 export { drawerFooter } from './DrawerFormFooter'
 
 export type { DrawerMode, DrawerBaseProps } from './types'
+
+export { resolveEntityDrawerMode } from './resolveEntityDrawerMode'
+export type { EntityDrawerArchetype, EntityDrawerModeInput, EntityDrawerModeResult } from './resolveEntityDrawerMode'
+export { useEntityDrawerMode, changePermissionOf } from './useEntityDrawerMode'

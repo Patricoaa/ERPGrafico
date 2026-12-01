@@ -57,6 +57,8 @@ export interface EntityMetadata {
   workflowType?: 'order' | 'invoice' | 'note';
   /** Declarative view mode policy */
   viewPolicy?: ViewPolicy;
+  /** Django codename that allows editing the entity (ADR-0170). Default: `{app}.change_{model}` from the label. */
+  changePermission?: string;
   /** Card rendering configuration for workflow entities */
   cardConfig?: {
     /** Dynamic icon className — static string or function(data) */
@@ -411,6 +413,7 @@ const REGISTRY = {
     description: 'Ubicación física de almacenaje',
     shortTemplate: '{code}',
     listUrl: '/inventory/operations/warehouses',
+    changePermission: 'inventory.change_warehouse',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.attribute': {
@@ -1028,6 +1031,7 @@ const REGISTRY = {
     description: 'Unidad de medida para productos',
     shortTemplate: '{name}',
     listUrl: '/inventory/products/uoms/units',
+    changePermission: 'inventory.change_uom',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.uomcategory': {
