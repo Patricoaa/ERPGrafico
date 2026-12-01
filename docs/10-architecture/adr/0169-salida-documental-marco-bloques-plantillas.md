@@ -1,7 +1,7 @@
 ---
 id: 0169
 title: Salida documental única — hoja Carta desde un marco común con bloques, cuatro plantillas completas, textos fijos por tipo y un solo endpoint de PDF; 80mm solo en el ticket del POS
-status: Proposed
+status: Accepted
 date: 2026-11-30
 author: core-team
 ---
