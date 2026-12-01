@@ -16,7 +16,7 @@ import { EntitySidebar } from "@/features/comments"
 import { useUoMMutations } from "../hooks/useUoMMutations"
 import { FormSplitLayout } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import type { UoMCategory } from "../hooks/useUoMs"
 
 export type { UoMCategory }
@@ -41,7 +41,6 @@ export function UoMCategoryDrawer({ open: openProp, onOpenChange, initialData, o
     const setOpen = onOpenChange || setOpenState
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const { saveUoMCategory } = useUoMMutations()
     const [isSaving, setIsSaving] = useState(false)
@@ -114,26 +113,10 @@ export function UoMCategoryDrawer({ open: openProp, onOpenChange, initialData, o
     const identity = useDrawerIdentity('inventory.uomcategory', mode, initialData, {
         feminine: true,
         overrideSubtitle: initialData?.id ? "Modifique el nombre de la categoría y consulte el historial." : "Define un agrupador para unidades del mismo tipo.",
-        onPrint: handlePrint,
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="UoM Category"
-                    displayId={`#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{initialData?.name ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

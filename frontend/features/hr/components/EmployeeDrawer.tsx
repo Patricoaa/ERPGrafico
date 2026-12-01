@@ -27,7 +27,7 @@ import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactS
 import { Drawer, LabeledInput, LabeledSelect, FormFooter, DatePicker, LabeledContainer, SkeletonShell, Section } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { useServerDate } from "@/hooks/useServerDate"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 export const employeeSchema = z.object({
     contact: z.string().min(1, "Contacto requerido"),
@@ -93,7 +93,6 @@ function lockFormTabs(tabs: DrawerLayoutTab[], locked: boolean): DrawerLayoutTab
 
 export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: modeProp }: EmployeeDrawerProps) {
     const { saveEmployee, isSaving: saving } = useEmployeeMutations()
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: employee })
     const { dateString } = useServerDate()
@@ -249,8 +248,6 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
 
     const identity = useDrawerIdentity('hr.employee', mode, employee, {
         overrideSubtitle: employee ? `Ficha de Personal • ${employee.display_id} • ${employee.contact_detail?.name}` : "Ficha de Personal • Recursos Humanos",
-        printable: (mode === 'view' || mode === 'edit') && !!employee?.id,
-        onPrint: handlePrint,
     })
 
     const footer = isView ? undefined : (
@@ -272,20 +269,6 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
 
     return (
         <>
-            {isView && employee?.id && (
-                <PrintableLayout ref={printRef} title="Employee" displayId={`${employee.display_id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{employee.contact_detail?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Cargo:</span>
-                            <span>{employee.position ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 open={open}

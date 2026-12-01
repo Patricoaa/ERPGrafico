@@ -15,8 +15,6 @@ vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
 vi.mock("@/features/_shared", () => ({
     useDrawerIdentity: () => ({ title: "Empleado", subtitle: "", icon: null, headerActions: null }),
     useDrawerMode: ({ initialData }: { initialData: unknown }) => ({ mode: initialData ? "view" : "create", isView: !!initialData }),
-    usePrintableDrawer: () => ({ printRef: { current: null }, handlePrint: vi.fn() }),
-    PrintableLayout: () => null,
 }))
 vi.mock("../../hooks/useEmployees", () => ({
     useEmployeeFormDeps: () => ({ employeeFormDeps: { afps: [], concepts: [] }, isLoading: false, isError: false }),

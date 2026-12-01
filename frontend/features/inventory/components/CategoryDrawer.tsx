@@ -24,7 +24,7 @@ import { formDrawerWidth } from "@/lib/form-widths"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { EntitySidebar } from "@/features/comments"
 
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 const ICON_OPTIONS = [
     // Imprenta y Diseño
@@ -189,7 +189,6 @@ export function CategoryDrawer({
 
     const { saveCategory } = useCategoryMutations()
     const [loading, setLoading] = useState(false)
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
@@ -420,8 +419,6 @@ export function CategoryDrawer({
         overrideSubtitle: form.watch("name")
             ? `${form.watch("prefix") ? `${form.watch("prefix")} | ` : ""}${form.watch("name")}`
             : (initialData ? undefined : "Nueva Categoría"),
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
-        onPrint: handlePrint,
     })
 
     if (inline) {
@@ -431,24 +428,6 @@ export function CategoryDrawer({
     return (
         <>
             {!isView && <Trigger />}
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="ProductCategory"
-                    displayId={`#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{initialData?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Prefijo:</span>
-                            <span>{initialData?.prefix ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

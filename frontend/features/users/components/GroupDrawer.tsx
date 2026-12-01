@@ -11,7 +11,7 @@ import { EntitySidebar } from "@/features/comments"
 import { Form, FormField } from "@/components/ui/form"
 import { showApiError } from "@/lib/errors"
 import { toast } from "sonner"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { type AppGroup } from "@/types/entities"
 import { formDrawerWidth } from "@/lib/form-widths"
 
@@ -83,12 +83,9 @@ export function GroupDrawer({
         : mode === 'view'
             ? (initialData?.name || 'Grupo')
             : `Editar: ${initialData?.name || ''}`
-    const { printRef, handlePrint } = usePrintableDrawer()
     const identity = useDrawerIdentity('settings.group', mode, initialData, {
         overrideTitle,
         overrideSubtitle: "Configuración de grupo funcional y permisos de acceso",
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
-        onPrint: handlePrint,
     })
 
     const width = formDrawerWidth("micro", !!initialData?.id)
@@ -127,16 +124,6 @@ export function GroupDrawer({
     return (
         <>
             <RenderTrigger trigger={trigger} isControlled={isControlled} setOpen={setOpen} />
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout ref={printRef} title="Ficha de Grupo" displayId={`#${initialData.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{initialData?.name ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

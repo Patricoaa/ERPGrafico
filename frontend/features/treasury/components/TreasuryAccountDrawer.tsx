@@ -10,7 +10,7 @@ import { showApiError } from "@/lib/errors"
 
 import { Landmark, CreditCard, Lock, ScrollText, Plus, Pencil, Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { EntitySidebar } from "@/features/comments"
 import { useTreasuryAccounts, treasuryApi, useCreditLineMutations, CreditLineDrawer } from "@/features/treasury"
@@ -74,7 +74,6 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
     const frozen = frozenFieldsOf(entityData)
     const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData: accountId ? { id: accountId } : null })
     const isView = isViewMode || isSystemManaged
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     useInitializeDrawerForm({
         form,
@@ -183,30 +182,10 @@ export function TreasuryAccountDrawer({ open, onOpenChange, accountId, onSuccess
             : accountId
                 ? "Modifique los detalles de la cuenta y revise su historial."
                 : "Complete la información para registrar una nueva cuenta.",
-        printable: (mode === 'view' || mode === 'edit') && !!accountId,
-        onPrint: handlePrint,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && accountId && entityData && (
-                <PrintableLayout ref={printRef} title="Cuenta" displayId={`#${accountId}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{entityData?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Tipo:</span>
-                            <span>{entityData?.account_type ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Moneda:</span>
-                            <span>{entityData?.currency ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

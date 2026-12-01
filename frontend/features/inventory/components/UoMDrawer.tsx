@@ -23,7 +23,7 @@ import { useUoMs, type UoM } from "@/features/inventory/hooks/useUoMs"
 import { UoMCategoryDrawer, type UoMCategory } from "./UoMCategoryDrawer"
 import { cn } from "@/lib/utils"
 import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 const uomSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -53,7 +53,6 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
     const frozen = frozenFieldsOf(initialData)
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const { categories, isLoading: isCategoriesLoading, saveUoM, isSaving, refetch } = useUoMs()
     const isFetchingInitialData = open && isCategoriesLoading
@@ -125,34 +124,10 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
 
     const identity = useDrawerIdentity('inventory.uom', mode, initialData, {
         overrideSubtitle: initialData?.id ? "Modifique los parámetros de conversión y consulte el historial." : "Configure el nombre, categoría y ratio de conversión.",
-        onPrint: handlePrint,
-        printable: (mode === 'view' || mode === 'edit') && !!initialData?.id,
     })
 
     return (
         <>
-            {(mode === 'view' || mode === 'edit') && initialData?.id && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="UoM"
-                    displayId={`#${initialData.id}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{initialData?.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Tipo:</span>
-                            <span>{initialData?.uom_type ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Ratio:</span>
-                            <span>{initialData?.ratio ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"

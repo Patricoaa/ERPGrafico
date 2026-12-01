@@ -19,7 +19,7 @@ import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } fro
 import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, SkeletonShell, FormSplitLayout, StatusBadge } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { financeApi, useBillingInvoices } from "@/features/finance"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { formatCurrency } from "@/lib/money"
 import { ActivitySidebar } from "@/features/audit"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -75,7 +75,6 @@ export function PaymentFormDrawer({
     const entityId = paymentId ?? initialData?.id ?? null
     const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData: entityId ? { id: entityId } : undefined })
     const { data: paymentData, isLoading: isViewLoading } = usePayment(isViewMode ? entityId : null)
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const [loading, setLoading] = useState(false)
 
@@ -173,11 +172,8 @@ export function PaymentFormDrawer({
         overrideSubtitle: initialData
             ? "Actualice la información del pago."
             : "Ingrese los datos para el flujo de tesorería.",
-        printable: !!entityId && (mode === 'view' || mode === 'edit'),
-        onPrint: handlePrint,
     })
 
-    const showPrintable = entityId && (mode === 'view' || mode === 'edit')
 
     const formContent = (
         <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
@@ -303,28 +299,6 @@ export function PaymentFormDrawer({
 
     return (
         <>
-            {showPrintable && (
-                <PrintableLayout
-                    ref={printRef}
-                    title="Comprobante de Pago"
-                    displayId={`#${entityId}`}
-                >
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Monto:</span>
-                            <span>{formatCurrency(Number(paymentDataState.amount ?? 0))}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Método:</span>
-                            <span>-</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Referencia:</span>
-                            <span>{form.watch("reference") || '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             {!isViewMode && openProp === undefined && !initialData && (
                 <Button className="rounded-sm shadow-elevated" onClick={() => setOpen(true)}>
                     {triggerText}

@@ -32,7 +32,7 @@ import {
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { type AppGroup } from "@/types/entities"
 import { type RbacBundle } from "../api/rbacApi"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 import { useAuth } from "@/contexts/AuthContext"
 import { userSchema, type UserFormValues } from "../schema"
 
@@ -158,7 +158,6 @@ export function UserDrawer({
     const [pendingSuperuserGrant, setPendingSuperuserGrant] = useState(false)
     const { user: currentUser } = useAuth()
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     // Bundle metadata for role detail tooltips (cached 5 min)
     const { data: bundleMeta = [] } = useBundles()
@@ -279,8 +278,6 @@ export function UserDrawer({
     const tabErrors = getTabsWithErrors()
     const identity = useDrawerIdentity("core.user", mode, initialData, {
         overrideSubtitle: "Gestión de cuentas, roles y equipos.",
-        printable: (mode === "view" || mode === "edit") && !!initialData?.id,
-        onPrint: handlePrint,
     })
 
     const watchedRoles = form.watch("roles")
@@ -317,16 +314,6 @@ export function UserDrawer({
                 </Button>
             )}
 
-            {(mode === "view" || mode === "edit") && initialData?.id && (
-                <PrintableLayout ref={printRef} title="Ficha de Usuario" displayId={`#${initialData.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Usuario:</span>
-                            <span>{initialData?.username ?? "-"}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
 
             <Drawer
                 fillContent

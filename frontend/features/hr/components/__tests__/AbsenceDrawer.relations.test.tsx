@@ -18,8 +18,6 @@ vi.mock("@/features/_shared", () => ({
         const resolved = mode ?? (initialData ? "edit" : "create")
         return { mode: resolved, isView: resolved === "view" }
     },
-    usePrintableDrawer: () => ({ printRef: { current: null }, handlePrint: vi.fn() }),
-    PrintableLayout: () => null,
 }))
 vi.mock("@/features/hr/hooks/useEmployees", () => ({ useEmployees: () => ({ employees: [] }) }))
 vi.mock("../../hooks/useAbsenceMutations", () => ({ useAbsenceMutations: () => ({ saveAbsence: vi.fn(), isSaving: false }) }))

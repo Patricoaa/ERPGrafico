@@ -19,7 +19,7 @@ import { CancelButton, LabeledInput, LabeledSelect, FormSelectionGroup, FormFoot
 import { formDrawerWidth } from "@/lib/form-widths"
 
 import { EntitySidebar } from "@/features/comments"
-import { useDrawerIdentity, useDrawerMode, usePrintableDrawer, PrintableLayout, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
 
 export interface Terminal {
     id: number
@@ -74,7 +74,6 @@ export function TerminalDrawer({ open, onOpenChange, terminal, onSuccess, mode: 
     const [treasuryAccounts, setTreasuryAccounts] = useState<TreasuryAccount[]>([])
 
     const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: terminal })
-    const { printRef, handlePrint } = usePrintableDrawer()
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -189,26 +188,10 @@ export function TerminalDrawer({ open, onOpenChange, terminal, onSuccess, mode: 
                 <span>{form.watch("name") || "Configuración básica del TPV"}</span>
             </div>
         ),
-        onPrint: handlePrint,
-        printable: (mode === 'view' || mode === 'edit') && !!terminal?.id,
     })
 
     return (
         <>
-            {isView && terminal?.id && (
-                <PrintableLayout ref={printRef} title="Terminal" displayId={`#${terminal.id}`}>
-                    <div className="text-4xs space-y-1 mb-2">
-                        <div className="flex justify-between">
-                            <span>Nombre:</span>
-                            <span>{terminal.name ?? '-'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Código:</span>
-                            <span>{terminal.code ?? '-'}</span>
-                        </div>
-                    </div>
-                </PrintableLayout>
-            )}
             <Drawer
                 fillContent
                 contentClassName="p-0"
