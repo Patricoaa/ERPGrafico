@@ -46,6 +46,31 @@ Aplica sobre los puntos 3 y 4 de la Decisión y el punto 3 de la Enmienda 1. Spe
 4. **⚙ del módulo.** Los `[Module]Header` dejan el botón ⚙ de `titleActions` y publican `settings: { label, open }` vía `PageHeader` → `HeaderProvider.moduleSettings`, que sobrevive a headers anidados sin `settings` y se descarta al cambiar de módulo. El modal y `?modal=settings` siguen en cada header.
 5. **Un solo buscador.** `DashboardShell` monta un único `UniversalSearch` controlado; lo abren el riel, la fila móvil y Ctrl+K. Elegir un resultado lo abre con `openEntity` (pestaña de registro, ADR-0152) y cierra el panel activo del riel; ya no navega a una URL armada por el backend.
 
+### Enmienda 3 (2026-11-30) — Punto de Venta en el pie y riel con fondo neutro
+
+Aplica sobre el punto 4 de la Decisión, la Enmienda 1 (punto 3) y la Enmienda 2 (punto 1).
+
+1. **Punto de Venta en el pie.** `SidebarQuickActions` sale del bloque superior y se renderiza en el pie del panel, inmediatamente sobre Configuración global y Cuenta. El bloque superior solo se monta en móvil para la fila de herramientas (`toolRow`); en desktop esas herramientas siguen en el riel derecho. POS conserva su permiso (`sales.view_dashboard_sales`).
+2. **Fondo del riel derecho.** `ToolRail` en variante `rail` usa `bg-muted/30`, el mismo fondo de `ModuleSidebarPanel`, en lugar de `bg-cyan/10`. Los estados hover/activo mantienen el acento cyan para distinguir la herramienta activa; la variante `row` del menú móvil sigue sin fondo propio.
+
+### Enmienda 4 (2026-11-30) — herramientas en la barra de pestañas y solapa en las pestañas inactivas
+
+Aplica sobre la Enmienda 2 (puntos 1 y 3) y la Enmienda 3 (punto 2).
+
+1. **Sin riel derecho.** Se elimina `ToolRail` y el `<aside>` de 52 px de `DashboardShell`. `WorkspaceTools` lleva Buscar, Calculadora, Bandeja y el ⚙ del módulo activo al extremo derecho de `WorkspaceTabBar`, con el marcador `data-tool-rail` para conservar los clics bajo un overlay bloqueante. La fila móvil del `Sheet` desaparece: las cuatro acciones están siempre en la barra.
+2. **Overlays a ancho completo.** `--tool-rail-width` queda fijo en 0 y el scrim de los overlays bloqueantes arranca en `--header-height`, de modo que la barra sigue visible y operable.
+3. **Pestañas inactivas con solapa.** Fondo `bg-muted/30` con `border-border/60`; la esquina superior derecha se recorta 6 px sobre una altura `h-9` (≈10°) y el recorte se rellena con el color del borde para emular una solapa de archivado. La pestaña activa conserva `bg-card` y `rounded-tr-md`.
+4. **Estados neutros.** Al desaparecer el fondo cyan, hover y activo de las herramientas pasan a `foreground/5` y `bg-accent` (sin tinta Layer 1).
+
+### Enmienda 5 (2026-11-30) — herramientas como modales y pestañas sin tope
+
+Sustituye los puntos 1–3 de la Enmienda 4 y el punto 3 de la Enmienda 2.
+
+1. **Cuatro modales consistentes.** Buscar (`md`), Calculadora de Costos (`2xl`), Bandeja de Entrada (`md`, igual que el buscador) y la configuración del módulo se abren con `BaseModal`. Se retiran `CostCalculatorDrawer` y `TaskInboxSidebar` (`CollapsibleSheet` con `blockingOverlay`); `useToolPanels` pasa a gestionar tres booleanos excluyentes. El marcador `data-tool-rail` y el token `--tool-rail-width` quedan como legado sin consumidores.
+2. **Pestañas sin límite.** `GlobalModalProvider` ya no recorta a 8 pestañas. `WorkspaceTabBar` permite que cada pestaña se comprima hasta `min-w-12` y, a partir de ahí, la fila se desplaza horizontalmente; al abrir o cambiar de pestaña, la activa se centra en el área visible (`scrollIntoView`).
+3. **Solapa de 15° en todas.** Activas e inactivas llevan `rounded-tr-md` y un recorte de 10 px sobre `h-9` (≈15°). El hueco trasero se pinta `bg-muted/30`, igual que la barra. Las inactivas solo llevan borde arriba, izquierda y derecha (`border-x border-t`), sin borde inferior; la cruz de cierre no muestra fondo en hover.
+4. **Sin separador inicial.** `WorkspaceTools` elimina la línea divisoria a la izquierda del grupo; se conserva únicamente la separación entre la Bandeja y el ⚙ del módulo.
+
 ## Consecuencias
 
 ### Positivas
@@ -73,5 +98,8 @@ Aplica sobre los puntos 3 y 4 de la Decisión y el punto 3 de la Enmienda 1. Spe
 - `frontend/components/layout/ModuleNavTree.tsx`
 - `frontend/components/layout/module-nav-fallback.ts`
 - `frontend/components/layout/SidebarQuickActions.tsx`
-- `frontend/components/layout/ToolRail.tsx` (Enmienda 2)
+- `frontend/components/layout/WorkspaceTools.tsx` (Enmiendas 2–5)
+- `frontend/components/layout/WorkspaceTabBar.tsx` (Enmiendas 4–5)
+- `frontend/components/tools/CostCalculatorModal.tsx` (Enmienda 5)
+- `frontend/features/workflow/components/TaskInboxModal.tsx` (Enmienda 5)
 - `frontend/components/layout/UserSidebarMenu.tsx`

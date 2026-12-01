@@ -35,6 +35,14 @@ ADR-0100 let documents stack over the origin list, first with a "Volver" link, t
 
 Overrides decisions 2(c) and 3 for tools. The Cost Calculator opens from the right **tool rail** (ADR-0162 amendment 2) as a 900 px blocking overlay anchored next to the rail, like the inbox. `ToolTabId`, the `tool` tab type and `openTool` are removed from `GlobalModalProvider`; the bar holds documents, page panels, the reconciliation workbench and notes in emission only. The calculator keeps its lines across close/reopen because `DashboardShell` keeps it mounted after its first opening. Spec: `docs/superpowers/specs/2026-11-27-riel-herramientas-design.md`.
 
+### Amendment 2 (2026-11-30) — tools in the bar and folder-tab idle shape
+
+Overrides Amendment 1's rail anchoring (ADR-0162 amendment 4). `WorkspaceTools` puts Buscar, Calculadora, Bandeja and the active module's ⚙ at the far right of the tab bar; there is no right rail and the mobile tools row is gone. Blocking overlays start below `--header-height` so the bar stays usable. Idle tabs use `bg-muted/30` + `border-border/60` with a 6 px chamfer on the top-right corner (≈10° over `h-9`); the active tab stays on `bg-card`.
+
+### Amendment 3 (2026-11-30) — unlimited tabs and 15° folder shape
+
+Supersedes Amendment 2's cap and chamfer (ADR-0162 amendment 5). There is no 8-tab limit: tabs shrink to `min-w-12` and then scroll horizontally; the active tab is scrolled into view on open/activate. All tabs (active and idle) have `rounded-tr-md` and a 10 px top-right chamfer (≈15° over `h-9`), with the exposed back painted `bg-muted/30`. Idle tabs keep only top/left/right borders; the close X has no hover background.
+
 ## Consequences
 
 - One mental model: the bar says what is open; no hidden stack.
