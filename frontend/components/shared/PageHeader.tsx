@@ -46,7 +46,7 @@ interface PageHeaderProps {
     children?: React.ReactNode
     /** Navigation config for dropdown tabs in the header bar */
     navigation?: NavigationConfig
-    /** Configuración del módulo; la abre el ⚙ del riel derecho. Memoizar en el header. */
+    /** Configuración del módulo; la abre el ⚙ de las herramientas de la barra. Memoizar en el header. */
     settings?: ModuleSettingsAction
 }
 

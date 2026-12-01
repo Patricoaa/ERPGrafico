@@ -34,7 +34,7 @@ export interface NavigationConfig {
     breadcrumbs?: { label: string; href?: string }[]
 }
 
-/** Configuración del módulo: el riel derecho la abre (spec riel de herramientas 2026-11-27). */
+/** Configuración del módulo: la abre el ⚙ de las herramientas de la barra de pestañas. */
 export interface ModuleSettingsAction {
     label: string
     open: () => void

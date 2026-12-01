@@ -66,18 +66,16 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.getByRole("link", { name: "Inicio" })).toBeInTheDocument()
     })
 
-    it("deja en utilidades solo el Punto de Venta: Buscar y Bandeja viven en el riel", () => {
+    it("deja Buscar y Bandeja en el riel y pinta el Punto de Venta en el pie, sobre Configuración", () => {
         renderPanel()
         expect(screen.queryByText("Buscar")).toBeNull()
         expect(screen.queryByText("Bandeja de entrada")).toBeNull()
-        const pos = screen.getByText("Punto de Venta")
-        expect(pos.compareDocumentPosition(screen.getByRole("button", { name: "Contabilidad" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    })
-
-    it("pinta la fila de herramientas móvil arriba del Punto de Venta", () => {
-        renderPanel({ toolRow: <div>fila-herramientas</div> })
-        const row = screen.getByText("fila-herramientas")
-        expect(row.compareDocumentPosition(screen.getByText("Punto de Venta")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        const pos = screen.getByRole("button", { name: "Punto de Venta" })
+        const config = screen.getByRole("link", { name: "Configuración" })
+        const cuenta = screen.getByRole("button", { name: /Cuenta/ })
+        expect(screen.getByRole("button", { name: "Contabilidad" }).compareDocumentPosition(pos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(pos.compareDocumentPosition(config) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(config.compareDocumentPosition(cuenta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it("lists every module as a first-level accordion with no direct link", () => {
@@ -130,9 +128,10 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.getByRole("button", { name: "Contabilidad" })).toBeInTheDocument()
     })
 
-    it("ya no lista la calculadora (vive en el riel) y mantiene Configuración y Cuenta en el pie", () => {
+    it("ya no lista la calculadora (vive en el riel) y mantiene Punto de Venta, Configuración y Cuenta en el pie", () => {
         renderPanel()
         expect(screen.queryByText("Calculadora de Costos")).toBeNull()
+        expect(screen.getByRole("button", { name: "Punto de Venta" })).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Configuración" })).toHaveAttribute("href", "/settings")
         const cuenta = screen.getByRole("button", { name: /Cuenta/ })
         expect(cuenta).toBeInTheDocument()

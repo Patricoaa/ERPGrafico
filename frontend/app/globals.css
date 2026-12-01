@@ -257,12 +257,9 @@
   [data-input="auto"] { --k-input: 1.125; --hit-min: 3rem; --hit-role-min: 3rem; }
 }
 [data-input="mouse"] { --k-input: 1; --hit-min: 2.5rem; --hit-role-min: 0px; }
-/* Riel derecho de herramientas: visible desde md (48rem); los overlays derechos se anclan a él.
-   En móvil el riel se oculta y su ancho es 0. */
+/* Las herramientas viven en la barra de pestañas (ADR-0162 Enmienda 4): no hay riel derecho.
+   El token se conserva en 0 para los overlays que lo consultan. */
 :root { --tool-rail-width: 0px; }
-@media (min-width: 48rem) {
-  :root { --tool-rail-width: 52px; }
-}
 :root,
 [data-density],
 [data-input] {
@@ -1408,11 +1405,11 @@ table [data-notched-field] {
     padding-right: 0 !important;
   }
 
-  /* Blocking rail overlay (bandeja, calculadora): scrim above the ActionDock (ADR-0161)
-     that stops at the tool rail, so the rail stays visible and clickable. */
-  /* Bajo un overlay del riel (z 110): sus selects, menús, popovers y tooltips quedan encima
-     (Radix copia el z-index del contenido a su wrapper), y el riel recupera los clics que Radix
-     le quita al body. Bajo otros modales el riel no responde. */
+  /* Blocking overlay (bandeja, calculadora): scrim above the ActionDock (ADR-0161) that
+     starts below the tab bar, so its tools stay visible and clickable. */
+  /* Bajo un overlay bloqueante (z 110): sus selects, menús, popovers y tooltips quedan encima
+     (Radix copia el z-index del contenido a su wrapper), y las herramientas recupera los clics
+     que Radix le quita al body. Bajo otros modales no responden. */
   body:has([data-slot="sheet-overlay"].rail-overlay) :is([data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="tooltip-content"]) {
     z-index: 120 !important;
   }
@@ -1423,7 +1420,7 @@ table [data-notched-field] {
 
   #main-content [data-slot="sheet-overlay"].rail-overlay {
     position: fixed !important;
-    inset: 0 var(--tool-rail-width, 0px) 0 0 !important;
+    inset: var(--header-height) var(--tool-rail-width, 0px) 0 0 !important;
     width: calc(100vw - var(--tool-rail-width, 0px)) !important;
     max-width: calc(100vw - var(--tool-rail-width, 0px)) !important;
     padding: 0 !important;

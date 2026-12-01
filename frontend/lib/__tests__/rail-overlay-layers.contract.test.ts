@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 
 /**
- * Riel de herramientas (spec 2026-11-27): bandeja y calculadora son overlays bloqueantes en z 110,
+ * Herramientas de la barra de pestañas: bandeja y calculadora son overlays bloqueantes en z 110,
  * por encima del ActionDock (z 100). Mientras uno está abierto, las capas flotantes que se abren
- * desde su interior deben quedar encima, y solo entonces el riel recupera los clics.
+ * desde su interior deben quedar encima, y solo entonces las herramientas recuperan los clics.
  */
 const css = readFileSync(path.resolve(__dirname, "../../app/globals.css"), "utf8")
 
@@ -26,7 +26,7 @@ describe("capas sobre los overlays del riel", () => {
         }
     })
 
-    it("el riel solo recupera los clics mientras hay un overlay del riel", () => {
+    it("las herramientas solo recuperan los clics mientras hay un overlay bloqueante", () => {
         const body = ruleBody('body:has([data-slot="sheet-overlay"].rail-overlay) [data-tool-rail]')
         expect(body).toMatch(/pointer-events:\s*auto/)
     })

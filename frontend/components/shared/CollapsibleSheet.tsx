@@ -38,7 +38,7 @@ interface CollapsibleSheetProps {
 }
 
 /**
- * Un overlay bloqueante no se cierra por interactuar con el riel de herramientas (`[data-tool-rail]`):
+ * Un overlay bloqueante no se cierra por interactuar con las herramientas de la barra (`[data-tool-rail]`):
  * el riel decide si alterna el panel o cambia de herramienta (spec riel 2026-11-27).
  */
 function keepOpenOnToolRail(event: { target: EventTarget | null; preventDefault: () => void }) {
@@ -172,7 +172,7 @@ export function CollapsibleSheet({
             onInteractOutside={blockingOverlay ? keepOpenOnToolRail : (e) => e.preventDefault()}
             style={{
                 left: side === "left" ? offset : undefined,
-                // A pantalla completa, el panel derecho termina donde empieza el riel de herramientas
+                // A pantalla completa, el panel derecho usa el ancho disponible (sin riel)
                 right: side === "left" ? 'auto' : (fullViewport ? `calc(var(--tool-rail-width, 0px) + ${offset}px)` : offset),
                 transform: (!open || isCollapsed)
                     ? (side === "left" ? `translateX(-100%)` : `translateX(100%)`)
