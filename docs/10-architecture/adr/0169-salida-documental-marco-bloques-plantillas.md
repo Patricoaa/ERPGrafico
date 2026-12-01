@@ -69,12 +69,20 @@ Los documentos se agrupan en **cinco arquetipos**. Son combinaciones habituales 
 | Arquetipo | Documentos | Bloques |
 |---|---|---|
 | Comercial con líneas | OV, OC, factura / nota (copia interna), guía de despacho, recepción de compra, devoluciones de venta y compra, documento de inventario, movimiento de stock | Partes · Contexto · Tabla · Totales · Notas · Texto fijo · Firmas (guía y recepción) |
-| Comprobante de monto | Pago / cobro, movimiento de tesorería, cheque, lote de terminal, movimiento con empleado, distribución de resultados | Partes · Monto · Contexto · Tabla (documentos imputados) · Firmas |
-| Informe de período | Informe POS X/Z, resultado del período, libro mayor, extracto bancario, diario bancario, período contable, F29, asiento contable | Contexto · Indicadores · Tabla con secciones y subtotales · Firmas (informe POS) |
+| Comprobante de monto | Pago / cobro, movimiento de tesorería, cheque, lote de terminal, movimiento con empleado, distribución de resultados | Partes · Monto · Contexto · Tabla (documentos imputados) · Firmas. La distribución lleva además el estado de resultados congelado del ejercicio (ver «Resultado del período») |
+| Informe de período | Informe POS X/Z, resultado del período, libro mayor, extracto bancario, período contable, F29, asiento contable | Contexto · Indicadores · Tabla con secciones y subtotales · Firmas (informe POS) |
 | Liquidación | Liquidación de sueldo | Partes · Indicadores · Tabla (haberes y descuentos) · Totales · Firmas |
 | Operativo | Orden de trabajo, lista de materiales | Contexto · Especificaciones (OT) · Tabla (materiales y procesos) · Notas · Texto fijo (OT) |
 
 La copia interna de una factura o nota lleva en el pie «Copia interna — no válida como documento tributario».
+
+Ajustes de la fase 4:
+
+- **Resultado del período** no es un documento aparte: el estado de resultados congelado del ejercicio (`FiscalYear.income_statement_snapshot`) va como tabla con secciones dentro del PDF de la distribución de resultados, que es donde se consulta. Sin copia congelada, la distribución se imprime sin esa tabla.
+- **Diario bancario** se quita de la lista: la ficha «Caja/Banco» (`BankJournalDrawer`) es configuración, no un informe; pierde «Imprimir» como el resto de los datos maestros.
+- **Libro mayor** depende del rango elegido en pantalla: el registro acepta `params` (querystring → argumentos de `build`, `PrintableParamsError` → 400) y el hook `useDocumentOutput` los envía. Imprime hasta 200 movimientos, el mismo tope del selector, y avisa si el período quedó truncado.
+- **Informe POS**: X o Z según el estado de la sesión (abierta o cerrada); no hay parámetro `type`.
+- El catálogo de valores suma `percent`; el bloque Indicadores admite hasta 4 cifras y el bloque Monto escribe el importe en palabras (`amount_in_words`).
 
 Una OV en borrador se imprime como **Orden de venta**, con su estado en la cabecera. No existe un título «Cotización» ni una línea de validez.
 
@@ -137,7 +145,7 @@ Las fuentes viajan con el código en `core/documents/output/fonts/` (Onest, Arch
 
 - **Impresión masiva de OT**: endpoint, acción de lista en `useWorkOrderListActions` y `work_order_bulk_pdf.html`. No hay impresión masiva en esta etapa; el marco permite agregarla después sin rediseño.
 - **Impresión de datos maestros**: se quita «Imprimir» de los 18 drawers (usuario, grupo, empleado, inasistencia, cuenta contable, N° de transacción, terminal POS, dispositivo, proveedor de terminales, medio de pago, cuenta de tesorería, categoría, UoM, categoría de UoM, producto, bodega, contacto, terminal de configuración). La **LdM** sí se imprime: se usa en planta.
-- **Frontend**: `PrintableLayout`, `usePrintableDrawer`, `DrawerPrintButton`, `usePrintTransaction`, `usePrintWorkOrder`, `useDownloadPOSReportPDF`, `useDownloadPeriodResult`, `downloadPayrollPdf`.
+- **Frontend**: `PrintableLayout`, `usePrintableDrawer`, `DrawerPrintButton`, `usePrintTransaction`, `usePrintWorkOrder`, `useDownloadPOSReportPDF`, `useDownloadPeriodResult`, `downloadPayrollPdf`, la prop `onPrint` de `DocumentActionsMenu` y `DocumentSheet`, y `printable`/`onPrint` de `useDrawerIdentity` y del registro de entidades. Las acciones de lista que descargan un PDF (informe POS) usan `useDocumentDownload()`; la descarga de liquidaciones del perfil usa el endpoint único.
 - **Backend**: `hr/payroll_pdf.py`, `treasury/pos_report_pdf.py`, `contacts/period_result_pdf.py`, `WorkOrderPdfService` y sus plantillas. `reportlab` sigue en `requirements.txt` porque lo usa `core/scan_codes.py`.
 
 ## Consecuencias
