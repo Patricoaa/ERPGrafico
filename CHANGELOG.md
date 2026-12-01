@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.28](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.27...v0.4.28) (2026-12-01)
+
+
+### 📚 Documentation
+
+* plan de acciones de registro unificadas ([#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) y fase 4 de ADR-0170 ([f6d4184](https://github.com/Patricoaa/ERPGrafico/commit/f6d4184c0de78169de71bf9a262d4f36077df8af))
+
+
+### ⚙️ Refactors
+
+* **inventory:** bodega y UdM usan la definición única de acciones ([#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) ([04929b8](https://github.com/Patricoaa/ERPGrafico/commit/04929b88e3f57fac78f41db76782b3bbb2fe84f0))
+
+
+### ✨ Features
+
+* **hr:** inasistencias sobre EntityDrawer (ADR-0170) ([b134def](https://github.com/Patricoaa/ERPGrafico/commit/b134defe560a6da00bba9984db5450fcd78ccd0e))
+* **inventory:** categorías, categorías de UdM y atributos sobre EntityDrawer (ADR-0170) ([15f1193](https://github.com/Patricoaa/ERPGrafico/commit/15f1193a414903d669b40bf22f9b2729d8059007))
+* **settings:** grupos y conceptos de nómina sobre EntityDrawer (ADR-0170) ([f91848c](https://github.com/Patricoaa/ERPGrafico/commit/f91848c65470a3df2ee84a8fb67b806141c9386b))
+* **shared:** acciones de registro con una sola definición para fila y drawer (ADR-0171, [#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) ([b09d824](https://github.com/Patricoaa/ERPGrafico/commit/b09d8245647b7e0d4d0aadb63e0ae82dcf2dd303))
+* **treasury:** dispositivos, proveedores y líneas de crédito sobre EntityDrawer (ADR-0170) ([3cbba3d](https://github.com/Patricoaa/ERPGrafico/commit/3cbba3d2ee9432bd543630cca2978b57f2cd299e))
+
+
+### 🚀 Maintenance
+
+* retira drawers sin uso y fija la prueba de contrato catalog (ADR-0170) ([0188bbc](https://github.com/Patricoaa/ERPGrafico/commit/0188bbc48b84447ef06aae69b0895050bb7249cc))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** borrar no repide el detalle; riel de atributos; proveedores se archivan (ADR-0170) ([40ee5d0](https://github.com/Patricoaa/ERPGrafico/commit/40ee5d0c15ce3ba96a2d266a9ac6b9ac4e526d19))
+* **drawers:** delete_* para eliminar, defaultAction con permisos, archivar sin cargar listas y menores de la revisión (ADR-0171) ([b189811](https://github.com/Patricoaa/ERPGrafico/commit/b189811b231e280181d81371a2751906883543a8))
+* **drawers:** edit_lock solo en acciones del registro, formulario con el detalle y sin parpadeo de permiso (ADR-0170) ([2c0f684](https://github.com/Patricoaa/ERPGrafico/commit/2c0f6841332809ae0397011e66f12125db427082))
+
 ### [0.4.27](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.26...v0.4.27) (2026-12-01)
 
 
