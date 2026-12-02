@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useServerDate } from "@/hooks/useServerDate"
-import { BaseModal } from '@/components/shared'
-import { Button } from "@/components/ui/button"
+import { BaseModal, FormFooter, CancelButton } from '@/components/shared'
 import { SubmitButton } from "@/components/shared"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -106,22 +105,20 @@ export function DocumentCompletionModal({
             open={open}
             onOpenChange={onOpenChange}
             size="sm"
-            title={
-                <div className="flex items-center gap-2">
-                    <FileEdit className="h-5 w-5" />
-                    Completar Datos del Documento
-                </div>
-            }
+            icon={FileEdit}
+            title="Completar Datos del Documento"
             description="Ingrese el folio, fecha y adjunte el documento legal para finalizar el registro."
             footer={
-                <>
-                    <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-                        Cancelar
-                    </Button>
-                    <SubmitButton onClick={handleSubmit} loading={submitting} disabled={submitting || !isFolioValid}>
-                        Finalizar Documento
-                    </SubmitButton>
-                </>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={() => onOpenChange(false)} disabled={submitting} />
+                            <SubmitButton onClick={handleSubmit} loading={submitting} disabled={submitting || !isFolioValid}>
+                                Finalizar Documento
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <div className="space-y-4 py-4">

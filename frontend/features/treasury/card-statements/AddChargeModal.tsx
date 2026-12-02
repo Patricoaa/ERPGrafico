@@ -1,8 +1,8 @@
 "use client"
 
-import { Button } from '@/components/ui/button'
 import { showApiError } from '@/lib/errors'
-import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric } from '@/components/shared'
+import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
+import { PlusCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useServerDate } from '@/hooks/useServerDate'
 import { treasuryApi } from '../api/treasuryApi'
@@ -83,18 +83,21 @@ export function AddChargeModal({
         <BaseModal
             open
             onOpenChange={onCancel}
+            icon={PlusCircle}
             title="Agregar Cargo No Facturado"
             description={`Cargo a la tarjeta ${cardAccountName}`}
             size="sm"
             footer={
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancelar
-                    </Button>
-                    <Button type="submit" form="add-charge-form" disabled={loading || !amount || parseFloat(amount) <= 0}>
-                        {loading ? 'Agregando...' : 'Agregar Cargo'}
-                    </Button>
-                </div>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={onCancel} />
+                            <SubmitButton type="submit" form="add-charge-form" loading={loading} disabled={loading || !amount || parseFloat(amount) <= 0}>
+                                Agregar Cargo
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <form id="add-charge-form" onSubmit={form.handleSubmit(handleSubmit)}>

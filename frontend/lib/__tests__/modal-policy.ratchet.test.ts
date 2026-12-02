@@ -112,39 +112,10 @@ const CLASSIFICATION: Record<string, Entry> = {
 
 /** Operation modals whose name does not end in `Modal` (task 2.2, done). */
 const NAME_EXCEPTIONS: Record<string, string> = {}
-/** Operation modals with a `<BaseModal>` that lacks `icon` (task 2.3). */
-const ICON_EXCEPTIONS: Record<string, string> = {
-    "components/shared/DocumentCompletionModal.tsx": "pendiente 2.3: declarar icon",
-    "features/accounting/components/rcv/RcvImportModal.tsx": "pendiente 2.3: declarar icon",
-    "features/credits/components/CreditAssignmentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/orders/components/AnnulPaymentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/orders/components/NoteLogisticsModal.tsx": "pendiente 2.3: declarar icon",
-    "features/partners/components/AddPartnerModal.tsx": "pendiente 2.3: declarar icon",
-    "features/partners/components/EquityMovementModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/AddChargeModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/BillChargesModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/PayStatementModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/checks/CheckDepositModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/MonthlyInvoiceModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/PaymentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/TerminalSyncModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/loans/LoanPayInstallmentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/loans/PrepayLoanModal.tsx": "pendiente 2.3: declarar icon"
-}
-/** Operation modals with a custom `footer` that does not use `FormFooter` (task 2.3). */
-const FOOTER_EXCEPTIONS: Record<string, string> = {
-    "components/shared/DocumentCompletionModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/finance/bank-reconciliation/components/StatementImportModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/orders/components/AnnulPaymentModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/orders/components/NoteLogisticsModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/partners/components/AddPartnerModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/partners/components/EquityMovementModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/AddChargeModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/BillChargesModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/PayStatementModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/components/PaymentReferenceModal.tsx": "pendiente 2.3: usar FormFooter"
-}
+/** Operation modals with a `<BaseModal>` that lacks `icon` (task 2.3, done). */
+const ICON_EXCEPTIONS: Record<string, string> = {}
+/** Operation modals with a custom `footer` that does not use `FormFooter` (task 2.3, done). */
+const FOOTER_EXCEPTIONS: Record<string, string> = {}
 /** Operation modals with no explicit `size` or one outside their form's sizes (task 2.4). */
 const SIZE_EXCEPTIONS: Record<string, string> = {
     "features/finance/bank-reconciliation/components/SplitAllocationModal.tsx": "pendiente 2.4: tamaño según la forma",

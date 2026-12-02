@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { showApiError } from '@/lib/errors'
-import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric } from '@/components/shared'
+import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
 import { toast } from 'sonner'
 import { useServerDate } from '@/hooks/useServerDate'
 import { treasuryApi } from '../api/treasuryApi'
@@ -164,18 +164,21 @@ export function BillChargesModal({
         <BaseModal
             open
             onOpenChange={onCancel}
+            icon={ShoppingCart}
             title="Facturar Cargos No Facturados"
             description={`Facturar ${cardAccountName}`}
             size="lg"
             footer={
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancelar
-                    </Button>
-                    <Button type="submit" form="bill-charges-form" disabled={loading}>
-                        {loading ? 'Facturando...' : 'Facturar Cargos'}
-                    </Button>
-                </div>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={onCancel} />
+                            <SubmitButton type="submit" form="bill-charges-form" loading={loading} disabled={loading}>
+                                Facturar Cargos
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <form id="bill-charges-form" onSubmit={form.handleSubmit(handleSubmit)}>
