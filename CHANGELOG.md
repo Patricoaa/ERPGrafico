@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.46](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.45...v0.4.46) (2026-12-02)
+
+
+### ✨ Features
+
+* **forms:** drawers catalog y formularios de operación migran a FormStack/FormGrid (ADR-0172 fase 2) ([0e678bd](https://github.com/Patricoaa/ERPGrafico/commit/0e678bdedd002f29543320e635d0a2b4e6202f29))
+
 ### [0.4.45](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.44...v0.4.45) (2026-12-02)
 
 
