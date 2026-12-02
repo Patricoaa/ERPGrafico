@@ -1,0 +1,325 @@
+{
+  "app/(dashboard)/inventory/settings/InventorySettingsPageClient.tsx": [
+    "escala:space-y-6"
+  ],
+  "components/shared/AccountingLinesTable.tsx": [
+    "escala:space-y-0",
+    "escala:space-y-0",
+    "escala:space-y-0"
+  ],
+  "components/shared/manufacturing/ManufacturingSpecsEditor.tsx": [
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/accounting/components/JournalEntryDrawer.tsx": [
+    "escala:grid-cols-12",
+    "escala:space-y-6"
+  ],
+  "features/accounting/components/closures/NewFiscalYearWizard.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/accounting/components/rcv/RcvImportModal.tsx": [
+    "escala:space-y-2"
+  ],
+  "features/auth/components/LoginForm.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/contacts/components/ContactDrawer.tsx": [
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6"
+  ],
+  "features/credits/components/CreditAssignmentModal.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/finance/bank-reconciliation/components/StatementImportModal.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/finance/components/AccountDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/hr/components/AbsenceDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/hr/components/CreatePayrollDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/hr/components/EmployeeDrawer.tsx": [
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6"
+  ],
+  "features/hr/components/EmployeeMovementDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/AttributeDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/BarcodeModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/CategoryDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/UoMCategoryDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/UoMDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/WarehouseDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/pricing/PricingRuleFieldsSection.tsx": [
+    "escala:space-y-1"
+  ],
+  "features/inventory/components/product/BulkVariantEditForm.tsx": [
+    "escala:space-y-5"
+  ],
+  "features/inventory/components/product/ProductInventoryTab.tsx": [
+    "escala:gap-x-8",
+    "escala:gap-y-10",
+    "escala:space-y-10",
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/product/ProductManufacturingTab.tsx": [
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/product/ProductSubscriptionTab.tsx": [
+    "escala:gap-x-8",
+    "escala:gap-y-10",
+    "escala:space-y-10"
+  ],
+  "features/inventory/components/product/VariantPriceBaseSection.tsx": [
+    "escala:space-y-3"
+  ],
+  "features/inventory/components/product/VariantQuickEditForm.tsx": [
+    "escala:space-y-5"
+  ],
+  "features/notes/components/steps/NoteLogisticsStep.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/orders/components/NoteLogisticsModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/partners/components/AddPartnerModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/partners/components/MobilizeEarningsWizard.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-6"
+  ],
+  "features/production/components/BOMDrawer.tsx": [
+    "escala:gap-8"
+  ],
+  "features/production/components/BOMManager.tsx": [
+    "escala:space-y-0"
+  ],
+  "features/production/components/StageActivityPanel.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3"
+  ],
+  "features/production/components/WizardRightSidebar.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3"
+  ],
+  "features/production/components/forms/WorkOrderBasicStep/WorkOrderBasicInfo.tsx": [
+    "escala:md:grid-cols-12",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/production/components/forms/WorkOrderBasicStep/index.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/production/components/shared/MaterialLineForm.tsx": [
+    "escala:gap-3",
+    "escala:space-y-2"
+  ],
+  "features/production/components/shared/OutsourcedServiceForm.tsx": [
+    "escala:gap-3",
+    "escala:gap-3"
+  ],
+  "features/production/components/steps/ManufacturingConfigStep.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/production/components/steps/PrepressStep.tsx": [
+    "escala:gap-5",
+    "escala:gap-5"
+  ],
+  "features/production/components/steps/RectificationStep.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-6"
+  ],
+  "features/profile/components/ProfileView.tsx": [
+    "escala:space-y-5"
+  ],
+  "features/purchasing/components/PurchaseOrderModal.tsx": [
+    "escala:gap-8",
+    "escala:space-y-6"
+  ],
+  "features/purchasing/components/checkout/Step4_Receipt.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/sales/components/PosTerminalDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/sales/components/checkout/Step3_Delivery.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/settings/components/CompanySettingsView.tsx": [
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:space-y-2",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/DocumentSettingsView.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/HRSettingsView.tsx": [
+    "escala:gap-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/PayrollConceptDrawer.tsx": [
+    "escala:space-y-3"
+  ],
+  "features/settings/components/RcvSettingsView.tsx": [
+    "escala:gap-3",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/SalesSettingsView.tsx": [
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/TreasurySettingsView.tsx": [
+    "escala:gap-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/UnifiedAccountsView.tsx": [
+    "escala:gap-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/VatRatesView.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/tax/components/DeclarationWizard.tsx": [
+    "escala:gap-x-12",
+    "escala:gap-y-8",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/treasury/card-statements/BillChargesModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/card-statements/CardPendingChargeDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/BankCreationWizard.tsx": [
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-5"
+  ],
+  "features/treasury/components/MonthlyInvoiceModal.tsx": [
+    "escala:gap-3",
+    "escala:grid-cols-12",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentForm.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentFormDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentReferenceModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/ProviderDrawer.tsx": [
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/TerminalBatchSelectionModal.tsx": [
+    "escala:gap-3",
+    "escala:gap-8",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/TransferDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/TreasuryAccountWizard.tsx": [
+    "escala:space-y-5"
+  ],
+  "features/treasury/loans/LoanDisburseDrawer.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/treasury/loans/LoanPayInstallmentModal.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-5"
+  ],
+  "features/treasury/loans/PrepayLoanModal.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-5"
+  ],
+  "features/users/components/UserDrawer.tsx": [
+    "escala:gap-6",
+    "escala:gap-6"
+  ],
+  "features/workflow/components/TaskActionCard.tsx": [
+    "escala:gap-2",
+    "escala:gap-3",
+    "escala:space-y-3"
+  ]
+}
