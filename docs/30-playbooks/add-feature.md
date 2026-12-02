@@ -110,92 +110,61 @@ Hooks import from `./api/[name]Api`, never from `@/lib/api` directly. See [front
 - Forms: `react-hook-form` + `zodResolver(schema)`. Editar un registro desde la lista abre su pestaña (`openEntity`, ADR-0152); el panel de página es solo para crear (`useCreatePanelRoute`).
 - Colors: semantic tokens only.
 
-### 4b. Template: Drawer CRUD Canónico
+### 4b. Template: Drawer CRUD canónico
 
-Si la entidad requiere un Drawer para Crear/Editar, este es el esqueleto obligatorio (ver [component-entity-drawers.md](../20-contracts/component-entity-drawers.md) y [component-state-sync.md](../20-contracts/component-state-sync.md)):
+Un drawer de entidad usa `EntityDrawer` con un arquetipo (`catalog`, `master`, `record`, `ledger`; los documentos usan `DocumentSheet`). El marco pone cabecera, modo vista/edición, riel, pie y margen; el cuerpo solo declara secciones y campos. Contrato: [component-entity-drawer.md](../20-contracts/component-entity-drawer.md) y [ADR-0170](../10-architecture/adr/0170-marco-unico-drawers-de-entidades.md). Referencia viva: `frontend/features/inventory/components/WarehouseDrawer.tsx`.
 
 ```tsx
 "use client"
 
-import { useRef } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Drawer, FormSplitLayout, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
-import { ActivitySidebar } from "@/features/audit"
-import { useDrawerMode, useDrawerIdentity, type DrawerBaseProps } from "@/features/_shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { LabeledInput, Section } from "@/components/shared"
+import { Form, FormField } from "@/components/ui/form"
+import { EntityDrawer } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useEntityMutations } from "../hooks/useEntityMutations"
-import { entitySchema, type EntityFormValues } from "./schema"
-import type { Entity } from "@/types"
+import { ENTITY_FORM_FIELDS, entitySchema, type EntityFormValues } from "./entity/schema"
 
-interface EntityDrawerProps extends DrawerBaseProps {
-  initialData?: Entity
-}
+const EMPTY: EntityFormValues = { name: "" }
 
-export function EntityDrawer({
-  open, onOpenChange, initialData, onSuccess, mode: modeProp
-}: EntityDrawerProps) {
-  const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-  const identity = useDrawerIdentity('domain.entity', mode, initialData)
-  const width = formDrawerWidth("medium", !!initialData?.id)
-
-  const form = useForm<EntityFormValues>({
-    resolver: zodResolver(entitySchema),
-    defaultValues: { name: "" },
-  })
-
-  // 🔴 Reset pattern: "Adjust state during render" (no useEffect)
-  const prevResetKeyRef = useRef<string>("")
-  const resetKey = open ? (initialData?.id?.toString() ?? "__new__") : "__closed__"
-  
-  if (resetKey !== prevResetKeyRef.current) {
-    prevResetKeyRef.current = resetKey
-    if (open) {
-      form.reset(initialData ? mapEntityToForm(initialData) : defaultFormValues)
-    }
-  }
-
+export function EntityNameDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: Props) {
   const { saveEntity, isSaving } = useEntityMutations()
+  const form = useForm<EntityFormValues>({ resolver: zodResolver(entitySchema), defaultValues: initialData ?? EMPTY })
+  useInitializeDrawerForm({ form, open, initialData, defaultValues: () => EMPTY, recordPending })
 
-  const onSubmit = async (values: EntityFormValues) => {
+  async function onSubmit(values: EntityFormValues) {
     await saveEntity({ id: initialData?.id ?? null, payload: values })
-    onSuccess?.()
     onOpenChange(false)
+    onSuccess?.()
   }
 
   return (
-    <Drawer
+    <EntityDrawer
+      archetype="catalog"
+      size="simple"
+      label="domain.entity"
+      record={initialData}
+      recordPending={recordPending}
       open={open}
       onOpenChange={onOpenChange}
-      side="left"
-      defaultSize={width}
-      icon={identity.icon}
-      title={identity.title}
-      subtitle={identity.subtitle}
-      contentClassName={initialData ? "p-0" : undefined}
-      footer={isView ? undefined : (
-        <FormFooter actions={<>
-          <CancelButton onClick={() => onOpenChange(false)} />
-          <SubmitButton type="submit" form="entity-form" loading={isSaving}>
-            {mode === 'create' ? "Crear" : "Guardar Cambios"}
-          </SubmitButton>
-        </>} />
-      )}
+      form={{ id: "entity-form", pending: isSaving, fields: [...ENTITY_FORM_FIELDS] }}
     >
-      <FormSplitLayout
-        sidebar={<ActivitySidebar entityId={initialData?.id!} entityType="entity" />}
-        showSidebar={!!initialData?.id}
-      >
-        <form id="entity-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 px-4 pb-4 pt-4">
-          <fieldset disabled={isView} className="contents">
-            {/* campos */}
-          </fieldset>
+      <Form {...form}>
+        <form id="entity-form" onSubmit={form.handleSubmit(onSubmit)}>
+          <Section title="General">
+            <FormField control={form.control} name="name" render={({ field, fieldState }) => (
+              <LabeledInput label="Nombre" required error={fieldState.error?.message} {...field} />
+            )} />
+          </Section>
         </form>
-      </FormSplitLayout>
-    </Drawer>
+      </Form>
+    </EntityDrawer>
   )
 }
 ```
+
+Reglas del cuerpo (las vigila `entity-drawers.body.contract.test.ts`, ADR-0172): sin `p-*` en la raíz, sin `noPadding`, sin `className`/`footer`/`headerActions` en `EntityDrawer`, sin `DrawerLayout` ni `fieldset` propios. Ver [component-entity-drawer.md](../20-contracts/component-entity-drawer.md) §«Prueba de contrato del cuerpo».
 
 ### 4c. Dar de alta la presentación de una entidad (entity-view)
 

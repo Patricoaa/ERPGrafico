@@ -364,6 +364,6 @@ Los **paneles laterales modales** se construyen con el componente `Drawer` de `@
 Ver **[component-drawer.md](./component-drawer.md)** para:
 - API completa del componente
 - Tamaños dinámicos según complejidad (`formDrawerWidth()`)
-- Layout de formulario interno (grid, `FormSplitLayout`, `FormFooter`, `ActivitySidebar`)
+- Layout de formulario interno (grid, `FormFooter`, `ActivitySidebar`)
 - Patrón para drawers de solo lectura
 

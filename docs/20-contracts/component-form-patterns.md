@@ -19,7 +19,7 @@ Este contrato define **cuándo, cómo y en qué contenedor** renderizar formular
 
 > **Documentos relacionados:**
 > - [form-layout-architecture.md](./form-layout-architecture.md) — grids, field widths, spacing, footer (layout **interno**)
-> - [component-visual-hierarchy.md](./typography-scale.md) — tipografía de 3 capas (FormSection → Legend → Value)
+> - [component-visual-hierarchy.md](./typography-scale.md) — tipografía de 3 capas (Section → Legend → Value)
 > - [component-modal.md](./component-modal.md) — API de BaseModal, tamaños y variantes
 > - [component-decision-tree.md](./component-decision-tree.md) — árbol de decisión de inputs individuales
 > - [naming-conventions.md](../90-governance/naming-conventions.md) — sufijos de componentes (`Drawer`, `Modal`, `Form`…)
@@ -45,8 +45,8 @@ graph TD
     Q_CONTEXT -->|No| SIMPLE["BaseModal (sm/md)"]
     Q4 -->|"7–15 campos"| Q5{"¿Los campos pertenecen<br/>a ≥2 dominios lógicos?"}
     Q5 -->|No| Q_CONTEXT2{"¿Necesita preservar<br/>contexto de la lista?"}
-    Q_CONTEXT2 -->|Sí| STD_DRAWER["Drawer (left, 50%)<br/>+ FormSection"]
-    Q_CONTEXT2 -->|No| STANDARD["BaseModal (lg)<br/>+ FormSection"]
+    Q_CONTEXT2 -->|Sí| STD_DRAWER["Drawer (left, 50%)<br/>+ Section"]
+    Q_CONTEXT2 -->|No| STANDARD["BaseModal (lg)<br/>+ Section"]
     Q5 -->|Sí| Q6{"¿Cuántos dominios?"}
     Q6 -->|"2–3"| TABS_H_Q{"¿Necesita preservar<br/>contexto de la lista?"}
     TABS_H_Q -->|Sí| TABS_H_DRAWER["Drawer (left, 55%)<br/>+ TabBar horizontal"]
@@ -58,8 +58,8 @@ graph TD
     Q_COMPLEX -->|Sí| COMPLEX_DRAWER["Drawer (left, 65%)<br/>+ TabBar vertical"]
     Q_COMPLEX -->|No| COMPLEX["BaseModal (xl/2xl)<br/>+ TabBar vertical"]
     Q4 -->|"30+ campos"| Q_MASTER{"¿Necesita preservar<br/>contexto de la lista?"}
-    Q_MASTER -->|Sí| MASTER_DRAWER["Drawer (left, 75%)<br/>+ TabBar vertical<br/>+ FormSplitLayout"]
-    Q_MASTER -->|No| MASTER["BaseModal (full)<br/>+ TabBar vertical<br/>+ FormSplitLayout"]
+    Q_MASTER -->|Sí| MASTER_DRAWER["Drawer (left, 75%)<br/>+ TabBar vertical<br/>+ riel del marco"]
+    Q_MASTER -->|No| MASTER["BaseModal (full)<br/>+ TabBar vertical<br/>+ riel del marco"]
 ```
 
 ### Regla de oro
@@ -99,7 +99,7 @@ Un formulario **puede crecer** de tamaño entre modo creación y edición:
 | Modo | Surface típica | Sidebar | Razón |
 |:---|:---|:---|:---|
 | **Creación** | `lg` | No | Foco en completar rápido |
-| **Edición** | `xl` | `FormSplitLayout` + `ActivitySidebar` | Contexto histórico y auditoría |
+| **Edición** | `xl` | Riel del marco (`EntitySidebar`) | Contexto histórico y auditoría |
 
 ---
 
@@ -111,14 +111,14 @@ Un formulario **puede crecer** de tamaño entre modo creación y edición:
 
 | Señal | Decisión |
 |:---|:---|
-| Sin dominios diferenciados (todo el contenido pertenece a 1 dominio) | **Nunca** — usar `FormSection` si hay ≥2 sub-grupos |
+| Sin dominios diferenciados (todo el contenido pertenece a 1 dominio) | **Nunca** — usar `Section` si hay ≥2 sub-grupos |
 | Formulario Micro o Simple (1–6 campos) | **Nunca** — independientemente de los dominios |
 | Formulario Estándar con 2–4 dominios lógicos | **Opcional** — `TabBar` horizontal si la densidad lo justifica |
 | Formulario Estándar con ≥5 dominios lógicos | **Obligatorio** — `TabBar` (horizontal) |
 | Formulario Complejo (16–30 campos) | **Obligatorio** — `TabBar` vertical |
 | Ficha Maestra (30+ campos) | **Obligatorio** — `TabBar` vertical |
 | Tabs con contenido denso (tablas, grids embebidos) | **Obligatorio** — `TabBar` vertical |
-| Modal ≥ `xl` con sidebar (`FormSplitLayout`) | **Obligatorio** — `TabBar` vertical |
+| Modal ≥ `xl` con sidebar (riel del marco) | **Obligatorio** — `TabBar` vertical |
 | Ficha maestra o documental en **Drawer** (`ContactDrawer`, ficha documental) | `TabBar` **horizontal `underline`** (≤5 tabs visibles) — el riel vertical resta ancho a las tablas. Ver [component-document-sheet.md](./component-document-sheet.md) (ADR-0083) |
 
 ### ¿Qué es un "dominio lógico"?
@@ -202,8 +202,8 @@ Cada formulario opera en un **contexto** que determina su comportamiento, surfac
 |:---|:---|:---|:---|:---|
 | **Creación** | BaseModal (`lg`) | `form.reset()` al abrir, sin datos previos | `CancelButton` + `SubmitButton "Crear {Entidad}"` | No |
 | **Creación con dependencias asíncronas** | BaseModal (`lg`) | Fetch de catálogos al abrir (UoMs, cuentas, etc.); SkeletonShell overlay mientras carga | `CancelButton` + `SubmitButton "Crear {Entidad}"` | No |
-| **Edición** | BaseModal (`xl`) | Pre-fill desde `initialData`, dirty tracking | `CancelButton` + `SubmitButton "Guardar Cambios"` | `FormSplitLayout` + `ActivitySidebar` |
-| **Ficha maestra** | BaseModal (`full`) | Tabs + insights + sidebar, mixta edición/lectura | `CancelButton` + `SubmitButton` | `FormSplitLayout` + `ActivitySidebar` |
+| **Edición** | BaseModal (`xl`) | Pre-fill desde `initialData`, dirty tracking | `CancelButton` + `SubmitButton "Guardar Cambios"` | Riel del marco (`EntitySidebar`) |
+| **Ficha maestra** | BaseModal (`full`) | Tabs + insights + sidebar, mixta edición/lectura | `CancelButton` + `SubmitButton` | Riel del marco (`EntitySidebar`) |
 | **Configuración** | Page-level o BaseModal (`xl`) | Settings globales, cambios aplican a todo el sistema | `CancelButton` + `SubmitButton "Aplicar"` | Opcional |
 | **Quick edit** | Inline (row/popover) | Sin modal, edición in-situ | Auto-save o botón confirm inline | No |
 
@@ -294,19 +294,19 @@ Surface (BaseModal | Page)
   └─ TabBar (si ≥2 dominios)
   │    ├─ header (título + badge de entidad)
   │    ├─ TabBarContent × N
-  │    │    └─ FormSplitLayout (si edit mode con audit)
+  │    │    └─ riel del marco (si edit mode con audit)
   │    │         ├─ form (main area, scrollable)
-  │    │         │    ├─ FormSection × N (separadores de dominio)
+  │    │         │    ├─ Section × N (separadores de dominio)
   │    │         │    │    └─ grid (grid-cols-4 o grid-cols-12)
   │    │         │    │         └─ LabeledInput | LabeledContainer | Selector
-  │    │         │    └─ FormSection ...
-  │    │         └─ ActivitySidebar (w-72, border-l proveído por FormSplitLayout, solo edit mode)
+  │    │         │    └─ Section ...
+  │    │         └─ ActivitySidebar (w-72, border-l proveído por el marco, solo edit mode)
   │    └─ footer (FormFooter | TabBar footer slot)
   │         └─ CancelButton + SubmitButton
   └─ (Sin TabBar)
-       └─ FormSplitLayout (si edit mode)
+       └─ riel del marco (si edit mode)
             ├─ form
-            │    └─ FormSection × N → grid → inputs
+            │    └─ Section × N → grid → inputs
             └─ sidebar
 ```
 
@@ -315,10 +315,10 @@ Surface (BaseModal | Page)
 | Componente | Propósito | Documentación |
 |:---|:---|:---|
 | `TabBar` / `TabBarContent` | Navegación por dominios lógicos | [component-contracts.md §TabBar](./component-contracts.md) |
-| `FormSplitLayout` | Layout form + sidebar de auditoría | [form-layout-architecture.md §5](./form-layout-architecture.md) |
+| `EntityDrawer` | Marco de drawers de entidad con riel de actividad (reemplaza `FormSplitLayout`, ADR-0170) | [component-entity-drawer.md](./component-entity-drawer.md) |
 | `SkeletonShell` | Overlay shimmer para formularios con dependencias asíncronas — wrapping completo del `<Form>` | [component-skeleton.md §Estrategia 4](./component-skeleton.md#estrategia-4-formmodal-first-load-layout-as-skeleton) |
-| `ActivitySidebar` | Historial de cambios — solo en edit mode, solo en sidebar de `FormSplitLayout` | [form-layout-architecture.md §5](./form-layout-architecture.md) |
-| `FormSection` | Separador visual entre grupos de campos | [form-layout-architecture.md §5](./form-layout-architecture.md) |
+| `ActivitySidebar` | Historial de cambios — solo en edit mode, solo en superficies sin `EntityDrawer` | [form-layout-architecture.md §5](./form-layout-architecture.md) |
+| `Section` | Separador visual entre grupos de campos | [form-layout-architecture.md §5](./form-layout-architecture.md) |
 | `FormFooter` | Layout del footer (left-actions + right-actions) | [form-layout-architecture.md §7](./form-layout-architecture.md) |
 
 ### Componentes de campo
@@ -450,8 +450,8 @@ graph TD
 - ❌ **`Dialog` directo** — Siempre envolver en `BaseModal`.
 - ❌ **Formulario sin Zod** — Todos los formularios usan `zodResolver` + `react-hook-form`.
 - ❌ **Footer sin `FormFooter`** — Todo formulario en `BaseModal` o `Drawer` **SIEMPRE** usa `FormFooter` en la prop `footer`. Nunca un `<div>` raw. Los overlays de solo lectura (sin form) pueden usar `<Button>Cerrar</Button>` directo.
-- ❌ **Sidebar ad-hoc** — Usar `FormSplitLayout` para el patrón form + sidebar.
+- ❌ **Sidebar ad-hoc** — En un drawer de entidad el riel lo pone `EntityDrawer`; no se monta a mano.
 - ❌ **Modal `full` para formularios simples** — Respetar la tabla de dimensionamiento.
 - ❌ **Card envolvente en formularios** — No envolver el contenido de un formulario dentro de un `<div>` con `border`, `rounded-lg`, `bg-muted`, `shadow` etc. El `BaseModal` ya proporciona el contenedor visual. Un card extra es ruido y herencia de patrones legacy.
-- ❌ **`FormSection` redundante en formularios simples** — Si el formulario tiene ≤6 campos homogéneos (todos del mismo dominio lógico), NO añadir un `FormSection`. El título del modal/tab ya provee el contexto necesario. Ver [form-layout-architecture.md §5](./form-layout-architecture.md) para la guía completa.
+- ❌ **`Section` redundante en formularios simples** — Si el formulario tiene ≤6 campos homogéneos (todos del mismo dominio lógico), NO añadir un `Section`. El título del modal/tab ya provee el contexto necesario. Ver [form-layout-architecture.md §5](./form-layout-architecture.md) para la guía completa.
 - ❌ **`useEffect { form.reset() }`** para inicialización de formularios. Usar `useInitializeForm` / `useInitializeDrawerForm` (layout effect — ADR-0098). Ver [component-state-sync.md](./component-state-sync.md).
