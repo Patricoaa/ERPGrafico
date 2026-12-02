@@ -8,7 +8,7 @@ import { formDrawerWidth } from "@/lib/form-widths"
 import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 import { Banner } from "./Banner"
-import { Drawer } from "./Drawer"
+import { DrawerFrame } from "./DrawerFrame"
 import { FormSplitLayout } from "./FormSplitLayout"
 import type { PanelBaseProps } from "./PanelHeader"
 import { SkeletonShell } from "./SkeletonShell"
@@ -88,7 +88,7 @@ export interface DocumentHeaderSlots {
 export const DocumentHeaderSlotContext = createContext<DocumentHeaderSlots | null>(null)
 
 export function DocumentDrawerShell(props: DocumentDrawerShellProps) {
-    const { open, onOpenChange, title, subtitle, icon, headerActions, embedded, tabs, side, footer, drawerSize } = props
+    const { open, onOpenChange, title, subtitle, icon, headerActions, embedded, side, footer, drawerSize, isLoading, error, loadingLabel } = props
     const slots = useContext(DocumentHeaderSlotContext)
 
     if (embedded && slots) {
@@ -122,22 +122,25 @@ export function DocumentDrawerShell(props: DocumentDrawerShellProps) {
     }
 
     return (
-        <Drawer
+        <DrawerFrame
             open={open}
             onOpenChange={onOpenChange}
             side={side ?? "left"}
             defaultSize={drawerSize ?? formDrawerWidth("master", true)}
+            mode="view"
             title={title}
             subtitle={subtitle}
             icon={icon}
             headerActions={headerActions}
             footer={footer}
-            mode="view"
-            fillContent
-            contentClassName="p-0"
+            isLoading={isLoading}
+            error={error}
+            loadingLabel={loadingLabel ?? "Cargando documento"}
+            errorLabel="No se pudo cargar el documento"
+            loadingContent={<DocumentSkeletonBlocks />}
         >
-            <DocumentSheetBody {...props} />
-        </Drawer>
+            <DocumentSheetBody {...props} isLoading={false} error={undefined} />
+        </DrawerFrame>
     )
 }
 
@@ -151,18 +154,26 @@ function EmbeddedIcon({ icon }: { icon: PanelBaseProps["icon"] }) {
     return null
 }
 
+/** Skeleton with the sheet's shape: lifecycle, actions, tabs and content blocks. */
+function DocumentSkeletonBlocks() {
+    return (
+        <>
+            <div className="h-12 rounded-md bg-muted" />
+            <div className="h-8 w-1/2 rounded-md bg-muted" />
+            <div className="h-40 rounded-md bg-muted" />
+            <div className="h-24 rounded-md bg-muted" />
+        </>
+    )
+}
+
 function DocumentSheetBody({
     isLoading, error, loadingLabel = "Cargando documento",
     lifecycle, tabs, tab, onTabChange, defaultTab, sidebar, className,
 }: DocumentDrawerShellProps) {
     if (isLoading) {
-        // Skeleton con la forma de la ficha: ciclo, acciones, tabs y bloques de contenido.
         return (
             <SkeletonShell isLoading ariaLabel={loadingLabel} className="flex-1 space-y-4 p-6">
-                <div className="h-12 rounded-md bg-muted" />
-                <div className="h-8 w-1/2 rounded-md bg-muted" />
-                <div className="h-40 rounded-md bg-muted" />
-                <div className="h-24 rounded-md bg-muted" />
+                <DocumentSkeletonBlocks />
             </SkeletonShell>
         )
     }

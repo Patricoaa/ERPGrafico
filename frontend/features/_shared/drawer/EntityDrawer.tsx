@@ -5,10 +5,9 @@ import {
     Banner,
     CancelButton,
     DocumentActionsMenu,
-    Drawer,
+    DrawerFrame,
     DrawerLayout,
     FormFooter,
-    SkeletonShell,
     StatusBadge,
     SubmitButton,
     type DocumentActionItem,
@@ -16,7 +15,6 @@ import {
 } from "@/components/shared"
 import { EntitySidebar, auditTypeForLabel, type AuditEntityType } from "@/features/comments"
 import { getEntityMetadata } from "@/lib/entity-registry"
-import { getErrorMessage } from "@/lib/errors"
 import type { EditLock } from "@/lib/edit-policy"
 import type { FormComplexity } from "@/lib/form-widths"
 import { ENTITY_DRAWER_PRESETS } from "./entityDrawerPresets"
@@ -114,51 +112,29 @@ function EntityDrawerRoot({
     const frame: EntityDrawerFrameState = { ...ctx, workspaceDisabled, rail, railKey }
     const usesTabs = isTabsElement(body)
 
-    let content: ReactNode
-    if (isLoading) {
-        content = <SkeletonShell isLoading ariaLabel={`Cargando ${entityTitle.toLowerCase()}`} className="flex-1 space-y-4 p-6" />
-    } else if (error) {
-        content = (
-            <Banner tone="destructive" className="m-6">
-                No se pudo cargar {entityTitle.toLowerCase()}: {getErrorMessage(error)}
-            </Banner>
-        )
-    } else {
-        content = (
-            <div className="flex min-h-0 flex-1 flex-col">
-                {form && state.lockReason && (
-                    <Banner tone="warning" live="none" className="shrink-0 rounded-none border-x-0 border-t-0">
-                        {state.lockReason}
-                    </Banner>
-                )}
-                {usesTabs ? body : (
-                    <DrawerLayout
-                        contentDisabled={workspaceDisabled}
-                        rightRail={rail ?? undefined}
-                        rightRailCollapsible
-                        rightRailStorageKey={railKey}
-                    >
-                        {body}
-                    </DrawerLayout>
-                )}
-            </div>
-        )
-    }
+    const banner = form && state.lockReason ? (
+        <Banner tone="warning" live="none" className="shrink-0 rounded-none border-x-0 border-t-0">
+            {state.lockReason}
+        </Banner>
+    ) : undefined
 
     return (
-        <Drawer
+        <DrawerFrame
             open={open}
             onOpenChange={onOpenChange}
             side={preset.side}
             boundary={boundary}
             showOverlay={showOverlay}
             defaultSize={preset.size(size, hasRecord)}
-            fillContent
-            contentClassName="p-0"
             icon={identity.icon}
             title={identity.title}
             subtitle={identity.subtitle}
             headerActions={headerActions}
+            isLoading={isLoading}
+            error={error}
+            loadingLabel={`Cargando ${entityTitle.toLowerCase()}`}
+            errorLabel={`No se pudo cargar ${entityTitle.toLowerCase()}`}
+            banner={banner}
             footer={showFooter && form ? (
                 <FormFooter
                     leftActions={form.footerStart}
@@ -173,8 +149,19 @@ function EntityDrawerRoot({
                 />
             ) : undefined}
         >
-            <FrameContextBridge.Provider value={frame}>{content}</FrameContextBridge.Provider>
-        </Drawer>
+            <FrameContextBridge.Provider value={frame}>
+                {usesTabs ? body : (
+                    <DrawerLayout
+                        contentDisabled={workspaceDisabled}
+                        rightRail={rail ?? undefined}
+                        rightRailCollapsible
+                        rightRailStorageKey={railKey}
+                    >
+                        {body}
+                    </DrawerLayout>
+                )}
+            </FrameContextBridge.Provider>
+        </DrawerFrame>
     )
 }
 

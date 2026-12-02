@@ -61,6 +61,7 @@ export * from './Chip';
 export * from './HubStatus';
 export * from './EntityBadge';
 export * from './RelatedDocumentsTable';
+export * from './DrawerFrame';
 export * from './DocumentDrawerShell';
 export * from './DocumentLifecycle';
 export * from './DocumentActionsMenu';
