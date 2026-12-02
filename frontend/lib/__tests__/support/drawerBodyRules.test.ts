@@ -3,7 +3,7 @@ import type { DrawerBodyFacts } from "./drawerBodyFacts"
 import { evaluateDrawerBody, type BodyContext, type RuleId } from "./drawerBodyRules"
 
 const clean = (over: Partial<DrawerBodyFacts> = {}): DrawerBodyFacts => ({
-    archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabCount: null, formTabCount: null,
+    archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, tabCount: null, formTabCount: null,
     hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
     hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
     noPaddingUses: [], rootPadding: [], ...over,
@@ -58,6 +58,9 @@ describe("evaluateDrawerBody — master", () => {
     it("master-tab-count: una sola pestaña falla; no resoluble (null) no falla", () => {
         expect(rules({ ...ok, tabCount: 1 }, ent)).toEqual(["master-tab-count"])
         expect(rules({ ...ok, tabCount: null, formTabCount: null }, ent)).toEqual([])
+    })
+    it("tabs-unresolved: pestañas ilegibles se hacen visibles en vez de pasar en silencio", () => {
+        expect(rules({ ...ok, tabsUnresolved: true, tabCount: null, formTabCount: null }, ent)).toEqual(["tabs-unresolved"])
     })
     it("master-form-tab: con form debe haber una pestaña con form: true y forceMount; varias pestañas con form son válidas", () => {
         expect(rules({ ...ok, formTabCount: 0 }, ent)).toEqual(["master-form-tab"])

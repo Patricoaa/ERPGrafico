@@ -8,7 +8,7 @@ import type { DrawerBodyFacts } from "./drawerBodyFacts"
 export type RuleId =
     | "escape-prop" | "hand-made-layout" | "body-padding" | "no-padding-prop"
     | "catalog-no-tabs" | "catalog-section" | "catalog-form"
-    | "master-tabs" | "master-tab-count" | "master-form-tab"
+    | "master-tabs" | "tabs-unresolved" | "master-tab-count" | "master-form-tab"
     | "document-context" | "document-status" | "document-no-form" | "document-origin"
     | "record-stat" | "record-no-form" | "ledger-shape"
 
@@ -39,6 +39,7 @@ function catalogRules(f: DrawerBodyFacts): Violation[] {
 function masterRules(f: DrawerBodyFacts): Violation[] {
     const out: Violation[] = []
     if (!f.usesTabs) out.push(v("master-tabs", null, "un master arma su cuerpo con EntityDrawer.Tabs; sin pestañas es un catalog"))
+    else if (f.tabsUnresolved) out.push(v("tabs-unresolved", null, "las pestañas no se pueden leer del código (arreglo en otro archivo o armado dinámico); decláralas en este archivo para que el contrato las vea"))
     else if (f.tabCount !== null && f.tabCount < 2) out.push(v("master-tab-count", null, `un master tiene al menos 2 pestañas (tiene ${f.tabCount}); añade las que falten o reclasifícalo`))
     if (f.hasFormProp && f.formTabCount === 0) out.push(v("master-form-tab", null, "ninguna pestaña lleva form: true; la que tiene el formulario necesita form: true y forceMount: true"))
     else if (f.formTabsWithoutForceMount) out.push(v("master-form-tab", null, `${f.formTabsWithoutForceMount} pestaña(s) con form: true sin forceMount: true; el pie envía el formulario desde cualquier pestaña`))

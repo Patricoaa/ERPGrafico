@@ -25,14 +25,14 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "__tests__"])
 
 interface Target { file: string; ctx: BodyContext }
 
-function collectLedgerFiles(dir: string, out: string[] = []): string[] {
+function collectFrameUsers(dir: string, out: string[] = []): string[] {
     const abs = join(ROOT, dir)
     if (!existsSync(abs)) return out
     for (const entry of readdirSync(abs)) {
         if (SKIP_DIRS.has(entry)) continue
         const rel = join(dir, entry)
-        if (statSync(join(ROOT, rel)).isDirectory()) collectLedgerFiles(rel, out)
-        else if (/\.tsx$/.test(entry) && !/\.(test|spec|stories)\.tsx$/.test(entry) && readFileSync(join(ROOT, rel), "utf8").includes('archetype="ledger"')) out.push(rel)
+        if (statSync(join(ROOT, rel)).isDirectory()) collectFrameUsers(rel, out)
+        else if (/\.tsx$/.test(entry) && !/\.(test|spec|stories)\.tsx$/.test(entry) && !rel.startsWith("features/_shared/drawer/") && readFileSync(join(ROOT, rel), "utf8").includes("<EntityDrawer")) out.push(rel)
     }
     return out
 }
@@ -49,8 +49,11 @@ function targets(): Target[] {
         file,
         ctx: { kind, origin: labels.every((l) => DOCUMENT_ORIGIN[l] === "system") ? "system" : "user" },
     }))
-    for (const file of collectLedgerFiles("features")) {
-        if (!byFile.has(file)) out.push({ file, ctx: { kind: "ledger", origin: "user" } })
+    // Todo archivo que monta `<EntityDrawer` fuera del registro (libros y drawers de operación) pasa por las reglas comunes.
+    for (const file of collectFrameUsers("features")) {
+        if (byFile.has(file)) continue
+        const ledger = readFileSync(join(ROOT, file), "utf8").includes('archetype="ledger"')
+        out.push({ file, ctx: { kind: ledger ? "ledger" : "entity", origin: "user" } })
     }
     return out
 }

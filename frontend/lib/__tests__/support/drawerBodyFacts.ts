@@ -17,6 +17,8 @@ export interface DrawerBodyFacts {
     /** null = las pestañas no se pueden resolver estáticamente. */
     tabCount: number | null
     formTabCount: number | null
+    /** Hay `EntityDrawer.Tabs` pero su arreglo no se pudo leer del código. */
+    tabsUnresolved: boolean
     /** Pestañas con `form: true` que no declaran `forceMount: true`. */
     formTabsWithoutForceMount: number | null
     hasFormProp: boolean
@@ -45,6 +47,32 @@ const TRANSPARENT_TAGS = new Set(["Form", "FormProvider", "Fragment", "Suspense"
 const PADDING_TOKEN = /^(?:[a-z0-9-]+:)*p[xytblrse]?-\d/
 const ARCHETYPES = ["catalog", "master", "record", "ledger"] as const
 
+
+/** Función local del mismo archivo (declaración o `const f = (...) => ...`). */
+function findLocalFunction(sf: ts.SourceFile, name: string): ts.FunctionLikeDeclaration | null {
+    let found: ts.FunctionLikeDeclaration | null = null
+    walk(sf, (n) => {
+        if (found) return
+        if (ts.isFunctionDeclaration(n) && n.name?.text === name) found = n
+        else if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name && n.initializer
+            && (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer))) found = n.initializer
+    })
+    return found
+}
+
+/** Expresiones devueltas por una función: el cuerpo de una flecha o cada `return`. */
+function returnedExpressions(fn: ts.FunctionLikeDeclaration): ts.Expression[] {
+    if (!fn.body) return []
+    if (!ts.isBlock(fn.body)) return [fn.body]
+    const out: ts.Expression[] = []
+    const visit = (n: ts.Node) => {
+        if (ts.isReturnStatement(n)) { if (n.expression) out.push(n.expression) }
+        else if (!ts.isFunctionLike(n)) ts.forEachChild(n, visit)
+    }
+    ts.forEachChild(fn.body, visit)
+    return out
+}
+
 function resolveArray(sf: ts.SourceFile, expr: ts.Expression | undefined, depth = 0): ts.ArrayLiteralExpression | null {
     if (!expr || depth > 4) return null
     if (ts.isArrayLiteralExpression(expr)) return expr
@@ -56,6 +84,10 @@ function resolveArray(sf: ts.SourceFile, expr: ts.Expression | undefined, depth 
         })
         return resolveArray(sf, found, depth + 1)
     }
+    if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text !== "useMemo") {
+        const fn = findLocalFunction(sf, expr.expression.text)
+        if (fn) for (const r of returnedExpressions(fn)) { const arr = resolveArray(sf, r, depth + 1); if (arr) return arr }
+    }
     if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === "useMemo") {
         const fn = expr.arguments[0]
         if (fn && ts.isArrowFunction(fn)) {
@@ -66,6 +98,15 @@ function resolveArray(sf: ts.SourceFile, expr: ts.Expression | undefined, depth 
     return null
 }
 
+/** Arreglos literales dentro de una expresión condicional (`cond ? [..] : []`, `cond && [..]`). */
+function arraysIn(expr: ts.Expression): ts.ArrayLiteralExpression[] {
+    if (ts.isArrayLiteralExpression(expr)) return [expr]
+    if (ts.isParenthesizedExpression(expr)) return arraysIn(expr.expression)
+    if (ts.isConditionalExpression(expr)) return [...arraysIn(expr.whenTrue), ...arraysIn(expr.whenFalse)]
+    if (ts.isBinaryExpression(expr)) return [...arraysIn(expr.left), ...arraysIn(expr.right)]
+    return []
+}
+
 /** Pestañas de un array resuelto: objetos literales y otras entradas que cuentan como una. null si hay un spread no resoluble. */
 function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.ObjectLiteralExpression[] } | null {
     let count = 0
@@ -73,8 +114,16 @@ function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.
     for (const el of arr.elements) {
         if (ts.isObjectLiteralExpression(el)) { count++; objects.push(el); continue }
         if (ts.isSpreadElement(el)) {
-            if (ts.isCallExpression(el.expression) || ts.isObjectLiteralExpression(el.expression)) { count++; continue }
-            return null
+            if (ts.isObjectLiteralExpression(el.expression) || ts.isCallExpression(el.expression)) { count++; continue }
+            const nested = arraysIn(el.expression)
+            if (!nested.length) return null
+            // Una rama condicional puede no existir: se cuentan las pestañas de la rama que más tiene.
+            const reads = nested.map(readTabs)
+            if (reads.some((r) => r === null)) return null
+            const best = reads.reduce((a, b) => (b!.count > a!.count ? b : a))!
+            count += best.count
+            objects.push(...reads.flatMap((r) => r!.objects))
+            continue
         }
         count++
     }
@@ -82,11 +131,11 @@ function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.
 }
 
 /** Primeros elementos JSX alcanzables desde una expresión de cuerpo (ramas de `?:`/`&&`, `return`, paréntesis). */
-function rootsOf(node: ts.Node | undefined, out: JsxOpening[] = []): JsxOpening[] {
-    if (!node) return out
+function rootsOf(node: ts.Node | undefined, sf: ts.SourceFile, out: JsxOpening[] = [], depth = 0): JsxOpening[] {
+    if (!node || depth > 4) return out
     if (ts.isJsxFragment(node)) {
         const first = node.children.find((c) => openingOf(c) !== null)
-        if (first) rootsOf(first, out)
+        if (first) rootsOf(first, sf, out, depth)
         return out
     }
     const opening = openingOf(node)
@@ -94,17 +143,26 @@ function rootsOf(node: ts.Node | undefined, out: JsxOpening[] = []): JsxOpening[
         const tag = tagText(opening)
         if (TRANSPARENT_TAGS.has(tag) && ts.isJsxElement(node)) {
             const first = node.children.find((c) => openingOf(c) !== null || ts.isJsxExpression(c))
-            if (first) rootsOf(first, out)
+            if (first) rootsOf(first, sf, out, depth)
         } else if (tag !== "EntityDrawer.Tabs") out.push(opening)
         return out
     }
-    if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return rootsOf(node.expression, out)
-    if (ts.isConditionalExpression(node)) { rootsOf(node.whenTrue, out); rootsOf(node.whenFalse, out); return out }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return rootsOf(node.right, out)
+    if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return rootsOf(node.expression, sf, out, depth)
+    if (ts.isConditionalExpression(node)) { rootsOf(node.whenTrue, sf, out, depth); rootsOf(node.whenFalse, sf, out, depth); return out }
+    if (ts.isBinaryExpression(node)) {
+        const op = node.operatorToken.kind
+        if (op === ts.SyntaxKind.AmpersandAmpersandToken) return rootsOf(node.right, sf, out, depth)
+        if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) { rootsOf(node.left, sf, out, depth); return rootsOf(node.right, sf, out, depth) }
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+        const fn = findLocalFunction(sf, node.expression.text)
+        if (fn) for (const r of returnedExpressions(fn)) rootsOf(r, sf, out, depth + 1)
+        return out
+    }
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
-        if (!ts.isBlock(node.body)) return rootsOf(node.body, out)
+        if (!ts.isBlock(node.body)) return rootsOf(node.body, sf, out, depth)
         const visit = (n: ts.Node) => {
-            if (ts.isReturnStatement(n)) rootsOf(n.expression, out)
+            if (ts.isReturnStatement(n)) rootsOf(n.expression, sf, out, depth)
             else if (!ts.isFunctionLike(n)) ts.forEachChild(n, visit)
         }
         ts.forEachChild(node.body, visit)
@@ -115,7 +173,7 @@ function rootsOf(node: ts.Node | undefined, out: JsxOpening[] = []): JsxOpening[
 export function parseDrawerBody(source: string): DrawerBodyFacts {
     const sf = parseTsx(source)
     const facts: DrawerBodyFacts = {
-        archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabCount: null, formTabCount: null,
+        archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, tabCount: null, formTabCount: null,
         hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
         hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
         noPaddingUses: [], rootPadding: [],
@@ -161,26 +219,30 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
                     facts.escapeProps.push({ value: attr.name.getText(), line: lineOf(sf, attr) })
                 }
             }
-            if (ts.isJsxElement(node)) for (const child of node.children) roots.push(...rootsOf(child))
+            if (ts.isJsxElement(node)) for (const child of node.children) roots.push(...rootsOf(child, sf))
         }
-        if (tag === "EntityDrawer.Tabs") {
-            facts.usesTabs = true
+        if (tag === "EntityDrawer.Tabs" || tag === "DocumentDrawerShell") {
+            if (tag === "EntityDrawer.Tabs") facts.usesTabs = true
             const attr = attrOf(opening, "tabs")?.initializer
             const expr = attr && ts.isJsxExpression(attr) ? attr.expression : undefined
             const tabs = (() => { const arr = resolveArray(sf, expr); return arr ? readTabs(arr) : null })()
             if (tabs) {
-                tabCounts.push(tabs.count)
-                const isTrue = (o: ts.ObjectLiteralExpression, name: string) => o.properties.some((p) =>
-                    ts.isPropertyAssignment(p) && propName(p) === name && p.initializer.kind === ts.SyntaxKind.TrueKeyword)
-                const formTabs = tabs.objects.filter((o) => isTrue(o, "form"))
-                formCounts.push(formTabs.length)
-                noForceMount.push(formTabs.filter((o) => !isTrue(o, "forceMount")).length)
+                if (tag === "EntityDrawer.Tabs") {
+                    tabCounts.push(tabs.count)
+                    const isTrue = (o: ts.ObjectLiteralExpression, name: string) => o.properties.some((p) =>
+                        ts.isPropertyAssignment(p) && propName(p) === name && p.initializer.kind === ts.SyntaxKind.TrueKeyword)
+                    const formTabs = tabs.objects.filter((o) => isTrue(o, "form"))
+                    formCounts.push(formTabs.length)
+                    noForceMount.push(formTabs.filter((o) => !isTrue(o, "forceMount")).length)
+                }
                 for (const obj of tabs.objects) {
                     const cls = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "className")
                     if (cls) facts.escapeProps.push({ value: "tab-className", line: lineOf(sf, cls) })
                     const content = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "content")
-                    if (content && ts.isPropertyAssignment(content)) roots.push(...rootsOf(content.initializer))
+                    if (content && ts.isPropertyAssignment(content)) roots.push(...rootsOf(content.initializer, sf))
                 }
+            } else if (tag === "EntityDrawer.Tabs") {
+                facts.tabsUnresolved = true
             }
         }
     })

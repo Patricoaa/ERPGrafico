@@ -144,4 +144,53 @@ describe("parseDrawerBody", () => {
         const f = parseDrawerBody(wrap(`<EntityDrawer archetype="ledger"><LedgerSummaryPanel x={1} /></EntityDrawer>`))
         expect(f.usesMetricStrip).toBe(true)
     })
+
+    it("pestañas con spread condicional: cuenta las literales y las del spread", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "a", label: "A", content: <div className="p-6" /> },
+            ...(rec?.id ? [{ value: "b", label: "B", form: true, content: <div /> }, { ...relationsTab("x", 1) }] : []),
+        ]} /></EntityDrawer>`))
+        expect(f.tabCount).toBe(3)
+        expect(f.formTabCount).toBe(1)
+        expect(f.tabsUnresolved).toBe(false)
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
+    it("pestañas devueltas por un helper local se resuelven", () => {
+        const f = parseDrawerBody(wrap(
+            `<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={makeTabs(false)} /></EntityDrawer>`,
+            `const makeTabs = (locked: boolean): Tab[] => [{ value: "a", label: "A", content: <div className="px-4" /> }, { value: "b", label: "B", content: null }]`,
+        ))
+        expect(f.tabCount).toBe(2)
+        expect(f.tabsUnresolved).toBe(false)
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["px-4"])
+    })
+
+    it("pestañas que no se pueden resolver se marcan tabsUnresolved", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={useBuiltTabs()} /></EntityDrawer>`))
+        expect(f.tabCount).toBeNull()
+        expect(f.tabsUnresolved).toBe(true)
+    })
+
+    it("sigue funciones renderX locales del mismo archivo", () => {
+        const f = parseDrawerBody(wrap(
+            `<EntityDrawer archetype="catalog">{(ctx) => renderForm(ctx)}</EntityDrawer>`,
+            `function renderForm(ctx: Ctx) { return <div className="p-6 space-y-4" /> }`,
+        ))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
+    it("sigue ramas || y ??", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog">{() => a || <div className="p-4" />}</EntityDrawer>`))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-4"])
+    })
+
+    it("DocumentDrawerShell: lee el padding y el className de sus pestañas", () => {
+        const f = parseDrawerBody(wrap(`<DocumentDrawerShell title="x" tabs={[
+            { value: "a", label: "A", className: "px-6", content: <div className="p-4" /> },
+        ]} />`))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-4"])
+        expect(f.escapeProps.map((e) => e.value)).toEqual(["tab-className"])
+        expect(f.usesTabs).toBe(false)
+    })
 })
