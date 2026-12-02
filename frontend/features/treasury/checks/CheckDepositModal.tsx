@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { BaseModal, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
+import { Landmark } from 'lucide-react'
 import { formatMoney } from '@/lib/money'
 import { TreasuryAccountSelector } from '@/components/selectors/TreasuryAccountSelector'
 import { useCheckMutations } from '../hooks/useChecks'
@@ -33,6 +34,7 @@ export function CheckDepositModal({ check, open, onOpenChange }: Props) {
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
+            icon={Landmark}
             size="sm"
             title={`Depositar ${check.display_id}`}
             description={`Cheque N° ${check.check_number} — ${formatMoney(parseFloat(check.amount))}`}

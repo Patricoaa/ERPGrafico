@@ -8,7 +8,7 @@ import { Hash, Landmark, CreditCard } from "lucide-react"
 import { usePaymentReference } from "@/features/treasury/hooks/usePayments"
 
 import { formatPlainDate } from "@/lib/utils"
-import { EmptyState, MoneyDisplay, CancelButton, SubmitButton, Section } from "@/components/shared"
+import { EmptyState, MoneyDisplay, CancelButton, SubmitButton, Section, FormFooter } from "@/components/shared"
 import { Card } from "@/components/ui/card"
 
 export interface Payment {
@@ -74,26 +74,24 @@ export function PaymentReferenceModal({
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
-            title={
-                <span className="flex items-center gap-2">
-                    <Hash className="h-5 w-5" />
-                    Registrar N° Operación
-                </span>
-            }
+            icon={Hash}
+            title="Registrar N° Operación"
             size="xs"
             footer={(
-                <div className="flex w-full gap-2">
-                    <CancelButton onClick={() => onOpenChange(false)} className="flex-1" />
-                    <SubmitButton
-                        className="flex-[2] bg-income hover:bg-income/90 h-control-touch text-lg font-bold"
-                        onClick={handleSave}
-                        disabled={!selectedPaymentId || !transactionNumber}
-                        loading={isUpdating}
-                        icon={null}
-                    >
-                        Guardar Registro
-                    </SubmitButton>
-                </div>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={() => onOpenChange(false)} />
+                            <SubmitButton
+                                onClick={handleSave}
+                                disabled={!selectedPaymentId || !transactionNumber}
+                                loading={isUpdating}
+                            >
+                                Guardar Registro
+                            </SubmitButton>
+                        </>
+                    }
+                />
             )}
         >
             <div className="py-2 space-y-6">

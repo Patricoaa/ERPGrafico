@@ -3,7 +3,7 @@ import { formatCurrency } from "@/lib/money"
 
 import { showApiError } from "@/lib/errors"
 import { useState, useMemo } from "react"
-import { BaseModal, Banner, CancelButton, SubmitButton, Chip, LabeledInput, LabeledContainer, PeriodValidationDateInput } from '@/components/shared'
+import { BaseModal, Banner, CancelButton, SubmitButton, Chip, LabeledInput, LabeledContainer, PeriodValidationDateInput, FormFooter } from "@/components/shared"
 import { usePartners, subscribedPercentages } from "@/features/contacts"
 import { usePartnerMutations, useOnOpen } from "../hooks"
 import { type Partner } from "@/features/contacts"
@@ -75,12 +75,16 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
     const projectedTotal = totalCapital + newAmount
 
     const footerContent = (
-        <div className="flex w-full gap-3 justify-end">
-            <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
-            <SubmitButton onClick={handleSubmit} disabled={!formData.contact_id || newAmount <= 0} loading={loading}>
-                Confirmar Incorporación
-            </SubmitButton>
-        </div>
+        <FormFooter
+            actions={
+                <>
+                    <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
+                    <SubmitButton onClick={handleSubmit} disabled={!formData.contact_id || newAmount <= 0} loading={loading}>
+                        Confirmar Incorporación
+                    </SubmitButton>
+                </>
+            }
+        />
     )
 
     return (
@@ -88,12 +92,8 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
             open={open}
             onOpenChange={onOpenChange}
             size="lg"
-            title={
-                <div className="flex items-center gap-2">
-                    <UserPlus className="h-5 w-5 text-primary" />
-                    Incorporación de Nuevo Socio
-                </div>
-            }
+            icon={UserPlus}
+            title="Incorporación de Nuevo Socio"
             description="Añada un nuevo integrante a la sociedad y registre su compromiso de capital inicial."
             footer={footerContent}
         >

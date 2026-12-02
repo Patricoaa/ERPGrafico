@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Ban } from "lucide-react"
 import { toast } from "sonner"
 import { getErrorMessage } from "@/lib/errors"
-import { BaseModal, CancelButton } from "@/components/shared"
+import { BaseModal, CancelButton, FormFooter } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
@@ -69,18 +69,16 @@ export function AnnulPaymentModal({ open, onOpenChange, paymentId, paymentAmount
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
-            title={
-                <span className="flex items-center gap-2">
-                    <Ban className="h-5 w-5 text-warning-text" />
-                    {isReturn ? "Registrar Devolución de Pago" : "Anular Pago"}
-                </span>
-            }
+            icon={Ban}
+            title={isReturn ? "Registrar Devolución de Pago" : "Anular Pago"}
             size="lg"
             footer={
-                <div className="flex w-full gap-2">
-                    <CancelButton onClick={() => onOpenChange(false)} className="flex-1" />
+                <FormFooter
+                    actions={
+                        <>
+                    <CancelButton onClick={() => onOpenChange(false)} />
                     <Button
-                        className="flex-[2] bg-warning hover:bg-warning/90 h-control-touch text-lg font-medium"
+                        className="bg-warning hover:bg-warning/90"
                         onClick={handleAnnul}
                         disabled={
                             isAnnuling ||
@@ -91,7 +89,9 @@ export function AnnulPaymentModal({ open, onOpenChange, paymentId, paymentAmount
                     >
                         {isAnnuling ? (isReturn ? 'Registrando...' : 'Anulando...') : (isReturn ? 'Registrar Devolución' : 'Anular con Devolución')}
                     </Button>
-                </div>
+                        </>
+                    }
+                />
             }
         >
             <div className="py-2 space-y-6">
