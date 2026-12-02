@@ -11,7 +11,7 @@ import { findFieldContainers } from "./support/formContainers"
  * Un contenedor de campos es un elemento que apila (`space-y-N`), grilla (`grid-cols-N`) o apila en
  * columna con `gap-N` campos (`Labeled*`, `AccountField`, selectores, `FormControl`) a lo sumo a 3 elementos JSX de distancia. Antes de la fase 1 la escala vigente es: entre campos
  * `space-y-4` / `gap-4` (16 px), entre secciones `space-y-8` (32 px), grillas de 1 a 4 columnas (12 en páginas); también fuera de escala `space-y-1.5`, `gap-2.5` y valores arbitrarios.
- * La fase 1 la endurece a «solo FormStack / FormGrid».
+ * Desde la fase 1 la regla es «solo FormStack / FormGrid»: cualquier `space-y-*`, `gap-*` o `grid-cols-*` en un contenedor de campos cuenta, también los valores de la escala.
  *
  *  - Un incumplimiento que no está en `form-surfaces.baseline.json` falla.
  *  - Uno que ya se corrigió y sigue en el baseline también falla: la lista solo se encoge.
@@ -64,7 +64,7 @@ describe("superficies de formulario — ritmo de los campos (ADR-0172)", () => {
         expect(surfaces.length).toBeGreaterThanOrEqual(100)
     })
 
-    it("cada contenedor de campos cumple la escala o está en el baseline (no se agregan nuevos)", () => {
+    it("cada contenedor de campos usa FormStack / FormGrid o está en el baseline (no se agregan nuevos)", () => {
         if (process.env.FORM_SURFACES_BASELINE === "1") {
             writeBaseline(BASELINE_FILE, current)
             return
@@ -73,9 +73,9 @@ describe("superficies de formulario — ritmo de los campos (ADR-0172)", () => {
         const report = added.map(({ key, id }) => {
             const hit = hits.get(key)?.find((h) => h.id === id)
             const cls = id.replace("escala:", "")
-            return `${key}${hit ? `:${hit.line}` : ""}: «${cls}» entre campos está fuera de la escala (16 px = space-y-4 / gap-4, secciones 32 px = space-y-8, 1 a 4 columnas); desde la fase 1 usa FormStack / FormGrid`
+            return `${key}${hit ? `:${hit.line}` : ""}: «${cls}» entre campos se escribe a mano; usa <FormStack> (apilar) o <FormGrid> / <FormGrid.Item span> (columnas) de @/components/shared (ADR-0172)`
         })
-        expect(report, "contenedores de campos fuera de la escala; corrígelos (no los agregues al baseline)").toEqual([])
+        expect(report, "contenedores de campos con espaciado manual; corrígelos (no los agregues al baseline)").toEqual([])
     })
 
     it("el baseline no tiene entradas que ya se cumplen", () => {

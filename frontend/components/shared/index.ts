@@ -88,6 +88,8 @@ export * from './DrawerResizableRail';
 export * from './EmptyState';
 export * from './SectionHeader';
 export * from './Section';
+export * from './FormStack';
+export * from './FormGrid';
 
 export * from './Separators';
 export * from './DensityScope';

@@ -155,6 +155,10 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
 - **Registros del sistema:** `CashMovement`, `StockMove` y `TerminalBatch` pasan a `record` (los genera el sistema; hoy fallan `document-origin`). La migración va en la fase 3 del issue #441.
 - **`ledger`:** una lista filtrada de otra entidad dentro de un drawer. `Collection` es obligatoria y no hay `form`. `MetricStrip` es obligatorio solo si el libro muestra totales monetarios o agregados (Libro Mayor: Debe / Haber / Saldo); un libro sin totales, como los pagos de remuneraciones o la cuenta corriente de crédito, no lo lleva.
 
+## Fase 1 (2026-12-02)
+
+Entregada: roles en `globals.css`, `FormStack`, `FormGrid` y sus pruebas. Decisiones: (1) umbrales = los de contenedor de Tailwind (`@xs`, `@md`, `@3xl`), calculados con `form-widths.ts`, sin medición en navegador; (2) el pie es hermano del área desplazable, así que `scroll-padding-bottom` no hace falta; (3) `FormGrid.Item` acepta `span` 1–12 en los tipos y trata en 4 columnas un valor mayor que 4 como ancho completo con aviso en desarrollo (no es un error de compilación); (4) `form-surfaces` pasa a exigir `FormStack` / `FormGrid`: su baseline sube de 80 archivos y 195 entradas a 113 y 520, porque ahora cuentan también los valores de la escala escritos a mano.
+
 ## Pendiente
 
 - Confirmar visualmente (navegador) los casos de doble padding antes de la fase 2: el barrido leyó código, no renderizó.

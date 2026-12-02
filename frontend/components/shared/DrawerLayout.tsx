@@ -21,7 +21,7 @@ export interface DrawerLayoutTab {
     content: ReactNode
     /** Custom class for this tab's content wrapper */
     className?: string
-    /** If true, removes the default padding (p-6) for this specific tab */
+    /** If true, removes the default padding (p-drawer-body, ADR-0172) for this specific tab */
     noPadding?: boolean
     /** If true, hides the left rail while this tab is active */
     hideLeftRail?: boolean
@@ -70,7 +70,7 @@ export interface DrawerLayoutProps {
      * componentes que deben seguir activos en modo vista (comentarios, ADR-0111).
      */
     contentDisabled?: boolean
-    /** If true, removes the default padding (p-6) from the workspace/content area */
+    /** If true, removes the default padding (p-drawer-body, ADR-0172) from the workspace/content area */
     noPadding?: boolean
     /** Additional classes for the workspace content container */
     contentClassName?: string
@@ -175,7 +175,7 @@ export function DrawerLayout({
                                 // `forceMount`, así que un panel inactivo quedaría visible
                                 // dentro del workspace del tab activo. Lo ocultamos por CSS.
                                 "data-[state=inactive]:hidden",
-                                (t.noPadding ?? noPadding) ? "" : "p-6",
+                                (t.noPadding ?? noPadding) ? "" : "p-drawer-body",
                                 t.className,
                                 contentClassName
                             )}
@@ -187,7 +187,7 @@ export function DrawerLayout({
                     <div
                         className={cn(
                             "flex-1 flex flex-col min-h-0 overflow-y-auto scrollbar-thin bg-card",
-                            noPadding ? "" : "p-6",
+                            noPadding ? "" : "p-drawer-body",
                             contentClassName
                         )}
                     >

@@ -275,6 +275,12 @@
   --table-cell-py-compact: calc(var(--u) * 2);
   --table-header-h-compact: calc(var(--u) * 9);
 
+  /* FORM RHYTHM ROLES (ADR-0172) — consumed by FormStack / FormGrid and the drawer frame.
+     Defined on --u, so they follow the density/pointer dial like --control-h-* do. */
+  --form-gap-field: calc(var(--u) * 4);    /* 16px — between fields (FormStack, FormGrid) */
+  --form-gap-section: calc(var(--u) * 8);  /* 32px — between sections                     */
+  --drawer-body-pad: calc(var(--u) * 6);   /* 24px — drawer body margin, set by the frame */
+
   /* CONTROL HEIGHT ROLES (ADR-0142 D4) — consumed via h-control-* / size-control-* */
   --control-h-xs: calc(var(--u) * 7);     /* 28px — dense toolbar            */
   --control-h-sm: calc(var(--u) * 8);     /* 32px — shell nav, std toolbar   */
@@ -285,6 +291,10 @@
 
 /* Height-role utilities. They set their own min-height, so they override the
    Interaction Guard below (utilities layer > base layer) without class-name exclusions. */
+@utility gap-form-field { gap: var(--form-gap-field); }
+@utility gap-form-section { gap: var(--form-gap-section); }
+@utility p-drawer-body { padding: var(--drawer-body-pad); }
+
 @utility h-control-xs { height: var(--control-h-xs); min-height: var(--hit-role-min); }
 @utility h-control-sm { height: var(--control-h-sm); min-height: var(--hit-role-min); }
 @utility h-control-md { height: var(--control-h-md); min-height: var(--hit-role-min); }
