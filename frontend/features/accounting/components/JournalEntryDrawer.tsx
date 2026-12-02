@@ -19,7 +19,6 @@ import { useAccounts } from "@/features/accounting/hooks/useAccounts"
 import { useServerDate } from "@/hooks/useServerDate"
 import {
     useDrawerIdentity,
-    useDrawerMode,
     type DrawerMode,
 } from "@/features/_shared"
 import {
@@ -31,7 +30,7 @@ import {
     PeriodValidationDateInput,
     SubmitButton,
     FormFooter,
-    FormSplitLayout,
+    DrawerLayout,
     AccountingLinesTable,
     SkeletonShell,
     StatusBadge,
@@ -543,15 +542,15 @@ function JournalEntryFormContent({
 
     const formContent = (
         <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando asiento contable" className="flex-1 flex flex-col">
-            <FormSplitLayout
-                className="space-y-6 p-6"
-                collapsible
-                collapseStorageKey="erpgrafico.drawer.sidebar.journal_entry"
-                sidebar={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
-                showSidebar={!!entityId}
+            <DrawerLayout
+                noPadding
+                contentClassName="space-y-6 p-6"
+                rightRailCollapsible
+                rightRailStorageKey="erpgrafico.drawer.sidebar.journal_entry"
+                rightRail={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
             >
                 {formFields}
-            </FormSplitLayout>
+            </DrawerLayout>
         </SkeletonShell>
     )
 
@@ -567,7 +566,6 @@ function JournalEntryFormContent({
                 onOpenChange={onOpenChange}
                 side="left"
                 defaultSize={width}
-                mode={mode}
                 icon={identity.icon}
                 title={identity.title}
                 subtitle={identity.subtitle}
@@ -624,7 +622,8 @@ export function JournalEntryDrawer({
     }, [isFetching, onLoadingChange])
 
     const effectiveInitialData = initialData ?? (fetchedEntry as JournalEntryInitialData | undefined)
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: effectiveInitialData })
+    const mode: DrawerMode = modeProp ?? (effectiveInitialData ? 'edit' : 'create')
+    const isView = mode === 'view'
 
     const showTrigger = openProp === undefined && !isView && (!effectiveInitialData || triggerVariant === "circular")
 

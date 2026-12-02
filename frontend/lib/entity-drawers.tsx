@@ -149,13 +149,13 @@ const DeclarationRecordWizard = dynamic(
     { ssr: false, loading: () => skeleton("declaración F29") }
 )
 
-const BankModal = dynamic(
-    () => import("@/features/treasury").then((m) => m.BankModal),
+const BankDrawer = dynamic(
+    () => import("@/features/treasury").then((m) => m.BankDrawer),
     { ssr: false, loading: () => skeleton("banco") }
 )
 
-const PaymentMethodModal = dynamic(
-    () => import("@/features/treasury").then((m) => m.PaymentMethodModal),
+const PaymentMethodDrawer = dynamic(
+    () => import("@/features/treasury").then((m) => m.PaymentMethodDrawer),
     { ssr: false, loading: () => skeleton("método de pago") }
 )
 
@@ -479,13 +479,13 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
         <DeclarationRecordWizard id={id} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />
     ),
     "treasury.bank": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Bank> endpoint="/treasury/banks" id={id} data={data} label="banco">
-            {(record) => <BankModal open={open} onOpenChange={onOpenChange} bank={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<Bank> endpoint="/treasury/banks" id={id} data={data} label="banco" refetch>
+            {(record, pending) => <BankDrawer open={open} onOpenChange={onOpenChange} bank={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "treasury.paymentmethod": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<PaymentMethod> endpoint="/treasury/payment-methods" id={id} data={data} label="método de pago">
-            {(record) => <PaymentMethodModal open={open} onOpenChange={onOpenChange} method={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<PaymentMethod> endpoint="/treasury/payment-methods" id={id} data={data} label="método de pago" refetch>
+            {(record, pending) => <PaymentMethodDrawer open={open} onOpenChange={onOpenChange} method={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     "inventory.subscription": ({ id, data, open, onOpenChange, onSuccess }) => (
@@ -586,8 +586,8 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
     // * requires full movement data — EntityBadge always provides it
     "hr.employeemovement": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<EmployeeMovement> endpoint="/hr/employee-movements" id={id} data={data} label="movimiento">
-            {(record) => <EmployeeMovementDrawer open={open} onOpenChange={onOpenChange} movement={record} onSaved={() => onSuccess?.()} />}
+        <RecordDrawer<EmployeeMovement> endpoint="/hr/employee-movements" id={id} data={data} label="movimiento" refetch>
+            {(record, pending) => <EmployeeMovementDrawer open={open} onOpenChange={onOpenChange} movement={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 

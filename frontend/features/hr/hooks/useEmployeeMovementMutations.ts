@@ -7,7 +7,7 @@ import {
     deleteEmployeeMovement, previewLoanSchedule, updateEmployeeMovement,
 } from '../api/hrApi'
 import { useRealtime } from '@/features/realtime'
-import { invalidateCrossFeature } from '@/lib/invalidation'
+import { invalidateCrossFeature, invalidateRecordDetails } from '@/lib/invalidation'
 import { EMPLOYEE_MOVEMENTS_QUERY_KEY } from './useEmployeeMovements'
 import type { LoanSchedulePreviewRequest } from '@/types/hr'
 
@@ -15,17 +15,19 @@ export function useEmployeeMovementMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const invalidate = () => {
+    const invalidate = (deletedId?: number) => {
         invalidateCrossFeature(queryClient, [
             EMPLOYEE_MOVEMENTS_QUERY_KEY,
             ['hr', 'payrolls'],
             ['hr', 'employees'],
             ['documents', 'relations'],
         ])
+        // The drawer reads the detail by id (ADR-0170); a deleted record must not be refetched (404).
+        invalidateRecordDetails(queryClient, '/hr/employee-movements', deletedId)
     }
-    const finish = (message: string) => {
+    const finish = (message: string, deletedId?: number) => {
         toast.success(message)
-        invalidate()
+        invalidate(deletedId)
     }
 
     const save = useMutation({
@@ -36,7 +38,7 @@ export function useEmployeeMovementMutations() {
             finish(vars.id === null ? 'Movimiento registrado' : 'Movimiento actualizado')
         },
     })
-    const remove = useMutation({ mutationFn: deleteEmployeeMovement, onSuccess: () => { markLocalMutation(); finish('Movimiento eliminado') } })
+    const remove = useMutation({ mutationFn: deleteEmployeeMovement, onSuccess: (_, id) => { markLocalMutation(); finish('Movimiento eliminado', id) } })
     const annul = useMutation({
         mutationFn: ({ id, reason }: { id: number; reason: string }) => annulEmployeeMovement(id, reason),
         onSuccess: () => { markLocalMutation(); finish('Movimiento anulado') },

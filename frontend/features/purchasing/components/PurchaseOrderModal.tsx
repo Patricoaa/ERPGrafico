@@ -9,7 +9,7 @@ import { type PurchaseOrderInitialData, type PurchaseOrderLine } from "@/types/f
 import { type ProductMinimal, type UoM } from "@/types/entities"
 import * as z from "zod"
 import { Plus, DollarSign, ShoppingCart } from "lucide-react"
-import { BaseModal, SubmitButton, DataCell, MoneyDisplay, LabeledInput, FormFooter, CancelButton, SkeletonShell, FormSplitLayout, FormLineItemsTable, Section } from "@/components/shared"
+import { BaseModal, SubmitButton, DataCell, MoneyDisplay, LabeledInput, FormFooter, CancelButton, SkeletonShell, DrawerLayout, FormLineItemsTable, Section } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import {
     Form,
@@ -364,18 +364,18 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
             }
         >
             {initialData ? (
-                <FormSplitLayout
-                    collapsible
-                    collapseStorageKey="erpgrafico.drawer.sidebar.purchase_order"
-                    showSidebar={true}
-                    sidebar={<EntitySidebar entityType="purchase_order" entityId={initialData.id ?? 0} />}
+                <DrawerLayout
+                    noPadding
+                    rightRailCollapsible
+                    rightRailStorageKey="erpgrafico.drawer.sidebar.purchase_order"
+                    rightRail={<EntitySidebar entityType="purchase_order" entityId={initialData.id ?? 0} />}
                 >
                     {formBody}
-                </FormSplitLayout>
+                </DrawerLayout>
             ) : (
-                <FormSplitLayout>
+                <DrawerLayout noPadding>
                     {formBody}
-                </FormSplitLayout>
+                </DrawerLayout>
             )}
         </BaseModal>
     )

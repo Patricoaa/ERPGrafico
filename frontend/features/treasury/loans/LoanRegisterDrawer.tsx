@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, FormSplitLayout, Section } from "@/components/shared"
+import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, DrawerLayout, Section } from "@/components/shared"
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Banknote, Calculator } from 'lucide-react'
@@ -256,7 +256,7 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                 />
             }
         >
-            <FormSplitLayout className="space-y-4 p-6">
+            <DrawerLayout noPadding contentClassName="space-y-4 p-6">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
                     <Section.Header spaced title="Entidad" icon={Banknote} />
@@ -520,7 +520,7 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                     </Collection.Root>
                 </div>
             )}
-            </FormSplitLayout>
+            </DrawerLayout>
         </Drawer>
     )
 }

@@ -5,6 +5,7 @@ import type { EmployeeMovement } from "@/types/hr"
 import { EmployeeMovementDrawer } from "../EmployeeMovementDrawer"
 
 const m = vi.hoisted(() => ({
+    can: vi.fn<(permission: string) => boolean>(() => true),
     relationsCalls: [] as unknown[][], create: vi.fn(), preview: vi.fn(),
     // objeto estable: un mock nuevo en cada render re-dispara los efectos
     output: { preview: () => {}, download: () => {}, print: () => {}, isLoading: false, previewState: {} },
@@ -17,10 +18,9 @@ vi.mock("@/features/documents", async (importOriginal) => ({
     useDocumentOutput: () => m.output,
     DocumentPreviewModal: () => null,
 }))
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
-vi.mock("@/features/_shared", () => ({
-    useDrawerIdentity: () => ({ title: "x", subtitle: "", icon: null }),
-}))
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
+vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => "employeemovement" }))
+vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
 vi.mock("@/features/hr/hooks/useEmployees", () => ({ useEmployees: () => ({ employees: [] }) }))
 vi.mock("../../hooks/useEmployeeMovementMutations", () => ({
     useEmployeeMovementMutations: () => ({ createMovement: m.create, isSaving: false, previewSchedule: m.preview, isPreviewing: false }),
@@ -42,12 +42,13 @@ const numberField = (name: RegExp) => within(screen.getByRole("group", { name })
 
 const posted = {
     id: 9, display_id: "MOV-9", employee: 5, employee_name: "Ana Pérez", kind: "ADVANCE", amount: "50000", date: "2026-09-10",
-    notes: "", status: "POSTED", is_editable: false, installments: [], allocations: [],
+    notes: "Nota", status: "POSTED", is_editable: false, installments: [], allocations: [],
+    edit_lock: { locked: true, code: "posted", reason: "El movimiento ya fue contabilizado.", mutable_fields: ["notes"], deletable: true, delete_reason: null },
 } as unknown as EmployeeMovement
 
 const employees = [{ id: 5, display_id: "EMP-5", is_active: true, contact_detail: { name: "Ana Pérez" } } as never]
 
-beforeEach(() => { m.relationsCalls = []; m.create.mockReset(); m.preview.mockReset() })
+beforeEach(() => { m.can.mockReset(); m.can.mockReturnValue(true); m.relationsCalls = []; m.create.mockReset(); m.preview.mockReset() })
 
 describe("EmployeeMovementDrawer", () => {
     it("creates an advance with kind ADVANCE", async () => {
@@ -55,7 +56,7 @@ describe("EmployeeMovementDrawer", () => {
         render(<EmployeeMovementDrawer open onOpenChange={vi.fn()} movement={null} employees={employees} onSaved={onSaved} />)
         await userEvent.selectOptions(screen.getByLabelText("Empleado"), "5")
         await userEvent.type(numberField(/Monto/), "50000")
-        await userEvent.click(screen.getByRole("button", { name: /Registrar/ }))
+        await userEvent.click(screen.getByRole("button", { name: /^Crear/ }))
         await waitFor(() => expect(onSaved).toHaveBeenCalled())
         expect(onSaved.mock.calls[0][0]).toMatchObject({ kind: "ADVANCE", employee: 5, amount: "50000" })
     })
@@ -73,13 +74,30 @@ describe("EmployeeMovementDrawer", () => {
         expect(await screen.findByText(/103\.529/)).toBeInTheDocument()
     })
 
-    it("keeps Relaciones usable and the form read-only for a posted movement", async () => {
+    it("creation: no tabs, no relations query and the create footer", () => {
+        render(<EmployeeMovementDrawer open onOpenChange={vi.fn()} movement={null} employees={employees} onSaved={vi.fn()} />)
+        expect(screen.queryByRole("tab", { name: /Relaciones/ })).not.toBeInTheDocument()
+        expect(m.relationsCalls.every(([, id]) => id === null)).toBe(true)
+        expect(screen.getByRole("button", { name: /^Crear/ })).toBeEnabled()
+    })
+
+    it("posted movement: lock notice, only the notes stay editable, Relaciones usable", async () => {
         render(<EmployeeMovementDrawer open onOpenChange={vi.fn()} movement={posted} employees={employees} onSaved={vi.fn()} />)
         expect(m.relationsCalls).toContainEqual(["hr.employeemovement", 9, { window: "recent" }])
+        expect(screen.getByText("El movimiento ya fue contabilizado.")).toBeInTheDocument()
         expect(numberField(/Monto/)).toBeDisabled()
+        expect(screen.getByDisplayValue("Nota")).toBeEnabled()
         const tab = screen.getByRole("tab", { name: /Relaciones/ })
         expect(tab).toHaveTextContent("3")
         await userEvent.click(tab)
         expect(screen.getByTestId("relations-tab")).toHaveTextContent("hr.employeemovement#9")
+    })
+
+    it("without change permission: notice and a read-only form, Relaciones still navigable", () => {
+        m.can.mockReturnValue(false)
+        render(<EmployeeMovementDrawer open onOpenChange={vi.fn()} movement={{ ...posted, edit_lock: undefined, is_editable: true } as unknown as EmployeeMovement} employees={employees} onSaved={vi.fn()} />)
+        expect(screen.getByText("No tienes permiso para editar movimiento con empleado")).toBeInTheDocument()
+        expect(numberField(/Monto/)).toBeDisabled()
+        expect(screen.getByRole("tab", { name: /Relaciones/ })).toBeEnabled()
     })
 })

@@ -17,7 +17,6 @@ import { PersistentPanelContext, usePersistentPanel } from "./PersistentPanelCon
 import { EmbeddedSurfaceProvider } from "./EmbeddedSurfaceContext"
 import {ScrollArea} from "@/components/ui/scroll-area"
 
-type DrawerMode = 'create' | 'edit' | 'view'
 
 export interface DrawerProps extends PanelBaseProps {
     /**
@@ -42,12 +41,6 @@ export interface DrawerProps extends PanelBaseProps {
     showOverlay?: boolean
 
     /**
-     * Modo visual del drawer: 'create' | 'edit' | 'view'.
-     * En modo 'view' se aplica un fondo distintivo y un badge "Vista".
-     */
-    mode?: DrawerMode
-
-    /**
      * Tamaño inicial (ancho si es horizontal, alto si es vertical).
      */
     defaultSize?: number | string
@@ -63,7 +56,7 @@ export interface DrawerProps extends PanelBaseProps {
 
     /**
      * Si es true, los children se renderizan en un div flex en vez de un ScrollArea.
-     * Útil cuando el contenido (e.g. FormSplitLayout) maneja su propio scroll
+     * Útil cuando el contenido (e.g. DrawerLayout) maneja su propio scroll
      * y necesita llenar todo el alto disponible del drawer body.
      */
     fillContent?: boolean
@@ -109,7 +102,6 @@ export function Drawer({
     boundary: boundaryProp,
     resizable: resizableProp = false,
     showOverlay,
-    mode,
     defaultSize: defaultSizeProp,
     minSize,
     maxSize,
@@ -286,11 +278,11 @@ export function Drawer({
                 <PersistentPanelContext.Provider value={false}>
                 <EmbeddedSurfaceProvider>
                 {fillContent ? (
-                    <div className={cn("flex flex-1 flex-col overflow-hidden", mode === "view" && "bg-muted/30", contentClassName)}>
+                    <div className={cn("flex flex-1 flex-col overflow-hidden", contentClassName)}>
                         {children}
                     </div>
                 ) : (
-                    <ScrollArea className={cn("flex-1 flex flex-col pt-2", mode === "view" && "bg-muted/30", contentClassName)} viewportClassName={viewportClassName}>
+                    <ScrollArea className={cn("flex-1 flex flex-col pt-2", contentClassName)} viewportClassName={viewportClassName}>
                         {children}
                     </ScrollArea>
                 )}
@@ -397,14 +389,7 @@ export function Drawer({
                             }
                             subtitle={subtitle}
                             headerActions={
-                                <>
-                                    {mode === "view" && (
-                                        <span className="text-3xs font-bold uppercase tracking-widest text-muted-foreground/50 border border-border/30 rounded-md px-2 py-0.5 select-none">
-                                            Vista
-                                        </span>
-                                    )}
-                                    {headerActions}
-                                </>
+headerActions
                             }
                             onClose={() => onOpenChange(false)}
                         />
@@ -416,7 +401,6 @@ export function Drawer({
                 {fillContent ? (
                     <div className={cn(
                         "flex-1 flex flex-col overflow-hidden",
-                        mode === "view" && "bg-muted/30",
                         contentClassName
                     )}>
                         {children}
@@ -424,7 +408,6 @@ export function Drawer({
                 ) : (
                     <ScrollArea className={cn(
                         "flex-1 flex flex-col pt-2",
-                        mode === "view" && "bg-muted/30",
                         contentClassName
                     )} viewportClassName={viewportClassName}>
                         {children}

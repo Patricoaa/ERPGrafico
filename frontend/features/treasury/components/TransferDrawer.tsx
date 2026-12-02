@@ -8,14 +8,14 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { showApiError } from "@/lib/errors"
 import { ArrowLeftRight, DollarSign } from "lucide-react"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
 import { TreasuryAccountSelector } from "@/components/selectors"
 import { PeriodValidationDateInput, fadeInClass } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { useTreasuryAccounts } from "@/features/treasury/hooks/useTreasuryAccounts"
 import { useTransfer } from "@/features/treasury/hooks/useTransfer"
 import { Form, FormField } from "@/components/ui/form"
-import { CancelButton, LabeledInput, FormFooter, FormSplitLayout, SubmitButton, Drawer, MoneyDisplay, SkeletonShell, Section } from "@/components/shared"
+import { CancelButton, LabeledInput, FormFooter, DrawerLayout, SubmitButton, Drawer, MoneyDisplay, SkeletonShell, Section } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { cn } from "@/lib/utils"
 
@@ -43,7 +43,8 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
     const { accounts, isLoading: isAccountsLoading } = useTreasuryAccounts()
     const { createTransfer, isCreating } = useTransfer()
     const { serverDate, isLoading: isServerDateLoading } = useServerDate()
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: null })
+    const mode: DrawerMode = modeProp ?? 'create'
+    const isView = mode === 'view'
 
     const isFetchingInitialData = open && (isAccountsLoading || isServerDateLoading)
     const [isDateValid, setIsDateValid] = useState(true)
@@ -120,7 +121,6 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
                 onOpenChange={onOpenChange}
                 side="left"
                 defaultSize={formDrawerWidth("medium", false)}
-                mode={mode}
                 title={identity.title}
                 icon={identity.icon}
                 subtitle={identity.subtitle}
@@ -143,7 +143,7 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
                 )}
             >
                 <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de traspaso">
-                    <FormSplitLayout className="space-y-6 p-6">
+                    <DrawerLayout noPadding contentClassName="space-y-6 p-6">
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <fieldset disabled={isView} className="contents">
@@ -248,7 +248,7 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
                                 </fieldset>
                             </form>
                         </Form>
-                    </FormSplitLayout>
+                    </DrawerLayout>
                 </SkeletonShell>
             </Drawer>
         </>

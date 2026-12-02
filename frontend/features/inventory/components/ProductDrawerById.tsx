@@ -31,7 +31,7 @@ export function ProductDrawerById({ id, open, onOpenChange, onSuccess }: Product
         )
     }
     return (
-        <Drawer open={open} onOpenChange={onOpenChange} side="left" title="Producto" defaultSize={formDrawerWidth("master", true)} mode="view">
+        <Drawer open={open} onOpenChange={onOpenChange} side="left" title="Producto" defaultSize={formDrawerWidth("master", true)}>
             {isError
                 ? <Banner tone="destructive" bleed="none" className="mt-6">No se pudo cargar el producto.</Banner>
                 : <SkeletonShell isLoading ariaLabel="Cargando producto" className="h-40 m-6 rounded-md bg-muted" />}

@@ -5,7 +5,7 @@ import React, { useState } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { paymentMethodActions, type PaymentMethodActionsCtx } from './paymentMethodActions'
 import { paymentMethodEntity, paymentMethodViews } from "../entity-view/paymentMethod.entity"
-import { PaymentMethodModal } from "./PaymentMethodModal"
+import { PaymentMethodDrawer } from "./PaymentMethodDrawer"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { ActionConfirmModal } from "@/components/shared"
 import { usePaymentMethods } from "@/features/treasury/hooks/useMasterData"
@@ -88,7 +88,7 @@ export function PaymentMethodClientView({ externalOpen, onOpenChange, createActi
 
             <EntityPanelTab label="treasury.paymentmethod" id={null} open={dialogOpen || !!externalOpen} onClose={closeDialog}>
                 {(open) => (
-                    <PaymentMethodModal
+                    <PaymentMethodDrawer
                         open={open}
                         onOpenChange={(open: boolean) => { if (!open) closeDialog() }}
                         method={null}

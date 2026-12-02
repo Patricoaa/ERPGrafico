@@ -38,11 +38,14 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         ["treasury.terminalprovider", "/treasury/terminal-providers"],
         ["treasury.terminaldevice", "/treasury/terminal-devices"],
         ["hr.absence", "/hr/absences"],
+        ["hr.employeemovement", "/hr/employee-movements"],
         ["contacts.contact", "/contacts"],
         ["accounting.account", "/accounting/accounts"],
         ["hr.employee", "/hr/employees"],
         ["core.user", "/core/users"],
         ["treasury.treasuryaccount", "/treasury/accounts"],
+        ["treasury.bank", "/treasury/banks"],
+        ["treasury.paymentmethod", "/treasury/payment-methods"],
         ["treasury.terminal", "/treasury/pos-terminals"],
         ["treasury.posterminal", "/treasury/pos-terminals"],
     ])("%s (ADR-0170): siempre pide el detalle, con la fila como placeholder", (label, endpoint) => {
@@ -54,16 +57,6 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         m.record = { ...row, edit_lock: { locked: false } }
         rerender(<>{drawer(label, { id: 5, data: row })}</>)
         expect(JSON.parse(screen.getByTestId("drawer").textContent ?? "{}")).toMatchObject({ recordPending: false })
-    })
-
-    it.each([
-        ["hr.employeemovement", "/hr/employee-movements"],
-        ["treasury.bank", "/treasury/banks"],
-        ["treasury.paymentmethod", "/treasury/payment-methods"],
-    ])("%s: con la fila no consulta y abre en edición", (label, _endpoint) => {
-        render(<>{drawer(label, { id: 3, data: { id: 3, name: "x" } })}</>)
-        expect(m.calls).toEqual([[_endpoint, null]])
-        expect(screen.getByTestId("drawer").textContent).toBe(JSON.stringify({ record: { id: 3, name: "x" }, mode: null }))
     })
 
     it("una regla de precio abre el producto al que pertenece (ADR-0164: no hay vista de reglas)", () => {

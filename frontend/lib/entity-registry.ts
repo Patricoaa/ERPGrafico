@@ -629,6 +629,7 @@ const REGISTRY = {
     label: 'hr.employeemovement',
     title: 'Movimiento con Empleado',
     titlePlural: 'Movimientos con Empleados',
+    changePermission: 'hr.change_employeemovement',
     icon: HandCoins,
     iconName: 'HandCoins',
     description: 'Pago de remuneración, anticipo o préstamo al empleado',
@@ -788,6 +789,7 @@ const REGISTRY = {
   'treasury.bank': {
     label: 'treasury.bank',
     title: 'Banco',
+    changePermission: 'treasury.change_bank',
     titlePlural: 'Bancos',
     icon: Landmark,
     iconName: 'Landmark',
@@ -800,6 +802,7 @@ const REGISTRY = {
   'treasury.paymentmethod': {
     label: 'treasury.paymentmethod',
     title: 'Método de Pago',
+    changePermission: 'treasury.change_paymentmethod',
     titlePlural: 'Métodos de Pago',
     icon: CreditCard,
     iconName: 'CreditCard',

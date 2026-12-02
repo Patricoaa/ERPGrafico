@@ -29,7 +29,7 @@ from .terminal_sync_service import find_provider_with_same_key
 # from accounting.serializers import JournalEntrySerializer
 
 
-class BankSerializer(serializers.ModelSerializer):
+class BankSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     account_executives_details = serializers.SerializerMethodField()
 
     class Meta:
@@ -61,7 +61,7 @@ class BankOptionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class PaymentMethodSerializer(serializers.ModelSerializer):
+class PaymentMethodSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     pos_session_locked = PosSessionLockedField()
     method_type_display = serializers.CharField(source="get_method_type_display", read_only=True)

@@ -8,11 +8,11 @@ const m = vi.hoisted(() => ({ imp: undefined as unknown, isError: false }))
 vi.mock("../../hooks/useRcvImports", () => ({
     useRcvImport: () => ({ rcvImport: m.imp, isLoading: false, isError: m.isError }),
 }))
-vi.mock("@/features/_shared", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/features/_shared")>(),
-    useDrawerIdentity: (_label: string, _mode: string, _data: unknown, opts?: { overrideTitle?: string }) => ({
-        title: opts?.overrideTitle ?? "Importación", subtitle: "", icon: null,
-    }),
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: () => null,
 }))
 
 import { RcvImportDrawer } from "../rcv/RcvImportDrawer"
@@ -78,10 +78,16 @@ describe("RcvImportDrawer", () => {
         expect(screen.getByText(/"folio": 4521/)).toBeInTheDocument()
     })
 
+    it("se titula por período y dirección, sin pie ni botón de guardar (solo lectura)", () => {
+        render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
+        expect(screen.getByText(/Importación .*2026/)).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: /Guardar|Crear/ })).not.toBeInTheDocument()
+    })
+
     it("si la carga falla muestra el error", () => {
         m.imp = undefined
         m.isError = true
         render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("No se pudo cargar la importación")).toBeInTheDocument()
+        expect(screen.getByText(/No se pudo cargar/)).toBeInTheDocument()
     })
 })

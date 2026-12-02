@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 import { getErrorMessage } from "@/lib/errors"
+import { cn } from "@/lib/utils"
 import { Banner } from "./Banner"
 import { Drawer, type DrawerProps } from "./Drawer"
 import { SkeletonShell } from "./SkeletonShell"
@@ -13,8 +14,6 @@ export interface DrawerFrameProps {
     defaultSize: string
     boundary?: DrawerProps["boundary"]
     showOverlay?: boolean
-    /** Surface tint only (`view` = muted); goes away with `Drawer.mode` in phase 8. */
-    mode?: DrawerProps["mode"]
     icon?: DrawerProps["icon"]
     title: DrawerProps["title"]
     subtitle?: DrawerProps["subtitle"]
@@ -30,6 +29,8 @@ export interface DrawerFrameProps {
     loadingContent?: ReactNode
     /** Above the body, below the header (e.g. the lock banner). */
     banner?: ReactNode
+    /** Extra classes for the content surface (e.g. a tint); `p-0` is always applied. */
+    contentClassName?: string
     children: ReactNode
 }
 
@@ -39,8 +40,8 @@ export interface DrawerFrameProps {
  * modes, permissions or the registry: callers resolve those and pass the result.
  */
 export function DrawerFrame({
-    open, onOpenChange, side, defaultSize, boundary, showOverlay, mode, icon, title, subtitle, headerActions, footer,
-    isLoading, error, loadingLabel, errorLabel, loadingContent, banner, children,
+    open, onOpenChange, side, defaultSize, boundary, showOverlay, icon, title, subtitle, headerActions, footer,
+    isLoading, error, loadingLabel, errorLabel, loadingContent, banner, contentClassName, children,
 }: DrawerFrameProps) {
     let content: ReactNode
     if (isLoading) {
@@ -62,10 +63,9 @@ export function DrawerFrame({
             side={side}
             boundary={boundary}
             showOverlay={showOverlay}
-            mode={mode}
             defaultSize={defaultSize}
             fillContent
-            contentClassName="p-0"
+            contentClassName={cn("p-0", contentClassName)}
             icon={icon}
             title={title}
             subtitle={subtitle}

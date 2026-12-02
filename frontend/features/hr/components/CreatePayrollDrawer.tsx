@@ -14,7 +14,7 @@ import type { Employee, Payroll } from "@/types/hr"
 import { Form, FormField } from "@/components/ui/form"
 import { FileText } from "lucide-react"
 import { useDrawerIdentity } from "@/features/_shared"
-import { CancelButton, Drawer, FormFooter, FormSplitLayout, LabeledInput, LabeledSelect, SkeletonShell, SubmitButton } from '@/components/shared'
+import { CancelButton, Drawer, FormFooter, DrawerLayout, LabeledInput, LabeledSelect, SkeletonShell, SubmitButton } from '@/components/shared'
 import { useServerDate } from "@/hooks/useServerDate"
 import { formDrawerWidth } from "@/lib/form-widths"
 
@@ -132,7 +132,7 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                 />
             }
         >
-            <FormSplitLayout className="space-y-6 p-6">
+            <DrawerLayout noPadding contentClassName="space-y-6 p-6">
                 <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de liquidación">
                 <Form {...form}>
                     <form
@@ -190,7 +190,7 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                     </form>
                 </Form>
                 </SkeletonShell>
-            </FormSplitLayout>
+            </DrawerLayout>
         </Drawer>
     )
 }

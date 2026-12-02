@@ -1,19 +1,22 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useId, useState } from "react"
 import { frozenFieldsOf } from "@/lib/edit-policy"
-import { CreditCard, Lock, ChevronDown } from "lucide-react"
+import { Lock, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { EntitySidebar } from "@/features/comments"
 import { useForm, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Form, FormField } from "@/components/ui/form"
-import { CancelButton, LabeledInput, LabeledSelect, MultiSelectTagInput, BaseModal, FormFooter, FormSplitLayout, SubmitButton, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { usePaymentMethods } from "@/features/treasury/hooks/useMasterData"
+import { usePaymentMethodRecordActions } from "../hooks/useMasterDataRecordActions"
 import type { PaymentMethod, PaymentMethodCreatePayload, PaymentMethodUpdatePayload } from "@/features/treasury/types"
+import { paymentMethodActions } from "./paymentMethodActions"
 
 const paymentMethodSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -27,52 +30,70 @@ const paymentMethodSchema = z.object({
 
 type PaymentMethodFormValues = z.infer<typeof paymentMethodSchema>
 
-export interface PaymentMethodModalProps {
+const EMPTY: PaymentMethodFormValues = {
+    name: "",
+    method_type: "",
+    treasury_account: "",
+    settlement_account: null,
+    requires_reference: false,
+    allow_for_sales: true,
+    allow_for_purchases: true,
+}
+const FIELDS = ["name", "method_type", "treasury_account", "settlement_account", "requires_reference", "allow_for_sales", "allow_for_purchases"]
+
+const idOf = (value: unknown): string | null => {
+    if (!value) return null
+    return typeof value === "object" ? String((value as { id: number }).id) : String(value)
+}
+
+export interface PaymentMethodDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Absent → create. */
     method: PaymentMethod | null
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess: () => void
 }
 
-export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: PaymentMethodModalProps) {
+/** Ficha de un método de pago — arquetipo catálogo (ADR-0170). */
+export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending = false, onSuccess }: PaymentMethodDrawerProps) {
     const frozen = frozenFieldsOf(method)
     const { createMethod, updateMethod, isCreating, isUpdating } = usePaymentMethods()
     const isSaving = isCreating || isUpdating
+    // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
+    const formId = useId()
 
     const [showAdvanced, setShowAdvanced] = useState(false)
 
     const form = useForm<PaymentMethodFormValues>({
         resolver: zodResolver(paymentMethodSchema) as unknown as Resolver<PaymentMethodFormValues>,
-        defaultValues: {
-            name: "",
-            method_type: "",
-            treasury_account: "",
-            settlement_account: null,
-            requires_reference: false,
-            allow_for_sales: true,
-            allow_for_purchases: true,
-        },
+        defaultValues: EMPTY,
+    })
+    useInitializeDrawerForm({
+        form,
+        open,
+        initialData: method,
+        recordPending,
+        defaultValues: () => EMPTY,
+        mapData: (data) => ({
+            name: data.name || "",
+            method_type: data.method_type || "",
+            treasury_account: idOf(data.treasury_account) ?? "",
+            settlement_account: idOf(data.settlement_account),
+            requires_reference: data.requires_reference || false,
+            allow_for_sales: data.allow_for_sales ?? true,
+            allow_for_purchases: data.allow_for_purchases ?? true,
+        }),
     })
 
     useEffect(() => {
-        if (open) {
-            setShowAdvanced(false)
-            const acc = method?.treasury_account
-            const accountId = acc ? (typeof acc === 'object' ? (acc as unknown as { id: number }).id.toString() : acc.toString()) : ""
-            const settlementAcc = method?.settlement_account
-            const settlementId = settlementAcc ? (typeof settlementAcc === 'object' ? (settlementAcc as unknown as { id: number }).id.toString() : settlementAcc.toString()) : null
+        if (open) setShowAdvanced(false)
+    }, [open, method?.id])
 
-            form.reset({
-                name: method?.name || "",
-                method_type: method?.method_type || "",
-                treasury_account: accountId,
-                settlement_account: settlementId,
-                requires_reference: method?.requires_reference || false,
-                allow_for_sales: method?.allow_for_sales ?? true,
-                allow_for_purchases: method?.allow_for_purchases ?? true,
-            })
-        }
-    }, [open, method, form])
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = usePaymentMethodRecordActions()
+    const { forDrawer } = useRecordActions(paymentMethodActions, recordActions.ctx, "treasury.paymentmethod")
 
     // Al crear, el uso (ventas/compras) se deriva del tipo; el usuario no está obligado
     // a configurarlo (queda en "Avanzado"). Débito/crédito empresa → solo compras;
@@ -108,55 +129,24 @@ export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: Pa
     }
 
     return (
-        <BaseModal
-            open={open}
-            onOpenChange={onOpenChange}
-            size={method ? "xl" : "md"}
-            hideScrollArea={true}
-            contentClassName="p-0"
-            title={
-                <div className="flex items-center gap-3">
-                    <CreditCard className="h-5 w-5 text-muted-foreground" />
-                    <span>{method ? "Ficha de Método de Pago" : "Nuevo Método de Pago"}</span>
-                </div>
-            }
-            description={method ? "Modifique el método de pago y revise su historial." : "Defina el método de pago vinculado a una cuenta de tesorería."}
-            footer={
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => onOpenChange(false)} />
-                            <SubmitButton
-                                type="submit"
-                                form="method-form"
-                                loading={isSaving}
-                                disabled={isSaving}
-                                onClick={form.handleSubmit(onSubmit)}
-                            >
-                                {method ? "Guardar Cambios" : "Crear Método"}
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            }
-        >
-            <FormSplitLayout
-                collapsible
-                collapseStorageKey="erpgrafico.drawer.sidebar.paymentmethod"
-                showSidebar={!!method?.id}
-                sidebar={
-                    method?.id && (
-                        <EntitySidebar
-                            entityType="paymentmethod"
-                            entityId={method.id}
-                            title="Historial"
-                        />
-                    )
-                }
+        <>
+            <EntityDrawer
+                archetype="catalog"
+                size="medium"
+                label="treasury.paymentmethod"
+                record={method}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={recordPending ? [] : forDrawer(method)}
+                form={{ id: formId, pending: isSaving, fields: FIELDS, submitLabel: method ? "Guardar Cambios" : "Crear Método" }}
             >
-                <Form {...form}>
-                    <form id="method-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 px-6 pb-6 pt-6">
-                        <div className="grid grid-cols-4 gap-4">
+                {(ctx) => {
+                    const locked = ctx.readOnly
+                    return (
+                        <Form {...form}>
+                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <div className="grid grid-cols-4 gap-4">
                             <div className="col-span-4">
                                 <FormField
                                     control={form.control}
@@ -179,7 +169,7 @@ export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: Pa
                                     render={({ field, fieldState }) => (
                                         <LabeledSelect
                                             label="Tipo"
-                                            disabled={frozen.has("method_type")}
+                                            disabled={locked || frozen.has("method_type")}
                                             value={field.value}
                                             onChange={field.onChange}
                                             error={fieldState.error?.message}
@@ -202,7 +192,7 @@ export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: Pa
                                     render={({ field, fieldState }) => (
                                         <TreasuryAccountSelector
                                             label="Cuenta de tesorería"
-                                            disabled={frozen.has("treasury_account")}
+                                            disabled={locked || frozen.has("treasury_account")}
                                             value={field.value}
                                             onChange={field.onChange}
                                             error={fieldState.error?.message}
@@ -267,6 +257,7 @@ export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: Pa
                                                             form.setValue("allow_for_purchases", vals.includes("purchases"))
                                                         }}
                                                         placeholder="Defina dónde se permite este método..."
+                                                        disabled={locked}
                                                     />
                                                 </div>
                                             )}
@@ -274,10 +265,15 @@ export function PaymentMethodModal({ open, onOpenChange, method, onSuccess }: Pa
                                     </div>
                                 )}
                             </div>
-                        </div>
-                    </form>
-                </Form>
-            </FormSplitLayout>
-        </BaseModal>
+                            </div>
+                            </form>
+                        </Form>
+                    )
+                }}
+            </EntityDrawer>
+            {recordActions.dialogs}
+        </>
     )
 }
+
+export default PaymentMethodDrawer
