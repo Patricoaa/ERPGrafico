@@ -10,11 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { BaseModal, CardSkeleton, CardSurface } from "@/components/shared"
+import { ActionConfirmModal, BaseModal, CardSkeleton, CardSurface } from "@/components/shared"
 import { useApprovalPolicies } from "../hooks/useWorkflowQueries"
 import { useSaveApprovalPolicy, useDeleteApprovalPolicy } from "../hooks/useWorkflowMutations"
 import type { ApprovalPolicy } from "../api/workflowApi"
@@ -214,25 +210,15 @@ export function ApprovalPoliciesView() {
                 </CardHeader>
             </Card>
 
-            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>¿Eliminar política?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Se eliminará la política para <strong>{deleteTarget?.document_type}</strong>. Esta acción no se puede deshacer.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            onClick={() => { if (deleteTarget) { remove(deleteTarget.id); setDeleteTarget(null) } }}
-                        >
-                            Eliminar
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ActionConfirmModal
+                open={!!deleteTarget}
+                onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+                variant="destructive"
+                title="¿Eliminar política?"
+                description={<>Se eliminará la política para <strong>{deleteTarget?.document_type}</strong>. Esta acción no se puede deshacer.</>}
+                confirmText="Eliminar"
+                onConfirm={() => { if (deleteTarget) { remove(deleteTarget.id); setDeleteTarget(null) } }}
+            />
 
             <BaseModal
                 open={dialogOpen}

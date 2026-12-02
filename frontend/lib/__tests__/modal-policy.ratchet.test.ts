@@ -40,6 +40,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "components/shared/UnsavedChangesDialog.tsx": { kind: "primitive" },
     "components/tools/CostCalculatorModal.tsx": { kind: "viewer" },
     "features/accounting/components/AccountingSettingsModal.tsx": { kind: "workspace" },
+    "features/accounting/hooks/useReopenConfirm.tsx": { kind: "host" },
     "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": { kind: "operation", form: "review" },
     "features/accounting/components/closures/FiscalYearClosingWizard.tsx": { kind: "wizard" },
     "features/accounting/components/rcv/RcvImportModal.tsx": { kind: "operation", form: "import" },
@@ -124,14 +125,9 @@ const SIZE_EXCEPTIONS: Record<string, string> = {}
 const DIALOG_ALLOWED: Record<string, string> = {
     "components/shared/BaseModal.tsx": "modal primitive",
     "components/shared/UniversalSearch.tsx": "command palette",
-    "features/accounting/hooks/useReopenConfirm.tsx": "pendiente: usar ActionConfirmModal",
-    "features/workflow/components/ApprovalPoliciesView.tsx": "pendiente: usar BaseModal",
 }
 /** `window.confirm` call sites (use `ActionConfirmModal`). */
-const NATIVE_CONFIRM_ALLOWED: Record<string, string> = {
-    "features/accounting/components/EntriesClientView.tsx": "pendiente: ActionConfirmModal (eliminar, reversar)",
-    "features/hr/components/PayrollClientView.tsx": "pendiente: ActionConfirmModal (generar, eliminar borrador)",
-}
+const NATIVE_CONFIRM_ALLOWED: Record<string, string> = {}
 
 const ROOT = process.cwd()
 const DIRS = ["features", "components", "app"]
