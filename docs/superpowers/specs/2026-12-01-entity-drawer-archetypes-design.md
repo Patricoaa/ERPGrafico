@@ -197,11 +197,13 @@ relationsTab(label, id, opts?)      // DocumentRelationsTab; hidden cuando no ha
 | Arquetipo | Drawers |
 |---|---|
 | `catalog` | `UoMDrawer`, `UoMCategoryDrawer`, `CategoryDrawer`, `WarehouseDrawer`, `AttributeDrawer`, `GroupDrawer`, `TransactionNumberDrawer`, `PayrollConceptDrawer`, `DeviceDrawer`, `TerminalDrawer` (settings), `ProviderDrawer`, `BankJournalDrawer`, `CreditLineDrawer`, `AbsenceDrawer`, `CardPendingChargeDrawer` |
-| `master` | `ContactDrawer`, `ProductDrawer` (+ `ProductDrawerById`, `SubscriptionRecordDrawer`), `EmployeeDrawer`, `UserDrawer`, `PartnerDrawer`, `TreasuryAccountDrawer`, `PosTerminalDrawer` (+ `ById`), `AccountDrawer` (+ `AccountRecordDrawer`), `BOMDrawer` (+ `BOMRecordDrawer`) |
+| `master` | `ContactDrawer`, `ProductDrawer` (+ `ProductDrawerById`, `SubscriptionRecordDrawer`), `EmployeeDrawer`, `UserDrawer`, `PartnerDrawer`, `TreasuryAccountDrawer`, `PosTerminalDrawer` (+ `ById`), `AccountDrawer` (+ `AccountRecordDrawer`), `BOMDrawer` (+ `BOMRecordDrawer`), `FiscalMatchDrawer` |
 | `document` | Todo lo que ya usa `DocumentSheet`/`DocumentDrawerShell`, más `EmployeeMovementDrawer` y `JournalEntryDrawer` en su modo de registro existente |
-| `record` | `TerminalSaleDrawer`, `TerminalSyncRunDrawer`, `RcvDocumentDrawer`, `FiscalMatchDrawer` |
+| `record` | `TerminalSaleDrawer`, `TerminalSyncRunDrawer`, `RcvDocumentDrawer` |
 | `ledger` | `LedgerDrawer`, `CreditContactLedgerDrawer`, `PayrollPaymentsDrawer` (decisión 2026-12-02: se quedan como están; no son entidades del registro y el preset `ledger` cambiaría su posición) |
 | fuera de alcance | Formularios de operación (§2) y `InventoryCountDetailDrawer` (sistema legado, pendiente de `EditableCollection`) |
+
+`FiscalMatchDrawer` es editable (borrador de uniones guardado en lote con permiso `tax.change_taxperiod`), así que va en `master`: el pie envía un formulario oculto y lleva «Descartar» y el resumen del borrador a la izquierda.
 
 `CardPendingChargeDrawer` es un formulario editable (agregar, editar, eliminar un cargo), así que va en `catalog`, no en `record`.
 

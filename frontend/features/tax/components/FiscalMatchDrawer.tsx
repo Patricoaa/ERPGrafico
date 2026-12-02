@@ -1,29 +1,23 @@
 "use client"
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, Fragment, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronRight, Scale } from "lucide-react"
 import { toast } from "sonner"
 import { Can } from "@/components/auth"
 import {
     Banner,
-    CancelButton,
-    Drawer,
-    DrawerLayout,
     EmptyState,
-    FormFooter,
     Section,
     SkeletonShell,
     StatusBadge,
-    SubmitButton,
 } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useAuth } from "@/contexts/AuthContext"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer } from "@/features/_shared"
 import { fiscalMatchStatusValue } from "@/lib/fiscal-match"
-import { formDrawerWidth } from "@/lib/form-widths"
 import { useDraftDirtyGuard } from "@/hooks/useDirtyGuard"
 import { cn } from "@/lib/utils"
 import { applyErrorOf } from "../api/fiscalMatchApi"
@@ -45,8 +39,6 @@ export interface FiscalMatchDrawerProps {
     id: number | null
     open: boolean
     onOpenChange: (open: boolean) => void
-    /** Modo de identidad del drawer (título/subtítulo); la superficie es `edit` con permiso de cambio y `view` sin él. */
-    mode?: DrawerMode
     /** La ficha pasó a otro grupo tras una acción (el abierto se unió a otro): p. ej. para actualizar la URL. */
     onGroupChange?: (id: number) => void
 }
@@ -98,8 +90,8 @@ const pendingText = (n: number) => (n === 1 ? "1 cambio sin guardar" : `${n} cam
  * y RCV del SII, con candidatas por coincidencia. Las uniones y salidas quedan en un borrador y se
  * guardan juntas con «Guardar cambios» (`apply`); devolver y reintentar siguen siendo inmediatas.
  */
-export function FiscalMatchDrawer({ id, open, onOpenChange, mode: modeProp, onGroupChange }: FiscalMatchDrawerProps) {
-    const { mode } = useDrawerMode({ mode: modeProp, initialData: id ? { id } : undefined, defaultMode: "view" })
+export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: FiscalMatchDrawerProps) {
+    const formId = useId()
     const { can } = useAuth()
     const readOnly = !can(CHANGE_PERMISSION)
     // Grupo mostrado: sigue al `id` abierto salvo que haya cambios en espera (entonces se pregunta antes).
@@ -116,11 +108,6 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, mode: modeProp, onGr
         },
         [shownId, groupId, onGroupChange],
     )
-    const identity = useDrawerIdentity("tax.fiscalmatch", mode, group, {
-        overrideTitle: group ? groupTitle(group) : "Cuadre",
-        overrideSubtitle: group ? `${DIRECTION_LABELS[group.direction]} · ${group.status_display}` : undefined,
-    })
-
     const draft = useFiscalMatchDraft(group)
     const { discard, reconcile } = draft
     // El borrador es de un grupo: abrir otro (o seguir al resultante) lo descarta.
@@ -210,44 +197,38 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, mode: modeProp, onGr
         </SkeletonShell>
     )
 
-    const footer = readOnly || !group ? undefined : (
-        <FormFooter
-            leftActions={<DraftSummary draft={draft} />}
-            actions={
-                <>
-                    <CancelButton onClick={discard} disabled={!draft.isDirty || apply.isPending}>Descartar</CancelButton>
-                    <SubmitButton
-                        type="button"
-                        onClick={() => void save()}
-                        loading={apply.isPending}
-                        disabled={!draft.isDirty || draft.needsPayment}
-                    >
-                        Guardar cambios
-                    </SubmitButton>
-                </>
-            }
-        />
-    )
-
     return (
-        <Drawer
-                fillContent
-                contentClassName="p-0"
+        <>
+            <EntityDrawer
+                archetype="master"
+                label="tax.fiscalmatch"
+                record={group ?? (id ? { id } : null)}
+                recordPending={isLoading}
                 open={open}
                 onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("master", false)}
-                mode={readOnly ? "view" : "edit"}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={footer}
+                // Saved as a batch (draft), not field by field: the footer submits the hidden form below.
+                form={group ? {
+                    id: formId,
+                    pending: apply.isPending,
+                    disabled: !draft.isDirty || draft.needsPayment,
+                    submitLabel: "Guardar cambios",
+                    footerStart: (
+                        <div className="flex items-center gap-3">
+                            <DraftSummary draft={draft} />
+                            <Button type="button" variant="ghost" size="sm" onClick={discard} disabled={!draft.isDirty || apply.isPending}>Descartar</Button>
+                        </div>
+                    ),
+                } : undefined}
+                // A match group is named by its documents, not by the registry template.
+                identityOptions={{
+                    overrideTitle: group ? groupTitle(group) : "Cuadre",
+                    overrideSubtitle: group ? `${DIRECTION_LABELS[group.direction]} · ${group.status_display}` : undefined,
+                }}
             >
-                <DrawerLayout
-                    className="min-w-0 h-full overflow-hidden"
-                    tabs={[{ value: "detail", label: "Cuadre", icon: Scale, content: detail }]}
-                />
-            </Drawer>
+                <EntityDrawer.Tabs tabs={[{ value: "detail", label: "Cuadre", icon: Scale, content: detail }]} />
+            </EntityDrawer>
+            {open && <form id={formId} onSubmit={(e) => { e.preventDefault(); void save() }} />}
+        </>
     )
 }
 
