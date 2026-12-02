@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.29](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.28...v0.4.29) (2026-12-02)
+
+
+### 📚 Documentation
+
+* plan del piloto master (ContactDrawer) ([3390c5e](https://github.com/Patricoaa/ERPGrafico/commit/3390c5e8398395a8a8b7716127a19dfe634ec462))
+
+
+### ✨ Features
+
+* **contacts:** acciones de registro con una sola definición y detalle invalidado (ADR-0171) ([c2b9e55](https://github.com/Patricoaa/ERPGrafico/commit/c2b9e555153e003bb0796c4bdeb3652f815bfa35))
+* **contacts:** ContactDrawer sobre EntityDrawer master (ADR-0170, fase 5 piloto) ([3ce8a94](https://github.com/Patricoaa/ERPGrafico/commit/3ce8a9446c0c4a03554f63dec8ff928742afa940))
+* **contacts:** edit_lock en el detalle del contacto (ADR-0170) ([abd332f](https://github.com/Patricoaa/ERPGrafico/commit/abd332f98dadff95b176c91772d363833c2e2f4a))
+* **drawers:** EntityDrawer acepta showOverlay; extrae tablas y esquema del contacto (ADR-0170) ([95478f4](https://github.com/Patricoaa/ERPGrafico/commit/95478f4c7c42fe1e7408713dcf70dbdf788e840e))
+
+
+### 🧪 Testing
+
+* **drawers:** el stub del registro lee contact (ADR-0170) ([40eab59](https://github.com/Patricoaa/ERPGrafico/commit/40eab5967bb32b43a472887ee910180003463219))
+
+
+### 🐛 Bug Fixes
+
+* **contacts:** selector por defecto bloqueado en vista, invalidación acotada al id y detalle en ajustes de empresa (ADR-0170) ([56dc17e](https://github.com/Patricoaa/ERPGrafico/commit/56dc17e1fd2e6a42de3038d853487257156f014b))
+* **drawers:** relationsTab usa el padding global y el subtítulo del contacto lleva el nombre (ADR-0170) ([acdb5ad](https://github.com/Patricoaa/ERPGrafico/commit/acdb5ad4cebf2b9ad64e5288a82a2d09cddb5389))
+
 ### [0.4.28](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.27...v0.4.28) (2026-12-01)
 
 
