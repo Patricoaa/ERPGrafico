@@ -366,8 +366,8 @@ const PurchaseReturnDrawer = dynamic(
     { ssr: false, loading: () => skeleton("devolución de compra") }
 )
 
-const StatementDetailModal = dynamic(
-    () => import("@/features/treasury").then((m) => m.StatementDetailModal),
+const StatementDetailDrawer = dynamic(
+    () => import("@/features/treasury").then((m) => m.StatementDetailDrawer),
     { ssr: false, loading: () => skeleton("estado de cuenta") }
 )
 
@@ -645,7 +645,7 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             onOpenChange={onOpenChange}
         />
     ),
-    "treasury.creditcardstatement": ({ id, open, onOpenChange }) => <StatementDetailModal statementId={id} open={open} onOpenChange={onOpenChange} />,
+    "treasury.creditcardstatement": ({ id, open, onOpenChange }) => <StatementDetailDrawer statementId={id} open={open} onOpenChange={onOpenChange} />,
     "treasury.bankstatement": ({ id, open, onOpenChange }) => (
         <BankStatementDrawer
             statementId={id}

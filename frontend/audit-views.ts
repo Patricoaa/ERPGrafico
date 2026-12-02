@@ -31,7 +31,7 @@ const files = [
   "features/settings/components/UsersSettingsClientView.tsx",
   "features/partners/components/PartnersClientView.tsx",
   "features/tax/components/TaxDeclarationsClientView.tsx",
-  "features/treasury/card-statements/StatementDetailModal.tsx",
+  "features/treasury/card-statements/StatementDetailDrawer.tsx",
   "features/treasury/card-statements/StatementsClientView.tsx",
   "features/treasury/card-statements/UnbilledChargesClientView.tsx",
   "features/treasury/checks/ChecksClientView.tsx",
