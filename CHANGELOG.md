@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.35](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.34...v0.4.35) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **drawers:** formularios de operación y ledgers sobre EntityDrawer; documentos sin tinte; pruebas de erosión (ADR-0170) ([5871c90](https://github.com/Patricoaa/ERPGrafico/commit/5871c90bed183cc54d0c60d908f29f01813b18e7))
+
 ### [0.4.34](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.33...v0.4.34) (2026-12-02)
 
 
