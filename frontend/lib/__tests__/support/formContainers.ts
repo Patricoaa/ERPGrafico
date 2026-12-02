@@ -1,4 +1,4 @@
-import ts from "typescript"
+import type ts from "typescript"
 import { classTokens, lineOf, openingOf, parseTsx, tagText, walk } from "./tsxAst"
 
 /**
