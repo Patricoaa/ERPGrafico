@@ -149,7 +149,7 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
             </QueryClientProvider>,
         )
         const panel = screen.getByText("Relaciones del registro").closest('[role="tabpanel"]')
-        expect(panel?.className).toContain("p-6")
+        expect(panel?.className).toContain("p-drawer-body")
     })
 
     it("master sin form (ficha de lectura): sin permiso no muestra el aviso de edición", () => {
