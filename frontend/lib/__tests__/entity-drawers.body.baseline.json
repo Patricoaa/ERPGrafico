@@ -3,11 +3,9 @@
     "document-no-form",
     "hand-made-layout:DrawerLayout",
     "hand-made-layout:fieldset",
-    "master-tabs",
     "no-padding-prop"
   ],
   "features/contacts/components/ContactDrawer.tsx": [
-    "body-padding:p-6",
     "body-padding:p-6",
     "body-padding:p-6",
     "body-padding:p-6",
@@ -19,7 +17,6 @@
     "no-padding-prop"
   ],
   "features/finance/components/AccountDrawer.tsx": [
-    "body-padding:p-6",
     "escape-prop:tab-className",
     "no-padding-prop"
   ],
@@ -60,8 +57,6 @@
     "no-padding-prop"
   ],
   "features/sales/components/PosTerminalDrawer.tsx": [
-    "body-padding:p-6",
-    "body-padding:p-6",
     "hand-made-layout:fieldset"
   ],
   "features/tax/components/FiscalMatchDrawer.tsx": [
@@ -82,7 +77,6 @@
     "hand-made-layout:fieldset"
   ],
   "features/treasury/components/TreasuryAccountDrawer.tsx": [
-    "body-padding:p-6",
     "hand-made-layout:fieldset",
     "master-tabs"
   ],

@@ -159,6 +159,12 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
 
 Entregada: roles en `globals.css`, `FormStack`, `FormGrid` y sus pruebas. Decisiones: (1) umbrales = los de contenedor de Tailwind (`@xs`, `@md`, `@3xl`), calculados con `form-widths.ts`, sin medición en navegador; (2) el pie es hermano del área desplazable, así que `scroll-padding-bottom` no hace falta; (3) `FormGrid.Item` acepta `span` 1–12 en los tipos y trata en 4 columnas un valor mayor que 4 como ancho completo con aviso en desarrollo (no es un error de compilación); (4) `form-surfaces` pasa a exigir `FormStack` / `FormGrid`: su baseline sube de 80 archivos y 195 entradas a 113 y 520, porque ahora cuentan también los valores de la escala escritos a mano.
 
+## Fase 3 (2026-12-02)
+
+Entregada: `CashMovementDrawer`, `StockMoveDrawer` y `TerminalBatchDrawer` pasan de `DocumentSheet` a `EntityDrawer archetype="record"` (pestañas Detalle + Relaciones, salida documental y acciones intactas) y `DOCUMENT_ORIGIN` queda vacío. Los drawers `master` (Contact, Employee, User, BOM, TreasuryAccount, PosTerminal, Account) migran sus contenedores de campos a `FormStack` / `FormGrid` y pierden el `p-6` del cuerpo de creación. `JournalEntryDrawer` pasa a `catalog`: su borrador es un solo formulario sin pestañas.
+
+Decisiones: (1) las grillas de 4 columnas con `col-span-N` pasan a `FormGrid.Item span={N}`; (2) las dos celdas `flex gap-1` de la tabla de líneas de `BOMDrawer` no son ritmo de formulario y siguen en el baseline; (3) quedan para el resto de la fase los defectos estructurales de cuerpo (`tab-className`, `master-form-tab`, `DrawerLayout` a mano en BOM y TreasuryAccount, `no-padding-prop` en pestañas de colección).
+
 ## Pendiente
 
 - Confirmar visualmente (navegador) los casos de doble padding antes de la fase 2: el barrido leyó código, no renderizó.

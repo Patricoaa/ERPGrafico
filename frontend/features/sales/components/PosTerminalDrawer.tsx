@@ -10,7 +10,7 @@ import { toast } from "sonner"
 import { Banknote, CreditCard, Landmark, Smartphone, FileCheck, CircleHelp, Lock, Settings2, type LucideIcon } from "lucide-react"
 import { usePaymentMethods, useTerminalDevices, type Terminal, type TerminalCreatePayload, type TerminalUpdatePayload } from "@/features/treasury"
 import { Form, FormField } from "@/components/ui/form"
-import { Banner, LabeledInput, LabeledSelect, FormSelectionGroup, Section } from "@/components/shared"
+import { Banner, LabeledInput, LabeledSelect, FormSelectionGroup, Section, FormStack , FormGrid } from "@/components/shared"
 import { useDocumentRelations, relationsTotal } from "@/features/documents"
 import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
 import { usePosTerminals } from "../hooks/usePosTerminals"
@@ -190,7 +190,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                     </Banner>
                 )}
                 <fieldset disabled={locked || sessionLocked} className="contents">
-<div className="grid grid-cols-2 gap-4">
+<FormGrid>
+<FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
                                         name="name"
@@ -203,6 +204,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                             />
                                         )}
                                     />
+</FormGrid.Item>
+<FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
                                         name="code"
@@ -216,6 +219,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                             />
                                         )}
                                     />
+</FormGrid.Item>
+<FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
                                         name="location"
@@ -227,6 +232,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                             />
                                         )}
                                     />
+</FormGrid.Item>
+<FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
                                         name="ip_address"
@@ -239,6 +246,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                         )}
                                     />
                                     
+</FormGrid.Item>
+<FormGrid.Item span={2}>
                                     <FormField
                                             control={form.control}
                                             name="device_id"
@@ -258,13 +267,14 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                                 />
                                             )}
                                         />
-                                </div>
+</FormGrid.Item>
+                                </FormGrid>
 
 
-                                <div className="space-y-6">
-                                    <Section.Header spaced title="Métodos de Pago Permitidos" icon={CreditCard} />
+                                <FormStack level="sections">
+                                    <Section.Header title="Métodos de Pago Permitidos" icon={CreditCard} />
 
-                                    <div className="space-y-6">
+                                    <FormStack level="sections">
                                         {typeOrder.map(type => {
                                             const groupMethods = methodsGrouped[type] || []
                                             if (groupMethods.length === 0) return null
@@ -288,8 +298,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                                 />
                                             )
                                         })}
-                                    </div>
-                                </div>
+                                    </FormStack>
+                                </FormStack>
                 </fieldset>
             </form>
         </Form>
@@ -317,11 +327,11 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                     <EntityDrawer.Tabs
                         tabs={[
                             // forceMount: the footer submits `terminal-form` from any tab.
-                            { value: "config", label: "Configuración", icon: Settings2, form: true, forceMount: true, content: <div className="p-6">{renderForm(ctx.readOnly || recordPending)}</div> },
+                            { value: "config", label: "Configuración", icon: Settings2, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
                             { ...relationsTab(TERMINAL_RELATIONS_LABEL, terminal.id), badge: relationsTotal(relations) },
                         ]}
                     />
-                ) : <div className="p-6">{renderForm(ctx.readOnly)}</div>}
+                ) : renderForm(ctx.readOnly)}
             </EntityDrawer>
             {recordActions.dialogs}
         </>

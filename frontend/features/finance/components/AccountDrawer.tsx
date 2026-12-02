@@ -11,7 +11,7 @@ import { Book } from "lucide-react"
 import { Form, FormField } from "@/components/ui/form"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useAccountMutations, useAccountRecordActions, accountActions, type Account, type AccountPayload } from "@/features/accounting"
-import { LabeledInput, LabeledSelect, PeriodPicker, SkeletonShell } from "@/components/shared"
+import { LabeledInput, LabeledSelect, PeriodPicker, SkeletonShell , FormStack } from "@/components/shared"
 import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from "@/lib/date-presets"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
@@ -136,7 +136,8 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
 
     const renderForm = (locked: boolean) => (
         <Form {...form}>
-            <form id="account-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form id="account-form" onSubmit={form.handleSubmit(onSubmit)}>
+                <FormStack level="sections">
                 <FormField
                     control={form.control}
                     name="code"
@@ -190,6 +191,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                         />
                     )}
                 />
+                </FormStack>
             </form>
         </Form>
     )
@@ -237,7 +239,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     const ledgerContent = accountId ? (
         <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
             <SkeletonShell isLoading={ledgerLoading} ariaLabel="Cargando libro mayor">
-                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4 p-6">
+                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4 p-drawer-body">
                     {dateRange && (
                         <LedgerSummaryPanel
                             openingBalance={ledgerData?.opening_balance}
@@ -327,7 +329,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                             },
                         ]}
                     />
-                ) : <div className="p-6">{renderForm(ctx.readOnly)}</div>}
+                ) : renderForm(ctx.readOnly)}
             </EntityDrawer>
             {recordActions.dialogs}
         </>

@@ -22,23 +22,7 @@ import {
     useDrawerIdentity,
     type DrawerMode,
 } from "@/features/_shared"
-import {
-    Chip,
-    LabeledInput,
-    IconButton,
-    PeriodValidationDateInput,
-    DrawerLayout,
-    AccountingLinesTable,
-    SkeletonShell,
-    StatusBadge,
-    DocumentDrawerShell,
-    DocumentActionsMenu,
-    DocumentFieldGrid,
-    type DocumentActionItem,
-    type DocumentField,
-    type DocumentSheetTab,
-    Section,
-} from "@/components/shared"
+import { Chip, LabeledInput, IconButton, PeriodValidationDateInput, DrawerLayout, AccountingLinesTable, SkeletonShell, StatusBadge, DocumentDrawerShell, DocumentActionsMenu, DocumentFieldGrid, type DocumentActionItem, type DocumentField, type DocumentSheetTab, Section, FormStack, FormGrid } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { DocumentPreviewModal, DocumentRefLink, DocumentRelationsButton, useDocumentOutput, type DocumentRef } from "@/features/documents"
 import { useGlobalModals, useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
@@ -291,7 +275,7 @@ function JournalEntrySummaryTab({ entry }: { entry: JournalEntry }) {
     const collection = useEntityCollection(journalEntryLineEntity, { rows: lines }, { pagination: { mode: "none" } })
 
     return (
-        <div className="space-y-8">
+        <FormStack level="sections">
             <section aria-label="Contexto">
                 <DocumentFieldGrid fields={contextFields} className="w-auto justify-start text-left" />
             </section>
@@ -306,7 +290,7 @@ function JournalEntrySummaryTab({ entry }: { entry: JournalEntry }) {
                     />
                 </Collection.Root>
             </section>
-        </div>
+        </FormStack>
     )
 }
 
@@ -484,9 +468,9 @@ function JournalEntryFormContent({
         <Form {...form}>
             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                 <fieldset disabled={readOnly} className="contents">
-                    <div className="space-y-6 p-6">
-                        <div className="grid grid-cols-12 gap-4">
-                            <div className="col-span-4">
+                    <FormStack level="sections">
+                        <FormGrid columns={12}>
+                            <FormGrid.Item span={4}>
                                 <FormField
                                     control={form.control}
                                     name="date"
@@ -502,8 +486,8 @@ function JournalEntryFormContent({
                                         />
                                     )}
                                 />
-                            </div>
-                            <div className="col-span-8">
+                            </FormGrid.Item>
+                            <FormGrid.Item span={8}>
                                 <FormField
                                     control={form.control}
                                     name="description"
@@ -517,11 +501,11 @@ function JournalEntryFormContent({
                                         />
                                     )}
                                 />
-                            </div>
-                        </div>
+                            </FormGrid.Item>
+                        </FormGrid>
 
                         <section className="space-y-4">
-                            <Section.Header spaced title="Líneas del Asiento" />
+                            <Section.Header title="Líneas del Asiento" />
 
                             <AccountingLinesTable
                                 control={form.control as unknown as Control<FieldValues>}
@@ -536,7 +520,7 @@ function JournalEntryFormContent({
                                 {form.formState.errors.items.root.message}
                             </div>
                         )}
-                    </div>
+                    </FormStack>
                 </fieldset>
             </form>
         </Form>
@@ -551,7 +535,7 @@ function JournalEntryFormContent({
                     rightRailStorageKey="erpgrafico.drawer.sidebar.journal_entry"
                     rightRail={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
                 >
-                    {renderFields(false)}
+                    <div className="p-drawer-body">{renderFields(false)}</div>
                 </DrawerLayout>
             </SkeletonShell>
         )
@@ -559,7 +543,7 @@ function JournalEntryFormContent({
 
     return (
         <EntityDrawer
-            archetype="master"
+            archetype="catalog"
             label={LABEL}
             record={record ?? (entityId ? { id: entityId } : null)}
             recordPending={recordPending}

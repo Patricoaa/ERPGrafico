@@ -13,14 +13,7 @@ import { useBundles } from "../hooks/useRbac"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
 import { Plus, User, ShieldCheck, Users, Crown } from "lucide-react"
-import {
-    LabeledInput,
-    LabeledSwitch,
-    FormSelectionGroup,
-    type FormSelectionOption,
-    Section,
-    Banner,
-} from "@/components/shared"
+import { LabeledInput, LabeledSwitch, FormSelectionGroup, type FormSelectionOption, Section, Banner, FormStack, FormGrid } from "@/components/shared"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { type AppGroup } from "@/types/entities"
 import { type RbacBundle } from "../api/rbacApi"
@@ -325,11 +318,11 @@ export function UserDrawer({
                                             hasErrors: !!tabErrors["general"],
                                             className: "pt-6 px-8 pb-8",
                                             content: (
-                                                <div className="space-y-8">
-                                                    <div className="space-y-4">
-                                                        <Section.Header spaced title="Vinculación y Cuenta" icon={User} />
-                                                        <div className="grid grid-cols-4 gap-6">
-                                                            <FormField
+                                                <FormStack level="sections">
+                                                    <FormStack>
+                                                        <Section.Header title="Vinculación y Cuenta" icon={User} />
+                                                        <FormGrid>
+                                                            <FormGrid.Item><FormField
                                                                 control={form.control}
                                                                 name="contact"
                                                                 render={({ field, fieldState }) => (
@@ -346,8 +339,8 @@ export function UserDrawer({
                                                                         />
                                                                     </div>
                                                                 )}
-                                                            />
-                                                            <div className="col-span-4">
+                                                            /></FormGrid.Item>
+                                                            <FormGrid.Item span={4}>
                                                                 <FormField
                                                                     control={form.control}
                                                                     name="username"
@@ -367,13 +360,13 @@ export function UserDrawer({
                                                                         />
                                                                     )}
                                                                 />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div className="space-y-4">
-                                                        <Section.Header spaced title="Seguridad y Acceso" icon={ShieldCheck} />
-                                                        <div className="grid grid-cols-4 gap-6">
-                                                            <div className="col-span-2">
+                                                            </FormGrid.Item>
+                                                        </FormGrid>
+                                                    </FormStack>
+                                                    <FormStack>
+                                                        <Section.Header title="Seguridad y Acceso" icon={ShieldCheck} />
+                                                        <FormGrid>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField
                                                                     control={form.control}
                                                                     name="password"
@@ -393,8 +386,8 @@ export function UserDrawer({
                                                                         />
                                                                     )}
                                                                 />
-                                                            </div>
-                                                            <div className="col-span-2">
+                                                            </FormGrid.Item>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField
                                                                     control={form.control}
                                                                     name="is_active"
@@ -410,10 +403,10 @@ export function UserDrawer({
                                                                         />
                                                                     )}
                                                                 />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                            </FormGrid.Item>
+                                                        </FormGrid>
+                                                    </FormStack>
+                                                </FormStack>
                                             ),
                                         },
                                         {
