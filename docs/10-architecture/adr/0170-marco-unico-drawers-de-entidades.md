@@ -97,3 +97,7 @@ Entrega por fases (spec §4.7):
 En el cierre se retiran `FormSplitLayout`, `useDrawerMode` y `Drawer.mode`, y una prueba de contrato exige que toda entrada de `ENTITY_DRAWERS` fuera de las excepciones use `EntityDrawer` o `DocumentDrawerShell`.
 
 Quedan fuera los wizards (ADR-0143), el modo incrustado del POS y los formularios de operación (desembolso, registro de préstamo, liquidación, pago, transferencia, fabricación avanzada, etapa móvil, importación RCV).
+
+## Estado de la entrega (2026-12-02)
+
+Fases 0–8 entregadas. `FormSplitLayout`, `useDrawerMode` y `Drawer.mode` están retirados; los formularios de operación usan `DrawerLayout` y derivan su modo localmente. `DrawerFrame` (`components/shared`) es el marco visual común de `EntityDrawer` y `DocumentDrawerShell`. La prueba `lib/__tests__/entity-drawers.frame.contract.test.ts` clasifica cada entrada de `ENTITY_DRAWERS`; las excepciones vigentes (wizards, inventario legado, préstamos, presupuesto, detalle de liquidación, estado de tarjeta y POS incrustado) llevan su motivo en esa prueba. Los `ledger` (`LedgerDrawer`, `CreditContactLedgerDrawer`, `PayrollPaymentsDrawer`) se quedaron como están por decisión del 2026-12-02: no son entidades del registro y el preset `ledger` cambiaría su posición.
