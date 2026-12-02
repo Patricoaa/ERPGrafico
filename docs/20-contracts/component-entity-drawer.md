@@ -24,7 +24,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 | **Cabecera** | El icono, el título y el subtítulo salen de `useDrawerIdentity(label, mode, record)`. `identityOptions` (override) solo con un comentario que lo justifique. `status` → `StatusBadge`. |
 | **Menú ⋮** | `DocumentActionsMenu`, con un orden fijo: siguiente paso (`primaryAction`) · `actions` · salida documental (`output`, ADR-0169) · destructivas (`destructive: true`) al final. Las deshabilitadas se muestran igual, con su motivo. Sin acciones, no se renderiza. Las acciones del registro salen de su definición única: `actions={useRecordActions(xActions, ctx, label).forDrawer(record)}` (ADR-0171); no se arman a mano si la fila también las tiene. |
 | **Aviso de bloqueo** | Una línea `Banner tone="warning"` con el motivo, solo cuando el registro se muestra en vista. |
-| **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Como máximo 5; las vacías van con `hidden`. |
+| **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Se recomienda un máximo de 5 visibles (no lo exige la prueba); las vacías van con `hidden`. |
 | **Área de trabajo** | En vista sin campos editables, queda dentro de un `fieldset disabled`. El riel, las pestañas y el ⋮ siguen activos. En vista con campos editables, el formulario deshabilita el resto con `ctx.isFieldEditable`. |
 | **Riel** | `EntitySidebar` (comentarios y actividad, ADR-0111) cuando `record.id` existe, también en vista. Es colapsable. No aparece al crear ni en `ledger`. |
 | **Sin `form`** | Una ficha de lectura (p. ej. el socio) no pasa `form`: no muestra el aviso de edición ni deshabilita el área de trabajo; sus acciones siguen en el ⋮. |
@@ -46,7 +46,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 | `master` | izquierda · `master` | `EntityDrawer.Tabs`: `summaryTab` · temas · `relationsTab` | sí | sí | según política |
 | `document` | izquierda · `master` | `DocumentSheet` | sí | barra de acciones | sin cambios (ADR-0083) |
 | `record` | izquierda · `size ?? "complex"` | `Section.Row variant="stat"` + `relationsTab` | sí | no | nunca |
-| `ledger` | abajo · `75vh` | `MetricStrip` + `Collection` | no | no | nunca |
+| `ledger` | abajo · `75vh` | `Collection` (+ `MetricStrip` si hay totales) | no | no | nunca |
 
 ## 3. Modo
 

@@ -149,6 +149,12 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
 - **No cambia:** `Section`, `Labeled*` y `DocumentFieldGrid` conservan su API.
 - **Fuera de alcance:** las pantallas táctiles del POS (`Cart`, flujo de cobro, `SessionControl`, `Numpad`, selector de operador y esqueletos) no usan `Labeled*` ni `<form>`: son layouts propios, con unas 140 ocurrencias que no entran en la cuenta de la fase 4. El POS incrustado (`pos.session`) sigue siendo la excepción del ADR-0170. Si una pantalla del POS adopta `Labeled*`, usa `FormStack` y `FormGrid` bajo el mismo dial.
 
+## Decisiones de 2026-12-02
+
+- **Máximo de pestañas:** «≤ 5 pestañas visibles» es **recomendada**, no obligatoria. La prueba de contrato no la exige (`ContactDrawer` y `ProductDrawer` declaran 6).
+- **Registros del sistema:** `CashMovement`, `StockMove` y `TerminalBatch` pasan a `record` (los genera el sistema; hoy fallan `document-origin`). La migración va en la fase 3 del issue #441.
+- **`ledger`:** una lista filtrada de otra entidad dentro de un drawer. `Collection` es obligatoria y no hay `form`. `MetricStrip` es obligatorio solo si el libro muestra totales monetarios o agregados (Libro Mayor: Debe / Haber / Saldo); un libro sin totales, como los pagos de remuneraciones o la cuenta corriente de crédito, no lo lleva.
+
 ## Pendiente
 
 - Confirmar visualmente (navegador) los casos de doble padding antes de la fase 2: el barrido leyó código, no renderizó.
