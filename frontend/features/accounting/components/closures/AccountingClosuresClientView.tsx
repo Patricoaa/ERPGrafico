@@ -8,7 +8,7 @@ import { FiscalYearClosingWizard } from './FiscalYearClosingWizard';
 import { NewFiscalYearWizard } from './NewFiscalYearWizard';
 import { type AccountingPeriod, type TaxPeriod } from '../../types';
 import { useTaxPeriods, useReopenPeriod as useReopenTaxPeriod, DeclarationWizard } from '@/features/tax';
-import { AccountingPeriodCloseChecklistModal } from './AccountingPeriodCloseChecklist';
+import { AccountingPeriodCloseChecklistModal } from './AccountingPeriodCloseChecklistModal';
 
 import { useFiscalYearPreview } from '../../hooks/useFiscalYearPreview';
 import { EmptyState, ToolbarCreateButton } from '@/components/shared';

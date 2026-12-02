@@ -17,7 +17,7 @@ const base: Partner = {
 vi.mock("@/features/contacts", () => ({ usePartners: () => ({ partners: [base] }) }))
 vi.mock("../../hooks", () => ({ usePartnerMutations: () => ({ demotePartner: { mutateAsync: (...a: unknown[]): unknown => demote(...a) } }) }))
 vi.mock("../AddPartnerModal", () => ({ AddPartnerModal: () => null }))
-vi.mock("../EquityMovementModals", () => ({ DividendPaymentModal: () => null, EquityTransferModal: (props: { open: boolean; initialFromPartnerId?: string }) => (props.open ? <div data-testid="transfer" data-from={props.initialFromPartnerId} /> : null), SubscriptionMovementModal: () => null }))
+vi.mock("../EquityMovementModal", () => ({ DividendPaymentModal: () => null, EquityTransferModal: (props: { open: boolean; initialFromPartnerId?: string }) => (props.open ? <div data-testid="transfer" data-from={props.initialFromPartnerId} /> : null), SubscriptionMovementModal: () => null }))
 vi.mock("../MobilizeEarningsWizard", () => ({ MobilizeEarningsWizard: () => null }))
 vi.mock("../PartnerContributionWizard", () => ({ PartnerContributionWizard: () => null }))
 vi.mock("../PartnerWithdrawalWizard", () => ({ PartnerWithdrawalWizard: () => null }))
