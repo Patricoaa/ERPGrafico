@@ -168,7 +168,7 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class JournalEntryViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
+class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
     pagination_class = StandardResultsSetPagination
     def get_queryset(self):
         return JournalEntry.objects.select_related("reversal_of", "source_content_type").prefetch_related("items", "items__account", "items__partner", "source_document").all()

@@ -148,7 +148,7 @@ class JournalItemSerializer(serializers.ModelSerializer):
         ]
 
 
-class JournalEntrySerializer(serializers.ModelSerializer):
+class JournalEntrySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     items = JournalItemSerializer(many=True, read_only=True)
     # Documento origen como DocumentRef (ADR-0080/0083 U6; reemplaza `source_documents`)
     source_document = serializers.SerializerMethodField()

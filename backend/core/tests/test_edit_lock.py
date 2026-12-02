@@ -315,3 +315,22 @@ def test_bank_and_payment_method_detail_expose_edit_lock_and_list_does_not(api_c
         rows = api_client.get(url).data
         rows = rows["results"] if isinstance(rows, dict) else rows
         assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_journal_entry_detail_locks_once_posted(api_client):
+    """Asiento contable: borrador editable; publicado es inmutable (se corrige con reversión)."""
+    from datetime import date
+
+    from accounting.models import JournalEntry
+
+    entry = JournalEntry.objects.create(date=date(2026, 1, 5), description="Manual", status="DRAFT")
+    assert api_client.get(f"/api/accounting/entries/{entry.pk}/").data["edit_lock"]["locked"] is False
+    entry.status = "POSTED"
+    entry.save(update_fields=["status"])
+    lock = api_client.get(f"/api/accounting/entries/{entry.pk}/").data["edit_lock"]
+    assert lock["locked"] is True
+    assert lock["mutable_fields"] == []
+    listing = api_client.get("/api/accounting/entries/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert all("edit_lock" not in row for row in rows)

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo } from "react"
-import { FileText, Link2, type LucideIcon } from "lucide-react"
+import { FileText, Link2 } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
     DocumentDrawerShell,
@@ -9,7 +9,6 @@ import {
     DocumentLifecycle,
     DocumentFieldGrid,
     StatusBadge,
-    type DocumentActionItem,
     type DocumentField,
     type DocumentSheetTab,
     type LifecycleStep,
@@ -19,17 +18,9 @@ import { useDrawerIdentity } from "@/features/_shared"
 import {
     DocumentPreviewModal,
     useDocumentOutput,
-    DocumentRelationsTab,
-    resolveRegistryActions,
-    useDocumentRelations, relationsTotal,
-    useInvalidateDocuments,
-    type DocumentDomain,
-    type DocumentLink,
-    type ResolvedDocumentAction,
 } from "@/features/documents"
 import { useTaxPeriod } from "@/features/tax/hooks/useTaxQueries"
 import type { TaxPeriodDetail } from "@/features/tax/types"
-import { useAuth } from "@/contexts/AuthContext"
 import { format } from "date-fns"
 import { toDate } from "@/lib/utils"
 
@@ -49,70 +40,30 @@ export interface AccountingPeriodSheetProps {
     onActionSuccess?: () => void
 }
 
-export function AccountingPeriodSheet({ id, open, onOpenChange, embedded = false, onActionSuccess }: AccountingPeriodSheetProps) {
-    const { taxPeriod: period, isLoading: loading, isError, refetch } = useTaxPeriod(id ?? undefined)
-    const { data: relations } = useDocumentRelations(LABEL, id ?? null)
-    const invalidateDocuments = useInvalidateDocuments()
-    const { user } = useAuth()
-    const permissions: string[] = user?.permissions ?? []
+export function AccountingPeriodSheet({ id, open, onOpenChange, embedded = false }: AccountingPeriodSheetProps) {
+    const { taxPeriod: period, isLoading: loading, isError } = useTaxPeriod(id ?? undefined)
 
     const [tab, setTab] = useState("summary")
-    const [domain, setDomain] = useState<DocumentDomain | null>(null)
-
-    const handleSuccess = () => {
-        void refetch()
-        void invalidateDocuments()
-        onActionSuccess?.()
-    }
 
     // PDF desde la salida documental (ADR-0169)
     const outputId = period?.id
     const outputRef = useMemo(() => (outputId ? { label: LABEL, id: outputId } : null), [outputId])
     const output = useDocumentOutput(outputRef)
-    const displayId = period?.id ?? `#${id}`
-    const identity = useDrawerIdentity(LABEL, "view", period, { overrideTitle: `Período ${period?.month_display || period?.id || id}` })
+    const displayId = `Período ${period?.month_display || period?.id || id}`
+    const identity = useDrawerIdentity(LABEL, "view", period, { overrideTitle: displayId })
 
     const { setEntityDisplay } = useGlobalModals()
     useEffect(() => {
         if (period?.id && displayId) setEntityDisplay(LABEL, period.id, String(displayId))
     }, [period?.id, displayId, setEntityDisplay])
 
-    // No actions registry for accounting period yet
-    const resolved: ResolvedDocumentAction<TaxPeriodDetail>[] = []
-
-    const toItem = ({ action, disabled, disabledReason }: ResolvedDocumentAction<TaxPeriodDetail>): DocumentActionItem => ({
-        id: action.id,
-        label: action.label,
-        icon: action.icon,
-        disabled,
-        disabledReason,
-        onClick: () => {},
-    })
-
-    const primary = null
-    const secondary = resolved
-
     const lifecycleSteps = period ? getAccountingPeriodLifecycle(period) : null
-
-    const openRelationsAt = (stepId: string) => {
-        setDomain(["origin", "treasury", "accounting"].includes(stepId) ? (stepId as DocumentDomain) : null)
-        setTab("relations")
-    }
 
     const tabs: DocumentSheetTab[] = period ? [
         { value: "summary", label: "Resumen", icon: FileText, content: <AccountingPeriodSummaryTab period={period} /> },
         {
-            value: "relations", label: "Relaciones", icon: Link2, badge: relationsTotal(relations),
-            content: (
-                <DocumentRelationsTab
-                    label={LABEL}
-                    id={period.id}
-                    sectionActions={getSectionActions(resolved)}
-                    rowActions={getRowActions()}
-                    domain={domain}
-                    onDomainChange={setDomain}
-                />
-            ),
+            value: "relations", label: "Relaciones", icon: Link2, hidden: true, // backend/tax/relations.py no existe: sin proveedor de relaciones
+            content: null,
         },
     ] : []
 
@@ -128,8 +79,6 @@ export function AccountingPeriodSheet({ id, open, onOpenChange, embedded = false
                 icon={identity.icon}
                 headerActions={period && (
                     <DocumentActionsMenu
-                        primary={primary ? toItem(primary) : null}
-                        actions={secondary.map(toItem)}
                         output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
                 )}
@@ -139,8 +88,6 @@ export function AccountingPeriodSheet({ id, open, onOpenChange, embedded = false
                 lifecycle={lifecycleSteps && (
                     <DocumentLifecycle
                         steps={lifecycleSteps}
-                        onStepClick={openRelationsAt}
-                        activeStepId={tab === "relations" ? domain : null}
                     />
                 )}
                 tabs={tabs}
@@ -204,12 +151,4 @@ function getAccountingPeriodLifecycle(period: TaxPeriodDetail): LifecycleStep[] 
     }
 
     return steps
-}
-
-function getSectionActions(resolved: ResolvedDocumentAction<TaxPeriodDetail>[]): Partial<Record<DocumentDomain, DocumentActionItem[]>> {
-    return {}
-}
-
-function getRowActions(): (link: DocumentLink) => DocumentActionItem[] {
-    return function(_link: DocumentLink): DocumentActionItem[] { return [] }
 }

@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import { Banknote, Calendar, Building2, FileText, CreditCard, Eye, DollarSign } from 'lucide-react'
 import {
-    DataCell, Metric, MetricStrip, StatusBadge, BaseModal,
+    DataCell, Metric, MetricStrip, BaseModal,
     type DocumentField, type LifecycleStep, type DocumentActionItem,
 } from '@/components/shared'
 import { Button } from '@/components/ui/button'
@@ -168,7 +168,6 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
 
     const context: DocumentField[] = loan ? [
         { label: 'Banco Acreedor', value: loan.lender_name },
-        { label: 'Estado', value: <StatusBadge status={loan.status} variant="badge" /> },
         {
             label: 'Capital',
             value: <DataCell.Currency value={parseFloat(loan.principal)} size="xs" className={SHEET_LEFT} />,
@@ -253,7 +252,14 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
             icon: CreditCard,
             onClick: () => setPayingInst(nextInstallment as LoanInstallmentRow),
         }
-        : null
+        : loan?.status === 'DRAFT' && onDisburse
+            ? {
+                id: 'disburse',
+                label: 'Desembolsar',
+                icon: Banknote,
+                onClick: () => onDisburse(loan),
+            }
+            : null
 
     const actions: DocumentActionItem[] = []
     if (loan) {
@@ -263,14 +269,6 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
                 label: 'Prepago total',
                 icon: Banknote,
                 onClick: () => setShowPrepayModal(true),
-            })
-        }
-        if (loan.status === 'DRAFT' && onDisburse) {
-            actions.push({
-                id: 'disburse',
-                label: 'Desembolsar',
-                icon: FileText,
-                onClick: () => onDisburse(loan),
             })
         }
     }
@@ -285,6 +283,8 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
                 isLoading={isLoading}
                 error={isError ? new Error('No se pudo cargar el crédito.') : undefined}
                 loadingLabel="Cargando crédito"
+                status={loan?.status ?? null}
+                statusLabel={loan?.status_display}
                 context={context}
                 sections={sections}
                 lifecycle={loan ? getLoanLifecycle(loan) : undefined}

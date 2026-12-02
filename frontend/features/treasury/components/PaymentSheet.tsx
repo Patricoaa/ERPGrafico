@@ -41,6 +41,8 @@ import { showApiError } from "@/lib/errors"
 import { Ban, Trash2, RotateCcw } from "lucide-react"
 
 const LABEL = "finance.payment"
+/** Label que el backend registra para relaciones (core/api/documents.py); LABEL es solo el del drawer/pila. */
+const RELATIONS_LABEL = "treasury.treasurymovement"
 const AUDIT_TYPE = "payment"
 
 /**
@@ -58,7 +60,7 @@ export interface PaymentSheetProps {
 
 export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActionSuccess }: PaymentSheetProps) {
     const { data: payment, isLoading: loading, isError, refetch: fetchPaymentDetails } = usePayment(id)
-    const { data: relations } = useDocumentRelations(LABEL, id)
+    const { data: relations } = useDocumentRelations(RELATIONS_LABEL, id)
     const invalidateDocuments = useInvalidateDocuments()
     const { user } = useAuth()
     const permissions: string[] = user?.permissions ?? []
@@ -121,6 +123,7 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
         icon: action.icon,
         disabled,
         disabledReason,
+        destructive: action.id === "annul-payment" || action.id === "cancel-payment",
         onClick: () => {
             if (!payment) return
             if (action.id === "annul-payment") {
@@ -159,9 +162,9 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
             value: "relations", label: "Relaciones", icon: Link2, badge: relationsTotal(relations),
             content: (
                 <DocumentRelationsTab
-                    label={LABEL}
+                    label={RELATIONS_LABEL}
                     id={payment.id}
-                    sectionActions={getSectionActions(resolved)}
+                    sectionActions={getSectionActions(resolved, toItem)}
                     rowActions={getRowActions(can, confirmThen, cancelInvoice)}
                     domain={domain}
                     onDomainChange={setDomain}
@@ -181,14 +184,17 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
                 subtitle={identity.subtitle}
                 icon={identity.icon}
                 headerActions={payment && (
+                    <>
+                    {payment.status && <StatusBadge status={payment.status} variant="badge" />}
                     <DocumentActionsMenu
-                        primary={primary ? toItem(primary) : null}
+                        primary={primary ? { ...toItem(primary), destructive: false } : null}
                         actions={[
                             ...secondary.map(toItem),
                             ...(destructive ? [toItem(destructive)] : []),
                         ]}
                         output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
+                    </>
                 )}
                 isLoading={loading || (!payment && !isError)}
                 error={isError ? new Error("No se pudo cargar el pago") : undefined}
@@ -305,20 +311,14 @@ function getPaymentLifecycle(payment: PaymentDetail): LifecycleStep[] {
     return steps
 }
 
-function getSectionActions(resolved: ResolvedDocumentAction<PaymentDetail>[]): Partial<Record<DocumentDomain, DocumentActionItem[]>> {
+function getSectionActions(
+    resolved: ResolvedDocumentAction<PaymentDetail>[],
+    toItem: (r: ResolvedDocumentAction<PaymentDetail>) => DocumentActionItem,
+): Partial<Record<DocumentDomain, DocumentActionItem[]>> {
     const result: Partial<Record<DocumentDomain, DocumentActionItem[]>> = {}
     for (const r of resolved) {
         const domain = r.category as DocumentDomain
-        if (domain) {
-            (result[domain] ??= []).push({
-                id: r.action.id,
-                label: r.action.label,
-                icon: r.action.icon,
-                disabled: r.disabled,
-                disabledReason: r.disabledReason,
-                onClick: () => {}, // Actions are handled in the main toItem
-            })
-        }
+        if (domain) (result[domain] ??= []).push(toItem(r))
     }
     return result
 }
@@ -337,7 +337,7 @@ function getRowActions(
                 id: "cancel-draft-invoice",
                 label: "Cancelar borrador",
                 icon: Trash2,
-                variant: "destructive",
+                destructive: true,
                 onClick: () => confirmThen(
                     {
                         title: "Cancelar Borrador",
