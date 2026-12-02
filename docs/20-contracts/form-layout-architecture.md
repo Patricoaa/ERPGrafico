@@ -34,7 +34,9 @@ Cada campo declara su ancho con `<FormGrid.Item span={…}>`: `1 | 2 | 3 | 4 | "
 
 **Correspondencia de `span` al colapsar:** de 12 a 4 columnas, `ceil(span / 3)`; de 4 a 2, `ceil(span / 2)`; a 1 columna, todo es ancho completo. `FormGrid.Item` no reordena (sin `order`: el orden del DOM es el de lectura y de tabulación) y lleva `min-w-0`.
 
-> **Estado de la implementación:** `FormStack` y `FormGrid` llegan en la fase 1 del ADR-0172. Hasta entonces la escala se cumple con clases (`space-y-4` / `gap-4`, `space-y-8`, `grid-cols-1` a `grid-cols-4`) y la vigila `frontend/lib/__tests__/form-surfaces.contract.test.ts` con una lista congelada que solo se encoge. Cuenta como campo `Labeled*`, `AccountField`, los selectores y `FormControl` (también con alias de import) a lo sumo a 3 elementos del contenedor; `space-y-1.5`, `gap-2.5` y los valores arbitrarios están fuera de escala y `grid-cols-12` es válido en páginas. Fuera de la grilla quedan las tablas de líneas (`FormLineItemsTable`), las colecciones y las listas de solo lectura (`DocumentFieldGrid`, `Section.Row`).
+> **Estado de la implementación (fase 1 del ADR-0172):** `FormStack` y `FormGrid` existen en `@/components/shared`; los roles `--form-gap-field`, `--form-gap-section` y `--drawer-body-pad` están en `globals.css` (utilidades `gap-form-field`, `gap-form-section`, `p-drawer-body`). Los umbrales son los de contenedor de Tailwind: `@xs` (20 rem), `@md` (28 rem) y `@3xl` (48 rem). Con los anchos de `lib/form-widths.ts` a 1366 px de viewport, un drawer `micro` (25 %) y uno `simple` (30 %) quedan en 2 columnas, y desde `medium` (40 %) en 4. Es un cálculo, no una medición en navegador: falta confirmarlo visualmente. `form-surfaces.contract.test.ts` exige `FormStack` / `FormGrid` en todo contenedor de campos; los archivos que aún escriben `space-y-*`, `gap-*` o `grid-cols-*` están en su lista congelada y se migran en las fases 2 a 4. Un `span` que no cabe en 4 columnas se trata como ancho completo y avisa en desarrollo (los tipos aceptan 1–12 para poder compartir `FormGrid.Item` entre las dos grillas).
+
+**Fuera de la grilla.** Una tabla de líneas (`FormLineItemsTable`), una colección o una fila de solo lectura (`Section.Row`, `DocumentFieldGrid`) no son campos: se colocan como hijos de un `FormStack` o como `FormGrid.Item span="full"` y escriben su propio espaciado interno. Un campo con un control auxiliar al lado (botón de acción, unidad) va dentro de un solo `FormGrid.Item`, con su `flex` interno; no se parte en dos celdas.
 
 ---
 
@@ -92,7 +94,7 @@ Una sola escala para todas las superficies de formulario (ADR-0172). Los valores
 - **El gap de 16 px es el de reposo.** Un error o una ayuda en línea pertenecen al campo y empujan los campos de abajo.
 - **Margen del cuerpo:** lo pone solo el marco. Ningún cuerpo ni pestaña de un drawer añade `p-*`, `px-*` ni `py-*` en su elemento raíz; no existen `noPadding`, `flush` ni `contentClassName` con padding, y las colecciones llevan el mismo margen que el resto. `DrawerLayout` no se anida.
 - **`Section.Header spaced`** (`pt-4`) no se usa dentro de un `FormStack`: sumaría 16 px a los 32 px de la escala.
-- **Pie fijo:** el área de trabajo declara `scroll-padding-bottom` igual a la altura del pie, para que un campo enfocado no quede tapado.
+- **Pie fijo:** el pie (`FormFooter`) es hermano del área desplazable dentro de la columna del drawer, no la cubre: un campo enfocado nunca queda bajo el pie y no hace falta `scroll-padding-bottom` (ADR-0172, fase 1).
 
 > **Anti-patrón «double padding»:** añadir un `div p-6` dentro de un cuerpo que el marco ya envuelve con `p-6` da 48 px, y agregarlo solo en creación hace que el formulario cambie de margen al guardar. La prueba `entity-drawers.body.contract.test.ts` falla con el archivo y la línea.
 

@@ -14,7 +14,6 @@ const FIELD_TAG = /^(?:Labeled(?:Input|Select|Switch|Checkbox|Container)|Account
 /** Un campo debe estar a lo sumo a este número de elementos JSX del contenedor; más lejos es un envoltorio de página. */
 const MAX_FIELD_DEPTH = 3
 const baseOf = (token: string): string => token.slice(token.lastIndexOf(":") + 1)
-const NUM = String.raw`\d+(?:\.\d+)?`
 
 /** Nombres locales de campos importados con alias (`import { LabeledInput as LI }`). */
 function fieldAliases(sf: ts.SourceFile): Set<string> {
@@ -46,18 +45,15 @@ function hasFieldNear(node: ts.Node, aliases: Set<string>): boolean {
     return found
 }
 
+/**
+ * Desde la fase 1 del ADR-0172 el espaciado de un contenedor de campos lo ponen `FormStack` y `FormGrid`:
+ * cualquier `space-y-*`, `gap-*` o `grid-cols-*` escrito a mano en él es una violación.
+ */
 function offendersOf(tokens: string[]): string[] {
-    const out: string[] = []
-    for (const token of tokens) {
+    return tokens.filter((token) => {
         const base = baseOf(token)
-        const spaceY = new RegExp(`^space-y-(${NUM}|\\[.*\\])$`).exec(base)
-        const gap = new RegExp(`^gap(?:-[xy])?-(${NUM}|\\[.*\\])$`).exec(base)
-        const cols = /^grid-cols-(\d+)$/.exec(base)
-        if (spaceY && !["4", "8"].includes(spaceY[1])) out.push(token)
-        else if (gap && gap[1] !== "4") out.push(token)
-        else if (cols && ![1, 2, 3, 4, 12].includes(Number(cols[1]))) out.push(token)
-    }
-    return out
+        return /^space-y-/.test(base) || /^gap(?:-[xy])?-/.test(base) || /^grid-cols-\d+$/.test(base)
+    })
 }
 
 export function findFieldContainers(source: string): FieldContainer[] {
