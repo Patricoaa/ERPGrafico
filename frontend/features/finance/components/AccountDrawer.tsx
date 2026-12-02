@@ -59,13 +59,11 @@ interface AccountDrawerProps {
     recordPending?: boolean
     /** The whole chart: parent selector and type inheritance. */
     accounts?: Pick<Account, "id" | "account_type">[]
-    /** Create under this parent. */
-    parentId?: string
     onSuccess?: () => void
 }
 
 /** Ficha de una cuenta contable: datos y Libro Mayor — arquetipo maestro (ADR-0170). */
-export function AccountDrawer({ open, onOpenChange, account, recordPending = false, accounts = [], parentId, onSuccess }: AccountDrawerProps) {
+export function AccountDrawer({ open, onOpenChange, account, recordPending = false, accounts = [], onSuccess }: AccountDrawerProps) {
     const { createAccount, updateAccount, isCreating, isUpdating } = useAccountMutations()
     const loading = isCreating || isUpdating
 
@@ -75,7 +73,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
             code: account?.code || "",
             name: account?.name || "",
             account_type: (account?.account_type as AccountType) || "ASSET",
-            parent: normalizeParent(account?.parent) || parentId || undefined,
+            parent: normalizeParent(account?.parent) || undefined,
         },
     })
 
@@ -99,7 +97,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
             code: "",
             name: "",
             account_type: "ASSET" as const,
-            parent: parentId || undefined,
+            parent: undefined,
         }),
     })
 
@@ -167,7 +165,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                             value={field.value}
                             onChange={field.onChange}
                             error={fieldState.error?.message}
-                            disabled={locked || hasParent || frozen.has("account_type") || hasChildren || (!!parentId && parentId !== "__none__" && parentId !== "none")}
+                            disabled={locked || hasParent || frozen.has("account_type") || hasChildren}
                             options={[
                                 { value: "ASSET", label: "Activo" },
                                 { value: "LIABILITY", label: "Pasivo" },

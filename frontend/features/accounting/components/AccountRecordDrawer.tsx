@@ -16,7 +16,7 @@ interface AccountRecordDrawerProps {
 /**
  * Ficha de una cuenta contable como pestaña propia (ADR-0152): el registro de drawers entrega la cuenta
  * (`RecordDrawer`, con su detalle) y este envoltorio trae el plan de cuentas para el selector de cuenta padre.
- * La creación (con `parentId`) sigue en el panel de la página.
+ * La creación sigue en el panel de la página.
  */
 export function AccountRecordDrawer({ account, recordPending = false, open, onOpenChange, onSuccess }: AccountRecordDrawerProps) {
     const { accounts } = useAccounts()

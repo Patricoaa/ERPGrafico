@@ -2,7 +2,7 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React, { useState } from "react"
+import React from "react"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { AccountDrawer } from "@/features/finance"
 import { useAccounts } from "@/features/accounting/hooks/useAccounts"
@@ -22,7 +22,6 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
     const query = useCollectionQuery(accountEntity, { sorting: "client" })
     const { search } = query
     const { accounts: flatAccounts, isLoading, isError, refetch } = useAccounts({ filters: query.params })
-    const [formParentId, setFormParentId] = useState<string | null>(null)
 
     const accounts = React.useMemo(() => {
         if (flatAccounts.length > 0) {
@@ -34,9 +33,9 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
     // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
     const recordActions = useAccountRecordActions()
     const { forCollection } = useRecordActions(accountActions, recordActions.ctx, "accounting.account")
-    // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea (con cuenta padre).
+    // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea.
     const panel = useCreatePanelRoute({
-        external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open); if (!open) setFormParentId(null) } },
+        external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open) } },
     })
 
 
@@ -68,7 +67,6 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
                 {(open) => (
                     <AccountDrawer
                         accounts={flatAccounts}
-                        parentId={formParentId || undefined}
                         onSuccess={() => {
                             refetch()
                         }}
