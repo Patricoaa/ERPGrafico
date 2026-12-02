@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.40](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.39...v0.4.40) (2026-12-02)
+
+
+### 📚 Documentation
+
+* **adr:** 0172 ritmo de formularios — FormStack, FormGrid y prueba de contrato por arquetipo ([4b22f8b](https://github.com/Patricoaa/ERPGrafico/commit/4b22f8b24128142e79a5bc878b51d59e2dd97519))
+
 ### [0.4.39](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.38...v0.4.39) (2026-12-02)
 
 ### [0.4.38](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.37...v0.4.38) (2026-12-02)
