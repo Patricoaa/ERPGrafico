@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-entity-drawer
 status: active
 owner: frontend-team
-last_review: 2026-12-01
+last_review: 2026-12-02
 stability: contract-changes-require-ADR
 ---
 
@@ -26,6 +26,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 | **Aviso de bloqueo** | Una línea `Banner tone="warning"` con el motivo, solo cuando el registro se muestra en vista. |
 | **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Como máximo 5; las vacías van con `hidden`. |
 | **Área de trabajo** | En vista sin campos editables, queda dentro de un `fieldset disabled`. El riel, las pestañas y el ⋮ siguen activos. En vista con campos editables, el formulario deshabilita el resto con `ctx.isFieldEditable`. |
+| **Margen del cuerpo** | Lo pone solo el marco: `p-6` (`--drawer-body-pad`, 24 px a `k = 1`), igual en todos los arquetipos y también para las colecciones. El cuerpo y las pestañas no añaden `p-*`, `px-*` ni `py-*` en su raíz; no existe `noPadding` ni `DrawerLayout` anidado (ADR-0172). |
 | **Riel** | `EntitySidebar` (comentarios y actividad, ADR-0111) cuando `record.id` existe, también en vista. Es colapsable. No aparece al crear ni en `ledger`. |
 | **Sin `form`** | Una ficha de lectura (p. ej. el socio) no pasa `form`: no muestra el aviso de edición ni deshabilita el área de trabajo; sus acciones siguen en el ⋮. |
 | **Pie** | `FormFooter` con Cancelar · `Crear {título}` / `Guardar cambios`, solo si el drawer pasa `form` y hay algo que guardar. |
@@ -151,3 +152,20 @@ Estado de la migración: ADR-0170 §Consecuencias.
 - **Ledger** (libro mayor, cuenta corriente de crédito, pagos de remuneraciones): `archetype="ledger"` con `record={{ id }}` del registro consultado; las acciones (PDF, imprimir, registrar pago) van en el ⋮ y se abre desde abajo (75vh).
 - **Fuera del marco** (lista cerrada y justificada en `lib/__tests__/drawer-frame.ratchet.test.ts`): wizards, la mesa de conciliación, subformularios del checkout y auxiliares que no son registros. Un archivo nuevo que monte `<Drawer>` a mano falla esa prueba.
 - La prueba `entity-drawers.frame.contract.test.ts` exige que cada entrada clasificada **renderice** el marco (no basta con nombrarlo).
+
+## Prueba de contrato del cuerpo (ADR-0172)
+
+`entity-drawers.body.contract.test.ts` lee cada drawer del registro (y los libros) con el compilador de TypeScript y comprueba la forma del cuerpo por arquetipo y los escapes. Complementa a la prueba de marco, que solo exige que el marco se renderice.
+
+| Regla | Qué exige |
+|---|---|
+| `escape-prop` | `EntityDrawer` no recibe `className`, `headerActions`, `footer` ni `contentClassName` |
+| `hand-made-layout` | el cuerpo no monta `DrawerLayout` ni `fieldset` propios |
+| `body-padding` / `no-padding-prop` | la raíz del cuerpo no añade padding; no existe `noPadding` |
+| `catalog-*` | sin pestañas, con `Section` o `Section.Header`, y `form` |
+| `master-*` | `EntityDrawer.Tabs` con al menos 2 pestañas; con `form`, al menos una pestaña `form: true` y `forceMount: true` |
+| `record-*` | al menos 2 `Section` con una fila `variant="stat"`; sin `form` |
+| `document-*` | `DocumentSheet` con `context`, sección o colección y `status`; sin `form`; si el registro lo genera el sistema (`origin: "system"` en `drawerClassification.ts`) debe ser `record` |
+| `ledger-shape` | `MetricStrip` + `Collection`, sin `form` |
+
+Los incumplimientos vigentes están congelados en `lib/__tests__/entity-drawers.body.baseline.json`: uno nuevo falla, y uno corregido que sigue en el baseline también (la lista solo se encoge). Para regenerarlo tras una migración: `ENTITY_DRAWER_BODY_BASELINE=1 npx vitest run lib/__tests__/entity-drawers.body.contract.test.ts`. Los mensajes dicen `archivo:línea: regla: motivo; corrección`. El ritmo de los campos lo vigila aparte `form-surfaces.contract.test.ts` ([form-layout-architecture.md](./form-layout-architecture.md) §4).

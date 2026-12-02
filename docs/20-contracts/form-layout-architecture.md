@@ -3,8 +3,9 @@ layer: 20-contracts
 doc: form-layout-architecture
 status: active
 owner: frontend-team
-last_review: 2026-04-25
+last_review: 2026-12-02
 changelog:
+  - 2026-12-02: ADR-0172. §1 grillas de 4 y 12 columnas con un solo gap (`FormGrid`), §4 escala única 4 / 16 / 32 / 24 px y margen del cuerpo del drawer (`FormStack`), se retiran `FormSection` y `FormSplitLayout` (§5 y §6; el riel lo pone el marco del drawer, ADR-0170) y se cita la prueba de contrato `form-surfaces.contract.test.ts`.
   - 2026-05-26: §4/§6/§7 corregido: padding y anti-patrón ahora mencionan Drawer además de BaseModal. §5 ActivitySidebar: regla “Dentro de BaseDrawer” reemplazada por “Drawer de solo lectura”. Sección §6/§7: “BaseModal” generalizado a “Drawer o BaseModal”. Ver [component-drawer.md](./component-drawer.md) para API de Drawer.
   - 2026-05-26: §8 reescrito. API por string (`FORM_WIDTHS.X.Y`) reemplazada por helpers tipados `formDrawerWidth()` / `formModalSize()`. Migrados 15 callers; eliminados ~24 accesos rotos por casing. Tier `special` renombrado a `micro`; añadido tier `master`. Drawer y BaseModal usan ahora helpers distintos (no se puede pasar `%` a BaseModal).
   - 2026-04-25: Agregado contrato completo de ActivitySidebar (§5). Reglas de cuándo usar, posición, separadores, entityType válidos. Corrección de padding §4 (px-1→px-4). FormFooter obligatorio en §7.
@@ -16,21 +17,24 @@ preconditions:
 
 # Form Layout Architecture
 
-Este contrato define las reglas estructurales para organizar componentes **dentro** de formularios. Para decisiones de más alto nivel (qué surface usar, cuándo usar tabs, cuándo derivar a un wizard), ver **[component-form-patterns.md](./component-form-patterns.md)**.
+Este contrato define las reglas estructurales para organizar componentes **dentro** de formularios. Decisión de la escala y de los componentes: [ADR-0172](../10-architecture/adr/0172-ritmo-de-formularios-formstack-formgrid.md). Para decisiones de más alto nivel (qué surface usar, cuándo usar tabs, cuándo derivar a un wizard), ver **[component-form-patterns.md](./component-form-patterns.md)**.
 
 ## 1. Grid Systems
 
-El proyecto usa dos sistemas de grid dependiendo del tamaño del contenedor:
+Dos grillas y **un solo ritmo** (ADR-0172): el gap entre campos es el mismo en las dos, `--form-gap-field` (16 px a `k = 1`, ver [§4](#4-spacing--separators)).
 
-### 4-Column Grid (Modals, Sheets, Sidebars)
-Standard para contenedores medianos a pequeños (e.g., `BaseModal` size `md` a `lg`).
-- **Base Class**: `grid grid-cols-4 gap-4`
-- **Logic**: Permite granularidad de 25% (1/4, 1/2, 3/4, Full).
+| Grilla | Dónde | Componente |
+| :--- | :--- | :--- |
+| 4 columnas | Drawers, modales, wizards, sidebars | `<FormGrid>` (`columns={4}`, por defecto) |
+| 12 columnas | Páginas y vistas de pantalla completa | `<FormGrid columns={12}>` |
 
-### 12-Column Grid (Main Pages, Full-Screen Views)
-Standard para formularios desktop-first con alta densidad de datos.
-- **Base Class**: `grid grid-cols-12 gap-6`
-- **Logic**: Permite layouts más complejos (e.g., 1/3, 1/6 increments).
+Cada campo declara su ancho con `<FormGrid.Item span={…}>`: `1 | 2 | 3 | 4 | "full"` en 4 columnas, `1…12 | "full"` en 12. Sin `span`, el `Item` es `"full"`. Un `span` fuera de rango no compila.
+
+**Responsive por contenedor, no por viewport.** `FormGrid` es un `@container`: un drawer es estrecho aunque la pantalla sea ancha. En 4 columnas baja a 2 bajo `@md` y a 1 bajo `@xs`; en 12 columnas baja a 4 bajo `@3xl`. Los umbrales exactos se fijan en la fase 1 midiendo el ancho útil de cada tamaño de drawer.
+
+**Correspondencia de `span` al colapsar:** de 12 a 4 columnas, `ceil(span / 3)`; de 4 a 2, `ceil(span / 2)`; a 1 columna, todo es ancho completo. `FormGrid.Item` no reordena (sin `order`: el orden del DOM es el de lectura y de tabulación) y lleva `min-w-0`.
+
+> **Estado de la implementación:** `FormStack` y `FormGrid` llegan en la fase 1 del ADR-0172. Hasta entonces la escala se cumple con clases (`space-y-4` / `gap-4`, `space-y-8`, `grid-cols-1` a `grid-cols-4`) y la vigila `frontend/lib/__tests__/form-surfaces.contract.test.ts` con una lista congelada que solo se encoge. Fuera de la grilla quedan las tablas de líneas (`FormLineItemsTable`), las colecciones y las listas de solo lectura (`DocumentFieldGrid`, `Section.Row`).
 
 ---
 
@@ -75,91 +79,39 @@ Seguir este orden dentro del flujo vertical del formulario para mejorar la cogni
 
 ## 4. Spacing & Separators
 
-- **Between Sections**: Use `FormSection` with icons and a standard vertical gap (`space-y-6` on form, but `pt-4` inside `FormSection`).
-- **Between Fields**: `gap-4` (Standard) or `gap-6` (Complex grids).
-- **Internal Padding (forma directa, sin FormSplitLayout)**: Usar `px-4 pb-4 pt-2` en el contenedor `<form>`. El padding del surface (Drawer: default `px-8 pb-8`; BaseModal: `p-6` con ScrollArea) se mantiene intacto.
-- **Internal Padding (con FormSplitLayout en Drawer)**: Pasar `contentClassName="p-0"` al `Drawer`. El padding lo inyecta `FormSplitLayout` en su área principal.
-- **Internal Padding (con FormSplitLayout en BaseModal)**: Pasar `contentClassName="p-0"` **y** `hideScrollArea={true}` al `BaseModal`. El padding lo inyecta `FormSplitLayout`.
+Una sola escala para todas las superficies de formulario (ADR-0172). Los valores son roles de `globals.css` sobre `--u`, igual que `--control-h-*` (ADR-0142), y siguen el dial de densidad y puntero: valen a `k = 1` y con puntero táctil (`k = 1,125`) crecen un 12,5 %.
 
-> **Anti-patrón “double padding”**: Nunca dejar el padding por defecto del surface (Drawer: `px-8 pb-8`; BaseModal: `p-6`) activo cuando `FormSplitLayout` es el hijo directo. Obtendrás padding duplicado y dos barras de scroll. Ver [§6](#6-split-layouts-formspitlayout).
+| Capa | Valor (`k = 1`) | Quién lo decide |
+| :--- | :--- | :--- |
+| Etiqueta → control | 4 px | `Labeled*` |
+| Entre campos | 16 px (`--form-gap-field`) | `FormStack` / `FormGrid` |
+| Entre secciones | 32 px (`--form-gap-section`) | `<FormStack level="sections">` |
+| Margen del cuerpo de un drawer | 24 px (`p-6`, `--drawer-body-pad`) | El marco (`EntityDrawer`) |
+
+- **Un drawer no escribe `space-y-*` ni `gap-*` con un número** entre campos o secciones: usa `FormStack` y `FormGrid`. Hasta la fase 1 del ADR-0172 se aceptan `space-y-4` / `gap-4` entre campos y `space-y-8` entre secciones.
+- **El gap de 16 px es el de reposo.** Un error o una ayuda en línea pertenecen al campo y empujan los campos de abajo.
+- **Margen del cuerpo:** lo pone solo el marco. Ningún cuerpo ni pestaña de un drawer añade `p-*`, `px-*` ni `py-*` en su elemento raíz; no existen `noPadding`, `flush` ni `contentClassName` con padding, y las colecciones llevan el mismo margen que el resto. `DrawerLayout` no se anida.
+- **`Section.Header spaced`** (`pt-4`) no se usa dentro de un `FormStack`: sumaría 16 px a los 32 px de la escala.
+- **Pie fijo:** el área de trabajo declara `scroll-padding-bottom` igual a la altura del pie, para que un campo enfocado no quede tapado.
+
+> **Anti-patrón «double padding»:** añadir un `div p-6` dentro de un cuerpo que el marco ya envuelve con `p-6` da 48 px, y agregarlo solo en creación hace que el formulario cambie de margen al guardar. La prueba `entity-drawers.body.contract.test.ts` falla con el archivo y la línea.
+
+**Prueba de contrato.** El ritmo de los campos lo vigila `form-surfaces.contract.test.ts` en todas las superficies; el margen y los escapes de los drawers los vigila `entity-drawers.body.contract.test.ts` (ver [component-entity-drawer.md](./component-entity-drawer.md) §«Prueba de contrato»).
 
 ---
 
 ## 5. Form Structure Components
 
-### FormSection 🟢
+### FormSection y FormSplitLayout (retirados)
 
-Separador visual estandarizado para agrupar campos lógicamente. Implementa el **Level 1** de la [jerarquía visual](./typography-scale.md).
-
-```tsx
-<FormSection title="Alcance y Referencia" icon={Layers} />
-```
-
-| prop | type | required | default | notes |
-|------|------|----------|---------|-------|
-| `title` | `string` | ✅ | — | Texto del separador |
-| `icon` | `LucideIcon \| ElementType` | ❌ | — | Icono opcional a la izquierda |
-| `className` | `string` | ❌ | — | Clases adicionales |
-
-Patrón visual: `──── [Icon] TITLE ────` (línea-título-línea centrada).
-
-#### ¿Cuándo usar FormSection?
-
-| Señal | Decisión |
-|:---|:---|
-| Formulario con **≥2 grupos temáticos distintos** (ej: identidad + ubicación + contacto) | ✅ Usar `FormSection` para separar cada grupo |
-| Formulario con **un grupo condicional** que aparece/desaparece (ej: opciones de lista, detalles de envío) | ✅ Usar `FormSection` para el grupo condicional |
-| Formulario con **≥15 campos** que necesitan orientación visual para el escaneo | ✅ Usar `FormSection` |
-| Formulario embebido en tabs donde cada tab ya es un dominio lógico | ✅ Usar solo si dentro del tab hay ≥2 sub-grupos |
-
-#### ¿Cuándo NO usar FormSection?
-
-| Señal | Decisión |
-|:---|:---|
-| Formulario con **≤6 campos todos del mismo dominio** (ej: UoM: nombre, categoría, tipo, ratio) | ❌ No usar — el título del modal ya provee contexto |
-| Formulario con **1 solo campo** (ej: renombrar grupo, cambiar estado) | ❌ No usar — es ruido visual |
-| **Una sola sección** que abarcaría todo el formulario | ❌ No usar — si todo pertenece al mismo tema, el separador no separa nada |
-| El título del `FormSection` es idéntico o redundante con el título del modal/tab | ❌ No usar — información duplicada |
-
-> **Regla de oro**: Un `FormSection` solo se justifica cuando el usuario **necesita saber que los campos que siguen pertenecen a un tema diferente** del anterior. Si todos los campos hablan del mismo tema, el separador es ruido.
-
-### FormSplitLayout 🟢
-
-Layout estándar para formularios en modo edición que incluyen un sidebar de auditoría/actividad.
-
-```tsx
-<FormSplitLayout
-    sidebar={<ActivitySidebar entityId={id} entityType="product" />}
-    showSidebar={!!initialData?.id}
->
-    {/* Form Content / Tabs */}
-</FormSplitLayout>
-```
-
-| prop | type | required | default | notes |
-|------|------|----------|---------|-------|
-| `children` | `ReactNode` | ✅ | — | Contenido principal del formulario |
-| `sidebar` | `ReactNode` | ❌ | — | Contenido del sidebar (típicamente `ActivitySidebar`) |
-| `showSidebar` | `boolean` | ❌ | `false` | Mostrar sidebar (típicamente solo en edit mode) |
-| `sidebarWidth` | `string` | ❌ | `"w-72"` | Ancho del sidebar |
-| `className` | `string` | ❌ | — | Clases para el área del formulario |
-
-**Reglas:**
-- El sidebar solo se muestra en modo **edición** (`showSidebar={!!initialData?.id}`).
-- El sidebar es `hidden lg:flex` por defecto (responsive).
-- El área del formulario es scrollable; el sidebar es fijo.
+`FormSection` se reemplazó por `Section` / `Section.Header` (ADR-0136) y `FormSplitLayout` por el riel del marco `EntityDrawer` (ADR-0170): el riel de comentarios y actividad lo pone el marco cuando existe `record.id`, y el drawer no lo monta. Ya no se documenta su API aquí.
 
 ### ActivitySidebar 🟢
 
-Sidebar de auditoría que muestra el historial de cambios de una entidad (via Django Simple History). Se integra **exclusivamente** como prop `sidebar` de `FormSplitLayout`; nunca se instancia de forma independiente.
+Sidebar de auditoría que muestra el historial de cambios de una entidad (via Django Simple History). Solo se usa en superficies que no usan `EntityDrawer` (por ejemplo un modal con pestañas): en un drawer de entidad el riel lo pone el marco (ADR-0170).
 
 ```tsx
-<FormSplitLayout
-    sidebar={<ActivitySidebar entityId={initialData.id} entityType="employee" />}
-    showSidebar={!!initialData?.id}
->
-    {/* Form Content */}
-</FormSplitLayout>
+<ActivitySidebar entityId={initialData.id} entityType="employee" />
 ```
 
 | prop | type | required | default | notes |
@@ -218,62 +170,21 @@ Sidebar de auditoría que muestra el historial de cambios de una entidad (via Dj
 
 #### Posición en el layout
 
-El sidebar **siempre** ocupa el lado derecho del área del formulario. Lo posiciona `FormSplitLayout`; no se debe mover ni reposicionar manualmente.
+El sidebar **siempre** ocupa el lado derecho del área del formulario; no se debe mover ni reposicionar manualmente.
 
 ```
-Drawer (contentClassName="p-0") o BaseModal (hideScrollArea + contentClassName="p-0")
+Superficie sin EntityDrawer (p. ej. BaseModal)
   └─ TabBar [opcional]
        └─ TabBarContent
-            └─ FormSplitLayout          ← gestiona la bipartición
-                 ├─ form (izquierda, flex-1, scrollable)
-                 └─ ActivitySidebar     ← SIEMPRE derecha, w-72, fijo
+            ├─ form (izquierda, flex-1, scrollable)
+            └─ ActivitySidebar     ← SIEMPRE derecha, w-72, fijo
 ```
 
 - **Ancho fijo**: `w-72` (288 px). No modificar.
 - **Responsive**: el sidebar es `hidden lg:flex` — en pantallas < lg no se muestra. No añadir fallback visible.
 - **Scroll**: el sidebar tiene su propio `ScrollArea` interno; el área del formulario tiene el suyo. Ambos son independientes.
 
-#### Separadores
-
-| Separador | Quién lo provee | Clase |
-|:----------|:----------------|:------|
-| Línea vertical entre form y sidebar | `FormSplitLayout` | `border-l bg-muted/5` |
-| Línea horizontal bajo el título interno del sidebar | `ActivitySidebar` internamente | `border-b pb-3 mb-4` |
-
-**Regla**: no añadir `border`, `shadow`, ni `Card` alrededor de `ActivitySidebar`. El único separador exterior es el `border-l` que inyecta `FormSplitLayout`.
-
-#### Pattern completo (modo edición con tabs)
-
-```tsx
-// BaseModal con tabs vertical — el sidebar va DENTRO del primer tab
-<BaseModal
-    size={initialData ? "xl" : "lg"}
-    hideScrollArea={true}
-    contentClassName="p-0"
-    allowOverflow={true}
-    footer={<FormFooter actions={<>...</>} />}
->
-    <TabBar orientation="vertical" ...>
-        <TabBarContent value="general">
-            <FormSplitLayout
-                sidebar={<ActivitySidebar entityId={initialData.id} entityType="product" />}
-                showSidebar={!!initialData?.id}
-            >
-                <form className="space-y-6 px-4 pb-4 pt-4">
-                    {/* campos */}
-                </form>
-            </FormSplitLayout>
-        </TabBarContent>
-        <TabBarContent value="config">
-            {/* sin sidebar en tabs secundarios */}
-        </TabBarContent>
-    </TabBar>
-</BaseModal>
-```
-
-> El sidebar **solo aparece en el primer tab** (o en el tab de “General”). Los tabs secundarios no lo repiten.
-
----
+> En un drawer de entidad el riel lo pone el marco (`EntitySidebar`, ADR-0111 y ADR-0170) y `ActivitySidebar` no se monta a mano. Esta sección solo aplica a superficies que no usan `EntityDrawer`.
 
 ### FormFooter 🟢
 
@@ -305,39 +216,9 @@ Layout estandarizado para el footer de formularios y modales.
 
 ---
 
-## 6. Split Layouts (FormSplitLayout)
+## 6. Drawers de entidades
 
-Cuando un formulario incluye un sidebar de auditoría o actividad (típicamente en modo “Edit”), usar el componente `FormSplitLayout`.
-
-### Standard Configuration
-- **Sidebar Width**: `w-72` fixed.
-- **Form Area**: Scrollable and flexible.
-- **Sidebar Slot**:
-    - **Visuals**: `border-l bg-muted/5`
-    - **Responsive**: `hidden lg:flex` (Standard for high-density forms)
-
-### Implementation Pattern
-> [!WARNING]
-> **Anti-Patrón de Doble Padding:** `Drawer` inyecta padding (`px-8 pb-8`) y scroll por defecto. `BaseModal` inyecta padding (`p-6`) y ScrollArea. `FormSplitLayout` también inyecta su propio padding y scroll. Si usas el surface + `FormSplitLayout` sin configuración, obtendrás barras de scroll dobles y paddings gigantes. **SIEMPRE** debes pasar `contentClassName="p-0"` al surface cuando su hijo directo sea `FormSplitLayout`. En `BaseModal` además debes pasar `hideScrollArea={true}`.
-
-```tsx
-<BaseModal
-    open={open}
-    onOpenChange={setOpen}
-    size="lg"
-    hideScrollArea={true}   // 1. Elimina el ScrollArea default y su p-6
-    contentClassName="p-0"  // 2. Asegura que el contenedor no tenga margen
->
-    <FormSplitLayout 
-        sidebar={<ActivitySidebar entityId={id} entityType="type" />}
-        showSidebar={!!initialData?.id}
-    >
-        <form className="space-y-6">
-            {/* Form Content */}
-        </form>
-    </FormSplitLayout>
-</BaseModal>
-```
+El cuerpo de un drawer de entidad lo arma `EntityDrawer` con uno de sus arquetipos (`catalog`, `master`, `record`, `ledger`; los documentos usan `DocumentSheet`). El marco fija lado, ancho, riel, pie y margen. Ver [component-entity-drawer.md](./component-entity-drawer.md); este contrato solo define el ritmo de los campos dentro de ese cuerpo ([§1](#1-grid-systems) y [§4](#4-spacing--separators)).
 
 ---
 
@@ -430,27 +311,20 @@ La columna **edit** se aplica cuando `hasSidebar` es `true` (presencia del `Acti
 #### Drawer (default)
 
 ```tsx
-import { formDrawerWidth } from "@/lib/form-widths"
-
-export function AccountForm({ open, onOpenChange, initialData }: Props) {
-  const width = formDrawerWidth("medium", !!initialData?.id)
-
+// El ancho lo fija el arquetipo de EntityDrawer (formDrawerWidth con y sin riel); solo se pasa `size`.
+export function AccountDrawer({ open, onOpenChange, record }: Props) {
   return (
-    <Drawer
+    <EntityDrawer
+      archetype="catalog"
+      size="medium"
+      label="accounting.account"
+      record={record}
       open={open}
       onOpenChange={onOpenChange}
-      side="left"
-      defaultSize={width}
-      contentClassName={initialData?.id ? "p-0" : undefined}
-      footer={<FormFooter actions={<><CancelButton/><SubmitButton>Guardar</SubmitButton></>} />}
+      form={{ id: "account-form", pending }}
     >
-      <FormSplitLayout
-        showSidebar={!!initialData?.id}
-        sidebar={initialData?.id ? <ActivitySidebar entityType="account" entityId={initialData.id} /> : undefined}
-      >
-        {/* form fields */}
-      </FormSplitLayout>
-    </Drawer>
+      {/* secciones y campos: el marco pone el margen, el riel y el pie */}
+    </EntityDrawer>
   )
 }
 ```
@@ -498,5 +372,5 @@ export function PurchaseOrderForm({ open, onOpenChange, initialData }: Props) {
 - [ ] Pasé el tier de `FormComplexity` correcto según la cantidad de campos
 - [ ] `hasSidebar` refleja la presencia real del `ActivitySidebar`
 - [ ] No usé `useMemo` ni constante intermedia para el cálculo
-- [ ] El `ActivitySidebar` aparece sólo en modo edición, dentro de `FormSplitLayout`
+- [ ] El `ActivitySidebar` aparece sólo en modo edición (en un drawer de entidad lo pone el marco)
 - [ ] `npm run type-check` pasa sin errores nuevos
