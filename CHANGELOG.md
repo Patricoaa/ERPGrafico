@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.45](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.44...v0.4.45) (2026-12-02)
+
+
+### ✨ Features
+
+* **forms:** FormStack, FormGrid y roles de ritmo en globals.css (ADR-0172 fase 1) ([2b8e0c1](https://github.com/Patricoaa/ERPGrafico/commit/2b8e0c1b1b37b07046144a999216f4c46f30af7e))
+
+
+### 🧪 Testing
+
+* **drawer:** el padding global de las pestañas es p-drawer-body ([1a74b9f](https://github.com/Patricoaa/ERPGrafico/commit/1a74b9ff6962c309d7026e902c1cb3b3ff3e3764))
+
 ### [0.4.44](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.43...v0.4.44) (2026-12-02)
 
 
