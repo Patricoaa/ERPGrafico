@@ -87,16 +87,27 @@ const CLASSIFICATION: Record<string, Entry> = {
     "accounting.rcvimport": E("features/accounting/components/rcv/RcvImportDrawer.tsx"),
 }
 
-const NEEDLE = /EntityDrawer|DocumentDrawerShell|DocumentSheet|OrderSheet|InvoiceSheet|PaymentSheet|BankStatementSheet|POSSessionSheet|AccountingPeriodSheet|F29DeclarationSheet/
+// The file must RENDER a frame element (not merely mention one in a comment or import), so a drawer
+// cannot satisfy the contract while still mounting its own `<Drawer>`.
+const FRAME_JSX = /<(EntityDrawer|DocumentDrawerShell|DocumentSheet|OrderSheet|InvoiceSheet|PaymentSheet|BankStatementSheet|POSSessionSheet|AccountingPeriodSheet|F29DeclarationSheet)[\s>/]/
+const HAND_MADE_DRAWER = /<Drawer[\s>]/
 
 describe("ENTITY_DRAWERS — marco único (ADR-0170 fase 8)", () => {
     it("clasifica exactamente las entradas del registro", () => {
         expect(Object.keys(CLASSIFICATION).sort()).toEqual(Object.keys(ENTITY_DRAWERS).sort())
     })
 
-    it.each(Object.entries(CLASSIFICATION).filter(([, e]) => e.kind !== "exception"))("%s usa el marco", (_label, entry) => {
+    it.each(Object.entries(CLASSIFICATION).filter(([, e]) => e.kind !== "exception"))("%s renderiza el marco", (_label, entry) => {
         if (entry.kind === "exception") return
         const source = readFileSync(join(process.cwd(), entry.file), "utf8")
-        expect(source).toMatch(NEEDLE)
+        expect(source).toMatch(FRAME_JSX)
+    })
+
+    it.each(Object.entries(CLASSIFICATION).filter(([, e]) => e.kind !== "exception"))("%s no monta un <Drawer> a mano", (_label, entry) => {
+        if (entry.kind === "exception") return
+        const source = readFileSync(join(process.cwd(), entry.file), "utf8")
+        // A skeleton `<Drawer>` while an id-resolver loads is the only tolerated use; it never owns the form.
+        const mounts = source.match(new RegExp(HAND_MADE_DRAWER, "g")) ?? []
+        expect(mounts.length).toBeLessThanOrEqual(source.includes("isLoading") || source.includes("skeleton") ? 1 : 0)
     })
 })

@@ -130,8 +130,7 @@ export function DocumentDrawerShell(props: DocumentDrawerShellProps) {
             title={title}
             subtitle={subtitle}
             icon={icon}
-            contentClassName="bg-muted/30"
-            headerActions={<><span className="text-3xs font-bold uppercase tracking-widest text-muted-foreground/50 border border-border/30 rounded-md px-2 py-0.5 select-none">Vista</span>{headerActions}</>}
+            headerActions={headerActions}
             footer={footer}
             isLoading={isLoading}
             error={error}

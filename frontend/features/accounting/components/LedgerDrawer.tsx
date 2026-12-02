@@ -4,12 +4,11 @@ import React, {useState, useEffect, useMemo} from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { useServerDate } from "@/hooks/useServerDate"
 import { Book } from "lucide-react"
-import { useDrawerIdentity } from "@/features/_shared"
-import { DocumentActionsMenu, Drawer, IconButton, PeriodPicker, SkeletonShell } from '@/components/shared'
+import { EntityDrawer } from "@/features/_shared"
+import { IconButton, PeriodPicker } from '@/components/shared'
 import { DocumentPreviewModal, useDocumentOutput } from '@/features/documents'
 import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from '@/lib/date-presets'
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
-import { formDrawerWidth } from "@/lib/form-widths"
 
 import { JournalEntryDrawer } from "@/features/accounting/components/JournalEntryDrawer"
 
@@ -79,12 +78,13 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
     const endStr = dateRange ? format(dateRange.to, 'yyyy-MM-dd') : ''
 
     // Fetch ledger data
-    const { data, isLoading } = useLedger(accountId, startStr, endStr)
+    const { data, isLoading, error } = useLedger(accountId, startStr, endStr)
 
-    const identity = useDrawerIdentity('accounting.account', 'view', { code: accountCode, name: accountName }, {
+    const record = useMemo(() => ({ id: accountId }), [accountId])
+    const identityOptions = useMemo(() => ({
         overrideTitle: "Libro Mayor",
         overrideSubtitle: accountCode && accountName ? `${accountCode} — ${accountName}` : accountName || accountCode || undefined,
-    })
+    }), [accountCode, accountName])
     // ADR-0169: libro mayor en PDF con el mismo rango que se ve en pantalla
     const outputRef = useMemo(
         () => (open && startStr && endStr ? { label: 'accounting.account', id: accountId, params: { start_date: startStr, end_date: endStr } } : null),
@@ -120,37 +120,27 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                     <Book className="h-4 w-4 text-primary" />
                 </IconButton>
             ))}
-            <Drawer
-                fillContent
+            <EntityDrawer
+                archetype="ledger"
+                label="accounting.account"
+                record={record}
+                identityOptions={identityOptions}
                 open={open}
                 onOpenChange={setOpen}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                side="left"
                 boundary="embedded"
-                resizable={false}
-                showOverlay={true}
-                defaultSize={formDrawerWidth("master", false)}
-                contentClassName="p-0"
-                headerActions={outputRef && data ? <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} /> : undefined}
+                showOverlay
+                isLoading={(isLoading || !dateRange) && !data}
+                error={error}
+                output={outputRef && data ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
             >
-                 {open && dateRange && (
-                     <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
-                         <SkeletonShell isLoading={isLoading} ariaLabel="Cargando libro mayor">
-                             <LedgerContent
-                                 accountId={accountId}
-                                 startDate={startStr}
-                                 endDate={endStr}
-                                 dateRange={dateRange}
-                                 setDateRange={setDateRange}
-                                 data={data}
-                                 isLoading={isLoading}
-                             />
-                         </SkeletonShell>
-                     </div>
-                 )}
-             </Drawer>
+                {open && dateRange && (
+                    <LedgerContent
+                        dateRange={dateRange}
+                        setDateRange={setDateRange}
+                        data={data}
+                    />
+                )}
+            </EntityDrawer>
             {outputRef && <DocumentPreviewModal {...output.previewState} title={`Libro mayor ${accountCode ?? ""}`.trim()} />}
         </>
     )
@@ -160,18 +150,11 @@ function LedgerContent({
     dateRange,
     setDateRange,
     data,
-    isLoading
 }: {
-    accountId: number;
-    startDate: string;
-    endDate: string;
     dateRange: { from: Date; to: Date };
     setDateRange: (range: { from: Date; to: Date } | undefined) => void;
     data: LedgerData | undefined;
-    isLoading: boolean;
 }) {
-    const { serverDate } = useServerDate()
-
     // Own URL keys (`ledger_…`): the drawer opens over another list and must not touch its search.
     const query = useCollectionQuery(ledgerMovementEntity, { sorting: "client", urlPrefix: "ledger_" })
     const { search } = query
