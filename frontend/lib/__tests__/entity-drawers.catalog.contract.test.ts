@@ -16,9 +16,12 @@ const CATALOG_LABELS = [
     "settings.group",
     "hr.payrollconcept",
     "hr.absence",
+    "hr.employeemovement",
     "treasury.terminaldevice",
     "treasury.terminalprovider",
     "treasury.creditline",
+    "treasury.bank",
+    "treasury.paymentmethod",
 ] as const
 
 describe("EntityDrawer catalog — permisos (ADR-0170)", () => {

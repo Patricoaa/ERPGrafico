@@ -132,7 +132,6 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                 resizable={false}
                 showOverlay={true}
                 defaultSize={formDrawerWidth("master", false)}
-                mode="view"
                 contentClassName="p-0"
                 headerActions={outputRef && data ? <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} /> : undefined}
             >

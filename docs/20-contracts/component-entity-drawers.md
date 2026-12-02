@@ -15,6 +15,8 @@ related_adrs:
   - ADR-0020 (URL-state edit pattern)
 ---
 
+> **Actualización (ADR-0170, fase 8):** `FormSplitLayout`, `useDrawerMode` y `Drawer.mode` se retiraron. Las fichas de entidad usan `EntityDrawer` (`component-entity-drawer.md`); los formularios de operación y las fichas documentales usan `DrawerLayout` (`rightRail`, `rightRailCollapsible`, `rightRailStorageKey`, `contentClassName`) y derivan el modo con `modeProp ?? (registro ? "edit" : "create")`. Donde este documento nombre las piezas retiradas, léelo con esa sustitución; el contrato nuevo prevalece.
+
 # Contract: Entity Drawer Registry & Global Opener
 
 > **Origen:** [ADR-0028](../10-architecture/adr/0028-entity-drawer-registry.md). Reemplaza a `TransactionViewModal`.

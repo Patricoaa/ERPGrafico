@@ -164,6 +164,24 @@ def test_absence_detail_exposes_edit_lock(api_client):
 
 
 @pytest.mark.django_db
+def test_employee_movement_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170: el movimiento con empleado trae edit_lock en el detalle (bloqueado fuera de borrador); la lista no."""
+    from contacts.models import Contact
+    from hr.models import Employee, EmployeeMovement
+
+    employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
+    draft = EmployeeMovement.objects.create(employee=employee, kind="ADVANCE", date="2026-09-10", amount=50000, status="DRAFT")
+    posted = EmployeeMovement.objects.create(employee=employee, kind="ADVANCE", date="2026-09-11", amount=60000, status="POSTED")
+    assert api_client.get(f"/api/hr/employee-movements/{draft.pk}/").data["edit_lock"]["locked"] is False
+    lock = api_client.get(f"/api/hr/employee-movements/{posted.pk}/").data["edit_lock"]
+    assert lock["locked"] is True
+    assert lock["mutable_fields"] == ["notes"]
+    listing = api_client.get("/api/hr/employee-movements/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert rows and all("edit_lock" not in row for row in rows)
+
+
+@pytest.mark.django_db
 def test_contact_detail_exposes_edit_lock_and_list_does_not(api_client):
     """ADR-0170 fase 5: la ficha del contacto trae edit_lock; la lista no."""
     from contacts.models import Contact
@@ -280,3 +298,20 @@ def test_bom_detail_exposes_edit_lock(api_client):
     )
     bom = BillOfMaterials.objects.create(product=product, name="LdM base", yield_uom=uom)
     assert "edit_lock" in api_client.get(f"/api/production/boms/{bom.pk}/").data
+
+
+@pytest.mark.django_db
+def test_bank_and_payment_method_detail_expose_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del banco y del método de pago trae edit_lock; la lista no."""
+    from accounting.models import Account
+    from treasury.models import Bank, PaymentMethod, TreasuryAccount
+
+    bank = Bank.objects.create(name="Banco Test")
+    acc = Account.objects.create(code="1.1.98", name="Caja pm", account_type="ASSET")
+    ta = TreasuryAccount.objects.create(name="Caja PM", account=acc, account_type=TreasuryAccount.Type.CASH)
+    method = PaymentMethod.objects.create(name="Efectivo test", method_type="CASH", treasury_account=ta)
+    for url, pk in (("/api/treasury/banks/", bank.pk), ("/api/treasury/payment-methods/", method.pk)):
+        assert "edit_lock" in api_client.get(f"{url}{pk}/").data
+        rows = api_client.get(url).data
+        rows = rows["results"] if isinstance(rows, dict) else rows
+        assert rows and "edit_lock" not in rows[0]

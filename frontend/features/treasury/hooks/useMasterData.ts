@@ -23,8 +23,10 @@ export function useBanks() {
         staleTime: staleTime.reference,
     })
 
-    const invalidate = () => {
+    const invalidate = (id?: number) => {
         invalidateCrossFeature(queryClient, [BANKS_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this bank's.
+        if (id) queryClient.invalidateQueries({ queryKey: ['/treasury/banks', String(id)] })
     }
 
     const createMutation = useMutation({
@@ -40,9 +42,9 @@ export function useBanks() {
     const updateMutation = useMutation({
         mutationFn: ({ id, payload }: { id: number; payload: BankUpdatePayload }) =>
             treasuryApi.updateBank(id, payload),
-        onSuccess: () => {
+        onSuccess: (_data, v) => {
             markLocalMutation()
-            invalidate()
+            invalidate(v.id)
             toast.success('Banco actualizado')
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -50,9 +52,9 @@ export function useBanks() {
 
     const archiveMutation = useMutation({
         mutationFn: (id: number) => treasuryApi.archiveBank(id),
-        onSuccess: () => {
+        onSuccess: (_data, id) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
             toast.success('Banco archivado')
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -60,9 +62,9 @@ export function useBanks() {
 
     const restoreMutation = useMutation({
         mutationFn: (id: number) => treasuryApi.restoreBank(id),
-        onSuccess: () => {
+        onSuccess: (_data, id) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
             toast.success('Banco restaurado')
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -70,9 +72,9 @@ export function useBanks() {
 
     const deleteMutation = useMutation({
         mutationFn: (id: number) => treasuryApi.deleteBank(id),
-        onSuccess: () => {
+        onSuccess: (_data, id) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
             toast.success('Banco eliminado')
         },
         onError: (err) => toast.error(getErrorMessage(err)),
@@ -106,8 +108,10 @@ export function usePaymentMethods() {
         staleTime: staleTime.reference,
     })
 
-    const invalidate = () => {
+    const invalidate = (id?: number) => {
         invalidateCrossFeature(queryClient, [PAYMENT_METHODS_KEYS.all, ALLOWED_PAYMENT_METHODS_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this method's.
+        if (id) queryClient.invalidateQueries({ queryKey: ['/treasury/payment-methods', String(id)] })
     }
 
     const createMutation = useMutation({
@@ -123,9 +127,9 @@ export function usePaymentMethods() {
     const updateMutation = useMutation({
         mutationFn: ({ id, payload }: { id: number; payload: PaymentMethodUpdatePayload }) =>
             treasuryApi.updatePaymentMethod(id, payload),
-        onSuccess: () => {
+        onSuccess: (_data, v) => {
             markLocalMutation()
-            invalidate()
+            invalidate(v.id)
             toast.success('Método actualizado')
         },
         onError: () => toast.error('Error al guardar método'),
@@ -133,9 +137,9 @@ export function usePaymentMethods() {
 
     const deleteMutation = useMutation({
         mutationFn: (id: number) => treasuryApi.deletePaymentMethod(id),
-        onSuccess: () => {
+        onSuccess: (_data, id) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
             toast.success('Método eliminado')
         },
         onError: () => toast.error('Error al eliminar'),
@@ -145,9 +149,9 @@ export function usePaymentMethods() {
     const archiveMutation = useMutation({
         mutationFn: ({ id, is_active }: { id: number, is_active: boolean }) =>
             treasuryApi.updatePaymentMethod(id, { is_active }),
-        onSuccess: () => {
+        onSuccess: (_data, v) => {
             markLocalMutation()
-            invalidate()
+            invalidate(v.id)
         },
         onError: () => toast.error('Error al archivar el método'),
     })

@@ -300,7 +300,7 @@ class LoanInstallmentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class EmployeeMovementSerializer(serializers.ModelSerializer):
+class EmployeeMovementSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     """Movimiento con el empleado: pago de remuneración, anticipo o préstamo (ADR-0156)."""
 
     display_id = serializers.CharField(read_only=True)

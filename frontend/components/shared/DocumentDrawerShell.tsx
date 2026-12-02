@@ -9,7 +9,7 @@ import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 import { Banner } from "./Banner"
 import { DrawerFrame } from "./DrawerFrame"
-import { FormSplitLayout } from "./FormSplitLayout"
+import { DrawerLayout } from "./DrawerLayout"
 import type { PanelBaseProps } from "./PanelHeader"
 import { SkeletonShell } from "./SkeletonShell"
 import { TabBar, TabBarContent } from "./TabBar"
@@ -127,11 +127,11 @@ export function DocumentDrawerShell(props: DocumentDrawerShellProps) {
             onOpenChange={onOpenChange}
             side={side ?? "left"}
             defaultSize={drawerSize ?? formDrawerWidth("master", true)}
-            mode="view"
             title={title}
             subtitle={subtitle}
             icon={icon}
-            headerActions={headerActions}
+            contentClassName="bg-muted/30"
+            headerActions={<><span className="text-3xs font-bold uppercase tracking-widest text-muted-foreground/50 border border-border/30 rounded-md px-2 py-0.5 select-none">Vista</span>{headerActions}</>}
             footer={footer}
             isLoading={isLoading}
             error={error}
@@ -185,15 +185,15 @@ function DocumentSheetBody({
         )
     }
     return (
-        <FormSplitLayout
-            collapsible
-            showSidebar={!!sidebar}
-            sidebar={sidebar}
-            className={cn("min-w-0 h-full overflow-hidden p-0", className)}
+        <DrawerLayout
+            noPadding
+            rightRailCollapsible
+            rightRail={sidebar || undefined}
+            contentClassName={cn("min-w-0 h-full overflow-hidden p-0", className)}
         >
             {lifecycle && <div className="shrink-0 border-b px-6 py-3">{lifecycle}</div>}
             <SheetTabs tabs={tabs} tab={tab} onTabChange={onTabChange} defaultTab={defaultTab} />
-        </FormSplitLayout>
+        </DrawerLayout>
     )
 }
 

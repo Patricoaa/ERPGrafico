@@ -46,6 +46,8 @@ const CLASSIFICATION: Record<string, Entry> = {
     "treasury.posterminal": E(POS_TERMINAL),
     "treasury.terminalprovider": E("features/treasury/components/ProviderDrawer.tsx"),
     "treasury.terminaldevice": E("features/treasury/components/DeviceDrawer.tsx"),
+    "treasury.bank": E("features/treasury/components/BankDrawer.tsx"),
+    "treasury.paymentmethod": E("features/treasury/components/PaymentMethodDrawer.tsx"),
     "settings.group": E("features/users/components/GroupDrawer.tsx"),
     "production.bom": E("features/production/components/BOMDrawer.tsx"),
     "accounting.rcvdocument": E("features/accounting/components/rcv/RcvDocumentDrawer.tsx"),
@@ -79,12 +81,10 @@ const CLASSIFICATION: Record<string, Entry> = {
     "inventory.inventorycount": X("legacy system, pending EditableCollection (spec §4.5)"),
     "treasury.bankloan": X("loan record: operation form (spec §2)"),
     "accounting.budget": X("budget editor: operation surface"),
-    "treasury.bank": X("BaseModal form, pending migration"),
-    "treasury.paymentmethod": X("BaseModal form, pending migration"),
     "treasury.creditcardstatement": X("statement detail modal"),
     "pos.session": X("embedded POS mode (spec §2)"),
-    "hr.employeemovement": X("pending migration to the document archetype (spec §4.5)"),
-    "accounting.rcvimport": X("pending migration to the record archetype"),
+    "hr.employeemovement": E("features/hr/components/EmployeeMovementDrawer.tsx"),
+    "accounting.rcvimport": E("features/accounting/components/rcv/RcvImportDrawer.tsx"),
 }
 
 const NEEDLE = /EntityDrawer|DocumentDrawerShell|DocumentSheet|OrderSheet|InvoiceSheet|PaymentSheet|BankStatementSheet|POSSessionSheet|AccountingPeriodSheet|F29DeclarationSheet/

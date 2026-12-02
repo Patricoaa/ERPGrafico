@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Drawer, Banner, LabeledInput, FormFooter, CancelButton, SubmitButton, MoneyDisplay, FormSplitLayout, Section } from "@/components/shared"
+import { Drawer, Banner, LabeledInput, FormFooter, CancelButton, SubmitButton, MoneyDisplay, DrawerLayout, Section } from "@/components/shared"
 import { Send, AlertCircle, Settings } from 'lucide-react'
 import { useLoanMutations } from '../hooks/useLoans'
 import { showApiError } from '@/lib/errors'
@@ -154,7 +154,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                 />
             }
         >
-            <FormSplitLayout className="space-y-6 p-6">
+            <DrawerLayout noPadding contentClassName="space-y-6 p-6">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
                     <Section.Header spaced title="Datos del Desembolso" icon={Send} />
@@ -263,7 +263,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                     )}
                 </form>
             </Form>
-            </FormSplitLayout>
+            </DrawerLayout>
         </Drawer>
     )
 }

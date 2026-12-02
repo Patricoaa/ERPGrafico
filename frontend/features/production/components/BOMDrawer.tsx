@@ -24,7 +24,7 @@ import { productionApi, useAllowedDteTypes, useInvalidateBomDetail } from "../ho
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { DataCell, FormLineItemsTable, FormSplitLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
+import { DataCell, FormLineItemsTable, DrawerLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
 import { formatQuantity } from "@/lib/money"
@@ -332,7 +332,7 @@ export function BOMDrawer({
     const output = useDocumentOutput(outputRef)
 
     const renderForm = (isView: boolean) => (
-                <FormSplitLayout className="p-6">
+                <DrawerLayout noPadding contentClassName="p-6">
                     <SkeletonShell isLoading={isFetchingInitialData} ariaLabel={`Cargando formulario de ${getDomainConceptTitle('ldm').toLowerCase()}`} className="flex-1 flex flex-col">
                         <Form {...form}>
                             <form id={formId}
@@ -928,7 +928,7 @@ if (p.has_variants) fetchLineVariants(p.id)
                             </form>
                         </Form>
                     </SkeletonShell>
-                </FormSplitLayout>
+                </DrawerLayout>
     )
 
     return (

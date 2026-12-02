@@ -82,7 +82,6 @@ export * from './PageContainer';
 export * from './PageSectionHeader';
 export * from './TabBar';
 export * from './FormFooter';
-export * from './FormSplitLayout';
 export * from './DrawerLayout';
 export * from './RailNav';
 export * from './DrawerResizableRail';

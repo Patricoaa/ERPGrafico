@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useDrawerMode } from "@/features/_shared/drawer/useDrawerMode"
 import { PaymentSheet } from "./PaymentSheet"
 import { PaymentFormDrawer } from "./PaymentFormDrawer"
 import type { PaymentInitialData } from "@/types/forms"
@@ -51,11 +50,8 @@ export function PaymentDrawer({
         entityId && !initialData ? entityId : null
     )
 
-    // Derive mode using canonical hook
-    const { mode, isView } = useDrawerMode({
-        mode: modeProp,
-        initialData: initialData ?? (fetchedPayment as PaymentInitialData | undefined),
-    })
+    const mode: DrawerMode = modeProp ?? ((initialData ?? fetchedPayment) ? 'edit' : 'create')
+    const isView = mode === 'view'
 
     // Sync loading state
     useEffect(() => {

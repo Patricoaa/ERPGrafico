@@ -16,10 +16,10 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, SkeletonShell, FormSplitLayout, StatusBadge } from "@/components/shared"
+import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, SkeletonShell, DrawerLayout, StatusBadge } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { financeApi, useBillingInvoices } from "@/features/finance"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
 import { formatCurrency } from "@/lib/money"
 import { ActivitySidebar } from "@/features/audit"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -73,7 +73,8 @@ export function PaymentFormDrawer({
     const setOpen = onOpenChange || setOpenState
 
     const entityId = paymentId ?? initialData?.id ?? null
-    const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData: entityId ? { id: entityId } : undefined })
+    const mode: DrawerMode = modeProp ?? (entityId ? 'edit' : 'create')
+    const isViewMode = mode === 'view'
     const { data: paymentData, isLoading: isViewLoading } = usePayment(isViewMode ? entityId : null)
 
     const [loading, setLoading] = useState(false)
@@ -177,7 +178,7 @@ export function PaymentFormDrawer({
 
     const formContent = (
         <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
-            <FormSplitLayout className="space-y-6 p-6" sidebar={undefined} showSidebar={false}>
+            <DrawerLayout noPadding contentClassName="space-y-6 p-6">
                 <Form {...form}>
                     <form id="payment-form" onSubmit={form.handleSubmit(onSubmit)}>
                         <fieldset disabled={loading} className="space-y-6 group">
@@ -289,7 +290,7 @@ export function PaymentFormDrawer({
                         </fieldset>
                     </form>
                 </Form>
-            </FormSplitLayout>
+            </DrawerLayout>
         </SkeletonShell>
     )
 
@@ -314,7 +315,6 @@ export function PaymentFormDrawer({
                 contentClassName="p-0"
                 title={identity.title}
                 subtitle={identity.subtitle}
-                mode={mode}
                 footer={isViewMode ? undefined : (
                     <FormFooter
                         actions={
