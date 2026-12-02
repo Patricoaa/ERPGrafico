@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.36](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.35...v0.4.36) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **drawers:** asiento contable sobre EntityDrawer y consistencia de los documentos (ADR-0170) ([b5efa2a](https://github.com/Patricoaa/ERPGrafico/commit/b5efa2a7c8e917f900862d1fb54c4734e71be0a6))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** JournalEntryViewSet usa EditPolicyMixin porque el asiento declara edit_policy (ADR-0091) ([8ab3526](https://github.com/Patricoaa/ERPGrafico/commit/8ab3526c0f403a21bf1ac24c4d07dc495a7040e9))
+
 ### [0.4.35](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.34...v0.4.35) (2026-12-02)
 
 
