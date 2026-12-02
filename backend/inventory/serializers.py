@@ -331,7 +331,7 @@ class ProductSimpleSerializer(ListPriceFieldsMixin, serializers.ModelSerializer)
         ]
 
 
-class ProductSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
+class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
     uom_name = serializers.CharField(source="uom.name", read_only=True)

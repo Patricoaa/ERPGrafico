@@ -23,7 +23,7 @@ class CustomTokenRefreshSerializer(TokenRefreshSerializer):
             raise InvalidToken("User does not exist")
 
 
-class UserSerializer(serializers.ModelSerializer):
+class UserSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     permissions = serializers.SerializerMethodField()
     groups = serializers.SlugRelatedField(
         many=True, slug_field="name", queryset=Group.objects.all(), required=False

@@ -2,28 +2,20 @@
 
 import * as React from "react"
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect, useMemo } from "react"
+import { useId, useState, useEffect, useMemo } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { type UserInitialData } from "@/types/forms"
-import { toast } from "sonner"
-import { usersApi, type SodWarning } from "../api/usersApi"
-import { useSingleUser } from "../hooks/useUserSearch"
+import { usersApi } from "../api/usersApi"
+import { useUserMutations } from "../hooks/useUserMutations"
 import { useBundles } from "../hooks/useRbac"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
 import { Plus, User, ShieldCheck, Users, Crown } from "lucide-react"
-import { EntitySidebar } from "@/features/comments"
 import {
-    Drawer,
-    CancelButton,
-    SubmitButton,
     LabeledInput,
-    DrawerLayout,
-    FormFooter,
     LabeledSwitch,
-    SkeletonShell,
     FormSelectionGroup,
     type FormSelectionOption,
     Section,
@@ -32,7 +24,7 @@ import {
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { type AppGroup } from "@/types/entities"
 import { type RbacBundle } from "../api/rbacApi"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer } from "@/features/_shared"
 import { useAuth } from "@/contexts/AuthContext"
 import { userSchema, type UserFormValues } from "../schema"
 
@@ -127,13 +119,16 @@ interface UserDrawerProps {
     trigger?: React.ReactNode
     open?: boolean
     onOpenChange?: (open: boolean) => void
-    mode?: DrawerMode
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
 }
 
 function extractGroupList(data: { results?: AppGroup[] } | AppGroup[]): AppGroup[] {
     if (Array.isArray(data)) return data
     return data.results ?? []
 }
+
+const USER_FORM_FIELDS = ["username", "contact", "password", "is_active", "is_superuser"]
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -144,29 +139,27 @@ export function UserDrawer({
     trigger,
     open: controlledOpen,
     onOpenChange: setControlledOpen,
-    mode: modeProp,
+    recordPending = false,
 }: UserDrawerProps) {
     const [internalOpen, setInternalOpen] = useState(false)
     const isControlled = controlledOpen !== undefined
     const open = isControlled ? controlledOpen : internalOpen
     const setOpen = isControlled ? (setControlledOpen as (v: boolean) => void) : setInternalOpen
-    const [loading, setLoading] = useState(false)
+    const { saveUser, isSaving: loading } = useUserMutations()
+    // Unique per instance: the toolbar and the empty state each mount a creation drawer.
+    const formId = useId()
     const [isFetchingDeps, setIsFetchingDeps] = useState(false)
     const [availableRoles, setAvailableRoles] = useState<AppGroup[]>([])
     const [availableTeams, setAvailableTeams] = useState<AppGroup[]>([])
     const [activeTab, setActiveTab] = useState("general")
     const [pendingSuperuserGrant, setPendingSuperuserGrant] = useState(false)
     const { user: currentUser } = useAuth()
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
 
     // Bundle metadata for role detail tooltips (cached 5 min)
     const { data: bundleMeta = [] } = useBundles()
 
-    const userId = initialData?.id ?? null
-    const { user: apiUser, loading: userLoading } = useSingleUser(userId)
-
     const parsedInitialValues = useMemo(() => {
-        const source = apiUser ?? initialData ?? {}
+        const source = initialData ?? {}
         const rawGroups = (source as { groups?: unknown[] }).groups || []
         const roles: string[] = rawGroups
             .filter((g): g is AppGroup => typeof g === "object" && g !== null && (g as AppGroup).kind === "ROLE")
@@ -179,7 +172,7 @@ export function UserDrawer({
         const fallbackRoles = roles.length === 0 && allGroupNames.length > 0 ? allGroupNames : roles
 
         return {
-            username: initialData?.username || apiUser?.username || "",
+            username: initialData?.username || "",
             roles: fallbackRoles,
             teams,
             contact: Number((source as { contact?: number }).contact || 0),
@@ -187,7 +180,7 @@ export function UserDrawer({
             is_active: (source as { is_active?: boolean }).is_active ?? true,
             is_superuser: (source as { is_superuser?: boolean }).is_superuser ?? false,
         }
-    }, [apiUser, initialData])
+    }, [initialData])
 
     const form = useForm<UserFormValues>({
         resolver: zodResolver(userSchema),
@@ -214,12 +207,13 @@ export function UserDrawer({
         void fetchDisplayData()
     }, [open])
 
-    const isFetchingInitialData = open && (isFetchingDeps || userLoading)
+    const isFetchingInitialData = open && isFetchingDeps
 
     useInitializeDrawerForm({
         form,
-        open: open && !userLoading,
-        initialData: apiUser ?? initialData,
+        open,
+        initialData,
+        recordPending,
         getEntityId: () => initialData?.id,
         defaultValues: parsedInitialValues,
         mapData: () => parsedInitialValues,
@@ -232,7 +226,6 @@ export function UserDrawer({
             return
         }
         setPendingSuperuserGrant(false)
-        setLoading(true)
         try {
             const groups = [...data.roles, ...data.teams]
             const payload: Record<string, unknown> = {
@@ -244,26 +237,11 @@ export function UserDrawer({
             }
             if (data.password) payload.password = data.password
 
-            let result: { sod_warnings?: SodWarning[] } = {}
-            if (initialData?.id) {
-                result = await usersApi.updateUser(initialData.id, payload)
-                toast.success("Usuario actualizado")
-            } else {
-                result = await usersApi.createUser(payload)
-                toast.success("Usuario creado")
-            }
-
-            if (result.sod_warnings && result.sod_warnings.length > 0) {
-                const labels = result.sod_warnings.map((w) => w.label).join(", ")
-                toast.warning(`Conflictos de segregación detectados: ${labels}`, { duration: 8000 })
-            }
-
+            await saveUser({ id: initialData?.id ?? null, payload })
             setOpen(false)
             if (onSuccess) onSuccess()
         } catch (error: unknown) {
             showApiError(error, "Error al procesar usuario")
-        } finally {
-            setLoading(false)
         }
     }
 
@@ -276,9 +254,13 @@ export function UserDrawer({
     }
 
     const tabErrors = getTabsWithErrors()
-    const identity = useDrawerIdentity("core.user", mode, initialData, {
-        overrideSubtitle: "Gestión de cuentas, roles y equipos.",
-    })
+
+    // The fields live in several tabs: take the user to the first one with an error.
+    const onSubmitError = () => {
+        const current = getTabsWithErrors()
+        const first = Object.keys(current).find((k) => current[k])
+        if (first) setActiveTab(first)
+    }
 
     const watchedRoles = form.watch("roles")
     const watchedTeams = form.watch("teams")
@@ -288,10 +270,10 @@ export function UserDrawer({
     const canGrantSuperuser = currentUser?.is_superuser || currentUser?.permissions?.includes("core.change_user")
     // Self-escalation blocked for non-superusers
     const isSelf = currentUser?.id !== undefined && initialData?.id !== undefined && currentUser.id === initialData.id
-    const superuserToggleDisabled = isView || !canGrantSuperuser || (!currentUser?.is_superuser && isSelf)
+    const superuserToggleDisabledFor = (locked: boolean) => locked || !canGrantSuperuser || (!currentUser?.is_superuser && isSelf)
 
     return (
-        <>
+        <Form {...form}>
             {trigger ? (
                 React.isValidElement(trigger) ? (
                     React.cloneElement(
@@ -315,64 +297,29 @@ export function UserDrawer({
             )}
 
 
-            <Drawer
-                fillContent
+            <EntityDrawer
+                archetype="master"
+                label="core.user"
+                size="master"
+                record={initialData}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={setOpen}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                defaultSize="100%"
-                contentClassName="p-0"
-                mode={mode}
-                icon={identity.icon}
-                side="left"
-                footer={
-                    isView ? undefined : (
-                        <FormFooter
-                            actions={
-                                <>
-                                    <CancelButton onClick={() => setOpen(false)} disabled={loading} />
-                                    <SubmitButton
-                                        type="submit"
-                                        onClick={form.handleSubmit(onSubmit)}
-                                        loading={loading}
-                                    >
-                                        {initialData ? "Guardar Cambios" : "Crear Usuario"}
-                                    </SubmitButton>
-                                </>
-                            }
-                        />
-                    )
-                }
+                isLoading={isFetchingInitialData}
+                form={{ id: formId, pending: loading, fields: USER_FORM_FIELDS, submitLabel: initialData ? "Guardar Cambios" : "Crear Usuario" }}
+                identityOptions={{ overrideSubtitle: "Gestión de cuentas, roles y equipos." }}
             >
-                <SkeletonShell
-                    isLoading={isFetchingInitialData}
-                    ariaLabel="Cargando formulario de usuario"
-                    className="flex-1 flex flex-col h-full"
-                >
-                    <Form {...form}>
-                        <form
-                            id="user-form"
-                            onSubmit={form.handleSubmit(onSubmit)}
-                            className="flex-1 w-full h-full flex flex-col overflow-visible min-h-0"
-                        >
-                                <DrawerLayout
-                                    contentDisabled={isView || loading}
+                {(ctx) => {
+                    const locked = ctx.readOnly || recordPending
+                    const superuserToggleDisabled = superuserToggleDisabledFor(locked)
+                    return (
+                                <EntityDrawer.Tabs
                                     activeTab={activeTab}
                                     onTabChange={setActiveTab}
-                                    rightRail={
-                                        initialData?.id ? (
-                                            <EntitySidebar
-                                                entityId={initialData.id.toString()}
-                                                entityType="user"
-                                            />
-                                        ) : undefined
-                                    }
-                                    rightRailCollapsible
-                                    rightRailStorageKey="erpgrafico.drawer.sidebar.user"
                                     tabs={[
                                         {
                                             value: "general",
+                                            form: true,
                                             label: "General",
                                             icon: User,
                                             hasErrors: !!tabErrors["general"],
@@ -471,6 +418,7 @@ export function UserDrawer({
                                         },
                                         {
                                             value: "roles",
+                                            form: true,
                                             label: "Roles",
                                             icon: ShieldCheck,
                                             hasErrors: !!tabErrors["roles"],
@@ -482,7 +430,7 @@ export function UserDrawer({
                                                     availableRoles={availableRoles}
                                                     bundleMeta={bundleMeta}
                                                     isLoading={isFetchingDeps}
-                                                    disabled={isView || watchedIsSuperuser}
+                                                    disabled={locked || watchedIsSuperuser}
                                                     isSuperuser={watchedIsSuperuser}
                                                     canGrantSuperuser={canGrantSuperuser}
                                                     superuserToggleDisabled={superuserToggleDisabled}
@@ -495,6 +443,7 @@ export function UserDrawer({
                                         },
                                         {
                                             value: "equipos",
+                                            form: true,
                                             label: "Equipos",
                                             icon: Users,
                                             badge: watchedTeams?.length > 0 ? String(watchedTeams.length) : undefined,
@@ -504,17 +453,18 @@ export function UserDrawer({
                                                     form={form}
                                                     availableTeams={availableTeams}
                                                     isLoading={isFetchingDeps}
-                                                    disabled={isView}
+                                                    disabled={locked}
                                                 />
                                             ),
                                         },
                                     ]}
                                 />
-                        </form>
-                    </Form>
-                </SkeletonShell>
-            </Drawer>
-        </>
+                    )
+                }}
+            </EntityDrawer>
+            {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
+            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
+        </Form>
     )
 }
 

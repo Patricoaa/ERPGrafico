@@ -102,7 +102,7 @@ class EmployeeConceptAmountSerializer(serializers.ModelSerializer):
         read_only_fields = ["employee"]
 
 
-class EmployeeSerializer(serializers.ModelSerializer):
+class EmployeeSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     contact_detail = ContactMiniSerializer(source="contact", read_only=True)
     afp_detail = AFPSerializer(source="afp", read_only=True)
     display_id = serializers.CharField(read_only=True)

@@ -4,13 +4,12 @@ import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { useMemo } from "react"
 import { useSearchParams, usePathname, useRouter } from "next/navigation"
 import { Plus } from "lucide-react"
-import { ActionConfirmModal } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
 import { usePosTerminals } from "@/features/sales"
-import type { Terminal } from "@/features/treasury"
-import { posTerminalActions, type PosTerminalActionsCtx } from "@/features/sales/posTerminalActions"
-import { useConfirmAction } from "@/hooks/useConfirmAction"
+import { useRecordActions } from "@/features/_shared"
+import { posTerminalActions } from "../posTerminalActions"
+import { usePosTerminalRecordActions } from "../hooks/usePosTerminalRecordActions"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { posTerminalEntity, posTerminalViews } from "../entity-view/posTerminal.entity"
 import { PosTerminalDrawer } from "./PosTerminalDrawer"
@@ -22,7 +21,7 @@ interface PosTerminalClientViewProps {
 }
 
 export function PosTerminalClientView({ externalOpen, onExternalOpenChange, createAction }: PosTerminalClientViewProps) {
-    const { terminals, toggleActive, deleteTerminal, refetch, isLoading, isError } = usePosTerminals()
+    const { terminals, refetch, isLoading, isError } = usePosTerminals()
     const query = useCollectionQuery(posTerminalEntity, { sorting: "client" })
     const { status, search: text } = query.search.filters
     const searchParams = useSearchParams()
@@ -33,27 +32,11 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
-    const handleToggleActive = async (terminal: Terminal) => {
-        try {
-            await toggleActive(terminal)
-        } catch {
-            // Error already handled by hook
-        }
-    }
+    // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = usePosTerminalRecordActions()
+    const { forCollection } = useRecordActions(posTerminalActions, recordActions.ctx, "treasury.posterminal")
 
-    const deleteConfirm = useConfirmAction<Terminal>(async (terminal: Terminal) => {
-        try {
-            await deleteTerminal(terminal)
-        } catch {
-            // Error already handled by hook
-        }
-   })
-
-    const handleDelete = (terminal: Terminal) => {
-        deleteConfirm.requestConfirm(terminal)
-    }
-
-    // The terminals endpoint returns every terminal: status and free text filter here.
+    // The management list returns every terminal, archived included: status and free text filter here.
     const filteredTerminals = useMemo(() => {
         const needle = text?.trim().toLowerCase()
         return terminals.filter((t) => {
@@ -62,12 +45,6 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
             return [t.name, t.code, t.location].some((value) => value?.toLowerCase().includes(needle))
         })
     }, [terminals, status, text])
-
-    const actionsCtx: PosTerminalActionsCtx = {
-        onEdit: (terminal) => openEntity("treasury.posterminal", terminal.id, terminal),
-        onToggleActive: (terminal) => handleToggleActive(terminal),
-        onDelete: (terminal) => handleDelete(terminal),
-    }
 
     const { view, onViewChange } = useCollectionViewMode("treasury.terminal")
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
@@ -93,7 +70,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
                 view={view}
                 onViewChange={onViewChange}
                 onOpen={(terminal) => openEntity("treasury.posterminal", terminal.id, terminal)}
-                actions={posTerminalActions.forCollection(actionsCtx)}
+                actions={forCollection}
                 query={query}
             >
                 <Collection.Toolbar action={toolbarAction} />
@@ -118,14 +95,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={deleteConfirm.isOpen}
-                onOpenChange={(open: boolean) => { if (!open) deleteConfirm.cancel() }}
-                onConfirm={deleteConfirm.confirm}
-                title="Eliminar Punto de Venta"
-                description={`¿Está seguro de eliminar el punto de venta "${deleteConfirm.payload?.name || ''}"? Esta acción no se puede deshacer.`}
-                variant="destructive"
-            />
+            {recordActions.dialogs}
         </div>
     )
 }

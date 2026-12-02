@@ -353,6 +353,7 @@ const REGISTRY = {
     description: 'Lista de materiales y componentes',
     shortTemplate: 'LDM-{id}',
     listUrl: '/production/boms',
+    changePermission: 'production.change_billofmaterials',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.stockmove': {

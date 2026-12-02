@@ -1,11 +1,9 @@
 "use client"
 
-import { useGlobalModals } from "@/components/providers"
 import React, { useState, useEffect } from "react"
-import { toast } from "sonner"
-import { useTreasuryAccounts, type TreasuryAccount, treasuryAccountActions, type TreasuryAccountActionsCtx } from "@/features/treasury"
-import { ActionConfirmModal } from '@/components/shared'
-import { showApiError } from "@/lib/errors"
+import { useTreasuryAccounts, treasuryAccountActions } from "@/features/treasury"
+import { useRecordActions } from "@/features/_shared"
+import { useTreasuryAccountRecordActions } from "../hooks/useTreasuryAccountRecordActions"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { treasuryAccountEntity, treasuryAccountViews } from "../entity-view/treasuryAccount.entity"
 
@@ -29,9 +27,8 @@ interface TreasuryAccountsClientViewProps {
 export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProps> = ({ activeTab, externalOpen, createAction }) => {
     const query = useCollectionQuery(treasuryAccountEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { accounts, isLoading, isRefetching, isError, archiveAccount, refetch } = useTreasuryAccounts({ filters: query.params })
+    const { accounts, isLoading, isRefetching, isError, refetch } = useTreasuryAccounts({ filters: query.params })
     const { view, onViewChange } = useCollectionViewMode("treasury.treasuryaccount")
-    const [archiveTarget, setArchiveTarget] = useState<TreasuryAccount | null>(null)
     const [isBankModalOpen, setIsBankModalOpen] = useState(false)
     const [isMethodModalOpen, setIsMethodModalOpen] = useState(false)
     const [isLocalAccountModalOpen, setIsLocalAccountModalOpen] = useState(false)
@@ -41,7 +38,6 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     const pathname = usePathname()
     const searchParams = useSearchParams()
 
-    const { openEntity } = useGlobalModals()
 
     const handleCloseModal = () => {
         setIsBankModalOpen(false)
@@ -54,8 +50,6 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
             router.replace(`${pathname}?${params.toString()}`, { scroll: false })
         }
     }
-
-    const handleEdit = (account: TreasuryAccount) => openEntity("treasury.treasuryaccount", account.id, account)
 
     const handleExternalAction = () => {
         switch (activeTab) {
@@ -79,23 +73,9 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
         }
     }, [externalOpen])
 
-    const confirmArchive = async () => {
-        if (!archiveTarget) return
-        const isArchiving = archiveTarget.is_active
-        try {
-            await archiveAccount({ id: archiveTarget.id, is_active: !archiveTarget.is_active })
-            toast.success(`Cuenta ${isArchiving ? "archivada" : "restaurada"} correctamente`)
-        } catch (error) {
-            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} la cuenta`)
-        } finally {
-            setArchiveTarget(null)
-        }
-    }
-
-    const actionsCtx: TreasuryAccountActionsCtx = {
-        onEdit: (item) => handleEdit(item),
-        onArchive: (item) => setArchiveTarget(item),
-    }
+    // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useTreasuryAccountRecordActions()
+    const { forCollection } = useRecordActions(treasuryAccountActions, recordActions.ctx, "treasury.treasuryaccount")
 
     const collection = useEntityCollection(
         treasuryAccountEntity,
@@ -112,7 +92,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
                     query={query}
                     view={view}
                     onViewChange={onViewChange}
-                    actions={treasuryAccountActions.forCollection(actionsCtx)}
+                    actions={forCollection}
                 >
                     <Collection.Toolbar action={activeTab === "accounts" ? createAction : undefined} />
                     <Collection.View
@@ -160,18 +140,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
 
         </Tabs>
 
-        <ActionConfirmModal
-            open={archiveTarget !== null}
-            onOpenChange={(open) => { if (!open) setArchiveTarget(null) }}
-            title={archiveTarget?.is_active ? "Archivar Cuenta de Tesorería" : "Restaurar Cuenta de Tesorería"}
-            variant={archiveTarget?.is_active ? "warning" : "default"}
-            onConfirm={confirmArchive}
-            confirmText={archiveTarget?.is_active ? "Archivar" : "Restaurar"}
-            description={archiveTarget?.is_active
-                ? "¿Está seguro de archivar esta cuenta? Dejará de estar disponible para nuevas operaciones de tesorería."
-                : "¿Está seguro de restaurar esta cuenta de tesorería?"}
-        />
-
+        {recordActions.dialogs}
 
         <TreasuryAccountWizard
             open={isLocalAccountModalOpen}

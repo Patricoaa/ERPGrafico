@@ -32,8 +32,12 @@ export interface EntityDrawerForm {
     id: string
     pending?: boolean
     submitLabel?: string
+    /** The drawer's own block on saving (e.g. an open POS session), beyond the edit policy. */
+    disabled?: boolean
     /** Fields the form declares; with a locked record, the footer shows only if one is still editable. */
     fields?: string[]
+    /** Left side of the footer (e.g. running totals). */
+    footerStart?: ReactNode
 }
 
 export interface EntityDrawerProps {
@@ -93,7 +97,8 @@ function EntityDrawerRoot({
     const formHasEditable = !!form?.fields?.some((f) => editable.has(f))
     // Locked with fields still editable: the form disables the rest per field (ctx.isFieldEditable);
     // otherwise (or when the form does not declare its fields) the whole workspace is disabled.
-    const workspaceDisabled = state.pending || (state.readOnly && !formHasEditable)
+    // A drawer without `form` (read-only sheet with its own actions) has nothing to lock or warn about.
+    const workspaceDisabled = state.pending || !!form?.pending || (!!form && state.readOnly && !formHasEditable)
     const showFooter = !!form && preset.footer && (!state.readOnly || state.pending || formHasEditable)
     const submitText = form?.submitLabel ?? (state.mode === "create" ? `Crear ${entityTitle}` : "Guardar cambios")
 
@@ -121,7 +126,7 @@ function EntityDrawerRoot({
     } else {
         content = (
             <div className="flex min-h-0 flex-1 flex-col">
-                {state.lockReason && (
+                {form && state.lockReason && (
                     <Banner tone="warning" live="none" className="shrink-0 rounded-none border-x-0 border-t-0">
                         {state.lockReason}
                     </Banner>
@@ -156,10 +161,11 @@ function EntityDrawerRoot({
             headerActions={headerActions}
             footer={showFooter && form ? (
                 <FormFooter
+                    leftActions={form.footerStart}
                     actions={
                         <>
                             <CancelButton onClick={() => onOpenChange(false)} disabled={form.pending} />
-                            <SubmitButton type="submit" form={form.id} loading={form.pending} disabled={state.pending}>
+                            <SubmitButton type="submit" form={form.id} loading={form.pending} disabled={state.pending || form.disabled}>
                                 {submitText}
                             </SubmitButton>
                         </>

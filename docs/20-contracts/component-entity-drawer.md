@@ -27,6 +27,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 | **Pestañas** | `EntityDrawer.Tabs` (underline de `DrawerLayout`). Como máximo 5; las vacías van con `hidden`. |
 | **Área de trabajo** | En vista sin campos editables, queda dentro de un `fieldset disabled`. El riel, las pestañas y el ⋮ siguen activos. En vista con campos editables, el formulario deshabilita el resto con `ctx.isFieldEditable`. |
 | **Riel** | `EntitySidebar` (comentarios y actividad, ADR-0111) cuando `record.id` existe, también en vista. Es colapsable. No aparece al crear ni en `ledger`. |
+| **Sin `form`** | Una ficha de lectura (p. ej. el socio) no pasa `form`: no muestra el aviso de edición ni deshabilita el área de trabajo; sus acciones siguen en el ⋮. |
 | **Pie** | `FormFooter` con Cancelar · `Crear {título}` / `Guardar cambios`, solo si el drawer pasa `form` y hay algo que guardar. |
 
 ## 2. Arquetipos

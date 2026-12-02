@@ -7,7 +7,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRecordById } from "@/hooks/useRecordById"
 import type { ProductCategory, AppGroup } from "@/types/entities"
 import type { Contact } from "@/features/contacts"
-import type { Terminal, PaymentTerminalProvider, PaymentTerminalDevice, Bank, PaymentMethod } from "@/features/treasury"
+import type { Account } from "@/features/accounting"
+import type { TreasuryAccount, Terminal, PaymentTerminalProvider, PaymentTerminalDevice, Bank, PaymentMethod } from "@/features/treasury"
 import type { UoM, Attribute } from "@/features/inventory"
 import type { UoMCategory } from "@/features/inventory/hooks/useUoMs"
 import type {
@@ -228,11 +229,6 @@ const PosTerminalDrawer = dynamic(
     { ssr: false, loading: () => skeleton("caja") }
 )
 
-const PosTerminalDrawerById = dynamic(
-    () => import("@/features/sales").then((m) => m.PosTerminalDrawerById),
-    { ssr: false, loading: () => skeleton("caja") }
-)
-
 const ProviderDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.ProviderDrawer),
     { ssr: false, loading: () => skeleton("proveedor de pago") }
@@ -416,13 +412,10 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
 
     // ── Treasury ──────────────────────────────────────────────────────────────
-    "treasury.treasuryaccount": ({ id, open, onOpenChange, onSuccess }) => (
-        <TreasuryAccountDrawer
-            open={open}
-            onOpenChange={onOpenChange}
-            accountId={id}
-            onSuccess={() => onSuccess?.()}
-        />
+    "treasury.treasuryaccount": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<TreasuryAccount> endpoint="/treasury/accounts" id={id} data={data} label="cuenta de tesorería" refetch>
+            {(record, pending) => <TreasuryAccountDrawer open={open} onOpenChange={onOpenChange} account={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
 
     // ── Production ────────────────────────────────────────────────────────────
@@ -452,7 +445,6 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             <ProductDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
         ) : (
             <ProductDrawer
-                mode={data ? undefined : 'create'}
                 open={open}
                 onOpenChange={onOpenChange}
                 initialData={data as ProductInitialData}
@@ -528,40 +520,41 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // ── HR ────────────────────────────────────────────────────────────────────
     // * requires full employee data — EntityBadge always provides it
     "hr.employee": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<Employee> endpoint="/hr/employees" id={id} data={data} label="empleado">
-            {(record) => <EmployeeDrawer open={open} onOpenChange={onOpenChange} employee={record} onSaved={() => onSuccess?.()} />}
+        <RecordDrawer<Employee> endpoint="/hr/employees" id={id} data={data} label="empleado" refetch>
+            {(record, pending) => <EmployeeDrawer open={open} onOpenChange={onOpenChange} employee={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
     // El detalle dispara onUpdate tras confirmar/pagar/anular sin cerrarse: refresca la lista, no cierra la pestaña.
     "hr.payroll": ({ id, open, onOpenChange }) => <PayrollDrawerEntry id={id} open={open} onOpenChange={onOpenChange} />,
 
     // ── Accounting ────────────────────────────────────────────────────────────
-    // * requires full account data — EntityBadge always provides it
+    // * the account detail is loaded by id (RecordDrawer) — EntityBadge always provides it
     "accounting.account": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <AccountRecordDrawer id={id} data={data} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />
+        <RecordDrawer<Account> endpoint="/accounting/accounts" id={id} data={data} label="cuenta contable" refetch>
+            {(record, pending) => <AccountRecordDrawer account={record} recordPending={pending} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />}
+        </RecordDrawer>
     ),
 
     // ── Users ─────────────────────────────────────────────────────────────────
     // * requires full user data — EntityBadge always provides it
     "core.user": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <RecordDrawer<UserInitialData> endpoint="/core/users" id={id} data={data} label="usuario">
-            {(record) => <UserDrawer open={open} onOpenChange={onOpenChange} initialData={record} onSuccess={() => onSuccess?.()} />}
+        <RecordDrawer<UserInitialData> endpoint="/core/users" id={id} data={data} label="usuario" refetch>
+            {(record, pending) => <UserDrawer open={open} onOpenChange={onOpenChange} initialData={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
 
     // ── Treasury hardware ─────────────────────────────────────────────────────
-    // * requires full terminal/provider data — EntityBadge always provides it
-    "treasury.terminal": ({ open, onOpenChange, data, onSuccess }) => (
-        <PosTerminalDrawer
-            open={open}
-            onOpenChange={onOpenChange}
-            terminal={(data as Terminal | null) ?? null}
-            onSuccess={() => onSuccess?.()}
-        />
+    // Cajas POS: se abren por id (el detalle trae `edit_lock`); `treasury.posterminal` es la etiqueta documental
+    // del modelo y `treasury.terminal` la que usan las insignias y la lista.
+    "treasury.terminal": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<Terminal> endpoint="/treasury/pos-terminals" id={id} data={data} label="caja POS" refetch>
+            {(record, pending) => <PosTerminalDrawer open={open} onOpenChange={onOpenChange} terminal={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
-    // Etiqueta documental del modelo POSTerminal: relaciones sesión ↔ caja abren aquí (solo id).
-    "treasury.posterminal": ({ id, open, onOpenChange, onSuccess }) => (
-        <PosTerminalDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
+    "treasury.posterminal": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<Terminal> endpoint="/treasury/pos-terminals" id={id} data={data} label="caja POS" refetch>
+            {(record, pending) => <PosTerminalDrawer open={open} onOpenChange={onOpenChange} terminal={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
     "treasury.terminalprovider": ({ id, open, onOpenChange, data, onSuccess }) => (
         <RecordDrawer<PaymentTerminalProvider> endpoint="/treasury/terminal-providers" id={id} data={data} label="proveedor de terminal" refetch>

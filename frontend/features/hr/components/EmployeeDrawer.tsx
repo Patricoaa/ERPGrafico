@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useEmployeeFormDeps } from "../hooks/useEmployees"
 import { toast } from "sonner"
@@ -10,13 +10,12 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useEmployeeMutations } from '../hooks/useEmployeeMutations'
 import type { Employee, EmployeeConceptAmount } from "@/types/hr"
-import { SubmitButton, CancelButton, DrawerLayout, fadeInClass, type DrawerLayoutTab } from "@/components/shared"
-import { UserCog, CalendarCheck2, Plus, ShieldCheck, Link2, HandCoins } from "lucide-react"
-import { EntitySidebar } from "@/features/comments"
+import { fadeInClass } from "@/components/shared"
+import { UserCog, CalendarCheck2, Plus, ShieldCheck, HandCoins } from "lucide-react"
 import { useGlobalModals } from "@/components/providers"
 import { useEmployeeMovementHistory } from "../hooks/useEmployeeMovementHistory"
 import { EmployeeMovementsHistory } from "./EmployeeMovementsHistory"
-import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from "@/features/documents"
+import { useDocumentRelations, relationsTotal } from "@/features/documents"
 
 import {
     Form, FormField
@@ -24,10 +23,11 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { cn, toDateOnlyISO } from "@/lib/utils"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, DatePicker, LabeledContainer, SkeletonShell, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { LabeledInput, LabeledSelect, DatePicker, LabeledContainer, Section } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
+import { employeeActions } from "../employeeActions"
+import { useEmployeeRecordActions } from "../hooks/useEmployeeRecordActions"
 
 export const employeeSchema = z.object({
     contact: z.string().min(1, "Contacto requerido"),
@@ -66,10 +66,11 @@ const narrowChoice = <T extends string>(value: string | null | undefined, allowe
 export interface EmployeeDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Absent → create. */
     employee: Employee | null
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSaved: () => void
-    trigger?: React.ReactNode
-    mode?: DrawerMode
 }
 
 const parseLocalDate = (dateStr?: string) => {
@@ -80,21 +81,14 @@ const parseLocalDate = (dateStr?: string) => {
     return new Date(year, month - 1, day)
 }
 
-/**
- * Bloquea las pestañas de formulario en vista/guardado sin deshabilitar «Relaciones» ni «Movimientos»:
- * `DrawerLayout.contentDisabled` envolvería todas las pestañas en un fieldset deshabilitado
- * y las filas de relaciones dejarían de ser clicables.
- */
-function lockFormTabs(tabs: DrawerLayoutTab[], locked: boolean): DrawerLayoutTab[] {
-    return tabs.map((tab) => tab.value === "relations" || tab.value === "movements"
-        ? tab
-        : { ...tab, content: <fieldset disabled={locked} className="contents">{tab.content}</fieldset> })
-}
+const EMPLOYEE_FORM_FIELDS = ["contact", "position", "department", "start_date", "base_salary", "contract_type", "afp", "salud_type", "jornada_type", "asignacion_familiar"]
 
-export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: modeProp }: EmployeeDrawerProps) {
+/** Ficha de personal: contratación, jornada, haberes, movimientos y relaciones — arquetipo maestro (ADR-0170). */
+export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = false, onSaved }: EmployeeDrawerProps) {
     const { saveEmployee, isSaving: saving } = useEmployeeMutations()
+    // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
+    const formId = useId()
 
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: employee })
     const { dateString } = useServerDate()
 
     const [activeTab, setActiveTab] = useState("contratacion")
@@ -102,6 +96,9 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
     const { data: relations } = useDocumentRelations("hr.employee", employee?.id ?? null, { window: "recent" })
     const { movements } = useEmployeeMovementHistory(employee?.id ?? null)
     const { openEntity } = useGlobalModals()
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useEmployeeRecordActions()
+    const { forDrawer } = useRecordActions(employeeActions, recordActions.ctx, "hr.employee")
     const pendingMovements = movements.filter((mv) => Number(mv.balance) > 0).length
 
     const form = useForm<EmployeeFormValues>({
@@ -139,6 +136,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
         form,
         open,
         initialData: employee,
+        recordPending,
         defaultValues: () => ({
             contact: "",
             position: "",
@@ -246,56 +244,15 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
 
     const watchSalud = form.watch("salud_type")
 
-    const identity = useDrawerIdentity('hr.employee', mode, employee, {
-        overrideSubtitle: employee ? `Ficha de Personal • ${employee.display_id} • ${employee.contact_detail?.name}` : "Ficha de Personal • Recursos Humanos",
-    })
+    const renderTabs = () => (
+                <EntityDrawer.Tabs
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    tabs={[
 
-    const footer = isView ? undefined : (
-        <FormFooter
-            actions={
-                <>
-                    <CancelButton onClick={() => onOpenChange(false)} disabled={saving} />
-                    <SubmitButton
-                        type="submit"
-                        loading={saving}
-                        onClick={form.handleSubmit(onSubmit, onSubmitError)}
-                    >
-                        {employee ? "Actualizar Registro" : "Confirmar Contratación"}
-                    </SubmitButton>
-                </>
-            }
-        />
-    )
-
-    return (
-        <>
-            <Drawer
-                fillContent
-                open={open}
-                onOpenChange={onOpenChange}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                defaultSize={formDrawerWidth("master", !!employee)}
-                contentClassName="p-0 flex flex-col overflow-hidden"
-                mode={mode}
-                footer={footer}
-                side="left"
-            >
-                <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando Ficha de Personal" className="flex-1 flex flex-col h-full">
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit, onSubmitError)} className="flex-1 w-full h-full flex flex-col overflow-visible min-h-0">
-                                <DrawerLayout
-                                    activeTab={activeTab}
-                                    onTabChange={setActiveTab}
-                                    rightRail={employee?.id ? (
-                                        <EntitySidebar entityId={employee.id} entityType="employee" />
-                                    ) : undefined}
-                                    rightRailCollapsible
-                                    rightRailStorageKey="erpgrafico.drawer.sidebar.employee"
-                                    tabs={lockFormTabs([
                                         {
                                             value: "contratacion",
+                                            form: true,
                                             label: "Contratación",
                                             icon: UserCog,
                                             hasErrors: !!tabErrors['contratacion'],
@@ -388,6 +345,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
                                         },
                                         {
                                             value: "jornada",
+                                            form: true,
                                             label: "Jornada y Previsión",
                                             icon: CalendarCheck2,
                                             hasErrors: !!tabErrors['jornada'],
@@ -552,6 +510,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
                                         },
                                         {
                                             value: "haberes",
+                                            form: true,
                                             label: "Haberes Específicos",
                                             icon: Plus,
                                             hasErrors: !!tabErrors['haberes'],
@@ -589,25 +548,39 @@ export function EmployeeDrawer({ open, onOpenChange, employee, onSaved, mode: mo
                                                 </div>
                                             ),
                                         },
-                                        ...(employee?.id ? [{
-                                            value: "movements",
-                                            label: "Movimientos",
-                                            icon: HandCoins,
-                                            badge: pendingMovements || undefined,
-                                            content: <EmployeeMovementsHistory employeeId={employee.id} onOpen={(mv) => openEntity("hr.employeemovement", mv.id, mv)} />,
-                                        }, {
-                                            value: "relations",
-                                            label: "Relaciones",
-                                            icon: Link2,
-                                            badge: relationsTotal(relations),
-                                            content: <DocumentRelationsTab label="hr.employee" id={employee.id} sectionActions={{}} rowActions={() => []} />,
-                                        }] : []),
-                                    ], isView || saving)}
-                                />
-                        </form>
-                    </Form>
-                </SkeletonShell>
-            </Drawer>
-        </>
+                        ...(employee?.id ? [{
+                            value: "movements",
+                            label: "Movimientos",
+                            icon: HandCoins,
+                            badge: pendingMovements || undefined,
+                            content: <EmployeeMovementsHistory employeeId={employee.id} onOpen={(mv) => openEntity("hr.employeemovement", mv.id, mv)} />,
+                        }, { ...relationsTab("hr.employee", employee.id), badge: relationsTotal(relations) }] : []),
+                    ]}
+                />
+    )
+
+    return (
+        <Form {...form}>
+            <EntityDrawer
+                archetype="master"
+                label="hr.employee"
+                size="master"
+                record={employee}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={recordPending ? [] : forDrawer(employee)}
+                isLoading={isFetchingInitialData}
+                form={{ id: formId, pending: saving, fields: EMPLOYEE_FORM_FIELDS, submitLabel: employee ? "Actualizar Registro" : "Confirmar Contratación" }}
+                identityOptions={{
+                    overrideSubtitle: employee ? `Ficha de Personal • ${employee.display_id} • ${employee.contact_detail?.name}` : "Ficha de Personal • Recursos Humanos",
+                }}
+            >
+                {renderTabs()}
+            </EntityDrawer>
+            {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
+            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
+            {recordActions.dialogs}
+        </Form>
     )
 }

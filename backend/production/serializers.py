@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from core.serializers import AttachmentSerializer
+from core.serializers.mixins import EditLockDetailMixin
 from inventory.models import Product
 
 from .models import (
@@ -664,7 +665,7 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
         return ProductionValidator.validate_bom_line(data)
 
 
-class BillOfMaterialsSerializer(serializers.ModelSerializer):
+class BillOfMaterialsSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     lines = BillOfMaterialsLineSerializer(many=True, required=False)
     product_code = serializers.CharField(source="product.code", read_only=True)
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)

@@ -173,3 +173,110 @@ def test_contact_detail_exposes_edit_lock_and_list_does_not(api_client):
     listing = api_client.get("/api/contacts/").data
     rows = listing["results"] if isinstance(listing, dict) else listing
     assert "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_account_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la cuenta contable trae edit_lock; la lista no."""
+    from accounting.models import Account
+
+    account = Account.objects.create(code="9.9.9", name="Caja de prueba", account_type="ASSET")
+    assert "edit_lock" in api_client.get(f"/api/accounting/accounts/{account.pk}/").data
+    listing = api_client.get("/api/accounting/accounts/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_pos_terminal_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la caja POS trae edit_lock; la lista no."""
+    from treasury.models import POSTerminal
+
+    terminal = POSTerminal.objects.create(name="Caja 1", code="T-1")
+    assert "edit_lock" in api_client.get(f"/api/treasury/pos-terminals/{terminal.pk}/").data
+    rows = api_client.get("/api/treasury/pos-terminals/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_inactive_pos_terminal_detail_and_patch_stay_reachable(api_client):
+    """Una caja archivada se puede abrir y reactivar (el filtro is_active es solo de la lista)."""
+    from treasury.models import POSTerminal
+
+    terminal = POSTerminal.objects.create(name="Caja 2", code="T-2", is_active=False)
+    assert api_client.get(f"/api/treasury/pos-terminals/{terminal.pk}/").status_code == 200
+    assert api_client.patch(f"/api/treasury/pos-terminals/{terminal.pk}/", {"is_active": True}, format="json").status_code == 200
+    rows = api_client.get("/api/treasury/pos-terminals/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert all(r["is_active"] for r in rows)
+
+
+@pytest.mark.django_db
+def test_employee_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del empleado trae edit_lock; la lista no."""
+    from contacts.models import Contact
+    from hr.models import Employee
+
+    employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
+    assert "edit_lock" in api_client.get(f"/api/hr/employees/{employee.pk}/").data
+    rows = api_client.get("/api/hr/employees/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_user_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del usuario trae edit_lock; la lista no."""
+    from django.contrib.auth import get_user_model
+
+    user = get_user_model().objects.create(username="ana")
+    assert "edit_lock" in api_client.get(f"/api/core/users/{user.pk}/").data
+    rows = api_client.get("/api/core/users/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_treasury_account_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha de la cuenta de tesorería trae edit_lock; la lista no."""
+    from accounting.models import Account
+    from treasury.models import TreasuryAccount
+
+    acc = Account.objects.create(code="1.1.99", name="Caja test", account_type="ASSET")
+    ta = TreasuryAccount.objects.create(name="Caja 1", account=acc, account_type=TreasuryAccount.Type.CASH)
+    assert "edit_lock" in api_client.get(f"/api/treasury/accounts/{ta.pk}/").data
+    rows = api_client.get("/api/treasury/accounts/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_product_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del producto trae edit_lock; la lista no."""
+    from inventory.models import Product, ProductCategory, UoM, UoMCategory
+
+    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    product = Product.objects.create(
+        name="Tarjeta", category=ProductCategory.objects.create(name="Impresos"), uom=uom, sale_uom=uom,
+        purchase_uom=uom, product_type="STORABLE",
+    )
+    assert "edit_lock" in api_client.get(f"/api/inventory/products/{product.pk}/").data
+    rows = api_client.get("/api/inventory/products/").data
+    rows = rows["results"] if isinstance(rows, dict) else rows
+    assert rows and "edit_lock" not in rows[0]
+
+
+@pytest.mark.django_db
+def test_bom_detail_exposes_edit_lock(api_client):
+    """ADR-0170 fase 5: la LdM trae edit_lock en su detalle."""
+    from inventory.models import Product, ProductCategory, UoM, UoMCategory
+    from production.models import BillOfMaterials
+
+    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    product = Product.objects.create(
+        name="Cuaderno", category=ProductCategory.objects.create(name="Impresos"), uom=uom, sale_uom=uom,
+        purchase_uom=uom, product_type="MANUFACTURABLE",
+    )
+    bom = BillOfMaterials.objects.create(product=product, name="LdM base", yield_uom=uom)
+    assert "edit_lock" in api_client.get(f"/api/production/boms/{bom.pk}/").data

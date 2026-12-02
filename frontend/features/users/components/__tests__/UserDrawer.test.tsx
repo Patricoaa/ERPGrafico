@@ -46,10 +46,10 @@ vi.mock("@/features/_shared", async (importOriginal) => ({
     useDrawerIdentity: () => ({ title: "Usuario", subtitle: "", icon: null }),
 }))
 
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
+vi.mock("@/features/comments", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/comments")>()), EntitySidebar: () => null }))
 
 vi.mock("@/contexts/AuthContext", () => ({
-    useAuth: () => ({ user: { id: 99, is_superuser: true } }),
+    useAuth: () => ({ user: { id: 99, is_superuser: true }, can: () => true }),
 }))
 
 vi.mock("@/hooks/useInitializeDrawerForm", () => ({
