@@ -402,6 +402,12 @@ class Account(TimeStampedModel):
 
 
 class JournalEntry(AuditedModel):
+    # ADR-0091 / ADR-0170: only a draft is editable; a posted entry is corrected by reversal.
+    edit_policy = EditPolicy(
+        editable_statuses=frozenset({"DRAFT"}),
+        mutable_when_locked=frozenset(),
+        locked_message="El asiento ya está publicado y no se puede modificar. Revíertalo y registre uno nuevo.",
+    )
     # NOTE: This class uses "Status" and field name "status" to match the convention of all
     # other transactional models (SaleOrder, Invoice, PurchaseOrder, etc.).
     # The inner class is named both Status AND State (alias) for backwards compatibility.

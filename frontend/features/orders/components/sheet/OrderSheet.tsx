@@ -10,6 +10,7 @@ import {
     DocumentDrawerShell,
     DocumentBackAction,
     DocumentLifecycle,
+    StatusBadge,
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
@@ -220,6 +221,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                 headerActions={(
                     <>
                         {onBack && <DocumentBackAction label="Volver a la lista" onClick={onBack} />}
+                        {order?.status && <StatusBadge status={order.status} label={typeof order.status_display === "string" ? order.status_display : undefined} variant="badge" />}
                         {order && (
                             <DocumentActionsMenu
                                 primary={plan.primary ? toItem(plan.primary) : null}

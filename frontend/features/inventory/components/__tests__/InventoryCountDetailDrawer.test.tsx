@@ -69,11 +69,13 @@ describe("InventoryCountDetailDrawer sobre EditableCollection y DocumentSheet (A
         await waitFor(() => expect(m.saveLines).toHaveBeenCalledWith({ id: 5, lines: [{ line_id: 1, counted_qty: 9 }] }))
     })
 
-    it("«Igual a Stock Teórico» llena todas las líneas y aplicar guarda antes de aplicar", async () => {
+    it("«Igual a Stock Teórico» llena todas las líneas y aplicar pide confirmación y guarda antes de aplicar", async () => {
         m.count.current = makeCount("IN_PROGRESS")
         setup()
         fireEvent.click(screen.getByRole("button", { name: /Igual a Stock Teórico/ }))
         fireEvent.click(await screen.findByRole("button", { name: /Aplicar Conteo/ }))
+        expect(m.applyCount).not.toHaveBeenCalled()
+        fireEvent.click(await screen.findByRole("button", { name: "Aplicar conteo" }))
         await waitFor(() => expect(m.applyCount).toHaveBeenCalledWith(5))
         expect(m.saveLines).toHaveBeenCalledWith({
             id: 5,

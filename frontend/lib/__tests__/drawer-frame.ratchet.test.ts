@@ -25,8 +25,6 @@ const ALLOWED: Record<string, string> = {
     "features/documents/components/DocumentRelationsButton.tsx": "relations list opened from a document",
     "features/users/hooks/useGroupRecordActions.tsx": "group composition viewer opened from the row menu",
     "features/inventory/components/ProductDrawerById.tsx": "skeleton while the product detail loads",
-    // Pending migration (known gap).
-    "features/accounting/components/JournalEntryDrawer.tsx": "PENDING: journal-entry form with its own view/edit/create modes",
 }
 
 const ROOT = process.cwd()

@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect, useMemo, useRef } from "react"
+import { useState, useEffect, useId, useMemo, useRef } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type Control, type FieldValues } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -18,18 +18,15 @@ import { accountingApi } from "@/features/accounting/api/accountingApi"
 import { useAccounts } from "@/features/accounting/hooks/useAccounts"
 import { useServerDate } from "@/hooks/useServerDate"
 import {
+    EntityDrawer,
     useDrawerIdentity,
     type DrawerMode,
 } from "@/features/_shared"
 import {
     Chip,
-    Drawer,
     LabeledInput,
-    CancelButton,
     IconButton,
     PeriodValidationDateInput,
-    SubmitButton,
-    FormFooter,
     DrawerLayout,
     AccountingLinesTable,
     SkeletonShell,
@@ -42,7 +39,6 @@ import {
     type DocumentSheetTab,
     Section,
 } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
 import { EntitySidebar } from "@/features/comments"
 import { DocumentPreviewModal, DocumentRefLink, DocumentRelationsButton, useDocumentOutput, type DocumentRef } from "@/features/documents"
 import { useGlobalModals, useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
@@ -349,7 +345,11 @@ function getRowActions(): (link: DocumentLink) => DocumentActionItem[] {
 interface FormContentProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Data the form is initialised with (list row or detail). */
     initialData?: JournalEntryInitialData
+    /** The record's detail (carries `edit_lock`); absent while it loads or on create. */
+    record?: JournalEntry | null
+    recordPending?: boolean
     mode: DrawerMode
     entityId?: number
     onSuccess?: () => void
@@ -357,17 +357,23 @@ interface FormContentProps {
     onLoadingChange?: (loading: boolean) => void
 }
 
+/**
+ * Manual journal entry: a draft is created/edited in the entity frame (master archetype). A posted entry
+ * is immutable (edit_lock, ADR-0091): the frame disables the workspace and hides the footer.
+ */
 function JournalEntryFormContent({
     open,
     onOpenChange,
     initialData,
+    record,
+    recordPending = false,
     mode,
     entityId,
     onSuccess,
     inline = false,
     onLoadingChange,
 }: FormContentProps) {
-    const isViewMode = mode === "view"
+    const formId = useId()
     const [loading, setLoading] = useState(false)
     const [isPeriodValid, setIsPeriodValid] = useState(true)
     const isMounted = useRef(true)
@@ -472,121 +478,104 @@ function JournalEntryFormContent({
         }
     }
 
-    const width = formDrawerWidth("master", !!initialData?.id)
-    const formValues = form.watch()
+    const description = form.watch("description")
 
-    const identity = useDrawerIdentity(LABEL, mode, initialData as Record<string, unknown> | undefined, {
-        overrideTitle: mode === "edit" ? "Editar Asiento" : undefined,
-        overrideSubtitle: formValues.description || "Registro manual de movimiento",
-    })
-
-    const formFields = (
+    const renderFields = (readOnly: boolean) => (
         <Form {...form}>
-            <form id="journal-entry-form" onSubmit={form.handleSubmit(onSubmit)}>
-                <fieldset disabled={isViewMode} className="contents">
-                    <div className="grid grid-cols-12 gap-4">
-                        <div className="col-span-4">
-                            <FormField
-                                control={form.control}
-                                name="date"
-                                render={({ field }) => (
-                                    <PeriodValidationDateInput
-                                        date={field.value}
-                                        onDateChange={field.onChange}
-                                        validationType="accounting"
-                                        onValidityChange={setIsPeriodValid}
-                                        label="Fecha"
-                                        required
-                                        disabled={isViewMode}
-                                    />
-                                )}
-                            />
+            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                <fieldset disabled={readOnly} className="contents">
+                    <div className="space-y-6 p-6">
+                        <div className="grid grid-cols-12 gap-4">
+                            <div className="col-span-4">
+                                <FormField
+                                    control={form.control}
+                                    name="date"
+                                    render={({ field }) => (
+                                        <PeriodValidationDateInput
+                                            date={field.value}
+                                            onDateChange={field.onChange}
+                                            validationType="accounting"
+                                            onValidityChange={setIsPeriodValid}
+                                            label="Fecha"
+                                            required
+                                            disabled={readOnly}
+                                        />
+                                    )}
+                                />
+                            </div>
+                            <div className="col-span-8">
+                                <FormField
+                                    control={form.control}
+                                    name="description"
+                                    render={({ field, fieldState }) => (
+                                        <LabeledInput
+                                            label="Glosa"
+                                            required
+                                            placeholder="Venta de mercadería..."
+                                            error={fieldState.error?.message}
+                                            {...field}
+                                        />
+                                    )}
+                                />
+                            </div>
                         </div>
-                        <div className="col-span-8">
-                            <FormField
-                                control={form.control}
-                                name="description"
-                                render={({ field, fieldState }) => (
-                                    <LabeledInput
-                                        label="Glosa"
-                                        required
-                                        placeholder="Venta de mercadería..."
-                                        error={fieldState.error?.message}
-                                        {...field}
-                                    />
-                                )}
+
+                        <section className="space-y-4">
+                            <Section.Header spaced title="Líneas del Asiento" />
+
+                            <AccountingLinesTable
+                                control={form.control as unknown as Control<FieldValues>}
+                                name="items"
+                                disabled={readOnly}
                             />
-                        </div>
+                        </section>
+
+                        <FormMessage className="text-right" />
+                        {form.formState.errors.items?.root && (
+                            <div className="text-destructive text-sm text-right font-medium">
+                                {form.formState.errors.items.root.message}
+                            </div>
+                        )}
                     </div>
-
-                    <section className="space-y-4">
-                        <Section.Header spaced title="Líneas del Asiento" />
-
-                        <AccountingLinesTable
-                            control={form.control as unknown as Control<FieldValues>}
-                            name="items"
-                            disabled={isViewMode}
-                        />
-                    </section>
-
-                    <FormMessage className="text-right" />
-                    {form.formState.errors.items?.root && (
-                        <div className="text-destructive text-sm text-right font-medium">
-                            {form.formState.errors.items.root.message}
-                        </div>
-                    )}
                 </fieldset>
             </form>
         </Form>
     )
 
-    const formContent = (
-        <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando asiento contable" className="flex-1 flex flex-col">
-            <DrawerLayout
-                noPadding
-                contentClassName="space-y-6 p-6"
-                rightRailCollapsible
-                rightRailStorageKey="erpgrafico.drawer.sidebar.journal_entry"
-                rightRail={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
-            >
-                {formFields}
-            </DrawerLayout>
-        </SkeletonShell>
-    )
-
-    if (inline) return <>{formContent}</>
+    if (inline) {
+        return (
+            <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando asiento contable" className="flex-1 flex flex-col">
+                <DrawerLayout
+                    noPadding
+                    rightRailCollapsible
+                    rightRailStorageKey="erpgrafico.drawer.sidebar.journal_entry"
+                    rightRail={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
+                >
+                    {renderFields(false)}
+                </DrawerLayout>
+            </SkeletonShell>
+        )
+    }
 
     return (
-        <>
-
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={open}
-                onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={width}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={
-                    isViewMode ? undefined : (
-                        <FormFooter
-                            actions={
-                                <>
-                                    <CancelButton onClick={() => onOpenChange(false)} />
-                                    <SubmitButton type="submit" form="journal-entry-form" loading={loading}>
-                                        {mode === "create" ? "Crear Asiento" : "Actualizar Asiento"}
-                                    </SubmitButton>
-                                </>
-                            }
-                        />
-                    )
-                }
-            >
-                {formContent}
-            </Drawer>
-        </>
+        <EntityDrawer
+            archetype="master"
+            label={LABEL}
+            record={record ?? (entityId ? { id: entityId } : null)}
+            recordPending={recordPending}
+            open={open}
+            onOpenChange={onOpenChange}
+            isLoading={isFetchingInitialData}
+            auditType={AUDIT_TYPE}
+            identityOptions={{ overrideSubtitle: description || "Registro manual de movimiento" }}
+            form={{
+                id: formId,
+                pending: loading,
+                submitLabel: mode === "create" ? "Crear Asiento" : "Actualizar Asiento",
+            }}
+        >
+            {(ctx) => renderFields(ctx.readOnly)}
+        </EntityDrawer>
     )
 }
 
@@ -613,9 +602,8 @@ export function JournalEntryDrawer({
 
     const entityId = (journalEntryId ?? initialData?.id) ?? null
 
-    const { data: fetchedEntry, isLoading: isFetching } = useJournalEntry(
-        entityId && !initialData ? entityId : undefined,
-    )
+    // The detail also carries `edit_lock` (list rows do not), so it is fetched even with `initialData`.
+    const { data: fetchedEntry, isLoading: isFetching } = useJournalEntry(entityId ?? undefined)
 
     useEffect(() => {
         if (onLoadingChange) onLoadingChange(isFetching)
@@ -656,6 +644,8 @@ export function JournalEntryDrawer({
                     open={open}
                     onOpenChange={setOpen}
                     initialData={effectiveInitialData}
+                    record={fetchedEntry}
+                    recordPending={!!entityId && isFetching}
                     mode={mode}
                     entityId={entityId ?? undefined}
                     onSuccess={onSuccess}

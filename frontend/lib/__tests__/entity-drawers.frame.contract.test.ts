@@ -55,6 +55,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "treasury.terminalsyncrun": E("features/treasury/components/TerminalSyncRunDrawer.tsx"),
     "tax.fiscalmatch": E("features/tax/components/FiscalMatchDrawer.tsx"),
     // documents (DocumentSheet / DocumentDrawerShell)
+    // View = document sheet (DocumentDrawerShell); draft create/edit = EntityDrawer master in the same file.
     "accounting.journalentry": D("features/accounting/components/JournalEntryDrawer.tsx"),
     "purchasing.purchasereceipt": D("features/purchasing/components/PurchaseReceiptDrawer.tsx"),
     "purchasing.purchasereturn": D("features/purchasing/components/PurchaseReturnDrawer.tsx"),
@@ -73,7 +74,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "treasury.bankstatement": D("features/treasury/components/BankStatementSheet.tsx"),
     "treasury.possession": D("features/treasury/components/POSSessionSheet.tsx"),
     "tax.accountingperiod": D("features/tax/components/AccountingPeriodSheet.tsx"),
-    "tax.f29declaration": D("features/tax/components/AccountingPeriodSheet.tsx"),
+    "tax.f29declaration": D("features/tax/components/F29DeclarationSheet.tsx"),
     // exceptions
     "production.workorder": X("wizard (ADR-0143)"),
     "tax.taxperiod": X("wizard (ADR-0143)"),

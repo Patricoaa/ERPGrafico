@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react"
 import { Check, ClipboardCheck, Equal, ListOrdered } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { FormFooter, SubmitButton, type DocumentField } from "@/components/shared"
+import { ActionConfirmModal, FormFooter, SubmitButton, type DocumentField } from "@/components/shared"
 import {
     Collection, EditableCollection, editableSchema, toEditableErrors, useCollectionQuery, useEntityCollection,
     type EditableRowValue,
@@ -37,6 +37,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
     // Remounted with a fresh `key` by the parent whenever `countId` changes, so a newly selected count
     // always starts with clean edits.
     const [edits, setEdits] = useState<Map<number, number>>(new Map())
+    const [confirmApply, setConfirmApply] = useState(false)
 
     const isInProgress = count?.status === "IN_PROGRESS"
 
@@ -187,7 +188,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                     >
                         Guardar ({unsaved})
                     </SubmitButton>
-                    <SubmitButton type="button" icon={ClipboardCheck} loading={isApplying} disabled={hasErrors || isSaving} onClick={() => void handleApply()}>
+                    <SubmitButton type="button" icon={ClipboardCheck} loading={isApplying} disabled={hasErrors || isSaving} onClick={() => setConfirmApply(true)}>
                         Aplicar Conteo
                     </SubmitButton>
                 </>
@@ -196,6 +197,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
     ) : undefined
 
     return (
+        <>
         <DocumentSheet
             label="inventory.inventorycount"
             open={open}
@@ -211,6 +213,20 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
             sections={sections}
             drawerSize="100%"
             footer={footer}
+            auditType="inventory_count"
         />
+        <ActionConfirmModal
+            open={confirmApply}
+            onOpenChange={setConfirmApply}
+            title="Aplicar conteo"
+            description="Se generará el ajuste de inventario con las diferencias del conteo y el conteo quedará cerrado. Esta acción no se puede deshacer."
+            variant="destructive"
+            confirmText="Aplicar conteo"
+            onConfirm={async () => {
+                setConfirmApply(false)
+                await handleApply()
+            }}
+        />
+        </>
     )
 }
