@@ -77,12 +77,18 @@ export function defaultActionOf(actions: StructuredAction[]): ((e: React.MouseEv
  * navigation, hidden actions and separators; archive and destructive intents go last, separated.
  */
 export function toDrawerItems(actions: StructuredAction[]): DocumentActionItem[] {
+    // Several actions may share one kind (a partner has four `detail` ones): the menu keys items by id,
+    // so repeats get the label appended. The first of each kind keeps the plain id.
+    const seen = new Set<string>()
     return actions.flatMap((a) => {
         if (!('action' in a) || a.visible === false || surfaceOf(a) === "row") return []
         const meta = ROW_ACTIONS[a.action]
+        const label = a.label ?? meta.label
+        const id = seen.has(a.action) ? `${a.action}:${label}` : a.action
+        seen.add(a.action)
         return [{
-            id: a.action,
-            label: a.label ?? meta.label,
+            id,
+            label,
             icon: a.icon ?? meta.icon,
             // A disabled action never runs, whatever renders it (the menu item only dims it).
             onClick: () => { if (!a.disabled) a.onClick() },
