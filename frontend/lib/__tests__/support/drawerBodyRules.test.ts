@@ -3,7 +3,7 @@ import type { DrawerBodyFacts } from "./drawerBodyFacts"
 import { evaluateDrawerBody, type BodyContext, type RuleId } from "./drawerBodyRules"
 
 const clean = (over: Partial<DrawerBodyFacts> = {}): DrawerBodyFacts => ({
-    archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, tabCount: null, formTabCount: null,
+    archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, frameCount: 1, archetypeDynamic: false, tabCount: null, formTabCount: null,
     hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
     hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
     noPaddingUses: [], rootPadding: [], ...over,
@@ -33,6 +33,11 @@ describe("evaluateDrawerBody — marco común", () => {
         expect(v).toHaveLength(1)
         expect(v[0]).toMatchObject({ rule: "body-padding", line: 9, detail: "p-6" })
         expect(v[0].message).toContain("el marco ya lo pone")
+    })
+
+    it("multiple-frames y archetype-dynamic se hacen visibles", () => {
+        expect(rules(clean({ frameCount: 2 }), ent)).toEqual(["multiple-frames"])
+        expect(rules(clean({ archetypeDynamic: true }), ent)).toEqual(["archetype-dynamic"])
     })
 
     it("no-padding-prop: noPadding falla", () => {

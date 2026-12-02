@@ -172,4 +172,6 @@ Los incumplimientos vigentes están congelados en `lib/__tests__/entity-drawers.
 
 **Alcance del análisis.** Pasan por las reglas comunes los drawers del registro, los libros y todo archivo de `features/` que monte `<EntityDrawer` (los formularios de operación incluidos). Las pestañas se leen aunque vengan de una constante, de un helper local o de un spread condicional, y el cuerpo se sigue a través de funciones `renderX` del mismo archivo. Un `master` cuyas pestañas no se pueden leer falla con `tabs-unresolved`. Los documentos con `DocumentDrawerShell` se revisan por padding y `className` de pestaña; no se les exige contexto ni estado (el `StatusBadge` va en `headerActions`).
 
-**Lo que la prueba aún no cubre:** cuerpos en otros archivos (componentes hijos), `archetype` calculado, y varios `EntityDrawer` en un mismo archivo (se mezclan). Un baseline vacío no implica que estos casos cumplan.
+También se siguen los componentes hijos importados con `./`, `../` o `@/` (hasta 2 niveles): el padding de su raíz cuenta como el del cuerpo. Un archivo con más de un `<EntityDrawer>` falla con `multiple-frames` y un `archetype` que no es literal con `archetype-dynamic`, para que ningún caso pase sin ser leído.
+
+**Lo que la prueba aún no cubre:** hijos que vengan de librerías o de más de 2 niveles de componentes, y cuerpos que dependan de un valor calculado en tiempo de ejecución. Un baseline vacío no implica que esos casos cumplan.

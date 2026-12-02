@@ -6,7 +6,7 @@ import type { DrawerBodyFacts } from "./drawerBodyFacts"
  */
 
 export type RuleId =
-    | "escape-prop" | "hand-made-layout" | "body-padding" | "no-padding-prop"
+    | "multiple-frames" | "archetype-dynamic" | "escape-prop" | "hand-made-layout" | "body-padding" | "no-padding-prop"
     | "catalog-no-tabs" | "catalog-section" | "catalog-form"
     | "master-tabs" | "tabs-unresolved" | "master-tab-count" | "master-form-tab"
     | "document-context" | "document-status" | "document-no-form" | "document-origin"
@@ -20,6 +20,8 @@ const v = (rule: RuleId, line: number | null, message: string, detail?: string):
 
 function commonRules(f: DrawerBodyFacts): Violation[] {
     return [
+        ...(f.frameCount > 1 ? [v("multiple-frames", null, `el archivo monta ${f.frameCount} EntityDrawer y sus hechos se mezclarían; sepáralos en archivos distintos`)] : []),
+        ...(f.archetypeDynamic ? [v("archetype-dynamic", null, "archetype no es un literal; escríbelo como archetype=\"…\" para que el contrato lo lea")] : []),
         ...f.escapeProps.map((p) => v("escape-prop", p.line, `EntityDrawer recibe «${p.value}»; quítalo. Si el marco no alcanza, propón un bloque nuevo con un ADR`, p.value)),
         ...f.handMade.filter((h) => h.value !== "Drawer").map((h) =>
             v("hand-made-layout", h.line, `el drawer monta <${h.value}> propio; el marco ya lo pone. Quita el elemento y deja solo el contenido`, h.value)),

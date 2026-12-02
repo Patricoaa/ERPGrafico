@@ -17,6 +17,10 @@ export interface DrawerBodyFacts {
     /** null = las pestañas no se pueden resolver estáticamente. */
     tabCount: number | null
     formTabCount: number | null
+    /** Cantidad de `<EntityDrawer>` en el archivo: con más de uno los hechos se mezclarían. */
+    frameCount: number
+    /** `archetype` existe pero no es un literal de cadena. */
+    archetypeDynamic: boolean
     /** Hay `EntityDrawer.Tabs` pero su arreglo no se pudo leer del código. */
     tabsUnresolved: boolean
     /** Pestañas con `form: true` que no declaran `forceMount: true`. */
@@ -130,6 +134,43 @@ function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.
     return { count, objects }
 }
 
+
+/** name → especificador de los imports relativos o con alias (`./`, `../`, `@/`). */
+function localImports(sf: ts.SourceFile): Map<string, string> {
+    const out = new Map<string, string>()
+    for (const st of sf.statements) {
+        if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue
+        const spec = st.moduleSpecifier.text
+        if (!/^(\.{1,2}\/|@\/)/.test(spec)) continue
+        const clause = st.importClause
+        if (clause?.name) out.set(clause.name.text, spec)
+        if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+            for (const el of clause.namedBindings.elements) out.set(el.name.text, spec)
+        }
+    }
+    return out
+}
+
+/** Raíces JSX de un componente hijo importado, hasta 2 niveles, con el resolvedor de archivos del llamador. */
+function childRoots(tag: string, sf: ts.SourceFile, resolve: ImportResolver | undefined, depth: number): JsxOpening[] {
+    if (!resolve || depth > 2 || !/^[A-Z]/.test(tag) || tag.includes(".")) return []
+    const spec = localImports(sf).get(tag)
+    const text = spec ? resolve(spec) : null
+    if (!text) return []
+    const csf = parseTsx(text)
+    const fn = findLocalFunction(csf, tag)
+    if (!fn) return []
+    const roots: JsxOpening[] = []
+    for (const r of returnedExpressions(fn)) rootsOf(r, csf, roots)
+    const out: JsxOpening[] = []
+    for (const root of roots) {
+        const nested = childRoots(tagText(root), csf, resolve, depth + 1)
+        if (nested.length) out.push(...nested)
+        else out.push(root)
+    }
+    return out
+}
+
 /** Primeros elementos JSX alcanzables desde una expresión de cuerpo (ramas de `?:`/`&&`, `return`, paréntesis). */
 function rootsOf(node: ts.Node | undefined, sf: ts.SourceFile, out: JsxOpening[] = [], depth = 0): JsxOpening[] {
     if (!node || depth > 4) return out
@@ -170,10 +211,12 @@ function rootsOf(node: ts.Node | undefined, sf: ts.SourceFile, out: JsxOpening[]
     return out
 }
 
-export function parseDrawerBody(source: string): DrawerBodyFacts {
+export type ImportResolver = (specifier: string) => string | null
+
+export function parseDrawerBody(source: string, resolve?: ImportResolver): DrawerBodyFacts {
     const sf = parseTsx(source)
     const facts: DrawerBodyFacts = {
-        archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, tabCount: null, formTabCount: null,
+        archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, frameCount: 0, archetypeDynamic: false, tabCount: null, formTabCount: null,
         hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
         hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
         noPaddingUses: [], rootPadding: [],
@@ -209,10 +252,12 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
             if (attrOf(opening, "status")) facts.hasStatusProp = true
         }
         if (tag === "EntityDrawer") {
-            const archetype = attrOf(opening, "archetype")?.initializer
-            if (archetype && ts.isStringLiteral(archetype) && (ARCHETYPES as readonly string[]).includes(archetype.text)) {
+            facts.frameCount++
+            const raw = attrOf(opening, "archetype")?.initializer
+            const archetype = raw && ts.isJsxExpression(raw) && raw.expression && ts.isStringLiteralLike(raw.expression) ? raw.expression : raw
+            if (archetype && ts.isStringLiteralLike(archetype) && (ARCHETYPES as readonly string[]).includes(archetype.text)) {
                 facts.archetype = archetype.text as DrawerBodyFacts["archetype"]
-            }
+            } else if (raw) facts.archetypeDynamic = true
             if (attrOf(opening, "form")) facts.hasFormProp = true
             for (const attr of opening.attributes.properties) {
                 if (ts.isJsxAttribute(attr) && ESCAPE_PROPS.has(attr.name.getText())) {
@@ -252,8 +297,12 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
     facts.formTabCount = formCounts.length ? Math.max(...formCounts) : null
     facts.formTabsWithoutForceMount = noForceMount.length ? Math.max(...noForceMount) : null
     for (const root of roots) {
-        for (const token of classTokens(root)) {
-            if (PADDING_TOKEN.test(token)) facts.rootPadding.push({ value: token, line: lineOf(sf, root) })
+        const line = lineOf(sf, root)
+        const kids = childRoots(tagText(root), sf, resolve, 1)
+        for (const r of kids.length ? kids : [root]) {
+            for (const token of classTokens(r)) {
+                if (PADDING_TOKEN.test(token)) facts.rootPadding.push({ value: token, line })
+            }
         }
     }
     return facts

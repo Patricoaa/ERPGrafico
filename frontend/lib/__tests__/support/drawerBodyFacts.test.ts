@@ -193,4 +193,44 @@ describe("parseDrawerBody", () => {
         expect(f.escapeProps.map((e) => e.value)).toEqual(["tab-className"])
         expect(f.usesTabs).toBe(false)
     })
+
+    it("sigue un componente hijo importado: el padding de su raíz cuenta", () => {
+        const files: Record<string, string> = {
+            "./ProductForm": `export function ProductForm() { return <form className="space-y-4 p-6"><div className="p-2" /></form> }`,
+        }
+        const f = parseDrawerBody(
+            wrap(`<EntityDrawer archetype="catalog"><ProductForm /></EntityDrawer>`, `import { ProductForm } from "./ProductForm"`),
+            (spec) => files[spec] ?? null,
+        )
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
+    it("sigue hijos de hijos hasta 2 niveles y los de una pestaña", () => {
+        const files: Record<string, string> = {
+            "./Tab": `import { Inner } from "./Inner"\nexport function Tab() { return <Inner /> }`,
+            "./Inner": `export function Inner() { return <div className="px-4" /> }`,
+        }
+        const f = parseDrawerBody(
+            wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[{ value: "a", label: "A", content: <Tab /> }, { value: "b", label: "B", content: null }]} /></EntityDrawer>`, `import { Tab } from "./Tab"`),
+            (spec) => files[spec] ?? null,
+        )
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["px-4"])
+    })
+
+    it("sin resolvedor o con import no relativo, el hijo se ignora", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog"><Foo /></EntityDrawer>`, `import { Foo } from "lib-externa"`), () => null)
+        expect(f.rootPadding).toEqual([])
+    })
+
+    it("cuenta los marcos EntityDrawer del archivo", () => {
+        const f = parseDrawerBody(wrap(`<><EntityDrawer archetype="catalog"><a /></EntityDrawer><EntityDrawer archetype="master"><b /></EntityDrawer></>`))
+        expect(f.frameCount).toBe(2)
+    })
+
+    it("archetype={\"catalog\"} (literal dentro de llaves) se lee; uno calculado queda en null", () => {
+        expect(parseDrawerBody(wrap(`<EntityDrawer archetype={"catalog"} />`)).archetype).toBe("catalog")
+        const dyn = parseDrawerBody(wrap(`<EntityDrawer archetype={kind} />`))
+        expect(dyn.archetype).toBeNull()
+        expect(dyn.archetypeDynamic).toBe(true)
+    })
 })

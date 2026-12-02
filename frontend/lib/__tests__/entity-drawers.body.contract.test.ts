@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { diffBaseline, loadBaseline, writeBaseline, type Baseline } from "./support/baseline"
 import { CLASSIFICATION, DOCUMENT_ORIGIN } from "./support/drawerClassification"
@@ -61,10 +61,21 @@ function targets(): Target[] {
 const idOf = (v: Violation): string => (v.detail ? `${v.rule}:${v.detail}` : v.rule)
 
 const TARGETS = targets()
+/** Resuelve un import del drawer a su texto: `./x`, `../x` (relativo al archivo) o `@/x` (raíz del frontend). */
+function resolverFor(file: string) {
+    return (spec: string): string | null => {
+        const base = spec.startsWith("@/") ? join(ROOT, spec.slice(2)) : join(ROOT, dirname(file), spec)
+        for (const candidate of [`${base}.tsx`, join(base, "index.tsx")]) {
+            if (existsSync(candidate)) return readFileSync(candidate, "utf8")
+        }
+        return null
+    }
+}
+
 const violations = new Map<string, Violation[]>()
 const FACTS = new Map<string, ReturnType<typeof parseDrawerBody>>()
 for (const { file, ctx } of TARGETS) {
-    const facts = parseDrawerBody(readFileSync(join(ROOT, file), "utf8"))
+    const facts = parseDrawerBody(readFileSync(join(ROOT, file), "utf8"), resolverFor(file))
     FACTS.set(file, facts)
     const found = evaluateDrawerBody(facts, ctx)
     if (found.length) violations.set(file, found)

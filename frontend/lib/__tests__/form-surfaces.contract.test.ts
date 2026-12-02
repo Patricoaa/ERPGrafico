@@ -9,8 +9,8 @@ import { findFieldContainers } from "./support/formContainers"
  * drawers, modales, wizards, páginas, paneles y formularios sueltos.
  *
  * Un contenedor de campos es un elemento que apila (`space-y-N`), grilla (`grid-cols-N`) o apila en
- * columna con `gap-N` campos `Labeled*`. Antes de la fase 1 la escala vigente es: entre campos
- * `space-y-4` / `gap-4` (16 px), entre secciones `space-y-8` (32 px), grillas de 1 a 4 columnas.
+ * columna con `gap-N` campos (`Labeled*`, `AccountField`, selectores, `FormControl`) a lo sumo a 3 elementos JSX de distancia. Antes de la fase 1 la escala vigente es: entre campos
+ * `space-y-4` / `gap-4` (16 px), entre secciones `space-y-8` (32 px), grillas de 1 a 4 columnas (12 en páginas); también fuera de escala `space-y-1.5`, `gap-2.5` y valores arbitrarios.
  * La fase 1 la endurece a «solo FormStack / FormGrid».
  *
  *  - Un incumplimiento que no está en `form-surfaces.baseline.json` falla.
@@ -27,7 +27,7 @@ const BASELINE_FILE = join(ROOT, "lib/__tests__/form-surfaces.baseline.json")
 const BASELINE_NAME = "lib/__tests__/form-surfaces.baseline.json"
 const SKIP_DIRS = new Set(["node_modules", ".next", "__tests__"])
 const SCOPE = ["app", "features", "components"]
-const FIELD_OR_FORM = /<Labeled(?:Input|Select|Switch|Checkbox|Container)\b|<form[\s>]/
+const FIELD_OR_FORM = /<(?:Labeled\w+|AccountField|FormControl|\w*Selector|\w*DateInput)\b|<form[\s>]|\bLabeled\w+ as \w+|\bas Labeled/
 
 function collect(dir: string, out: string[] = []): string[] {
     const abs = join(ROOT, dir)

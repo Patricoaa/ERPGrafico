@@ -34,7 +34,7 @@ Cada campo declara su ancho con `<FormGrid.Item span={…}>`: `1 | 2 | 3 | 4 | "
 
 **Correspondencia de `span` al colapsar:** de 12 a 4 columnas, `ceil(span / 3)`; de 4 a 2, `ceil(span / 2)`; a 1 columna, todo es ancho completo. `FormGrid.Item` no reordena (sin `order`: el orden del DOM es el de lectura y de tabulación) y lleva `min-w-0`.
 
-> **Estado de la implementación:** `FormStack` y `FormGrid` llegan en la fase 1 del ADR-0172. Hasta entonces la escala se cumple con clases (`space-y-4` / `gap-4`, `space-y-8`, `grid-cols-1` a `grid-cols-4`) y la vigila `frontend/lib/__tests__/form-surfaces.contract.test.ts` con una lista congelada que solo se encoge. Fuera de la grilla quedan las tablas de líneas (`FormLineItemsTable`), las colecciones y las listas de solo lectura (`DocumentFieldGrid`, `Section.Row`).
+> **Estado de la implementación:** `FormStack` y `FormGrid` llegan en la fase 1 del ADR-0172. Hasta entonces la escala se cumple con clases (`space-y-4` / `gap-4`, `space-y-8`, `grid-cols-1` a `grid-cols-4`) y la vigila `frontend/lib/__tests__/form-surfaces.contract.test.ts` con una lista congelada que solo se encoge. Cuenta como campo `Labeled*`, `AccountField`, los selectores y `FormControl` (también con alias de import) a lo sumo a 3 elementos del contenedor; `space-y-1.5`, `gap-2.5` y los valores arbitrarios están fuera de escala y `grid-cols-12` es válido en páginas. Fuera de la grilla quedan las tablas de líneas (`FormLineItemsTable`), las colecciones y las listas de solo lectura (`DocumentFieldGrid`, `Section.Row`).
 
 ---
 

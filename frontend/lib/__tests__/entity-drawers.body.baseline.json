@@ -8,6 +8,11 @@
   ],
   "features/contacts/components/ContactDrawer.tsx": [
     "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
     "no-padding-prop",
     "no-padding-prop",
     "no-padding-prop",
@@ -42,6 +47,7 @@
     "escape-prop:tab-className"
   ],
   "features/inventory/components/ProductDrawer.tsx": [
+    "body-padding:p-6",
     "body-padding:pr-2",
     "body-padding:pr-2",
     "master-form-tab"
@@ -52,6 +58,7 @@
     "document-status"
   ],
   "features/partners/components/PartnerDrawer.tsx": [
+    "body-padding:p-4",
     "body-padding:p-6",
     "no-padding-prop"
   ],

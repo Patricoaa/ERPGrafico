@@ -52,4 +52,36 @@ describe("findFieldContainers", () => {
         const c = findFieldContainers(wrap(`<div className="space-y-6"><div className="grid grid-cols-2 gap-6"><LabeledInput /></div></div>`))
         expect(c.map((x) => x.offenders)).toEqual([["space-y-6"], ["gap-6"]])
     })
+
+    it("reconoce AccountField, selectores y FormControl como campos", () => {
+        for (const field of ["AccountField", "TreasuryAccountSelector", "AdvancedContactSelector", "PeriodValidationDateInput", "FormControl"]) {
+            expect(findFieldContainers(wrap(`<div className="space-y-6"><${field} /></div>`)), field).toHaveLength(1)
+        }
+    })
+
+    it("reconoce un Labeled* importado con alias", () => {
+        const src = `import { LabeledInput as LI } from "@/components/shared"\n` + wrap(`<div className="space-y-6"><LI label="a" /></div>`)
+        expect(findFieldContainers(src)).toHaveLength(1)
+    })
+
+    it("space-y-1.5, gap-2.5 y valores arbitrarios están fuera de la escala", () => {
+        expect(findFieldContainers(wrap(`<div className="space-y-1.5"><LabeledInput /></div>`))[0].offenders).toEqual(["space-y-1.5"])
+        expect(findFieldContainers(wrap(`<div className="grid gap-2.5"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-2.5"])
+        expect(findFieldContainers(wrap(`<div className="grid gap-[18px]"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-[18px]"])
+    })
+
+    it("grid o flex con gap sin grid-cols/flex-col también son contenedores", () => {
+        expect(findFieldContainers(wrap(`<div className="grid gap-6"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-6"])
+        expect(findFieldContainers(wrap(`<div className="flex gap-6"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-6"])
+        expect(findFieldContainers(wrap(`<div className="flex gap-4"><LabeledInput /></div>`))[0].offenders).toEqual([])
+    })
+
+    it("un envoltorio de página lejos de los campos no es contenedor de campos", () => {
+        const deep = wrap(`<div className="space-y-6"><Card><CardContent><section><div><LabeledInput /></div></section></CardContent></Card></div>`)
+        expect(findFieldContainers(deep).filter((c) => c.classes.includes("space-y-6"))).toEqual([])
+    })
+
+    it("grid-cols-12 está en la escala (páginas)", () => {
+        expect(findFieldContainers(wrap(`<div className="grid grid-cols-12 gap-4"><LabeledInput /></div>`))[0].offenders).toEqual([])
+    })
 })
