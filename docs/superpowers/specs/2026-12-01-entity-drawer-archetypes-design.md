@@ -235,6 +235,7 @@ Cada fase es un PR contra `master` (sin apilar, ver memoria de PRs apiladas), co
 5. **Piloto `master`:** `ContactDrawer`. Revisión en el navegador. Después, el resto de `master`.
 6. **`record` y `ledger`.**
 7. **`DocumentDrawerShell` sobre el marco** (cabecera, ⋮, riel y estados; sin modo por política ni aviso). Pruebas existentes de los documentos en verde, sin cambios visibles.
+   *Hecho (2026-12-02):* el marco visual es `DrawerFrame` (`components/shared`, sin dependencias de features): `Drawer` + skeleton + error en línea + aviso. `EntityDrawer` y `DocumentDrawerShell` lo usan; así el shell no importa de `features/_shared` y sus ~12 llamadores no cambian. `DrawerFrame.mode` solo tiñe la superficie y se retira con `Drawer.mode` en la fase 8.
    Cada fase de migración incluye **todos los que llaman** al drawer, no solo su entrada en `entity-drawers.tsx`. Al 2026-12-01 hay unos 33 archivos fuera del registro (páginas de lista, otras features) que abren drawers `catalog`/`master` con `mode=`; esos `mode=` se quitan en el mismo PR que migra el drawer.
 8. **Cierre.** Se retiran `FormSplitLayout`, `useDrawerMode` y la prop `mode` de `Drawer` (si no quedan consumidores fuera del alcance; los formularios de operación no la usan en `view`). Prueba de contrato: toda entrada de `ENTITY_DRAWERS` fuera de la lista de excepciones renderiza `EntityDrawer` o `DocumentDrawerShell`.
 
