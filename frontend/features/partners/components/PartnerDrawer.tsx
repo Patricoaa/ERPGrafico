@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react"
 import { PieChart, TrendingUp, Landmark, ArrowRightLeft } from "lucide-react"
 import { toDrawerItems, type StructuredAction } from "@/components/shared"
-import { EntityDrawer, relationsTab } from "@/features/_shared"
+import { EntityDrawer, relationsTab, changePermissionOf } from "@/features/_shared"
+import { useAuth } from "@/contexts/AuthContext"
 import { DocumentRelationsTab } from "@/features/documents"
 import { usePartners } from "@/features/contacts"
 import { formatPlainDate } from "@/lib/utils"
@@ -46,8 +47,15 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
 
     // Todas las acciones del socio en el ⋮ (la navegación de la fila no aplica aquí: `surface: "both"`);
     // la baja bloqueada sigue visible, deshabilitada y con su motivo.
+    // Sin permiso de edición del socio, las acciones siguen visibles pero deshabilitadas, con el motivo (como `useRecordActions`).
+    const { can } = useAuth()
+    const canChange = can(changePermissionOf("contacts.partner"))
     const menu: StructuredAction[] = partner
-        ? partnerMenuActions(partner, { run }).map((a) => ('action' in a ? { ...a, surface: "both" as const } : a))
+        ? partnerMenuActions(partner, { run }).map((a) => {
+            if (!('action' in a)) return a
+            const both = { ...a, surface: "both" as const }
+            return canChange || both.disabled ? both : { ...both, disabled: true, disabledReason: "No tienes permiso para editar socio" }
+        })
         : []
 
     return (
