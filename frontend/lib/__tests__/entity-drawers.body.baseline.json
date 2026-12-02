@@ -1,0 +1,126 @@
+{
+  "features/accounting/components/JournalEntryDrawer.tsx": [
+    "document-no-form",
+    "hand-made-layout:DrawerLayout",
+    "hand-made-layout:fieldset",
+    "master-tabs",
+    "no-padding-prop"
+  ],
+  "features/contacts/components/ContactDrawer.tsx": [
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "no-padding-prop",
+    "no-padding-prop",
+    "no-padding-prop",
+    "no-padding-prop"
+  ],
+  "features/finance/components/AccountDrawer.tsx": [
+    "body-padding:p-6",
+    "escape-prop:tab-className",
+    "no-padding-prop"
+  ],
+  "features/hr/components/AbsenceDrawer.tsx": [
+    "catalog-no-tabs",
+    "catalog-section",
+    "escape-prop:tab-className"
+  ],
+  "features/hr/components/CreatePayrollDrawer.tsx": [
+    "body-padding:p-6",
+    "catalog-section"
+  ],
+  "features/hr/components/EmployeeDrawer.tsx": [
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
+    "master-form-tab"
+  ],
+  "features/hr/components/EmployeeMovementDrawer.tsx": [
+    "catalog-no-tabs",
+    "catalog-section",
+    "escape-prop:tab-className"
+  ],
+  "features/inventory/components/ProductDrawer.tsx": [
+    "body-padding:p-6",
+    "body-padding:pr-2",
+    "body-padding:pr-2",
+    "master-form-tab"
+  ],
+  "features/inventory/components/StockMoveDrawer.tsx": [
+    "document-context",
+    "document-origin",
+    "document-status"
+  ],
+  "features/partners/components/PartnerDrawer.tsx": [
+    "body-padding:p-4",
+    "body-padding:p-6",
+    "no-padding-prop"
+  ],
+  "features/production/components/BOMDrawer.tsx": [
+    "hand-made-layout:DrawerLayout",
+    "hand-made-layout:fieldset",
+    "master-tabs",
+    "no-padding-prop"
+  ],
+  "features/sales/components/PosTerminalDrawer.tsx": [
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "hand-made-layout:fieldset"
+  ],
+  "features/tax/components/FiscalMatchDrawer.tsx": [
+    "master-form-tab",
+    "master-tab-count"
+  ],
+  "features/treasury/card-statements/CardPendingChargeDrawer.tsx": [
+    "body-padding:p-6",
+    "hand-made-layout:fieldset"
+  ],
+  "features/treasury/card-statements/StatementDetailDrawer.tsx": [
+    "record-stat"
+  ],
+  "features/treasury/checks/CheckDrawer.tsx": [
+    "document-context"
+  ],
+  "features/treasury/components/BankDrawer.tsx": [
+    "catalog-section"
+  ],
+  "features/treasury/components/CashMovementDrawer.tsx": [
+    "document-context",
+    "document-origin"
+  ],
+  "features/treasury/components/PaymentFormDrawer.tsx": [
+    "body-padding:p-6",
+    "catalog-section",
+    "hand-made-layout:DrawerLayout",
+    "hand-made-layout:fieldset",
+    "no-padding-prop"
+  ],
+  "features/treasury/components/TerminalBatchDrawer.tsx": [
+    "document-context",
+    "document-origin"
+  ],
+  "features/treasury/components/TransferDrawer.tsx": [
+    "body-padding:p-6",
+    "hand-made-layout:fieldset"
+  ],
+  "features/treasury/components/TreasuryAccountDrawer.tsx": [
+    "body-padding:p-6",
+    "hand-made-layout:fieldset",
+    "master-tabs"
+  ],
+  "features/treasury/loans/LoanDisburseDrawer.tsx": [
+    "body-padding:p-6"
+  ],
+  "features/treasury/loans/LoanRegisterDrawer.tsx": [
+    "body-padding:p-6"
+  ],
+  "features/users/components/UserDrawer.tsx": [
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
+    "master-form-tab"
+  ]
+}
