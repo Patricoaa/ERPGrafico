@@ -126,6 +126,17 @@ describe("PartnerDrawer", () => {
         expect(await screen.findByText("capital-panel")).toBeInTheDocument()
     })
 
+    it("sin permiso de edición las acciones del menú quedan deshabilitadas con el motivo y no se ejecutan", async () => {
+        m.can.mockReturnValue(false)
+        renderDrawer()
+        await userEvent.click(screen.getByRole("button", { name: "Acciones" }))
+        const item = screen.getByRole("menuitem", { name: /Registrar aporte/ })
+        expect(item).toHaveAttribute("aria-disabled", "true")
+        expect(item).toHaveTextContent("No tienes permiso para editar socio")
+        await userEvent.click(item)
+        expect(m.run).not.toHaveBeenCalled()
+    })
+
     it("un socio existente no se titula «Nuevo»", () => {
         renderDrawer()
         expect(screen.queryByText(/^Nuev/)).toBeNull()
