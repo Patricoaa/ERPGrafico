@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.31](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.30...v0.4.31) (2026-12-02)
+
+
+### ✨ Features
+
+* **drawers:** DrawerFrame común a EntityDrawer y DocumentDrawerShell (ADR-0170, fase 7) ([b7cb8b7](https://github.com/Patricoaa/ERPGrafico/commit/b7cb8b7d0c72b25d7fa2f505eefb9e12cd4afe47))
+
 ### [0.4.30](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.29...v0.4.30) (2026-12-02)
 
 
