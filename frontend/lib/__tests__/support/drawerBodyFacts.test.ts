@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest"
+import { parseDrawerBody } from "./drawerBodyFacts"
+
+const wrap = (jsx: string, before = "") => `${before}\nexport function Drawer() {\n  return (\n${jsx}\n  )\n}\n`
+
+describe("parseDrawerBody", () => {
+    it("reads archetype and frame tag", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master" label="x">{() => <div />}</EntityDrawer>`))
+        expect(f.archetype).toBe("master")
+        expect(f.frameTags).toContain("EntityDrawer")
+    })
+
+    it("counts tabs written inline, including a spread helper call", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "a", label: "A", content: <div /> },
+            { value: "b", label: "B", content: <div /> },
+            { ...relationsTab("x", 1) },
+        ]} /></EntityDrawer>`))
+        expect(f.usesTabs).toBe(true)
+        expect(f.tabCount).toBe(3)
+    })
+
+    it("resolves a tabs array declared in a const", () => {
+        const f = parseDrawerBody(wrap(
+            `<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={tabs} /></EntityDrawer>`,
+            `const tabs = [{ value: "a", label: "A", content: null }, { value: "b", label: "B", content: null }]`,
+        ))
+        expect(f.tabCount).toBe(2)
+    })
+
+    it("returns null when tabs cannot be resolved", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={buildTabs(x)} /></EntityDrawer>`))
+        expect(f.usesTabs).toBe(true)
+        expect(f.tabCount).toBeNull()
+        expect(f.formTabCount).toBeNull()
+    })
+
+    it("counts form tabs", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "a", label: "A", form: true, forceMount: true, content: <div /> },
+            { value: "b", label: "B", content: <div /> },
+        ]} /></EntityDrawer>`))
+        expect(f.formTabCount).toBe(1)
+    })
+
+    it("reads padding on the body root in both branches", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master">{(ctx) => record
+            ? <EntityDrawer.Tabs tabs={[{ value: "a", label: "A", content: <div /> }]} />
+            : <div className="p-6">{renderForm(ctx)}</div>}</EntityDrawer>`))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+        expect(f.rootPadding[0].line).toBeGreaterThan(0)
+    })
+
+    it("reads padding inside cn() and ignores dynamic class names", () => {
+        const withCn = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog">{() => <div className={cn("space-y-6 p-6", x && "px-2")} />}</EntityDrawer>`))
+        expect(withCn.rootPadding.map((p) => p.value).sort()).toEqual(["p-6", "px-2"])
+        const dynamic = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog">{() => <div className={dyn} />}</EntityDrawer>`))
+        expect(dynamic.rootPadding).toEqual([])
+    })
+
+    it("reads padding on a tab's content root", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "c", label: "C", content: <div className="p-6">x</div> },
+        ]} /></EntityDrawer>`))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
+    it("does not count padding on nested elements", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog">{() => <div className="space-y-4"><div className="p-4" /></div>}</EntityDrawer>`))
+        expect(f.rootPadding).toEqual([])
+    })
+
+    it("finds noPadding and hand-made layout", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><DrawerLayout><fieldset /></DrawerLayout><EntityDrawer.Tabs tabs={[
+            { value: "c", label: "C", noPadding: true, content: null },
+        ]} /></EntityDrawer>`))
+        expect(f.noPaddingUses).toHaveLength(1)
+        expect(f.handMade.map((h) => h.value).sort()).toEqual(["DrawerLayout", "fieldset"])
+    })
+
+    it("finds noPadding as a JSX attribute", () => {
+        const f = parseDrawerBody(wrap(`<DrawerLayout noPadding><div /></DrawerLayout>`))
+        expect(f.noPaddingUses).toHaveLength(1)
+    })
+
+    it("detects stat rows, sections, collections and escape props", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="record" className="x" form={{ id: "f" }}>
+            <Section title="A"><Section.Row variant="stat" title="t" value="v" /></Section>
+            <Section title="B" />
+            <Collection.Root />
+            <MetricStrip />
+        </EntityDrawer>`))
+        expect(f.sectionCount).toBe(2)
+        expect(f.hasStatRow).toBe(true)
+        expect(f.usesCollection).toBe(true)
+        expect(f.usesMetricStrip).toBe(true)
+        expect(f.hasFormProp).toBe(true)
+        expect(f.escapeProps.map((e) => e.value)).toEqual(["className"])
+    })
+
+    it("reads DocumentSheet props", () => {
+        const f = parseDrawerBody(wrap(`<DocumentSheet label="x" status={s} context={[]} sections={[]} />`))
+        expect(f.usesDocumentSheet).toBe(true)
+        expect(f.hasContextProp).toBe(true)
+        expect(f.hasSectionsProp).toBe(true)
+        expect(f.hasStatusProp).toBe(true)
+        expect(f.frameTags).toContain("DocumentSheet")
+    })
+})

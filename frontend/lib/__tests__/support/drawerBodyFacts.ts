@@ -1,0 +1,180 @@
+import ts from "typescript"
+import { attrOf, classTokens, lineOf, openingOf, parseTsx, propName, tagText, walk, type JsxOpening } from "./tsxAst"
+
+/**
+ * Hechos del cuerpo de un drawer, leídos del código fuente con el compilador de TypeScript
+ * (ADR-0172 §5). No decide nada: `drawerBodyRules` los compara con la forma de cada arquetipo.
+ */
+
+export interface Located<T = string> { value: T; line: number }
+
+export interface DrawerBodyFacts {
+    archetype: "catalog" | "master" | "record" | "ledger" | null
+    frameTags: string[]
+    escapeProps: Located[]
+    handMade: Located[]
+    usesTabs: boolean
+    /** null = las pestañas no se pueden resolver estáticamente. */
+    tabCount: number | null
+    formTabCount: number | null
+    hasFormProp: boolean
+    sectionCount: number
+    hasStatRow: boolean
+    hasContextProp: boolean
+    hasSectionsProp: boolean
+    hasStatusProp: boolean
+    usesDocumentSheet: boolean
+    usesCollection: boolean
+    usesMetricStrip: boolean
+    noPaddingUses: Located[]
+    rootPadding: Located[]
+}
+
+const FRAME_TAGS = new Set([
+    "EntityDrawer", "DocumentSheet", "DocumentDrawerShell", "OrderSheet", "InvoiceSheet", "PaymentSheet",
+    "BankStatementSheet", "POSSessionSheet", "AccountingPeriodSheet", "F29DeclarationSheet",
+])
+const ESCAPE_PROPS = new Set(["className", "headerActions", "footer", "contentClassName"])
+const HAND_MADE_TAGS = new Set(["Drawer", "DrawerLayout", "fieldset"])
+const PADDING_TOKEN = /^(?:[a-z0-9-]+:)*(?:p|px|py)-\d/
+const ARCHETYPES = ["catalog", "master", "record", "ledger"] as const
+
+function resolveArray(sf: ts.SourceFile, expr: ts.Expression | undefined, depth = 0): ts.ArrayLiteralExpression | null {
+    if (!expr || depth > 4) return null
+    if (ts.isArrayLiteralExpression(expr)) return expr
+    if (ts.isParenthesizedExpression(expr) || ts.isAsExpression(expr) || ts.isSatisfiesExpression(expr)) return resolveArray(sf, expr.expression, depth + 1)
+    if (ts.isIdentifier(expr)) {
+        let found: ts.Expression | undefined
+        walk(sf, (n) => {
+            if (!found && ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === expr.text) found = n.initializer
+        })
+        return resolveArray(sf, found, depth + 1)
+    }
+    if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === "useMemo") {
+        const fn = expr.arguments[0]
+        if (fn && ts.isArrowFunction(fn)) {
+            if (!ts.isBlock(fn.body)) return resolveArray(sf, fn.body, depth + 1)
+            for (const stmt of fn.body.statements) if (ts.isReturnStatement(stmt)) return resolveArray(sf, stmt.expression, depth + 1)
+        }
+    }
+    return null
+}
+
+/** Pestañas de un array resuelto: objetos literales y otras entradas que cuentan como una. null si hay un spread no resoluble. */
+function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.ObjectLiteralExpression[] } | null {
+    let count = 0
+    const objects: ts.ObjectLiteralExpression[] = []
+    for (const el of arr.elements) {
+        if (ts.isObjectLiteralExpression(el)) { count++; objects.push(el); continue }
+        if (ts.isSpreadElement(el)) {
+            if (ts.isCallExpression(el.expression) || ts.isObjectLiteralExpression(el.expression)) { count++; continue }
+            return null
+        }
+        count++
+    }
+    return { count, objects }
+}
+
+/** Primeros elementos JSX alcanzables desde una expresión de cuerpo (ramas de `?:`/`&&`, `return`, paréntesis). */
+function rootsOf(node: ts.Node | undefined, out: JsxOpening[] = []): JsxOpening[] {
+    if (!node) return out
+    if (ts.isJsxFragment(node)) {
+        const first = node.children.find((c) => openingOf(c) !== null)
+        if (first) rootsOf(first, out)
+        return out
+    }
+    const opening = openingOf(node)
+    if (opening) {
+        if (tagText(opening) !== "EntityDrawer.Tabs") out.push(opening)
+        return out
+    }
+    if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return rootsOf(node.expression, out)
+    if (ts.isConditionalExpression(node)) { rootsOf(node.whenTrue, out); rootsOf(node.whenFalse, out); return out }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return rootsOf(node.right, out)
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+        if (!ts.isBlock(node.body)) return rootsOf(node.body, out)
+        const visit = (n: ts.Node) => {
+            if (ts.isReturnStatement(n)) rootsOf(n.expression, out)
+            else if (!ts.isFunctionLike(n)) ts.forEachChild(n, visit)
+        }
+        ts.forEachChild(node.body, visit)
+    }
+    return out
+}
+
+export function parseDrawerBody(source: string): DrawerBodyFacts {
+    const sf = parseTsx(source)
+    const facts: DrawerBodyFacts = {
+        archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabCount: null, formTabCount: null,
+        hasFormProp: false, sectionCount: 0, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
+        hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
+        noPaddingUses: [], rootPadding: [],
+    }
+    const frameTags = new Set<string>()
+    const roots: JsxOpening[] = []
+    const tabCounts: number[] = []
+    const formCounts: number[] = []
+
+    walk(sf, (node) => {
+        if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+            if (propName(node) === "noPadding") facts.noPaddingUses.push({ value: "noPadding", line: lineOf(sf, node) })
+        }
+        const opening = openingOf(node)
+        if (!opening) return
+        const tag = tagText(opening)
+        if (FRAME_TAGS.has(tag)) frameTags.add(tag)
+        if (HAND_MADE_TAGS.has(tag)) facts.handMade.push({ value: tag, line: lineOf(sf, opening) })
+        if (attrOf(opening, "noPadding")) facts.noPaddingUses.push({ value: "noPadding", line: lineOf(sf, opening) })
+        if (tag === "Section") facts.sectionCount++
+        if (tag === "Section.Row") {
+            const variant = attrOf(opening, "variant")?.initializer
+            if (variant && ts.isStringLiteral(variant) && variant.text === "stat") facts.hasStatRow = true
+        }
+        if (tag === "Collection" || tag.startsWith("Collection.")) facts.usesCollection = true
+        if (tag === "MetricStrip") facts.usesMetricStrip = true
+        if (tag === "DocumentSheet") {
+            facts.usesDocumentSheet = true
+            if (attrOf(opening, "context")) facts.hasContextProp = true
+            if (attrOf(opening, "sections")) facts.hasSectionsProp = true
+            if (attrOf(opening, "status")) facts.hasStatusProp = true
+        }
+        if (tag === "EntityDrawer") {
+            const archetype = attrOf(opening, "archetype")?.initializer
+            if (archetype && ts.isStringLiteral(archetype) && (ARCHETYPES as readonly string[]).includes(archetype.text)) {
+                facts.archetype = archetype.text as DrawerBodyFacts["archetype"]
+            }
+            if (attrOf(opening, "form")) facts.hasFormProp = true
+            for (const attr of opening.attributes.properties) {
+                if (ts.isJsxAttribute(attr) && ESCAPE_PROPS.has(attr.name.getText())) {
+                    facts.escapeProps.push({ value: attr.name.getText(), line: lineOf(sf, attr) })
+                }
+            }
+            if (ts.isJsxElement(node)) for (const child of node.children) roots.push(...rootsOf(child))
+        }
+        if (tag === "EntityDrawer.Tabs") {
+            facts.usesTabs = true
+            const attr = attrOf(opening, "tabs")?.initializer
+            const expr = attr && ts.isJsxExpression(attr) ? attr.expression : undefined
+            const tabs = (() => { const arr = resolveArray(sf, expr); return arr ? readTabs(arr) : null })()
+            if (tabs) {
+                tabCounts.push(tabs.count)
+                formCounts.push(tabs.objects.filter((o) => o.properties.some((p) =>
+                    ts.isPropertyAssignment(p) && propName(p) === "form" && p.initializer.kind === ts.SyntaxKind.TrueKeyword)).length)
+                for (const obj of tabs.objects) {
+                    const content = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "content")
+                    if (content && ts.isPropertyAssignment(content)) roots.push(...rootsOf(content.initializer))
+                }
+            }
+        }
+    })
+
+    facts.frameTags = [...frameTags]
+    facts.tabCount = tabCounts.length ? Math.max(...tabCounts) : null
+    facts.formTabCount = formCounts.length ? Math.max(...formCounts) : null
+    for (const root of roots) {
+        for (const token of classTokens(root)) {
+            if (PADDING_TOKEN.test(token)) facts.rootPadding.push({ value: token, line: lineOf(sf, root) })
+        }
+    }
+    return facts
+}
