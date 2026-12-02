@@ -2,7 +2,7 @@ import { render, screen, act, within } from "@testing-library/react"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import React from "react"
 
-import { AccountingPeriodCloseChecklistModal } from "../AccountingPeriodCloseChecklist"
+import { AccountingPeriodCloseChecklistModal } from "../AccountingPeriodCloseChecklistModal"
 import type { AccountingPeriodStatus, PendingDocument } from "../../../api/accountingApi"
 
 global.ResizeObserver = class ResizeObserver {

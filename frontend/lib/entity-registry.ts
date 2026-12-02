@@ -6,7 +6,7 @@ import {
   List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck,
   Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat,
   Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck,
-  BarChart3, Scale, Monitor,
+  BarChart3, Scale,
   ScrollText, RefreshCw, FileSpreadsheet, Download,
   type LucideIcon 
 } from 'lucide-react';
@@ -999,17 +999,6 @@ const REGISTRY = {
   },
 
   // ── Inventory (missing entities) ───────────────────────────────────────
-  'inventory.customfieldtemplate': {
-    label: 'inventory.customfieldtemplate',
-    title: 'Campo Personalizado',
-    titlePlural: 'Campos Personalizados',
-    icon: Tag,
-    iconName: 'Tag',
-    description: 'Campo adicional definido por el usuario',
-    shortTemplate: 'CF-{id}',
-    listUrl: '/inventory/products',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
-  },
   'inventory.category': {
     label: 'inventory.category',
     title: 'Categoría',
@@ -1089,18 +1078,6 @@ const REGISTRY = {
     listUrl: '/sales/pos/cajas',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
-  'pos.terminal': {
-    label: 'pos.terminal',
-    title: 'Caja POS',
-    titlePlural: 'Cajas POS',
-    icon: Monitor,
-    iconName: 'Monitor',
-    feminine: true,
-    description: 'Punto de venta configurable',
-    shortTemplate: '{code}',
-    listUrl: '/sales/pos/cajas',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
-  },
 
   // ── Missing entity labels (subtitle centralization) ──────────────────────
   'settings.user': {
@@ -1135,17 +1112,6 @@ const REGISTRY = {
     shortTemplate: 'MC-{id}',
     listUrl: '/treasury/operaciones/movements',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
-  },
-  'sales.posterminal': {
-    label: 'sales.posterminal',
-    title: 'Caja POS',
-    titlePlural: 'Cajas POS',
-    icon: Monitor,
-    iconName: 'Monitor',
-    feminine: true,
-    description: 'Punto de venta configurable',
-    shortTemplate: '{code}',
-    listUrl: '/sales/pos/cajas',
   },
   'treasury.bankmovement': {
     label: 'treasury.bankmovement',

@@ -15,7 +15,7 @@ const SALES_ORDER_LIST_KEYS = [[...SALES_KEYS.all, 'orders']] as const
 
 // Lazy load heavy components
 const SalesCheckoutWizard = lazy(() => import("./SalesCheckoutWizard"))
-const DeliveryModal = lazy(() => import("./DeliveryDrawer"))
+const DeliveryModal = lazy(() => import("./DeliveryModal"))
 const DocumentCompletionModal = lazy(() => import("@/components/shared/DocumentCompletionModal"))
 
 /** Total bruto de un borrador sin total de orden: el bruto de la línea manda; sin él, se deriva del neto. */

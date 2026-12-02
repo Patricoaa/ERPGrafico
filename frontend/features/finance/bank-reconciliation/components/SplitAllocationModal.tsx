@@ -33,7 +33,7 @@ const allocationSchema = z.object({
 
 type AllocationFormValues = z.infer<typeof allocationSchema>
 
-interface SplitAllocationDialogProps {
+interface SplitAllocationModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     payment: ReconciliationSystemItem | null
@@ -41,7 +41,7 @@ interface SplitAllocationDialogProps {
     onSuccess?: () => void
 }
 
-export function SplitAllocationDialog({ open, onOpenChange, payment, treasuryAccountId, onSuccess }: SplitAllocationDialogProps) {
+export function SplitAllocationModal({ open, onOpenChange, payment, treasuryAccountId, onSuccess }: SplitAllocationModalProps) {
     const { allocate, isAllocating } = useAllocateMutation(payment?.id || 0, treasuryAccountId)
 
     const form = useForm<AllocationFormValues>({

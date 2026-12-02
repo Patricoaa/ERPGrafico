@@ -6,7 +6,7 @@ import {useState, useEffect, useMemo, useCallback} from "react"
 import { Button } from "@/components/ui/button"
 
 import { ExclusionModal } from "./ExclusionModal"
-import { SplitAllocationDialog } from "./SplitAllocationDialog"
+import { SplitAllocationModal } from "./SplitAllocationModal"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useReconciledLinesQuery } from "../hooks/useReconciliationQueries"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -826,7 +826,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, onComplete
                     }}
                 />
 
-                <SplitAllocationDialog
+                <SplitAllocationModal
                     open={splitDialog.open}
                     onOpenChange={(open) => !open && setSplitDialog({ open: false, payment: null })}
                     payment={splitDialog.payment}

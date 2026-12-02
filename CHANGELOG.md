@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.39](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.38...v0.4.39) (2026-12-02)
+
+### [0.4.38](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.37...v0.4.38) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **modals:** renombrar modales de operación al sufijo Modal (2.2) ([d97d62f](https://github.com/Patricoaa/ERPGrafico/commit/d97d62fdc0374e6bb3a13ed4d8f84ec7b3d7bdc4))
+
+
+### 🚀 Maintenance
+
+* **registry:** quitar alias muertos pos.terminal, sales.posterminal e inventory.customfieldtemplate ([a137a87](https://github.com/Patricoaa/ERPGrafico/commit/a137a871108d819e95bfec406adb57c7248d93a7))
+
 ### [0.4.37](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.36...v0.4.37) (2026-12-02)
 
 
