@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.43](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.42...v0.4.43) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **test:** clasificación del registro de drawers a un módulo compartido ([0cd9756](https://github.com/Patricoaa/ERPGrafico/commit/0cd97569709cec32a58f90216b1fa148b550f701))
+
+
+### 📚 Documentation
+
+* **contracts:** ritmo de formularios y prueba de contrato del cuerpo (ADR-0172) ([172b10a](https://github.com/Patricoaa/ERPGrafico/commit/172b10a5398cc67e1eaa958bee10d8e52b7470e1))
+
+
+### 🚀 Maintenance
+
+* **tests:** import type en formContainers ([3acd29c](https://github.com/Patricoaa/ERPGrafico/commit/3acd29ca360fc6851826430320ad64ea364c239a))
+
+
+### 🧪 Testing
+
+* **drawers:** analizador estático del cuerpo de un drawer ([4c26a86](https://github.com/Patricoaa/ERPGrafico/commit/4c26a8666b96e3f9688b6643a562ae80e319afc0))
+* **drawers:** cierra vías de escape del contrato de cuerpo (className de pestañas, pt/pb, arquetipo no literal, SummaryPanel) ([297d829](https://github.com/Patricoaa/ERPGrafico/commit/297d82950074c5049ded1b61c52be31aa9978c2e))
+* **drawers:** el contrato de cuerpo lee pestañas con spread/helper, renderX, drawers de operación y DocumentDrawerShell ([c8c5ae1](https://github.com/Patricoaa/ERPGrafico/commit/c8c5ae193a12ab9c8c6f30e04abb6f53cb6e34a4))
+* **drawers:** ledger exige Collection sin form; MetricStrip solo con totales ([fa53d77](https://github.com/Patricoaa/ERPGrafico/commit/fa53d77d3fa78b338c5bc1ccfcc04e41a2c5285e))
+* **drawers:** prueba de contrato del cuerpo por arquetipo con baseline (ADR-0172) ([e38128d](https://github.com/Patricoaa/ERPGrafico/commit/e38128d68fdeffef2877fc8691744c6a411cf921))
+* **drawers:** reglas del cuerpo por arquetipo (ADR-0172) ([f0c93a0](https://github.com/Patricoaa/ERPGrafico/commit/f0c93a00acd1aef1b1d3a8d8c15b23578b13e079))
+* **forms:** cobertura completa de los contratos (hijos importados, multiple-frames, archetype dinámico, campos y escalas de form-surfaces) ([a18c297](https://github.com/Patricoaa/ERPGrafico/commit/a18c297025094796dc0927b01dcbfc8b3dca7afe))
+* **forms:** prueba de contrato del ritmo de campos en las superficies de formulario (ADR-0172) ([8b27e64](https://github.com/Patricoaa/ERPGrafico/commit/8b27e641d155146c9351bf2e4efa8125e36d49c8))
+
 ### [0.4.42](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.41...v0.4.42) (2026-12-02)
 
 ### [0.4.41](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.40...v0.4.41) (2026-12-02)
