@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.33](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.32...v0.4.33) (2026-12-02)
+
+
+### ✨ Features
+
+* **treasury:** estado de cuenta de tarjeta como EntityDrawer record; reclasifica nómina y préstamo como document (ADR-0170) ([c9e103b](https://github.com/Patricoaa/ERPGrafico/commit/c9e103b95babba726c38ae1e10a3a19022d67974))
+
 ### [0.4.32](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.31...v0.4.32) (2026-12-02)
 
 
