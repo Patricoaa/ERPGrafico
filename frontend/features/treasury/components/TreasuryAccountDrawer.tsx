@@ -183,8 +183,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     const renderForm = (locked: boolean) => (
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset disabled={locked || isSystemManaged} className="contents">
-                                    {isSystemManaged && (
+                                                                    {isSystemManaged && (
                                         <div className="flex items-start gap-3 p-3 rounded-md border border-warning/20 bg-warning/5 text-xs text-warning-text">
                                             <Lock className="h-4 w-4 mt-0.5 shrink-0" />
                                             <p>Esta cuenta es gestionada automáticamente por el sistema. Para modificarla, actualice el proveedor de terminal de cobro correspondiente.</p>
@@ -407,7 +406,6 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                             )}
                                         />
                                     </FormStack>
-                                </fieldset>
                             </form>
                         </Form>
     )
@@ -424,7 +422,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                 onOpenChange={onOpenChange}
                 actions={recordPending ? [] : forDrawer(entityData)}
                 isLoading={open && loading}
-                form={{ id: formId, pending: isSubmitting, disabled: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
+                form={{ id: formId, pending: isSubmitting, disabled: isSystemManaged, lockFields: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
                 identityOptions={{
                     feminine: true,
                     overrideSubtitle: isSystemManaged

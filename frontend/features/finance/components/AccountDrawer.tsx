@@ -323,7 +323,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                                 icon: Book,
                                 badge: filteredMovements.length ? filteredMovements.length : undefined,
                                 hideRightRail: true,
-                                className: "overflow-hidden",
+                                fill: true,
                                 content: ledgerContent,
                             },
                         ]}

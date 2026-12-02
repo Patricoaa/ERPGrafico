@@ -417,7 +417,7 @@ export function UserDrawer({
                                             icon: ShieldCheck,
                                             hasErrors: !!tabErrors["roles"],
                                             badge: watchedRoles?.length > 0 ? String(watchedRoles.length) : undefined,
-                                            className: "pt-0 pb-0 overflow-hidden flex flex-col flex-1",
+                                            fill: true,
                                             content: (
                                                 <RolesTab
                                                     form={form}
@@ -442,7 +442,7 @@ export function UserDrawer({
                                             label: "Equipos",
                                             icon: Users,
                                             badge: watchedTeams?.length > 0 ? String(watchedTeams.length) : undefined,
-                                            className: "pt-0 pb-0 overflow-hidden flex flex-col flex-1",
+                                            fill: true,
                                             content: (
                                                 <TeamsTab
                                                     form={form}

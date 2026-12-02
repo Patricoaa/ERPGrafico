@@ -24,7 +24,7 @@ import { productionApi, useAllowedDteTypes, useInvalidateBomDetail } from "../ho
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { DataCell, FormLineItemsTable, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass , FormGrid, FormStack } from "@/components/shared"
+import { DataCell, FormLineItemsTable, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass, FormGrid, FormStack, Section } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
 import { formatQuantity } from "@/lib/money"
@@ -345,6 +345,7 @@ export function BOMDrawer({
                             >
                                 <FormStack level="sections">
                                     {/* 📋 HEADER: IDENTIFICACIÓN Y CONFIGURACIÓN */}
+                                    <Section.Header title="Identificación" />
                                     <FormGrid>
                                         {/* FILA 1 */}
 <FormGrid.Item span={2}>

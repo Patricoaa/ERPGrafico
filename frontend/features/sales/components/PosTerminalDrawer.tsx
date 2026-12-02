@@ -189,8 +189,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                         métodos de pago, cuentas de tesorería y cuentas contables vinculadas.
                     </Banner>
                 )}
-                <fieldset disabled={locked || sessionLocked} className="contents">
-<FormGrid>
+                <FormGrid>
 <FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
@@ -300,7 +299,6 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                         })}
                                     </FormStack>
                                 </FormStack>
-                </fieldset>
             </form>
         </Form>
     )
@@ -317,7 +315,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                 onOpenChange={onOpenChange}
                 // Partial data (an EntityBadge row) must not drive the toggle: wait for the detail.
                 actions={recordPending ? [] : forDrawer(terminal)}
-                form={{ id: "terminal-form", pending: isSubmitting, disabled: sessionLocked, fields: TERMINAL_FORM_FIELDS, submitLabel: terminal ? undefined : "Crear Punto de Venta" }}
+                form={{ id: "terminal-form", pending: isSubmitting, disabled: sessionLocked, lockFields: sessionLocked, fields: TERMINAL_FORM_FIELDS, submitLabel: terminal ? undefined : "Crear Punto de Venta" }}
                 identityOptions={{
                     feminine: true,
                     overrideSubtitle: terminal ? terminal.code : "Configuración del punto de venta y asignación de métodos de pago.",

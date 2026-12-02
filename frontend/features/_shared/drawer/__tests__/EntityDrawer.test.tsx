@@ -163,4 +163,9 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         render(<EntityDrawer {...base} archetype="catalog" record={wh} form={{ id: "warehouse-form", disabled: true }}>{nameInput}</EntityDrawer>)
         expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled()
     })
+
+    it("form.lockFields deshabilita los campos aunque el registro sea editable", () => {
+        render(<EntityDrawer {...base} archetype="catalog" record={wh} form={{ id: "warehouse-form", lockFields: true }}>{nameInput}</EntityDrawer>)
+        expect(screen.getByLabelText("Nombre")).toBeDisabled()
+    })
 })

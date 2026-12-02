@@ -85,6 +85,7 @@ const TEAM_GROUPS = [
 function setupApiMocks(opts: { sodWarnings?: boolean } = {}) {
     getMock.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
         const kind = config?.params?.kind
+        if (String(url).includes("bundles") || String(url).includes("catalog")) return Promise.resolve({ data: [] })
         if (String(url).includes("groups")) {
             if (kind === "ROLE") return Promise.resolve({ data: { results: ROLE_GROUPS } })
             if (kind === "TEAM") return Promise.resolve({ data: { results: TEAM_GROUPS } })

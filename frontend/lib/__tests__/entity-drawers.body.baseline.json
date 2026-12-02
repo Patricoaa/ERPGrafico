@@ -5,40 +5,7 @@
     "hand-made-layout:fieldset",
     "no-padding-prop"
   ],
-  "features/finance/components/AccountDrawer.tsx": [
-    "escape-prop:tab-className"
-  ],
-  "features/hr/components/CreatePayrollDrawer.tsx": [
-    "catalog-section"
-  ],
-  "features/production/components/BOMDrawer.tsx": [
-    "catalog-section"
-  ],
-  "features/sales/components/PosTerminalDrawer.tsx": [
-    "hand-made-layout:fieldset"
-  ],
-  "features/tax/components/FiscalMatchDrawer.tsx": [
-    "master-form-tab",
-    "master-tab-count"
-  ],
-  "features/treasury/card-statements/StatementDetailDrawer.tsx": [
-    "record-stat"
-  ],
-  "features/treasury/checks/CheckDrawer.tsx": [
-    "document-context"
-  ],
-  "features/treasury/components/BankDrawer.tsx": [
-    "catalog-section"
-  ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
-    "catalog-section",
     "hand-made-layout:fieldset"
-  ],
-  "features/treasury/components/TreasuryAccountDrawer.tsx": [
-    "hand-made-layout:fieldset"
-  ],
-  "features/users/components/UserDrawer.tsx": [
-    "escape-prop:tab-className",
-    "escape-prop:tab-className"
   ]
 }

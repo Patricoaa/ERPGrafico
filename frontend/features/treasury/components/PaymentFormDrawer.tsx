@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
-import { LabeledInput, LabeledSelect, SkeletonShell, FormStack } from "@/components/shared"
+import { LabeledInput, LabeledSelect, SkeletonShell, FormStack, Section } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
 import { EntityDrawer, type DrawerMode } from "@/features/_shared"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -168,6 +168,7 @@ export function PaymentFormDrawer({
                 <Form {...form}>
                     <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                         <fieldset disabled={loading || isViewMode} className="group"><FormStack level="sections">
+                            <Section.Header title="Pago" />
                             <div className="transition-opacity"><FormStack>
                                 {mode === 'create' && (
                                     <FormField
