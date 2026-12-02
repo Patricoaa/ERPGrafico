@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileText } from "lucide-react"
-import { LabeledInput, LabeledSelect, PeriodValidationDateInput } from "@/components/shared"
+import { LabeledInput, LabeledSelect, PeriodValidationDateInput, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
 import { DocumentRelationsTab, relationsTotal, useDocumentRelations } from "@/features/documents"
@@ -77,7 +77,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
     const formNode = (
         <Form {...form}>
             <form id="absence-form" onSubmit={form.handleSubmit(onSubmit)}>
-                <div className="space-y-6">
+                <FormStack level="sections">
                             <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
                                 <LabeledSelect
                                     label="Empleado"
@@ -155,7 +155,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
                                     {...field}
                                 />
                             )} />
-                </div>
+                </FormStack>
             </form>
         </Form>
     )

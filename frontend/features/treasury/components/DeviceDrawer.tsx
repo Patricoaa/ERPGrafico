@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
-import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
@@ -96,7 +96,7 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
                 <Form {...form}>
                     <form id="device-form" onSubmit={form.handleSubmit(onSubmit)}>
                         <Section title="Información General">
-                            <div className="space-y-4 pt-2">
+                            <FormStack>
                                     <FormField
                                         control={form.control}
                                         name="name"
@@ -166,7 +166,7 @@ export function DeviceDrawer({ open, onOpenChange, device, providers: providersP
                                             />
                                         )}
                                     />
-                            </div>
+                            </FormStack>
                         </Section>
                     </form>
                 </Form>

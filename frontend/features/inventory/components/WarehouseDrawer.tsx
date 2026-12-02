@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { LabeledInput, Section } from "@/components/shared"
+import { LabeledInput, Section, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
@@ -73,7 +73,7 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
                 <Form {...form}>
                     <form id="warehouse-form" onSubmit={form.handleSubmit(onSubmit)}>
                         <Section title="General">
-                            <div className="space-y-6 pt-2">
+                            <FormStack level="sections">
                                 <FormField control={form.control} name="name" render={({ field, fieldState }) => (
                                     <LabeledInput label="Nombre" required placeholder="Ej: Bodega Central" error={fieldState.error?.message} {...field} />
                                 )} />
@@ -83,7 +83,7 @@ export function WarehouseDrawer({ open, onOpenChange, initialData, recordPending
                                 <FormField control={form.control} name="address" render={({ field, fieldState }) => (
                                     <LabeledInput label="Dirección" placeholder="Ej: Av. Industrial 1234, Santiago" error={fieldState.error?.message} {...field} />
                                 )} />
-                            </div>
+                            </FormStack>
                         </Section>
                     </form>
                 </Form>

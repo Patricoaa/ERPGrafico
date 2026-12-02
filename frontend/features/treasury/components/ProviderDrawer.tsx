@@ -15,7 +15,7 @@ import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactS
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
-import { LabeledInput, Section } from "@/components/shared"
+import { LabeledInput, Section, FormStack } from "@/components/shared"
 import { toast } from "sonner"
 import { providerSchema, type ProviderFormValues } from "./providerDrawerSchema"
 
@@ -132,10 +132,10 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                 form={{ id: "provider-form", pending: loading, fields: ["name", "provider_type", "supplier", "api_key", "receivable_account", "commission_expense_account", "commission_iva_account", "commission_product", "default_deposit_account"] }}
             >
                 <Form {...form}>
-                    <form id="provider-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <form id="provider-form" onSubmit={form.handleSubmit(onSubmit)}><FormStack level="sections">
                                 <Section title="Información General">
-                                <div className="space-y-4">
-                                    <div className="space-y-2">
+                                <FormStack>
+                                    <FormStack>
                                         <Controller
                                             control={form.control}
                                             name="supplier"
@@ -153,9 +153,9 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                                                 />
                                             )}
                                         />
-                                    </div>
+                                    </FormStack>
 
-                                    <div className="space-y-2">
+                                    <FormStack>
                                         <FormField
                                             control={form.control}
                                             name="name"
@@ -168,13 +168,13 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                                                 />
                                             )}
                                         />
-                                    </div>
-                                </div>
+                                    </FormStack>
+                                </FormStack>
                                 </Section>
 
                                 {isTuu && (
                                     <>
-                                        <Section.Header spaced title="Integración TUU" icon={KeyRound} />
+                                        <Section.Header title="Integración TUU" icon={KeyRound} />
                                         <FormField
                                             control={form.control}
                                             name="api_key"
@@ -193,10 +193,10 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                                     </>
                                 )}
 
-                                <Section.Header spaced title="Configuración Contable" icon={Settings} />
+                                <Section.Header title="Configuración Contable" icon={Settings} />
 
-                                <div className="space-y-4">
-                                    <div className="space-y-2">
+                                <FormStack>
+                                    <FormStack>
                                         <Controller
                                             control={form.control}
                                             name="receivable_account"
@@ -209,7 +209,7 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                                                 />
                                             )}
                                         />
-                                    </div>
+                                    </FormStack>
                                     <Controller
                                         control={form.control}
                                         name="commission_expense_account"
@@ -258,8 +258,8 @@ export function ProviderDrawer({ open, onOpenChange, provider, recordPending = f
                                             />
                                         )}
                                     />
-                                </div>
-                    </form>
+                                </FormStack>
+                    </FormStack></form>
                 </Form>
             </EntityDrawer>
             {recordActions.dialogs}

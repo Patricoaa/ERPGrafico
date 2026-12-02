@@ -8,7 +8,7 @@ import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { LabeledInput, LabeledContainer, Section, SelectorTrigger, fadeInClass } from "@/components/shared"
+import { LabeledInput, LabeledContainer, Section, SelectorTrigger, fadeInClass, FormStack, FormGrid } from "@/components/shared"
 import {
     Form,
     FormField,
@@ -146,7 +146,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                         onSubmit={form.handleSubmit(onSubmit)}
                     >
                         <Section title="General">
-                                    <div className="space-y-6 pt-2">
+                                    <FormStack level="sections">
                                         <FormField
                                             control={form.control}
                                             name="name"
@@ -161,8 +161,8 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                             )}
                                         />
 
-                                        <div className="grid grid-cols-3 gap-4">
-                                            <FormField
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}><FormField
                                                 control={form.control}
                                                 name="name_singular"
                                                 render={({ field, fieldState }) => (
@@ -174,8 +174,8 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                            <FormField
+                                            /></FormGrid.Item>
+                                            <FormGrid.Item span={2}><FormField
                                                 control={form.control}
                                                 name="name_plural"
                                                 render={({ field, fieldState }) => (
@@ -187,8 +187,8 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                            <FormField
+                                            /></FormGrid.Item>
+                                            <FormGrid.Item><FormField
                                                 control={form.control}
                                                 name="abbreviation"
                                                 render={({ field, fieldState }) => (
@@ -200,8 +200,8 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                        </div>
+                                            /></FormGrid.Item>
+                                        </FormGrid>
 
                                         <FormField
                                             control={form.control}
@@ -271,7 +271,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                                     </TooltipProvider>
                                                                 </div>
                                                                 {/* typography-allow: meta - popover content max-height */}
-                                                                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                                                                <div className="max-h-[200px] overflow-y-auto"><FormStack>
                                                                     {categories?.map((cat) => (
                                                                         <div
                                                                             key={cat.id}
@@ -290,7 +290,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                                             )}
                                                                         </div>
                                                                     ))}
-                                                                </div>
+                                                                </FormStack></div>
                                                             </div>
                                                         </PopoverContent>
                                                     </Popover>
@@ -327,7 +327,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                                             <div className="p-2">
                                                                 {/* typography-allow: meta - popover content max-height */}
-                                                                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                                                                <div className="max-h-[200px] overflow-y-auto"><FormStack>
                                                                     {[
                                                                         { value: 'REFERENCE', label: 'Referencia (Base de la categoría)' },
                                                                         { value: 'BIGGER', label: 'Más Grande que la base' },
@@ -350,7 +350,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                                             )}
                                                                         </div>
                                                                     ))}
-                                                                </div>
+                                                                </FormStack></div>
                                                             </div>
                                                         </PopoverContent>
                                                     </Popover>
@@ -382,7 +382,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                 />
                                             </div>
                                         )}
-                                    </div>
+                                    </FormStack>
                         </Section>
                     </form>
                 </Form>

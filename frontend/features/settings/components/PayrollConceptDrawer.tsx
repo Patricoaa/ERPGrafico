@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Form, FormField } from "@/components/ui/form"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
-import { Chip, LabeledInput, LabeledSelect, Section } from "@/components/shared"
+import { Chip, LabeledInput, LabeledSelect, Section, FormStack } from "@/components/shared"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { FormulaBuilder, useHrSettings } from "@/features/hr"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
@@ -108,7 +108,7 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, recordPendin
                 <Form {...form}>
                     <form id="payroll-concept-form" onSubmit={form.handleSubmit(save)}>
                         <Section title="General">
-                            <div className="space-y-4 pt-2">
+                            <FormStack>
                         <FormField control={form.control} name="name" render={({ field, fieldState }) => (
                             <LabeledInput label="Nombre Público" required error={fieldState.error?.message} {...field} />
                         )} />
@@ -138,14 +138,14 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, recordPendin
                         )} />
                         {formulaType === "FORMULA" && (
                             <FormField control={form.control} name="formula" render={({ field, fieldState }) => (
-                                <div className="bg-primary/5 p-3 rounded-md border border-dashed border-primary/20 space-y-3">
+                                <div className="bg-primary/5 p-3 rounded-md border border-dashed border-primary/20"><FormStack>
                                     <span className="flex items-center gap-2 text-4xs font-bold uppercase tracking-widest text-primary">
                                         Constructor de Fórmula
                                         <Chip size="xs">ADVANCED</Chip>
                                     </span>
                                     <LabeledInput label="Expresión" placeholder="BASE * 0.25" className="font-mono text-2xs" error={fieldState.error?.message} {...field} />
                                     <FormulaBuilder value={field.value || ""} onChange={field.onChange} />
-                                </div>
+                                </FormStack></div>
                             )} />
                         )}
                         {(formulaType === "FIXED" || formulaType === "PERCENTAGE") && (
@@ -160,7 +160,7 @@ export function PayrollConceptDrawer({ open, onOpenChange, concept, recordPendin
                                 />
                             )} />
                         )}
-                            </div>
+                            </FormStack>
                         </Section>
                     </form>
                 </Form>

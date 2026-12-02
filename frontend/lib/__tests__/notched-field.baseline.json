@@ -1,13 +1,13 @@
 [
   {
     "file": "components/shared/DocumentAttachmentDropzone.tsx",
-    "line": 48,
+    "line": 50,
     "rule": "R2",
     "snippet": "relative group w-full min-h-[72px]"
   },
   {
     "file": "components/shared/DocumentAttachmentDropzone.tsx",
-    "line": 57,
+    "line": 59,
     "rule": "R2",
     "snippet": "min-h-[72px] w-full flex flex-col items-center justify-center gap-1 group-hover:text-primary transition-colors"
   },
@@ -25,19 +25,19 @@
   },
   {
     "file": "features/inventory/components/UoMDrawer.tsx",
-    "line": 323,
+    "line": 274,
     "rule": "R2",
-    "snippet": "max-h-[200px] overflow-y-auto space-y-1"
+    "snippet": "max-h-[200px] overflow-y-auto"
   },
   {
     "file": "features/inventory/components/UoMDrawer.tsx",
-    "line": 379,
+    "line": 330,
     "rule": "R2",
-    "snippet": "max-h-[200px] overflow-y-auto space-y-1"
+    "snippet": "max-h-[200px] overflow-y-auto"
   },
   {
     "file": "features/treasury/components/TerminalBatchSelectionModal.tsx",
-    "line": 187,
+    "line": 190,
     "rule": "R2",
     "snippet": "max-h-[200px] overflow-y-auto space-y-1"
   }

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
-import { LabeledInput, LabeledSelect, SkeletonShell, DrawerLayout } from "@/components/shared"
+import { LabeledInput, LabeledSelect, SkeletonShell, FormStack } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
 import { EntityDrawer, type DrawerMode } from "@/features/_shared"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -167,8 +167,8 @@ export function PaymentFormDrawer({
     const formBody = (
                 <Form {...form}>
                     <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                        <fieldset disabled={loading || isViewMode} className="space-y-6 group">
-                            <div className="space-y-4 transition-opacity">
+                        <fieldset disabled={loading || isViewMode} className="group"><FormStack level="sections">
+                            <div className="transition-opacity"><FormStack>
                                 {mode === 'create' && (
                                     <FormField
                                         control={form.control}
@@ -188,7 +188,7 @@ export function PaymentFormDrawer({
                                         )}
                                     />
                                 )}
-                            </div>
+                            </FormStack></div>
 
                             <PaymentMethodSelector
                                 operation={paymentType === "INBOUND" ? "sales" : "purchases"}
@@ -204,7 +204,7 @@ export function PaymentFormDrawer({
                                 }}
                             />
 
-                            <div className="space-y-4">
+                            <FormStack>
 
                                 {paymentType === "INBOUND" ? (
                                     <FormField
@@ -272,8 +272,8 @@ export function PaymentFormDrawer({
                                         />
                                     )}
                                 />
-                            </div>
-                        </fieldset>
+                            </FormStack>
+                        </FormStack></fieldset>
                     </form>
                 </Form>
     )
@@ -281,7 +281,7 @@ export function PaymentFormDrawer({
     if (inline) {
         return (
             <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
-                <DrawerLayout noPadding contentClassName="space-y-6 p-6">{formBody}</DrawerLayout>
+                <div className="min-h-0 flex-1 overflow-y-auto p-drawer-body">{formBody}</div>
             </SkeletonShell>
         )
     }
@@ -306,7 +306,7 @@ export function PaymentFormDrawer({
                     overrideSubtitle: initialData ? "Actualice la información del pago." : "Ingrese los datos para el flujo de tesorería.",
                 }}
             >
-                <div className="space-y-6 p-6">{formBody}</div>
+                {formBody}
             </EntityDrawer>
         </>
     )

@@ -15,7 +15,7 @@ import type { Employee, EmployeeMovement, LoanSchedulePreviewRow } from "@/types
 import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from "@/features/documents"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
-import { LabeledInput, LabeledSelect, PeriodValidationDateInput } from "@/components/shared"
+import { LabeledInput, LabeledSelect, PeriodValidationDateInput, FormStack, FormGrid } from "@/components/shared"
 import { EntityDrawer, relationsTab, type EntityDrawerContext } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formatCurrency } from "@/lib/money"
@@ -175,7 +175,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
         return (
         <Form {...form}>
             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                    <div className="space-y-6">
+                    <FormStack level="sections">
                         <FormField control={form.control} name="kind" render={({ field }) => (
                             <LabeledSelect label="Tipo" required value={field.value} onChange={changeKind} options={KIND_OPTIONS} disabled={!!movement || locked("kind")} />
                         )} />
@@ -198,23 +198,23 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
 
                         {isLoan && (
                             <div className="space-y-4 rounded-md border border-border p-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="rate" render={({ field, fieldState }) => (
+                                <FormGrid>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="rate" render={({ field, fieldState }) => (
                                         <LabeledInput label="Tasa de interés (%)" required type="number" step="0.01" disabled={locked("rate")} error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="rate_period" render={({ field }) => (
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="rate_period" render={({ field }) => (
                                         <LabeledSelect label="Periodicidad de la tasa" required value={field.value} onChange={field.onChange} options={PERIOD_OPTIONS} disabled={locked("rate_period")} />
-                                    )} />
-                                    <FormField control={form.control} name="installments_count" render={({ field, fieldState }) => (
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="installments_count" render={({ field, fieldState }) => (
                                         <LabeledInput label="N° de cuotas" required type="number" disabled={locked("installments_count")} error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="first_installment_year" render={({ field, fieldState }) => (
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="first_installment_year" render={({ field, fieldState }) => (
                                         <LabeledInput label="Año primera cuota" required type="number" disabled={locked("first_installment_year")} error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="first_installment_month" render={({ field }) => (
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="first_installment_month" render={({ field }) => (
                                         <LabeledSelect label="Mes primera cuota" required value={field.value} onChange={field.onChange} options={MONTH_OPTIONS} disabled={locked("first_installment_month")} />
-                                    )} />
-                                </div>
+                                    )} /></FormGrid.Item>
+                                </FormGrid>
                                 {!movement && (
                                     <Button type="button" variant="outline" size="sm" onClick={calculate} disabled={isPreviewing}>
                                         Calcular cuotas
@@ -241,7 +241,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                                 </ul>
                             </div>
                         )}
-                    </div>
+                    </FormStack>
             </form>
         </Form>
         )

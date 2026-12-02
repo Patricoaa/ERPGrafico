@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { LabeledInput, MultiTagInput, Section } from "@/components/shared"
+import { LabeledInput, MultiTagInput, Section, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useAttributes, type Attribute } from "@/features/inventory/hooks/useAttributes"
@@ -84,7 +84,7 @@ export function AttributeDrawer({ open, onOpenChange, initialData, recordPending
                 <Form {...form}>
                     <form id="attribute-form" onSubmit={form.handleSubmit(onSubmit)}>
                         <Section title="General">
-                            <div className="space-y-6 pt-2">
+                            <FormStack level="sections">
                                 <FormField control={form.control} name="name" render={({ field, fieldState }) => (
                                     <LabeledInput label="Nombre del Atributo" required placeholder="Ej: Color, Talla" error={fieldState.error?.message} {...field} />
                                 )} />
@@ -98,7 +98,7 @@ export function AttributeDrawer({ open, onOpenChange, initialData, recordPending
                                     isLoadingSuggestions={isLoadingSuggestions}
                                     hint="Define los valores posibles (ej: Rojo, Azul, Verde). Puedes escribir nuevos o seleccionar de los existentes."
                                 />
-                            </div>
+                            </FormStack>
                         </Section>
                     </form>
                 </Form>
