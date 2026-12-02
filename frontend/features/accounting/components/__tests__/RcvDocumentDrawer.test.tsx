@@ -12,14 +12,15 @@ const m = vi.hoisted(() => ({
 vi.mock("../../hooks/useRcvDocuments", () => ({
     useRcvDocument: () => ({ document: m.doc, isLoading: false, isError: m.isError }),
 }))
-vi.mock("@/components/providers/GlobalModalProvider", () => ({
+vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),
     useGlobalModalActions: () => ({ openEntity: m.openEntity }),
 }))
-vi.mock("@/features/_shared", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/features/_shared")>(),
-    useDrawerIdentity: (_label: string, _mode: string, _data: unknown, opts?: { overrideTitle?: string }) => ({
-        title: opts?.overrideTitle ?? "Documento", subtitle: "", icon: null,
-    }),
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: () => null,
 }))
 
 import { RcvDocumentDrawer } from "../rcv/RcvDocumentDrawer"
@@ -86,7 +87,7 @@ describe("RcvDocumentDrawer", () => {
         m.doc = undefined
         m.isError = true
         render(<RcvDocumentDrawer id={9} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("No se pudo cargar el documento")).toBeInTheDocument()
+        expect(screen.getByText(/No se pudo cargar/)).toBeInTheDocument()
     })
 
     describe("Cuadre", () => {

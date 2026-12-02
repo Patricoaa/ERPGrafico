@@ -2,10 +2,9 @@
 
 import type { ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { Banner, Drawer, DrawerLayout, EmptyState, Section, SkeletonShell, StatusBadge } from "@/components/shared"
+import { Banner, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { EntityDrawer } from "@/features/_shared"
 import { useTerminalSyncRun } from "../hooks/useTerminalSync"
 import {
     TERMINAL_SYNC_TRIGGER_LABELS,
@@ -18,48 +17,34 @@ export interface TerminalSyncRunDrawerProps {
     id: number | null
     open: boolean
     onOpenChange: (open: boolean) => void
-    /** Solo lectura: el historial no se edita, el modo efectivo siempre es `view`. */
-    mode?: DrawerMode
 }
 
 /**
  * Ficha de solo lectura de una importación de ventas TUU (`treasury.terminalsyncrun`), cargada por id.
  * Se refresca sola mientras la ejecución está en curso (el hook hace el polling).
  */
-export function TerminalSyncRunDrawer({ id, open, onOpenChange, mode: modeProp }: TerminalSyncRunDrawerProps) {
-    const { mode } = useDrawerMode({ mode: modeProp, initialData: id ? { id } : undefined, defaultMode: "view" })
+export function TerminalSyncRunDrawer({ id, open, onOpenChange }: TerminalSyncRunDrawerProps) {
     const { run, isLoading, isError } = useTerminalSyncRun(id)
-    const identity = useDrawerIdentity("treasury.terminalsyncrun", mode, run, {
-        overrideTitle: run ? `Importación ${formatDate(run.start_date)} – ${formatDate(run.end_date)}` : "Importación de ventas",
-        overrideSubtitle: run?.provider_name,
-    })
-
-    const detail = isError ? (
-        <EmptyState context="generic" title="No se pudo cargar la importación" description="Revisa tu conexión e intenta nuevamente." variant="compact" />
-    ) : (
-        <SkeletonShell isLoading={isLoading || !run} ariaLabel="Cargando importación de ventas">
-            {run && <TerminalSyncRunDetailBody run={run} />}
-        </SkeletonShell>
-    )
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="record"
+            label="treasury.terminalsyncrun"
+            record={run ?? (id ? { id } : null)}
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("complex", false)}
-            mode="view"
-            icon={identity.icon}
-            title={identity.title}
-            subtitle={identity.subtitle}
+            isLoading={isLoading || (!run && !isError)}
+            error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
+            // Named by its source identifiers, not by the registry template.
+            identityOptions={{
+        overrideTitle: run ? `Importación ${formatDate(run.start_date)} – ${formatDate(run.end_date)}` : "Importación de ventas",
+            overrideSubtitle: run?.provider_name,
+            }}
         >
-            <DrawerLayout
-                className="min-w-0 h-full overflow-hidden"
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: detail }]}
+            <EntityDrawer.Tabs
+                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: run ? <TerminalSyncRunDetailBody run={run} /> : null }]}
             />
-        </Drawer>
+        </EntityDrawer>
     )
 }
 
