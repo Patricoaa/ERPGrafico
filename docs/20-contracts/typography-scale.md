@@ -280,7 +280,7 @@ Los colores de tipo de producto en `ProductTypeSelector` son identificadores vis
 | `tracking-wider` | `0.05em` | Wizard steps, PageTabs tabs, elementos secundarios |
 | `tracking-widest` | `0.1em` | Botones de acción, N2 (`FieldLegend`), headers de tabla |
 | `tracking-loose` / `tracking-looser` | `0.15em` / `0.2em` | Tokens propios (`globals.css`); uso puntual en chrome |
-| `tracking-[0.25em]` | `0.25em` | N1: FormSection title |
+| `tracking-[0.25em]` | `0.25em` | N1: Section title (antes FormSection) |
 
 > El valor custom (`[0.25em]`) es parte del sistema de capas N1/N2 — no es ad-hoc.
 

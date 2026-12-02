@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-drawer
 status: active
 owner: frontend-team
-last_review: 2026-05-28
+last_review: 2026-12-02
 stability: contract-changes-require-ADR
 supersedes:
   - component-modal.md §BaseDrawer
@@ -35,12 +35,7 @@ supersedes:
     />
   }
 >
-  <FormSplitLayout
-    sidebar={<ActivitySidebar entityId={initialData.id} entityType="category" />}
-    showSidebar={!!initialData}
-  >
-    <form className="space-y-6 px-4 pb-4 pt-4">{/* fields */}</form>
-  </FormSplitLayout>
+  <form className="space-y-4">{/* fields */}</form>
 </Drawer>
 ```
 
@@ -137,7 +132,7 @@ a un `size` de `BaseModal`:
 
 ## Estructura interna del formulario
 
-Para las reglas de layout dentro del drawer (grid de 4 columnas, anchos de campo, `FormSection`, orden semántico), ver **[form-layout-architecture.md](./form-layout-architecture.md)**.
+Para las reglas de layout dentro del drawer (grid de 4 columnas, anchos de campo, `Section`, orden semántico), ver **[form-layout-architecture.md](./form-layout-architecture.md)**.
 
 ### DrawerLayout (Layout Centralizado con Rieles y Tabs)
 
@@ -205,54 +200,13 @@ return (
 | `noPadding` | `boolean` | `false` | Elimina el `p-6` del workspace por defecto |
 | `contentClassName` | `string` | `undefined` | Clases adicionales para el contenedor de contenido |
 
-### FormSplitLayout (Adaptador retrocompatible)
+### FormSplitLayout (retirado)
 
-`FormSplitLayout` es ahora un adaptador que delega internamente en `DrawerLayout`. Los 25+ formularios existentes en la base de código continúan funcionando sin cambios de API:
-
-```tsx
-<FormSplitLayout
-  sidebar={<ActivitySidebar entityId={entity.id} entityType="product" />}
-  showSidebar={!!entity?.id}
-  collapsible
-  collapseStorageKey="erpgrafico.drawer.sidebar.entity"
->
-  <form className="space-y-6 px-4 pb-4 pt-4">
-    {/* campos */}
-  </form>
-</FormSplitLayout>
-```
-
-| prop | type | required | default | notes |
-|------|------|----------|---------|-------|
-| `children` | `ReactNode` | ✅ | — | Contenido principal |
-| `sidebar` | `ReactNode` | ❌ | — | Típicamente `ActivitySidebar` (o composición de `CollapsibleSection`) |
-| `showSidebar` | `boolean` | ❌ | `false` | Solo `true` en edición |
-| `sidebarWidth` | `string` | ❌ | `"w-72"` | |
-| `collapsible` | `boolean` | ❌ | `false` | Habilita riel colapsable OT-style |
-| `collapseStorageKey` | `string` | ❌ | — | Clave localStorage para persistir estado colapsado |
-| `defaultCollapsed` | `boolean` | ❌ | `false` | Estado inicial colapsado |
-| `className` | `string` | ❌ | — | |
-
-> **Composición interna del sidebar**: `ActivitySidebar` renderiza internamente sobre `CollapsibleSection`, permitiendo apilar futuras secciones colapsables (Comentarios, Adjuntos, etc.) en el mismo panel lateral sin romper la estructura.
-
-**¿Cuándo mostrar ActivitySidebar?**
-
-| Condición | Decisión |
-|:----------|:---------|
-| Modo **edición** con `entity?.id` definido | ✅ Siempre mostrar |
-| Modo **creación** (sin ID) | ❌ Nunca |
-| Drawer de solo lectura (sin formulario) | ❌ No aplica |
-
-> El sidebar solo aparece en el primer tab (`TabBarContent value="general"`). Los tabs secundarios no lo repiten.
+`FormSplitLayout` se retiró en ADR-0170 (fase 8): el riel de comentarios y actividad lo pone el marco `EntityDrawer`. Este documento describe la primitiva `Drawer`; los drawers de entidad usan [component-entity-drawer.md](./component-entity-drawer.md).
 
 ### Padding
 
-| Patrón | `contentClassName` | Padding interno |
-|--------|-------------------|-----------------|
-| Sin `FormSplitLayout` | no pasar (usa default `px-8 pb-8`) | Lo gestiona el Drawer |
-| Con `FormSplitLayout` | `"p-0"` | Lo gestiona `FormSplitLayout` via `px-4 pb-4 pt-2` en el `<form>` |
-
-> **Anti-patrón "double padding"**: no dejar el padding default de Drawer activo cuando `FormSplitLayout` es hijo directo. Siempre `contentClassName="p-0"`.
+`Drawer` pone el margen por defecto del área de contenido. Dentro de un `EntityDrawer` el marco lo pone y el cuerpo no añade `p-*` (ADR-0172); `contentClassName` y `noPadding` no se usan en drawers de entidad.
 
 ### Footer
 
@@ -298,7 +252,7 @@ Para subvistas de datos (tablas, libros mayores, históricos) sin formulario:
 ```
 
 - `side="bottom"` es el default — no hace falta explicitarlo.
-- No usar `FormFooter` ni `FormSplitLayout`.
+- No usar `FormFooter`.
 - Acepta un `<Button>Cerrar</Button>` en footer, o ningún footer.
 
 ## Tratamiento de superficie (panel de borde plano)

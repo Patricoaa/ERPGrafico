@@ -279,6 +279,6 @@ if (!open) {
 - Hook `useSelectedEntity` (implementación): [hook-contracts.md](./hook-contracts.md)
 - Árbol de decisión de componentes: [component-decision-tree.md §5](./component-decision-tree.md)
 - Surface y tamaño del modal: [component-form-patterns.md §2](./component-form-patterns.md)
-- FormSplitLayout + ActivitySidebar (sidebar en modo edición): [form-layout-architecture.md §5-6](./form-layout-architecture.md)
+- Riel de comentarios y actividad en modo edición: lo pone el marco `EntityDrawer` ([component-entity-drawer.md](./component-entity-drawer.md)); `FormSplitLayout` se retiró (ADR-0170)
 - Mapa de rutas canónicas de entidades searchable: [module-layout-navigation.md §7.3](./module-layout-navigation.md#73-tabla-de-patrones-canónicos-26-entidades)
 - Decommission de DetailClients y EntityDetailPage: `50-audit/Arquitectura Django/20-task-list.md` T-95 _(snapshot de auditoría retirado; ver historial git)_
