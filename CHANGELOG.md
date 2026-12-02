@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.34](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.33...v0.4.34) (2026-12-02)
+
+
+### ✨ Features
+
+* **inventory:** conteo de inventario sobre EditableCollection y DocumentSheet (ADR-0170) ([3582080](https://github.com/Patricoaa/ERPGrafico/commit/3582080d60813358d6d9ef33fd29239cf832bacd))
+* **inventory:** el conteo de inventario es un tipo documental con su documento de ajuste (ADR-0080) ([7d64faf](https://github.com/Patricoaa/ERPGrafico/commit/7d64fafbdda9b9876d8597050cc3aee62b2f9a3d))
+
 ### [0.4.33](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.32...v0.4.33) (2026-12-02)
 
 
