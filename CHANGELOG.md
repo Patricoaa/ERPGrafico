@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.30](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.29...v0.4.30) (2026-12-02)
+
+
+### 📚 Documentation
+
+* plan por lotes del resto de master (ADR-0170 fase 5) ([54b95b2](https://github.com/Patricoaa/ERPGrafico/commit/54b95b235699aae6e6ab6335e694ff2133983875))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** formulario del pie con id único y solo abierto, error de pestañas en usuarios, bloqueo mientras guarda (ADR-0170, lote B) ([5486992](https://github.com/Patricoaa/ERPGrafico/commit/54869925a47c09b21cd4f24e436ecc7ad96f6309))
+* **drawers:** lista de cajas incluye archivadas, filtro is_active acotado, cuentas esperan el detalle y avisan sesión POS (ADR-0170, lote A) ([2680d2a](https://github.com/Patricoaa/ERPGrafico/commit/2680d2ac596b42a87032228b19fcaa8f839d6139))
+* **drawers:** permiso real de LdM, diálogos de línea de crédito, detalle de producto por useProduct, formulario en portal e ids únicos (ADR-0170, lote C) ([901176b](https://github.com/Patricoaa/ERPGrafico/commit/901176bc6de91f46c6ecd634a28248acfdef0dea))
+* **sales:** caja archivada abre y se reactiva, sin eliminar caja POS, acciones esperan el detalle (ADR-0170, lote A) ([22b01f8](https://github.com/Patricoaa/ERPGrafico/commit/22b01f80e8ba158caead9d2da7f97dfb4ab92eb7))
+
+
+### ✨ Features
+
+* **accounting:** AccountDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote A) ([0fd16cc](https://github.com/Patricoaa/ERPGrafico/commit/0fd16cc0e8fc04d6f839e9f42c14cb1570cc81b6))
+* **drawers:** TerminalSyncRunDrawer y RcvDocumentDrawer sobre EntityDrawer record (ADR-0170, fase 6) ([959443d](https://github.com/Patricoaa/ERPGrafico/commit/959443d7a0338243616fbb06948859e5617c35c4))
+* **hr:** EmployeeDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote B) ([8bdd809](https://github.com/Patricoaa/ERPGrafico/commit/8bdd809bc83a3400af95b3db0617ceed7a06d5b8))
+* **inventory:** ProductDrawer sobre EntityDrawer master con detalle por id (ADR-0170, lote C) ([627d561](https://github.com/Patricoaa/ERPGrafico/commit/627d56120157f2074f8e84bc75f36b32b9eedc8e))
+* **partners:** PartnerDrawer sobre EntityDrawer master de lectura (ADR-0170, lote A) ([051cbda](https://github.com/Patricoaa/ERPGrafico/commit/051cbdac5bf1e6051b6f6249d122ef7246f2cc90))
+* **production:** BOMDrawer sobre EntityDrawer master con edit_lock y totales en el pie (ADR-0170, lote C) ([69e1132](https://github.com/Patricoaa/ERPGrafico/commit/69e113285ff81ae03f6af320a8603649231ec21a))
+* **sales:** PosTerminalDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote A) ([0afb387](https://github.com/Patricoaa/ERPGrafico/commit/0afb387421f9a1f5bc9c19e500f054f173a380cd))
+* **tax:** FiscalMatchDrawer sobre EntityDrawer master con borrador en el pie (ADR-0170, fase 6) ([14abf99](https://github.com/Patricoaa/ERPGrafico/commit/14abf9905a6747d7f77aeaa620f59fe8e7a45155))
+* **treasury:** CardPendingChargeDrawer sobre EntityDrawer catalog (ADR-0170, fase 6) ([f3158eb](https://github.com/Patricoaa/ERPGrafico/commit/f3158eb32335287f7b8413059cdff695af54bcb3))
+* **treasury:** TerminalSaleDrawer sobre EntityDrawer record (ADR-0170, fase 6) ([eb12b63](https://github.com/Patricoaa/ERPGrafico/commit/eb12b6342538eb39bd5ba107a489f39ef253929d))
+* **treasury:** TreasuryAccountDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote C) ([37a0a11](https://github.com/Patricoaa/ERPGrafico/commit/37a0a11d2df5fef77a5de73b7fa3123e57b8547b))
+* **users:** UserDrawer sobre EntityDrawer master con detalle por id (ADR-0170, lote B) ([6e6707d](https://github.com/Patricoaa/ERPGrafico/commit/6e6707d020358228576e130b974947cbe196c4a9))
+
 ### [0.4.29](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.28...v0.4.29) (2026-12-02)
 
 
