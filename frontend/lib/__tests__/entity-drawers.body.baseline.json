@@ -48,11 +48,6 @@
     "body-padding:pr-2",
     "master-form-tab"
   ],
-  "features/inventory/components/StockMoveDrawer.tsx": [
-    "document-context",
-    "document-origin",
-    "document-status"
-  ],
   "features/partners/components/PartnerDrawer.tsx": [
     "body-padding:p-4",
     "body-padding:p-6",
@@ -82,17 +77,9 @@
   "features/treasury/components/BankDrawer.tsx": [
     "catalog-section"
   ],
-  "features/treasury/components/CashMovementDrawer.tsx": [
-    "document-context",
-    "document-origin"
-  ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
     "catalog-section",
     "hand-made-layout:fieldset"
-  ],
-  "features/treasury/components/TerminalBatchDrawer.tsx": [
-    "document-context",
-    "document-origin"
   ],
   "features/treasury/components/TreasuryAccountDrawer.tsx": [
     "body-padding:p-6",

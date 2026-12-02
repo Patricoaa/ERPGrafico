@@ -45,6 +45,9 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "accounting.rcvdocument": E("features/accounting/components/rcv/RcvDocumentDrawer.tsx"),
     "treasury.terminalsale": E("features/treasury/components/TerminalSaleDrawer.tsx"),
     "treasury.terminalsyncrun": E("features/treasury/components/TerminalSyncRunDrawer.tsx"),
+    "treasury.treasurymovement": E("features/treasury/components/CashMovementDrawer.tsx"),
+    "treasury.terminalbatch": E("features/treasury/components/TerminalBatchDrawer.tsx"),
+    "inventory.stockmove": E("features/inventory/components/StockMoveDrawer.tsx"),
     "tax.fiscalmatch": E("features/tax/components/FiscalMatchDrawer.tsx"),
     // documents (DocumentSheet / DocumentDrawerShell)
     // View = document sheet (DocumentDrawerShell); draft create/edit = EntityDrawer master in the same file.
@@ -58,10 +61,7 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "sales.saledelivery": D("features/sales/components/SaleDeliveryDrawer.tsx"),
     "sales.salereturn": D("features/sales/components/SaleReturnDrawer.tsx"),
     "inventory.inventorydocument": D("features/inventory/components/InventoryDocumentDrawer.tsx"),
-    "treasury.treasurymovement": D("features/treasury/components/CashMovementDrawer.tsx"),
-    "treasury.terminalbatch": D("features/treasury/components/TerminalBatchDrawer.tsx"),
     "contacts.profitdistributionresolution": D("features/partners/components/ProfitDistributionDrawer.tsx"),
-    "inventory.stockmove": D("features/inventory/components/StockMoveDrawer.tsx"),
     "finance.payment": D("features/treasury/components/PaymentSheet.tsx"),
     "treasury.bankstatement": D("features/treasury/components/BankStatementSheet.tsx"),
     "treasury.possession": D("features/treasury/components/POSSessionSheet.tsx"),
@@ -85,7 +85,4 @@ export const CLASSIFICATION: Record<string, Entry> = {
  * así que corresponde al arquetipo `record` (ADR-0172 §5). Ausente = `user`.
  */
 export const DOCUMENT_ORIGIN: Record<string, "user" | "system"> = {
-    "treasury.treasurymovement": "system",
-    "inventory.stockmove": "system",
-    "treasury.terminalbatch": "system",
 }
