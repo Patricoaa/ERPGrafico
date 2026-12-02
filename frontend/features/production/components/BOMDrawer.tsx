@@ -24,7 +24,7 @@ import { productionApi, useAllowedDteTypes, useInvalidateBomDetail } from "../ho
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { DataCell, FormLineItemsTable, DrawerLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass , FormGrid, FormStack } from "@/components/shared"
+import { DataCell, FormLineItemsTable, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass , FormGrid, FormStack } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
 import { formatQuantity } from "@/lib/money"
@@ -332,7 +332,7 @@ export function BOMDrawer({
     const output = useDocumentOutput(outputRef)
 
     const renderForm = (isView: boolean) => (
-                <DrawerLayout noPadding contentClassName="p-6">
+                <>
                     <SkeletonShell isLoading={isFetchingInitialData} ariaLabel={`Cargando formulario de ${getDomainConceptTitle('ldm').toLowerCase()}`} className="flex-1 flex flex-col">
                         <Form {...form}>
                             <form id={formId}
@@ -343,8 +343,7 @@ export function BOMDrawer({
                                     })(e)
                                 }}
                             >
-                                <fieldset disabled={isView} className="min-w-0">
-<FormStack level="sections">
+                                <FormStack level="sections">
                                     {/* 📋 HEADER: IDENTIFICACIÓN Y CONFIGURACIÓN */}
                                     <FormGrid>
                                         {/* FILA 1 */}
@@ -932,18 +931,17 @@ if (p.has_variants) fetchLineVariants(p.id)
                                     </FormLineItemsTable>
 
                                 </FormStack>
-                                </fieldset>
                             </form>
                         </Form>
                     </SkeletonShell>
-                </DrawerLayout>
+                </>
     )
 
     return (
         <>
             {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
             <EntityDrawer
-                archetype="master"
+                archetype="catalog"
                 label="production.bom"
                 size="complex"
                 record={bomToEdit}

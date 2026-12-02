@@ -415,7 +415,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     return (
         <>
             <EntityDrawer
-                archetype="master"
+                archetype="catalog"
                 label="treasury.treasuryaccount"
                 size="medium"
                 record={entityData}

@@ -80,7 +80,7 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
                         { value: "summary", label: "Resumen", icon: TrendingUp, content: <PartnerSummaryPanel partner={partner} onGoToTab={setActiveTab} /> },
                         { value: "capital", label: "Capital", icon: Landmark, content: <PartnerCapitalPanel partner={partner} run={run} /> },
                         { value: "movements", label: "Movimientos de capital", icon: ArrowRightLeft, content: <PartnerCapitalMovementsPanel partner={partner} /> },
-                        { value: "distributions", label: "Utilidades", icon: PieChart, noPadding: true, content: <PartnerDistributionsPanel partnerId={id} /> },
+                        { value: "distributions", label: "Utilidades", icon: PieChart, content: <PartnerDistributionsPanel partnerId={id} /> },
                         {
                             ...relationsTab("contacts.partner", id),
                             content: <DocumentRelationsTab label="contacts.partner" id={id} sectionActions={{}} rowActions={() => []} />,
@@ -88,7 +88,7 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
                     ]}
                 />
             ) : (
-                <p className="p-6 text-sm text-muted-foreground">Este contacto no es un socio de la sociedad.</p>
+                <p className="text-sm text-muted-foreground">Este contacto no es un socio de la sociedad.</p>
             )}
         </EntityDrawer>
         {host}

@@ -313,11 +313,11 @@ export function UserDrawer({
                                         {
                                             value: "general",
                                             form: true,
+                                            forceMount: true,
                                             label: "General",
                                             icon: User,
                                             hasErrors: !!tabErrors["general"],
-                                            className: "pt-6 px-8 pb-8",
-                                            content: (
+                                                                                        content: (
                                                 <FormStack level="sections">
                                                     <FormStack>
                                                         <Section.Header title="Vinculación y Cuenta" icon={User} />
@@ -412,6 +412,7 @@ export function UserDrawer({
                                         {
                                             value: "roles",
                                             form: true,
+                                            forceMount: true,
                                             label: "Roles",
                                             icon: ShieldCheck,
                                             hasErrors: !!tabErrors["roles"],
@@ -437,6 +438,7 @@ export function UserDrawer({
                                         {
                                             value: "equipos",
                                             form: true,
+                                            forceMount: true,
                                             label: "Equipos",
                                             icon: Users,
                                             badge: watchedTeams?.length > 0 ? String(watchedTeams.length) : undefined,

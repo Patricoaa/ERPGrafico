@@ -20,7 +20,7 @@ import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
-import { BaseModal } from '@/components/shared'
+import { BaseModal, FormStack } from '@/components/shared'
 import { Button } from "@/components/ui/button"
 // Removed Badge import for governance compliance
 
@@ -622,11 +622,12 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         {
             value: "general",
             form: true,
+            forceMount: true,
             label: "General",
             icon: Package,
             hasErrors: !!tabErrors['general'],
             content: (
-                <div className="space-y-8 pr-2">
+                <FormStack level="sections">
                     <ProductBasicInfo
                         form={form}
                         isEditing={!!effectiveInitialData}
@@ -634,12 +635,13 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         setImagePreview={setImagePreview}
                         lockedType={lockedType}
                     />
-                </div>
+                </FormStack>
             ),
         },
         {
             value: "manufacturing",
             form: true,
+            forceMount: true,
             label: "Fabricación",
             icon: Factory,
             hidden: !(productType === 'MANUFACTURABLE' || hasBom),
@@ -658,6 +660,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         {
             value: "logistics",
             form: true,
+            forceMount: true,
             label: productType === 'SERVICE' ? "Unidades" : "Logística",
             icon: Truck,
             hidden: !['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType),
@@ -675,6 +678,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         {
             value: "commercial",
             form: true,
+            forceMount: true,
             label: "Comercial",
             icon: ShoppingCart,
             hidden: productType !== 'SUBSCRIPTION',
@@ -684,12 +688,13 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         {
             value: "pricing",
             form: true,
+            forceMount: true,
             label: "Precios",
             icon: DollarSign,
             hidden: !canBeSold || productType === 'SUBSCRIPTION',
             hasErrors: !!tabErrors['pricing'],
             content: (
-                <div className="space-y-8 pr-2">
+                <FormStack level="sections">
 {effectiveInitialData?.parent_template ? (
                         <p className="text-sm text-muted-foreground">
                             El precio de una variante (hereda, propio o recargo) se edita en la plantilla, en el tab Variantes.
@@ -702,17 +707,17 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         inherited={inheritedAdjustments(effectiveInitialData?.pricing)}
                     />
                     )}
-                </div>
+                </FormStack>
             ),
         },
         {
             value: "variants",
             form: true,
+            forceMount: true,
             label: "Variantes",
             icon: Layers,
             hidden: !hasVariants || variantMode,
             hasErrors: !!tabErrors['variants'],
-            forceMount: true,
             content: (
                 <ProductVariantsTab
                     key={variantsRefreshKey}

@@ -181,7 +181,7 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
     // If it's a variant itself, we don't show the generator
     if (form.watch("parent_template")) {
         return (
-            <div className="mt-0 p-6 text-center space-y-4">
+            <div className="mt-0 text-center space-y-4">
                 <div className="flex flex-col items-center justify-center py-12 bg-muted/20 rounded-md border-2 border-dashed">
                     <Layers className="h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-lg font-bold">Este producto es una variante</h3>
@@ -327,7 +327,7 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                         />
                     ) : (
                         <div className={cn("surface-panel flex h-full min-h-0 w-full flex-1 flex-col p-5", fadeInClass({ from: "right", distance: 4, duration: 300 }))}>
-                            <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin pb-4">
+                            <div className="flex-1 overflow-y-auto scrollbar-thin pb-4">
                                 <div className="flex flex-col gap-y-6">
                                     {availableAttributes.map(attr => {
                                         const options: MultiSelectOption[] = attr.values.map(v => ({

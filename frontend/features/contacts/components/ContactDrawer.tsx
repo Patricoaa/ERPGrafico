@@ -308,19 +308,19 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                             // forceMount: the footer submits `contact-form` from any tab.
                             { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
                             {
-                                value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0, noPadding: true,
+                                value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0,
                                 content: <InsightsTable data={insightsData?.sales?.orders || []} type="sale" title={`Historial de Ventas (${getDomainConceptCode("ov")})`} icon={ShoppingCart} />,
                             },
                             {
-                                value: "purchases", label: "Proveedor", icon: Package, badge: insightsData?.purchases?.count || 0, noPadding: true,
+                                value: "purchases", label: "Proveedor", icon: Package, badge: insightsData?.purchases?.count || 0,
                                 content: <InsightsTable data={insightsData?.purchases?.orders || []} type="purchase" title="Historial de Compras (OC)" icon={Package} />,
                             },
                             {
-                                value: "work_orders", label: "Relacionado", icon: Wand2, badge: insightsData?.work_orders?.count || 0, noPadding: true,
+                                value: "work_orders", label: "Relacionado", icon: Wand2, badge: insightsData?.work_orders?.count || 0,
                                 content: <InsightsTable data={insightsData?.work_orders?.orders || []} type="work_order" title={`Historial de ${getDomainConceptTitle("ot", true)}`} icon={Wand2} />,
                             },
                             {
-                                value: "credit", label: "Crédito", icon: Banknote, noPadding: true,
+                                value: "credit", label: "Crédito", icon: Banknote,
                                 content: <CreditLedgerTable data={ledgerData} loading={loadingLedger} />,
                             },
                             // Solo socios: hoy el único vínculo propio del contacto es su ficha de socio.

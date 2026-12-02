@@ -253,11 +253,11 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                         {
                                             value: "contratacion",
                                             form: true,
+                                            forceMount: true,
                                             label: "Contratación",
                                             icon: UserCog,
                                             hasErrors: !!tabErrors['contratacion'],
-                                            className: "pt-6 px-6 pb-8",
-                                            content: (
+                                                                                        content: (
                                                 <FormStack level="sections">
                                                     <FormGrid>
                                                         <FormGrid.Item span={4}>
@@ -346,12 +346,12 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                         {
                                             value: "jornada",
                                             form: true,
+                                            forceMount: true,
                                             label: "Jornada y Previsión",
                                             icon: CalendarCheck2,
                                             hasErrors: !!tabErrors['jornada'],
-                                            className: "pt-6 px-6 pb-8 space-y-12",
-                                            content: (
-                                                <>
+                                                                                        content: (
+                                                <FormStack level="sections">
                                                     <FormStack level="sections">
                                                         <Section.Header title="Detalles de Jornada" icon={CalendarCheck2} />
                                                         <FormGrid>
@@ -505,17 +505,17 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                             </FormGrid.Item>
                                                         </FormGrid>
                                                     </div>
-                                                </>
+                                                </FormStack>
                                             ),
                                         },
                                         {
                                             value: "haberes",
                                             form: true,
+                                            forceMount: true,
                                             label: "Haberes Específicos",
                                             icon: Plus,
                                             hasErrors: !!tabErrors['haberes'],
-                                            className: "pt-6 px-6 pb-8",
-                                            content: (
+                                                                                        content: (
                                                 <FormStack level="sections">
                                                     {availableConcepts.length > 0 ? (
                                                         <FormGrid>

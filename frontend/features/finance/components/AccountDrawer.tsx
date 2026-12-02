@@ -239,7 +239,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     const ledgerContent = accountId ? (
         <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
             <SkeletonShell isLoading={ledgerLoading} ariaLabel="Cargando libro mayor">
-                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4 p-drawer-body">
+                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4">
                     {dateRange && (
                         <LedgerSummaryPanel
                             openingBalance={ledgerData?.opening_balance}
@@ -322,7 +322,6 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                                 label: "Libro Mayor",
                                 icon: Book,
                                 badge: filteredMovements.length ? filteredMovements.length : undefined,
-                                noPadding: true,
                                 hideRightRail: true,
                                 className: "overflow-hidden",
                                 content: ledgerContent,

@@ -18,7 +18,7 @@ export function CreditLedgerTable({ data, loading }: { data: ContactCreditDocume
 
     if (!loading && !data.length) {
         return (
-            <div className="p-6">
+            <div>
                 <EmptyState
                     context="finance"
                     title="Sin documentos pendientes"
@@ -29,7 +29,7 @@ export function CreditLedgerTable({ data, loading }: { data: ContactCreditDocume
     }
 
     return (
-        <div className="flex h-full flex-col p-6">
+        <div className="flex h-full flex-col">
             <SkeletonShell isLoading={loading} ariaLabel="Cargando libro de cuenta">
                 <Collection.Root collection={collection} label="Documentos de crédito">
                     <Collection.View stickyHeader={false} table={contactCreditDocumentViews.table} emptyTitle="Sin documentos" emptyDescription="No hay documentos pendientes." />

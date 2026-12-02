@@ -250,7 +250,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
     return (
         <>
             <EntityDrawer
-                archetype="catalog"
+                archetype="master"
                 size="medium"
                 label="hr.employeemovement"
                 record={movement}
@@ -264,7 +264,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                     <EntityDrawer.Tabs
                         tabs={[
                             // forceMount: the footer submits the form from any tab.
-                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, className: "space-y-6", content: renderFields(ctx) },
+                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, content: renderFields(ctx) },
                             {
                                 ...relationsTab("hr.employeemovement", movement.id),
                                 badge: relationsTotal(relations),
