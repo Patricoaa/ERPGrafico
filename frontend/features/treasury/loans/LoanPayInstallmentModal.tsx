@@ -68,6 +68,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
             icon={Banknote}

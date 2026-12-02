@@ -97,6 +97,7 @@ export function SplitAllocationModal({ open, onOpenChange, payment, treasuryAcco
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
             icon={Plus}
