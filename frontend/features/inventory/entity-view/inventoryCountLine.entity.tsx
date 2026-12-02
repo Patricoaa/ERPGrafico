@@ -1,24 +1,18 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Equal } from "lucide-react"
 import { DataCell, QuantityDisplay } from "@/components/shared"
-import { defineEntity, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
+import { defineEditable, defineEntity, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
 import { cn } from "@/lib/utils"
 import type { InventoryCountLine } from "../types"
 
+/** A count line with its live difference (counted − theoretical) given the unsaved edits; null while uncounted. */
 export interface AugmentedCountLine extends InventoryCountLine {
-    _isInProgress: boolean
-    _onCommit: (lineId: number, value: number | null) => void
     _diff: number | null
 }
 
 declare module "@/components/entity-view/core/value-kinds" {
     interface ValueKinds {
         inventoryCountLineName: { value: AugmentedCountLine; options: Record<never, never> }
-        inventoryCountQtyInput: { value: AugmentedCountLine; options: Record<never, never> }
         inventoryCountDiff: { value: AugmentedCountLine; options: Record<never, never> }
     }
 }
@@ -29,64 +23,6 @@ function LineNameCell({ value: row }: ValueRenderProps<"inventoryCountLineName">
             <DataCell.Text>{row.product_name}</DataCell.Text>
             {row.product_internal_code && (
                 <span className="text-3xs text-muted-foreground font-mono">{row.product_internal_code}</span>
-            )}
-        </div>
-    )
-}
-
-function QtyInputCell({ value: row }: ValueRenderProps<"inventoryCountQtyInput">) {
-    const { id, theoretical_qty, counted_qty, _isInProgress, _onCommit } = row
-    const [localValue, setLocalValue] = useState<string>(counted_qty != null ? String(counted_qty) : "")
-
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setLocalValue(e.target.value)
-    }, [])
-
-    const handleBlur = useCallback(() => {
-        if (localValue === "" || localValue === "-") {
-            _onCommit(id, null)
-            return
-        }
-        const num = parseFloat(localValue)
-        if (!isNaN(num)) {
-            setLocalValue(String(num))
-            _onCommit(id, num)
-        }
-    }, [localValue, id, _onCommit])
-
-    const handleEquals = useCallback(() => {
-        setLocalValue(String(theoretical_qty))
-        _onCommit(id, theoretical_qty)
-    }, [id, theoretical_qty, _onCommit])
-
-    const numericValue = localValue === "" || localValue === "-" ? null : parseFloat(localValue)
-    const hasDifference = numericValue !== null && numericValue !== theoretical_qty
-
-    return (
-        <div className="flex justify-center gap-1">
-            <Input
-                type="text"
-                inputMode="decimal"
-                value={localValue}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                placeholder="--"
-                className={cn(
-                    "w-24 h-control-sm text-center text-sm font-mono",
-                    hasDifference && "border-warning bg-warning/10",
-                )}
-                disabled={!_isInProgress}
-            />
-            {_isInProgress && (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-control-sm w-8 shrink-0"
-                    onClick={handleEquals}
-                    title="Igualar a stock teórico"
-                >
-                    <Equal className="h-3.5 w-3.5 text-muted-foreground" />
-                </Button>
             )}
         </div>
     )
@@ -119,12 +55,6 @@ function registerInventoryCountLineKinds(): void {
         sortValue: (r) => r.product_name,
         render: LineNameCell,
     })
-    registerValueKind("inventoryCountQtyInput", {
-        format: (r) => r.counted_qty != null ? String(r.counted_qty) : "",
-        sortValue: (r) => r.counted_qty ?? -Infinity,
-        align: "center",
-        render: QtyInputCell,
-    })
     registerValueKind("inventoryCountDiff", {
         format: (r) => r._diff != null ? String(r._diff) : "--",
         sortValue: (r) => r._diff ?? -Infinity,
@@ -142,20 +72,31 @@ export const inventoryCountLineEntity = defineEntity<AugmentedCountLine>()((f) =
         code: f.code("product_code", { label: "Código", sortable: true }),
         name: f.value("inventoryCountLineName", (r) => r, { label: "Producto", sortable: false }),
         theoretical: f.quantity("theoretical_qty", { label: "Stock Teórico", sortable: true }),
-        counted: f.value("inventoryCountQtyInput", (r) => r, { label: "Stock Real", sortable: false }),
+        counted: f.quantity("counted_qty", { label: "Stock Real", sortable: false }),
         diff: f.value("inventoryCountDiff", (r) => r, { label: "Diferencia", sortable: true }),
         uom: f.text("uom_name", { label: "Unidad", sortable: false }),
     },
-    // Command bar of the count detail (ADR-0158): every line is loaded, so it runs in the browser.
+    // Command bar of the count detail (ADR-0158): every line is loaded, so it searches in the browser.
     query: {
         search: { placeholder: "Buscar producto, código o SKU…" },
-        sort: { fields: ["code", "theoretical", "diff"] },
     },
 }))
 
-export const inventoryCountLineViews = inventoryCountLineEntity.views({
-    table: {
-        columns: ["code", "name", "theoretical", "counted", "diff", "uom"],
-        primary: "name",
+/**
+ * "Stock real" of each line as an editable cell (ADR-0087 P1, E-series): an uncounted line starts at the
+ * theoretical stock, and the drawer only sends the lines the user touched (or filled with the bulk action).
+ */
+export const inventoryCountLinesEditable = defineEditable(inventoryCountLineEntity, {
+    rowKey: (l) => l.id,
+    context: ["code", "name", "theoretical", "diff", "uom"],
+    inputs: {
+        counted: {
+            kind: "quantity",
+            header: "Stock real",
+            label: (l) => `Stock real — ${l.product_name}`,
+            min: 0,
+            initial: (l) => l.counted_qty ?? l.theoretical_qty,
+            unit: (l) => l.uom_name,
+        },
     },
 })

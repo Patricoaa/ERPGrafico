@@ -201,7 +201,7 @@ relationsTab(label, id, opts?)      // DocumentRelationsTab; hidden cuando no ha
 | `document` | Todo lo que ya usa `DocumentSheet`/`DocumentDrawerShell`, más `EmployeeMovementDrawer` y `JournalEntryDrawer` en su modo de registro existente |
 | `record` | `TerminalSaleDrawer`, `TerminalSyncRunDrawer`, `RcvDocumentDrawer` |
 | `ledger` | `LedgerDrawer`, `CreditContactLedgerDrawer`, `PayrollPaymentsDrawer` (decisión 2026-12-02: se quedan como están; no son entidades del registro y el preset `ledger` cambiaría su posición) |
-| fuera de alcance | Formularios de operación (§2) y `InventoryCountDetailDrawer` (sistema legado, pendiente de `EditableCollection`) |
+| fuera de alcance | Formularios de operación (§2), wizards y el POS incrustado. `InventoryCountDetailDrawer` salió de esta fila el 2026-12-02: su «stock real» es una `EditableCollection` y la ficha es un `DocumentSheet` (`document`) |
 
 `FiscalMatchDrawer` es editable (borrador de uniones guardado en lote con permiso `tax.change_taxperiod`), así que va en `master`: el pie envía un formulario oculto y lleva «Descartar» y el resumen del borrador a la izquierda.
 
