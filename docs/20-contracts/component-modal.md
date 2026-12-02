@@ -119,7 +119,7 @@ States handled: — (sin estado propio; estado lo gestiona el componente padre).
 Los modales de operación (pagar, importar, anular, recibir…) **se quedan como modales**: no tienen registro propio, así que el marco `EntityDrawer` no aplica. Lo que comparten se verifica en `lib/__tests__/modal-policy.ratchet.test.ts`:
 
 - Todo archivo que monta `<BaseModal>` está clasificado (operación, primitiva, espacio de trabajo, visor, wizard o anfitrión). Un modal nuevo sin clasificar falla.
-- En los de operación: nombre terminado en `Modal`; cada `<BaseModal>` declara `icon`; un `footer` propio pasa por `FormFooter`; `size` explícito y propio de la forma (decisión `xs`; acción e importación `sm`/`md`; selección y líneas `lg`/`xl`; revisión `lg`).
+- En los de operación: nombre terminado en `Modal`; cada `<BaseModal>` declara `icon`; un `footer` propio pasa por `FormFooter`; `size` explícito y propio de la forma (decisión `xs`; acción e importación `sm`/`md`; compuesto —varios bloques, como un selector de pago más un formulario—, selección y líneas `lg`/`xl`; revisión `lg`). Un asistente con pasos se clasifica como `wizard` y no sigue esta tabla.
 - Ningún `<Dialog>` suelto fuera de `BaseModal` y sin `window.confirm` (usar `ActionConfirmModal`).
 
 Las listas de excepciones de esa prueba son deuda actual y solo se reducen: un archivo corregido debe salir de la lista.

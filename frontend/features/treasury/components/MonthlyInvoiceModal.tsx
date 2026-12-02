@@ -70,6 +70,7 @@ export function MonthlyInvoiceModal({ open, onOpenChange }: MonthlyInvoiceModalP
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
             icon={FileSpreadsheet}

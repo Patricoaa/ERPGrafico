@@ -76,7 +76,7 @@ export function PaymentReferenceModal({
             onOpenChange={onOpenChange}
             icon={Hash}
             title="Registrar N° Operación"
-            size="xs"
+            size="sm"
             footer={(
                 <FormFooter
                     actions={

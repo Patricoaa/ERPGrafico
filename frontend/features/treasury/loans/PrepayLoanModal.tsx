@@ -67,6 +67,7 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
             icon={Banknote}
