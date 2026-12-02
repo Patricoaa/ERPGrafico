@@ -176,7 +176,6 @@ export function ContactCardGrid({ selectedId, onSelect, placeholder = "Buscar co
                     onOpenChange={setIsCreateOpen}
                     onSuccess={handleCreated}
                     contact={null}
-                    mode="create"
                     boundary="screen"
                     showOverlay
                 />

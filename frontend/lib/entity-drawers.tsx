@@ -410,12 +410,9 @@ const AccountingPeriodDrawer = dynamic(
 export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.ReactNode> = {
     // ── Contacts ──────────────────────────────────────────────────────────────
     "contacts.contact": ({ id, open, onOpenChange, data, onSuccess }) => (
-        <ContactDrawer
-            open={open}
-            onOpenChange={onOpenChange}
-            contact={(data as Contact | undefined) ?? ({ id } as Contact)}
-            onSuccess={() => onSuccess?.()}
-        />
+        <RecordDrawer<Contact> endpoint="/contacts" id={id} data={data} label="contacto" refetch>
+            {(record, pending) => <ContactDrawer open={open} onOpenChange={onOpenChange} contact={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
 
     // ── Treasury ──────────────────────────────────────────────────────────────

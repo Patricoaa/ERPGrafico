@@ -161,3 +161,15 @@ def test_absence_detail_exposes_edit_lock(api_client):
     employee = Employee.objects.create(contact=Contact.objects.create(name="Ana Pérez", tax_id="11111111-1"), base_salary=500000)
     absence = Absence.objects.create(employee=employee, absence_type="AUSENTISMO", start_date="2026-09-02", end_date="2026-09-03", days=2)
     assert api_client.get(f"/api/hr/absences/{absence.pk}/").data["edit_lock"] == UNLOCKED
+
+
+@pytest.mark.django_db
+def test_contact_detail_exposes_edit_lock_and_list_does_not(api_client):
+    """ADR-0170 fase 5: la ficha del contacto trae edit_lock; la lista no."""
+    from contacts.models import Contact
+
+    contact = Contact.objects.create(name="Ana Pérez", tax_id="11111111-1")
+    assert api_client.get(f"/api/contacts/{contact.pk}/").data["edit_lock"] == UNLOCKED
+    listing = api_client.get("/api/contacts/").data
+    rows = listing["results"] if isinstance(listing, dict) else listing
+    assert "edit_lock" not in rows[0]

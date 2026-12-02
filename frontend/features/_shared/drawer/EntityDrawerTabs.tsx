@@ -46,5 +46,5 @@ export function summaryTab(content: ReactNode): EntityDrawerTab {
 
 /** Relations tab (DocumentRelationsTab); hidden while the record has no id. */
 export function relationsTab(label: string, id: number | null | undefined): EntityDrawerTab {
-    return { value: "relaciones", label: "Relaciones", icon: Link2, hidden: !id, noPadding: true, content: <DocumentRelationsTab label={label} id={id} /> }
+    return { value: "relaciones", label: "Relaciones", icon: Link2, hidden: !id, content: <DocumentRelationsTab label={label} id={id} /> }
 }

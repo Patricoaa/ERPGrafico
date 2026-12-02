@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import type { EditLock } from "@/lib/edit-policy"
 import { EntityDrawer, type EntityDrawerContext } from "../EntityDrawer"
+import { relationsTab } from "../EntityDrawerTabs"
 
 const auth = vi.hoisted(() => ({ can: vi.fn<(permission: string) => boolean>(() => true) }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: auth.can }) }))
@@ -127,5 +129,26 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
         expect(screen.getByLabelText("Cargando bodega")).toBeInTheDocument()
         rerender(<EntityDrawer {...base} archetype="catalog" record={wh} error={new Error("boom")}>{nameInput}</EntityDrawer>)
         expect(screen.getByText(/No se pudo cargar bodega/)).toBeInTheDocument()
+    })
+
+    it("boundary screen: sin overlay por defecto; con showOverlay lo muestra", () => {
+        const { unmount } = render(<EntityDrawer {...base} archetype="catalog" boundary="screen" form={{ id: "f" }}>{nameInput}</EntityDrawer>)
+        expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull()
+        unmount()
+        render(<EntityDrawer {...base} archetype="catalog" boundary="screen" showOverlay form={{ id: "f" }}>{nameInput}</EntityDrawer>)
+        expect(document.querySelector('[data-slot="sheet-overlay"]')).not.toBeNull()
+    })
+
+    it("relationsTab usa el padding global de las pestañas (sin noPadding manual)", () => {
+        expect(relationsTab("inventory.warehouse", 3).noPadding).toBeFalsy()
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <EntityDrawer {...base} archetype="master" record={wh}>
+                    <EntityDrawer.Tabs tabs={[{ ...relationsTab("inventory.warehouse", 3), content: <div>Relaciones del registro</div> }]} />
+                </EntityDrawer>
+            </QueryClientProvider>,
+        )
+        const panel = screen.getByText("Relaciones del registro").closest('[role="tabpanel"]')
+        expect(panel?.className).toContain("p-6")
     })
 })
