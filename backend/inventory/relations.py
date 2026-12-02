@@ -58,3 +58,16 @@ def inventory_document_relations(doc):
         if detail.stock_move_id:
             yield Link("derivation", "outgoing", "stock_move", detail.stock_move, quantity=detail.quantity)
 
+
+
+DocumentTypeRegistry.register(DocumentType(
+    label="inventory.inventorycount", amount_field=None, date_field="applied_at",
+    detail=lambda c: join(display(c, "warehouse"), display(c, "status")),
+))
+
+
+@relation_provider("inventory.inventorycount")
+def inventory_count_relations(count):
+    # Aplicar el conteo genera el documento de ajuste de inventario: es lo único que cuelga de él.
+    if count.document_id:
+        yield Link("derivation", "outgoing", "adjustment_document", count.document)
