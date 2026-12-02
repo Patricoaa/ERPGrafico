@@ -159,7 +159,7 @@ Estado de la migración: ADR-0170 §Consecuencias.
 
 | Regla | Qué exige |
 |---|---|
-| `escape-prop` | `EntityDrawer` no recibe `className`, `headerActions`, `footer` ni `contentClassName` |
+| `escape-prop` | `EntityDrawer` no recibe `className`, `headerActions`, `footer` ni `contentClassName`, y las pestañas no llevan `className` |
 | `hand-made-layout` | el cuerpo no monta `DrawerLayout` ni `fieldset` propios |
 | `body-padding` / `no-padding-prop` | la raíz del cuerpo no añade padding; no existe `noPadding` |
 | `catalog-*` | sin pestañas, con `Section` o `Section.Header`, y `form` |
@@ -169,3 +169,5 @@ Estado de la migración: ADR-0170 §Consecuencias.
 | `ledger-shape` | `MetricStrip` + `Collection`, sin `form` |
 
 Los incumplimientos vigentes están congelados en `lib/__tests__/entity-drawers.body.baseline.json`: uno nuevo falla, y uno corregido que sigue en el baseline también (la lista solo se encoge). Para regenerarlo tras una migración: `ENTITY_DRAWER_BODY_BASELINE=1 npx vitest run lib/__tests__/entity-drawers.body.contract.test.ts`. Los mensajes dicen `archivo:línea: regla: motivo; corrección`. El ritmo de los campos lo vigila aparte `form-surfaces.contract.test.ts` ([form-layout-architecture.md](./form-layout-architecture.md) §4).
+
+**Lo que la prueba aún no cubre** (seguimiento antes de la fase 2): los documentos que usan `DocumentDrawerShell` (se eximen de contexto y estado); las pestañas armadas con spreads condicionales o helpers; los cuerpos construidos con funciones `renderX`; los drawers de operación que usan `EntityDrawer` fuera del registro. Un baseline vacío no implica que estos casos cumplan.

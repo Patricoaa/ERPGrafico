@@ -126,4 +126,22 @@ describe("parseDrawerBody", () => {
         expect(f.hasStatusProp).toBe(true)
         expect(f.frameTags).toContain("DocumentSheet")
     })
+
+    it("pt-/pb-/pl-/pr- en la raíz también cuentan como padding", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog">{() => <div className="space-y-4 pt-6 md:pb-8 ps-2" />}</EntityDrawer>`))
+        expect(f.rootPadding.map((p) => p.value).sort()).toEqual(["md:pb-8", "ps-2", "pt-6"])
+    })
+
+    it("el className de una pestaña es un escape (tab-className)", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "a", label: "A", className: "pt-6 px-6", content: null },
+        ]} /></EntityDrawer>`))
+        expect(f.escapeProps.map((e) => e.value)).toEqual(["tab-className"])
+        expect(f.escapeProps[0].line).toBeGreaterThan(0)
+    })
+
+    it("un panel de resumen *SummaryPanel cuenta como MetricStrip", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="ledger"><LedgerSummaryPanel x={1} /></EntityDrawer>`))
+        expect(f.usesMetricStrip).toBe(true)
+    })
 })

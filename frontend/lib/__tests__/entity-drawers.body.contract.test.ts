@@ -59,8 +59,11 @@ const idOf = (v: Violation): string => (v.detail ? `${v.rule}:${v.detail}` : v.r
 
 const TARGETS = targets()
 const violations = new Map<string, Violation[]>()
+const FACTS = new Map<string, ReturnType<typeof parseDrawerBody>>()
 for (const { file, ctx } of TARGETS) {
-    const found = evaluateDrawerBody(parseDrawerBody(readFileSync(join(ROOT, file), "utf8")), ctx)
+    const facts = parseDrawerBody(readFileSync(join(ROOT, file), "utf8"))
+    FACTS.set(file, facts)
+    const found = evaluateDrawerBody(facts, ctx)
     if (found.length) violations.set(file, found)
 }
 const current: Baseline = {}
@@ -70,6 +73,16 @@ describe("ENTITY_DRAWERS — cuerpo por arquetipo (ADR-0172 §5)", () => {
     it("analiza todos los drawers del registro y los libros", () => {
         expect(TARGETS.filter((t) => t.ctx.kind !== "ledger").length).toBeGreaterThanOrEqual(45)
         expect(TARGETS.filter((t) => t.ctx.kind === "ledger").length).toBeGreaterThanOrEqual(3)
+    })
+
+    it("cada drawer analizado declara su arquetipo (un valor no literal apagaría las reglas)", () => {
+        const blind = TARGETS.filter((t) => {
+            const f = FACTS.get(t.file)!
+            if (t.ctx.kind === "entity") return f.archetype === null
+            if (t.ctx.kind === "document") return !f.usesDocumentSheet && !f.frameTags.includes("DocumentDrawerShell") && f.archetype === null
+            return f.archetype !== "ledger"
+        }).map((t) => `${t.file}: no se pudo leer el arquetipo ni el marco; escribe archetype="…" como literal`)
+        expect(blind).toEqual([])
     })
 
     it("cada incumplimiento está en el baseline (no se agregan nuevos)", () => {

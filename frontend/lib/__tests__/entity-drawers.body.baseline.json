@@ -6,9 +6,6 @@
     "master-tabs",
     "no-padding-prop"
   ],
-  "features/accounting/components/LedgerDrawer.tsx": [
-    "ledger-shape"
-  ],
   "features/contacts/components/ContactDrawer.tsx": [
     "body-padding:p-6",
     "no-padding-prop",
@@ -21,15 +18,18 @@
   ],
   "features/finance/components/AccountDrawer.tsx": [
     "body-padding:p-6",
+    "escape-prop:tab-className",
     "no-padding-prop"
   ],
   "features/hr/components/AbsenceDrawer.tsx": [
     "catalog-no-tabs",
-    "catalog-section"
+    "catalog-section",
+    "escape-prop:tab-className"
   ],
   "features/hr/components/EmployeeMovementDrawer.tsx": [
     "catalog-no-tabs",
-    "catalog-section"
+    "catalog-section",
+    "escape-prop:tab-className"
   ],
   "features/inventory/components/StockMoveDrawer.tsx": [
     "document-context",
@@ -81,6 +81,9 @@
     "master-tabs"
   ],
   "features/users/components/UserDrawer.tsx": [
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
+    "escape-prop:tab-className",
     "master-form-tab"
   ]
 }

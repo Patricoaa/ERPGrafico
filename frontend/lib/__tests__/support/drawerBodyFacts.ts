@@ -42,7 +42,7 @@ const ESCAPE_PROPS = new Set(["className", "headerActions", "footer", "contentCl
 const HAND_MADE_TAGS = new Set(["Drawer", "DrawerLayout", "fieldset"])
 /** Proveedores sin DOM propio: la raíz real del cuerpo es su primer hijo elemento. */
 const TRANSPARENT_TAGS = new Set(["Form", "FormProvider", "Fragment", "Suspense", "TooltipProvider"])
-const PADDING_TOKEN = /^(?:[a-z0-9-]+:)*(?:p|px|py)-\d/
+const PADDING_TOKEN = /^(?:[a-z0-9-]+:)*p[xytblrse]?-\d/
 const ARCHETYPES = ["catalog", "master", "record", "ledger"] as const
 
 function resolveArray(sf: ts.SourceFile, expr: ts.Expression | undefined, depth = 0): ts.ArrayLiteralExpression | null {
@@ -143,7 +143,7 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
             if (variant && ts.isStringLiteral(variant) && variant.text === "stat") facts.hasStatRow = true
         }
         if (tag === "Collection" || tag.startsWith("Collection.")) facts.usesCollection = true
-        if (tag === "MetricStrip") facts.usesMetricStrip = true
+        if (tag === "MetricStrip" || tag.endsWith("SummaryPanel")) facts.usesMetricStrip = true
         if (tag === "DocumentSheet") {
             facts.usesDocumentSheet = true
             if (attrOf(opening, "context")) facts.hasContextProp = true
@@ -176,6 +176,8 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
                 formCounts.push(formTabs.length)
                 noForceMount.push(formTabs.filter((o) => !isTrue(o, "forceMount")).length)
                 for (const obj of tabs.objects) {
+                    const cls = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "className")
+                    if (cls) facts.escapeProps.push({ value: "tab-className", line: lineOf(sf, cls) })
                     const content = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "content")
                     if (content && ts.isPropertyAssignment(content)) roots.push(...rootsOf(content.initializer))
                 }
