@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Calculator, FolderTree, Library } from "lucide-react"
-import { LabeledInput, LabeledSwitch, Section, fadeInClass } from "@/components/shared"
+import { LabeledInput, LabeledSwitch, Section, fadeInClass, FormStack } from "@/components/shared"
 import { AccountSelector, CategorySelector } from "@/components/selectors"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
@@ -117,10 +117,10 @@ export function CategoryDrawer({ open, onOpenChange, initialData, recordPending 
                 form={{ id: "category-form", pending: saving, fields: [...CATEGORY_FORM_FIELDS] }}
             >
                 <Form {...form}>
-                    <form id="category-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <form id="category-form" onSubmit={form.handleSubmit(onSubmit)}><FormStack level="sections">
 
                         <Section title="General">
-                        <div className="space-y-4 pt-2">
+                        <FormStack>
                             <FormField
                                 control={form.control}
                                 name="name"
@@ -178,11 +178,11 @@ export function CategoryDrawer({ open, onOpenChange, initialData, recordPending 
                                     />
                                 )}
                             />
-                        </div>
+                        </FormStack>
                         </Section>
 
-                        <div className="space-y-4">
-                            <Section.Header spaced title="Cuentas Contables por Defecto" icon={Library} />
+                        <FormStack>
+                            <Section.Header title="Cuentas Contables por Defecto" icon={Library} />
 
                             <FormField
                                 control={form.control}
@@ -200,7 +200,8 @@ export function CategoryDrawer({ open, onOpenChange, initialData, recordPending 
                             />
 
                             {form.watch("has_custom_accounting") && (
-                                <div className={cn("space-y-4", fadeInClass({ from: "top", duration: 300 }))}>
+                                <div className={fadeInClass({ from: "top", duration: 300 })}>
+                                    <FormStack>
                                     <FormField
                                         control={form.control}
                                         name="asset_account"
@@ -243,11 +244,12 @@ export function CategoryDrawer({ open, onOpenChange, initialData, recordPending 
                                             />
                                         )}
                                     />
+                                    </FormStack>
                                 </div>
                             )}
-                        </div>
+                        </FormStack>
 
-                                        </form>
+                                        </FormStack></form>
                 </Form>
             </EntityDrawer>
             {recordActions.dialogs}

@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Banner, LabeledInput, MoneyDisplay, Section } from "@/components/shared"
+import { Banner, LabeledInput, MoneyDisplay, Section, FormGrid } from "@/components/shared"
 import { EntityDrawer } from "@/features/_shared"
 import { Send, AlertCircle, Settings } from 'lucide-react'
 import { useLoanMutations } from '../hooks/useLoans'
@@ -137,12 +137,12 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                 ),
             }}
         >
-            <div className="space-y-6 p-6">
+            <>
             <Form {...form}>
                 <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                    <Section.Header spaced title="Datos del Desembolso" icon={Send} />
-                    <div className="grid grid-cols-1 gap-4">
-                        <FormField
+                    <Section.Header title="Datos del Desembolso" icon={Send} />
+                    <FormGrid>
+                        <FormGrid.Item><FormField
                             control={form.control}
                             name="date"
                             render={({ field, fieldState }) => (
@@ -154,17 +154,17 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
 
-                    <Section.Header spaced title="Cargos Materializados" icon={Send} />
+                    <Section.Header title="Cargos Materializados" icon={Send} />
                     <p className="text-xs text-muted-foreground -mt-2">
                         Edita los cargos que se aplicarán <strong>en este desembolso</strong>.
                         Si difieren del contrato original ({loan.opening_fee} apertura, {loan.stamp_tax} timbres),
                         la diferencia se registrará en las notas del movimiento.
                     </p>
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
+                    <FormGrid>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="opening_fee"
                             render={({ field, fieldState }) => (
@@ -177,8 +177,8 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="stamp_tax"
                             render={({ field, fieldState }) => (
@@ -191,11 +191,11 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
 
                     {anySelectorShown && (
-                        <Section.Header spaced title="Cuentas de Gasto (escape)" icon={Settings} />
+                        <Section.Header title="Cuentas de Gasto (escape)" icon={Settings} />
                     )}
                     {anySelectorShown && (
                         <p className="text-xs text-muted-foreground -mt-2">
@@ -246,7 +246,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                     )}
                 </form>
             </Form>
-            </div>
+            </>
         </EntityDrawer>
     )
 }

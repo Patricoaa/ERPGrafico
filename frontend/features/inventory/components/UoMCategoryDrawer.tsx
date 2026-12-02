@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { LabeledInput, Section } from "@/components/shared"
+import { LabeledInput, Section, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
@@ -77,11 +77,11 @@ export function UoMCategoryDrawer({ open, onOpenChange, initialData, recordPendi
                 <Form {...form}>
                     <form id="uom-category-form" onSubmit={form.handleSubmit(onSubmit)}>
                         <Section title="General">
-                            <div className="space-y-6 pt-2">
+                            <FormStack level="sections">
                                 <FormField control={form.control} name="name" render={({ field, fieldState }) => (
                                     <LabeledInput label="Nombre" required placeholder="Ej: Peso, Volumen, Unidades" error={fieldState.error?.message} {...field} />
                                 )} />
-                            </div>
+                            </FormStack>
                         </Section>
                     </form>
                 </Form>

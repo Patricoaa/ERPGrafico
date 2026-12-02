@@ -10,7 +10,7 @@ import { showApiError } from "@/lib/errors"
 import { ArrowLeftRight, DollarSign } from "lucide-react"
 import { EntityDrawer } from "@/features/_shared"
 import { TreasuryAccountSelector } from "@/components/selectors"
-import { PeriodValidationDateInput, fadeInClass } from "@/components/shared"
+import { PeriodValidationDateInput, fadeInClass, FormStack } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { useTreasuryAccounts } from "@/features/treasury/hooks/useTreasuryAccounts"
 import { useTransfer } from "@/features/treasury/hooks/useTransfer"
@@ -119,13 +119,13 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
                 overrideSubtitle: "Mueva fondos entre sus cuentas de tesorería de forma inmediata.",
             }}
         >
-            <div className="space-y-6 p-6">
+            <>
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset className="contents">
+                                
                                     {/* Section 1: Accounts */}
-                                    <div className="space-y-4">
-                                        <Section.Header spaced title="Flujo de Fondos" icon={ArrowLeftRight} />
+                                    <FormStack>
+                                        <Section.Header title="Flujo de Fondos" icon={ArrowLeftRight} />
                                         <FormField
                                             control={form.control}
                                             name="from_account_id"
@@ -163,11 +163,11 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
                                                 />
                                             )}
                                         />
-                                    </div>
+                                    </FormStack>
 
                                     {/* Section 2: Transaction Details */}
-                                    <div className="space-y-4">
-                                        <Section.Header spaced title="Detalles de la Transacción" icon={DollarSign} />
+                                    <FormStack>
+                                        <Section.Header title="Detalles de la Transacción" icon={DollarSign} />
                                         <FormField
                                             control={form.control}
                                             name="amount"
@@ -220,11 +220,11 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
                                                 />
                                             )}
                                         />
-                                    </div>
-                                </fieldset>
+                                    </FormStack>
+                                
                             </form>
                         </Form>
-            </div>
+            </>
         </EntityDrawer>
     )
 }

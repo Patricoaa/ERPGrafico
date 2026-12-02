@@ -9,7 +9,7 @@ import { useForm, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Form, FormField } from "@/components/ui/form"
-import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, MultiSelectTagInput, Section, FormGrid } from "@/components/shared"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
@@ -146,8 +146,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                     return (
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                            <div className="grid grid-cols-4 gap-4">
-                            <div className="col-span-4">
+                            <FormGrid>
+                            <FormGrid.Item span={1}><div className="col-span-4">
                                 <FormField
                                     control={form.control}
                                     name="name"
@@ -161,8 +161,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div>
-                            <div className="col-span-2">
+                            </div></FormGrid.Item>
+                            <FormGrid.Item span={1}><div className="col-span-2">
                                 <FormField
                                     control={form.control}
                                     name="method_type"
@@ -184,8 +184,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div>
-                            <div className="col-span-2">
+                            </div></FormGrid.Item>
+                            <FormGrid.Item span={1}><div className="col-span-2">
                                 <FormField
                                     control={form.control}
                                     name="treasury_account"
@@ -199,8 +199,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div>
-                            {watchedType === "CARD_TERMINAL" && (
+                            </div></FormGrid.Item>
+                            <FormGrid.Item span={1}>{watchedType === "CARD_TERMINAL" && (
                                 <div className="col-span-2">
                                     <FormField
                                         control={form.control}
@@ -217,9 +217,9 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                     />
                                     <p className="text-4xs text-muted-foreground italic mt-1">Gestionado automáticamente por el proveedor de terminal de cobro.</p>
                                 </div>
-                            )}
+                            )}</FormGrid.Item>
 
-                            <div className="col-span-4">
+                            <FormGrid.Item span={1}><div className="col-span-4">
                                 <Button
                                     variant="ghost"
                                     type="button"
@@ -236,7 +236,7 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                 )}
                                 {showAdvanced && (
                                     <div className="pt-3">
-                                        <Section.Header spaced title="Permisos de Uso" icon={Lock} />
+                                        <Section.Header title="Permisos de Uso" icon={Lock} />
                                         <FormField
                                             control={form.control}
                                             name="allow_for_sales"
@@ -264,8 +264,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     </div>
                                 )}
-                            </div>
-                            </div>
+                            </div></FormGrid.Item>
+                            </FormGrid>
                             </form>
                         </Form>
                     )

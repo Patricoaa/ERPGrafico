@@ -29,7 +29,6 @@
     "escape-prop:tab-className"
   ],
   "features/hr/components/CreatePayrollDrawer.tsx": [
-    "body-padding:p-6",
     "catalog-section"
   ],
   "features/hr/components/EmployeeDrawer.tsx": [
@@ -74,10 +73,6 @@
     "master-form-tab",
     "master-tab-count"
   ],
-  "features/treasury/card-statements/CardPendingChargeDrawer.tsx": [
-    "body-padding:p-6",
-    "hand-made-layout:fieldset"
-  ],
   "features/treasury/card-statements/StatementDetailDrawer.tsx": [
     "record-stat"
   ],
@@ -92,30 +87,17 @@
     "document-origin"
   ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
-    "body-padding:p-6",
     "catalog-section",
-    "hand-made-layout:DrawerLayout",
-    "hand-made-layout:fieldset",
-    "no-padding-prop"
+    "hand-made-layout:fieldset"
   ],
   "features/treasury/components/TerminalBatchDrawer.tsx": [
     "document-context",
     "document-origin"
   ],
-  "features/treasury/components/TransferDrawer.tsx": [
-    "body-padding:p-6",
-    "hand-made-layout:fieldset"
-  ],
   "features/treasury/components/TreasuryAccountDrawer.tsx": [
     "body-padding:p-6",
     "hand-made-layout:fieldset",
     "master-tabs"
-  ],
-  "features/treasury/loans/LoanDisburseDrawer.tsx": [
-    "body-padding:p-6"
-  ],
-  "features/treasury/loans/LoanRegisterDrawer.tsx": [
-    "body-padding:p-6"
   ],
   "features/users/components/UserDrawer.tsx": [
     "escape-prop:tab-className",

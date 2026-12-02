@@ -10,7 +10,7 @@ import { EntityDrawer } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { toDateOnlyISO } from "@/lib/utils"
 import { Form, FormField } from "@/components/ui/form"
-import { ActionConfirmModal, LabeledInput, LabeledSelect, Section } from "@/components/shared"
+import { ActionConfirmModal, LabeledInput, LabeledSelect, Section, FormStack } from "@/components/shared"
 import { showApiError } from "@/lib/errors"
 import { toast } from 'sonner'
 import { treasuryApi } from '../api/treasuryApi'
@@ -153,13 +153,13 @@ export function CardPendingChargeDrawer({
                     overrideSubtitle: `${charge ? 'Editar' : 'Nuevo'} cargo en ${cardAccountName}`,
                 }}
             >
-                {(ctx) => (
-                    <div className="space-y-6 p-6">
+                {() => (
+                    <>
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset disabled={ctx.readOnly} className="contents">
-                                <div className="space-y-4">
-                                    <Section.Header spaced title="Detalles del Cargo" icon={Tag} />
+                                
+                                <FormStack>
+                                    <Section.Header title="Detalles del Cargo" icon={Tag} />
 
                                     <FormField
                                         control={form.control}
@@ -221,11 +221,11 @@ export function CardPendingChargeDrawer({
                                             />
                                         )}
                                     />
-                                </div>
-                                </fieldset>
+                                </FormStack>
+                                
                             </form>
                         </Form>
-                    </div>
+                    </>
                 )}
             </EntityDrawer>
 

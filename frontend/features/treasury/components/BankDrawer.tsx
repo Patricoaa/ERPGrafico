@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Form, FormField } from "@/components/ui/form"
-import { LabeledInput } from "@/components/shared"
+import { LabeledInput, FormGrid, FormStack } from "@/components/shared"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useBanks } from "@/features/treasury/hooks/useMasterData"
@@ -79,7 +79,7 @@ export function BankDrawer({ open, onOpenChange, bank, recordPending = false, on
                 form={{ id: formId, pending: isSaving, fields: FIELDS, submitLabel: bank ? "Guardar Cambios" : "Crear Banco" }}
             >
                 <Form {...form}>
-                    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form id={formId} onSubmit={form.handleSubmit(onSubmit)}><FormStack>
                         <FormField
                             control={form.control}
                             name="name"
@@ -94,8 +94,8 @@ export function BankDrawer({ open, onOpenChange, bank, recordPending = false, on
                                 />
                             )}
                         />
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField
+                        <FormGrid>
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="code"
                                 render={({ field, fieldState }) => (
@@ -107,8 +107,8 @@ export function BankDrawer({ open, onOpenChange, bank, recordPending = false, on
                                         value={field.value || ""}
                                     />
                                 )}
-                            />
-                            <FormField
+                            /></FormGrid.Item>
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="swift_code"
                                 render={({ field, fieldState }) => (
@@ -122,9 +122,9 @@ export function BankDrawer({ open, onOpenChange, bank, recordPending = false, on
                                         value={field.value || ""}
                                     />
                                 )}
-                            />
-                        </div>
-                    </form>
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack></form>
                 </Form>
             </EntityDrawer>
             {recordActions.dialogs}

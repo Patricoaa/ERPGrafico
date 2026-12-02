@@ -107,7 +107,7 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
             form={{ id: formId, pending: saving, submitLabel: "Crear Liquidación" }}
             identityOptions={{ overrideTitle: "Nueva Liquidación", overrideSubtitle: "RRHH • Emisión Mensual" }}
         >
-            <div className="space-y-6 p-6">
+            <>
                 <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de liquidación">
                 <Form {...form}>
                     <form
@@ -165,7 +165,7 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                     </form>
                 </Form>
                 </SkeletonShell>
-            </div>
+            </>
         </EntityDrawer>
     )
 }

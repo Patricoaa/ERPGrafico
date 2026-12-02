@@ -84,9 +84,6 @@
   "features/finance/entity-view/accountMapping.entity.tsx": [
     "escala:gap-2"
   ],
-  "features/hr/components/AbsenceDrawer.tsx": [
-    "escala:space-y-6"
-  ],
   "features/hr/components/EmployeeDrawer.tsx": [
     "escala:gap-6",
     "escala:gap-6",
@@ -98,40 +95,14 @@
     "escala:grid-cols-4",
     "escala:space-y-8"
   ],
-  "features/hr/components/EmployeeMovementDrawer.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
   "features/hr/hooks/useEmployeeRecordActions.tsx": [
     "escala:space-y-4"
-  ],
-  "features/inventory/components/AttributeDrawer.tsx": [
-    "escala:space-y-6"
   ],
   "features/inventory/components/BarcodeModal.tsx": [
     "escala:space-y-6"
   ],
-  "features/inventory/components/CategoryDrawer.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
   "features/inventory/components/InventoryCountClientView.tsx": [
     "escala:space-y-4"
-  ],
-  "features/inventory/components/UoMCategoryDrawer.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/inventory/components/UoMDrawer.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-3",
-    "escala:space-y-6"
-  ],
-  "features/inventory/components/WarehouseDrawer.tsx": [
-    "escala:space-y-6"
   ],
   "features/inventory/components/pricing/PricingRuleFieldsSection.tsx": [
     "escala:gap-4",
@@ -418,10 +389,6 @@
     "escala:md:grid-cols-3",
     "escala:space-y-4"
   ],
-  "features/settings/components/PayrollConceptDrawer.tsx": [
-    "escala:space-y-3",
-    "escala:space-y-4"
-  ],
   "features/settings/components/RcvApiKeyModal.tsx": [
     "escala:space-y-4"
   ],
@@ -567,9 +534,6 @@
     "escala:grid-cols-2",
     "escala:space-y-6"
   ],
-  "features/treasury/card-statements/CardPendingChargeDrawer.tsx": [
-    "escala:space-y-4"
-  ],
   "features/treasury/components/BankCreationWizard.tsx": [
     "escala:gap-3",
     "escala:gap-3",
@@ -593,14 +557,6 @@
     "escala:space-y-4",
     "escala:space-y-5"
   ],
-  "features/treasury/components/BankDrawer.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:space-y-4"
-  ],
-  "features/treasury/components/DeviceDrawer.tsx": [
-    "escala:space-y-4"
-  ],
   "features/treasury/components/MonthlyInvoiceModal.tsx": [
     "escala:gap-3",
     "escala:gap-4",
@@ -623,15 +579,6 @@
     "escala:space-y-6",
     "escala:space-y-6"
   ],
-  "features/treasury/components/PaymentFormDrawer.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/treasury/components/PaymentMethodDrawer.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-4"
-  ],
   "features/treasury/components/PaymentMethodSelector.tsx": [
     "escala:space-y-4"
   ],
@@ -644,14 +591,6 @@
     "escala:space-y-6"
   ],
   "features/treasury/components/PaymentReferenceModal.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/treasury/components/ProviderDrawer.tsx": [
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-4",
     "escala:space-y-4",
     "escala:space-y-6"
   ],
@@ -671,10 +610,6 @@
     "escala:grid-cols-1",
     "escala:sm:grid-cols-2"
   ],
-  "features/treasury/components/TransferDrawer.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-4"
-  ],
   "features/treasury/components/TreasuryAccountDrawer.tsx": [
     "escala:space-y-4",
     "escala:space-y-4",
@@ -690,37 +625,11 @@
     "escala:md:grid-cols-2",
     "escala:space-y-5"
   ],
-  "features/treasury/credit-lines/CreditLineDrawer.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:space-y-4"
-  ],
-  "features/treasury/loans/LoanDisburseDrawer.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:grid-cols-2"
-  ],
   "features/treasury/loans/LoanPayInstallmentModal.tsx": [
     "escala:space-y-3",
     "escala:space-y-3",
     "escala:space-y-3",
     "escala:space-y-5"
-  ],
-  "features/treasury/loans/LoanRegisterDrawer.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:grid-cols-3",
-    "escala:space-y-1"
   ],
   "features/treasury/loans/PrepayLoanModal.tsx": [
     "escala:space-y-3",

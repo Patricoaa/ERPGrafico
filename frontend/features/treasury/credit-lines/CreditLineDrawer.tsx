@@ -14,6 +14,7 @@ import { creditLineSchema as schema, type CreditLineFormValues as FormValues } f
 import type { CreditLine, CreditLineCreatePayload } from './types'
 import type { TreasuryAccount } from '../types'
 import { treasuryApi } from '@/features/treasury'
+import { FormStack, FormGrid } from "@/components/shared"
 
 const FIELDS = ['treasury_account', 'code', 'currency', 'credit_limit', 'interest_rate', 'rate_basis', 'spread', 'commitment_fee', 'valid_from', 'valid_until', 'auto_renewal', 'renewal_term_months', 'collateral_notes', 'notes', 'status']
 
@@ -153,7 +154,7 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccou
             >
                 <form id="credit-line-form" onSubmit={form.handleSubmit(onSubmit)}>
                     <Section title="Términos">
-                        <div className="space-y-4 pt-2">
+                        <FormStack>
                         {/* Cuenta Bancaria */}
                         <Controller control={form.control} name="treasury_account" render={({ field }) => (
                             treasuryAccountId ? (
@@ -178,24 +179,24 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccou
                             )
                         )} />
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <FormGrid>
                             {/* Código */}
-                            <LabeledInput
+                            <FormGrid.Item span={2}><LabeledInput
                                 {...form.register('code')}
                                 label="Código"
                                 placeholder="Código opcional"
-                            />
+                            /></FormGrid.Item>
 
                             {/* Moneda */}
-                            <Controller control={form.control} name="currency" render={({ field }) => (
+                            <FormGrid.Item span={2}><Controller control={form.control} name="currency" render={({ field }) => (
                                 <LabeledSelect
                                     value={field.value}
                                     onChange={field.onChange}
                                     label="Moneda"
                                     options={currencyOptions}
                                 />
-                            )} />
-                        </div>
+                            )} /></FormGrid.Item>
+                        </FormGrid>
 
                         {/* Límite de Crédito */}
                         <LabeledInput
@@ -206,51 +207,51 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccou
                             placeholder="Ej: 5000000"
                         />
 
-                        <div className="grid grid-cols-3 gap-4">
+                        <FormGrid>
                             {/* Tasa % */}
-                            <LabeledInput
+                            <FormGrid.Item span={2}><LabeledInput
                                 {...form.register('interest_rate')}
                                 label="Tasa %"
                                 type="number"
                                 step="0.0001"
                                 placeholder="Ej: 1.5"
-                            />
+                            /></FormGrid.Item>
 
                             {/* Base */}
-                            <Controller control={form.control} name="rate_basis" render={({ field }) => (
+                            <FormGrid.Item span={2}><Controller control={form.control} name="rate_basis" render={({ field }) => (
                                 <LabeledSelect
                                     value={field.value}
                                     onChange={field.onChange}
                                     label="Base"
                                     options={rateBasisOptions}
                                 />
-                            )} />
+                            )} /></FormGrid.Item>
 
                             {/* Spread % */}
-                            <LabeledInput
+                            <FormGrid.Item><LabeledInput
                                 {...form.register('spread')}
                                 label="Spread %"
                                 type="number"
                                 step="0.0001"
                                 placeholder="0"
-                            />
-                        </div>
+                            /></FormGrid.Item>
+                        </FormGrid>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <FormGrid>
                             {/* Vigencia Desde */}
-                            <LabeledInput
+                            <FormGrid.Item span={2}><LabeledInput
                                 {...form.register('valid_from')}
                                 label="Vigencia Desde"
                                 type="date"
-                            />
+                            /></FormGrid.Item>
 
                             {/* Vigencia Hasta */}
-                            <LabeledInput
+                            <FormGrid.Item span={2}><LabeledInput
                                 {...form.register('valid_until')}
                                 label="Vigencia Hasta"
                                 type="date"
-                            />
-                        </div>
+                            /></FormGrid.Item>
+                        </FormGrid>
 
                         {/* Renovación Automática */}
                         <Controller control={form.control} name="auto_renewal" render={({ field }) => (
@@ -284,7 +285,7 @@ export function CreditLineDrawer({ open, onOpenChange, creditLine, treasuryAccou
                             label="Notas"
                             placeholder="Notas adicionales..."
                         />
-                        </div>
+                        </FormStack>
                     </Section>
                 </form>
             </EntityDrawer>
