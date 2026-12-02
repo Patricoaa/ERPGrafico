@@ -17,8 +17,12 @@ export interface DrawerBodyFacts {
     /** null = las pestañas no se pueden resolver estáticamente. */
     tabCount: number | null
     formTabCount: number | null
+    /** Pestañas con `form: true` que no declaran `forceMount: true`. */
+    formTabsWithoutForceMount: number | null
     hasFormProp: boolean
     sectionCount: number
+    /** <Section.Header>: un catálogo puede estructurarse solo con encabezados. */
+    sectionHeaderCount: number
     hasStatRow: boolean
     hasContextProp: boolean
     hasSectionsProp: boolean
@@ -36,6 +40,8 @@ const FRAME_TAGS = new Set([
 ])
 const ESCAPE_PROPS = new Set(["className", "headerActions", "footer", "contentClassName"])
 const HAND_MADE_TAGS = new Set(["Drawer", "DrawerLayout", "fieldset"])
+/** Proveedores sin DOM propio: la raíz real del cuerpo es su primer hijo elemento. */
+const TRANSPARENT_TAGS = new Set(["Form", "FormProvider", "Fragment", "Suspense", "TooltipProvider"])
 const PADDING_TOKEN = /^(?:[a-z0-9-]+:)*(?:p|px|py)-\d/
 const ARCHETYPES = ["catalog", "master", "record", "ledger"] as const
 
@@ -85,7 +91,11 @@ function rootsOf(node: ts.Node | undefined, out: JsxOpening[] = []): JsxOpening[
     }
     const opening = openingOf(node)
     if (opening) {
-        if (tagText(opening) !== "EntityDrawer.Tabs") out.push(opening)
+        const tag = tagText(opening)
+        if (TRANSPARENT_TAGS.has(tag) && ts.isJsxElement(node)) {
+            const first = node.children.find((c) => openingOf(c) !== null || ts.isJsxExpression(c))
+            if (first) rootsOf(first, out)
+        } else if (tag !== "EntityDrawer.Tabs") out.push(opening)
         return out
     }
     if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return rootsOf(node.expression, out)
@@ -106,7 +116,7 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
     const sf = parseTsx(source)
     const facts: DrawerBodyFacts = {
         archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabCount: null, formTabCount: null,
-        hasFormProp: false, sectionCount: 0, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
+        hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
         hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
         noPaddingUses: [], rootPadding: [],
     }
@@ -114,6 +124,7 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
     const roots: JsxOpening[] = []
     const tabCounts: number[] = []
     const formCounts: number[] = []
+    const noForceMount: number[] = []
 
     walk(sf, (node) => {
         if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
@@ -126,6 +137,7 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
         if (HAND_MADE_TAGS.has(tag)) facts.handMade.push({ value: tag, line: lineOf(sf, opening) })
         if (attrOf(opening, "noPadding")) facts.noPaddingUses.push({ value: "noPadding", line: lineOf(sf, opening) })
         if (tag === "Section") facts.sectionCount++
+        if (tag === "Section.Header") facts.sectionHeaderCount++
         if (tag === "Section.Row") {
             const variant = attrOf(opening, "variant")?.initializer
             if (variant && ts.isStringLiteral(variant) && variant.text === "stat") facts.hasStatRow = true
@@ -158,8 +170,11 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
             const tabs = (() => { const arr = resolveArray(sf, expr); return arr ? readTabs(arr) : null })()
             if (tabs) {
                 tabCounts.push(tabs.count)
-                formCounts.push(tabs.objects.filter((o) => o.properties.some((p) =>
-                    ts.isPropertyAssignment(p) && propName(p) === "form" && p.initializer.kind === ts.SyntaxKind.TrueKeyword)).length)
+                const isTrue = (o: ts.ObjectLiteralExpression, name: string) => o.properties.some((p) =>
+                    ts.isPropertyAssignment(p) && propName(p) === name && p.initializer.kind === ts.SyntaxKind.TrueKeyword)
+                const formTabs = tabs.objects.filter((o) => isTrue(o, "form"))
+                formCounts.push(formTabs.length)
+                noForceMount.push(formTabs.filter((o) => !isTrue(o, "forceMount")).length)
                 for (const obj of tabs.objects) {
                     const content = obj.properties.find((p) => ts.isPropertyAssignment(p) && propName(p) === "content")
                     if (content && ts.isPropertyAssignment(content)) roots.push(...rootsOf(content.initializer))
@@ -171,6 +186,7 @@ export function parseDrawerBody(source: string): DrawerBodyFacts {
     facts.frameTags = [...frameTags]
     facts.tabCount = tabCounts.length ? Math.max(...tabCounts) : null
     facts.formTabCount = formCounts.length ? Math.max(...formCounts) : null
+    facts.formTabsWithoutForceMount = noForceMount.length ? Math.max(...noForceMount) : null
     for (const root of roots) {
         for (const token of classTokens(root)) {
             if (PADDING_TOKEN.test(token)) facts.rootPadding.push({ value: token, line: lineOf(sf, root) })

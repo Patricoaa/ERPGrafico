@@ -1,0 +1,100 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+import { describe, expect, it } from "vitest"
+import { diffBaseline, loadBaseline, writeBaseline, type Baseline } from "./support/baseline"
+import { CLASSIFICATION, DOCUMENT_ORIGIN } from "./support/drawerClassification"
+import { parseDrawerBody } from "./support/drawerBodyFacts"
+import { evaluateDrawerBody, type BodyContext, type Violation } from "./support/drawerBodyRules"
+
+/**
+ * Cuerpo de los drawers por arquetipo (ADR-0172 §5; reglas acordadas en el issue #441).
+ *
+ * La prueba de marco (`entity-drawers.frame.contract.test.ts`) solo exige que aparezca la etiqueta del
+ * marco. Esta mira lo que hay dentro: la forma del cuerpo de cada arquetipo, el margen que pone solo el
+ * marco y los escapes prohibidos.
+ *
+ *  - Un incumplimiento que no está en `entity-drawers.body.baseline.json` falla.
+ *  - Uno que ya se corrigió y sigue en el baseline también falla: hay que quitarlo (la lista solo se encoge).
+ *  - Regenerar: `ENTITY_DRAWER_BODY_BASELINE=1 npx vitest run lib/__tests__/entity-drawers.body.contract.test.ts`.
+ */
+
+const ROOT = process.cwd()
+const BASELINE_FILE = join(ROOT, "lib/__tests__/entity-drawers.body.baseline.json")
+const BASELINE_NAME = "lib/__tests__/entity-drawers.body.baseline.json"
+const SKIP_DIRS = new Set(["node_modules", ".next", "__tests__"])
+
+interface Target { file: string; ctx: BodyContext }
+
+function collectLedgerFiles(dir: string, out: string[] = []): string[] {
+    const abs = join(ROOT, dir)
+    if (!existsSync(abs)) return out
+    for (const entry of readdirSync(abs)) {
+        if (SKIP_DIRS.has(entry)) continue
+        const rel = join(dir, entry)
+        if (statSync(join(ROOT, rel)).isDirectory()) collectLedgerFiles(rel, out)
+        else if (/\.tsx$/.test(entry) && !/\.(test|spec|stories)\.tsx$/.test(entry) && readFileSync(join(ROOT, rel), "utf8").includes('archetype="ledger"')) out.push(rel)
+    }
+    return out
+}
+
+function targets(): Target[] {
+    const byFile = new Map<string, { kind: "entity" | "document"; labels: string[] }>()
+    for (const [label, entry] of Object.entries(CLASSIFICATION)) {
+        if (entry.kind === "exception") continue
+        const prev = byFile.get(entry.file)
+        if (prev) prev.labels.push(label)
+        else byFile.set(entry.file, { kind: entry.kind, labels: [label] })
+    }
+    const out: Target[] = [...byFile.entries()].map(([file, { kind, labels }]) => ({
+        file,
+        ctx: { kind, origin: labels.every((l) => DOCUMENT_ORIGIN[l] === "system") ? "system" : "user" },
+    }))
+    for (const file of collectLedgerFiles("features")) {
+        if (!byFile.has(file)) out.push({ file, ctx: { kind: "ledger", origin: "user" } })
+    }
+    return out
+}
+
+const idOf = (v: Violation): string => (v.detail ? `${v.rule}:${v.detail}` : v.rule)
+
+const TARGETS = targets()
+const violations = new Map<string, Violation[]>()
+for (const { file, ctx } of TARGETS) {
+    const found = evaluateDrawerBody(parseDrawerBody(readFileSync(join(ROOT, file), "utf8")), ctx)
+    if (found.length) violations.set(file, found)
+}
+const current: Baseline = {}
+for (const [file, found] of violations) current[file] = found.map(idOf)
+
+describe("ENTITY_DRAWERS — cuerpo por arquetipo (ADR-0172 §5)", () => {
+    it("analiza todos los drawers del registro y los libros", () => {
+        expect(TARGETS.filter((t) => t.ctx.kind !== "ledger").length).toBeGreaterThanOrEqual(45)
+        expect(TARGETS.filter((t) => t.ctx.kind === "ledger").length).toBeGreaterThanOrEqual(3)
+    })
+
+    it("cada incumplimiento está en el baseline (no se agregan nuevos)", () => {
+        if (process.env.ENTITY_DRAWER_BODY_BASELINE === "1") {
+            writeBaseline(BASELINE_FILE, current)
+            return
+        }
+        const { added } = diffBaseline(current, loadBaseline(BASELINE_FILE))
+        const report = added.map(({ key, id }) => {
+            const v = violations.get(key)?.find((x) => idOf(x) === id)
+            return `${key}${v?.line ? `:${v.line}` : ""}: ${v?.message ?? id}`
+        })
+        expect(report, "incumplimientos nuevos del cuerpo del drawer; corrígelos (no los agregues al baseline)").toEqual([])
+    })
+
+    it("el baseline no tiene entradas que ya se cumplen", () => {
+        if (process.env.ENTITY_DRAWER_BODY_BASELINE === "1") return
+        const { stale } = diffBaseline(current, loadBaseline(BASELINE_FILE))
+        expect(
+            stale.map(({ key, id }) => `${key}: ya se cumple «${id}»; quítalo de ${BASELINE_NAME}`),
+        ).toEqual([])
+    })
+
+    it("el baseline no tiene archivos que ya no existen", () => {
+        const missing = Object.keys(loadBaseline(BASELINE_FILE)).filter((f) => !existsSync(join(ROOT, f)))
+        expect(missing.map((f) => `${f}: no existe; quítalo de ${BASELINE_NAME}`)).toEqual([])
+    })
+})

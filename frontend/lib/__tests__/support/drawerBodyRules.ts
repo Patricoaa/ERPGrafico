@@ -12,17 +12,18 @@ export type RuleId =
     | "document-context" | "document-status" | "document-no-form" | "document-origin"
     | "record-stat" | "record-no-form" | "ledger-shape"
 
-export interface Violation { rule: RuleId; line: number | null; message: string }
+/** `detail` distingue varias violaciones de la misma regla en un archivo (la clase, la prop o la etiqueta). */
+export interface Violation { rule: RuleId; line: number | null; message: string; detail?: string }
 export interface BodyContext { kind: "entity" | "document" | "ledger"; origin: "user" | "system" }
 
-const v = (rule: RuleId, line: number | null, message: string): Violation => ({ rule, line, message: `${rule}: ${message}` })
+const v = (rule: RuleId, line: number | null, message: string, detail?: string): Violation => ({ rule, line, message: `${rule}: ${message}`, ...(detail ? { detail } : {}) })
 
 function commonRules(f: DrawerBodyFacts): Violation[] {
     return [
-        ...f.escapeProps.map((p) => v("escape-prop", p.line, `EntityDrawer recibe «${p.value}»; quítalo. Si el marco no alcanza, propón un bloque nuevo con un ADR`)),
+        ...f.escapeProps.map((p) => v("escape-prop", p.line, `EntityDrawer recibe «${p.value}»; quítalo. Si el marco no alcanza, propón un bloque nuevo con un ADR`, p.value)),
         ...f.handMade.filter((h) => h.value !== "Drawer").map((h) =>
-            v("hand-made-layout", h.line, `el drawer monta <${h.value}> propio; el marco ya lo pone. Quita el elemento y deja solo el contenido`)),
-        ...f.rootPadding.map((p) => v("body-padding", p.line, `el cuerpo añade ${p.value} y el marco ya lo pone (--drawer-body-pad, p-6); quita la clase`)),
+            v("hand-made-layout", h.line, `el drawer monta <${h.value}> propio; el marco ya lo pone. Quita el elemento y deja solo el contenido`, h.value)),
+        ...f.rootPadding.map((p) => v("body-padding", p.line, `el cuerpo añade ${p.value} y el marco ya lo pone (--drawer-body-pad, p-6); quita la clase`, p.value)),
         ...f.noPaddingUses.map((p) => v("no-padding-prop", p.line, "noPadding no existe en el contrato: las colecciones llevan el mismo margen que el resto; quítalo")),
     ]
 }
@@ -30,7 +31,7 @@ function commonRules(f: DrawerBodyFacts): Violation[] {
 function catalogRules(f: DrawerBodyFacts): Violation[] {
     const out: Violation[] = []
     if (f.usesTabs) out.push(v("catalog-no-tabs", null, "un catálogo no lleva pestañas; usa Section, o reclasifícalo a master"))
-    if (f.sectionCount < 1) out.push(v("catalog-section", null, "un catálogo arma su cuerpo con al menos una <Section>"))
+    if (f.sectionCount + f.sectionHeaderCount < 1) out.push(v("catalog-section", null, "un catálogo arma su cuerpo con <Section> o <Section.Header>"))
     if (!f.hasFormProp) out.push(v("catalog-form", null, "falta form={{ id, pending }} en EntityDrawer: el pie lo pone el marco"))
     return out
 }
@@ -39,7 +40,8 @@ function masterRules(f: DrawerBodyFacts): Violation[] {
     const out: Violation[] = []
     if (!f.usesTabs) out.push(v("master-tabs", null, "un master arma su cuerpo con EntityDrawer.Tabs; sin pestañas es un catalog"))
     else if (f.tabCount !== null && f.tabCount < 2) out.push(v("master-tab-count", null, `un master tiene al menos 2 pestañas (tiene ${f.tabCount}); añade las que falten o reclasifícalo`))
-    if (f.formTabCount !== null && f.formTabCount > 1) out.push(v("master-form-tab", null, `solo una pestaña lleva form: true (hay ${f.formTabCount}); el resto de pestañas no llevan form`))
+    if (f.hasFormProp && f.formTabCount === 0) out.push(v("master-form-tab", null, "ninguna pestaña lleva form: true; la que tiene el formulario necesita form: true y forceMount: true"))
+    else if (f.formTabsWithoutForceMount) out.push(v("master-form-tab", null, `${f.formTabsWithoutForceMount} pestaña(s) con form: true sin forceMount: true; el pie envía el formulario desde cualquier pestaña`))
     return out
 }
 

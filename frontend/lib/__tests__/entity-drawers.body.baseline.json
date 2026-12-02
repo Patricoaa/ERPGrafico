@@ -1,0 +1,86 @@
+{
+  "features/accounting/components/JournalEntryDrawer.tsx": [
+    "document-no-form",
+    "hand-made-layout:DrawerLayout",
+    "hand-made-layout:fieldset",
+    "master-tabs",
+    "no-padding-prop"
+  ],
+  "features/accounting/components/LedgerDrawer.tsx": [
+    "ledger-shape"
+  ],
+  "features/contacts/components/ContactDrawer.tsx": [
+    "body-padding:p-6",
+    "no-padding-prop",
+    "no-padding-prop",
+    "no-padding-prop",
+    "no-padding-prop"
+  ],
+  "features/credits/components/CreditContactLedgerDrawer.tsx": [
+    "ledger-shape"
+  ],
+  "features/finance/components/AccountDrawer.tsx": [
+    "body-padding:p-6",
+    "no-padding-prop"
+  ],
+  "features/hr/components/AbsenceDrawer.tsx": [
+    "catalog-no-tabs",
+    "catalog-section"
+  ],
+  "features/hr/components/EmployeeMovementDrawer.tsx": [
+    "catalog-no-tabs",
+    "catalog-section"
+  ],
+  "features/inventory/components/StockMoveDrawer.tsx": [
+    "document-context",
+    "document-origin",
+    "document-status"
+  ],
+  "features/partners/components/PartnerDrawer.tsx": [
+    "body-padding:p-6",
+    "no-padding-prop"
+  ],
+  "features/production/components/BOMDrawer.tsx": [
+    "hand-made-layout:DrawerLayout",
+    "hand-made-layout:fieldset",
+    "master-tabs",
+    "no-padding-prop"
+  ],
+  "features/profile/components/PayrollPaymentsDrawer.tsx": [
+    "ledger-shape"
+  ],
+  "features/sales/components/PosTerminalDrawer.tsx": [
+    "body-padding:p-6",
+    "body-padding:p-6",
+    "hand-made-layout:fieldset"
+  ],
+  "features/tax/components/FiscalMatchDrawer.tsx": [
+    "master-form-tab",
+    "master-tab-count"
+  ],
+  "features/treasury/card-statements/StatementDetailDrawer.tsx": [
+    "record-stat"
+  ],
+  "features/treasury/checks/CheckDrawer.tsx": [
+    "document-context"
+  ],
+  "features/treasury/components/BankDrawer.tsx": [
+    "catalog-section"
+  ],
+  "features/treasury/components/CashMovementDrawer.tsx": [
+    "document-context",
+    "document-origin"
+  ],
+  "features/treasury/components/TerminalBatchDrawer.tsx": [
+    "document-context",
+    "document-origin"
+  ],
+  "features/treasury/components/TreasuryAccountDrawer.tsx": [
+    "body-padding:p-6",
+    "hand-made-layout:fieldset",
+    "master-tabs"
+  ],
+  "features/users/components/UserDrawer.tsx": [
+    "master-form-tab"
+  ]
+}

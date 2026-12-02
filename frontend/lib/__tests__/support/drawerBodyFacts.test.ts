@@ -43,6 +43,21 @@ describe("parseDrawerBody", () => {
         expect(f.formTabCount).toBe(1)
     })
 
+    it("counts Section.Header apart from Section", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog"><Section.Header title="A" /><Section.Header title="B" /></EntityDrawer>`))
+        expect(f.sectionCount).toBe(0)
+        expect(f.sectionHeaderCount).toBe(2)
+    })
+
+    it("counts form tabs that miss forceMount", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master"><EntityDrawer.Tabs tabs={[
+            { value: "a", label: "A", form: true, forceMount: true, content: null },
+            { value: "b", label: "B", form: true, content: null },
+        ]} /></EntityDrawer>`))
+        expect(f.formTabCount).toBe(2)
+        expect(f.formTabsWithoutForceMount).toBe(1)
+    })
+
     it("reads padding on the body root in both branches", () => {
         const f = parseDrawerBody(wrap(`<EntityDrawer archetype="master">{(ctx) => record
             ? <EntityDrawer.Tabs tabs={[{ value: "a", label: "A", content: <div /> }]} />
@@ -63,6 +78,11 @@ describe("parseDrawerBody", () => {
             { value: "c", label: "C", content: <div className="p-6">x</div> },
         ]} /></EntityDrawer>`))
         expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
+    it("descends through transparent providers to the real root element", () => {
+        const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog"><Form {...form}><form id="f" className="space-y-6 p-4"><div className="p-2" /></form></Form></EntityDrawer>`))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-4"])
     })
 
     it("does not count padding on nested elements", () => {
