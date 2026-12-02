@@ -22,7 +22,7 @@ import {
     useDrawerIdentity,
     type DrawerMode,
 } from "@/features/_shared"
-import { Chip, LabeledInput, IconButton, PeriodValidationDateInput, DrawerLayout, AccountingLinesTable, SkeletonShell, StatusBadge, DocumentDrawerShell, DocumentActionsMenu, DocumentFieldGrid, type DocumentActionItem, type DocumentField, type DocumentSheetTab, Section, FormStack, FormGrid } from "@/components/shared"
+import { Chip, LabeledInput, IconButton, PeriodValidationDateInput, AccountingLinesTable, StatusBadge, DocumentDrawerShell, DocumentActionsMenu, DocumentFieldGrid, type DocumentActionItem, type DocumentField, type DocumentSheetTab, Section, FormStack, FormGrid } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import { DocumentPreviewModal, DocumentRefLink, DocumentRelationsButton, useDocumentOutput, type DocumentRef } from "@/features/documents"
 import { useGlobalModals, useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
@@ -92,7 +92,6 @@ export interface JournalEntryDrawerProps {
     triggerVariant?: "default" | "circular"
     open?: boolean
     onOpenChange?: (open: boolean) => void
-    inline?: boolean
     onLoadingChange?: (loading: boolean) => void
     mode?: DrawerMode
     journalEntryId?: number
@@ -337,7 +336,6 @@ interface FormContentProps {
     mode: DrawerMode
     entityId?: number
     onSuccess?: () => void
-    inline?: boolean
     onLoadingChange?: (loading: boolean) => void
 }
 
@@ -354,7 +352,6 @@ function JournalEntryFormContent({
     mode,
     entityId,
     onSuccess,
-    inline = false,
     onLoadingChange,
 }: FormContentProps) {
     const formId = useId()
@@ -467,7 +464,6 @@ function JournalEntryFormContent({
     const renderFields = (readOnly: boolean) => (
         <Form {...form}>
             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                <fieldset disabled={readOnly} className="contents">
                     <FormStack level="sections">
                         <FormGrid columns={12}>
                             <FormGrid.Item span={4}>
@@ -521,25 +517,9 @@ function JournalEntryFormContent({
                             </div>
                         )}
                     </FormStack>
-                </fieldset>
             </form>
         </Form>
     )
-
-    if (inline) {
-        return (
-            <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando asiento contable" className="flex-1 flex flex-col">
-                <DrawerLayout
-                    noPadding
-                    rightRailCollapsible
-                    rightRailStorageKey="erpgrafico.drawer.sidebar.journal_entry"
-                    rightRail={entityId ? <EntitySidebar entityType={AUDIT_TYPE} entityId={entityId} /> : undefined}
-                >
-                    <div className="p-drawer-body">{renderFields(false)}</div>
-                </DrawerLayout>
-            </SkeletonShell>
-        )
-    }
 
     return (
         <EntityDrawer
@@ -574,7 +554,6 @@ export function JournalEntryDrawer({
     triggerVariant = "default",
     open: openProp,
     onOpenChange,
-    inline = false,
     onLoadingChange,
     mode: modeProp,
     journalEntryId,
@@ -633,7 +612,6 @@ export function JournalEntryDrawer({
                     mode={mode}
                     entityId={entityId ?? undefined}
                     onSuccess={onSuccess}
-                    inline={inline}
                     onLoadingChange={onLoadingChange}
                 />
             )}

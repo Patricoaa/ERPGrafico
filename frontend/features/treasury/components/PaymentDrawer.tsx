@@ -20,7 +20,6 @@ export interface PaymentDrawerProps {
     triggerText?: string
     open?: boolean
     onOpenChange?: (open: boolean) => void
-    inline?: boolean
     onLoadingChange?: (loading: boolean) => void
     mode?: DrawerMode
     paymentId?: number
@@ -33,7 +32,6 @@ export function PaymentDrawer({
     triggerText = "Registrar Pago",
     open: openProp,
     onOpenChange,
-    inline = false,
     onLoadingChange,
     mode: modeProp,
     paymentId,
@@ -84,7 +82,6 @@ export function PaymentDrawer({
             triggerText={triggerText}
             open={open}
             onOpenChange={setOpen}
-            inline={inline}
             onLoadingChange={onLoadingChange}
             mode={mode}
             paymentId={paymentId}

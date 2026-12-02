@@ -1,9 +1,6 @@
 {
   "features/accounting/components/JournalEntryDrawer.tsx": [
-    "document-no-form",
-    "hand-made-layout:DrawerLayout",
-    "hand-made-layout:fieldset",
-    "no-padding-prop"
+    "document-no-form"
   ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
     "hand-made-layout:fieldset"
