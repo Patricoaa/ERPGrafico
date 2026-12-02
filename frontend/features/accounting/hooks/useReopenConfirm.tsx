@@ -1,16 +1,8 @@
 "use client"
 
 import { useState, useCallback, type ReactNode } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { LockOpen } from 'lucide-react'
+import { BaseModal, CancelButton, FormFooter, SubmitButton } from '@/components/shared'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -50,34 +42,43 @@ export function useReopenConfirm(
     }
   }, [pendingId, reason, mutationFn])
 
+  const close = useCallback(() => {
+    setOpen(false)
+    setPendingId(null)
+  }, [])
+
   const dialog = (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Reabrir período {options.periodType}</AlertDialogTitle>
-          <AlertDialogDescription>
-            Está a punto de reabrir un período cerrado. Esto permitirá modificar
-            documentos en ese período.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="space-y-2 py-3">
-          <Label htmlFor="reopen-reason">Motivo de la reapertura</Label>
-          <Input
-            id="reopen-reason"
-            placeholder="Opcional: indique la razón..."
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            autoFocus
-          />
-        </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setPendingId(null)}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm} disabled={isSubmitting}>
-            {isSubmitting ? 'Reabriendo...' : 'Confirmar reapertura'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <BaseModal
+      open={open}
+      onOpenChange={(next) => { if (!next) close() }}
+      icon={LockOpen}
+      title={`Reabrir período ${options.periodType}`}
+      description="Está a punto de reabrir un período cerrado. Esto permitirá modificar documentos en ese período."
+      size="sm"
+      footer={
+        <FormFooter
+          actions={
+            <>
+              <CancelButton onClick={close} disabled={isSubmitting} />
+              <SubmitButton onClick={handleConfirm} loading={isSubmitting}>
+                Confirmar reapertura
+              </SubmitButton>
+            </>
+          }
+        />
+      }
+    >
+      <div className="space-y-2 py-1">
+        <Label htmlFor="reopen-reason">Motivo de la reapertura</Label>
+        <Input
+          id="reopen-reason"
+          placeholder="Opcional: indique la razón..."
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          autoFocus
+        />
+      </div>
+    </BaseModal>
   )
 
   return { confirmAndExecute, dialog }

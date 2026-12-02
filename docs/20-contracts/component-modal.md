@@ -122,7 +122,7 @@ Los modales de operación (pagar, importar, anular, recibir…) **se quedan como
 - En los de operación: nombre terminado en `Modal`; cada `<BaseModal>` declara `icon`; un `footer` propio pasa por `FormFooter`; `size` explícito y propio de la forma (decisión `xs`; acción e importación `sm`/`md`; compuesto —varios bloques, como un selector de pago más un formulario—, selección y líneas `lg`/`xl`; revisión `lg`). Un asistente con pasos se clasifica como `wizard` y no sigue esta tabla.
 - Ningún `<Dialog>` suelto fuera de `BaseModal` y sin `window.confirm` (usar `ActionConfirmModal`).
 
-Las listas de excepciones de esa prueba son deuda actual y solo se reducen: un archivo corregido debe salir de la lista.
+Las excepciones de esa prueba (hoy ninguna salvo las primitivas permitidas) son deuda: un archivo corregido debe salir de la lista y una nueva requiere motivo.
 
 ### Footer estándar
 
