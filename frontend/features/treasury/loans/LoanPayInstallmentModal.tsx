@@ -68,14 +68,11 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
-            title={
-                <div className="flex items-center gap-3">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                    <span>Pagar Cuota #{installment.number}</span>
-                </div>
-            }
+            icon={Banknote}
+            title={`Pagar Cuota #${installment.number}`}
             subtitle={`${installment.loan_display_id} · Vence ${installment.due_date ? formatPlainDate(installment.due_date) : '—'}`}
             footer={
                 <FormFooter

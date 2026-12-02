@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { getErrorMessage } from "@/lib/errors"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Banner, LabeledSelect, BaseModal, DrawerLayout, DrawerResizableRail, FadeIn, DocumentAttachmentDropzone, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section } from "@/components/shared"
+import { Banner, LabeledSelect, BaseModal, FormFooter, DrawerLayout, DrawerResizableRail, FadeIn, DocumentAttachmentDropzone, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { FileUp, Columns, Table as TableIcon, CheckCircle2, FileSearch, Landmark, SlidersHorizontal, Calendar } from "lucide-react"
@@ -604,29 +604,25 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
             hideScrollArea
             footer={
                 succeeded ? (
-                    <div className="flex justify-end px-6 py-3">
-                        <Button size="sm" onClick={handleClose}>Cerrar</Button>
-                    </div>
+                    <FormFooter actions={<Button onClick={handleClose}>Cerrar</Button>} />
                 ) : (
-                    <div className="flex items-center justify-between px-6 py-3">
-                        <div>
-                            {currentStep > 0 && (
+                    <FormFooter
+                        leftActions={
+                            currentStep > 0 && (
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
                                     onClick={() => setCurrentStep((c) => c - 1)}
                                     disabled={loading}
                                 >
                                     ← Atrás
                                 </Button>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {currentStep < steps.length - 1 ? (
+                            )
+                        }
+                        actions={
+                            currentStep < steps.length - 1 ? (
                                 <Button
                                     type="button"
-                                    size="sm"
                                     onClick={async () => {
                                         const ok = await steps[currentStep].onNext()
                                         if (ok) setCurrentStep((c) => c + 1)
@@ -638,7 +634,6 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                             ) : (
                                 <Button
                                     type="button"
-                                    size="sm"
                                     onClick={async () => {
                                         const ok = await steps[currentStep].onNext()
                                         if (ok) setSucceeded(true)
@@ -647,9 +642,9 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                 >
                                     {loading ? 'Importando…' : 'Importar Cartola'}
                                 </Button>
-                            )}
-                        </div>
-                    </div>
+                            )
+                        }
+                    />
                 )
             }
         >

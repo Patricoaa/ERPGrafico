@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react'
 import { CheckCircle } from 'lucide-react'
-import { BaseModal, Metric, MoneyDisplay } from '@/components/shared'
-import { Button } from '@/components/ui/button'
+import { BaseModal, Metric, MoneyDisplay, FormFooter, CancelButton, SubmitButton } from '@/components/shared'
 import { useTreasuryAccounts } from '@/features/treasury'
 import { useCardStatementMutations } from '../hooks/useCardStatements'
 import type { CreditCardStatement } from './types'
@@ -39,21 +38,24 @@ export function PayStatementModal({ statement, open, onOpenChange }: PayStatemen
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
+            icon={CheckCircle}
             title={`Pagar ${statement.display_id}`}
             size="sm"
             footer={
-                <div className="flex justify-end gap-2 w-full">
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Cancelar
-                    </Button>
-                    <Button
-                        onClick={handlePay}
-                        disabled={!paymentAccountId || isPaying}
-                    >
-                        <CheckCircle className="h-4 w-4 mr-1" />
-                        {isPaying ? 'Pagando...' : 'Confirmar Pago'}
-                    </Button>
-                </div>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={() => onOpenChange(false)} />
+                            <SubmitButton
+                                onClick={handlePay}
+                                loading={isPaying}
+                                disabled={!paymentAccountId || isPaying}
+                            >
+                                Confirmar Pago
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <div className="space-y-4">

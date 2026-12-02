@@ -4,7 +4,7 @@ import { formatCurrency } from "@/lib/money"
 import { showApiError } from "@/lib/errors"
 import React, { useMemo, useState } from "react"
 
-import { ActionConfirmModal, Banner, BaseModal, CancelButton, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton } from '@/components/shared'
+import { ActionConfirmModal, Banner, BaseModal, CancelButton, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton, FormFooter } from "@/components/shared"
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { usePartnerMutations, useOnOpen } from "../hooks"
 import { useTreasuryAccounts } from "@/features/settings"
@@ -111,20 +111,20 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
                 open={open}
                 onOpenChange={(v) => { onOpenChange(v); if (!v) resetForm() }}
                 size="md"
-                title={
-                    <div className="flex items-center gap-2">
-                        <TrendingUp className="h-5 w-5 text-primary" />
-                        Modificación de Capital
-                    </div>
-                }
+                icon={TrendingUp}
+                title="Modificación de Capital"
                 description="Registre un cambio formal en la participación societaria. Esto afecta el capital suscrito y el saldo por enterar del socio."
                 footer={
-                    <div className="flex w-full gap-3 justify-end">
-                        <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
-                        <SubmitButton onClick={handleSubmit} disabled={exceedsCapital} loading={loading}>
-                            Confirmar Movimiento
-                        </SubmitButton>
-                    </div>
+                    <FormFooter
+                        actions={
+                            <>
+                                <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
+                                <SubmitButton onClick={handleSubmit} disabled={exceedsCapital} loading={loading}>
+                                    Confirmar Movimiento
+                                </SubmitButton>
+                            </>
+                        }
+                    />
                 }
             >
                 <div className="grid gap-4">
@@ -301,20 +301,20 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
                 open={open}
                 onOpenChange={(v) => { onOpenChange(v); if (!v) resetForm() }}
                 size="md"
-                title={
-                    <div className="flex items-center gap-2">
-                        <ArrowRightLeft className="h-5 w-5 text-primary" />
-                        Transferencia de Participación
-                    </div>
-                }
+                icon={ArrowRightLeft}
+                title="Transferencia de Participación"
                 description="Mueva capital suscrito de un socio existente a otro nuevo o actual."
                 footer={
-                    <div className="flex w-full gap-3 justify-end">
-                        <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
-                        <SubmitButton onClick={handleSubmit} disabled={exceedsCapital} loading={loading}>
-                            Registrar Transferencia
-                        </SubmitButton>
-                    </div>
+                    <FormFooter
+                        actions={
+                            <>
+                                <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
+                                <SubmitButton onClick={handleSubmit} disabled={exceedsCapital} loading={loading}>
+                                    Registrar Transferencia
+                                </SubmitButton>
+                            </>
+                        }
+                    />
                 }
             >
                 <div className="grid gap-4">
@@ -483,20 +483,20 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
             open={open}
             onOpenChange={(v) => { onOpenChange(v); if (!v) resetForm() }}
             size="md"
-            title={
-                <div className="flex items-center gap-2">
-                    <Banknote className="h-5 w-5 text-primary" />
-                    Pago de Dividendos
-                </div>
-            }
+            icon={Banknote}
+            title="Pago de Dividendos"
             description="Registre la salida de fondos para el pago de utilidades decretadas."
             footer={
-                <div className="flex w-full gap-3 justify-end">
-                    <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
-                    <SubmitButton onClick={handleSubmit} disabled={!formData.amount} loading={loading}>
-                        Confirmar Pago
-                    </SubmitButton>
-                </div>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
+                            <SubmitButton onClick={handleSubmit} disabled={!formData.amount} loading={loading}>
+                                Confirmar Pago
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <div className="grid gap-4">

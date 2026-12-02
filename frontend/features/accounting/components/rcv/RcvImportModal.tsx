@@ -57,12 +57,8 @@ export function RcvImportModal({ open, onOpenChange, defaultDirections }: RcvImp
             open={open}
             onOpenChange={onOpenChange}
             size="sm"
-            title={
-                <div className="flex items-center gap-3">
-                    <Download className="h-5 w-5 text-muted-foreground" />
-                    <span>Importar RCV</span>
-                </div>
-            }
+            icon={Download}
+            title="Importar RCV"
             description="Trae del SII el registro de compras y ventas del período indicado. Cada dirección consume una consulta de las API keys."
             footer={
                 <FormFooter

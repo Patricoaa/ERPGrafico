@@ -13,6 +13,16 @@ describe("acciones de registro en el drawer (ADR-0171)", () => {
         expect(items[0]).toMatchObject({ id: "archive", label: "Archivar", destructive: true })
     })
 
+    it("toDrawerItems da ids únicos cuando varias acciones comparten tipo (clave del menú)", () => {
+        const items = toDrawerItems([
+            { action: "detail", surface: "both", label: "Registrar aporte", onClick: vi.fn() },
+            { action: "detail", surface: "both", label: "Registrar retiro", onClick: vi.fn() },
+            { action: "archive", onClick: vi.fn() },
+        ])
+        expect(items.map((i) => i.id)).toEqual(["detail", "detail:Registrar retiro", "archive"])
+        expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
+    })
+
     it("surface 'drawer' no aparece en la fila", () => {
         const def = createEntityActions<{ id: number }, object>(() => [
             { action: "edit", onClick: vi.fn() },

@@ -3,10 +3,10 @@
 import { showApiError } from "@/lib/errors"
 import { useState, useEffect, useMemo } from "react"
 
-import { Button } from "@/components/ui/button"
-import { BaseModal, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton } from '@/components/shared'
+import { BaseModal, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormFooter, CancelButton } from "@/components/shared"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { noteLogisticsLinesEditable, toNoteLogisticsLines, type NoteInvoiceLine } from "../entity-view/noteLogisticsLine.entity"
+import { Truck } from "lucide-react"
 import { toast } from "sonner"
 import { useProcessLogistics } from "../hooks/useOrdersMutations"
 import { useNoteLogisticsData } from "../hooks/useNoteLogisticsData"
@@ -116,16 +116,21 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
+            icon={Truck}
             size="lg"
             title={title}
             description={`Documento: ${invoice?.display_id} | ${isSale ? "Cliente" : "Proveedor"}: ${invoice?.partner_name}`}
             footer={
-                <>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-                    <SubmitButton loading={submitting} onClick={handleSubmit} disabled={isLoading}>
-                        Confirmar Movimiento
-                    </SubmitButton>
-                </>
+                <FormFooter
+                    actions={
+                        <>
+                            <CancelButton onClick={() => onOpenChange(false)} />
+                            <SubmitButton loading={submitting} onClick={handleSubmit} disabled={isLoading}>
+                                Confirmar Movimiento
+                            </SubmitButton>
+                        </>
+                    }
+                />
             }
         >
             <SkeletonShell isLoading={isLoading} ariaLabel="Cargando datos del documento">

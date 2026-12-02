@@ -51,12 +51,8 @@ export function TerminalSyncModal({ open, onOpenChange }: TerminalSyncModalProps
             open={open}
             onOpenChange={onOpenChange}
             size="sm"
-            title={
-                <div className="flex items-center gap-3">
-                    <RefreshCw className="h-5 w-5 text-muted-foreground" />
-                    <span>Sincronizar ventas</span>
-                </div>
-            }
+            icon={RefreshCw}
+            title="Sincronizar ventas"
             description="Trae las ventas de los proveedores TUU para el rango indicado. Deje las fechas vacías para usar el rango configurado."
             footer={
                 <FormFooter
