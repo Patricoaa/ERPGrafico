@@ -78,7 +78,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "production.workorder": X("wizard (ADR-0143)"),
     "tax.taxperiod": X("wizard (ADR-0143)"),
     "hr.payroll": D("features/hr/components/payrolls/PayrollDetailDrawer.tsx"),
-    "inventory.inventorycount": X("legacy system, pending EditableCollection (spec §4.5)"),
+    "inventory.inventorycount": D("features/inventory/components/InventoryCountDetailDrawer.tsx"),
     "treasury.bankloan": D("features/treasury/loans/LoanViewDrawer.tsx"),
     "accounting.budget": X("matrix editor (accounts × 12 months): operation surface, not a record sheet"),
     "treasury.creditcardstatement": E("features/treasury/card-statements/StatementDetailDrawer.tsx"),
