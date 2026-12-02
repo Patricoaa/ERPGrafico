@@ -51,7 +51,7 @@ export function NumpadModal({
         : (value || "0")
     return (
         <BaseModal
-            asDialog
+            asDialog={true}
             open={open}
             onOpenChange={onOpenChange}
             title={title}
