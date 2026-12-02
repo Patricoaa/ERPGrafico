@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.41](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.40...v0.4.41) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **modals:** icon y FormFooter en los modales de operación (2.3) ([6bb726e](https://github.com/Patricoaa/ERPGrafico/commit/6bb726e2d0e535db558c5cdf1b0b1237d5a0da5e))
+* **modals:** sin confirm() nativo ni AlertDialog suelto (2.5) ([144c711](https://github.com/Patricoaa/ERPGrafico/commit/144c7119dfeed13226d3d005f232c0a59e1cf68c))
+* **modals:** tamaño explícito y por forma en modales de operación (2.4) ([192e341](https://github.com/Patricoaa/ERPGrafico/commit/192e3419897f19dee1cd41bf52667406bbde5162))
+
+
+### 🚀 Maintenance
+
+* **polish:** quitar parentId muerto de cuentas y filtrar por permiso las acciones de PartnerDrawer ([5f352a4](https://github.com/Patricoaa/ERPGrafico/commit/5f352a478bc74022de1c6508bccebb041dbf068e))
+* **ui:** NumpadModal declara asDialog={true} explícito ([332e605](https://github.com/Patricoaa/ERPGrafico/commit/332e60553449838da402f00cbc66a5612d630220))
+
+
+### 🐛 Bug Fixes
+
+* **drawer:** ids únicos en el menú ⋮ cuando varias acciones comparten tipo ([e75d8bb](https://github.com/Patricoaa/ERPGrafico/commit/e75d8bb0c4fcf32f7890a320ba819768c52cbc65))
+
 ### [0.4.40](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.39...v0.4.40) (2026-12-02)
 
 
