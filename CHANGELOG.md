@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.44](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.43...v0.4.44) (2026-12-02)
+
+
+### 📚 Documentation
+
+* **adr-0172:** decisiones de pestañas, registros del sistema y ledger ([d1f262d](https://github.com/Patricoaa/ERPGrafico/commit/d1f262da94a96c9b3cc8f95c0c64e90f45dac2fd))
+* retira FormSplitLayout y FormSection de contratos y playbooks vivos (ADR-0170, ADR-0136) ([f37d279](https://github.com/Patricoaa/ERPGrafico/commit/f37d2796a15b1877c1cedfaaee389c3d64a7890f))
+
 ### [0.4.43](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.42...v0.4.43) (2026-12-02)
 
 
