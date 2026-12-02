@@ -2,12 +2,11 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { Drawer, DrawerLayout, EmptyState, MoneyDisplay, Section, SkeletonShell, StatusBadge } from "@/components/shared"
+import { MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { Button } from "@/components/ui/button"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { EntityDrawer } from "@/features/_shared"
 import { fiscalMatchRefValue } from "@/lib/fiscal-match"
 import { useRcvDocument } from "../../hooks/useRcvDocuments"
 import { formatRcvDteType, rcvAcknowledgementStatus } from "../../entity-view/rcvDocument.entity"
@@ -18,8 +17,6 @@ export interface RcvDocumentDrawerProps {
     id: number | null
     open: boolean
     onOpenChange: (open: boolean) => void
-    /** Solo lectura: el documento es una copia del SII, el modo efectivo siempre es `view`. */
-    mode?: DrawerMode
 }
 
 const DIRECTION_LABELS: Record<RcvDirection, string> = { PURCHASES: "Compra", SALES: "Venta" }
@@ -34,40 +31,28 @@ function formatRcvPeriodCode(period: string): string {
  * Ficha de solo lectura de un documento del RCV (`accounting.rcvdocument`), cargada por id.
  * Incluye el enlace a la importación que lo trajo y la copia cruda del SII ("Datos originales", plegable).
  */
-export function RcvDocumentDrawer({ id, open, onOpenChange, mode: modeProp }: RcvDocumentDrawerProps) {
-    const { mode } = useDrawerMode({ mode: modeProp, initialData: id ? { id } : undefined, defaultMode: "view" })
+export function RcvDocumentDrawer({ id, open, onOpenChange }: RcvDocumentDrawerProps) {
     const { document: doc, isLoading, isError } = useRcvDocument(id)
-    const identity = useDrawerIdentity("accounting.rcvdocument", mode, doc, {
-        overrideTitle: doc ? `${doc.dte_type_label || `DTE ${doc.dte_type}`} ${doc.folio}` : "Documento RCV",
-        overrideSubtitle: doc ? `${doc.counterparty_name} · ${DIRECTION_LABELS[doc.direction]}` : undefined,
-    })
-
-    const detail = isError ? (
-        <EmptyState context="generic" title="No se pudo cargar el documento" description="Revisa tu conexión e intenta nuevamente." variant="compact" />
-    ) : (
-        <SkeletonShell isLoading={isLoading || !doc} ariaLabel="Cargando documento RCV">
-            {doc && <RcvDocumentDetailBody doc={doc} />}
-        </SkeletonShell>
-    )
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="record"
+            label="accounting.rcvdocument"
+            record={doc ?? (id ? { id } : null)}
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("complex", false)}
-            mode="view"
-            icon={identity.icon}
-            title={identity.title}
-            subtitle={identity.subtitle}
+            isLoading={isLoading || (!doc && !isError)}
+            error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
+            // Named by its source identifiers, not by the registry template.
+            identityOptions={{
+        overrideTitle: doc ? `${doc.dte_type_label || `DTE ${doc.dte_type}`} ${doc.folio}` : "Documento RCV",
+            overrideSubtitle: doc ? `${doc.counterparty_name} · ${DIRECTION_LABELS[doc.direction]}` : undefined,
+            }}
         >
-            <DrawerLayout
-                className="min-w-0 h-full overflow-hidden"
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: detail }]}
+            <EntityDrawer.Tabs
+                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: doc ? <RcvDocumentDetailBody doc={doc} /> : null }]}
             />
-        </Drawer>
+        </EntityDrawer>
     )
 }
 
