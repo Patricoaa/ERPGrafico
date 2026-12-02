@@ -1,13 +1,14 @@
 "use client"
 
-import React, { useMemo } from 'react'
+import React, { useId, useMemo } from 'react'
 import { useInitializeDrawerForm } from '@/hooks/useInitializeDrawerForm'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, DrawerLayout, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, Section } from "@/components/shared"
+import { EntityDrawer } from "@/features/_shared"
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Banknote, Calculator } from 'lucide-react'
@@ -17,7 +18,6 @@ import { useTreasuryAccounts } from '../hooks/useTreasuryAccounts'
 import { useLoanMutations } from '../hooks/useLoans'
 import { showApiError } from '@/lib/errors'
 import { AccountSelector } from '@/components/selectors/AccountSelector'
-import { formDrawerWidth } from '@/lib/form-widths'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { loanScheduleRowEntity, loanScheduleRowViews } from '../entity-view/loanScheduleRow.entity'
 
@@ -53,6 +53,7 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
     const { banks } = useBanks()
     const { accounts } = useTreasuryAccounts()
     const { create, isCreating } = useLoanMutations()
+    const formId = useId()
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
@@ -224,41 +225,23 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
     }
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="catalog"
+            label="treasury.bankloan"
+            size="master"
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("master", false)}
-            resizable
-            title={
-                <div className="flex items-center gap-3">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                    <span>Registrar Crédito Bancario</span>
-                </div>
-            }
-            subtitle="Ingresa los datos del crédito. Luego podrás desembolsarlo para activar la tabla de amortización."
-            footer={
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => onOpenChange(false)} />
-                            <SubmitButton
-                                loading={isCreating}
-                                disabled={isCreating}
-                                onClick={form.handleSubmit(onSubmit)}
-                            >
-                                Registrar Crédito
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            }
+            form={{ id: formId, pending: isCreating, submitLabel: "Registrar Crédito" }}
+            // The operation is named by what it does, not as a «Nuevo Crédito» record.
+            identityOptions={{
+                icon: Banknote,
+                overrideTitle: "Registrar Crédito Bancario",
+                overrideSubtitle: "Ingresa los datos del crédito. Luego podrás desembolsarlo para activar la tabla de amortización.",
+            }}
         >
-            <DrawerLayout noPadding contentClassName="space-y-4 p-6">
+            <div className="space-y-4 p-6">
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)}>
+                <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                     <Section.Header spaced title="Entidad" icon={Banknote} />
                     <div className="grid grid-cols-2 gap-4">
                         <FormField
@@ -520,8 +503,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                     </Collection.Root>
                 </div>
             )}
-            </DrawerLayout>
-        </Drawer>
+            </div>
+        </EntityDrawer>
     )
 }
 

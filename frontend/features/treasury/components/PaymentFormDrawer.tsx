@@ -2,7 +2,7 @@
 
 import { showApiError } from "@/lib/errors"
 import { generateUuidV4 } from "@/lib/uuid"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useId } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, useWatch } from "react-hook-form"
 import { type PaymentInitialData } from "@/types/forms"
@@ -16,12 +16,9 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, SkeletonShell, DrawerLayout, StatusBadge } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { LabeledInput, LabeledSelect, SkeletonShell, DrawerLayout } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
-import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
-import { formatCurrency } from "@/lib/money"
-import { ActivitySidebar } from "@/features/audit"
+import { EntityDrawer, type DrawerMode } from "@/features/_shared"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
 
@@ -78,6 +75,7 @@ export function PaymentFormDrawer({
     const { data: paymentData, isLoading: isViewLoading } = usePayment(isViewMode ? entityId : null)
 
     const [loading, setLoading] = useState(false)
+    const formId = useId()
 
     const [paymentDataState, setPaymentDataState] = useState<PaymentData>({
         method: null,
@@ -166,22 +164,10 @@ export function PaymentFormDrawer({
         }
     }
 
-    const identity = useDrawerIdentity('finance.payment', mode, initialData as Record<string, unknown> | undefined, {
-        overrideTitle: mode === 'edit'
-            ? "Editar Pago"
-            : "Registrar Pago",
-        overrideSubtitle: initialData
-            ? "Actualice la información del pago."
-            : "Ingrese los datos para el flujo de tesorería.",
-    })
-
-
-    const formContent = (
-        <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
-            <DrawerLayout noPadding contentClassName="space-y-6 p-6">
+    const formBody = (
                 <Form {...form}>
-                    <form id="payment-form" onSubmit={form.handleSubmit(onSubmit)}>
-                        <fieldset disabled={loading} className="space-y-6 group">
+                    <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                        <fieldset disabled={loading || isViewMode} className="space-y-6 group">
                             <div className="space-y-4 transition-opacity">
                                 {mode === 'create' && (
                                     <FormField
@@ -290,12 +276,14 @@ export function PaymentFormDrawer({
                         </fieldset>
                     </form>
                 </Form>
-            </DrawerLayout>
-        </SkeletonShell>
     )
 
     if (inline) {
-        return <>{formContent}</>
+        return (
+            <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
+                <DrawerLayout noPadding contentClassName="space-y-6 p-6">{formBody}</DrawerLayout>
+            </SkeletonShell>
+        )
     }
 
     return (
@@ -305,31 +293,21 @@ export function PaymentFormDrawer({
                     {triggerText}
                 </Button>
             )}
-            <Drawer
-                fillContent
+            <EntityDrawer
+                archetype="catalog"
+                label="finance.payment"
+                size="medium"
                 open={open}
                 onOpenChange={setOpen}
-                side="left"
-                defaultSize={formDrawerWidth("medium", !!initialData?.id || !!entityId)}
-                icon={identity.icon}
-                contentClassName="p-0"
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isViewMode ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} />
-                                <SubmitButton type="submit" form="payment-form" loading={loading}>
-                                    {initialData ? "Actualizar" : "Registrar Pago"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                form={isViewMode ? undefined : { id: formId, pending: loading, submitLabel: initialData ? "Actualizar" : "Registrar Pago" }}
+                // The operation is named by what it does (register / edit a payment), not as a «Nuevo Pago» record.
+                identityOptions={{
+                    overrideTitle: mode === 'edit' ? "Editar Pago" : "Registrar Pago",
+                    overrideSubtitle: initialData ? "Actualice la información del pago." : "Ingrese los datos para el flujo de tesorería.",
+                }}
             >
-                {formContent}
-            </Drawer>
+                <div className="space-y-6 p-6">{formBody}</div>
+            </EntityDrawer>
         </>
     )
 }

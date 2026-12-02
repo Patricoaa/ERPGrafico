@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useId } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { generateUuidV4 } from "@/lib/uuid"
@@ -8,15 +8,14 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { showApiError } from "@/lib/errors"
 import { ArrowLeftRight, DollarSign } from "lucide-react"
-import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer } from "@/features/_shared"
 import { TreasuryAccountSelector } from "@/components/selectors"
 import { PeriodValidationDateInput, fadeInClass } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { useTreasuryAccounts } from "@/features/treasury/hooks/useTreasuryAccounts"
 import { useTransfer } from "@/features/treasury/hooks/useTransfer"
 import { Form, FormField } from "@/components/ui/form"
-import { CancelButton, LabeledInput, FormFooter, DrawerLayout, SubmitButton, Drawer, MoneyDisplay, SkeletonShell, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { LabeledInput, MoneyDisplay, Section } from "@/components/shared"
 import { cn } from "@/lib/utils"
 
 const transferSchema = z.object({
@@ -36,15 +35,13 @@ interface TransferDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }: TransferDrawerProps) {
+export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawerProps) {
     const { accounts, isLoading: isAccountsLoading } = useTreasuryAccounts()
     const { createTransfer, isCreating } = useTransfer()
     const { serverDate, isLoading: isServerDateLoading } = useServerDate()
-    const mode: DrawerMode = modeProp ?? 'create'
-    const isView = mode === 'view'
+    const formId = useId()
 
     const isFetchingInitialData = open && (isAccountsLoading || isServerDateLoading)
     const [isDateValid, setIsDateValid] = useState(true)
@@ -107,46 +104,25 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
 
     const sourceAccount = accounts.find(a => a.id.toString() === fromAccountId)
 
-    const identity = useDrawerIdentity('treasury.transfer', mode, undefined, {
-        overrideTitle: isView ? "Ficha de Traspaso" : "Traspaso entre Cuentas",
-        overrideSubtitle: "Mueva fondos entre sus cuentas de tesorería de forma inmediata.",
-    })
-
     return (
-        <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
-                open={open}
-                onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={formDrawerWidth("medium", false)}
-                title={identity.title}
-                icon={identity.icon}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} disabled={isCreating} />
-                                <SubmitButton
-                                    loading={isCreating}
-                                    onClick={form.handleSubmit(onSubmit)}
-                                    disabled={isCreating || !isDateValid}
-                                    className="bg-warning hover:bg-warning/90 text-warning-foreground shadow-warning/10"
-                                >
-                                    Confirmar Traspaso
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
-            >
-                <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de traspaso">
-                    <DrawerLayout noPadding contentClassName="space-y-6 p-6">
+        <EntityDrawer
+            archetype="catalog"
+            label="treasury.transfer"
+            size="medium"
+            open={open}
+            onOpenChange={onOpenChange}
+            isLoading={isFetchingInitialData}
+            form={{ id: formId, pending: isCreating, disabled: !isDateValid, submitLabel: "Confirmar Traspaso" }}
+            // The operation is named by what it does, not as a new «Traspaso» record.
+            identityOptions={{
+                overrideTitle: "Traspaso entre Cuentas",
+                overrideSubtitle: "Mueva fondos entre sus cuentas de tesorería de forma inmediata.",
+            }}
+        >
+            <div className="space-y-6 p-6">
                         <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset disabled={isView} className="contents">
+                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                                <fieldset className="contents">
                                     {/* Section 1: Accounts */}
                                     <div className="space-y-4">
                                         <Section.Header spaced title="Flujo de Fondos" icon={ArrowLeftRight} />
@@ -248,10 +224,8 @@ export function TransferDrawer({ open, onOpenChange, onSuccess, mode: modeProp }
                                 </fieldset>
                             </form>
                         </Form>
-                    </DrawerLayout>
-                </SkeletonShell>
-            </Drawer>
-        </>
+            </div>
+        </EntityDrawer>
     )
 }
 

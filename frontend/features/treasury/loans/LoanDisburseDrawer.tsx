@@ -1,13 +1,14 @@
 "use client"
 
-import React, { useMemo } from 'react'
+import React, { useId, useMemo } from 'react'
 import { useInitializeDrawerForm } from '@/hooks/useInitializeDrawerForm'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Drawer, Banner, LabeledInput, FormFooter, CancelButton, SubmitButton, MoneyDisplay, DrawerLayout, Section } from "@/components/shared"
+import { Banner, LabeledInput, MoneyDisplay, Section } from "@/components/shared"
+import { EntityDrawer } from "@/features/_shared"
 import { Send, AlertCircle, Settings } from 'lucide-react'
 import { useLoanMutations } from '../hooks/useLoans'
 import { showApiError } from '@/lib/errors'
@@ -15,7 +16,6 @@ import { AccountSelector } from '@/components/selectors/AccountSelector'
 import { useServerDate } from '@/hooks/useServerDate'
 import { useTreasurySettings } from '@/features/settings'
 import type { BankLoan } from './types'
-import { formDrawerWidth } from '@/lib/form-widths'
 
 const schema = z.object({
     date: z.string().min(1, 'Fecha es requerida'),
@@ -36,6 +36,7 @@ interface Props {
 
 export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Props) {
     const { disburse, isDisbursing } = useLoanMutations()
+    const formId = useId()
 
     // Leemos la config de tesorería para saber si los settings de gastos
     // están definidos. Si NO lo están y hay cargos > 0, mostramos los
@@ -107,56 +108,38 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
     }
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="catalog"
+            label="treasury.bankloan"
+            size="complex"
             open={open}
             onOpenChange={onOpenChange}
-            side="right"
-            defaultSize={formDrawerWidth("complex", false)}
-            resizable
-            title={
-                <div className="flex items-center gap-3">
-                    <Send className="h-5 w-5 text-muted-foreground" />
-                    <span>Desembolsar Crédito</span>
-                </div>
-            }
-            subtitle={
-                <div className="space-y-1">
-                    <div>
-                        <span className="font-semibold">{loan.display_id}</span>
-                        {' — '}
-                        {loan.lender_name}
-                        {loan.loan_number ? ` · ${loan.loan_number}` : ''}
+            form={{ id: formId, pending: isDisbursing, submitLabel: "Confirmar Desembolso" }}
+            // The operation is named by what it does and carries the loan it acts on.
+            identityOptions={{
+                icon: Send,
+                overrideTitle: "Desembolsar Crédito",
+                overrideSubtitle: (
+                    <div className="space-y-1">
+                        <div>
+                            <span className="font-semibold">{loan.display_id}</span>
+                            {' — '}
+                            {loan.lender_name}
+                            {loan.loan_number ? ` · ${loan.loan_number}` : ''}
+                        </div>
+                        <div className="text-xs">
+                            Capital:&nbsp;
+                            <MoneyDisplay amount={parseFloat(loan.principal)} />
+                            {' · '}
+                            Plazo: {loan.term_months} meses
+                        </div>
                     </div>
-                    <div className="text-xs">
-                        Capital:&nbsp;
-                        <MoneyDisplay amount={parseFloat(loan.principal)} />
-                        {' · '}
-                        Plazo: {loan.term_months} meses
-                    </div>
-                </div>
-            }
-            footer={
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => onOpenChange(false)} />
-                            <SubmitButton
-                                loading={isDisbursing}
-                                disabled={isDisbursing}
-                                onClick={form.handleSubmit(onSubmit)}
-                            >
-                                Confirmar Desembolso
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            }
+                ),
+            }}
         >
-            <DrawerLayout noPadding contentClassName="space-y-6 p-6">
+            <div className="space-y-6 p-6">
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)}>
+                <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                     <Section.Header spaced title="Datos del Desembolso" icon={Send} />
                     <div className="grid grid-cols-1 gap-4">
                         <FormField
@@ -263,7 +246,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                     )}
                 </form>
             </Form>
-            </DrawerLayout>
-        </Drawer>
+            </div>
+        </EntityDrawer>
     )
 }
