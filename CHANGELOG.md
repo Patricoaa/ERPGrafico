@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.32](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.31...v0.4.32) (2026-12-02)
+
+
+### 🧪 Testing
+
+* **drawers:** prueba de contrato del marco sobre ENTITY_DRAWERS (ADR-0170, fase 8) ([ada6ebd](https://github.com/Patricoaa/ERPGrafico/commit/ada6ebdcbeef46e6e83cfb0e1725ab9827e43910))
+
+
+### ⚙️ Refactors
+
+* **drawers:** Bank/PaymentMethod/EmployeeMovement/RcvImport sobre el marco y retiro de FormSplitLayout, useDrawerMode y Drawer.mode (ADR-0170, fase 8) ([f6d632c](https://github.com/Patricoaa/ERPGrafico/commit/f6d632cac46a94b4f19e314f6f1aeddf726235af))
+
+
+### 📚 Documentation
+
+* **drawers:** contrato de drawers y ADR-0170 sin FormSplitLayout/useDrawerMode (fase 8) ([2c6446f](https://github.com/Patricoaa/ERPGrafico/commit/2c6446f400d760f34a55ad02d943c5183aff031c))
+
 ### [0.4.31](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.30...v0.4.31) (2026-12-02)
 
 
