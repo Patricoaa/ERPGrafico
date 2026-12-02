@@ -35,7 +35,6 @@ export interface DeliveryModalProps extends Omit<DeliveryFormProps, "id" | "onLo
 }
 
 /** @deprecated Use DeliveryModal */
-export type DeliveryDrawerProps = DeliveryModalProps
 
 export function DeliveryModal(props: DeliveryModalProps) {
     if (!props.open || !props.orderId) return null
@@ -43,7 +42,6 @@ export function DeliveryModal(props: DeliveryModalProps) {
 }
 
 /** @deprecated Use DeliveryModal */
-export const DeliveryDrawer = DeliveryModal
 
 function DeliveryModalInner({ open, onOpenChange, orderId, onSuccess, filterType = 'ALL' }: DeliveryModalProps) {
     const [loading, setLoading] = useState(false)
