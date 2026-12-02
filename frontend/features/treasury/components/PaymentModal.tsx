@@ -121,12 +121,8 @@ export function PaymentModal({
             asDialog={asDialog}
             open={open}
             onOpenChange={onOpenChange}
-            title={
-                <span className="flex items-center gap-2">
-                    <Banknote className="h-5 w-5" />
-                    {title || (isRefund ? "Registrar Reembolso / Devolución" : "Registrar Pago")}
-                </span>
-            }
+            icon={Banknote}
+            title={title || (isRefund ? "Registrar Reembolso / Devolución" : "Registrar Pago")}
             size="lg"
             footer={
                 <FormFooter

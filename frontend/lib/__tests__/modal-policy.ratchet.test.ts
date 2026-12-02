@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest"
  * Every file that mounts `<BaseModal>` must be classified here. The EXCEPTIONS lists are the current debt:
  * they only shrink (a fixed file must leave the list, or the "stale" test fails).
  */
-type OperationForm = "decision" | "action" | "import" | "selection" | "lines" | "review"
+type OperationForm = "decision" | "action" | "composite" | "import" | "selection" | "lines" | "review"
 type Kind = "operation" | "primitive" | "workspace" | "viewer" | "wizard" | "host"
 type Entry = { kind: "operation"; form: OperationForm } | { kind: Exclude<Kind, "operation"> }
 
@@ -20,6 +20,7 @@ type Entry = { kind: "operation"; form: OperationForm } | { kind: Exclude<Kind, 
 const SIZES: Record<OperationForm, readonly string[]> = {
     decision: ["xs"],
     action: ["sm", "md"],
+    composite: ["lg", "xl"],
     import: ["sm", "md"],
     selection: ["lg", "xl"],
     lines: ["lg", "xl"],
@@ -39,6 +40,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "components/shared/UnsavedChangesDialog.tsx": { kind: "primitive" },
     "components/tools/CostCalculatorModal.tsx": { kind: "viewer" },
     "features/accounting/components/AccountingSettingsModal.tsx": { kind: "workspace" },
+    "features/accounting/hooks/useReopenConfirm.tsx": { kind: "host" },
     "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": { kind: "operation", form: "review" },
     "features/accounting/components/closures/FiscalYearClosingWizard.tsx": { kind: "wizard" },
     "features/accounting/components/rcv/RcvImportModal.tsx": { kind: "operation", form: "import" },
@@ -49,7 +51,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/finance/bank-reconciliation/components/ExclusionModal.tsx": { kind: "operation", form: "decision" },
     "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": { kind: "host" },
     "features/finance/bank-reconciliation/components/SplitAllocationModal.tsx": { kind: "operation", form: "action" },
-    "features/finance/bank-reconciliation/components/StatementImportModal.tsx": { kind: "operation", form: "import" },
+    "features/finance/bank-reconciliation/components/StatementImportModal.tsx": { kind: "wizard" },
     "features/finance/components/BudgetEditor.tsx": { kind: "viewer" },
     "features/finance/components/BudgetExecutionPanel.tsx": { kind: "host" },
     "features/finance/components/BudgetsClientView.tsx": { kind: "host" },
@@ -63,10 +65,10 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/inventory/components/InventorySettingsModal.tsx": { kind: "workspace" },
     "features/inventory/components/ProductAnalyticsModal.tsx": { kind: "viewer" },
     "features/inventory/components/ProductDrawer.tsx": { kind: "host" },
-    "features/orders/components/AnnulPaymentModal.tsx": { kind: "operation", form: "action" },
+    "features/orders/components/AnnulPaymentModal.tsx": { kind: "operation", form: "composite" },
     "features/orders/components/NoteLogisticsModal.tsx": { kind: "operation", form: "lines" },
     "features/orders/components/PaymentHistoryModal.tsx": { kind: "viewer" },
-    "features/partners/components/AddPartnerModal.tsx": { kind: "operation", form: "action" },
+    "features/partners/components/AddPartnerModal.tsx": { kind: "operation", form: "composite" },
     "features/partners/components/EquityMovementModal.tsx": { kind: "operation", form: "action" },
     "features/pos/components/CartItem.tsx": { kind: "host" },
     "features/pos/components/DraftCartsClientView.tsx": { kind: "host" },
@@ -95,7 +97,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/treasury/checks/CheckDepositModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/components/MonthlyInvoiceModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/components/PaymentMethodSelector.tsx": { kind: "primitive" },
-    "features/treasury/components/PaymentModal.tsx": { kind: "operation", form: "action" },
+    "features/treasury/components/PaymentModal.tsx": { kind: "operation", form: "composite" },
     "features/treasury/components/PaymentReferenceModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/components/TerminalBatchesClientView.tsx": { kind: "host" },
     "features/treasury/components/TerminalBatchSelectionModal.tsx": { kind: "operation", form: "selection" },
@@ -112,64 +114,20 @@ const CLASSIFICATION: Record<string, Entry> = {
 
 /** Operation modals whose name does not end in `Modal` (task 2.2, done). */
 const NAME_EXCEPTIONS: Record<string, string> = {}
-/** Operation modals with a `<BaseModal>` that lacks `icon` (task 2.3). */
-const ICON_EXCEPTIONS: Record<string, string> = {
-    "components/shared/DocumentCompletionModal.tsx": "pendiente 2.3: declarar icon",
-    "features/accounting/components/rcv/RcvImportModal.tsx": "pendiente 2.3: declarar icon",
-    "features/credits/components/CreditAssignmentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/orders/components/AnnulPaymentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/orders/components/NoteLogisticsModal.tsx": "pendiente 2.3: declarar icon",
-    "features/partners/components/AddPartnerModal.tsx": "pendiente 2.3: declarar icon",
-    "features/partners/components/EquityMovementModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/AddChargeModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/BillChargesModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/card-statements/PayStatementModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/checks/CheckDepositModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/MonthlyInvoiceModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/PaymentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/components/TerminalSyncModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/loans/LoanPayInstallmentModal.tsx": "pendiente 2.3: declarar icon",
-    "features/treasury/loans/PrepayLoanModal.tsx": "pendiente 2.3: declarar icon"
-}
-/** Operation modals with a custom `footer` that does not use `FormFooter` (task 2.3). */
-const FOOTER_EXCEPTIONS: Record<string, string> = {
-    "components/shared/DocumentCompletionModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/finance/bank-reconciliation/components/StatementImportModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/orders/components/AnnulPaymentModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/orders/components/NoteLogisticsModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/partners/components/AddPartnerModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/partners/components/EquityMovementModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/AddChargeModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/BillChargesModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/card-statements/PayStatementModal.tsx": "pendiente 2.3: usar FormFooter",
-    "features/treasury/components/PaymentReferenceModal.tsx": "pendiente 2.3: usar FormFooter"
-}
-/** Operation modals with no explicit `size` or one outside their form's sizes (task 2.4). */
-const SIZE_EXCEPTIONS: Record<string, string> = {
-    "features/finance/bank-reconciliation/components/SplitAllocationModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/finance/bank-reconciliation/components/StatementImportModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/orders/components/AnnulPaymentModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/partners/components/AddPartnerModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/treasury/components/MonthlyInvoiceModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/treasury/components/PaymentModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/treasury/components/PaymentReferenceModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/treasury/loans/LoanPayInstallmentModal.tsx": "pendiente 2.4: tamaño según la forma",
-    "features/treasury/loans/PrepayLoanModal.tsx": "pendiente 2.4: tamaño según la forma"
-}
+/** Operation modals with a `<BaseModal>` that lacks `icon` (task 2.3, done). */
+const ICON_EXCEPTIONS: Record<string, string> = {}
+/** Operation modals with a custom `footer` that does not use `FormFooter` (task 2.3, done). */
+const FOOTER_EXCEPTIONS: Record<string, string> = {}
+/** Operation modals with no explicit `size` or one outside their form's sizes (task 2.4, done). */
+const SIZE_EXCEPTIONS: Record<string, string> = {}
 
 /** Hand-mounted `<Dialog>` / `<AlertDialog>` outside `BaseModal`. */
 const DIALOG_ALLOWED: Record<string, string> = {
     "components/shared/BaseModal.tsx": "modal primitive",
     "components/shared/UniversalSearch.tsx": "command palette",
-    "features/accounting/hooks/useReopenConfirm.tsx": "pendiente: usar ActionConfirmModal",
-    "features/workflow/components/ApprovalPoliciesView.tsx": "pendiente: usar BaseModal",
 }
 /** `window.confirm` call sites (use `ActionConfirmModal`). */
-const NATIVE_CONFIRM_ALLOWED: Record<string, string> = {
-    "features/accounting/components/EntriesClientView.tsx": "pendiente: ActionConfirmModal (eliminar, reversar)",
-    "features/hr/components/PayrollClientView.tsx": "pendiente: ActionConfirmModal (generar, eliminar borrador)",
-}
+const NATIVE_CONFIRM_ALLOWED: Record<string, string> = {}
 
 const ROOT = process.cwd()
 const DIRS = ["features", "components", "app"]

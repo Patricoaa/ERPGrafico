@@ -89,6 +89,7 @@ export default function CreditAssignmentModal({
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
+            icon={Banknote}
             title={initialContact ? "Editar Línea de Crédito" : "Asignar Nueva Línea de Crédito"}
             description={initialContact ? "Ajuste el cupo autorizado para este cliente." : "Busque un contacto para habilitar su cupo de crédito."}
             size="md"

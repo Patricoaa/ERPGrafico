@@ -6,7 +6,7 @@ import React, { useState, useMemo, useCallback } from "react"
 import { toast } from "sonner"
 import { CreatePayrollDrawer, deletePayroll, paySalary, payPrevired, triggerDraftPayrolls, usePayrollAnalyticsData } from '@/features/hr'
 import type { Payroll } from "@/types/hr"
-import { AnalyticsPanelContent, ToolbarCreateButton, type Granularity } from '@/components/shared'
+import { ActionConfirmModal, AnalyticsPanelContent, ToolbarCreateButton, type Granularity } from '@/components/shared'
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { FileText } from "lucide-react"
 import { payrollActions, type PayrollActionsCtx } from '@/features/hr/payrollActions'
@@ -39,8 +39,9 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
         [analyticsData, analyticsUi.tab, analyticsUi.onTabChange, granularity],
     )
 
+    const [pendingConfirm, setPendingConfirm] = useState<{ type: "generate" } | { type: "delete"; id: number } | null>(null)
+
     const handleGenerateDrafts = useCallback(async () => {
-        if (!confirm("¿Generar automáticamente liquidaciones borrador para todos los empleados activos este mes?")) return
         try {
             const res = await triggerDraftPayrolls()
             toast.success(res.detail)
@@ -85,17 +86,17 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
         onAssignDeductions: (p) => openDetail(p.id),
         onPaySalary: (p) => { setSelectedPayroll(p); setPaymentMode('SALARY') },
         onPayPrevired: (p) => { setSelectedPayroll(p); setPaymentMode('PREVIRED') },
-        onDeleteDraft: async (id) => {
-            if (confirm("¿Eliminar borrador?")) {
-                try {
-                    await deletePayroll(id);
-                    toast.success("Borrador eliminado");
-                    fetchPayrolls();
-                } catch {
-                    toast.error("Error al eliminar");
-                }
-            }
-        },
+        onDeleteDraft: (id) => setPendingConfirm({ type: "delete", id }),
+    }
+
+    const handleDeleteDraft = async (id: number) => {
+        try {
+            await deletePayroll(id)
+            toast.success("Borrador eliminado")
+            fetchPayrolls()
+        } catch {
+            toast.error("Error al eliminar")
+        }
     }
 
     const collection = useEntityCollection(
@@ -116,6 +117,24 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
                 )}
             </EntityPanelTab>
 
+            <ActionConfirmModal
+                open={pendingConfirm?.type === "generate"}
+                onOpenChange={(open) => { if (!open) setPendingConfirm(null) }}
+                title="Generar borradores"
+                description="¿Generar automáticamente liquidaciones borrador para todos los empleados activos este mes?"
+                confirmText="Generar"
+                onConfirm={handleGenerateDrafts}
+            />
+            <ActionConfirmModal
+                open={pendingConfirm?.type === "delete"}
+                onOpenChange={(open) => { if (!open) setPendingConfirm(null) }}
+                variant="destructive"
+                title="Eliminar borrador"
+                description="¿Eliminar este borrador de liquidación? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                onConfirm={() => (pendingConfirm?.type === "delete" ? handleDeleteDraft(pendingConfirm.id) : undefined)}
+            />
+
             <Collection.Root
                 analytics={analyticsUi}
                 query={query}
@@ -126,7 +145,7 @@ export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
             >
                 <Collection.Toolbar
                     action={createAction}
-                    extraActions={[{ id: "generate-drafts", icon: FileText, label: "Generar borradores", onClick: handleGenerateDrafts }]}
+                    extraActions={[{ id: "generate-drafts", icon: FileText, label: "Generar borradores", onClick: () => setPendingConfirm({ type: "generate" }) }]}
                 />
                 <Collection.View
                     table={payrollViews.table}

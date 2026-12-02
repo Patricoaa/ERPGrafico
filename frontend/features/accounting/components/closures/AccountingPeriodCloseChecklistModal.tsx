@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useRef, useState } from 'react'
-import { BaseModal, Banner, CancelButton, SubmitButton, Skeleton, EmptyState, Section, type SectionChecklistItem, type SectionChecklistDocumentLabel } from '@/components/shared'
+import { BaseModal, Banner, CancelButton, SubmitButton, Skeleton, EmptyState, Section, type SectionChecklistItem, type SectionChecklistDocumentLabel, FormFooter } from "@/components/shared"
 import { Button } from '@/components/ui/button'
 import { ClipboardCheck, FileText, Scale } from 'lucide-react'
 import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
@@ -159,19 +159,20 @@ export function AccountingPeriodCloseChecklistModal({
                 description="Verifique los siguientes puntos antes de cerrar el período contable"
                 size="lg"
                 footer={
-                    <div className="flex items-center justify-between w-full">
-                        <CancelButton onClick={onClose}>
-                            Cancelar
-                        </CancelButton>
-                        <SubmitButton
-                            onClick={onConfirm}
-                            disabled={!canClose || isLoading || isFetching}
-                            loading={isLoading}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-widest text-2xs h-control-lg px-6"
-                        >
-                            {canClose ? 'Confirmar Cierre' : 'Revisar Pendientes'}
-                        </SubmitButton>
-                    </div>
+                    <FormFooter
+                        actions={
+                            <>
+                                <CancelButton onClick={onClose} />
+                                <SubmitButton
+                                    onClick={onConfirm}
+                                    disabled={!canClose || isLoading || isFetching}
+                                    loading={isLoading}
+                                >
+                                    {canClose ? 'Confirmar Cierre' : 'Revisar Pendientes'}
+                                </SubmitButton>
+                            </>
+                        }
+                    />
                 }
             >
                 <div className="space-y-5 py-1">
