@@ -109,9 +109,9 @@ describe("evaluateDrawerBody — ledger", () => {
     const ok = clean({ archetype: "ledger", usesMetricStrip: true, usesCollection: true })
     const led: BodyContext = { kind: "ledger", origin: "user" }
     it("un libro correcto no tiene violaciones", () => expect(rules(ok, led)).toEqual([]))
-    it("ledger-shape: sin MetricStrip, sin Collection o con form", () => {
-        expect(rules({ ...ok, usesMetricStrip: false }, led)).toEqual(["ledger-shape"])
+    it("ledger-shape: sin Collection o con form falla; MetricStrip es opcional (solo con totales)", () => {
         expect(rules({ ...ok, usesCollection: false }, led)).toEqual(["ledger-shape"])
         expect(rules({ ...ok, hasFormProp: true }, led)).toEqual(["ledger-shape"])
+        expect(rules({ ...ok, usesMetricStrip: false }, led)).toEqual([])
     })
 })

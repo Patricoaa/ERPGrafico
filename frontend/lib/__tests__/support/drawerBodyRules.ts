@@ -69,8 +69,8 @@ function documentRules(f: DrawerBodyFacts, ctx: BodyContext): Violation[] {
 }
 
 function ledgerRules(f: DrawerBodyFacts): Violation[] {
-    if (f.usesMetricStrip && f.usesCollection && !f.hasFormProp) return []
-    return [v("ledger-shape", null, "un libro es MetricStrip + Collection, sin form")]
+    if (f.usesCollection && !f.hasFormProp) return []
+    return [v("ledger-shape", null, "un libro es una Collection sin form (con MetricStrip si muestra totales)")]
 }
 
 export function evaluateDrawerBody(facts: DrawerBodyFacts, ctx: BodyContext): Violation[] {

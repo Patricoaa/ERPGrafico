@@ -18,9 +18,6 @@
     "no-padding-prop",
     "no-padding-prop"
   ],
-  "features/credits/components/CreditContactLedgerDrawer.tsx": [
-    "ledger-shape"
-  ],
   "features/finance/components/AccountDrawer.tsx": [
     "body-padding:p-6",
     "escape-prop:tab-className",
@@ -67,9 +64,6 @@
     "hand-made-layout:fieldset",
     "master-tabs",
     "no-padding-prop"
-  ],
-  "features/profile/components/PayrollPaymentsDrawer.tsx": [
-    "ledger-shape"
   ],
   "features/sales/components/PosTerminalDrawer.tsx": [
     "body-padding:p-6",

@@ -166,7 +166,7 @@ Estado de la migración: ADR-0170 §Consecuencias.
 | `master-*` | `EntityDrawer.Tabs` con al menos 2 pestañas; con `form`, al menos una pestaña `form: true` y `forceMount: true` |
 | `record-*` | al menos 2 `Section` con una fila `variant="stat"`; sin `form` |
 | `document-*` | `DocumentSheet` con `context`, sección o colección y `status`; sin `form`; si el registro lo genera el sistema (`origin: "system"` en `drawerClassification.ts`) debe ser `record` |
-| `ledger-shape` | `MetricStrip` + `Collection`, sin `form` |
+| `ledger-shape` | `Collection` y sin `form`; `MetricStrip` solo si hay totales (no se verifica) |
 
 Los incumplimientos vigentes están congelados en `lib/__tests__/entity-drawers.body.baseline.json`: uno nuevo falla, y uno corregido que sigue en el baseline también (la lista solo se encoge). Para regenerarlo tras una migración: `ENTITY_DRAWER_BODY_BASELINE=1 npx vitest run lib/__tests__/entity-drawers.body.contract.test.ts`. Los mensajes dicen `archivo:línea: regla: motivo; corrección`. El ritmo de los campos lo vigila aparte `form-surfaces.contract.test.ts` ([form-layout-architecture.md](./form-layout-architecture.md) §4).
 
