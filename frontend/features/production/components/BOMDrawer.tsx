@@ -24,7 +24,7 @@ import { productionApi, useAllowedDteTypes, useInvalidateBomDetail } from "../ho
 import { useUoMs, useProductionVariants } from "../hooks"
 import type { BOM, BOMLine, ProductMinimal, UoM } from "../types"
 import type { Product } from "@/types/entities"
-import { DataCell, FormLineItemsTable, DrawerLayout, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass } from "@/components/shared"
+import { DataCell, FormLineItemsTable, IconButton, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, Banner, fadeInClass, FormGrid, FormStack, Section } from "@/components/shared"
 import { useVatRate } from "@/hooks/useVatRate"
 import { grossFromNet, netFromGross } from "@/lib/vat"
 import { formatQuantity } from "@/lib/money"
@@ -332,7 +332,7 @@ export function BOMDrawer({
     const output = useDocumentOutput(outputRef)
 
     const renderForm = (isView: boolean) => (
-                <DrawerLayout noPadding contentClassName="p-6">
+                <>
                     <SkeletonShell isLoading={isFetchingInitialData} ariaLabel={`Cargando formulario de ${getDomainConceptTitle('ldm').toLowerCase()}`} className="flex-1 flex flex-col">
                         <Form {...form}>
                             <form id={formId}
@@ -343,11 +343,13 @@ export function BOMDrawer({
                                     })(e)
                                 }}
                             >
-                                <fieldset disabled={isView} className="flex min-w-0 flex-col gap-8">
+                                <FormStack level="sections">
                                     {/* 📋 HEADER: IDENTIFICACIÓN Y CONFIGURACIÓN */}
-                                    <div className="grid grid-cols-2 gap-4 items-start">
+                                    <Section.Header title="Identificación" />
+                                    <FormGrid>
                                         {/* FILA 1 */}
-                                        <FormField
+<FormGrid.Item span={2}>
+<FormField
                                             control={form.control as unknown as Control<BOMFormValues>}
                                             name="active"
                                             render={({ field }) => (
@@ -362,7 +364,9 @@ export function BOMDrawer({
                                                 />
                                             )}
                                         />
+                                        </FormGrid.Item>
 
+                                        <FormGrid.Item span={2}>
                                         <FormField
                                             control={form.control as unknown as Control<BOMFormValues>}
                                             name="name"
@@ -376,12 +380,13 @@ export function BOMDrawer({
                                                 />
                                             )}
                                         />
+                                        </FormGrid.Item>
 
                                         {/* FILA 2 */}
-                                        <div className="col-span-2">
+                                        <FormGrid.Item span="full">
                                             {!initialProduct ? (
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                    <div className={cn(selectedProduct?.has_variants ? "sm:col-span-1" : "sm:col-span-2")}>
+                                                <FormGrid>
+                                                    <FormGrid.Item span={selectedProduct?.has_variants ? 2 : "full"}>
                                                         <ProductSelector
                                                             label="Producto a fabricar"
                                                             required
@@ -394,10 +399,11 @@ export function BOMDrawer({
                                                             shouldResolveVariants={false}
                                                             className="!rounded-sm"
                                                         />
-                                                    </div>
+                                                    </FormGrid.Item>
 
                                                     {selectedProduct?.has_variants && (
-                                                        <div className={cn("sm:col-span-1", fadeInClass({ from: "left" }))}>
+                                                        <FormGrid.Item span={2}>
+<div className={fadeInClass({ from: "left" })}>
                                                             <LabeledSelect
                                                                 label="Variante (opcional)"
                                                                 value={selectedVariant?.id?.toString() || "template"}
@@ -419,8 +425,9 @@ export function BOMDrawer({
                                                                 ]}
                                                             />
                                                         </div>
+</FormGrid.Item>
                                                     )}
-                                                </div>
+                                                </FormGrid>
                                             ) : (
                                                 <LabeledContainer
                                                     label={selectedVariant ? "Variante a fabricar" : (selectedProduct?.has_variants ? "Plantilla base" : "Producto a fabricar")}
@@ -433,9 +440,9 @@ export function BOMDrawer({
                                                     </div>
                                                 </LabeledContainer>
                                             )}
-                                        </div>
+                                        </FormGrid.Item>
 
-                                        <div className="col-span-1">
+                                        <FormGrid.Item span={2}>
                                             <FormField
                                                 control={form.control as unknown as Control<BOMFormValues>}
                                                 name="yield_uom"
@@ -452,9 +459,9 @@ export function BOMDrawer({
                                                     />
                                                 )}
                                             />
-                                        </div>
+                                        </FormGrid.Item>
 
-                                        <div className="col-span-1">
+                                        <FormGrid.Item span={2}>
                                             <FormField
                                                 control={form.control as unknown as Control<BOMFormValues>}
                                                 name="yield_quantity"
@@ -471,8 +478,8 @@ export function BOMDrawer({
                                                     />
                                                 )}
                                             />
-                                        </div>
-                                    </div>
+                                        </FormGrid.Item>
+                                    </FormGrid>
 
                                     {/* ═══════════════════════════════════════════════════════════════ */}
                                     {/* SECTION 1: MATERIAS PRIMAS Y COMPONENTES (Stock Materials) */}
@@ -924,18 +931,18 @@ if (p.has_variants) fetchLineVariants(p.id)
                                         </TableBody>
                                     </FormLineItemsTable>
 
-                                </fieldset>
+                                </FormStack>
                             </form>
                         </Form>
                     </SkeletonShell>
-                </DrawerLayout>
+                </>
     )
 
     return (
         <>
             {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
             <EntityDrawer
-                archetype="master"
+                archetype="catalog"
                 label="production.bom"
                 size="complex"
                 record={bomToEdit}

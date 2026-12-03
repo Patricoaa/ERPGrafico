@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useFormWithToast } from "@/hooks/useFormWithToast"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
-import { ActionConfirmModal, Chip, FormSelectionGroup, LabeledInput, Section } from "@/components/shared"
+import { ActionConfirmModal, Chip, FormSelectionGroup, LabeledInput, Section, FormStack, FormGrid } from "@/components/shared"
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
 import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
 import { DocumentRelationsTab } from "@/features/documents"
@@ -104,15 +104,15 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
     const renderForm = (locked: boolean) => (
         <Form {...form}>
             <form id="contact-form" onSubmit={form.handleSubmit(onSubmit)}>
-                    <div className="space-y-8">
-                    <div className="space-y-4">
-                        <Section.Header spaced title="Identidad del Contacto" icon={User} />
-                        <div className="grid grid-cols-4 gap-6">
-                            <FormField
+                    <FormStack level="sections">
+                    <FormStack>
+                        <Section.Header title="Identidad del Contacto" icon={User} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="name"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-2">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="Nombre / Razón Social"
@@ -124,13 +124,13 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
+                            /></FormGrid.Item>
 
-                            <FormField
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="tax_id"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-2">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="RUT / Tax ID"
@@ -143,18 +143,18 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
-                        </div>
-                    </div>
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
 
-                    <div className="space-y-4">
-                        <Section.Header spaced title="Información de Contacto" icon={Mail} />
-                        <div className="grid grid-cols-4 gap-6">
-                            <FormField
+                    <FormStack>
+                        <Section.Header title="Información de Contacto" icon={Mail} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="email"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-2">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="Email (opcional)"
@@ -166,13 +166,13 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
+                            /></FormGrid.Item>
 
-                            <FormField
+                            <FormGrid.Item span={2}><FormField
                                 control={form.control}
                                 name="phone"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-2">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="Teléfono (opcional)"
@@ -183,18 +183,18 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
-                        </div>
-                    </div>
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
 
-                    <div className="space-y-4">
-                        <Section.Header spaced title="Ubicación" icon={MapPin} />
-                        <div className="grid grid-cols-4 gap-6">
-                            <FormField
+                    <FormStack>
+                        <Section.Header title="Ubicación" icon={MapPin} />
+                        <FormGrid>
+                            <FormGrid.Item span={3}><FormField
                                 control={form.control}
                                 name="address"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-3">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="Dirección (opcional)"
@@ -205,13 +205,13 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
+                            /></FormGrid.Item>
 
-                            <FormField
+                            <FormGrid.Item><FormField
                                 control={form.control}
                                 name="city"
                                 render={({ field, fieldState }) => (
-                                    <FormItem className="col-span-1">
+                                    <FormItem>
                                         <FormControl>
                                             <LabeledInput
                                                 label="Ciudad / Comuna (opcional)"
@@ -222,11 +222,11 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                         </FormControl>
                                     </FormItem>
                                 )}
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-4">
-                        <Section.Header spaced title="Roles y Preferencias" icon={Scale} />
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
+                    <FormStack>
+                        <Section.Header title="Roles y Preferencias" icon={Scale} />
 
                         {(() => {
                             const isDefaultCustomer = form.watch('is_default_customer')
@@ -267,7 +267,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                             )
                         })()}
 
-                        <div className="space-y-2">
+                        <FormStack>
                             <h4 className="text-2xs font-bold uppercase tracking-looser">Roles activos</h4>
                             <div className="flex flex-wrap gap-1">
                                 {c?.id && (c.active_roles ?? []).length > 0 ? (
@@ -278,10 +278,10 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                                     <span className="text-xs text-muted-foreground">Sin roles asignados</span>
                                 )}
                             </div>
-                        </div>
-                    </div>
+                        </FormStack>
+                    </FormStack>
 
-                </div>
+                </FormStack>
             </form>
         </Form>
     )
@@ -308,19 +308,19 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                             // forceMount: the footer submits `contact-form` from any tab.
                             { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
                             {
-                                value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0, noPadding: true,
+                                value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0,
                                 content: <InsightsTable data={insightsData?.sales?.orders || []} type="sale" title={`Historial de Ventas (${getDomainConceptCode("ov")})`} icon={ShoppingCart} />,
                             },
                             {
-                                value: "purchases", label: "Proveedor", icon: Package, badge: insightsData?.purchases?.count || 0, noPadding: true,
+                                value: "purchases", label: "Proveedor", icon: Package, badge: insightsData?.purchases?.count || 0,
                                 content: <InsightsTable data={insightsData?.purchases?.orders || []} type="purchase" title="Historial de Compras (OC)" icon={Package} />,
                             },
                             {
-                                value: "work_orders", label: "Relacionado", icon: Wand2, badge: insightsData?.work_orders?.count || 0, noPadding: true,
+                                value: "work_orders", label: "Relacionado", icon: Wand2, badge: insightsData?.work_orders?.count || 0,
                                 content: <InsightsTable data={insightsData?.work_orders?.orders || []} type="work_order" title={`Historial de ${getDomainConceptTitle("ot", true)}`} icon={Wand2} />,
                             },
                             {
-                                value: "credit", label: "Crédito", icon: Banknote, noPadding: true,
+                                value: "credit", label: "Crédito", icon: Banknote,
                                 content: <CreditLedgerTable data={ledgerData} loading={loadingLedger} />,
                             },
                             // Solo socios: hoy el único vínculo propio del contacto es su ficha de socio.
@@ -331,7 +331,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                             },
                         ]}
                     />
-                ) : <div className="p-6">{renderForm(ctx.readOnly)}</div>}
+                ) : renderForm(ctx.readOnly)}
             </EntityDrawer>
 
             <ActionConfirmModal
@@ -347,7 +347,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                 }}
                 confirmText="Confirmar cambio"
                 description={
-                    <div className="space-y-2">
+                    <FormStack>
                         <p>
                             <strong>{confirmReplacement.name}</strong> es actualmente el {confirmReplacement.type === "customer" ? "cliente" : "proveedor"} predeterminado.
                         </p>
@@ -357,7 +357,7 @@ export default function ContactDrawer({ open, onOpenChange, contact, recordPendi
                         <p className="text-xs text-muted-foreground">
                             Esta preferencia controla qué contacto se selecciona automáticamente al crear nuevas {confirmReplacement.type === "customer" ? "ordenes de venta" : "órdenes de compra"}.
                         </p>
-                    </div>
+                    </FormStack>
                 }
             />
             {recordActions.dialogs}

@@ -82,7 +82,7 @@ export function InsightsTable({ data, type, title, icon: Icon }: InsightsTablePr
     const workOrderCollection = useEntityCollection(workOrderEntity, { rows: type === 'work_order' ? filteredData as unknown as WorkOrder[] : [] }, { pagination: { mode: "none" } })
 
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-4">
             {/* Summary Cards Grid */}
             <MetricStrip label="Filtros por estado de documentos" singleRow>
                 <Metric label="Total" value={metrics.total} lead={Icon} onPress={() => setActiveFilter('all')} pressed={activeFilter === 'all'} />

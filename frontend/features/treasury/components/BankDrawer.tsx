@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Form, FormField } from "@/components/ui/form"
-import { LabeledInput, FormGrid, FormStack } from "@/components/shared"
+import { LabeledInput, FormGrid, FormStack, Section } from "@/components/shared"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useBanks } from "@/features/treasury/hooks/useMasterData"
@@ -80,6 +80,7 @@ export function BankDrawer({ open, onOpenChange, bank, recordPending = false, on
             >
                 <Form {...form}>
                     <form id={formId} onSubmit={form.handleSubmit(onSubmit)}><FormStack>
+                        <Section.Header title="Datos del banco" />
                         <FormField
                             control={form.control}
                             name="name"

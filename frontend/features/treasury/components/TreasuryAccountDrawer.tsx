@@ -19,7 +19,7 @@ import { useTreasuryAccounts, treasuryApi, CreditLineDrawer } from "@/features/t
 import type { Bank, TreasuryAccount, TreasuryAccountCreatePayload, TreasuryAccountUpdatePayload } from "../types"
 import type { CreditLine } from "../credit-lines/types"
 
-import { LabeledInput, LabeledSelect, Chip, StatusBadge, MoneyDisplay, Section, fadeInClass } from "@/components/shared"
+import { LabeledInput, LabeledSelect, Chip, StatusBadge, MoneyDisplay, Section, fadeInClass, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
@@ -183,8 +183,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     const renderForm = (locked: boolean) => (
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                                <fieldset disabled={locked || isSystemManaged} className="contents">
-                                    {isSystemManaged && (
+                                                                    {isSystemManaged && (
                                         <div className="flex items-start gap-3 p-3 rounded-md border border-warning/20 bg-warning/5 text-xs text-warning-text">
                                             <Lock className="h-4 w-4 mt-0.5 shrink-0" />
                                             <p>Esta cuenta es gestionada automáticamente por el sistema. Para modificarla, actualice el proveedor de terminal de cobro correspondiente.</p>
@@ -192,8 +191,8 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                     )}
 
                                     {/* Section 1: General Info */}
-                                    <div className="space-y-4">
-                                        <Section.Header spaced title="Datos Generales" icon={Landmark} />
+                                    <FormStack>
+                                        <Section.Header title="Datos Generales" icon={Landmark} />
                                         <FormField
                                             control={form.control}
                                             name="name"
@@ -247,12 +246,12 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                 />
                                             )}
                                         />
-                                    </div>
+                                    </FormStack>
 
                                     {/* Credit limit (solo CREDIT_CARD) */}
                                     {type === "CREDIT_CARD" && (
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Datos de la Tarjeta" icon={CreditCard} />
+                                        <FormStack>
+                                            <Section.Header title="Datos de la Tarjeta" icon={CreditCard} />
                                             <FormField
                                                 control={form.control}
                                                 name="card_number"
@@ -279,13 +278,14 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                     />
                                                 )}
                                             />
-                                        </div>
+                                        </FormStack>
                                     )}
 
                                     {/* Section 2: Bank Info (Conditional) */}
                                     {requiresBank(type) && (
-                                        <div className={cn("space-y-4", fadeInClass({ from: "top", duration: 300 }))}>
-                                            <Section.Header spaced title="Configuración Bancaria" icon={CreditCard} />
+                                        <div className={fadeInClass({ from: "top", duration: 300 })}>
+                                            <FormStack>
+                                            <Section.Header title="Configuración Bancaria" icon={CreditCard} />
                                             <FormField
                                                 control={form.control}
                                                 name="bank"
@@ -316,13 +316,14 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                     />
                                                 )}
                                             />
+                                            </FormStack>
                                         </div>
                                     )}
 
                                     {/* Credit Line Section (solo CHECKING) */}
                                     {type === "CHECKING" && (
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Línea de Crédito (Sobregiro)" icon={ScrollText} />
+                                        <FormStack>
+                                            <Section.Header title="Línea de Crédito (Sobregiro)" icon={ScrollText} />
                                             {creditLineData ? (
                                                 <div className="rounded-lg border p-4 space-y-3">
                                                     <div className="grid grid-cols-2 gap-3 text-sm">
@@ -380,12 +381,12 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                     </Button>
                                                 </div>
                                             )}
-                                        </div>
+                                        </FormStack>
                                     )}
 
                                     {/* Section 3: Accounting */}
-                                    <div className="space-y-4">
-                                        <Section.Header spaced title="Integración Contable" icon={Lock} />
+                                    <FormStack>
+                                        <Section.Header title="Integración Contable" icon={Lock} />
                                         <FormField
                                             control={form.control}
                                             name="account"
@@ -404,8 +405,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                 />
                                             )}
                                         />
-                                    </div>
-                                </fieldset>
+                                    </FormStack>
                             </form>
                         </Form>
     )
@@ -413,7 +413,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     return (
         <>
             <EntityDrawer
-                archetype="master"
+                archetype="catalog"
                 label="treasury.treasuryaccount"
                 size="medium"
                 record={entityData}
@@ -422,7 +422,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                 onOpenChange={onOpenChange}
                 actions={recordPending ? [] : forDrawer(entityData)}
                 isLoading={open && loading}
-                form={{ id: formId, pending: isSubmitting, disabled: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
+                form={{ id: formId, pending: isSubmitting, disabled: isSystemManaged, lockFields: isSystemManaged, fields: TREASURY_ACCOUNT_FORM_FIELDS, submitLabel: entityData ? "Guardar Cambios" : "Crear Cuenta" }}
                 identityOptions={{
                     feminine: true,
                     overrideSubtitle: isSystemManaged
@@ -432,7 +432,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                             : "Complete la información para registrar una nueva cuenta.",
                 }}
             >
-                {(ctx) => <div className="space-y-6 p-6">{renderForm(ctx.readOnly || recordPending)}</div>}
+                {(ctx) => renderForm(ctx.readOnly || recordPending)}
             </EntityDrawer>
 
             {recordActions.dialogs}

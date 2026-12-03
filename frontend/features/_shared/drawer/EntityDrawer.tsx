@@ -32,6 +32,8 @@ export interface EntityDrawerForm {
     submitLabel?: string
     /** The drawer's own block on saving (e.g. an open POS session), beyond the edit policy. */
     disabled?: boolean
+    /** Locks every field of the body (a block beyond the edit policy: a managed account, an open session). */
+    lockFields?: boolean
     /** Fields the form declares; with a locked record, the footer shows only if one is still editable. */
     fields?: string[]
     /** Left side of the footer (e.g. running totals). */
@@ -96,7 +98,7 @@ function EntityDrawerRoot({
     // Locked with fields still editable: the form disables the rest per field (ctx.isFieldEditable);
     // otherwise (or when the form does not declare its fields) the whole workspace is disabled.
     // A drawer without `form` (read-only sheet with its own actions) has nothing to lock or warn about.
-    const workspaceDisabled = state.pending || !!form?.pending || (!!form && state.readOnly && !formHasEditable)
+    const workspaceDisabled = state.pending || !!form?.pending || !!form?.lockFields || (!!form && state.readOnly && !formHasEditable)
     const showFooter = !!form && preset.footer && (!state.readOnly || state.pending || formHasEditable)
     const submitText = form?.submitLabel ?? (state.mode === "create" ? `Crear ${entityTitle}` : "Guardar cambios")
 

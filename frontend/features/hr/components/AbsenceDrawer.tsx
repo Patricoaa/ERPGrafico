@@ -163,7 +163,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
     return (
         <>
             <EntityDrawer
-                archetype="catalog"
+                archetype="master"
                 size="medium"
                 label="hr.absence"
                 record={absence}
@@ -177,7 +177,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
                     <EntityDrawer.Tabs
                         tabs={[
                             // forceMount: the footer submits `absence-form` from any tab.
-                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, className: "space-y-6", content: formNode },
+                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, content: formNode },
                             {
                                 ...relationsTab("hr.absence", absence.id),
                                 badge: relationsTotal(relations),

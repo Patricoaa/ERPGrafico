@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useEmployeeMutations } from '../hooks/useEmployeeMutations'
 import type { Employee, EmployeeConceptAmount } from "@/types/hr"
-import { fadeInClass } from "@/components/shared"
+import { fadeInClass, FormStack, FormGrid } from "@/components/shared"
 import { UserCog, CalendarCheck2, Plus, ShieldCheck, HandCoins } from "lucide-react"
 import { useGlobalModals } from "@/components/providers"
 import { useEmployeeMovementHistory } from "../hooks/useEmployeeMovementHistory"
@@ -253,14 +253,14 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                         {
                                             value: "contratacion",
                                             form: true,
+                                            forceMount: true,
                                             label: "Contratación",
                                             icon: UserCog,
                                             hasErrors: !!tabErrors['contratacion'],
-                                            className: "pt-6 px-6 pb-8",
-                                            content: (
-                                                <div className="space-y-8">
-                                                    <div className="grid grid-cols-4 gap-6 items-start">
-                                                        <div className="col-span-4">
+                                                                                        content: (
+                                                <FormStack level="sections">
+                                                    <FormGrid>
+                                                        <FormGrid.Item span={4}>
                                                             <FormField
                                                                 control={form.control} name="contact"
                                                                 render={({ field, fieldState }) => (
@@ -273,8 +273,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     />
                                                                 )}
                                                             />
-                                                        </div>
-                                                        <div className="col-span-2">
+                                                        </FormGrid.Item>
+                                                        <FormGrid.Item span={2}>
                                                             <FormField control={form.control} name="position" render={({ field, fieldState }) => (
                                                                 <LabeledInput
                                                                     label="Cargo (opcional)"
@@ -282,8 +282,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     {...field}
                                                                 />
                                                             )} />
-                                                        </div>
-                                                        <div className="col-span-2">
+                                                        </FormGrid.Item>
+                                                        <FormGrid.Item span={2}>
                                                             <FormField control={form.control} name="department" render={({ field, fieldState }) => (
                                                                 <LabeledInput
                                                                     label="Departamento (opcional)"
@@ -291,8 +291,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     {...field}
                                                                 />
                                                             )} />
-                                                        </div>
-                                                        <div className="col-span-2">
+                                                        </FormGrid.Item>
+                                                        <FormGrid.Item span={2}>
                                                             <FormField control={form.control} name="base_salary" render={({ field, fieldState }) => (
                                                                 <LabeledInput
                                                                     label="Sueldo Base ($)"
@@ -303,8 +303,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     {...field}
                                                                 />
                                                             )} />
-                                                        </div>
-                                                        <div className="col-span-2">
+                                                        </FormGrid.Item>
+                                                        <FormGrid.Item span={2}>
                                                             <FormField control={form.control} name="contract_type" render={({ field, fieldState }) => (
                                                                 <LabeledSelect
                                                                     label="Tipo de Contrato"
@@ -318,8 +318,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     ]}
                                                                 />
                                                             )} />
-                                                        </div>
-                                                        <div className="col-span-2">
+                                                        </FormGrid.Item>
+                                                        <FormGrid.Item span={2}>
                                                             <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
                                                                 <LabeledContainer
                                                                     label="Fecha Ingreso (opcional)"
@@ -338,24 +338,24 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                     />
                                                                 </LabeledContainer>
                                                             )} />
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                        </FormGrid.Item>
+                                                    </FormGrid>
+                                                </FormStack>
                                             ),
                                         },
                                         {
                                             value: "jornada",
                                             form: true,
+                                            forceMount: true,
                                             label: "Jornada y Previsión",
                                             icon: CalendarCheck2,
                                             hasErrors: !!tabErrors['jornada'],
-                                            className: "pt-6 px-6 pb-8 space-y-12",
-                                            content: (
-                                                <>
-                                                    <div className="space-y-8">
-                                                        <Section.Header spaced title="Detalles de Jornada" icon={CalendarCheck2} />
-                                                        <div className="grid grid-cols-4 gap-6 items-start">
-                                                            <div className="col-span-2">
+                                                                                        content: (
+                                                <FormStack level="sections">
+                                                    <FormStack level="sections">
+                                                        <Section.Header title="Detalles de Jornada" icon={CalendarCheck2} />
+                                                        <FormGrid>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField control={form.control} name="jornada_type" render={({ field, fieldState }) => (
                                                                     <LabeledSelect
                                                                         label="Régimen de Trabajo"
@@ -371,8 +371,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         ]}
                                                                     />
                                                                 )} />
-                                                            </div>
-                                                            <div className="col-span-1">
+                                                            </FormGrid.Item>
+                                                            <FormGrid.Item span={1}>
                                                                 <FormField control={form.control} name="dias_pactados" render={({ field, fieldState }) => (
                                                                     <LabeledInput
                                                                         label="Días Mensuales"
@@ -386,8 +386,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         className="h-6"
                                                                     />
                                                                 )} />
-                                                            </div>
-                                                            <div className="col-span-1">
+                                                            </FormGrid.Item>
+                                                            <FormGrid.Item span={1}>
                                                                 <FormField control={form.control} name="jornada_hours" render={({ field, fieldState }) => (
                                                                     <LabeledInput
                                                                         label="Horas / Sem"
@@ -399,9 +399,9 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         className="h-6"
                                                                     />
                                                                 )} />
-                                                            </div>
+                                                            </FormGrid.Item>
 
-                                                            <div className="col-span-4 grid grid-cols-3 gap-4">
+                                                            <FormGrid.Item><div className="col-span-4 grid grid-cols-3 gap-4">
                                                                 {[
                                                                     { name: "gratificacion", label: "Gratificación Legal" },
                                                                     { name: "trabajo_pesado", label: "Trabajo Pesado" },
@@ -417,14 +417,14 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         </div>
                                                                     )} />
                                                                 ))}
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                                            </div></FormGrid.Item>
+                                                        </FormGrid>
+                                                    </FormStack>
 
                                                     <div className="space-y-8 pt-6 border-t border-dashed">
-                                                        <Section.Header spaced title="Previsión y Salud" icon={ShieldCheck} />
-                                                        <div className="grid grid-cols-4 gap-6 items-start">
-                                                            <div className="col-span-2">
+                                                        <Section.Header title="Previsión y Salud" icon={ShieldCheck} />
+                                                        <FormGrid>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField control={form.control} name="afp" render={({ field, fieldState }) => (
                                                                     <LabeledSelect
                                                                         label="Institución Previsional (AFP)"
@@ -438,8 +438,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         }))}
                                                                     />
                                                                 )} />
-                                                            </div>
-                                                            <div className="col-span-2">
+                                                            </FormGrid.Item>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField control={form.control} name="salud_type" render={({ field, fieldState }) => (
                                                                     <LabeledSelect
                                                                         label="Sistema de Salud"
@@ -453,9 +453,9 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         ]}
                                                                     />
                                                                 )} />
-                                                            </div>
+                                                            </FormGrid.Item>
 
-                                                            {watchSalud === "ISAPRE" && (
+                                                            <FormGrid.Item>{watchSalud === "ISAPRE" && (
                                                                 <div className={cn("col-span-4", fadeInClass({ from: "top", fade: false, duration: 300 }))}>
                                                                     <FormField control={form.control} name="isapre_amount_uf" render={({ field, fieldState }) => (
                                                                         <LabeledInput
@@ -470,9 +470,9 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         />
                                                                     )} />
                                                                 </div>
-                                                            )}
+                                                            )}</FormGrid.Item>
 
-                                                            <div className="col-span-2">
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField control={form.control} name="asignacion_familiar" render={({ field, fieldState }) => (
                                                                     <LabeledSelect
                                                                         label="Tramo Asignación Familiar"
@@ -488,8 +488,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         ]}
                                                                     />
                                                                 )} />
-                                                            </div>
-                                                            <div className="col-span-2">
+                                                            </FormGrid.Item>
+                                                            <FormGrid.Item span={2}>
                                                                 <FormField control={form.control} name="cargas_familiares" render={({ field, fieldState }) => (
                                                                     <LabeledInput
                                                                         label="Número de Cargas"
@@ -502,24 +502,24 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         className="h-6"
                                                                     />
                                                                 )} />
-                                                            </div>
-                                                        </div>
+                                                            </FormGrid.Item>
+                                                        </FormGrid>
                                                     </div>
-                                                </>
+                                                </FormStack>
                                             ),
                                         },
                                         {
                                             value: "haberes",
                                             form: true,
+                                            forceMount: true,
                                             label: "Haberes Específicos",
                                             icon: Plus,
                                             hasErrors: !!tabErrors['haberes'],
-                                            className: "pt-6 px-6 pb-8",
-                                            content: (
-                                                <div className="space-y-8">
+                                                                                        content: (
+                                                <FormStack level="sections">
                                                     {availableConcepts.length > 0 ? (
-                                                        <div className="grid grid-cols-4 gap-6 items-start">
-                                                            {availableConcepts.map(concept => (
+                                                        <FormGrid>
+                                                            <FormGrid.Item>{availableConcepts.map(concept => (
                                                                 <div key={concept.id} className="col-span-1">
                                                                     <LabeledInput
                                                                         label={concept.name}
@@ -534,8 +534,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         className="font-mono h-6"
                                                                     />
                                                                 </div>
-                                                            ))}
-                                                        </div>
+                                                            ))}</FormGrid.Item>
+                                                        </FormGrid>
                                                     ) : (
                                                         <div className="py-20 border-4 border-dashed rounded-md flex flex-col items-center justify-center text-center px-10 bg-muted/5">
                                                             <Plus className="h-10 w-10 text-muted-foreground/20 mb-4" />
@@ -545,7 +545,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                             </p>
                                                         </div>
                                                     )}
-                                                </div>
+                                                </FormStack>
                                             ),
                                         },
                         ...(employee?.id ? [{

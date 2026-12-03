@@ -88,11 +88,13 @@ export function StatementDetailDrawer({ statementId, open, onOpenChange }: State
 function StatementBody({ stmt, rows, isLoading }: { stmt: CreditCardStatement; rows: StatementChargeRow[]; isLoading: boolean }) {
     const collection = useEntityCollection(statementChargeEntity, { rows, isLoading }, { pagination: { mode: "client" } })
     return (
-        <div className="flex min-h-0 flex-1 flex-col space-y-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-form-section">
             <Section title="Período">
                 <Section.Row variant="stat" title="Período" value={`${String(stmt.period_month).padStart(2, "0")}/${stmt.period_year}`} plain />
                 <Section.Row variant="stat" title="Cierre" value={formatDate(stmt.cut_off_date)} plain />
                 <Section.Row variant="stat" title="Vencimiento" value={formatDate(stmt.due_date)} plain />
+            </Section>
+            <Section title="Pago">
                 <Section.Row variant="stat" title="Estado" value={<StatusBadge status={stmt.status} variant="badge" />} />
                 {stmt.paid_at && <Section.Row variant="stat" title="Pagado el" value={formatDate(stmt.paid_at)} plain />}
                 {stmt.payment_account_name && <Section.Row variant="stat" title="Cuenta de pago" value={stmt.payment_account_name} plain />}

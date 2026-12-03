@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ can: vi.fn<(p: string) => boolean>(() => true) }))
 
 vi.mock("@/lib/api", () => ({
     default: {
-        get: vi.fn(async (url: string) => ({ data: url.includes("groups") ? { results: [{ id: 1, name: "Ventas", kind: "ROLE", is_system: false }] } : { results: [] } })),
+        get: vi.fn(async (url: string) => ({ data: url.includes("bundles") || url.includes("catalog") ? [] : url.includes("groups") ? { results: [{ id: 1, name: "Ventas", kind: "ROLE", is_system: false }] } : { results: [] } })),
         post: vi.fn(), patch: vi.fn(),
     },
 }))

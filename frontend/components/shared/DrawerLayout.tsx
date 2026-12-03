@@ -23,6 +23,11 @@ export interface DrawerLayoutTab {
     className?: string
     /** If true, removes the default padding (p-drawer-body, ADR-0172) for this specific tab */
     noPadding?: boolean
+    /**
+     * The tab's content fills the height and scrolls on its own (a collection with sticky header, a
+     * ledger). The margin stays the frame's; only the tab's own scroll is turned off (ADR-0172).
+     */
+    fill?: boolean
     /** If true, hides the left rail while this tab is active */
     hideLeftRail?: boolean
     /** If true, hides the right rail while this tab is active */
@@ -176,6 +181,7 @@ export function DrawerLayout({
                                 // dentro del workspace del tab activo. Lo ocultamos por CSS.
                                 "data-[state=inactive]:hidden",
                                 (t.noPadding ?? noPadding) ? "" : "p-drawer-body",
+                                t.fill && "overflow-hidden",
                                 t.className,
                                 contentClassName
                             )}

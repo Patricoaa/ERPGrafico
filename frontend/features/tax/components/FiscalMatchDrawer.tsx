@@ -200,7 +200,7 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
     return (
         <>
             <EntityDrawer
-                archetype="master"
+                archetype="catalog"
                 label="tax.fiscalmatch"
                 record={group ?? (id ? { id } : null)}
                 recordPending={isLoading}
@@ -225,7 +225,7 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
                     overrideSubtitle: group ? `${DIRECTION_LABELS[group.direction]} · ${group.status_display}` : undefined,
                 }}
             >
-                <EntityDrawer.Tabs tabs={[{ value: "detail", label: "Cuadre", icon: Scale, content: detail }]} />
+                {detail}
             </EntityDrawer>
             {open && <form id={formId} onSubmit={(e) => { e.preventDefault(); void save() }} />}
         </>

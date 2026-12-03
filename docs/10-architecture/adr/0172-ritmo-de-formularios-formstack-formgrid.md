@@ -138,14 +138,16 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
   1. Los roles de `globals.css`, `FormStack` y `FormGrid` más sus pruebas (colapso por contenedor y correspondencia de `span`), y la medición de umbrales y del foco bajo el pie.
   2. Drawers de `catalog` y `record`, y los seis formularios de operación (`Transfer`, `PaymentForm`, `LoanDisburse`, `LoanRegister`, `CreatePayroll`, `CardPendingCharge`).
   3. Drawers de `master` y `document`, incluida la reclasificación de `CashMovement`, `StockMove` y `TerminalBatch` a `record`, y el cuerpo de `TreasuryAccount`, `BOM` y `FiscalMatch`.
-  4. **Resto de superficies, obligatoria** (decisión del 2026-12-02): 108 archivos con formularios fuera de los drawers y unas 960 ocurrencias. Se migra por lotes de superficie, cada uno un PR o varios:
-     - 4a. Modales: 22 archivos.
-     - 4b. Wizards: 19 archivos.
-     - 4c. Páginas y vistas (`columns={12}`): 16 archivos. `UnifiedAccountsView` (123 ocurrencias) va en su propio PR.
-     - 4d. Paneles, formularios sueltos y otros: 51 archivos.
-     Cierre: la lista de `form-surfaces.contract.test.ts` queda vacía.
+  4. **Resto de superficies, obligatoria** (decisión del 2026-12-02): al cierre de la fase 3 quedan 88 archivos y 431 entradas en `form-surfaces.baseline.json` (la cifra inicial de 108 archivos y unas 960 ocurrencias era una estimación previa a la clasificación por superficie). Se migra por lotes, cada uno un PR contra `master` y un issue propio:
+     - 4a. Modales: 24 archivos, 90 entradas (#449).
+     - 4b. Wizards y sus pasos (`steps/`, `Step*`): 26 archivos, 108 entradas (#450).
+     - 4c. Páginas y vistas de configuración (`columns={12}`): 11 archivos, 56 entradas (#451).
+     - 4c-bis. `UnifiedAccountsView`, en su propio PR: 1 archivo, 86 entradas (#452).
+     - 4d. Paneles, formularios sueltos y componentes compartidos: 25 archivos, 89 entradas (#453).
+     - Residuo de drawers: 2 entradas `gap-1` de `BOMDrawer` y 2 de cuerpo (`JournalEntryDrawer`, `PaymentFormDrawer`), en #448.
+     Cierre: ambas listas de contrato (`form-surfaces` y `entity-drawers.body`) quedan vacías.
 - **Riesgo:** los formularios que mezclan tablas de líneas o `gap` pequeño dentro de un campo (`ProductDrawer`, `BOMDrawer`) necesitan una vía documentada fuera de la grilla; si no, vuelven a escapar con clases sueltas. Se resuelve en la fase 1 con ejemplos en `form-layout-architecture.md`.
-- **Costo:** la migración total son ~163 archivos y ~1150 ocurrencias (55 y ~190 en drawers, 108 y ~960 en el resto), unos 13 a 18 PR según mi estimación. La fase 4 es cinco veces mayor que las fases 2 y 3 juntas, y los 108 archivos viven con el ritmo actual hasta que se migran; la segunda prueba solo impide que crezcan.
+- **Costo:** estimado al redactar: ~163 archivos y ~1150 ocurrencias, 13 a 18 PR. Medido al cierre de la fase 3: las fases 0 a 3 retiraron 25 archivos y 89 entradas de `form-surfaces` (113/520 → 88/431) y dejaron `entity-drawers.body` en 2 entradas; la fase 4 son 5 issues (#449–#453) con 88 archivos que viven con el ritmo actual hasta migrarse, y la prueba solo impide que crezcan.
 - **No cambia:** `Section`, `Labeled*` y `DocumentFieldGrid` conservan su API.
 - **Fuera de alcance:** las pantallas táctiles del POS (`Cart`, flujo de cobro, `SessionControl`, `Numpad`, selector de operador y esqueletos) no usan `Labeled*` ni `<form>`: son layouts propios, con unas 140 ocurrencias que no entran en la cuenta de la fase 4. El POS incrustado (`pos.session`) sigue siendo la excepción del ADR-0170. Si una pantalla del POS adopta `Labeled*`, usa `FormStack` y `FormGrid` bajo el mismo dial.
 
@@ -158,6 +160,27 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
 ## Fase 1 (2026-12-02)
 
 Entregada: roles en `globals.css`, `FormStack`, `FormGrid` y sus pruebas. Decisiones: (1) umbrales = los de contenedor de Tailwind (`@xs`, `@md`, `@3xl`), calculados con `form-widths.ts`, sin medición en navegador; (2) el pie es hermano del área desplazable, así que `scroll-padding-bottom` no hace falta; (3) `FormGrid.Item` acepta `span` 1–12 en los tipos y trata en 4 columnas un valor mayor que 4 como ancho completo con aviso en desarrollo (no es un error de compilación); (4) `form-surfaces` pasa a exigir `FormStack` / `FormGrid`: su baseline sube de 80 archivos y 195 entradas a 113 y 520, porque ahora cuentan también los valores de la escala escritos a mano.
+
+## Fase 3 (2026-12-02)
+
+Entregada: `CashMovementDrawer`, `StockMoveDrawer` y `TerminalBatchDrawer` pasan de `DocumentSheet` a `EntityDrawer archetype="record"` (pestañas Detalle + Relaciones, salida documental y acciones intactas) y `DOCUMENT_ORIGIN` queda vacío. Los drawers `master` (Contact, Employee, User, BOM, TreasuryAccount, PosTerminal, Account) migran sus contenedores de campos a `FormStack` / `FormGrid` y pierden el `p-6` del cuerpo de creación. `JournalEntryDrawer` pasa a `catalog`: su borrador es un solo formulario sin pestañas.
+
+Decisiones: (1) las grillas de 4 columnas con `col-span-N` pasan a `FormGrid.Item span={N}`; (2) las dos celdas `flex gap-1` de la tabla de líneas de `BOMDrawer` no son ritmo de formulario y siguen en el baseline; (3) `noPadding` y el `className` de pestaña se retiran en Contact, Partner, Employee, User (pestaña General), Product y Account (pestaña de movimientos); las pestañas de formulario de Employee, User y Product llevan `forceMount`; (4) `AbsenceDrawer` y `EmployeeMovementDrawer` pasan a `master` (Datos + Relaciones al editar); `BOMDrawer` y `TreasuryAccountDrawer` pasan a `catalog` (un solo formulario), y BOM pierde su `DrawerLayout` y su `fieldset`, porque el marco ya deshabilita el cuerpo en vista.
+
+Pendientes de la fase 3, resueltos: (5) `DrawerLayoutTab.fill` (la pestaña llena el alto y su contenido hace scroll propio, con el margen del marco) sustituye al `className` de las pestañas Roles y Equipos de User y del libro mayor de Account; (6) `form.lockFields` bloquea todos los campos del cuerpo por un motivo propio del drawer (cuenta gestionada por el proveedor, sesión POS abierta) y sustituye al `fieldset` de TreasuryAccount y PosTerminal; (7) BOM, Bank, PaymentForm y CreatePayroll ganan su `Section.Header` (CreatePayroll tampoco tenía ritmo: ahora lleva `FormStack`); (8) `FiscalMatchDrawer` pasa a `catalog` (un borrador de cuadre en un cuerpo sin pestañas, con su formulario oculto para el pie); (9) `StatementDetailDrawer` se parte en dos secciones (Período y Pago) con filas `stat`; (10) `CheckDrawer` mueve girador, OV y notas a una sección «Origen».
+
+Se retiraron el modo `inline` de `JournalEntryDrawer` y de `PaymentFormDrawer`/`PaymentDrawer` (código muerto: nadie lo pasaba) y el `fieldset` de JournalEntry (el marco ya deshabilita el cuerpo). Quedan en el baseline solo dos entradas, a propósito: `document-no-form` de `JournalEntryDrawer` (el archivo aloja la ficha documental y el borrador `catalog`; se resuelve al separarlos en dos archivos) y el `fieldset` de `PaymentFormDrawer` (el modo `view` no declara `form`; se resuelve al retirar ese modo, que solo usa un test).
+
+## Estado de los baselines
+
+| Momento | `form-surfaces` (archivos / entradas) | `entity-drawers.body` (archivos / entradas) |
+|---|---|---|
+| Fase 0 (prueba con ratchet) | 80 / 195 | 27 / 76 |
+| Fase 1 (cuentan también los valores de la escala) | 113 / 520 | 27 / 76 |
+| Fase 2 (PR #446) | 95 / 465 | 21 / 64 |
+| Fase 3 (PR #447) | 88 / 431 | 2 / 2 |
+
+Los 88 archivos restantes: 4a 24, 4b 26, 4c 11, 4c-bis 1, 4d 25 y 1 de drawer (`BOMDrawer`). Un baseline solo puede encoger: una entrada nueva falla la prueba y una entrada que ya se cumple también (hay que regenerarlo con `FORM_SURFACES_BASELINE=1` / `ENTITY_DRAWER_BODY_BASELINE=1`).
 
 ## Pendiente
 

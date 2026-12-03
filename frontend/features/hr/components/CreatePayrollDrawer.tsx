@@ -13,7 +13,7 @@ import type { Employee, Payroll } from "@/types/hr"
 
 import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer } from "@/features/_shared"
-import { LabeledInput, LabeledSelect, SkeletonShell } from '@/components/shared'
+import { LabeledInput, LabeledSelect, SkeletonShell, Section, FormStack } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 
 const MONTHS = [
@@ -113,7 +113,8 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                     <form
                         id={formId}
                         onSubmit={form.handleSubmit(onSubmit)}>
-
+<FormStack>
+<Section.Header title="Liquidación" />
                         <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
                             <LabeledSelect
                                 label="Empleado"
@@ -162,7 +163,8 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                                 {...field}
                             />
                         )} />
-                    </form>
+                    </FormStack>
+</form>
                 </Form>
                 </SkeletonShell>
             </>

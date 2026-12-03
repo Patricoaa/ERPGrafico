@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
-import { LabeledInput, LabeledSelect, SkeletonShell, FormStack } from "@/components/shared"
+import { LabeledInput, LabeledSelect, FormStack, Section } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
 import { EntityDrawer, type DrawerMode } from "@/features/_shared"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -48,7 +48,6 @@ interface PaymentFormDrawerProps {
     triggerText?: string
     open?: boolean
     onOpenChange?: (open: boolean) => void
-    inline?: boolean
     onLoadingChange?: (loading: boolean) => void
     mode?: DrawerMode
     paymentId?: number
@@ -60,7 +59,6 @@ export function PaymentFormDrawer({
     triggerText = "Registrar Pago",
     open: openProp,
     onOpenChange,
-    inline = false,
     onLoadingChange,
     mode: modeProp,
     paymentId,
@@ -168,6 +166,7 @@ export function PaymentFormDrawer({
                 <Form {...form}>
                     <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                         <fieldset disabled={loading || isViewMode} className="group"><FormStack level="sections">
+                            <Section.Header title="Pago" />
                             <div className="transition-opacity"><FormStack>
                                 {mode === 'create' && (
                                     <FormField
@@ -277,14 +276,6 @@ export function PaymentFormDrawer({
                     </form>
                 </Form>
     )
-
-    if (inline) {
-        return (
-            <SkeletonShell isLoading={false} ariaLabel="Cargando pago" className="flex-1 flex flex-col">
-                <div className="min-h-0 flex-1 overflow-y-auto p-drawer-body">{formBody}</div>
-            </SkeletonShell>
-        )
-    }
 
     return (
         <>
