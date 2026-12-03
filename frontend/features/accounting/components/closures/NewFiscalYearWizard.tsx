@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useServerDate } from '@/hooks/useServerDate';
-import { GenericWizard, LabeledContainer, Section, type WizardStep, fadeInClass } from '@/components/shared';
+import { FormStack, GenericWizard, LabeledContainer, Section, type WizardStep, fadeInClass } from '@/components/shared';
 
 interface NewFiscalYearWizardProps {
     isOpen: boolean;
@@ -67,7 +67,7 @@ export function NewFiscalYearWizard({
             title: "Selección del Ejercicio",
             isValid: !isYearTaken && !hasOpenPeriods,
             component: (
-                <div className="space-y-6">
+                <FormStack>
                     {hasOpenPeriods && (
                         <div className={cn("p-4 rounded-md bg-destructive/10 border border-destructive/20 flex gap-4 items-start", fadeInClass({ from: "top", distance: 4 }))}>
                             <ShieldAlert className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
@@ -116,7 +116,7 @@ export function NewFiscalYearWizard({
                             })}
                         </div>
                     </LabeledContainer>
-                </div>
+                </FormStack>
             ),
         },
         {
@@ -124,7 +124,7 @@ export function NewFiscalYearWizard({
             title: "Confirmación",
             isValid: !isYearTaken && !hasOpenPeriods,
             component: (
-                <div className="space-y-8">
+                <FormStack level="sections">
                     <Section title="Ejercicio a inicializar">
                         <Section.Row variant="stat" title="Ejercicio fiscal" value={String(selectedYear)} />
                         <Section.Row variant="stat" title="Periodo inicial" value={`Enero ${selectedYear} (abierto)`} strong />
@@ -134,7 +134,7 @@ export function NewFiscalYearWizard({
                         <Section.Note>Los períodos tributarios (F29) se activan al iniciar la primera declaración mensual.</Section.Note>
                         <Section.Note>El registro del ejercicio fiscal se genera al ejecutar el cierre anual.</Section.Note>
                     </Section>
-                </div>
+                </FormStack>
             ),
         },
     // eslint-disable-next-line react-hooks/exhaustive-deps

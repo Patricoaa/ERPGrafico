@@ -10,6 +10,7 @@ import {
     DocumentAttachmentDropzone,
     DrawerResizableRail,
     EmptyState,
+    FormStack,
     LabeledCheckbox,
     LabeledInput,
     ManufacturingSpecsPanel,
@@ -125,48 +126,50 @@ function ApprovalContent({
     onNoteChange, onFileChange, onConfirmationChange,
 }: ApprovalContentProps) {
     return (
-        <div className="overflow-y-auto px-4 py-3 space-y-3 flex-1">
-            {pending.map((task) => (
-                <div key={task.id} className="space-y-3">
-                    {!actionable ? (
-                        <p className="text-xs text-muted-foreground">
-                            La aprobación se registra cuando la orden está en esta etapa.
-                        </p>
-                    ) : canComplete(task) ? (
-                        <>
-                            {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence").map((key) => (
-                                <LabeledCheckbox
-                                    key={key}
-                                    label={CONFIRMATION_LABELS[key]?.label ?? key}
-                                    description={CONFIRMATION_LABELS[key]?.description ?? (task.requirements?.[key] ?? "")}
-                                    checked={!!taskConfirmations[task.id]?.[key]}
-                                    onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
+        <div className="overflow-y-auto px-4 py-3 flex-1">
+            <FormStack>
+                {pending.map((task) => (
+                    <FormStack key={task.id}>
+                        {!actionable ? (
+                            <p className="text-xs text-muted-foreground">
+                                La aprobación se registra cuando la orden está en esta etapa.
+                            </p>
+                        ) : canComplete(task) ? (
+                            <>
+                                {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence").map((key) => (
+                                    <LabeledCheckbox
+                                        key={key}
+                                        label={CONFIRMATION_LABELS[key]?.label ?? key}
+                                        description={CONFIRMATION_LABELS[key]?.description ?? (task.requirements?.[key] ?? "")}
+                                        checked={!!taskConfirmations[task.id]?.[key]}
+                                        onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
+                                    />
+                                ))}
+                                <LabeledInput
+                                    label="Comentarios (opcional)"
+                                    as="textarea"
+                                    rows={1}
+                                    placeholder="Notas u observaciones técnicas…"
+                                    value={taskNotes[task.id] ?? ""}
+                                    onChange={(e) => onNoteChange(task.id, e.target.value)}
                                 />
-                            ))}
-                            <LabeledInput
-                                label="Comentarios (opcional)"
-                                as="textarea"
-                                rows={1}
-                                placeholder="Notas u observaciones técnicas…"
-                                value={taskNotes[task.id] ?? ""}
-                                onChange={(e) => onNoteChange(task.id, e.target.value)}
-                            />
-                            <DocumentAttachmentDropzone
-                                label={task.requirements?.evidence ? "Evidencia" : "Evidencia (opcional)"}
-                                requiredOverride={!!task.requirements?.evidence}
-                                file={taskFiles[task.id] ?? null}
-                                onFileChange={(file) => onFileChange(task.id, file)}
-                                accept=".pdf,image/*"
-                            />
-                        </>
-                    ) : (
-                        <p className="flex items-center gap-1.5 text-xs text-destructive">
-                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                            Requiere validación por {assignee(task) ?? "otro usuario"}.
-                        </p>
-                    )}
-                </div>
-            ))}
+                                <DocumentAttachmentDropzone
+                                    label={task.requirements?.evidence ? "Evidencia" : "Evidencia (opcional)"}
+                                    requiredOverride={!!task.requirements?.evidence}
+                                    file={taskFiles[task.id] ?? null}
+                                    onFileChange={(file) => onFileChange(task.id, file)}
+                                    accept=".pdf,image/*"
+                                />
+                            </>
+                        ) : (
+                            <p className="flex items-center gap-1.5 text-xs text-destructive">
+                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                Requiere validación por {assignee(task) ?? "otro usuario"}.
+                            </p>
+                        )}
+                    </FormStack>
+                ))}
+            </FormStack>
         </div>
     )
 }

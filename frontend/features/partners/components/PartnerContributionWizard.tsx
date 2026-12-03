@@ -10,7 +10,7 @@ import {
     Banknote,
     Lock
 } from "lucide-react"
-import { Banner, LabeledInput, LabeledSelect, LabeledContainer, PeriodValidationDateInput, Chip, ChoiceCard, ChoiceGroup, GenericWizard, FadeIn, type WizardStep } from "@/components/shared"
+import { Banner, FormGrid, FormStack, LabeledInput, LabeledSelect, LabeledContainer, PeriodValidationDateInput, Chip, ChoiceCard, ChoiceGroup, GenericWizard, FadeIn, type WizardStep } from "@/components/shared"
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { type TreasuryAccount } from "@/features/treasury"
 import { useTreasuryAccounts } from "@/features/settings"
@@ -142,41 +142,43 @@ export function PartnerContributionWizard({
             description: "Identifique quién realiza el aporte",
             isValid: !!partnerId,
             component: (
-                <div className="space-y-4 py-4">
-                    <LabeledSelect
-                        label={<div className="flex items-center"><Users className="h-3.5 w-3.5 mr-1 opacity-50" /> Socio Aportante</div>}
-                        value={partnerId}
-                        onChange={setPartnerId}
-                        disabled={!!initialPartnerId}
-                        placeholder="Seleccione un socio"
-                        options={partners.map(p => ({
-                            value: p.id.toString(),
-                            label: (
-                                <span>
-                                    {p.name}
-                                    {p.tax_id && <span className="text-muted-foreground ml-2 font-mono text-3xs">{p.tax_id}</span>}
-                                </span>
-                            ),
-                        }))}
-                    />
-                    {selectedPartner && (
-                        <FadeIn className="p-3 bg-muted/30 border-2 border-dashed rounded-md space-y-2">
-                            <div className="flex justify-between items-center text-3xs text-muted-foreground uppercase font-bold">
-                                <span>Estado Societario</span>
-                                <Chip size="xs" intent="primary">Activo</Chip>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4 pt-1">
-                                <div className="space-y-0.5">
-                                    <p className="text-4xs text-muted-foreground font-medium uppercase">Capital Pendiente</p>
-                                    <p className="text-sm font-black text-warning-text font-mono">{formatCurrency(selectedPartner.partner_pending_capital)}</p>
+                <div className="py-4">
+                    <FormStack>
+                        <LabeledSelect
+                            label={<div className="flex items-center"><Users className="h-3.5 w-3.5 mr-1 opacity-50" /> Socio Aportante</div>}
+                            value={partnerId}
+                            onChange={setPartnerId}
+                            disabled={!!initialPartnerId}
+                            placeholder="Seleccione un socio"
+                            options={partners.map(p => ({
+                                value: p.id.toString(),
+                                label: (
+                                    <span>
+                                        {p.name}
+                                        {p.tax_id && <span className="text-muted-foreground ml-2 font-mono text-3xs">{p.tax_id}</span>}
+                                    </span>
+                                ),
+                            }))}
+                        />
+                        {selectedPartner && (
+                            <FadeIn className="p-3 bg-muted/30 border-2 border-dashed rounded-md space-y-2">
+                                <div className="flex justify-between items-center text-3xs text-muted-foreground uppercase font-bold">
+                                    <span>Estado Societario</span>
+                                    <Chip size="xs" intent="primary">Activo</Chip>
                                 </div>
-                                <div className="space-y-0.5">
-                                    <p className="text-4xs text-muted-foreground font-medium uppercase">Participación</p>
-                                    <p className="text-sm font-black text-primary font-mono">{equityPctById[selectedPartner.id] ?? "0"}%</p>
+                                <div className="grid grid-cols-2 gap-4 pt-1">
+                                    <div className="space-y-0.5">
+                                        <p className="text-4xs text-muted-foreground font-medium uppercase">Capital Pendiente</p>
+                                        <p className="text-sm font-black text-warning-text font-mono">{formatCurrency(selectedPartner.partner_pending_capital)}</p>
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <p className="text-4xs text-muted-foreground font-medium uppercase">Participación</p>
+                                        <p className="text-sm font-black text-primary font-mono">{equityPctById[selectedPartner.id] ?? "0"}%</p>
+                                    </div>
                                 </div>
-                            </div>
-                        </FadeIn>
-                    )}
+                            </FadeIn>
+                        )}
+                    </FormStack>
                 </div>
             )
         },
@@ -218,113 +220,133 @@ export function PartnerContributionWizard({
                 ? (!!cashData.amount && !!cashData.treasuryAccountId)
                 : (!!assetData.productId && !!assetData.warehouseId && !!assetData.quantity && Number(assetData.unitCost) > 0),
             component: method === "CASH" ? (
-                <FadeIn className="space-y-4 py-4">
-                    {lockAmount && (
-                        <Banner
-                            tone="info"
-                            icon={Lock}
-                            bleed="lg"
-                            title="Pago total del capital pendiente"
-                            value={<span className="text-sm font-black font-mono">{formatCurrency(parseFloat(cashData.amount) || 0)}</span>}
-                        />
-                    )}
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="Importe en Efectivo"
-                            type="number"
-                            value={cashData.amount}
-                            onChange={(e) => setCashData(prev => ({ ...prev, amount: e.target.value }))}
-                            disabled={lockAmount}
-                            className="font-mono text-lg font-black"
-                            placeholder="0"
-                            icon={<Banknote className="h-4 w-4 opacity-50" />}
-                        />
-                        <LabeledSelect
-                            label="Cuenta de Destino"
-                            value={cashData.treasuryAccountId}
-                            onChange={(v) => setCashData(prev => ({ ...prev, treasuryAccountId: v }))}
-                            options={treasuryAccounts.map(a => ({ label: a.name, value: a.id.toString() }))}
-                            placeholder="Seleccione cuenta"
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <PeriodValidationDateInput
-                            label="Fecha"
-                            date={cashData.date ? new Date(cashData.date + 'T12:00:00') : undefined}
-                            onDateChange={(d) => {
-                                if (!d) {
-                                    setCashData(prev => ({ ...prev, date: "" }))
-                                    return
-                                }
-                                setCashData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
-                            }}
-                            validationType="accounting"
-                        />
-                        <LabeledInput
-                            label="Referencia (Opcional)"
-                            value={cashData.description}
-                            onChange={(e) => setCashData(prev => ({ ...prev, description: e.target.value }))}
-                            placeholder="Ej: Aporte inicial"
-                        />
-                    </div>
+                <FadeIn className="py-4">
+                    <FormStack>
+                        {lockAmount && (
+                            <Banner
+                                tone="info"
+                                icon={Lock}
+                                bleed="lg"
+                                title="Pago total del capital pendiente"
+                                value={<span className="text-sm font-black font-mono">{formatCurrency(parseFloat(cashData.amount) || 0)}</span>}
+                            />
+                        )}
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="Importe en Efectivo"
+                                    type="number"
+                                    value={cashData.amount}
+                                    onChange={(e) => setCashData(prev => ({ ...prev, amount: e.target.value }))}
+                                    disabled={lockAmount}
+                                    className="font-mono text-lg font-black"
+                                    placeholder="0"
+                                    icon={<Banknote className="h-4 w-4 opacity-50" />}
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <LabeledSelect
+                                    label="Cuenta de Destino"
+                                    value={cashData.treasuryAccountId}
+                                    onChange={(v) => setCashData(prev => ({ ...prev, treasuryAccountId: v }))}
+                                    options={treasuryAccounts.map(a => ({ label: a.name, value: a.id.toString() }))}
+                                    placeholder="Seleccione cuenta"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <PeriodValidationDateInput
+                                    label="Fecha"
+                                    date={cashData.date ? new Date(cashData.date + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            setCashData(prev => ({ ...prev, date: "" }))
+                                            return
+                                        }
+                                        setCashData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                                    }}
+                                    validationType="accounting"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="Referencia (Opcional)"
+                                    value={cashData.description}
+                                    onChange={(e) => setCashData(prev => ({ ...prev, description: e.target.value }))}
+                                    placeholder="Ej: Aporte inicial"
+                                />
+                            </FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
                 </FadeIn>
             ) : (
-                <FadeIn className="space-y-4 py-4">
-                    <div className="grid grid-cols-[1.5fr_2fr] gap-4">
-                        <LabeledSelect
-                            label="Almacén de Entrada"
-                            value={assetData.warehouseId}
-                            onChange={(v) => setAssetData(prev => ({ ...prev, warehouseId: v }))}
-                            options={warehouses.map(w => ({ label: w.name, value: w.id.toString() }))}
-                            placeholder="Almacén"
-                        />
-                        <LabeledContainer label="Producto / Recurso">
-                            <ProductSelector
-                                value={assetData.productId}
-                                onChange={(val) => setAssetData(prev => ({ ...prev, productId: val || "" }))}
-                                productTypes={["STORABLE", "MANUFACTURABLE"]}
-                                customFilter={(p) =>
-                                    !(p.product_type === 'MANUFACTURABLE' && (p.requires_advanced_manufacturing || p.mfg_auto_finalize))
-                                }
+                <FadeIn className="py-4">
+                    <FormStack>
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <LabeledSelect
+                                    label="Almacén de Entrada"
+                                    value={assetData.warehouseId}
+                                    onChange={(v) => setAssetData(prev => ({ ...prev, warehouseId: v }))}
+                                    options={warehouses.map(w => ({ label: w.name, value: w.id.toString() }))}
+                                    placeholder="Almacén"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <LabeledContainer label="Producto / Recurso">
+                                    <ProductSelector
+                                        value={assetData.productId}
+                                        onChange={(val) => setAssetData(prev => ({ ...prev, productId: val || "" }))}
+                                        productTypes={["STORABLE", "MANUFACTURABLE"]}
+                                        customFilter={(p) =>
+                                            !(p.product_type === 'MANUFACTURABLE' && (p.requires_advanced_manufacturing || p.mfg_auto_finalize))
+                                        }
+                                    />
+                                </LabeledContainer>
+                            </FormGrid.Item>
+                        </FormGrid>
+
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="Cantidad"
+                                    type="number"
+                                    value={assetData.quantity}
+                                    onChange={(e) => setAssetData(prev => ({ ...prev, quantity: e.target.value }))}
+                                    className="font-mono font-bold text-right"
+                                    placeholder="0.00"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <LabeledSelect
+                                    label="Unidad"
+                                    value={assetData.uomId}
+                                    onChange={(v) => setAssetData(prev => ({ ...prev, uomId: v }))}
+                                    disabled={productUoMs.length === 0}
+                                    options={productUoMs.map(u => ({ label: u.name, value: u.id.toString() }))}
+                                    placeholder="UoM"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span="full">
+                                <LabeledInput
+                                    label="Costo Unitario"
+                                    type="number"
+                                    value={assetData.unitCost}
+                                    onChange={(e) => setAssetData(prev => ({ ...prev, unitCost: e.target.value }))}
+                                    className="font-mono font-bold text-right border-warning/30 bg-warning/5"
+                                />
+                            </FormGrid.Item>
+                        </FormGrid>
+
+                        {assetTotalValue > 0 && (
+                            <Banner
+                                tone="success"
+                                icon={ArrowDownCircle}
+                                bleed="lg"
+                                title="Valorización total del aporte"
+                                value={<span className="text-sm font-black font-mono">{formatCurrency(assetTotalValue)}</span>}
                             />
-                        </LabeledContainer>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-4">
-                        <LabeledInput
-                            label="Cantidad"
-                            type="number"
-                            value={assetData.quantity}
-                            onChange={(e) => setAssetData(prev => ({ ...prev, quantity: e.target.value }))}
-                            className="font-mono font-bold text-right"
-                            placeholder="0.00"
-                        />
-                        <LabeledSelect
-                            label="Unidad"
-                            value={assetData.uomId}
-                            onChange={(v) => setAssetData(prev => ({ ...prev, uomId: v }))}
-                            disabled={productUoMs.length === 0}
-                            options={productUoMs.map(u => ({ label: u.name, value: u.id.toString() }))}
-                            placeholder="UoM"
-                        />
-                        <LabeledInput
-                            label="Costo Unitario"
-                            type="number"
-                            value={assetData.unitCost}
-                            onChange={(e) => setAssetData(prev => ({ ...prev, unitCost: e.target.value }))}
-                            className="font-mono font-bold text-right border-warning/30 bg-warning/5"
-                        />
-                    </div>
-
-                    {assetTotalValue > 0 && (
-                        <Banner
-                            tone="success"
-                            icon={ArrowDownCircle}
-                            bleed="lg"
-                            title="Valorización total del aporte"
-                            value={<span className="text-sm font-black font-mono">{formatCurrency(assetTotalValue)}</span>}
-                        />
-                    )}
+                        )}
+                    </FormStack>
                 </FadeIn>
             )
         }

@@ -3,7 +3,7 @@
 import { useMemo, useEffect } from "react"
 import { useBillingSettingsQuery } from "@/features/settings"
 import { useServerDate } from "@/hooks/useServerDate"
-import { Banner, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
+import { Banner, FormStack, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
 import { FileText } from "lucide-react"
 import { DteClass, FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
 import type { CheckoutDTEData } from "../../types"
@@ -70,7 +70,7 @@ export function Step2_DTE({
     }, [dteData.type, customerRut, total])
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             {dteData.isPending && (
                 <Banner tone="warning" bleed="lg">
                     Ha seleccionado diferir la emisión del documento. El registro del folio y cuadre queda pospuesto.
@@ -142,6 +142,6 @@ export function Step2_DTE({
                 onPeriodValidityChange={onPeriodValidityChange}
                 touchMode={touchMode}
             />
-        </div>
+        </FormStack>
     )
 }

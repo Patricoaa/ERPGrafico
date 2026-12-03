@@ -2,7 +2,7 @@
 
 import { showApiError } from "@/lib/errors"
 import React, { useState, useEffect, useMemo, useCallback } from "react"
-import { LabeledInput, LabeledSelect, PeriodValidationDateInput, GenericWizard, type WizardStep, DataCell, SubmitButton, Section } from "@/components/shared"
+import { FormGrid, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, GenericWizard, type WizardStep, DataCell, SubmitButton, Section } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { type ProfitDistribution, type ProfitDistributionLine } from "@/features/contacts"
 import { useFiscalYears } from "@/features/accounting"
@@ -293,81 +293,87 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
             isValid: !!formData.fiscal_year_id && !!formData.net_result && !!formData.resolution_date,
             onNext: handleCreateOrUpdateDraft,
             component: (
-                <div className="grid gap-6">
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledSelect
-                            label="Ejercicio Fiscal Cerrado"
-                            value={formData.fiscal_year_id}
-                            onChange={(val) => {
-                                const fy = fiscalYears.find(f => f.id.toString() === val)
-                                setFormData(prev => ({
-                                    ...prev,
-                                    fiscal_year_id: val,
-                                    net_result: fy?.net_result?.toString() || ""
-                                }))
-                            }}
-                            placeholder="Seleccione un año cerrado"
-                            className="font-bold"
-                            options={fiscalYears.map(fy => ({ value: fy.id.toString(), label: `${fy.year} - Cerrado` }))}
-                        />
-                        <PeriodValidationDateInput
-                            label="Fecha de Resolución"
-                            date={formData.resolution_date ? new Date(formData.resolution_date + 'T12:00:00') : undefined}
-                            onDateChange={(d) => {
-                                if (!d) {
-                                    setFormData(prev => ({ ...prev, resolution_date: "" }))
-                                    return
-                                }
-                                setFormData(prev => ({ ...prev, resolution_date: d.toISOString().split('T')[0] }))
-                            }}
-                            validationType="accounting"
-                            className="font-medium"
-                        />
-                    </div>
-
-                    <div>
-                        <div className="relative">
-                            <LabeledInput
-                                label="Resultado Neto ($)"
-                                type="number"
-                                placeholder="0"
-                                value={formData.net_result}
-                                readOnly
-                                className="pl-10 bg-muted/50 cursor-not-allowed"
+                <FormStack>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <LabeledSelect
+                                label="Ejercicio Fiscal Cerrado"
+                                value={formData.fiscal_year_id}
+                                onChange={(val) => {
+                                    const fy = fiscalYears.find(f => f.id.toString() === val)
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        fiscal_year_id: val,
+                                        net_result: fy?.net_result?.toString() || ""
+                                    }))
+                                }}
+                                placeholder="Seleccione un año cerrado"
+                                className="font-bold"
+                                options={fiscalYears.map(fy => ({ value: fy.id.toString(), label: `${fy.year} - Cerrado` }))}
                             />
-                            
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                                <span className={cn(
-                                    "text-3xs font-bold uppercase tracking-widest px-2 py-1 rounded-sm",
-                                    parseFloat(formData.net_result) >= 0 ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"
-                                )}>
-                                    {parseFloat(formData.net_result) >= 0 ? "Utilidad" : "Pérdida"}
-                                </span>
-                            </div>
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <PeriodValidationDateInput
+                                label="Fecha de Resolución"
+                                date={formData.resolution_date ? new Date(formData.resolution_date + 'T12:00:00') : undefined}
+                                onDateChange={(d) => {
+                                    if (!d) {
+                                        setFormData(prev => ({ ...prev, resolution_date: "" }))
+                                        return
+                                    }
+                                    setFormData(prev => ({ ...prev, resolution_date: d.toISOString().split('T')[0] }))
+                                }}
+                                validationType="accounting"
+                                className="font-medium"
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
+
+                    <div className="relative">
+                        <LabeledInput
+                            label="Resultado Neto ($)"
+                            type="number"
+                            placeholder="0"
+                            value={formData.net_result}
+                            readOnly
+                            className="pl-10 bg-muted/50 cursor-not-allowed"
+                        />
+
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                            <span className={cn(
+                                "text-3xs font-bold uppercase tracking-widest px-2 py-1 rounded-sm",
+                                parseFloat(formData.net_result) >= 0 ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"
+                            )}>
+                                {parseFloat(formData.net_result) >= 0 ? "Utilidad" : "Pérdida"}
+                            </span>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="Número de Acta"
-                            value={formData.acta_number}
-                            onChange={(e) => setFormData(prev => ({ ...prev, acta_number: e.target.value }))}
-                            placeholder="Ej: Acta N° 42"
-                        />
-                        <LabeledInput
-                            label="Notas Internas"
-                            value={formData.notes}
-                            onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                            placeholder="Distribuir según pacto social"
-                        />
-                    </div>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <LabeledInput
+                                label="Número de Acta"
+                                value={formData.acta_number}
+                                onChange={(e) => setFormData(prev => ({ ...prev, acta_number: e.target.value }))}
+                                placeholder="Ej: Acta N° 42"
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <LabeledInput
+                                label="Notas Internas"
+                                value={formData.notes}
+                                onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                                placeholder="Distribuir según pacto social"
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
 
                     <Section>
                         <Section.Note tone="success">
                             El sistema calculará la participación exacta a la fecha de resolución y descontará automáticamente los retiros provisorios detectados en la contabilidad del ejercicio.
                         </Section.Note>
                     </Section>
-                </div>
+                </FormStack>
             )
         },
         {
@@ -434,7 +440,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
             title: "Confirmación y Ejecución",
             isValid: true,
             component: (
-                <div className="space-y-8">
+                <FormStack level="sections">
                     <Section title="Resumen de la distribución">
                         <Section.Row variant="stat" title="Ejercicio" value={String(draftResolution?.fiscal_year ?? "")} />
                         <Section.Row variant="stat" title="Resultado a distribuir" value={<DataCell.Currency value={draftResolution?.net_result || 0} weight="bold" className="w-auto p-0" />} strong />
@@ -451,7 +457,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
                         <Section.Note tone="success">Creación de pasivos en «Dividendos por Pagar»</Section.Note>
                         <Section.Note tone="success">Aumento de Capital si hubo Reinversión</Section.Note>
                     </Section>
-                </div>
+                </FormStack>
             )
         }
     ], [fiscalYears, formData, lines, lineDestinations, draftResolution, totals, offsetTotal, allocationRows, allocationValue, handleAllocationChange, handleAssignFirstAvailable, lossCollection])
@@ -462,7 +468,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
         title: 'Distribución ejecutada',
         isValid: true,
         component: (
-            <div className="space-y-8">
+            <FormStack level="sections">
                 <Section title="Distribución completada">
                     <Section.Row variant="stat" title="Ejercicio" value={String(draftResolution?.fiscal_year ?? "")} />
                     <Section.Row variant="stat" title="Resultado distribuido" value={<DataCell.Currency value={draftResolution?.net_result || 0} weight="bold" className="w-auto p-0" />} strong />
@@ -471,7 +477,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
                     ))}
                     <Section.Note tone="success">La contabilidad de la distribución quedó registrada.</Section.Note>
                 </Section>
-            </div>
+            </FormStack>
         ),
     }
 

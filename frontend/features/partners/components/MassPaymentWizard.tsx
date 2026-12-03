@@ -5,7 +5,7 @@ import { shouldKeepIdempotencyKey } from "@/lib/idempotency"
 import { generateUuidV4 } from "@/lib/uuid"
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { useTreasuryAccounts } from "@/features/settings"
-import { LabeledSelect, GenericWizard, type WizardStep, DataCell, SubmitButton, Section } from "@/components/shared"
+import { FormStack, LabeledSelect, GenericWizard, type WizardStep, DataCell, SubmitButton, Section } from "@/components/shared"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { massPaymentEditable } from "../entity-view/partnerPayout.entity"
 import { useProfitDistributionMutations } from "../hooks"
@@ -129,7 +129,7 @@ export function MassPaymentWizard({ open, onOpenChange, resolution, onSuccess }:
                 title: "Cuenta de Origen y Confirmación",
                 isValid: !!selectedAccountId,
                 component: (
-                    <div className="space-y-8">
+                    <FormStack level="sections">
                         <div>
                             <LabeledSelect
                                 label="Cuenta de Tesorería (Salida de Dinero)"
@@ -150,7 +150,7 @@ export function MassPaymentWizard({ open, onOpenChange, resolution, onSuccess }:
                             <Section.Note tone="success">Salida del dinero de la cuenta de tesorería seleccionada</Section.Note>
                             <Section.Note tone="success">Disminución de «Dividendos por Pagar» con {partnersCount} {partnersCount === 1 ? "socio" : "socios"}</Section.Note>
                         </Section>
-                    </div>
+                    </FormStack>
                 )
             },
         ]

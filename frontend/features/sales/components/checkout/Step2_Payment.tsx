@@ -2,7 +2,7 @@
 
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
 import { type CheckoutPaymentData } from "../../types"
-import { StepHeader } from '@/components/shared'
+import { FormStack, StepHeader } from '@/components/shared'
 import { Wallet } from "lucide-react"
 import { useCallback } from "react"
 
@@ -38,7 +38,7 @@ export function Step2_Payment({ paymentData, setPaymentData, total, terminalId, 
     }
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             <PaymentMethodSelector
                 operation="sales"
                 terminalId={terminalId}
@@ -55,6 +55,6 @@ export function Step2_Payment({ paymentData, setPaymentData, total, terminalId, 
                     amountModalTitle: 'Monto Recibido',
                 }}
             />
-        </div>
+        </FormStack>
     )
 }

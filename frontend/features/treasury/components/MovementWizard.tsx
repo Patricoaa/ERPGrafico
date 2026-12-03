@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Banknote, LogOut, ArrowRightLeft, AlertTriangle, Info, ShieldAlert, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { showApiError } from "@/lib/errors"
-import { Numpad, LabeledInput, MoneyDisplay, GenericWizard, type WizardStep } from "@/components/shared"
+import { FormStack, Numpad, LabeledInput, MoneyDisplay, GenericWizard, type WizardStep } from "@/components/shared"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { treasuryApi } from "../api/treasuryApi"
@@ -231,32 +231,32 @@ export function MovementWizard({
                 id: 'details',
                 title: impact === 'TRANSFER' ? 'Detalles del Traspaso' : (context === 'pos' ? 'Motivo del Movimiento' : 'Seleccionar Cuenta'),
                 component: (
-                    <div className="space-y-4 pt-2">
-                        {context === 'pos' ? (
-                            impact === 'TRANSFER' ? (
-                                <>
-                                    <div className="text-center mb-4">
-                                        <p className="text-sm text-muted-foreground">{fixedAccountName}</p>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4 mb-4">
-                                        <Button
-                                            variant="outline"
-                                            className={cn("h-20 flex-col", transferDirection === 'OUT' && "border-info bg-info/10")}
-                                            onClick={() => setTransferDirection('OUT')}
-                                        >
-                                            <LogOut className="h-4 w-4 mb-1 text-info" />
-                                            <span className="text-xs font-medium">Enviar/Retirar</span>
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className={cn("h-20 flex-col", transferDirection === 'IN' && "border-info bg-info/10")}
-                                            onClick={() => setTransferDirection('IN')}
-                                        >
-                                            <Banknote className="h-4 w-4 mb-1 text-info" />
-                                            <span className="text-xs font-medium">Recibir/Ingresar</span>
-                                        </Button>
-                                    </div>
-                                    <div className="space-y-2">
+                    <div className="pt-2">
+                        <FormStack>
+                            {context === 'pos' ? (
+                                impact === 'TRANSFER' ? (
+                                    <>
+                                        <div className="text-center">
+                                            <p className="text-sm text-muted-foreground">{fixedAccountName}</p>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <Button
+                                                variant="outline"
+                                                className={cn("h-20 flex-col", transferDirection === 'OUT' && "border-info bg-info/10")}
+                                                onClick={() => setTransferDirection('OUT')}
+                                            >
+                                                <LogOut className="h-4 w-4 mb-1 text-info" />
+                                                <span className="text-xs font-medium">Enviar/Retirar</span>
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                className={cn("h-20 flex-col", transferDirection === 'IN' && "border-info bg-info/10")}
+                                                onClick={() => setTransferDirection('IN')}
+                                            >
+                                                <Banknote className="h-4 w-4 mb-1 text-info" />
+                                                <span className="text-xs font-medium">Recibir/Ingresar</span>
+                                            </Button>
+                                        </div>
                                         <TreasuryAccountSelector
                                             value={transferTargetId}
                                             onChange={(val) => setTransferTargetId(val || "")}
@@ -267,28 +267,26 @@ export function MovementWizard({
                                             }}
                                             label={transferDirection === 'OUT' ? 'Hacia dónde va' : 'De dónde viene'}
                                         />
+                                    </>
+                                ) : (
+                                    <div className="grid gap-2 max-h-[300px] overflow-y-auto pr-1">
+                                        {MOVEMENT_TYPES[impact as 'IN' | 'OUT'].map((t) => (
+                                            <Button
+                                                key={t.value}
+                                                variant={moveType === t.value ? "default" : "outline"}
+                                                className="justify-start h-auto py-3 px-4"
+                                                onClick={() => {
+                                                    setMoveType(t.value)
+                                                }}
+                                            >
+                                                {t.label}
+                                            </Button>
+                                        ))}
                                     </div>
-                                </>
+                                )
                             ) : (
-                                <div className="grid gap-2 max-h-[300px] overflow-y-auto pr-1">
-                                    {MOVEMENT_TYPES[impact as 'IN' | 'OUT'].map((t) => (
-                                        <Button
-                                            key={t.value}
-                                            variant={moveType === t.value ? "default" : "outline"}
-                                            className="justify-start h-auto py-3 px-4"
-                                            onClick={() => {
-                                                setMoveType(t.value)
-                                            }}
-                                        >
-                                            {t.label}
-                                        </Button>
-                                    ))}
-                                </div>
-                            )
-                        ) : (
-                            impact === 'TRANSFER' ? (
-                                <div className="space-y-4">
-                                    <div className="space-y-2">
+                                impact === 'TRANSFER' ? (
+                                    <FormStack>
                                         <TreasuryAccountSelector
                                             value={fromAccountId}
                                             onChange={(val) => setFromAccountId(val || "")}
@@ -299,13 +297,11 @@ export function MovementWizard({
                                             label="Origen (Retira)"
                                             error={fromAccountId && (fromAccountBalance ?? 0) <= 0 ? "La cuenta de origen no tiene fondos suficientes" : undefined}
                                         />
-                                    </div>
-                                    <div className="flex justify-center my-1 relative z-10">
-                                        <div className="bg-background border-2 rounded-full p-2 shadow-card text-muted-foreground">
-                                            <ArrowRightLeft className="w-4 h-4 rotate-90" />
+                                        <div className="flex justify-center relative z-10">
+                                            <div className="bg-background border-2 rounded-full p-2 shadow-card text-muted-foreground">
+                                                <ArrowRightLeft className="w-4 h-4 rotate-90" />
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className="space-y-2">
                                         <TreasuryAccountSelector
                                             value={toAccountId}
                                             onChange={(val) => setToAccountId(val || "")}
@@ -316,28 +312,26 @@ export function MovementWizard({
                                             label="Destino (Deposita)"
                                             error={fromAccountId && toAccountId && fromAccountId === toAccountId ? "La cuenta de destino debe ser diferente al origen" : undefined}
                                         />
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="space-y-2">
+                                    </FormStack>
+                                ) : (
                                     <TreasuryAccountSelector
                                         value={impact === 'IN' ? toAccountId : fromAccountId}
                                         onChange={(val) => impact === 'IN' ? setToAccountId(val || "") : setFromAccountId(val || "")}
-                                            onSelect={(acc) => {
-                                                if (impact === 'IN') {
-                                                    setToAccountName(acc.name)
-                                                    setToAccountBalance(acc.current_balance ?? null)
-                                                } else {
-                                                    setFromAccountName(acc.name)
-                                                    setFromAccountBalance(acc.current_balance ?? null)
+                                        onSelect={(acc) => {
+                                            if (impact === 'IN') {
+                                                setToAccountName(acc.name)
+                                                setToAccountBalance(acc.current_balance ?? null)
+                                            } else {
+                                                setFromAccountName(acc.name)
+                                                setFromAccountBalance(acc.current_balance ?? null)
                                             }
                                         }}
                                         label={impact === 'IN' ? 'Cuenta de Destino' : 'Cuenta de Origen'}
                                         error={impact === 'OUT' && fromAccountId && (fromAccountBalance ?? 0) <= 0 ? "La cuenta de origen no tiene fondos" : undefined}
                                     />
-                                </div>
-                            )
-                        )}
+                                )
+                            )}
+                        </FormStack>
                     </div>
                 ),
                 isValid: (() => {
@@ -383,86 +377,87 @@ export function MovementWizard({
                 id: 'amount',
                 title: 'Monto',
                 component: (
-                    <div className="space-y-4 pt-2">
-                        <div className="flex justify-center">
-                            <div className={cn(
-                                "uppercase font-bold border rounded-sm px-4 py-1 text-3xs tracking-loose text-center min-w-[120px]",
-                                impact === "IN" ? "border-income/40 text-income bg-income/5" :
-                                    impact === "OUT" ? "border-warning/40 text-warning-text bg-warning/5" :
-                                        "border-info/40 text-info bg-info/5"
-                            )}>
-                                {impact === 'TRANSFER' ? 'Traspaso' : MOVEMENT_TYPES[impact as 'IN' | 'OUT'].find(t => t.value === moveType)?.label}
-                            </div>
-                        </div>
-
-                        {(moveType === 'PARTNER_WITHDRAWAL' || moveType === 'CAPITAL_CONTRIBUTION') && (
-                            <div className="space-y-2">
-                                <AdvancedContactSelector
-                                    value={contactId ? contactId.toString() : null}
-                                    onChange={(val) => setContactId(val ? parseInt(val) : undefined)}
-                                    onSelectContact={(acc) => {
-                                        setContactName(acc.name)
-                                        setPartnerCapitalInfo(null)
-                                    }}
-                                    placeholder={contactName || "Seleccionar Socio..."}
-                                    isPartnerOnly={true}
-                                    disabled={!!initialContactId}
-                                    label="Socio Responsable"
-                                />
-                                {moveType === 'CAPITAL_CONTRIBUTION' && contactId && partnerCapitalInfo && (() => {
-                                    const amountNum = parseFloat(amount) || 0
-                                    if (amountNum <= 0) return null
-                                    if (amountNum > partnerCapitalInfo.subscribed && partnerCapitalInfo.subscribed > 0) {
-                                        return (
-                                            <div className="flex items-start gap-2 p-3 bg-warning/10 border border-warning/20 rounded-md text-xs text-warning-text">
-                                                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                                                <div>
-                                                    <span className="font-bold block">Aporte supera el capital suscrito</span>
-                                                    <span>Excede los <MoneyDisplay amount={partnerCapitalInfo.subscribed} /> suscritos.</span>
-                                                </div>
-                                            </div>
-                                        )
-                                    } else if (partnerCapitalInfo.pending <= 0) {
-                                        return (
-                                            <div className="flex items-start gap-2 p-3 bg-info/10 border border-info/20 rounded-md text-xs text-info">
-                                                <Info className="h-4 w-4 shrink-0 mt-0.5" />
-                                                <span>Capital ya enterado (<MoneyDisplay amount={partnerCapitalInfo.subscribed} />). Generará excedente.</span>
-                                            </div>
-                                        )
-                                    }
-                                    return (
-                                        <div className="flex items-center gap-2 p-2.5 bg-success/10 border border-success/20 rounded-md text-xs text-success-text">
-                                            <Info className="h-3.5 w-3.5" />
-                                            <span>Pendiente de entero: <strong><MoneyDisplay amount={partnerCapitalInfo.pending} weight="bold" /></strong></span>
-                                        </div>
-                                    )
-                                })()}
-                            </div>
-                        )}
-
-                        <div className="p-4 rounded-md border border-input bg-transparent">
-                            <div className="text-right mb-4 pr-2">
-                                <div className="text-5xl font-black text-primary font-mono tracking-tighter">
-                                    <MoneyDisplay amount={parseFloat(amount) || 0} />
+                    <div className="pt-2">
+                        <FormStack>
+                            <div className="flex justify-center">
+                                <div className={cn(
+                                    "uppercase font-bold border rounded-sm px-4 py-1 text-3xs tracking-loose text-center min-w-[120px]",
+                                    impact === "IN" ? "border-income/40 text-income bg-income/5" :
+                                        impact === "OUT" ? "border-warning/40 text-warning-text bg-warning/5" :
+                                            "border-info/40 text-info bg-info/5"
+                                )}>
+                                    {impact === 'TRANSFER' ? 'Traspaso' : MOVEMENT_TYPES[impact as 'IN' | 'OUT'].find(t => t.value === moveType)?.label}
                                 </div>
                             </div>
-                            <Numpad
-                                value={amount}
-                                onChange={setAmount}
-                                hideDisplay={true}
-                                allowDecimal={true}
-                                className="w-full max-w-full shadow-none border-0 p-0"
+
+                            {(moveType === 'PARTNER_WITHDRAWAL' || moveType === 'CAPITAL_CONTRIBUTION') && (
+                                <FormStack>
+                                    <AdvancedContactSelector
+                                        value={contactId ? contactId.toString() : null}
+                                        onChange={(val) => setContactId(val ? parseInt(val) : undefined)}
+                                        onSelectContact={(acc) => {
+                                            setContactName(acc.name)
+                                            setPartnerCapitalInfo(null)
+                                        }}
+                                        placeholder={contactName || "Seleccionar Socio..."}
+                                        isPartnerOnly={true}
+                                        disabled={!!initialContactId}
+                                        label="Socio Responsable"
+                                    />
+                                    {moveType === 'CAPITAL_CONTRIBUTION' && contactId && partnerCapitalInfo && (() => {
+                                        const amountNum = parseFloat(amount) || 0
+                                        if (amountNum <= 0) return null
+                                        if (amountNum > partnerCapitalInfo.subscribed && partnerCapitalInfo.subscribed > 0) {
+                                            return (
+                                                <div className="flex items-start gap-2 p-3 bg-warning/10 border border-warning/20 rounded-md text-xs text-warning-text">
+                                                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                                                    <div>
+                                                        <span className="font-bold block">Aporte supera el capital suscrito</span>
+                                                        <span>Excede los <MoneyDisplay amount={partnerCapitalInfo.subscribed} /> suscritos.</span>
+                                                    </div>
+                                                </div>
+                                            )
+                                        } else if (partnerCapitalInfo.pending <= 0) {
+                                            return (
+                                                <div className="flex items-start gap-2 p-3 bg-info/10 border border-info/20 rounded-md text-xs text-info">
+                                                    <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                                                    <span>Capital ya enterado (<MoneyDisplay amount={partnerCapitalInfo.subscribed} />). Generará excedente.</span>
+                                                </div>
+                                            )
+                                        }
+                                        return (
+                                            <div className="flex items-center gap-2 p-2.5 bg-success/10 border border-success/20 rounded-md text-xs text-success-text">
+                                                <Info className="h-3.5 w-3.5" />
+                                                <span>Pendiente de entero: <strong><MoneyDisplay amount={partnerCapitalInfo.pending} weight="bold" /></strong></span>
+                                            </div>
+                                        )
+                                    })()}
+                                </FormStack>
+                            )}
+
+                            <div className="p-4 rounded-md border border-input bg-transparent">
+                                <div className="text-right mb-4 pr-2">
+                                    <div className="text-5xl font-black text-primary font-mono tracking-tighter">
+                                        <MoneyDisplay amount={parseFloat(amount) || 0} />
+                                    </div>
+                                </div>
+                                <Numpad
+                                    value={amount}
+                                    onChange={setAmount}
+                                    hideDisplay={true}
+                                    allowDecimal={true}
+                                    className="w-full max-w-full shadow-none border-0 p-0"
+                                />
+                            </div>
+                            <LabeledInput
+                                label="Observaciones (Opcional)"
+                                as="textarea"
+                                rows={3}
+                                placeholder="Notas adicionales del movimiento..."
+                                value={notes}
+                                onChange={(e) => setNotes(e.target.value)}
                             />
-                        </div>
-                        <LabeledInput
-                            label="Observaciones (Opcional)"
-                            as="textarea"
-                            rows={3}
-                            placeholder="Notas adicionales del movimiento..."
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            containerClassName="mt-2"
-                        />
+                        </FormStack>
                     </div>
                 ),
                 isValid: parseFloat(amount) > 0 && ((moveType !== 'PARTNER_WITHDRAWAL' && moveType !== 'CAPITAL_CONTRIBUTION') || !!contactId)

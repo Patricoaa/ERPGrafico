@@ -1,7 +1,7 @@
 "use client"
 
 import {useState, useEffect} from "react"
-import { LabeledInput, LabeledContainer, ChoiceCard, ChoiceGroup, StepHeader, Section, fadeInClass } from "@/components/shared"
+import { FormStack, LabeledInput, LabeledContainer, ChoiceCard, ChoiceGroup, StepHeader, Section, fadeInClass } from "@/components/shared"
 import { purchasingApi } from "../../api/purchasingApi"
 import { useServerDate } from "@/hooks/useServerDate"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
@@ -180,7 +180,7 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
     }
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             <StepHeader title="Recepción de Mercadería" description="Indique cómo y cuándo se realizará la recepción del inventario." icon={Receipt} />
 
             <LabeledContainer
@@ -235,23 +235,25 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
             )}
 
             {(receiptData.type as string) !== 'DEFERRED' && (
-                <div className={cn("space-y-6", fadeInClass({ from: "top" }))}>
-                    <LabeledInput
-                        label="Referencia de Entrega"
-                        placeholder="Ej: Guía de despacho #123"
-                        value={receiptData.deliveryReference || ''}
-                        onChange={(e) => setReceiptData({ ...receiptData, deliveryReference: e.target.value })}
-                        hint="Información opcional del transportista o documento físico"
-                    />
+                <div className={fadeInClass({ from: "top" })}>
+                    <FormStack>
+                        <LabeledInput
+                            label="Referencia de Entrega"
+                            placeholder="Ej: Guía de despacho #123"
+                            value={receiptData.deliveryReference || ''}
+                            onChange={(e) => setReceiptData({ ...receiptData, deliveryReference: e.target.value })}
+                            hint="Información opcional del transportista o documento físico"
+                        />
 
-                    <LabeledInput
-                        label="Notas de Recepción"
-                        as="textarea"
-                        placeholder="Observaciones sobre la recepción..."
-                        value={receiptData.notes || ''}
-                        onChange={(e) => setReceiptData({ ...receiptData, notes: e.target.value })}
-                        hint="Detalles sobre daños, diferencias o estado general"
-                    />
+                        <LabeledInput
+                            label="Notas de Recepción"
+                            as="textarea"
+                            placeholder="Observaciones sobre la recepción..."
+                            value={receiptData.notes || ''}
+                            onChange={(e) => setReceiptData({ ...receiptData, notes: e.target.value })}
+                            hint="Detalles sobre daños, diferencias o estado general"
+                        />
+                    </FormStack>
                 </div>
             )}
 
@@ -271,6 +273,6 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
                     </div>
                 </div>
             )}
-        </div>
+        </FormStack>
     )
 }

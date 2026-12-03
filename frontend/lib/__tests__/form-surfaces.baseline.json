@@ -16,9 +16,6 @@
     "escala:space-y-4",
     "escala:space-y-6"
   ],
-  "features/accounting/components/closures/NewFiscalYearWizard.tsx": [
-    "escala:space-y-6"
-  ],
   "features/auth/components/LoginForm.tsx": [
     "escala:space-y-6"
   ],
@@ -86,62 +83,10 @@
     "escala:gap-2",
     "escala:space-y-5"
   ],
-  "features/notes/components/steps/NoteLogisticsStep.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/notes/components/steps/NoteStep_Payment.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/partners/components/CreateDistributionWizard.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-6",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2"
-  ],
-  "features/partners/components/MassPaymentWizard.tsx": [
-    "escala:space-y-8"
-  ],
-  "features/partners/components/MobilizeEarningsWizard.tsx": [
-    "escala:space-y-3",
-    "escala:space-y-6"
-  ],
-  "features/partners/components/PartnerContributionWizard.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4"
-  ],
-  "features/partners/components/PartnerWithdrawalWizard.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4"
-  ],
   "features/production/components/BOMManager.tsx": [
     "escala:gap-4"
   ],
   "features/production/components/StageActivityPanel.tsx": [
-    "escala:space-y-3",
-    "escala:space-y-3"
-  ],
-  "features/production/components/WizardRightSidebar.tsx": [
     "escala:space-y-3",
     "escala:space-y-3"
   ],
@@ -176,62 +121,11 @@
     "escala:gap-3",
     "escala:space-y-4"
   ],
-  "features/production/components/steps/ManufacturingConfigStep.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2",
-    "escala:space-y-6"
-  ],
-  "features/production/components/steps/PostpressStep.tsx": [
-    "escala:gap-4",
-    "escala:gap-4"
-  ],
-  "features/production/components/steps/PrepressStep.tsx": [
-    "escala:gap-5",
-    "escala:gap-5"
-  ],
-  "features/production/components/steps/PressStep.tsx": [
-    "escala:gap-4",
-    "escala:gap-4"
-  ],
-  "features/production/components/steps/RectificationStep.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:space-y-3"
-  ],
   "features/profile/components/ProfileView.tsx": [
     "escala:gap-4",
     "escala:grid-cols-1",
     "escala:md:grid-cols-2",
     "escala:space-y-5"
-  ],
-  "features/purchasing/components/checkout/Step0_Supplier.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/purchasing/components/checkout/Step2_PurchaseDTE.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/purchasing/components/checkout/Step3_PurchasePayment.tsx": [
-    "escala:space-y-4"
-  ],
-  "features/purchasing/components/checkout/Step4_Receipt.tsx": [
-    "escala:space-y-6",
-    "escala:space-y-6"
-  ],
-  "features/sales/components/checkout/Step1_Customer.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/sales/components/checkout/Step2_DTE.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/sales/components/checkout/Step2_Payment.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/sales/components/checkout/Step3_Delivery.tsx": [
-    "escala:space-y-6",
-    "escala:space-y-6",
-    "escala:space-y-6"
   ],
   "features/settings/components/CompanySettingsView.tsx": [
     "escala:gap-2",
@@ -381,53 +275,8 @@
     "escala:space-y-6",
     "escala:space-y-6"
   ],
-  "features/tax/components/DeclarationWizard.tsx": [
-    "escala:gap-x-12",
-    "escala:gap-y-8",
-    "escala:grid-cols-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-6"
-  ],
   "features/tax/components/FiscalMatchCandidateCard.tsx": [
     "escala:gap-1.5"
-  ],
-  "features/treasury/components/BankCreationWizard.tsx": [
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:space-y-3",
-    "escala:space-y-3",
-    "escala:space-y-3",
-    "escala:space-y-4",
-    "escala:space-y-5"
-  ],
-  "features/treasury/components/MovementWizard.tsx": [
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4"
   ],
   "features/treasury/components/PaymentForm.tsx": [
     "escala:space-y-6",
@@ -435,15 +284,6 @@
   ],
   "features/treasury/components/PaymentMethodSelector.tsx": [
     "escala:space-y-4"
-  ],
-  "features/treasury/components/TreasuryAccountWizard.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:space-y-5"
   ],
   "features/workflow/components/TaskActionCard.tsx": [
     "escala:gap-3",

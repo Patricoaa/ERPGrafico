@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Building2, AlertCircle } from "lucide-react"
-import { StepHeader, ContactCardGrid, fadeInClass } from "@/components/shared"
+import { FormStack, StepHeader, ContactCardGrid, fadeInClass } from "@/components/shared"
 import { AdvancedWorkOrderSelector } from "@/components/selectors/AdvancedWorkOrderSelector"
 import { purchasingApi } from "../../api/purchasingApi"
 import { cn } from "@/lib/utils"
@@ -50,7 +50,7 @@ export function Step0_Supplier({
     }, [selectedSupplierId, setSelectedSupplierId, setSelectedSupplierName, setSelectedSupplierRut])
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             <StepHeader 
                 title="Seleccionar Proveedor" 
                 description="Busque un proveedor por nombre o RUT para asociar a esta compra." 
@@ -66,7 +66,7 @@ export function Step0_Supplier({
                 }
             />
 
-            <div className="w-full space-y-6">
+            <FormStack>
                 <ContactCardGrid
                     selectedId={selectedSupplierId}
                     onSelect={(contact) => {
@@ -85,7 +85,7 @@ export function Step0_Supplier({
                         Debe seleccionar un proveedor para proceder.
                     </div>
                 )}
-            </div>
-        </div>
+            </FormStack>
+        </FormStack>
     )
 }

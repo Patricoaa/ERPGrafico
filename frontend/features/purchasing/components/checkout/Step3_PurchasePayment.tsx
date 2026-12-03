@@ -2,7 +2,7 @@
 
 import { CreditCard } from "lucide-react"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
-import { StepHeader } from "@/components/shared"
+import { FormStack, StepHeader } from "@/components/shared"
 import { useEffect } from "react"
 
 interface Step3_PurchasePaymentProps {
@@ -20,7 +20,7 @@ export function Step3_PurchasePayment({ paymentData, setPaymentData, total }: St
     }, [])
 
     return (
-        <div className="space-y-4">
+        <FormStack>
             <div className="flex flex-col gap-1 mb-2">
                 <StepHeader title="Método de Pago" description="Seleccione cómo se pagará esta compra." icon={CreditCard} />
             </div>
@@ -38,6 +38,6 @@ export function Step3_PurchasePayment({ paymentData, setPaymentData, total }: St
                     amountModalTitle: 'Monto a Pagar',
                 }}
             />
-        </div>
+        </FormStack>
     )
 }
