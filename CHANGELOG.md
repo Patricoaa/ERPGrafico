@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.49](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.48...v0.4.49) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* **production:** cumplir contrato card-family en pasos de OT ([22fa385](https://github.com/Patricoaa/ERPGrafico/commit/22fa3856cd0ca6507c812ca5f5ce3de4e8e2dc69))
+
 ### [0.4.48](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.47...v0.4.48) (2026-12-03)
 
 
