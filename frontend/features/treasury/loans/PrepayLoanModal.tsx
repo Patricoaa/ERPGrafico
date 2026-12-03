@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react'
 import { Banknote, ArrowRight, Coins, Calculator } from 'lucide-react'
-import { BaseModal, FormFooter, CancelButton, DangerButton, MoneyDisplay, LabeledInput, Section } from "@/components/shared"
+import { BaseModal, FormFooter, CancelButton, DangerButton, MoneyDisplay, LabeledInput, Section, FormStack } from "@/components/shared"
 import { TreasuryAccountSelector } from '@/components/selectors/TreasuryAccountSelector'
 import { useServerDate } from '@/hooks/useServerDate'
 import { useLoanMutations } from '../hooks/useLoans'
@@ -91,7 +91,7 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
                 />
             }
         >
-            <div className="space-y-5">
+            <FormStack level="sections">
                 <div className="space-y-2">
                     <Section title="Saldo Insoluto" icon={Coins}>
                         <Section.Row variant="stat" title="Capital total" value={<MoneyDisplay amount={totalPrincipal} />} />
@@ -126,7 +126,7 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
                     </div>
                 )}
 
-                <div className="space-y-3">
+                <FormStack>
                     <TreasuryAccountSelector
                         label="Pagar desde cuenta"
                         required
@@ -140,8 +140,8 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
                         value={payDate}
                         onChange={(e) => setPayDate(e.target.value)}
                     />
-                </div>
-            </div>
+                </FormStack>
+            </FormStack>
         </BaseModal>
     )
 }

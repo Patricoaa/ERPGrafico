@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { getErrorMessage } from "@/lib/errors"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Banner, LabeledSelect, BaseModal, FormFooter, DrawerLayout, DrawerResizableRail, FadeIn, DocumentAttachmentDropzone, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section } from "@/components/shared"
+import { Banner, LabeledSelect, BaseModal, FormFooter, DrawerLayout, DrawerResizableRail, FadeIn, DocumentAttachmentDropzone, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section, FormStack, FormGrid } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { FileUp, Columns, Table as TableIcon, CheckCircle2, FileSearch, Landmark, SlidersHorizontal, Calendar } from "lucide-react"
@@ -337,64 +337,72 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
             id: 'UPLOAD',
             title: 'Carga de Archivo',
             component: (
-                <FadeIn className="px-4 pb-4 pt-2 space-y-6">
-                    <Section.Header spaced title="Cuenta de Destino" icon={Landmark} />
-                    <div className="grid grid-cols-4 gap-4">
-                        <div className="col-span-3">
-                            <TreasuryAccountSelector
-                                label="Seleccione la Cuenta Bancaria"
-                                value={treasuryAccountId}
-                                onChange={(val) => form.setValue("treasury_account_id", val || "")}
-                                type="CHECKING"
-                                allowedIds={allowedAccountIds}
+                <FadeIn className="px-4 pb-4 pt-2">
+                    <FormStack level="sections">
+                        <FormStack>
+                            <Section.Header title="Cuenta de Destino" icon={Landmark} />
+                            <FormGrid>
+                                <FormGrid.Item span={3}>
+                                    <TreasuryAccountSelector
+                                        label="Seleccione la Cuenta Bancaria"
+                                        value={treasuryAccountId}
+                                        onChange={(val) => form.setValue("treasury_account_id", val || "")}
+                                        type="CHECKING"
+                                        allowedIds={allowedAccountIds}
+                                    />
+                                </FormGrid.Item>
+                                <FormGrid.Item span={1}>
+                                    <LabeledSelect
+                                        label="Formato *"
+                                        value={bankFormat}
+                                        onChange={(val) => form.setValue("bank_format", val)}
+                                        options={Object.entries(bankFormats).map(([key, label]) => ({
+                                            value: key,
+                                            label: label
+                                        }))}
+                                    />
+                                </FormGrid.Item>
+                            </FormGrid>
+                        </FormStack>
+                        <FormStack>
+                            <Section.Header title="Período de la Cartola" icon={Calendar} />
+                            <FormGrid>
+                                <FormGrid.Item span={2}>
+                                    <LabeledSelect
+                                        label="Mes *"
+                                        value={statementMonth}
+                                        onChange={(val) => form.setValue("statement_month", val)}
+                                        options={MONTH_OPTIONS}
+                                    />
+                                </FormGrid.Item>
+                                <FormGrid.Item span={2}>
+                                    <LabeledSelect
+                                        label="Año *"
+                                        value={statementYear}
+                                        onChange={(val) => form.setValue("statement_year", val)}
+                                        options={buildYearOptions()}
+                                    />
+                                </FormGrid.Item>
+                            </FormGrid>
+                        </FormStack>
+                        <FormStack>
+                            <Section.Header title="Archivo de Cartola" icon={FileUp} />
+                            <DocumentAttachmentDropzone
+                                file={file as File | null}
+                                onFileChange={handleFileChange}
+                                accept=".csv,.xls,.xlsx"
+                                label="Documento de Cartola"
                             />
-                        </div>
-                        <div className="col-span-1">
-                            <LabeledSelect
-                                label="Formato *"
-                                value={bankFormat}
-                                onChange={(val) => form.setValue("bank_format", val)}
-                                options={Object.entries(bankFormats).map(([key, label]) => ({
-                                    value: key,
-                                    label: label
-                                }))}
-                            />
-                        </div>
-                    </div>
 
-                    <Section.Header spaced title="Período de la Cartola" icon={Calendar} />
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledSelect
-                            label="Mes *"
-                            value={statementMonth}
-                            onChange={(val) => form.setValue("statement_month", val)}
-                            options={MONTH_OPTIONS}
-                        />
-                        <LabeledSelect
-                            label="Año *"
-                            value={statementYear}
-                            onChange={(val) => form.setValue("statement_year", val)}
-                            options={buildYearOptions()}
-                        />
-                    </div>
-
-                    <Section.Header spaced title="Archivo de Cartola" icon={FileUp} />
-                    <div className="space-y-6">
-                        <DocumentAttachmentDropzone
-                            file={file as File | null}
-                            onFileChange={handleFileChange}
-                            accept=".csv,.xls,.xlsx"
-                            label="Documento de Cartola"
-                        />
-
-                        {error && (
-                            <FadeIn>
-                                <Banner tone="destructive" bleed="md">
-                                    {error}
-                                </Banner>
-                            </FadeIn>
-                        )}
-                    </div>
+                            {error && (
+                                <FadeIn>
+                                    <Banner tone="destructive" bleed="md">
+                                        {error}
+                                    </Banner>
+                                </FadeIn>
+                            )}
+                        </FormStack>
+                    </FormStack>
                 </FadeIn>
             ),
             isValid: !!treasuryAccountId && !!bankFormat && !!statementMonth && !!statementYear && !!file,
@@ -420,8 +428,8 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                 <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
                                 <span className="text-xs font-black uppercase text-muted-foreground">Opciones de Parseo</span>
                             </div>
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="space-y-1.5">
+                            <FormGrid>
+                                <FormGrid.Item span={2}>
                                     <LabeledSelect
                                         label="Delimitador"
                                         value={csvDelimiter}
@@ -434,8 +442,8 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                             { value: "|", label: "Barra ( | )" }
                                         ]}
                                     />
-                                </div>
-                                <div className="space-y-1.5">
+                                </FormGrid.Item>
+                                <FormGrid.Item span={2}>
                                     <LabeledInput
                                         label="Saltar filas inicio"
                                         type="number"
@@ -444,8 +452,8 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                         value={skipRows}
                                         onChange={e => setSkipRows(Math.max(0, parseInt(e.target.value) || 0))}
                                     />
-                                </div>
-                                <div className="space-y-1.5">
+                                </FormGrid.Item>
+                                <FormGrid.Item span="full">
                                     <LabeledInput
                                         label="Saltar filas final"
                                         type="number"
@@ -454,8 +462,8 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                         value={skipFooterRows}
                                         onChange={e => setSkipFooterRows(Math.max(0, parseInt(e.target.value) || 0))}
                                     />
-                                </div>
-                            </div>
+                                </FormGrid.Item>
+                            </FormGrid>
                         </div>
                     )}
 

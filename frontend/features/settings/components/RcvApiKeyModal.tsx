@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { KeyRound } from "lucide-react"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
-import { ActionConfirmModal, BaseModal, CancelButton, FormFooter, LabeledInput, LabeledSwitch, SubmitButton } from "@/components/shared"
+import { ActionConfirmModal, BaseModal, CancelButton, FormFooter, LabeledInput, LabeledSwitch, SubmitButton, FormStack } from "@/components/shared"
 import { Can } from "@/components/auth"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { getFieldErrorMessage } from "@/lib/errors"
@@ -108,49 +108,51 @@ export function RcvApiKeyModal({ apiKey, open, onOpenChange }: RcvApiKeyModalPro
                 }
             >
                 <Form {...form}>
-                    <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-                        <FormField
-                            control={form.control}
-                            name="label"
-                            render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    label="Etiqueta"
-                                    {...field}
-                                    value={field.value ?? ""}
-                                    placeholder="Ej: Cuenta principal"
-                                    error={fieldState.error?.message}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="key"
-                            render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    label="API key"
-                                    type="password"
-                                    autoComplete="off"
-                                    required={!isEditing}
-                                    {...field}
-                                    value={field.value ?? ""}
-                                    placeholder={isEditing ? apiKey.masked_key : "Pegue la API key de SimpleAPI"}
-                                    hint={isEditing ? "Se guarda cifrada. Déjela vacía para mantener la actual." : "Se guarda cifrada."}
-                                    error={fieldState.error?.message}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="is_active"
-                            render={({ field }) => (
-                                <LabeledSwitch
-                                    label="Activa"
-                                    description={field.value ? "Se usa para las consultas" : "No se usa para las consultas"}
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                />
-                            )}
-                        />
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                        <FormStack>
+                            <FormField
+                                control={form.control}
+                                name="label"
+                                render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Etiqueta"
+                                        {...field}
+                                        value={field.value ?? ""}
+                                        placeholder="Ej: Cuenta principal"
+                                        error={fieldState.error?.message}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="key"
+                                render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="API key"
+                                        type="password"
+                                        autoComplete="off"
+                                        required={!isEditing}
+                                        {...field}
+                                        value={field.value ?? ""}
+                                        placeholder={isEditing ? apiKey.masked_key : "Pegue la API key de SimpleAPI"}
+                                        hint={isEditing ? "Se guarda cifrada. Déjela vacía para mantener la actual." : "Se guarda cifrada."}
+                                        error={fieldState.error?.message}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="is_active"
+                                render={({ field }) => (
+                                    <LabeledSwitch
+                                        label="Activa"
+                                        description={field.value ? "Se usa para las consultas" : "No se usa para las consultas"}
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        </FormStack>
                     </form>
                 </Form>
             </BaseModal>

@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from '@/lib/errors'
-import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
+import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton, FormStack } from "@/components/shared"
 import { PlusCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useServerDate } from '@/hooks/useServerDate'
@@ -101,7 +101,7 @@ export function AddChargeModal({
             }
         >
             <form id="add-charge-form" onSubmit={form.handleSubmit(handleSubmit)}>
-                <div className="space-y-4">
+                <FormStack>
                     {numericAmount > 0 && (
                         <Metric
                             label="Monto"
@@ -141,7 +141,7 @@ export function AddChargeModal({
                         {...form.register("description")}
                         placeholder="Descripción del cargo"
                     />
-                </div>
+                </FormStack>
             </form>
         </BaseModal>
     )

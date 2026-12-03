@@ -12,6 +12,7 @@ import { FolioValidationInput } from "./FolioValidationInput"
 import { usePeriodValidation } from "@/hooks/usePeriodValidation"
 
 import { PeriodValidationDateInput } from "./PeriodValidationDateInput"
+import { FormStack } from "./FormStack"
 
 interface DocumentCompletionModalProps {
     open: boolean
@@ -121,18 +122,19 @@ export function DocumentCompletionModal({
                 />
             }
         >
-            <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                    <FolioValidationInput
-                        value={reference}
-                        onChange={setReference}
-                        onValidityChange={setIsFolioValid}
-                        contactId={contactId}
-                        isPurchase={isPurchase}
-                        dteType={invoiceType}
-                        placeholder="Ej: 12345"
-                    />
-                </div>
+            <div className="py-4">
+                <FormStack>
+                    <div className="space-y-2">
+                        <FolioValidationInput
+                            value={reference}
+                            onChange={setReference}
+                            onValidityChange={setIsFolioValid}
+                            contactId={contactId}
+                            isPurchase={isPurchase}
+                            dteType={invoiceType}
+                            placeholder="Ej: 12345"
+                        />
+                    </div>
 
                     <PeriodValidationDateInput
                         label="Fecha de Emisión"
@@ -148,23 +150,24 @@ export function DocumentCompletionModal({
                         validationType="both"
                     />
 
-                <div className="space-y-2">
-                    <Label>
-                        Adjuntar Documento {invoiceType === 'FACTURA' ? <span className="text-destructive">*</span> : "(Opcional)"}
-                    </Label>
-                    <div className="flex items-center gap-2">
-                        <Input
-                            type="file"
-                            onChange={(e) => setAttachment(e.target.files?.[0] || null)}
-                            className="cursor-pointer"
-                        />
-                    </div>
-                    {attachment && (
-                        <div className="text-xs text-success-text font-medium flex items-center gap-1 mt-1">
-                            <CheckCircle2 className="h-3 w-3" /> {attachment.name}
+                    <div className="space-y-2">
+                        <Label>
+                            Adjuntar Documento {invoiceType === 'FACTURA' ? <span className="text-destructive">*</span> : "(Opcional)"}
+                        </Label>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                type="file"
+                                onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                                className="cursor-pointer"
+                            />
                         </div>
-                    )}
-                </div>
+                        {attachment && (
+                            <div className="text-xs text-success-text font-medium flex items-center gap-1 mt-1">
+                                <CheckCircle2 className="h-3 w-3" /> {attachment.name}
+                            </div>
+                        )}
+                    </div>
+                </FormStack>
             </div>
         </BaseModal>
     )

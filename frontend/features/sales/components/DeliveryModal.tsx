@@ -7,7 +7,7 @@ import { useGuardedOpenChange } from "@/hooks/useGuardedOpenChange"
 import { useDirtyGuard } from "@/hooks/useDirtyGuard"
 import { zodResolver } from "@hookform/resolvers/zod"
 
-import { SubmitButton, Banner, CancelButton, BaseModal, FormFooter, LabeledSelect, PeriodValidationDateInput, StatusBadge, Section } from "@/components/shared"
+import { SubmitButton, Banner, CancelButton, BaseModal, FormFooter, LabeledSelect, PeriodValidationDateInput, StatusBadge, Section, FormStack, FormGrid } from "@/components/shared"
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
 import { deliveryLinesEditable, hasPartialLines, matchesLineType, serviceDeliveryLinesEditable, toLineQuantities, type LineTypeFilter } from "@/features/orders"
 import type { Warehouse } from "@/features/inventory"
@@ -166,74 +166,81 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
     const rootError = form.formState.errors.lines?.root?.message ?? form.formState.errors.lines?.message
 
     return (
-        <div id={id} className="space-y-4">
+        <div id={id}>
             <form
                 id={`${id}-form`}
                 onSubmit={form.handleSubmit(onSubmit, (errors) => {
                     if (errors.warehouseId) toast.error(errors.warehouseId.message ?? "Seleccione una bodega")
                     focusFirstEditableError()
                 })}
-                className="space-y-4"
             >
-                <Section.Header spaced title={isServiceMode ? "Configuración de Entrega de Servicios" : "Configuración de Entrega"} icon={Package} />
-                <div className={isServiceMode ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
-                    {!isServiceMode && (
-                        <LabeledSelect
-                            label="Bodega de Despacho"
-                            value={warehouseId?.toString() || ''}
-                            onChange={(val) => form.setValue("warehouseId", Number(val))}
-                            error={form.formState.errors.warehouseId?.message}
-                            options={warehouses.map((warehouse) => ({
-                                value: warehouse.id.toString(),
-                                label: `${warehouse.name} (${warehouse.code})`,
-                            }))}
+                <FormStack level="sections">
+                    <FormStack>
+                    <Section.Header title={isServiceMode ? "Configuración de Entrega de Servicios" : "Configuración de Entrega"} icon={Package} />
+                    <FormGrid>
+                        {!isServiceMode && (
+                            <FormGrid.Item span={2}>
+                                <LabeledSelect
+                                    label="Bodega de Despacho"
+                                    value={warehouseId?.toString() || ''}
+                                    onChange={(val) => form.setValue("warehouseId", Number(val))}
+                                    error={form.formState.errors.warehouseId?.message}
+                                    options={warehouses.map((warehouse) => ({
+                                        value: warehouse.id.toString(),
+                                        label: `${warehouse.name} (${warehouse.code})`,
+                                    }))}
+                                />
+                            </FormGrid.Item>
+                        )}
+                        <FormGrid.Item span={isServiceMode ? "full" : 2}>
+                            <PeriodValidationDateInput
+                                label={isServiceMode ? "Fecha de Entrega" : "Fecha de Despacho"}
+                                date={deliveryDate ? new Date(deliveryDate + 'T12:00:00') : undefined}
+                                onDateChange={(d) => form.setValue("deliveryDate", d ? d.toISOString().split('T')[0] : "")}
+                                validationType="accounting"
+                                required
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
+
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">Estado de {isServiceMode ? 'Entrega' : 'Despacho'}:</span>
+                        <StatusBadge
+                            status={
+                                order?.delivery_status === 'DELIVERED' ? 'delivered' :
+                                    order?.delivery_status === 'PARTIAL' ? 'partial' :
+                                        'pending'
+                            }
+                            size="md"
+                            variant="badge"
                         />
-                    )}
-
-                    <PeriodValidationDateInput
-                        label={isServiceMode ? "Fecha de Entrega" : "Fecha de Despacho"}
-                        date={deliveryDate ? new Date(deliveryDate + 'T12:00:00') : undefined}
-                        onDateChange={(d) => form.setValue("deliveryDate", d ? d.toISOString().split('T')[0] : "")}
-                        validationType="accounting"
-                        required
+                    </div>
+                    </FormStack>
+                    <FormStack>
+                    <Section.Header title={isServiceMode ? "Detalle de Servicios" : "Detalle de Productos"} icon={Package} />
+                    <Controller
+                        control={form.control}
+                        name="lines"
+                        render={({ field }) => (
+                            <EditableCollection
+                                definition={definition}
+                                rows={rows}
+                                value={field.value}
+                                onChange={field.onChange}
+                                errors={editableErrorsFromForm(form.formState.errors.lines, field.value)}
+                                label={isServiceMode ? "Cantidades a entregar" : "Cantidades a despachar"}
+                            />
+                        )}
                     />
-                </div>
+                    {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
 
-                <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Estado de {isServiceMode ? 'Entrega' : 'Despacho'}:</span>
-                    <StatusBadge
-                        status={
-                            order?.delivery_status === 'DELIVERED' ? 'delivered' :
-                                order?.delivery_status === 'PARTIAL' ? 'partial' :
-                                    'pending'
-                        }
-                        size="md"
-                        variant="badge"
-                    />
-                </div>
-
-                <Section.Header spaced title={isServiceMode ? "Detalle de Servicios" : "Detalle de Productos"} icon={Package} />
-                <Controller
-                    control={form.control}
-                    name="lines"
-                    render={({ field }) => (
-                        <EditableCollection
-                            definition={definition}
-                            rows={rows}
-                            value={field.value}
-                            onChange={field.onChange}
-                            errors={editableErrorsFromForm(form.formState.errors.lines, field.value)}
-                            label={isServiceMode ? "Cantidades a entregar" : "Cantidades a despachar"}
-                        />
+                    {isPartial && (
+                        <Banner tone="warning">
+                            Se realizará un despacho parcial. Podrás crear despachos adicionales para las cantidades restantes.
+                        </Banner>
                     )}
-                />
-                {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
-
-                {isPartial && (
-                    <Banner tone="warning">
-                        Se realizará un despacho parcial. Podrás crear despachos adicionales para las cantidades restantes.
-                    </Banner>
-                )}
+                    </FormStack>
+                </FormStack>
             </form>
         </div>
     )

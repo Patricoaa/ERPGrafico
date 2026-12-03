@@ -6,7 +6,7 @@ import JsBarcode from "jsbarcode"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import { BaseModal, FormFooter, LabeledContainer } from '@/components/shared'
+import { BaseModal, FormFooter, LabeledContainer, FormStack } from '@/components/shared'
 import { Barcode, Download, Printer, RefreshCw, Check } from "lucide-react"
 import { toast } from "sonner"
 
@@ -178,7 +178,7 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
                 />
             }
         >
-            <div className="space-y-6">
+            <FormStack>
                     <LabeledContainer label="Valor del Código">
                         <div className="flex gap-2 py-0.5">
                             <Input
@@ -232,7 +232,7 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
                             Imprimir
                         </Button>
                     </div>
-                </div>
+            </FormStack>
         </BaseModal>
     )
 }

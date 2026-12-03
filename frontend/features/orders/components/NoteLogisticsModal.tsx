@@ -3,7 +3,7 @@
 import { showApiError } from "@/lib/errors"
 import { useState, useEffect, useMemo } from "react"
 
-import { BaseModal, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormFooter, CancelButton } from "@/components/shared"
+import { BaseModal, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormFooter, CancelButton, FormStack, FormGrid } from "@/components/shared"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { noteLogisticsLinesEditable, toNoteLogisticsLines, type NoteInvoiceLine } from "../entity-view/noteLogisticsLine.entity"
 import { Truck } from "lucide-react"
@@ -134,27 +134,31 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
             }
         >
             <SkeletonShell isLoading={isLoading} ariaLabel="Cargando datos del documento">
-                <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledSelect
-                            label="Bodega"
-                            value={selectedWarehouse?.toString() || ""}
-                            onChange={(val) => setSelectedWarehouse(Number(val))}
-                            options={warehouses.map((w: Record<string, unknown>) => ({ value: (w.id as number).toString(), label: `${w.name as string} (${w.code as string})` }))}
-                        />
-                        <PeriodValidationDateInput
-                            label="Fecha"
-                            date={date ? new Date(date + 'T12:00:00') : undefined}
-                            onDateChange={(d) => {
-                                if (!d) {
-                                    setDate("")
-                                    return
-                                }
-                                setDate(d.toISOString().split('T')[0])
-                            }}
-                            validationType="accounting"
-                        />
-                    </div>
+                <FormStack>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <LabeledSelect
+                                label="Bodega"
+                                value={selectedWarehouse?.toString() || ""}
+                                onChange={(val) => setSelectedWarehouse(Number(val))}
+                                options={warehouses.map((w: Record<string, unknown>) => ({ value: (w.id as number).toString(), label: `${w.name as string} (${w.code as string})` }))}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <PeriodValidationDateInput
+                                label="Fecha"
+                                date={date ? new Date(date + 'T12:00:00') : undefined}
+                                onDateChange={(d) => {
+                                    if (!d) {
+                                        setDate("")
+                                        return
+                                    }
+                                    setDate(d.toISOString().split('T')[0])
+                                }}
+                                validationType="accounting"
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
 
                     <EditableCollection
                         definition={noteLogisticsLinesEditable}
@@ -171,7 +175,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                     />
-                </div>
+                </FormStack>
             </SkeletonShell>
         </BaseModal>
     )

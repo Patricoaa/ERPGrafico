@@ -3,7 +3,7 @@ import { formatCurrency } from "@/lib/money"
 
 import { showApiError } from "@/lib/errors"
 import { useState, useMemo } from "react"
-import { BaseModal, Banner, CancelButton, SubmitButton, Chip, LabeledInput, LabeledContainer, PeriodValidationDateInput, FormFooter } from "@/components/shared"
+import { BaseModal, Banner, CancelButton, SubmitButton, Chip, LabeledInput, LabeledContainer, PeriodValidationDateInput, FormFooter, FormStack, FormGrid } from "@/components/shared"
 import { usePartners, subscribedPercentages } from "@/features/contacts"
 import { usePartnerMutations, useOnOpen } from "../hooks"
 import { type Partner } from "@/features/contacts"
@@ -97,39 +97,45 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
             description="Añada un nuevo integrante a la sociedad y registre su compromiso de capital inicial."
             footer={footerContent}
         >
-            <div className="space-y-6">
+            <FormStack level="sections">
                 {/* Selector de nuevo socio */}
-                <div className="grid gap-4 p-4 border rounded-md bg-muted/30">
-                    <LabeledContainer label="Seleccionar Persona / Empresa">
-                        <AdvancedContactSelector
-                            value={formData.contact_id}
-                            onChange={(val) => setFormData(prev => ({ ...prev, contact_id: val || "" }))}
-                            placeholder="Busque por nombre o RUT..."
-                            className="border-0 focus-visible:ring-0 h-9"
-                        />
-                    </LabeledContainer>
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="Aporte de Capital ($)"
-                            type="number"
-                            value={formData.amount}
-                            onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
-                            placeholder="0"
-                            className="font-mono"
-                        />
-                        <PeriodValidationDateInput
-                            label="Fecha de Incorporación"
-                            date={formData.date ? new Date(formData.date + 'T12:00:00') : undefined}
-                            onDateChange={(d) => {
-                                if (!d) {
-                                    setFormData(prev => ({ ...prev, date: "" }))
-                                    return
-                                }
-                                setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
-                            }}
-                            validationType="accounting"
-                        />
-                    </div>
+                <div className="p-4 border rounded-md bg-muted/30">
+                    <FormStack>
+                        <LabeledContainer label="Seleccionar Persona / Empresa">
+                            <AdvancedContactSelector
+                                value={formData.contact_id}
+                                onChange={(val) => setFormData(prev => ({ ...prev, contact_id: val || "" }))}
+                                placeholder="Busque por nombre o RUT..."
+                                className="border-0 focus-visible:ring-0 h-9"
+                            />
+                        </LabeledContainer>
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="Aporte de Capital ($)"
+                                    type="number"
+                                    value={formData.amount}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
+                                    placeholder="0"
+                                    className="font-mono"
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <PeriodValidationDateInput
+                                    label="Fecha de Incorporación"
+                                    date={formData.date ? new Date(formData.date + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            setFormData(prev => ({ ...prev, date: "" }))
+                                            return
+                                        }
+                                        setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                                    }}
+                                    validationType="accounting"
+                                />
+                            </FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
                 </div>
 
                 {/* Proyección de Dilución */}
@@ -154,7 +160,7 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
                 <Banner tone="info">
                     Esta acción registrará la suscripción formal de capital. Los aportes reales (efectivo/activos) deben cargarse a través del Libro Auxiliar o Tesorería.
                 </Banner>
-            </div>
+            </FormStack>
         </BaseModal>
     )
 }

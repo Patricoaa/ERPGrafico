@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { RefreshCw } from "lucide-react"
 import { parseISO } from "date-fns"
-import { BaseModal, FormFooter, CancelButton, SubmitButton, LabeledContainer, DatePicker } from "@/components/shared"
+import { BaseModal, FormFooter, CancelButton, SubmitButton, LabeledContainer, DatePicker, FormGrid } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { getFieldErrorMessage } from "@/lib/errors"
 import { toDateOnlyISO } from "@/lib/utils"
@@ -68,35 +68,41 @@ export function TerminalSyncModal({ open, onOpenChange }: TerminalSyncModalProps
             }
         >
             <Form {...form}>
-                <form id="terminal-sync-form" onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField
-                        control={form.control}
-                        name="start_date"
-                        render={({ field, fieldState }) => (
-                            <LabeledContainer label="Fecha inicial" error={fieldState.error?.message}>
-                                <DatePicker
-                                    date={field.value ? parseISO(field.value) : undefined}
-                                    onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
-                                    placeholder="Rango configurado"
-                                    className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
-                                />
-                            </LabeledContainer>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="end_date"
-                        render={({ field, fieldState }) => (
-                            <LabeledContainer label="Fecha final" error={fieldState.error?.message}>
-                                <DatePicker
-                                    date={field.value ? parseISO(field.value) : undefined}
-                                    onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
-                                    placeholder="Hoy"
-                                    className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
-                                />
-                            </LabeledContainer>
-                        )}
-                    />
+                <form id="terminal-sync-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <FormField
+                                control={form.control}
+                                name="start_date"
+                                render={({ field, fieldState }) => (
+                                    <LabeledContainer label="Fecha inicial" error={fieldState.error?.message}>
+                                        <DatePicker
+                                            date={field.value ? parseISO(field.value) : undefined}
+                                            onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
+                                            placeholder="Rango configurado"
+                                            className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
+                                        />
+                                    </LabeledContainer>
+                                )}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <FormField
+                                control={form.control}
+                                name="end_date"
+                                render={({ field, fieldState }) => (
+                                    <LabeledContainer label="Fecha final" error={fieldState.error?.message}>
+                                        <DatePicker
+                                            date={field.value ? parseISO(field.value) : undefined}
+                                            onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
+                                            placeholder="Hoy"
+                                            className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
+                                        />
+                                    </LabeledContainer>
+                                )}
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
                 </form>
             </Form>
         </BaseModal>

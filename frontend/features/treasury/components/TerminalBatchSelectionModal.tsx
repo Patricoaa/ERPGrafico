@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useServerDate } from "@/hooks/useServerDate"
 import { Button } from "@/components/ui/button"
-import { EmptyState, LabeledSelect, SelectorTrigger, fadeInClass } from '@/components/shared'
+import { EmptyState, LabeledSelect, SelectorTrigger, fadeInClass, FormStack, FormGrid } from '@/components/shared'
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
@@ -147,114 +147,113 @@ export function TerminalBatchSelectionModal({ onSuccess, onCancel, onFooterState
 
     return (
         <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de liquidación de lote">
-            <form id="terminal-batch-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
-                <div className="grid grid-cols-2 gap-8">
-                    <div className="space-y-6">
-                        <Section.Header spaced title="Configuración de Lote" icon={Landmark} className="pt-0" />
+            <form id="terminal-batch-form" onSubmit={form.handleSubmit(onSubmit)} className="py-4">
+                <FormGrid>
+                    <FormGrid.Item span={2}>
+                        <FormStack>
+                            <Section.Header title="Configuración de Lote" icon={Landmark} />
 
-                        <div className="space-y-4">
-                            <LabeledContainer label="Proveedor de terminal de cobro">
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <SelectorTrigger
-                                            hasValue={!!providerId}
-                                            placeholder="Seleccionar..."
-                                            className="h-6! py-0 px-3"
-                                        >
-                                            <span className="text-sm">
-                                                {providers.find(p => p.id.toString() === providerId)?.name}
-                                            </span>
-                                        </SelectorTrigger>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
-                                        <div className="p-2">
-                                            <div className="flex items-center px-3 border rounded-md mb-2 bg-background">
-                                                <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-                                                <input
-                                                    className={cn("flex h-control-md w-full rounded-md bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground")}
-                                                    placeholder="Buscar proveedor..."
-                                                    onChange={(e) => {
-                                                        const val = e.target.value.toLowerCase()
-                                                        const items = document.querySelectorAll('.terminal-item')
-                                                        items.forEach((el) => {
-                                                            if (el.textContent?.toLowerCase().includes(val)) {
-                                                                (el as HTMLElement).style.display = 'flex'
-                                                            } else {
-                                                                (el as HTMLElement).style.display = 'none'
-                                                            }
-                                                        })
-                                                    }}
-                                                />
-                                            </div>
-                                            {/* typography-allow: meta - popover content max-height */}
-                                            <div className="max-h-[200px] overflow-y-auto space-y-1">
-                                                {providers.map((p) => (
-                                                    <div
-                                                        key={p.id}
-                                                        className={cn(
-                                                            "terminal-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
-                                                            providerId === p.id.toString() && "bg-accent"
-                                                        )}
-                                                        onClick={() => {
-                                                            form.setValue("providerId", p.id.toString())
-                                                            document.body.click()
+                            <FormStack>
+                                <LabeledContainer label="Proveedor de terminal de cobro">
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <SelectorTrigger
+                                                hasValue={!!providerId}
+                                                placeholder="Seleccionar..."
+                                                className="h-6! py-0 px-3"
+                                            >
+                                                <span className="text-sm">
+                                                    {providers.find(p => p.id.toString() === providerId)?.name}
+                                                </span>
+                                            </SelectorTrigger>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                                            <div className="p-2">
+                                                <div className="flex items-center px-3 border rounded-md mb-2 bg-background">
+                                                    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                                                    <input
+                                                        className={cn("flex h-control-md w-full rounded-md bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground")}
+                                                        placeholder="Buscar proveedor..."
+                                                        onChange={(e) => {
+                                                            const val = e.target.value.toLowerCase()
+                                                            const items = document.querySelectorAll('.terminal-item')
+                                                            items.forEach((el) => {
+                                                                if (el.textContent?.toLowerCase().includes(val)) {
+                                                                    (el as HTMLElement).style.display = 'flex'
+                                                                } else {
+                                                                    (el as HTMLElement).style.display = 'none'
+                                                                }
+                                                            })
                                                         }}
-                                                    >
-                                                        <span>{p.name}</span>
-                                                        {providerId === p.id.toString() && (
-                                                            <Check className="ml-auto h-4 w-4 opacity-100" />
-                                                        )}
-                                                    </div>
-                                                ))}
-                                                {providers.length === 0 && (
-                                                    <EmptyState context="generic" variant="minimal" description="No hay proveedores disponibles" />
-                                                )}
+                                                    />
+                                                </div>
+                                                {/* typography-allow: meta - popover content max-height */}
+                                                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                                                    {providers.map((p) => (
+                                                        <div
+                                                            key={p.id}
+                                                            className={cn(
+                                                                "terminal-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
+                                                                providerId === p.id.toString() && "bg-accent"
+                                                            )}
+                                                            onClick={() => {
+                                                                form.setValue("providerId", p.id.toString())
+                                                                document.body.click()
+                                                            }}
+                                                        >
+                                                            <span>{p.name}</span>
+                                                            {providerId === p.id.toString() && (
+                                                                <Check className="ml-auto h-4 w-4 opacity-100" />
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                    {providers.length === 0 && (
+                                                        <EmptyState context="generic" variant="minimal" description="No hay proveedores disponibles" />
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </PopoverContent>
-                                </Popover>
-                            </LabeledContainer>
+                                        </PopoverContent>
+                                    </Popover>
+                                </LabeledContainer>
 
-                            <LabeledContainer label="Fechas de Venta">
-                                <Controller
-                                    name="dateRange"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <PeriodPicker
-                                            name="Fechas de venta"
-                                            value={periodOf(field.value)}
-                                            presets={SALES_PERIOD_PRESETS}
-                                            onChange={(period) => field.onChange(period ? datesOf(period) : undefined)}
-                                        />
-                                    )}
+                                <LabeledContainer label="Fechas de Venta">
+                                    <Controller
+                                        name="dateRange"
+                                        control={form.control}
+                                        render={({ field }) => (
+                                            <PeriodPicker
+                                                name="Fechas de venta"
+                                                value={periodOf(field.value)}
+                                                presets={SALES_PERIOD_PRESETS}
+                                                onChange={(period) => field.onChange(period ? datesOf(period) : undefined)}
+                                            />
+                                        )}
+                                    />
+                                </LabeledContainer>
+
+                                <LabeledSelect
+                                    label="Método de Depósito (Hacia Banco)"
+                                    value={depositMethodId}
+                                    onChange={(val) => form.setValue("depositMethodId", val)}
+                                    placeholder="Seleccione método de abono..."
+                                    options={methods
+                                        .filter(m => m.allow_for_sales && m.method_type !== 'CARD_TERMINAL')
+                                        .map(meth => ({ value: meth.id.toString(), label: meth.name }))}
                                 />
-                            </LabeledContainer>
 
-                            <LabeledSelect
-                                label="Método de Depósito (Hacia Banco)"
-                                value={depositMethodId}
-                                onChange={(val) => form.setValue("depositMethodId", val)}
-                                placeholder="Seleccione método de abono..."
-                                options={methods
-                                    .filter(m => m.allow_for_sales && m.method_type !== 'CARD_TERMINAL')
-                                    .map(meth => ({ value: meth.id.toString(), label: meth.name }))}
-                            />
+                                <LabeledInput
+                                    label="N° Lote / Referencia (Opcional)"
+                                    value={form.watch("reference")}
+                                    onChange={e => form.setValue("reference", e.target.value)}
+                                    placeholder="Ej: LOTE-123456"
+                                />
+                            </FormStack>
+                        </FormStack>
+                    </FormGrid.Item>
+                    <FormGrid.Item span={2}>
+                        <FormStack>
+                            <Section.Header title="Liquidación y Cálculos" icon={Calculator} />
 
-                            <LabeledInput
-                                label="N° Lote / Referencia (Opcional)"
-                                value={form.watch("reference")}
-                                onChange={e => form.setValue("reference", e.target.value)}
-                                placeholder="Ej: LOTE-123456"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-6">
-                        <div className="flex justify-between items-center h-8">
-                            <Section.Header spaced title="Liquidación y Cálculos" icon={Calculator} className="flex-1 pt-0" />
-                        </div>
-
-                        <div className="space-y-4">
                             {selectedMovements.length === 0 ? (
                                 <div className="border border-none rounded-md p-2 bg-transparent flex flex-col items-center justify-center h-[280px]">
                                     <EmptyState
@@ -279,67 +278,73 @@ export function TerminalBatchSelectionModal({ onSuccess, onCancel, onFooterState
                                     />
                                 </div>
                             ) : (
-                                <div className={cn("space-y-4", fadeInClass({ from: "right", distance: 4, duration: 500 }))}>
-                                    <LabeledInput
-                                        label="Monto Bruto (Ventas)"
-                                        type="number"
-                                        step="1"
-                                        value={grossAmount}
-                                        disabled={true}
-                                        className="font-bold bg-muted"
-                                        hint={
-                                            <div className="flex items-center gap-1.5 text-foreground font-medium">
-                                                <span>{selectedMovements.length} ventas vinculadas</span>
-                                                <span className="text-muted-foreground/30">•</span>
-                                                <Button
-                                                    type="button"
-                                                    variant="link"
-                                                    onClick={handleAutoCalculate}
-                                                    className="text-primary hover:underline font-medium transition-all p-0 h-auto"
-                                                >
-                                                    Modificar Ventas
-                                                </Button>
-                                            </div>
-                                        }
-                                    />
-
-                                    <div className="grid grid-cols-2 gap-3">
+                                <div className={fadeInClass({ from: "right", distance: 4, duration: 500 })}>
+                                    <FormStack>
                                         <LabeledInput
-                                            label="Comisión Neta"
+                                            label="Monto Bruto (Ventas)"
                                             type="number"
                                             step="1"
-                                            value={commissionNet}
-                                            onChange={e => {
-                                                const val = e.target.value
-                                                form.setValue("commissionNet", val)
-                                                const net = parseFloat(val) || 0
-                                                form.setValue("commissionTax", Math.round(net * (rate / 100)).toString())
-                                            }}
-                                            className="text-right"
+                                            value={grossAmount}
+                                            disabled={true}
+                                            className="font-bold bg-muted"
+                                            hint={
+                                                <div className="flex items-center gap-1.5 text-foreground font-medium">
+                                                    <span>{selectedMovements.length} ventas vinculadas</span>
+                                                    <span className="text-muted-foreground/30">•</span>
+                                                    <Button
+                                                        type="button"
+                                                        variant="link"
+                                                        onClick={handleAutoCalculate}
+                                                        className="text-primary hover:underline font-medium transition-all p-0 h-auto"
+                                                    >
+                                                        Modificar Ventas
+                                                    </Button>
+                                                </div>
+                                            }
                                         />
+
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Comisión Neta"
+                                                    type="number"
+                                                    step="1"
+                                                    value={commissionNet}
+                                                    onChange={e => {
+                                                        const val = e.target.value
+                                                        form.setValue("commissionNet", val)
+                                                        const net = parseFloat(val) || 0
+                                                        form.setValue("commissionTax", Math.round(net * (rate / 100)).toString())
+                                                    }}
+                                                    className="text-right"
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="IVA Comisión"
+                                                    type="number"
+                                                    step="1"
+                                                    value={commissionTax}
+                                                    readOnly
+                                                    className="text-right bg-muted"
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+
                                         <LabeledInput
-                                            label="IVA Comisión"
+                                            label="Monto Neto a Depositar"
                                             type="number"
                                             step="1"
-                                            value={commissionTax}
+                                            value={netDeposit}
                                             readOnly
-                                            className="text-right bg-muted"
+                                            className="font-bold text-lg text-right text-income border-income/20 bg-income/5 cursor-not-allowed"
                                         />
-                                    </div>
-
-                                    <LabeledInput
-                                        label="Monto Neto a Depositar"
-                                        type="number"
-                                        step="1"
-                                        value={netDeposit}
-                                        readOnly
-                                        className="font-bold text-lg text-right text-income border-income/20 bg-income/5 cursor-not-allowed"
-                                    />
+                                    </FormStack>
                                 </div>
                             )}
-                        </div>
-                    </div>
-                </div>
+                        </FormStack>
+                    </FormGrid.Item>
+                </FormGrid>
 
                 <SaleSelectionModal
                     open={openSelection}
