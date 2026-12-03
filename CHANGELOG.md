@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.50](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.49...v0.4.50) (2026-12-03)
+
+
+### 🚀 Maintenance
+
+* add NODE_NO_WARNINGS env var in vitest setup ([3337a47](https://github.com/Patricoaa/ERPGrafico/commit/3337a478e18d7068802a74845175849326c6f48b))
+
 ### [0.4.49](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.48...v0.4.49) (2026-12-03)
 
 
