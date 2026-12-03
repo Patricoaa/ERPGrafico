@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -521,7 +523,7 @@ class BillOfMaterials(models.Model):
         max_digits=12,
         decimal_places=4,
         default=1,
-        validators=[MinValueValidator(0.0001)],
+        validators=[MinValueValidator(Decimal("0.0001"))],
         help_text="Cantidad producida por esta receta",
     )
     yield_uom = models.ForeignKey(
