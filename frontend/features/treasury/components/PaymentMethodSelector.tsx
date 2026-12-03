@@ -690,9 +690,6 @@ export function PaymentMethodSelector({
                 title={amountModalTitle || "Monto"}
                 icon={Wallet}
                 className="sm:max-w-md"
-                headerClassName="border-b-0"
-                footerClassName="border-t-0"
-                centered
                 footer={
                     <Button
                         className="w-full h-control-touch lg:h-14 bg-primary hover:bg-primary font-black uppercase tracking-widest text-sm lg:text-base active:scale-95 transition-transform"

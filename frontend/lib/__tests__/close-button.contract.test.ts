@@ -126,6 +126,36 @@ describe('close-button contract', () => {
     });
   });
 
+  describe('BaseModal — header and footer without dividing borders', () => {
+    it('BaseModal does not render default header or footer borders', () => {
+      const src = shared.baseModal;
+      expect(/const headerStyles = cn\([\s\S]*?border-b/.test(src)).toBe(false);
+      expect(/const footerStyles = cn\([\s\S]*?border-t/.test(src)).toBe(false);
+    });
+
+    it('consumers do not use redundant zero-border overrides', () => {
+      const root = path.resolve(here, '../..');
+      const violations: string[] = [];
+      const walk = (dir: string) => {
+        for (const name of fs.readdirSync(dir)) {
+          const full = path.join(dir, name);
+          if (fs.statSync(full).isDirectory()) {
+            if (name === 'node_modules' || name === '.next' || name === '__tests__') continue;
+            walk(full);
+          } else if (/\.tsx$/.test(name) && !/\.(test|spec|stories)\.tsx$/.test(name)) {
+            const source = fs.readFileSync(full, 'utf8');
+            if (/headerClassName=["'][^"']*border-b-0/.test(source) || /footerClassName=["'][^"']*border-t-0/.test(source)) {
+              violations.push(path.relative(root, full));
+            }
+          }
+        }
+      };
+      walk(path.join(root, 'features'));
+      walk(path.join(root, 'components'));
+      expect(violations).toEqual([]);
+    });
+  });
+
   describe('Drawer — uses PanelHeader with onClose, disables Radix X', () => {
     it('imports PanelHeader from shared', () => {
       const src = shared.drawer;

@@ -21,7 +21,6 @@ export function TaskInboxModal({ open, onOpenChange }: TaskInboxModalProps) {
             size="md"
             variant="raw"
             hideScrollArea
-            headerClassName="border-b border-border"
             className="h-[80vh] max-h-[90vh] gap-0"
             contentClassName="overflow-hidden"
         >

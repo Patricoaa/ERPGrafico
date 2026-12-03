@@ -106,10 +106,10 @@ Primitiva base de todos los modales del proyecto. Wrappea `Dialog` de Shadcn con
 
 | Valor | Efecto visual |
 |-------|---------------|
-| `default` | Header con borde inferior, footer con fondo transparente. Icono obligatorio y alineación horizontal. |
+| `default` | Header y footer sin líneas divisorias por defecto. Icono obligatorio y alineación horizontal. |
 | `transaction` | Header con `bg-primary text-primary-foreground` (sin borde). Para cabeceras de detalle de transacción |
-| `wizard` | Header con `border-b pb-2`. Usado internamente por `GenericWizard` |
-| `form-tabs` | Header transparente adaptado para pestañas dinámicas. Título + Descripción horizontalmente dinámicos. |
+| `wizard` | Header sin borde y con `pb-2`. Usado internamente por `GenericWizard` |
+| `form-tabs` | Header transparente sin borde, adaptado para pestañas dinámicas. Título + Descripción horizontalmente dinámicos. |
 | `raw` | Sin bordes ni cabecera; sin `ScrollArea`. Para layouts totalmente custom |
 
 States handled: — (sin estado propio; estado lo gestiona el componente padre).
@@ -366,4 +366,13 @@ Ver **[component-drawer.md](./component-drawer.md)** para:
 - Tamaños dinámicos según complejidad (`formDrawerWidth()`)
 - Layout de formulario interno (grid, `FormFooter`, `ActivitySidebar`)
 - Patrón para drawers de solo lectura
+
+### Separadores de cabecera y pie
+
+`BaseModal` aplica la misma geometría limpia en todas sus variantes: la cabecera y el pie **no llevan bordes visibles por defecto**. El contenido se separa por ritmo y fondo, no por líneas horizontales encima de las acciones o debajo del título.
+
+- No escribir `headerClassName="border-b-0"` ni `footerClassName="border-t-0"` en los consumidores: son redundantes.
+- Variantes `wizard`, `form-tabs` y `raw` no restauran separadores de forma automática.
+- Cualquier línea divisoria solo puede introducirse mediante `headerClassName` o `footerClassName` con una excepción visual documentada en el consumidor.
+- El test de contrato impide que `BaseModal` vuelva a añadir `border-b` o `border-t` y impide que los consumidores usen clases redundantes `border-b-0` / `border-t-0`.
 

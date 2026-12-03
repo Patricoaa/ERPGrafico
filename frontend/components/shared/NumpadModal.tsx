@@ -58,8 +58,6 @@ export function NumpadModal({
             description={description}
             icon={icon}
             size="sm"
-            headerClassName="border-b-0"
-            footerClassName="border-t-0"
             centered
             footer={
                 <Button

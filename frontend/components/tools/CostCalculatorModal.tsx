@@ -200,7 +200,6 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
             size="2xl"
             variant="raw"
             hideScrollArea
-            headerClassName="border-b border-border"
             className="h-[90vh] max-h-[95vh] gap-0"
             contentClassName="overflow-hidden"
         >

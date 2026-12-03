@@ -27,8 +27,11 @@ describe("WorkspaceTools", () => {
         const buttons = screen.getAllByRole("button").map(b => b.getAttribute("aria-label"))
         expect(buttons).toEqual(["Buscar (Ctrl K)", "Calculadora de Costos", "Bandeja de entrada"])
         const toolbar = screen.getByRole("toolbar", { name: "Herramientas" })
+        expect(toolbar).toHaveClass("gap-0.5")
         expect(toolbar.className).not.toContain("border-l")
         expect(toolbar.className).not.toContain("pl-")
+        expect(screen.getByRole("button", { name: "Calculadora de Costos" })).toHaveClass("w-10", "px-2")
+        expect(screen.getByRole("button", { name: "Bandeja de entrada" })).toHaveClass("w-10", "px-2")
     })
 
     it("cada herramienta abre su modal", () => {
