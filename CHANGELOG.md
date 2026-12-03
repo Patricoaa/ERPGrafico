@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.51](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.50...v0.4.51) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* wrap fireEvent.click in act() and waitFor modal close in choose operator helper ([29f3850](https://github.com/Patricoaa/ERPGrafico/commit/29f3850b22dcdec41b641d1c2e5a89ae069c5e09))
+
+
+### ⚙️ Refactors
+
+* **forms:** migra los modales a FormStack/FormGrid (ADR-0172 fase 4a) ([78f44d0](https://github.com/Patricoaa/ERPGrafico/commit/78f44d004e4514dc5accb8ba2a337feb89b8926e)), closes [#449](https://github.com/Patricoaa/ERPGrafico/issues/449)
+
 ### [0.4.50](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.49...v0.4.50) (2026-12-03)
 
 
