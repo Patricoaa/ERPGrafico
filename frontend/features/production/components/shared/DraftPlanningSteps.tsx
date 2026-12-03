@@ -79,7 +79,7 @@ export function DraftMaterialsStep({ items, onChange }: DraftListProps<DraftMate
       )}
       <div className="grid gap-2">
         {items.map((m, i) => (
-          <div key={`${m.product_id}-${i}`} className="flex items-center justify-between gap-3 p-3 border rounded-md bg-card">
+          <div key={`${m.product_id}-${i}`} className="flex items-center justify-between gap-3 p-3 surface-item">
             <div className="flex items-center gap-3 min-w-0">
               <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
@@ -146,7 +146,7 @@ export function DraftOutsourcingStep({ items, onChange }: DraftListProps<DraftOu
       )}
       <div className="grid gap-2">
         {items.map((s, i) => (
-          <div key={`${s.product_id}-${i}`} className="flex items-center justify-between gap-3 p-3 border rounded-md bg-card">
+          <div key={`${s.product_id}-${i}`} className="flex items-center justify-between gap-3 p-3 surface-item">
             <div className="flex items-center gap-3 min-w-0">
               <Truck className="h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">

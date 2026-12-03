@@ -20,7 +20,7 @@ export function StageInstructionsPanel({ title, text }: { title: string; text?: 
         <FileText className="h-3.5 w-3.5" />
         {title}
       </h4>
-      <p className="rounded-md border bg-card px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-line">{text}</p>
+      <p className="surface-panel px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-line">{text}</p>
     </section>
   )
 }
