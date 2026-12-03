@@ -34,7 +34,8 @@ export function StockMoveDrawer({ id, open, onOpenChange, stockMoveId }: StockMo
         if (move?.id && move.display_id) setEntityDisplay(LABEL, move.id, move.display_id)
     }, [move?.id, move?.display_id, setEntityDisplay])
 
-    const outputRef = useMemo(() => (move?.id ? { label: LABEL, id: move.id } : null), [move?.id])
+    const moveDocId = move?.id
+    const outputRef = useMemo(() => (moveDocId ? { label: LABEL, id: moveDocId } : null), [moveDocId])
     const output = useDocumentOutput(outputRef)
     const title = move?.display_id ?? `#${entityId}`
 

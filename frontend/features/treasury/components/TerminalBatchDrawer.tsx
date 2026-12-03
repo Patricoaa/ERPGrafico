@@ -34,7 +34,8 @@ export function TerminalBatchDrawer({ id, open, onOpenChange, batchId }: Termina
     if (batch?.id && batch.display_id) setEntityDisplay(LABEL, batch.id, batch.display_id)
   }, [batch?.id, batch?.display_id, setEntityDisplay])
 
-  const outputRef = useMemo(() => (batch?.id ? { label: LABEL, id: batch.id } : null), [batch?.id])
+  const batchDocId = batch?.id
+  const outputRef = useMemo(() => (batchDocId ? { label: LABEL, id: batchDocId } : null), [batchDocId])
   const output = useDocumentOutput(outputRef)
   const title = batch?.display_id ?? `#${entityId}`
 

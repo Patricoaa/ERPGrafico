@@ -42,7 +42,8 @@ export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashM
   }, [movement?.id, displayId, setEntityDisplay])
 
   const cashActions = useCashMovementActions({ movement })
-  const outputRef = useMemo(() => (movement?.id ? { label: LABEL, id: movement.id } : null), [movement?.id])
+  const movementDocId = movement?.id
+  const outputRef = useMemo(() => (movementDocId ? { label: LABEL, id: movementDocId } : null), [movementDocId])
   const output = useDocumentOutput(outputRef)
 
   return (
