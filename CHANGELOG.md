@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.54](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.53...v0.4.54) (2026-12-03)
+
+
+### ⚙️ Refactors
+
+* **forms:** migra los wizards y sus pasos a FormStack/FormGrid (ADR-0172 fase 4b) ([1ff2f39](https://github.com/Patricoaa/ERPGrafico/commit/1ff2f393ddde1c6bb6e2d20ea44871b583336d22)), closes [#450](https://github.com/Patricoaa/ERPGrafico/issues/450)
+
 ### [0.4.53](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.52...v0.4.53) (2026-12-03)
 
 
