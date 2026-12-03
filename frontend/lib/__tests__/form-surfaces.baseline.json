@@ -1,10 +1,4 @@
 {
-  "components/shared/AccountingLinesTable.tsx": [
-    "escala:space-y-0",
-    "escala:space-y-0",
-    "escala:space-y-0",
-    "escala:space-y-0"
-  ],
   "components/shared/DocumentCompletionModal.tsx": [
     "escala:space-y-4"
   ],
@@ -194,10 +188,6 @@
     "escala:space-y-4",
     "escala:space-y-4"
   ],
-  "features/production/components/BOMDrawer.tsx": [
-    "escala:gap-1",
-    "escala:gap-1"
-  ],
   "features/production/components/BOMManager.tsx": [
     "escala:gap-4"
   ],
@@ -273,7 +263,6 @@
     "escala:gap-8",
     "escala:grid-cols-1",
     "escala:md:grid-cols-2",
-    "escala:space-y-1",
     "escala:space-y-6"
   ],
   "features/purchasing/components/ReceiptModal.tsx": [

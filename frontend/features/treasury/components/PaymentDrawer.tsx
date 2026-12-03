@@ -49,7 +49,6 @@ export function PaymentDrawer({
     )
 
     const mode: DrawerMode = modeProp ?? ((initialData ?? fetchedPayment) ? 'edit' : 'create')
-    const isView = mode === 'view'
 
     // Sync loading state
     useEffect(() => {
@@ -58,13 +57,8 @@ export function PaymentDrawer({
         }
     }, [isFetching, onLoadingChange])
 
-    // Show skeleton while fetching for view mode
-    if (isView && entityId && isFetching) {
-        return <PaymentSheet id={entityId} open={open} onOpenChange={setOpen} onActionSuccess={onSuccess} />
-    }
-
     // Delegate based on mode
-    if (isView) {
+    if (mode === 'view') {
         return (
             <PaymentSheet
                 id={entityId}

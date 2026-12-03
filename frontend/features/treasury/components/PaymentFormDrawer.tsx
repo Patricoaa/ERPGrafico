@@ -15,11 +15,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { Landmark, ArrowRightLeft, Hash, Wallet, ClipboardList, CreditCard } from "lucide-react"
 import { LabeledInput, LabeledSelect, FormStack, Section } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
-import { EntityDrawer, type DrawerMode } from "@/features/_shared"
-import { usePayment } from "@/features/treasury/hooks/usePayment"
+import { EntityDrawer } from "@/features/_shared"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
 
 const paymentSchema = z.object({
@@ -49,7 +47,7 @@ interface PaymentFormDrawerProps {
     open?: boolean
     onOpenChange?: (open: boolean) => void
     onLoadingChange?: (loading: boolean) => void
-    mode?: DrawerMode
+    mode?: "create" | "edit"
     paymentId?: number
 }
 
@@ -59,7 +57,6 @@ export function PaymentFormDrawer({
     triggerText = "Registrar Pago",
     open: openProp,
     onOpenChange,
-    onLoadingChange,
     mode: modeProp,
     paymentId,
 }: PaymentFormDrawerProps) {
@@ -68,9 +65,7 @@ export function PaymentFormDrawer({
     const setOpen = onOpenChange || setOpenState
 
     const entityId = paymentId ?? initialData?.id ?? null
-    const mode: DrawerMode = modeProp ?? (entityId ? 'edit' : 'create')
-    const isViewMode = mode === 'view'
-    const { data: paymentData, isLoading: isViewLoading } = usePayment(isViewMode ? entityId : null)
+    const mode: "create" | "edit" = modeProp ?? (entityId ? 'edit' : 'create')
 
     const [loading, setLoading] = useState(false)
     const formId = useId()
@@ -114,7 +109,7 @@ export function PaymentFormDrawer({
     useInitializeDrawerForm({
         form,
         open,
-        initialData: paymentData ?? initialData,
+        initialData,
         defaultValues: () => ({
             payment_type: "INBOUND" as const,
             customer_id: "",
@@ -165,10 +160,10 @@ export function PaymentFormDrawer({
     const formBody = (
                 <Form {...form}>
                     <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-                        <fieldset disabled={loading || isViewMode} className="group"><FormStack level="sections">
+                        <FormStack level="sections">
                             <Section.Header title="Pago" />
-                            <div className="transition-opacity"><FormStack>
-                                {mode === 'create' && (
+                            {mode === 'create' && (
+                                <FormStack>
                                     <FormField
                                         control={form.control}
                                         name="payment_type"
@@ -186,8 +181,8 @@ export function PaymentFormDrawer({
                                             />
                                         )}
                                     />
-                                )}
-                            </FormStack></div>
+                                </FormStack>
+                            )}
 
                             <PaymentMethodSelector
                                 operation={paymentType === "INBOUND" ? "sales" : "purchases"}
@@ -272,14 +267,14 @@ export function PaymentFormDrawer({
                                     )}
                                 />
                             </FormStack>
-                        </FormStack></fieldset>
+                        </FormStack>
                     </form>
                 </Form>
     )
 
     return (
         <>
-            {!isViewMode && openProp === undefined && !initialData && (
+            {openProp === undefined && !initialData && (
                 <Button className="rounded-sm shadow-elevated" onClick={() => setOpen(true)}>
                     {triggerText}
                 </Button>
@@ -290,7 +285,7 @@ export function PaymentFormDrawer({
                 size="medium"
                 open={open}
                 onOpenChange={setOpen}
-                form={isViewMode ? undefined : { id: formId, pending: loading, submitLabel: initialData ? "Actualizar" : "Registrar Pago" }}
+                form={{ id: formId, pending: loading, submitLabel: initialData ? "Actualizar" : "Registrar Pago" }}
                 // The operation is named by what it does (register / edit a payment), not as a «Nuevo Pago» record.
                 identityOptions={{
                     overrideTitle: mode === 'edit' ? "Editar Pago" : "Registrar Pago",

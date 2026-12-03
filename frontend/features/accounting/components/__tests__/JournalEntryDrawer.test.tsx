@@ -36,6 +36,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 }))
 
 import { JournalEntryDrawer } from "../JournalEntryDrawer"
+import { JournalEntryFormDrawer } from "../JournalEntryFormDrawer"
 import type { JournalEntryInitialData } from "@/types/forms"
 
 const draftData = {
@@ -81,5 +82,11 @@ describe("JournalEntryDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByText("El asiento ya está publicado y no se puede modificar.")).toBeInTheDocument()
         expect(screen.getByDisplayValue("Pago de arriendo")).toBeDisabled()
         expect(screen.queryByRole("button", { name: "Actualizar Asiento" })).not.toBeInTheDocument()
+    })
+
+    it("JournalEntryFormDrawer: renderiza directamente en modo creación sin el shell documental", () => {
+        render(<JournalEntryFormDrawer open onOpenChange={vi.fn()} />)
+        expect(screen.getByText("Nuevo Asiento Contable")).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Crear Asiento" })).toBeEnabled()
     })
 })

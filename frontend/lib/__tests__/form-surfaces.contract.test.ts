@@ -18,8 +18,9 @@ import { findFieldContainers } from "./support/formContainers"
  *  - La fase 4 del ADR-0172 termina cuando el baseline queda vacío.
  *  - Regenerar: `FORM_SURFACES_BASELINE=1 npx vitest run lib/__tests__/form-surfaces.contract.test.ts`.
  *
- * Fuera de alcance: `components/ui/` (primitivas), `features/pos/` (layouts táctiles propios) y los
- * componentes `Labeled*`.
+ * Fuera de alcance: `components/ui/` (primitivas), `features/pos/` (layouts táctiles propios), los
+ * componentes `Labeled*` y el interior de celdas de tabla (`<TableCell>`, `<td>`, p. ej. controles
+ * inline de `FormLineItemsTable`).
  */
 
 const ROOT = process.cwd()

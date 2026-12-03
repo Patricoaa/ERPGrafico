@@ -50,7 +50,7 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "inventory.stockmove": E("features/inventory/components/StockMoveDrawer.tsx"),
     "tax.fiscalmatch": E("features/tax/components/FiscalMatchDrawer.tsx"),
     // documents (DocumentSheet / DocumentDrawerShell)
-    // View = document sheet (DocumentDrawerShell); draft create/edit = EntityDrawer master in the same file.
+    // View = document sheet (DocumentDrawerShell); draft create/edit lives in JournalEntryFormDrawer.tsx (auto-checked as entity).
     "accounting.journalentry": D("features/accounting/components/JournalEntryDrawer.tsx"),
     "purchasing.purchasereceipt": D("features/purchasing/components/PurchaseReceiptDrawer.tsx"),
     "purchasing.purchasereturn": D("features/purchasing/components/PurchaseReturnDrawer.tsx"),

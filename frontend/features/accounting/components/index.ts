@@ -2,6 +2,7 @@ export * from './AccountsClientView';
 export * from './AccountRecordDrawer';
 export * from './LedgerDrawer';
 export * from './JournalEntryDrawer';
+export * from './JournalEntryFormDrawer';
 export * from './LedgerSummaryPanel';
 export * from './accountActions';
 export * from '@/features/accounting/journalEntryActions';
