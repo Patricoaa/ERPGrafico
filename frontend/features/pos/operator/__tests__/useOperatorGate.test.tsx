@@ -33,7 +33,10 @@ function passFor(op: { id: number; name: string }, purpose: string, targetId: nu
 }
 
 async function choose(name: RegExp) {
-    fireEvent.click(await screen.findByRole("button", { name }))
+    await act(async () => {
+        fireEvent.click(await screen.findByRole("button", { name }))
+    })
+    await waitFor(() => expect(screen.queryByText("¿Quién opera?")).toBeNull())
 }
 
 beforeEach(() => {
