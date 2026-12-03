@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.48](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.47...v0.4.48) (2026-12-03)
+
+
+### 📚 Documentation
+
+* **adr-0169:** ajustes de la implementación de la fase 3 ([c965b8e](https://github.com/Patricoaa/ERPGrafico/commit/c965b8e11940d60540b6e339ee243b80d5c3d5af))
+* **adr-0169:** ajustes de la implementación de la fase 4 ([8ea90e3](https://github.com/Patricoaa/ERPGrafico/commit/8ea90e33bc29c63eb1718c8e2ca6bd631835c5d8))
+
+
+### ⚙️ Refactors
+
+* **drawers:** cierra baseline ADR-0172 de drawers ([#448](https://github.com/Patricoaa/ERPGrafico/issues/448)) ([8eee90e](https://github.com/Patricoaa/ERPGrafico/commit/8eee90e3ceb4bb14fb090ddff7264a4adff56b6f))
+
 ### [0.4.47](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.46...v0.4.47) (2026-12-03)
 
 
