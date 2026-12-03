@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.50](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.49...v0.4.50) (2026-12-03)
+
+
+### 🚀 Maintenance
+
+* add NODE_NO_WARNINGS env var in vitest setup ([3337a47](https://github.com/Patricoaa/ERPGrafico/commit/3337a478e18d7068802a74845175849326c6f48b))
+
+### [0.4.49](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.48...v0.4.49) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* **production:** cumplir contrato card-family en pasos de OT ([22fa385](https://github.com/Patricoaa/ERPGrafico/commit/22fa3856cd0ca6507c812ca5f5ce3de4e8e2dc69))
+
+### [0.4.48](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.47...v0.4.48) (2026-12-03)
+
+
+### 📚 Documentation
+
+* **adr-0169:** ajustes de la implementación de la fase 3 ([c965b8e](https://github.com/Patricoaa/ERPGrafico/commit/c965b8e11940d60540b6e339ee243b80d5c3d5af))
+* **adr-0169:** ajustes de la implementación de la fase 4 ([8ea90e3](https://github.com/Patricoaa/ERPGrafico/commit/8ea90e33bc29c63eb1718c8e2ca6bd631835c5d8))
+
+
+### ⚙️ Refactors
+
+* **drawers:** cierra baseline ADR-0172 de drawers ([#448](https://github.com/Patricoaa/ERPGrafico/issues/448)) ([8eee90e](https://github.com/Patricoaa/ERPGrafico/commit/8eee90e3ceb4bb14fb090ddff7264a4adff56b6f))
+
 ### [0.4.47](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.46...v0.4.47) (2026-12-03)
 
 

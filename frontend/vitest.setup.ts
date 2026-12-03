@@ -16,6 +16,8 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
 }
 
+// Suppress Node.js deprecation warnings (DEP0205, etc.) in CI
+process.env['NODE_NO_WARNINGS'] = '1'
 // Clean up DOM after each test
 afterEach(() => {
   cleanup()

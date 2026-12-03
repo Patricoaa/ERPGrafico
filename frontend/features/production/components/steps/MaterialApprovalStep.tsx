@@ -34,7 +34,7 @@ export function MaterialApprovalStep({
       )}
       <div className="grid gap-3">
           {stockMaterials.map((m: WorkOrderMaterial) => (
-            <div key={m.id} className="flex items-center justify-between gap-4 p-3 border rounded-md bg-card">
+            <div key={m.id} className="flex items-center justify-between gap-4 p-3 surface-item">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm font-medium truncate">{m.component_name}</p>
                 <p className="text-xs text-muted-foreground">

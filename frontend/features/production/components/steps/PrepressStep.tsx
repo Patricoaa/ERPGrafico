@@ -46,7 +46,7 @@ function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: stri
             href={att.file}
             target="_blank"
             rel="noopener noreferrer"
-            className="pointer-events-auto flex items-center gap-2 rounded-sm border bg-card px-3 py-2 text-xs transition-colors hover:border-primary/40"
+            className="pointer-events-auto flex items-center gap-2 surface-item px-3 py-2 text-xs transition-colors hover:border-primary/40"
           >
             <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="flex-1 truncate font-medium" title={att.original_filename}>{att.original_filename}</span>
@@ -189,7 +189,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
               <h4 className="text-xs font-medium text-muted-foreground">Adjuntos de la OT</h4>
               <div className="space-y-1">
                 {currentOtFiles.map((att) => (
-                  <div key={att.id} className="flex items-center gap-2 rounded-sm border bg-card px-3 py-2 text-xs">
+                  <div key={att.id} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
                     <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <span className="flex-1 truncate">{att.original_filename}</span>
                     <Button
@@ -211,7 +211,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
           {/* New file uploads */}
           <section className="space-y-2">
             {newFiles.map((f, i) => (
-              <div key={i} className="flex items-center gap-2 rounded-sm border bg-card px-3 py-2 text-xs">
+              <div key={i} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <span className="flex-1 truncate">{f.name}</span>
                 <Button
@@ -248,7 +248,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
       />
 
       <section className="space-y-2">
-        <dl className="grid grid-cols-1 gap-3 rounded-sm border bg-card px-4 py-3 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 surface-panel px-4 py-3 text-sm sm:grid-cols-3">
           <div>
             <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Diseño</dt>
             <dd className={cn('mt-0.5', stageData?.design_needed && 'font-medium text-warning-text')}>
