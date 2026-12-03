@@ -19,9 +19,10 @@ interface ToolButtonProps {
     icon: LucideIcon
     onClick: () => void
     badge?: number
+    padded?: boolean
 }
 
-function ToolButton({ label, icon: Icon, onClick, badge }: ToolButtonProps) {
+function ToolButton({ label, icon: Icon, onClick, badge, padded = false }: ToolButtonProps) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -30,7 +31,10 @@ function ToolButton({ label, icon: Icon, onClick, badge }: ToolButtonProps) {
                     size="icon-sm"
                     aria-label={label}
                     onClick={onClick}
-                    className="relative size-control-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                    className={cn(
+                        "relative text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                        padded ? "h-control-md w-10 px-2" : "size-control-md",
+                    )}
                 >
                     <Icon className="size-4" aria-hidden />
                     {badge !== undefined && badge > 0 && (
@@ -64,8 +68,8 @@ export function WorkspaceTools({ onSearchOpen, onCalculatorOpen, onInboxOpen, pe
                 className={cn("flex shrink-0 items-center gap-0.5 self-center ml-1")}
             >
                 <ToolButton label="Buscar (Ctrl K)" icon={Search} onClick={onSearchOpen} />
-                <ToolButton label="Calculadora de Costos" icon={Calculator} onClick={onCalculatorOpen} />
-                <ToolButton label="Bandeja de entrada" icon={Inbox} badge={pendingTasksCount} onClick={onInboxOpen} />
+                <ToolButton label="Calculadora de Costos" icon={Calculator} onClick={onCalculatorOpen} padded />
+                <ToolButton label="Bandeja de entrada" icon={Inbox} badge={pendingTasksCount} onClick={onInboxOpen} padded />
                 {settings && (
                     <>
                         <span className="mx-0.5 h-5 w-px bg-border/60" aria-hidden />

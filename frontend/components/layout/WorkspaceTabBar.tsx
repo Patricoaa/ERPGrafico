@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useRef, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { X, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -33,10 +33,11 @@ interface WorkspaceTabBarProps {
 const TAB_BASE = "group/tab relative flex h-9 min-w-12 items-center overflow-hidden text-xs transition-colors"
 const TAB_ACTIVE = "text-card-foreground"
 const TAB_IDLE = "cursor-pointer text-muted-foreground hover:text-foreground"
-// 10 px de recorte sobre h-9 ≈ 15°: solapa de archivado en la esquina superior derecha.
-const TAB_SURFACE = "pointer-events-none absolute inset-0 rounded-tr-md border-r border-border/60 [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_100%,0_100%)]"
+// 10 px de recorte sobre h-9 ≈ 15°; varios puntos redondean el vértice superior del chaflán.
+const TAB_SURFACE = "pointer-events-none absolute inset-0 rounded-tr-md [clip-path:polygon(0_0,calc(100%_-_14px)_0,calc(100%_-_13px)_0.25px,calc(100%_-_12px)_0.75px,calc(100%_-_11px)_1.5px,calc(100%_-_10px)_2.25px,calc(100%_-_9.5px)_2.7px,calc(100%_-_9px)_3px,100%_100%,0_100%)]"
 const TAB_SURFACE_ACTIVE = `${TAB_SURFACE} bg-card`
-const TAB_SURFACE_IDLE = `${TAB_SURFACE} border-x border-t border-border/60 bg-muted/30`
+const TAB_SURFACE_IDLE = `${TAB_SURFACE} border-l border-t border-border/60 bg-muted/30`
+const TAB_EDGE_IDLE = "pointer-events-none absolute right-[9px] top-[3px] h-[35px] w-px origin-top-left -rotate-[15deg] bg-border/60"
 // Parte trasera que deja ver la inclinación: mismo fondo que la barra (bg-muted/30).
 const TAB_BACK = "pointer-events-none absolute right-0 top-0 h-full w-[10px] bg-muted/30 [clip-path:polygon(0_0,100%_0,100%_100%)]"
 const TAB_TRIGGER = "relative h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
@@ -46,6 +47,7 @@ function TabSurface({ active }: { active: boolean }) {
         <>
             <span data-tab-surface aria-hidden className={active ? TAB_SURFACE_ACTIVE : TAB_SURFACE_IDLE} />
             <span data-tab-back aria-hidden className={TAB_BACK} />
+            {!active && <span data-tab-edge aria-hidden className={TAB_EDGE_IDLE} />}
         </>
     )
 }
@@ -71,7 +73,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
     }, [activeKey, tabs.length])
 
     // Flechas mueven el foco entre pestañas; Enter/Espacio activan (activar descarta el formulario actual).
-    const onKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    const onKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
         const triggers = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])
         const index = triggers.findIndex((el) => el === document.activeElement)
         if (index === -1) return
@@ -90,7 +92,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
     const PageIcon = page?.icon
 
     return (
-        <div className="flex-none h-12 flex items-end gap-2 bg-muted/30 z-30">
+        <div className="flex-none h-12 flex items-end gap-2 bg-muted/30 pr-6 z-30">
             {leading}
 
             {/* Título de la vista = único <h1> de la página (ADR-0079); la pestaña lo muestra. */}
@@ -101,7 +103,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                 role="tablist"
                 aria-label="Pestañas abiertas"
                 onKeyDown={onKeyDown}
-                className="flex min-w-0 flex-1 items-end gap-0 overflow-x-auto scrollbar-hide"
+                className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto scrollbar-hide"
             >
                 <div className={cn(TAB_BASE, "max-w-64", pageActive ? TAB_ACTIVE : TAB_IDLE)}>
                     <TabSurface active={pageActive} />

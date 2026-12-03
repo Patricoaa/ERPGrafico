@@ -43,6 +43,14 @@ Overrides Amendment 1's rail anchoring (ADR-0162 amendment 4). `WorkspaceTools` 
 
 Supersedes Amendment 2's cap and chamfer (ADR-0162 amendment 5). There is no 8-tab limit: tabs shrink to `min-w-12` and then scroll horizontally; the active tab is scrolled into view on open/activate. All tabs (active and idle) have `rounded-tr-md` and a 10 px top-right chamfer (≈15° over `h-9`), with the exposed back painted `bg-muted/30`. Idle tabs keep only top/left/right borders; the close X has no hover background.
 
+### Amendment 4 (2026-12-03) — softened chamfer and tool spacing
+
+The 10 px chamfer keeps its ≈15° angle, but the upper vertex where it meets the tab's top edge is softened with an approximately 4 px visual radius. The right-edge workspace tools use `gap-2`, matching the horizontal spacing used for drawer-header actions.
+
+### Amendment 5 (2026-12-03) — slanted idle edge and compact spacing
+
+Idle tabs draw their right border along the 15° chamfer; active tabs have no lower border. A small `gap-0.5` separates neighboring tabs. Calculator and Inbox buttons receive slightly wider hit areas with horizontal padding. Tool icons keep compact `gap-0.5`; the bar itself has `pr-6` so the group is inset from the right edge.
+
 ## Consequences
 
 - One mental model: the bar says what is open; no hidden stack.

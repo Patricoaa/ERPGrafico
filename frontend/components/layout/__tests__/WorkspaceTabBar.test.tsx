@@ -61,17 +61,23 @@ describe("WorkspaceTabBar", () => {
             expect(tabEl.className).not.toContain("shrink-0")
             const surface = tabEl.querySelector("[data-tab-surface]")
             expect(surface).toHaveClass("rounded-tr-md")
-            expect(surface?.className).toContain("clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_100%,0_100%)")
+            expect(surface?.className).toContain("calc(100%_-_14px)_0")
+            expect(surface?.className).toContain("calc(100%_-_9px)_3px")
             expect(tabEl.querySelector("[data-tab-back]")).toHaveClass("bg-muted/30")
-            if (isActive) expect(surface).toHaveClass("bg-card")
-            else {
-                expect(surface).toHaveClass("bg-muted/30", "border-x", "border-t", "border-border/60")
+            if (isActive) {
+                expect(surface).toHaveClass("bg-card")
                 expect(surface?.className.split(/\s+/)).not.toContain("border-b")
+                expect(tabEl.querySelector("[data-tab-edge]")).toBeNull()
+            }
+            else {
+                expect(surface).toHaveClass("bg-muted/30", "border-l", "border-t", "border-border/60")
+                expect(surface?.className.split(/\s+/)).not.toContain("border-b")
+                expect(tabEl.querySelector("[data-tab-edge]")).toHaveClass("-rotate-[15deg]", "bg-border/60")
             }
         }
         const list = screen.getByRole("tablist")
-        expect(list).toHaveClass("gap-0", "overflow-x-auto")
-        expect(list.parentElement?.className).not.toMatch(/(^|\s)(pl|pr|px)-/)
+        expect(list).toHaveClass("gap-0.5", "overflow-x-auto")
+        expect(list.parentElement).toHaveClass("pr-6")
     })
 
     it("la cruz de cierre no pinta fondo al pasar el ratón", () => {

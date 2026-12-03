@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Check, User, Building2, Plus } from "lucide-react"
+import { Check, User, Building2, Plus, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -104,11 +104,11 @@ export function AdvancedContactSelector({
                 <SelectorTrigger
                     hasValue={!!selectedContact}
                     placeholder={placeholder}
-                    icon={icon}
+                    icon={variant === 'inline' ? icon : undefined}
                     variant={variant}
                     open={open}
                     disabled={disabled}
-                    showChevron={!disabled}
+                    showChevron={variant === 'inline' && !disabled}
                     chevronClassName={cn(variant === 'inline' && "h-3 w-3")}
                     className={cn(variant === 'inline' && className, variant === 'inline' && "px-2")}
                 >
@@ -126,7 +126,7 @@ export function AdvancedContactSelector({
 
     const content = (
             <PopoverContent
-                className="w-[var(--radix-popper-anchor-width)] p-0"
+                className="w-[var(--radix-popover-trigger-width)] p-0"
                 align="start"
             >
                 <div className="p-2">
@@ -159,7 +159,7 @@ export function AdvancedContactSelector({
                             }
                         />
                     </div>
-                    <div className="max-h-[300px] overflow-y-auto space-y-1">
+                    <div className=" overflow-y-auto space-y-1">
                         {searchLoading ? (
                             <div className="p-2 space-y-1">
                                 <CardSkeleton variant="compact" count={5} />
@@ -220,6 +220,7 @@ export function AdvancedContactSelector({
                                 disabled={disabled}
                                 className={className}
                                 icon={icon}
+                                suffix={!disabled ? <ChevronDown className="h-4 w-4 opacity-50" /> : undefined}
                             >
                                 {trigger}
                             </LabeledContainer>

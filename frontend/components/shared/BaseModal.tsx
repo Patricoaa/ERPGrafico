@@ -72,10 +72,9 @@ export function BaseModal({
 
     const headerStyles = cn(
         "px-6 py-3 flex-shrink-0",
-        isTransaction && "bg-primary text-primary-foreground border-b-0",
-        isWizard && "border-b pb-2",
-        isFormTabs && "border-b bg-background/50 backdrop-blur-sm",
-        !isRaw && "border-b border-border",
+        isTransaction && "bg-primary text-primary-foreground",
+        isWizard && "pb-2",
+        isFormTabs && "bg-background/50 backdrop-blur-sm",
         headerClassName
     )
 
@@ -91,7 +90,6 @@ export function BaseModal({
 
     const footerStyles = cn(
         "px-6 py-3 flex-shrink-0",
-        !isRaw && "border-t border-border",
         footerClassName
     )
 

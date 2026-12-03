@@ -39,7 +39,7 @@ export function TreasurySettingsModal({
             hideScrollArea
             className="w-[calc(100vw-1rem)] max-w-[1200px] h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] rounded-md p-0 gap-0"
             contentClassName="p-0 overflow-hidden"
-            headerClassName="border-b border-border/70 px-4 py-3 sm:px-6"
+            headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
         >
             <DrawerLayout
