@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.52](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.51...v0.4.52) (2026-12-03)
+
+
+### 🚀 Maintenance
+
+* PR1 fixes - orderings, validator, Select, script manual, pagination tests ([70205b1](https://github.com/Patricoaa/ERPGrafico/commit/70205b1dd2818bd064d01c33f64322f5ba1bdd35))
+
+
+### 🐛 Bug Fixes
+
+* **billing:** usa la fecha local en el script de smoke de notas ([fcf28a7](https://github.com/Patricoaa/ERPGrafico/commit/fcf28a7d05a2656645b41c3d50a47bc2c6c1721d))
+* completa los archivos que faltaban en PR1 ([fa67d07](https://github.com/Patricoaa/ERPGrafico/commit/fa67d07482662f262dc50bf341354eba6caafb3e))
+
 ### [0.4.51](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.50...v0.4.51) (2026-12-03)
 
 
