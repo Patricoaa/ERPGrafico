@@ -57,8 +57,9 @@ import type {
 export const treasuryApi = {
     // ========== Terminals ==========
 
+    /** Management list: every terminal, archived ones included (the POS uses its own endpoint call). */
     getTerminals: async (): Promise<Terminal[]> => {
-        const response = await api.get<Terminal[]>('/treasury/pos-terminals/')
+        const response = await api.get<Terminal[]>('/treasury/pos-terminals/', { params: { is_active: 'all' } })
         // eslint-disable-next-line pagination/no-raw-response-data -- master data, no pagination
         return response.data
     },

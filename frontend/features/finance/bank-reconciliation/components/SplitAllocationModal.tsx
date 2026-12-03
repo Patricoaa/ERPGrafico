@@ -1,0 +1,215 @@
+"use client"
+
+import { useEffect } from "react"
+import { formatCurrency } from "@/lib/money"
+import { BaseModal, FormFooter, CancelButton, SubmitButton, IconButton, FormLineItemsTable, Metric, MetricStrip } from "@/components/shared"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Plus, Trash2, CheckCircle2 } from "lucide-react"
+import { TableBody, TableCell, TableRow } from "@/components/ui/table"
+
+import { useAllocateMutation } from "../hooks/useReconciliationMutations"
+import { usePendingInvoices } from "../../hooks"
+import type { ReconciliationSystemItem } from "../types"
+interface InvoiceItem {
+    id: number
+    display_id: string
+    contact_name: string
+    total: string
+}
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { z } from "zod"
+import { useForm, useFieldArray } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { isZeroTolerance, safeDifference, safeSum, safeParseFloat } from "@/lib/math"
+
+const allocationSchema = z.object({
+    allocations: z.array(z.object({
+        invoice: z.number().optional(),
+        notes: z.string().optional(),
+        amount: z.number()
+    }))
+})
+
+type AllocationFormValues = z.infer<typeof allocationSchema>
+
+interface SplitAllocationModalProps {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    payment: ReconciliationSystemItem | null
+    treasuryAccountId?: number
+    onSuccess?: () => void
+}
+
+export function SplitAllocationModal({ open, onOpenChange, payment, treasuryAccountId, onSuccess }: SplitAllocationModalProps) {
+    const { allocate, isAllocating } = useAllocateMutation(payment?.id || 0, treasuryAccountId)
+
+    const form = useForm<AllocationFormValues>({
+        resolver: zodResolver(allocationSchema),
+        defaultValues: {
+            allocations: []
+        }
+    })
+
+    const { fields, append, remove } = useFieldArray({
+        control: form.control,
+        name: "allocations"
+    })
+
+    const { data: invoices = [], isLoading: loadingInvoices } = usePendingInvoices(open && !!payment)
+
+    useEffect(() => {
+        if (open && payment && fields.length === 0) {
+            form.reset({
+                allocations: [{
+                    amount: Math.abs(safeParseFloat(payment.amount)),
+                    notes: ''
+                }]
+            })
+        }
+    }, [open, payment, fields.length, form])
+
+    if (!payment) return null
+
+    const totalPayment = Math.abs(safeParseFloat(payment.amount))
+    const watchedAllocations = form.watch("allocations")
+    const currentSum = safeSum(watchedAllocations.map(a => safeParseFloat(a.amount)))
+    const remaining = safeDifference(totalPayment, currentSum)
+
+    const handleSave = async (validateSum: boolean) => {
+        const values = form.getValues()
+        try {
+            await allocate({
+                allocations: values.allocations,
+                validateSum
+            })
+            onSuccess?.()
+            onOpenChange(false)
+        } catch {
+            // Handled in mutation
+        }
+    }
+
+    const invoiceOptions = (invoices as unknown as InvoiceItem[]).map((inv: InvoiceItem) => ({
+        value: String(inv.id),
+        label: `${inv.display_id} - ${inv.contact_name} - ${formatCurrency(safeParseFloat(inv.total))}`,
+    }))
+
+    return (
+        <BaseModal
+            size="md"
+            open={open}
+            onOpenChange={onOpenChange}
+            icon={Plus}
+            title="Distribuir Movimiento"
+            description={`Distribuir monto del pago ${payment.display_id || payment.code || 'PEND'} entre múltiples documentos.`}
+            footer={
+                <FormFooter
+                    leftActions={
+                        <CancelButton onClick={() => onOpenChange(false)} type="button">Cancelar</CancelButton>
+                    }
+                    actions={
+                        <>
+                            <Button
+                                variant="secondary"
+                                onClick={() => handleSave(false)}
+                                disabled={isAllocating || fields.length === 0}
+                                type="button"
+                                className="h-control-md px-5 text-3xs font-medium tracking-widest uppercase rounded-sm shadow-card"
+                            >
+                                Guardar Borrador
+                            </Button>
+                            <SubmitButton
+                                onClick={() => handleSave(true)}
+                                disabled={isAllocating || !isZeroTolerance(remaining) || fields.length === 0}
+                                loading={isAllocating}
+                                icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                                type="button"
+                            >
+                                Finalizar Distribución
+                            </SubmitButton>
+                        </>
+                    }
+                />
+            }
+        >
+            <form onSubmit={form.handleSubmit(() => {})} className="space-y-6 max-w-3xl mx-auto">
+                <MetricStrip label="Distribución de montos" singleRow>
+                    <Metric
+                        label="Monto Total a Distribuir"
+                        value={formatCurrency(totalPayment)}
+                    />
+                    <Metric
+                        label="Suma Asignada"
+                        value={formatCurrency(currentSum)}
+                    />
+                    <Metric
+                        label="Diferencia"
+                        tone={isZeroTolerance(remaining) ? "success" : remaining < 0 ? "destructive" : "warning"}
+                        value={formatCurrency(remaining)}
+                    />
+                </MetricStrip>
+
+                <FormLineItemsTable
+                    columns={[
+                        { header: "Factura/Documento", width: "w-[30%]", align: "left" },
+                        { header: "Notas", width: "w-[40%]", align: "left" },
+                        { header: "Monto", width: "w-[20%]", align: "right" },
+                        { header: "", width: "w-[10%]" },
+                    ]}
+                    onAdd={() => append({ amount: remaining > 0 ? remaining : 0, notes: '' })}
+                    addButtonText="Agregar distribución"
+                >
+                    <TableBody>
+                        {fields.map((field, idx) => (
+                            <TableRow key={field.id}>
+                                <TableCell>
+                                    <Select
+                                        value={form.watch(`allocations.${idx}.invoice`) ? String(form.watch(`allocations.${idx}.invoice`)) : undefined}
+                                        onValueChange={(val) => form.setValue(`allocations.${idx}.invoice`, parseInt(val))}
+                                    >
+                                        <SelectTrigger className="w-full h-control-sm text-xs">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {invoiceOptions.map((opt) => (
+                                                <SelectItem key={opt.value} value={opt.value}>
+                                                    {opt.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </TableCell>
+                                <TableCell>
+                                    <Input
+                                        {...form.register(`allocations.${idx}.notes`)}
+                                        className="h-control-sm text-xs"
+                                        />
+                                </TableCell>
+                                <TableCell>
+                                    <Input
+                                        {...form.register(`allocations.${idx}.amount`)}
+                                        className="h-control-sm font-mono text-right text-xs"
+                                        type="number"
+                                        step="1"
+                                        onChange={(e) => form.setValue(`allocations.${idx}.amount`, parseFloat(e.target.value) || 0)}
+                                    />
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <IconButton
+                                        className="h-control-sm w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                        onClick={() => remove(idx)}
+                                        type="button"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </IconButton>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </FormLineItemsTable>
+
+            </form>
+        </BaseModal>
+    )
+}

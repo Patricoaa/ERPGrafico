@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react"
 import { BookOpen, CheckCircle2, HandCoins, ListOrdered, Save, ShieldCheck, Sparkles, Trash2, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { EditableCollection } from "@/components/entity-view"
-import { Button } from "@/components/ui/button"
 import {
     ActionConfirmModal, FormFooter, IconButton, Section, SubmitButton, type DocumentActionItem,
 } from "@/components/shared"
@@ -41,7 +40,7 @@ function previredStatus(payroll: Payroll, payments: PayrollPayment[]) {
 /**
  * Ficha documental de la liquidación de sueldo (ADR-0083, component-document-sheet.md).
  * Borrador: haberes/descuentos y anticipos/préstamos se editan en línea y se guardan juntos;
- * el pie lleva Eliminar borrador · Propuesta inicial · Guardar cambios · Contabilizar.
+ * el pie lleva Propuesta inicial · Guardar cambios · Contabilizar y «Eliminar borrador» va en el ⋮.
  * Contabilizada: Resumen de solo lectura y pagos (sueldo, Previred) en el menú de acciones.
  */
 export function PayrollDetailDrawer({ payrollId, open, onOpenChange, onUpdate, embedded = false }: PayrollDetailDrawerProps) {
@@ -183,15 +182,14 @@ export function PayrollDetailDrawer({ payrollId, open, onOpenChange, onUpdate, e
         onClick: () => setDialog("previred"), disabled: previred.isPaid, disabledReason: "Previred pagado",
     }
     const primaryAction = isPosted ? (!salaryPaid ? salaryAction : !previred.isPaid ? previredAction : null) : null
-    const actions = isPosted ? [salaryAction, previredAction].filter(a => a.id !== primaryAction?.id) : []
+    const deleteAction: DocumentActionItem = {
+        id: "delete-draft", label: "Eliminar borrador", icon: Trash2, destructive: true,
+        onClick: () => setDialog("delete"), disabled: busy !== null || draft.isSaving,
+    }
+    const actions = isPosted ? [salaryAction, previredAction].filter(a => a.id !== primaryAction?.id) : payroll ? [deleteAction] : []
 
     const footer = payroll && !isPosted ? (
         <FormFooter
-            leftActions={
-                <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDialog("delete")} disabled={busy !== null || draft.isSaving}>
-                    <Trash2 className="h-4 w-4" /> Eliminar borrador
-                </Button>
-            }
             actions={
                 <>
                     <SubmitButton type="button" variant="outline" icon={Sparkles} loading={busy === "proforma"} disabled={busy !== null || draft.isSaving} onClick={() => void handleProforma()}>

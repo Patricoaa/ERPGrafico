@@ -1,164 +1,93 @@
 "use client"
 
-import { showApiError } from "@/lib/errors"
 import { useState } from "react"
-import { useForm, type Resolver } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { Drawer, CancelButton, FormFooter, FormSplitLayout, LabeledInput } from "@/components/shared"
+import { LabeledInput, MultiTagInput, Section, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { SubmitButton } from "@/components/shared"
-import { EntitySidebar } from "@/features/comments"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import { useAttributes, type Attribute } from "@/features/inventory/hooks/useAttributes"
-import { useSuggestions } from "@/hooks/useSuggestions"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { MultiTagInput } from "@/components/shared"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { useSuggestions } from "@/hooks/useSuggestions"
+import { showApiError } from "@/lib/errors"
+import { attributeActions } from "./attributeActions"
+import { useAttributeRecordActions } from "../hooks/useAttributeRecordActions"
+import { attributeSchema, type AttributeFormValues } from "./attribute/schema"
 
-const attributeSchema = z.object({
-    name: z.string().min(1, "El nombre es requerido"),
-    values: z.array(z.string()),
-})
-
-type AttributeFormValues = z.infer<typeof attributeSchema>
+const EMPTY: AttributeFormValues = { name: "", values: [] }
 
 interface AttributeDrawerProps {
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
+    open: boolean
+    onOpenChange: (open: boolean) => void
     initialData?: Partial<Attribute>
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function AttributeDrawer({ open: openProp, onOpenChange, initialData, onSuccess, mode: modeProp }: AttributeDrawerProps) {
-    const [openState, setOpenState] = useState(false)
-    const open = openProp !== undefined ? openProp : openState
-    const setOpen = onOpenChange || setOpenState
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-
+/** Atributo de producto — arquetipo catálogo (ADR-0170). */
+export function AttributeDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: AttributeDrawerProps) {
     const { saveAttribute, createAttributeValue, isSaving } = useAttributes()
 
-    const form = useForm<AttributeFormValues>({
-        resolver: zodResolver(attributeSchema) as unknown as Resolver<AttributeFormValues>,
-        defaultValues: {
-            name: "",
-            values: [],
-        },
-    })
+    const form = useForm<AttributeFormValues>({ resolver: zodResolver(attributeSchema), defaultValues: EMPTY })
     const attrValues = form.watch("values")
-
-    const [valueInput] = useState("")
-    const { suggestions, isLoading: isLoadingSuggestions } = useSuggestions(
-        "/inventory/attribute-values/filter-suggestions/",
-        valueInput
-    )
-
-    const width = formDrawerWidth("simple", !!initialData?.id)
+    const { suggestions, isLoading: isLoadingSuggestions } = useSuggestions("/inventory/attribute-values/filter-suggestions/", "")
 
     useInitializeDrawerForm<Partial<Attribute>, AttributeFormValues>({
         form,
         open,
         initialData: initialData && Object.keys(initialData).length > 0 ? initialData : null,
+        recordPending,
         mapData: (data) => ({ name: data.name || "", values: data.values?.map((v) => v.value) ?? [] }),
-        defaultValues: { name: "", values: [] },
+        defaultValues: EMPTY,
         guardName: initialData?.name,
     })
 
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useAttributeRecordActions()
+    const { forDrawer } = useRecordActions(attributeActions, recordActions.ctx, "inventory.attribute")
+    const record = initialData?.id != null
+        ? { id: initialData.id, name: initialData.name ?? "", is_active: initialData.is_active !== false }
+        : null
+
     async function onSubmit(data: AttributeFormValues) {
         try {
-            const saved = await saveAttribute({
-                id: initialData?.id ?? null,
-                payload: { name: data.name },
-            })
-
-            if (attrValues.length > 0) {
-                const existingNames = new Set(
-                    (initialData?.values ?? []).map((v) => v.value)
-                )
-                const newValues = attrValues.filter((v) => !existingNames.has(v))
-                if (newValues.length > 0) {
-                    await Promise.all(
-                        newValues.map((val) =>
-                            createAttributeValue({ attribute: saved.id, value: val })
-                        )
-                    )
-                }
+            const saved = await saveAttribute({ id: initialData?.id ?? null, payload: { name: data.name } })
+            const existing = new Set((initialData?.values ?? []).map((v) => v.value))
+            const newValues = data.values.filter((v) => !existing.has(v))
+            if (newValues.length > 0) {
+                await Promise.all(newValues.map((value) => createAttributeValue({ attribute: saved.id, value })))
             }
-
             form.reset()
-            setOpen(false)
-            if (onSuccess) onSuccess()
+            onOpenChange(false)
+            onSuccess?.()
         } catch (error: unknown) {
             showApiError(error, "Error al guardar el atributo")
         }
     }
 
-    const identity = useDrawerIdentity('inventory.attribute', mode, initialData, {
-        overrideSubtitle: initialData?.id
-            ? "Modifique el nombre o gestione los valores del atributo."
-            : "Defina un nuevo atributo para generar variaciones de producto.",
-    })
-
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
-            open={open}
-            onOpenChange={setOpen}
-            side="left"
-            defaultSize={width}
-            mode={mode}
-            icon={identity.icon}
-            title={identity.title}
-            subtitle={identity.subtitle}
-            footer={isView ? undefined : (
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => setOpen(false)} disabled={isSaving} />
-                            <SubmitButton type="submit" form="attribute-form" loading={isSaving}>
-                                {mode === 'create' ? "Crear Atributo" : "Guardar Cambios"}
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            )}
-        >
-            <FormSplitLayout
-                className="space-y-6 p-6"
-                collapsible
-                collapseStorageKey="erpgrafico.drawer.sidebar.attribute"
-                sidebar={initialData?.id ? (
-                    <EntitySidebar
-                        entityId={initialData.id}
-                        entityType="attribute"
-                    />
-                ) : undefined}
-                showSidebar={!!initialData?.id}
+        <>
+            <EntityDrawer
+                archetype="catalog"
+                size="simple"
+                label="inventory.attribute"
+                // Its comments model is `productattribute`, not the label's `attribute`.
+                auditType="attribute"
+                record={initialData?.id != null ? initialData : null}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                actions={forDrawer(record)}
+                form={{ id: "attribute-form", pending: isSaving, fields: ["name", "values"] }}
             >
                 <Form {...form}>
-                    <form
-                        id="attribute-form"
-                        onSubmit={form.handleSubmit(onSubmit)}
-                    >
-                        <fieldset disabled={isView} className="contents">
-                            <div className="space-y-6">
-                                <FormField
-                                    control={form.control}
-                                    name="name"
-                                    render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Nombre del Atributo"
-                                            required
-                                            placeholder="Ej: Color, Talla"
-                                            error={fieldState.error?.message}
-                                            {...field}
-                                        />
-                                    )}
-                                />
-
+                    <form id="attribute-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <Section title="General">
+                            <FormStack level="sections">
+                                <FormField control={form.control} name="name" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Nombre del Atributo" required placeholder="Ej: Color, Talla" error={fieldState.error?.message} {...field} />
+                                )} />
                                 <MultiTagInput
                                     label="Valores del Atributo"
                                     placeholder="Escribe un valor y pulsa Enter..."
@@ -169,11 +98,12 @@ export function AttributeDrawer({ open: openProp, onOpenChange, initialData, onS
                                     isLoadingSuggestions={isLoadingSuggestions}
                                     hint="Define los valores posibles (ej: Rojo, Azul, Verde). Puedes escribir nuevos o seleccionar de los existentes."
                                 />
-                            </div>
-                        </fieldset>
+                            </FormStack>
+                        </Section>
                     </form>
                 </Form>
-            </FormSplitLayout>
-        </Drawer>
+            </EntityDrawer>
+            {recordActions.dialogs}
+        </>
     )
 }

@@ -140,6 +140,7 @@ graph TD
 - **`PageHeader`**: Para el título de la vista principal, migas de pan y acciones globales arriba a la derecha.
 - **`PageTabs`**: Para navegación secundaria dentro de una página.
 - **`CollapsibleSheet`**: Cuando necesites un panel lateral con contenido secundario (ej. Ver el detalle de una orden al lado de un listado).
+- **`EntityDrawer`** (`@/features/_shared`, [contrato](./component-entity-drawer.md), ADR-0170): **todo drawer que muestra una entidad** (crear, ver o editar un registro). Elegir el arquetipo (`catalog`, `master`, `record`, `ledger`; los documentos usan `DocumentSheet`); el marco pone cabecera, ⋮, modo según permiso y política, riel y pie.
 - **`Drawer`**: Superficie modal que se despliega desde los bordes de la página. Compatible con **formularios CRUD** (create/edit) y subvistas de datos (tablas, históricos, libros mayores). Preserva el contexto visual de la página subyacente. Para formularios, usar `side="left"` y dimensionar según la tabla en [component-drawer.md](./component-drawer.md).
 - **`EntityDetailPage`**: ~~Shell de página completa para rutas `[id]`.~~ **Eliminado (T-95).** Las rutas `[id]` redirigen server-side a `<list_url>?selected={id}` per ADR-0020. Ver [list-modal-edit-pattern.md](./list-modal-edit-pattern.md).
 - **Skeletons (`SkeletonShell`, `CardSkeleton`, `PageLayoutSkeleton`)**: Úsalos durante el renderizado inicial y las transiciones asíncronas para evitar el salto de layout (CLS). El skeleton de tablas está integrado en `Collection.*` (`isLoading` de la fuente) y, en el sistema congelado, en `DataTable` (`isLoading` + `skeletonRows`).
@@ -164,7 +165,7 @@ graph TD
 ```
 
 - **`TabBar`**: Obligatorio en Complejo/Ficha Maestra, y en Estándar con ≥5 dominios. Horizontal para 2–4 tabs; Vertical (sawtooth) para ≥5 tabs o modal `xl`+. Ver [component-form-patterns.md §3](./component-form-patterns.md).
-- **`FormSplitLayout`**: Obligatorio en modo edición para integrar `ActivitySidebar`.
+- **`EntityDrawer`** ([contrato](./component-entity-drawer.md)): marco único de los drawers de entidad; el riel de comentarios y actividad lo pone el marco (`FormSplitLayout` se retiró en ADR-0170).
 - **`Section`** ([contrato](./component-section.md)): cabecera + filas (checklists, resúmenes, tabs de perfil/drawers). `Section.Header` es el separador visual dentro de un tab o formulario sin tabs (sustituye a `FormSection`).
 - **`FormFooter`**: **Obligatorio** en todo formulario modal. Layout de botones: danger (izquierda) + cancel/submit (derecha). Nunca `<div>` raw.
 - **`Drawer`**: Para subvistas que se superponen sobre la página sin perder su contexto. Compatible con formularios CRUD y subvistas de solo lectura (tablas, históricos). Ancho recomendado: `40%–75%` según categoría del formulario (ver [component-drawer.md](./component-drawer.md)).

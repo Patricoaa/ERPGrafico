@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { DataCell, MoneyDisplay, StaleDataBanner } from "@/components/shared"
+import { DataCell, MoneyDisplay, Section, StaleDataBanner } from "@/components/shared"
 import { DocumentRefLink, DocumentSheet, SHEET_LEFT } from "@/features/documents"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useCheck } from '../hooks/useChecks'
@@ -53,16 +53,17 @@ export function CheckDrawer({ id, open, onOpenChange }: CheckDrawerProps) {
                             </span>
                         ),
                     },
-                    { label: "Girador", value: check.counterparty_name ?? check.drawer_name ?? null },
-                    {
-                        label: "OV asociada",
-                        hidden: !check.sale_order_display,
-                        value: check.sale_order ? (
-                        <DocumentRefLink documentRef={check.sale_order_document} />
-                    ) : null,
-                    },
-                    { label: "Notas", value: check.notes || null, span: 3, hidden: !check.notes },
                 ] : []}
+                sections={check ? [{
+                    title: "Origen",
+                    content: (
+                        <Section>
+                            <Section.Row variant="stat" title="Girador" value={check.counterparty_name ?? check.drawer_name ?? "—"} plain />
+                            {check.sale_order && <Section.Row variant="stat" title="OV asociada" value={<DocumentRefLink documentRef={check.sale_order_document} />} plain />}
+                            {check.notes && <Section.Row variant="stat" title="Notas" value={check.notes} plain />}
+                        </Section>
+                    ),
+                }] : []}
             />
         </>
     )

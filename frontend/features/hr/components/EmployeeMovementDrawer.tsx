@@ -1,9 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { FileText, Link2 } from "lucide-react"
+import { FileText } from "lucide-react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { showApiError } from "@/lib/errors"
 import { useEmployees } from "@/features/hr/hooks/useEmployees"
@@ -12,18 +12,12 @@ import { employeeSelectOptions } from "../employeeOptions"
 import { employeeMovementFormSchema, type EmployeeMovementFormValues } from "../schemas/employeeMovement.schema"
 import { LoanScheduleTable } from "./LoanScheduleTable"
 import type { Employee, EmployeeMovement, LoanSchedulePreviewRow } from "@/types/hr"
-import { EntitySidebar } from "@/features/comments"
 import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from "@/features/documents"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
-import {
-    DocumentActionsMenu,
-    CancelButton, Drawer, DrawerLayout, FormFooter, FormSplitLayout, LabeledInput, LabeledSelect,
-    PeriodValidationDateInput, SubmitButton,
-} from "@/components/shared"
-import { useDrawerIdentity, type DrawerMode } from "@/features/_shared"
+import { LabeledInput, LabeledSelect, PeriodValidationDateInput, FormStack, FormGrid } from "@/components/shared"
+import { EntityDrawer, relationsTab, type EntityDrawerContext } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
-import { formDrawerWidth } from "@/lib/form-widths"
 import { formatCurrency } from "@/lib/money"
 
 export interface EmployeeMovementDrawerProps {
@@ -33,12 +27,17 @@ export interface EmployeeMovementDrawerProps {
     employees?: Employee[]
     /** En creación recibe el cuerpo para continuar con el pago; en edición no recibe nada. */
     onSaved: (payload?: Record<string, unknown>) => void
-    mode?: DrawerMode
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     /** Creación desde la ficha del empleado: fija el empleado y el tipo inicial. */
     fixedEmployeeId?: number
     initialKind?: "ADVANCE" | "LOAN"
 }
 
+const FIELDS = [
+    "kind", "employee", "amount", "date", "notes", "rate", "rate_period",
+    "installments_count", "first_installment_year", "first_installment_month",
+]
 const KIND_OPTIONS = [
     { value: "ADVANCE", label: "Anticipo" },
     { value: "LOAN", label: "Préstamo" },
@@ -67,20 +66,17 @@ function movementToFormValues(data: EmployeeMovement): EmployeeMovementFormValue
 /** La tasa se captura en porcentaje (1 = 1 %); el backend recibe el decimal. */
 const percentToDecimal = (percent: string) => String(Number((parseFloat(percent) / 100).toFixed(6)))
 
-export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees: employeesProp, onSaved, mode: modeProp, fixedEmployeeId, initialKind }: EmployeeMovementDrawerProps) {
+/** Anticipo o préstamo a un empleado: formulario editable mientras es borrador — arquetipo catálogo (ADR-0170). */
+export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees: employeesProp, onSaved, recordPending = false, fixedEmployeeId, initialKind }: EmployeeMovementDrawerProps) {
     const { employees: fetchedEmployees } = useEmployees()
     const employees = employeesProp ?? fetchedEmployees
     const employeeOptions = employeeSelectOptions(employees, movement)
     // Misma ventana que pide la pestaña → una sola petición compartida (ADR-0155).
     const { data: relations } = useDocumentRelations("hr.employeemovement", movement?.id ?? null, { window: "recent" })
-    const mode: DrawerMode = !movement ? (modeProp ?? "create")
-        : movement.is_editable === false ? "view"
-        : (modeProp ?? "edit")
-    const isView = mode === "view"
+    const formId = useId()
     const { createMovement, isSaving: saving, previewSchedule, isPreviewing } = useEmployeeMovementMutations()
     const { dateString } = useServerDate()
     const [preview, setPreview] = useState<LoanSchedulePreviewRow[]>([])
-    const width = formDrawerWidth("medium", !!movement)
 
     /** Primera cuota por defecto: el mes siguiente a la fecha del servidor. */
     const nextMonth = () => {
@@ -108,6 +104,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
         form,
         open,
         initialData: movement,
+        recordPending,
         mapData: movementToFormValues,
         defaultValues: emptyValues,
     })
@@ -166,9 +163,6 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
         }
     }
 
-    const identity = useDrawerIdentity("hr.employeemovement", mode, movement, {
-        overrideSubtitle: movement ? "Revise los datos del movimiento con el empleado." : "Registre un anticipo o un préstamo para descontar en la liquidación.",
-    })
     // ADR-0169: comprobante en PDF desde la salida documental
     const movementId = movement?.id
     const outputRef = useMemo(() => (movementId ? { label: "hr.employeemovement", id: movementId } : null), [movementId])
@@ -176,19 +170,20 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
 
     const scheduleRows = movement?.installments?.length ? movement.installments : preview
 
-    const fields = (
+    const renderFields = (ctx: EntityDrawerContext) => {
+        const locked = (name: string) => !ctx.isFieldEditable(name)
+        return (
         <Form {...form}>
-            <form id="employee-movement-form" onSubmit={form.handleSubmit(onSubmit)}>
-                <fieldset disabled={isView} className="contents">
-                    <div className="space-y-6">
+            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                    <FormStack level="sections">
                         <FormField control={form.control} name="kind" render={({ field }) => (
-                            <LabeledSelect label="Tipo" required value={field.value} onChange={changeKind} options={KIND_OPTIONS} disabled={!!movement} />
+                            <LabeledSelect label="Tipo" required value={field.value} onChange={changeKind} options={KIND_OPTIONS} disabled={!!movement || locked("kind")} />
                         )} />
                         <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
-                            <LabeledSelect label="Empleado" required value={field.value} onChange={field.onChange} error={fieldState.error?.message} options={employeeOptions} disabled={!!fixedEmployeeId} />
+                            <LabeledSelect label="Empleado" required value={field.value} onChange={field.onChange} error={fieldState.error?.message} options={employeeOptions} disabled={!!fixedEmployeeId || locked("employee")} />
                         )} />
                         <FormField control={form.control} name="amount" render={({ field, fieldState }) => (
-                            <LabeledInput label="Monto ($)" required type="number" placeholder="0" error={fieldState.error?.message} {...field} />
+                            <LabeledInput label="Monto ($)" required type="number" placeholder="0" disabled={locked("amount")} error={fieldState.error?.message} {...field} />
                         )} />
                         <FormField control={form.control} name="date" render={({ field }) => (
                             <PeriodValidationDateInput
@@ -197,28 +192,29 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                                 date={field.value ? new Date(field.value + "T12:00:00") : undefined}
                                 onDateChange={(d) => field.onChange(d ? d.toISOString().split("T")[0] : "")}
                                 validationType="accounting"
+                                disabled={locked("date")}
                             />
                         )} />
 
                         {isLoan && (
                             <div className="space-y-4 rounded-md border border-border p-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="rate" render={({ field, fieldState }) => (
-                                        <LabeledInput label="Tasa de interés (%)" required type="number" step="0.01" error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="rate_period" render={({ field }) => (
-                                        <LabeledSelect label="Periodicidad de la tasa" required value={field.value} onChange={field.onChange} options={PERIOD_OPTIONS} />
-                                    )} />
-                                    <FormField control={form.control} name="installments_count" render={({ field, fieldState }) => (
-                                        <LabeledInput label="N° de cuotas" required type="number" error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="first_installment_year" render={({ field, fieldState }) => (
-                                        <LabeledInput label="Año primera cuota" required type="number" error={fieldState.error?.message} {...field} />
-                                    )} />
-                                    <FormField control={form.control} name="first_installment_month" render={({ field }) => (
-                                        <LabeledSelect label="Mes primera cuota" required value={field.value} onChange={field.onChange} options={MONTH_OPTIONS} />
-                                    )} />
-                                </div>
+                                <FormGrid>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="rate" render={({ field, fieldState }) => (
+                                        <LabeledInput label="Tasa de interés (%)" required type="number" step="0.01" disabled={locked("rate")} error={fieldState.error?.message} {...field} />
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="rate_period" render={({ field }) => (
+                                        <LabeledSelect label="Periodicidad de la tasa" required value={field.value} onChange={field.onChange} options={PERIOD_OPTIONS} disabled={locked("rate_period")} />
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="installments_count" render={({ field, fieldState }) => (
+                                        <LabeledInput label="N° de cuotas" required type="number" disabled={locked("installments_count")} error={fieldState.error?.message} {...field} />
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="first_installment_year" render={({ field, fieldState }) => (
+                                        <LabeledInput label="Año primera cuota" required type="number" disabled={locked("first_installment_year")} error={fieldState.error?.message} {...field} />
+                                    )} /></FormGrid.Item>
+                                    <FormGrid.Item span={2}><FormField control={form.control} name="first_installment_month" render={({ field }) => (
+                                        <LabeledSelect label="Mes primera cuota" required value={field.value} onChange={field.onChange} options={MONTH_OPTIONS} disabled={locked("first_installment_month")} />
+                                    )} /></FormGrid.Item>
+                                </FormGrid>
                                 {!movement && (
                                     <Button type="button" variant="outline" size="sm" onClick={calculate} disabled={isPreviewing}>
                                         Calcular cuotas
@@ -229,7 +225,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                         )}
 
                         <FormField control={form.control} name="notes" render={({ field }) => (
-                            <LabeledInput as="textarea" label="Notas" rows={2} {...field} />
+                            <LabeledInput as="textarea" label="Notas" rows={2} disabled={locked("notes")} {...field} />
                         )} />
 
                         {movement && movement.allocations.length > 0 && (
@@ -245,61 +241,39 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                                 </ul>
                             </div>
                         )}
-                    </div>
-                </fieldset>
+                    </FormStack>
             </form>
         </Form>
-    )
+        )
+    }
 
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="master"
+                size="medium"
+                label="hr.employeemovement"
+                record={movement}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                side="left"
-                defaultSize={width}
-                icon={identity.icon}
-                title={identity.title}
-                headerActions={outputRef ? <DocumentActionsMenu output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }} /> : undefined}
-                subtitle={identity.subtitle}
-                mode={mode}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} />
-                                <SubmitButton type="submit" onClick={form.handleSubmit(onSubmit)} loading={saving}>
-                                    {mode === "create" ? "Registrar" : "Actualizar"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
+                form={{ id: formId, pending: saving, fields: FIELDS }}
             >
-                {movement ? (
-                    <DrawerLayout
-                        rightRail={<EntitySidebar entityId={movement.id} entityType="employeemovement" title="Historial" />}
-                        rightRailCollapsible
-                        rightRailStorageKey="erpgrafico.drawer.sidebar.employeemovement"
-                        noPadding
+                {(ctx) => movement ? (
+                    <EntityDrawer.Tabs
                         tabs={[
-                            { value: "details", label: "Datos", icon: FileText, className: "space-y-6 p-6", content: fields },
+                            // forceMount: the footer submits the form from any tab.
+                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, content: renderFields(ctx) },
                             {
-                                value: "relations",
-                                label: "Relaciones",
-                                icon: Link2,
+                                ...relationsTab("hr.employeemovement", movement.id),
                                 badge: relationsTotal(relations),
-                                className: "p-6",
                                 content: <DocumentRelationsTab label="hr.employeemovement" id={movement.id} sectionActions={{}} rowActions={() => []} />,
                             },
                         ]}
                     />
-                ) : (
-                    <FormSplitLayout className="space-y-6 p-6">{fields}</FormSplitLayout>
-                )}
-            </Drawer>
+                ) : renderFields(ctx)}
+            </EntityDrawer>
             {outputRef && movement && <DocumentPreviewModal {...output.previewState} title={movement.display_id ?? ""} />}
         </>
     )

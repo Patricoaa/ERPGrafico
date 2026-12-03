@@ -1,161 +1,92 @@
- 
 "use client"
 
-import { showApiError } from "@/lib/errors"
 import { useState } from "react"
-import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { Drawer, CancelButton, LabeledInput, FormFooter, SubmitButton } from "@/components/shared"
-import {
-    Form,
-    FormField,
-} from "@/components/ui/form"
-import { EntitySidebar } from "@/features/comments"
+import { LabeledInput, Section, FormStack } from "@/components/shared"
+import { Form, FormField } from "@/components/ui/form"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { showApiError } from "@/lib/errors"
 import { useUoMMutations } from "../hooks/useUoMMutations"
-import { FormSplitLayout } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { useUoMCategoryRecordActions } from "../hooks/useUoMCategoryRecordActions"
 import type { UoMCategory } from "../hooks/useUoMs"
+import { uomCategoryActions } from "../uomCategoryActions"
+import { uomCategorySchema, type UoMCategoryFormValues } from "./uom-category/schema"
 
 export type { UoMCategory }
 
-const categorySchema = z.object({
-    name: z.string().min(1, "El nombre es requerido"),
-})
-
-type CategoryFormValues = z.infer<typeof categorySchema>
+const EMPTY: UoMCategoryFormValues = { name: "" }
 
 interface UoMCategoryDrawerProps {
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
+    open: boolean
+    onOpenChange: (open: boolean) => void
     initialData?: Partial<UoMCategory>
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: (category?: UoMCategory) => void
-    mode?: DrawerMode
 }
 
-export function UoMCategoryDrawer({ open: openProp, onOpenChange, initialData, onSuccess, mode: modeProp }: UoMCategoryDrawerProps) {
-    const [openState, setOpenState] = useState(false)
-    const open = openProp !== undefined ? openProp : openState
-    const setOpen = onOpenChange || setOpenState
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
-
+/** Categoría de unidades de medida — arquetipo catálogo (ADR-0170). */
+export function UoMCategoryDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: UoMCategoryDrawerProps) {
     const { saveUoMCategory } = useUoMMutations()
-    const [isSaving, setIsSaving] = useState(false)
-    const width = formDrawerWidth("micro", !!initialData?.id)
+    const [saving, setSaving] = useState(false)
 
-    const form = useForm<CategoryFormValues>({
-        resolver: zodResolver(categorySchema),
-        defaultValues: {
-            name: "",
-        },
-    })
-
+    const form = useForm<UoMCategoryFormValues>({ resolver: zodResolver(uomCategorySchema), defaultValues: EMPTY })
     useInitializeDrawerForm({
-        form,
-        open,
-        initialData,
-        mapData: (data) => ({
-            name: data.name || "",
-        }),
-        defaultValues: () => ({
-            name: "",
-        }),
+        form, open, initialData, recordPending,
+        mapData: (data) => ({ name: data.name || "" }),
+        defaultValues: () => EMPTY,
     })
 
-    async function onSubmit(data: CategoryFormValues) {
-        setIsSaving(true)
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useUoMCategoryRecordActions()
+    const { forDrawer } = useRecordActions(uomCategoryActions, recordActions.ctx, "inventory.uomcategory")
+    const record = initialData?.id != null
+        ? { id: initialData.id, name: initialData.name ?? "", is_active: initialData.is_active !== false }
+        : null
+
+    async function onSubmit(data: UoMCategoryFormValues) {
+        setSaving(true)
         try {
-            // saveUoMCategory invalida UOM_CATEGORIES_KEYS + UOMS_KEYS
-            // (los UoMs muestran category_name derivado). Toast + markLocalMutation
-            // a cargo del hook.
+            // saveUoMCategory invalida categorías, UdM y el detalle; toast a cargo del hook.
             const res = await saveUoMCategory({ id: initialData?.id ?? null, payload: data })
             form.reset()
-            setOpen(false)
-            if (onSuccess) onSuccess(res)
+            onOpenChange(false)
+            onSuccess?.(res)
         } catch (error: unknown) {
-            console.error("Error saving Category:", error)
             showApiError(error, "Error al guardar la categoría")
         } finally {
-            setIsSaving(false)
+            setSaving(false)
         }
     }
 
-    const formContent = (
-        <Form {...form}>
-            <form
-                id="uom-category-form"
-                onSubmit={form.handleSubmit(onSubmit)}
-            >
-                <fieldset disabled={isView} className="contents">
-                    <div className="space-y-6">
-                        <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    label="Nombre"
-                                    required
-                                    placeholder="Ej: Peso, Volumen, Unidades"
-                                    error={fieldState.error?.message}
-                                    {...field}
-                                />
-                            )}
-                        />
-                    </div>
-                </fieldset>
-            </form>
-        </Form>
-    )
-
-    const identity = useDrawerIdentity('inventory.uomcategory', mode, initialData, {
-        feminine: true,
-        overrideSubtitle: initialData?.id ? "Modifique el nombre de la categoría y consulte el historial." : "Define un agrupador para unidades del mismo tipo.",
-    })
-
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="micro"
+                label="inventory.uomcategory"
+                record={initialData}
+                recordPending={recordPending}
                 open={open}
-                onOpenChange={setOpen}
-                side="left"
-                defaultSize={width}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} disabled={isSaving} />
-                                <SubmitButton type="submit" form="uom-category-form" loading={isSaving}>
-                                    {mode === 'create' ? "Crear Categoría" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                onOpenChange={onOpenChange}
+                actions={forDrawer(record)}
+                form={{ id: "uom-category-form", pending: saving, fields: ["name"] }}
             >
-                <FormSplitLayout
-                    className="space-y-6 p-6"
-                    collapsible
-                    collapseStorageKey="erpgrafico.drawer.sidebar.uom_category"
-                    sidebar={initialData?.id ? (
-                        <EntitySidebar
-                            entityId={initialData.id}
-                            entityType="uom_category"
-                        />
-                    ) : undefined}
-                    showSidebar={!!initialData?.id}
-                >
-                    {formContent}
-                </FormSplitLayout>
-            </Drawer>
+                <Form {...form}>
+                    <form id="uom-category-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <Section title="General">
+                            <FormStack level="sections">
+                                <FormField control={form.control} name="name" render={({ field, fieldState }) => (
+                                    <LabeledInput label="Nombre" required placeholder="Ej: Peso, Volumen, Unidades" error={fieldState.error?.message} {...field} />
+                                )} />
+                            </FormStack>
+                        </Section>
+                    </form>
+                </Form>
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }

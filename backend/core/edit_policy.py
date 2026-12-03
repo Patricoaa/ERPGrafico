@@ -116,6 +116,38 @@ def is_editable(instance: Any) -> bool:
     return policy is None or not policy.locked(instance)
 
 
+def edit_lock(instance: Any) -> dict[str, Any]:
+    """Edit/delete lock of a record for the entity drawer (ADR-0170).
+
+    Reads only what the policy reads; policies whose ``is_locked`` / ``is_purgeable``
+    query relations must be annotated on the queryset (zero N+1, ADR-0118).
+    """
+    policy = get_edit_policy(instance)
+    if policy is None:
+        return {
+            "locked": False,
+            "code": None,
+            "reason": None,
+            "mutable_fields": [],
+            "deletable": True,
+            "delete_reason": None,
+        }
+    locked = policy.locked(instance)
+    try:
+        policy.assert_deletable(instance)
+        deletable, delete_reason = True, None
+    except DocumentLockedError as exc:
+        deletable, delete_reason = False, exc.message
+    return {
+        "locked": locked,
+        "code": "posted" if locked else None,
+        "reason": policy.locked_message if locked else None,
+        "mutable_fields": sorted(policy.mutable_when_locked) if locked else [],
+        "deletable": deletable,
+        "delete_reason": delete_reason,
+    }
+
+
 def changed_fields(instance: Any, validated_data: dict[str, Any]) -> set[str]:
     """Fields whose incoming value differs from the stored one (PUT resends unchanged fields)."""
     return {

@@ -29,4 +29,6 @@ export const usersApi = {
         api.post('/core/groups/', payload).then(r => r.data),
     updateGroup: (id: number, payload: Record<string, unknown>) =>
         api.patch(`/core/groups/${id}/`, payload).then(r => r.data),
+    deleteGroup: (id: number) =>
+        api.delete(`/core/groups/${id}/`).then(() => undefined),
 }

@@ -2,10 +2,9 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { Banner, Drawer, DrawerLayout, EmptyState, Section, SkeletonShell, StatusBadge } from "@/components/shared"
+import { Banner, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { formDrawerWidth } from "@/lib/form-widths"
+import { EntityDrawer } from "@/features/_shared"
 import { useRcvImport } from "../../hooks/useRcvImports"
 import {
     RCV_DIRECTION_LABELS,
@@ -24,48 +23,34 @@ export interface RcvImportDrawerProps {
     id: number | null
     open: boolean
     onOpenChange: (open: boolean) => void
-    /** Solo lectura: el historial no se edita, el modo efectivo siempre es `view`. */
-    mode?: DrawerMode
 }
 
 /**
  * Ficha de solo lectura de una importación del RCV (`accounting.rcvimport`), cargada por id.
  * Se refresca sola mientras la importación está en cola o corriendo (el hook hace el polling).
  */
-export function RcvImportDrawer({ id, open, onOpenChange, mode: modeProp }: RcvImportDrawerProps) {
-    const { mode } = useDrawerMode({ mode: modeProp, initialData: id ? { id } : undefined, defaultMode: "view" })
+export function RcvImportDrawer({ id, open, onOpenChange }: RcvImportDrawerProps) {
     const { rcvImport, isLoading, isError } = useRcvImport(id)
-    const identity = useDrawerIdentity("accounting.rcvimport", mode, rcvImport, {
-        overrideTitle: rcvImport ? `Importación ${formatRcvPeriod(rcvImport.year, rcvImport.month)}` : "Importación RCV",
-        overrideSubtitle: rcvImport ? RCV_DIRECTION_LABELS[rcvImport.direction] : undefined,
-    })
-
-    const detail = isError ? (
-        <EmptyState context="generic" title="No se pudo cargar la importación" description="Revisa tu conexión e intenta nuevamente." variant="compact" />
-    ) : (
-        <SkeletonShell isLoading={isLoading || !rcvImport} ariaLabel="Cargando importación RCV">
-            {rcvImport && <RcvImportDetailBody rcvImport={rcvImport} />}
-        </SkeletonShell>
-    )
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="record"
+            label="accounting.rcvimport"
+            record={rcvImport ?? (id ? { id } : null)}
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("complex", false)}
-            mode="view"
-            icon={identity.icon}
-            title={identity.title}
-            subtitle={identity.subtitle}
+            isLoading={isLoading || (!rcvImport && !isError)}
+            error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
+            // Named by its period and direction, not by the registry template.
+            identityOptions={{
+                overrideTitle: rcvImport ? `Importación ${formatRcvPeriod(rcvImport.year, rcvImport.month)}` : "Importación RCV",
+                overrideSubtitle: rcvImport ? RCV_DIRECTION_LABELS[rcvImport.direction] : undefined,
+            }}
         >
-            <DrawerLayout
-                className="min-w-0 h-full overflow-hidden"
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: detail }]}
+            <EntityDrawer.Tabs
+                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: rcvImport ? <RcvImportDetailBody rcvImport={rcvImport} /> : null }]}
             />
-        </Drawer>
+        </EntityDrawer>
     )
 }
 

@@ -1,27 +1,20 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { frozenFieldsOf } from "@/lib/edit-policy"
 import { showApiError } from "@/lib/errors"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Plus, Book } from "lucide-react"
-import {
-    Form,
-    FormField,
-} from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
+import { Book } from "lucide-react"
+import { Form, FormField } from "@/components/ui/form"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
-import { useAccountMutations } from "@/features/accounting"
-import { type AccountPayload } from "@/features/accounting"
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, DrawerLayout, PeriodPicker, SkeletonShell } from "@/components/shared"
+import { useAccountMutations, useAccountRecordActions, accountActions, type Account, type AccountPayload } from "@/features/accounting"
+import { LabeledInput, LabeledSelect, PeriodPicker, SkeletonShell , FormStack } from "@/components/shared"
 import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from "@/lib/date-presets"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
-import { EntitySidebar } from "@/features/comments"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import {
     JournalEntryDrawer,
     LedgerSummaryPanel,
@@ -53,94 +46,72 @@ function normalizeParent(parent: unknown): string {
     return String(parent)
 }
 
+type AccountType = AccountFormValues["account_type"]
+
+const FORM_FIELDS = ["name", "account_type", "parent"]
+
 interface AccountDrawerProps {
-    auditSidebar?: React.ReactNode
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    /** Absent → create. */
+    account?: Account | null
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
+    /** The whole chart: parent selector and type inheritance. */
+    accounts?: Pick<Account, "id" | "account_type">[]
     onSuccess?: () => void
-    accounts?: Record<string, unknown>[]
-    initialData?: Record<string, unknown>
-    parentId?: string
-    triggerText?: React.ReactNode
-    triggerVariant?: "default" | "circular"
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
-    inline?: boolean
-    onLoadingChange?: (loading: boolean) => void
-    mode?: DrawerMode
 }
 
-export function AccountDrawer({
-    onSuccess,
-    accounts = [],
-    initialData,
-    parentId,
-    triggerText = "Nueva Cuenta",
-    triggerVariant = "default",
-    open: openProp,
-    onOpenChange,
-    inline = false,
-    onLoadingChange,
-    mode: modeProp,
-}: AccountDrawerProps) {
-    const { mode, isView: isViewMode } = useDrawerMode({ mode: modeProp, initialData })
-    const [internalOpen, setInternalOpen] = useState(false)
-    const open = openProp !== undefined ? openProp : internalOpen
-    const setOpen = onOpenChange || setInternalOpen
-
+/** Ficha de una cuenta contable: datos y Libro Mayor — arquetipo maestro (ADR-0170). */
+export function AccountDrawer({ open, onOpenChange, account, recordPending = false, accounts = [], onSuccess }: AccountDrawerProps) {
     const { createAccount, updateAccount, isCreating, isUpdating } = useAccountMutations()
     const loading = isCreating || isUpdating
-
-    useEffect(() => {
-        if (onLoadingChange) {
-            onLoadingChange(loading)
-        }
-    }, [loading, onLoadingChange])
 
     const form = useForm<AccountFormValues>({
         resolver: zodResolver(accountSchema),
         defaultValues: {
-            code: initialData?.code as string || "",
-            name: initialData?.name as string || "",
-            account_type: (initialData?.account_type as "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE") || "ASSET",
-            parent: normalizeParent(initialData?.parent) || parentId || undefined,
+            code: account?.code || "",
+            name: account?.name || "",
+            account_type: (account?.account_type as AccountType) || "ASSET",
+            parent: normalizeParent(account?.parent) || undefined,
         },
     })
 
-    const width = formDrawerWidth("complex", !!initialData?.id)
-
-    const isEditMode = !!initialData?.id
-    const init = initialData as Record<string, unknown> | undefined
-    const hasParent = isEditMode && !!init?.parent
-    const frozen = frozenFieldsOf(initialData)
-    const hasChildren = isEditMode && !init?.is_selectable
+    const isEditMode = !!account?.id
+    const hasParent = isEditMode && !!account?.parent
+    const frozen = frozenFieldsOf(account)
+    const hasChildren = isEditMode && !account?.is_selectable
 
     useInitializeDrawerForm({
         form,
         open,
-        initialData,
+        initialData: account,
+        recordPending,
         mapData: (data) => ({
-            code: data.code as string,
-            name: data.name as string,
-            account_type: data.account_type as "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE",
+            code: data.code,
+            name: data.name,
+            account_type: data.account_type as AccountType,
             parent: normalizeParent(data.parent) || undefined,
         }),
         defaultValues: () => ({
             code: "",
             name: "",
             account_type: "ASSET" as const,
-            parent: parentId || undefined,
+            parent: undefined,
         }),
     })
 
-    // Effect to handle parent changes: Update account_type and suggest categories
+    // A new account inherits its parent's type.
     const watchParentId = form.watch("parent")
     useEffect(() => {
-        if (!watchParentId || watchParentId === "__none__" || watchParentId === "none") return;
-
-        const parent = accounts.find((a: Record<string, unknown>) => String(a.id) === watchParentId.toString());
-        if (parent) {
-            form.setValue("account_type", parent.account_type as "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE");
-        }
+        if (!watchParentId || watchParentId === "__none__" || watchParentId === "none") return
+        const parent = accounts.find((a) => String(a.id) === watchParentId.toString())
+        if (parent) form.setValue("account_type", parent.account_type as AccountType)
     }, [watchParentId, accounts, form])
+
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useAccountRecordActions()
+    const { forDrawer } = useRecordActions(accountActions, recordActions.ctx, "accounting.account")
 
     async function onSubmit(data: AccountFormValues) {
         try {
@@ -149,49 +120,28 @@ export function AccountDrawer({
                 name: data.name,
                 account_type: data.account_type,
                 parent: (data.parent && data.parent !== "__none__" && data.parent !== "none") ? Number(data.parent) : null,
-            };
-
-            if (initialData?.id) {
-                await updateAccount({ id: initialData.id as number, payload })
+            }
+            if (account?.id) {
+                await updateAccount({ id: account.id, payload })
             } else {
                 await createAccount(payload)
             }
-
             form.reset()
-            setOpen(false)
-            if (onSuccess) onSuccess()
+            onOpenChange(false)
+            onSuccess?.()
         } catch (error) {
             showApiError(error, "Error al guardar la cuenta")
         }
     }
 
-    const Trigger = () => {
-        if (openProp !== undefined) return null; // Controlled mode might not need internal trigger
-
-        return triggerVariant === "circular" ? (
-            <Button size="icon" className="rounded-full h-control-sm w-8" title="Crear Cuenta Contable" onClick={() => setOpen(true)}>
-                <Plus className="h-4 w-4" />
-            </Button>
-        ) : (
-            <Button variant={initialData ? "ghost" : "default"} size={initialData ? "sm" : "default"} onClick={() => setOpen(true)}>
-                {triggerText}
-            </Button>
-        )
-    }
-
-    const formFields = (
+    const renderForm = (locked: boolean) => (
         <Form {...form}>
-            <form id="account-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form id="account-form" onSubmit={form.handleSubmit(onSubmit)}>
+                <FormStack level="sections">
                 <FormField
                     control={form.control}
                     name="code"
-                    render={({ field }) => (
-                        <LabeledInput
-                            label="Código"
-                            disabled={true}
-                            {...field}
-                        />
-                    )}
+                    render={({ field }) => <LabeledInput label="Código" disabled {...field} />}
                 />
                 <FormField
                     control={form.control}
@@ -202,7 +152,6 @@ export function AccountDrawer({
                             required
                             placeholder="Ej: Caja Chica"
                             error={fieldState.error?.message}
-                            disabled={isViewMode}
                             {...field}
                         />
                     )}
@@ -217,7 +166,7 @@ export function AccountDrawer({
                             value={field.value}
                             onChange={field.onChange}
                             error={fieldState.error?.message}
-                            disabled={isViewMode || hasParent || frozen.has("account_type") || hasChildren || (!!parentId && parentId !== "__none__" && parentId !== "none")}
+                            disabled={locked || hasParent || frozen.has("account_type") || hasChildren}
                             options={[
                                 { value: "ASSET", label: "Activo" },
                                 { value: "LIABILITY", label: "Pasivo" },
@@ -238,16 +187,17 @@ export function AccountDrawer({
                             onChange={field.onChange}
                             showAll={true}
                             error={fieldState.error?.message}
-                            disabled={isViewMode || frozen.has("parent") || hasChildren}
+                            disabled={locked || frozen.has("parent") || hasChildren}
                         />
                     )}
                 />
+                </FormStack>
             </form>
         </Form>
     )
 
     // Ledger tab state
-    const [activeTab, setActiveTab] = useState<"form" | "ledger">("form")
+    const [activeTab, setActiveTab] = useState("form")
     const [dateRange, setDateRange] = useState<{ from: Date; to: Date } | undefined>(undefined)
     const { serverDate } = useServerDate()
 
@@ -256,14 +206,14 @@ export function AccountDrawer({
             requestAnimationFrame(() => {
                 setDateRange({
                     from: new Date(serverDate.getFullYear(), serverDate.getMonth(), 1),
-                    to: serverDate
+                    to: serverDate,
                 })
             })
         }
     }, [serverDate, dateRange, activeTab])
 
-    // Fetch ledger data only when on ledger tab and have account ID
-    const accountId = initialData?.id as number | undefined
+    // Fetch ledger data only when on the ledger tab and with an account id
+    const accountId = account?.id
     const startStr = dateRange ? format(dateRange.from, 'yyyy-MM-dd') : ''
     const endStr = dateRange ? format(dateRange.to, 'yyyy-MM-dd') : ''
     const { data: ledgerData, isLoading: ledgerLoading } = useLedger(accountId ?? 0, startStr, endStr)
@@ -272,30 +222,9 @@ export function AccountDrawer({
     const ledgerQuery = useCollectionQuery(ledgerMovementEntity, { sorting: "client", urlPrefix: "ledger_" })
     const ledgerSearch = ledgerQuery.search
 
-    const handleTabChange = useCallback((value: string) => {
-        setActiveTab(value as "form" | "ledger")
-    }, [])
-
-    const identity = useDrawerIdentity('accounting.account', mode, initialData as Record<string, unknown> | undefined, {
-        overrideTitle: isViewMode ? `Ficha de Cuenta #${initialData?.id}` : undefined,
-        overrideSubtitle: isViewMode
-            ? `${(initialData?.code as string) || ""} • ${form.watch("name") || "Vista de detalle"}`
-            : `${(initialData?.code as string) || ""} • ${form.watch("name") || "Plan de Cuentas • Contabilidad General"}`,
-    })
-
-    const formContent = formFields
-
     const filteredMovements = useMemo(() => ledgerSearch.filterFn(ledgerData?.movements ?? []), [ledgerSearch.filterFn, ledgerData?.movements])
 
     const [viewingEntry, setViewingEntry] = useState<{ id: number | string } | null>(null)
-
-    const openEntry = (id: number | string) => {
-        setViewingEntry({ id })
-    }
-
-    const closeEntry = () => {
-        setViewingEntry(null)
-    }
 
     const collection = useEntityCollection(
         ledgerMovementEntity,
@@ -304,13 +233,13 @@ export function AccountDrawer({
     )
 
     const ledgerMovementActionsCtx: LedgerMovementActionsCtx = {
-        onViewEntry: (entryId: number) => openEntry(entryId),
+        onViewEntry: (entryId: number) => setViewingEntry({ id: entryId }),
     }
 
     const ledgerContent = accountId ? (
         <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
             <SkeletonShell isLoading={ledgerLoading} ariaLabel="Cargando libro mayor">
-                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4 p-6">
+                <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4">
                     {dateRange && (
                         <LedgerSummaryPanel
                             openingBalance={ledgerData?.opening_balance}
@@ -329,7 +258,7 @@ export function AccountDrawer({
                                 collection={collection}
                                 query={ledgerQuery}
                                 actions={ledgerMovementActions.forCollection(ledgerMovementActionsCtx)}
-                                onOpen={(mov) => openEntry(mov.entry_id)}
+                                onOpen={(mov) => setViewingEntry({ id: mov.entry_id })}
                             >
                                 <Collection.Toolbar>
                                     <PeriodPicker
@@ -358,80 +287,50 @@ export function AccountDrawer({
                             journalEntryId={Number(viewingEntry.id)}
                             mode="view"
                             open={!!viewingEntry}
-                            onOpenChange={(open) => !open && closeEntry()}
+                            onOpenChange={(open) => !open && setViewingEntry(null)}
                             side="left"
                         />
                     )}
                 </div>
             </SkeletonShell>
         </div>
-    ) : (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground p-6">
-            Seleccione una cuenta para ver su Libro Mayor.
-        </div>
-    )
-
-    if (inline) {
-        return <>{formContent}</>
-    }
+    ) : null
 
     return (
         <>
-            {!isViewMode && <Trigger />}
-            <Drawer
-                fillContent
+            <EntityDrawer
+                archetype="master"
+                label="accounting.account"
+                record={account}
+                recordPending={recordPending}
                 open={open}
-                onOpenChange={setOpen}
-                side="left"
-                defaultSize={width}
-                contentClassName="p-0 flex flex-col overflow-hidden"
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                mode={mode}
-                footer={isViewMode ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} />
-                                <SubmitButton type="submit" form="account-form" loading={loading}>
-                                    {mode === 'create' ? "Crear Cuenta" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                onOpenChange={onOpenChange}
+                // Partial data (an EntityBadge row) must not drive archive/restore: wait for the detail.
+                actions={recordPending ? [] : forDrawer(account)}
+                form={{ id: "account-form", pending: loading, fields: FORM_FIELDS }}
+                identityOptions={account ? { overrideSubtitle: `${account.code || ""} • ${form.watch("name") || account.name}` } : undefined}
             >
-                <DrawerLayout
-                    activeTab={activeTab}
-                    onTabChange={handleTabChange}
-                    rightRail={initialData?.id ? (
-                        <EntitySidebar entityType="account" entityId={initialData.id as number} />
-                    ) : undefined}
-                    rightRailCollapsible
-                    rightRailStorageKey="erpgrafico.drawer.sidebar.account"
-                    tabs={[
-                        {
-                            value: "form",
-                            label: "Ficha",
-                            icon: Book,
-                            className: "p-6",
-                            content: formFields,
-                        },
-                        {
-                            value: "ledger",
-                            label: "Libro Mayor",
-                            icon: Book,
-                            hidden: !accountId,
-                            badge: filteredMovements.length ? filteredMovements.length : undefined,
-                            noPadding: true,
-                            hideRightRail: true,
-                            className: "overflow-hidden",
-                            content: ledgerContent,
-                        },
-                    ]}
-                />
-            </Drawer>
+                {(ctx) => account ? (
+                    <EntityDrawer.Tabs
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            // forceMount: the footer submits `account-form` from any tab.
+                            { value: "form", label: "Ficha", icon: Book, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
+                            {
+                                value: "ledger",
+                                label: "Libro Mayor",
+                                icon: Book,
+                                badge: filteredMovements.length ? filteredMovements.length : undefined,
+                                hideRightRail: true,
+                                fill: true,
+                                content: ledgerContent,
+                            },
+                        ]}
+                    />
+                ) : renderForm(ctx.readOnly)}
+            </EntityDrawer>
+            {recordActions.dialogs}
         </>
     )
 }

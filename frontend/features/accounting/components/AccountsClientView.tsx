@@ -1,16 +1,14 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React, { useState } from "react"
-import { toast } from "sonner"
-import { ActionConfirmModal } from "@/components/shared"
+import React from "react"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { AccountDrawer } from "@/features/finance"
 import { useAccounts } from "@/features/accounting/hooks/useAccounts"
-import { showApiError } from "@/lib/errors"
-import { type Account } from "@/features/accounting/types"
-import { accountActions, type AccountActionsCtx } from "./accountActions"
+import { useRecordActions } from "@/features/_shared"
+import { useAccountRecordActions } from "../hooks/useAccountRecordActions"
+import { accountActions } from "./accountActions"
 import { buildAccountTree } from "../utils/accountTree"
 import { accountEntity, accountViews } from "../entity-view/account.entity"
 
@@ -23,9 +21,7 @@ interface AccountsClientViewProps {
 export function AccountsClientView({ externalOpen, onExternalOpenChange, createAction }: AccountsClientViewProps) {
     const query = useCollectionQuery(accountEntity, { sorting: "client" })
     const { search } = query
-    const { accounts: flatAccounts, isLoading, isError, refetch, archiveAccount } = useAccounts({ filters: query.params })
-    const [archiveTarget, setArchiveTarget] = useState<Account | null>(null)
-    const [formParentId, setFormParentId] = useState<string | null>(null)
+    const { accounts: flatAccounts, isLoading, isError, refetch } = useAccounts({ filters: query.params })
 
     const accounts = React.useMemo(() => {
         if (flatAccounts.length > 0) {
@@ -34,31 +30,14 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
         return []
     }, [flatAccounts])
 
-    const { openEntity } = useGlobalModals()
-    // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea (con cuenta padre).
+    // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useAccountRecordActions()
+    const { forCollection } = useRecordActions(accountActions, recordActions.ctx, "accounting.account")
+    // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea.
     const panel = useCreatePanelRoute({
-        external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open); if (!open) setFormParentId(null) } },
+        external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open) } },
     })
 
-    const confirmArchive = async () => {
-        if (!archiveTarget) return
-        const isArchiving = archiveTarget.is_active
-        try {
-            await archiveAccount({ id: archiveTarget.id, is_active: !archiveTarget.is_active })
-            toast.success(`Cuenta ${isArchiving ? "archivada" : "restaurada"} correctamente`)
-        } catch (error) {
-            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} la cuenta`)
-        } finally {
-            setArchiveTarget(null)
-        }
-    }
-
-    const actionCtx = React.useMemo<AccountActionsCtx>(() => ({
-        onEdit: (account) => openEntity("accounting.account", account.id, account),
-        onArchive: (account) => setArchiveTarget(account),
-    }), [openEntity])
-    // Stable row callbacks: the fully expanded chart re-renders every row when they change.
-    const rowActions = React.useMemo(() => accountActions.forCollection(actionCtx), [actionCtx])
 
     // The whole chart in one page (it is a tree: pages would split branches by top-level count).
     const collection = useEntityCollection(
@@ -72,7 +51,7 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
             <Collection.Root
                 collection={collection}
                 query={query}
-                actions={rowActions}
+                actions={forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -87,9 +66,7 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
             <EntityPanelTab label="accounting.account" {...panel.tab}>
                 {(open) => (
                     <AccountDrawer
-                        accounts={flatAccounts as unknown as Record<string, unknown>[]}
-                        parentId={formParentId || undefined}
-                        mode="create"
+                        accounts={flatAccounts}
                         onSuccess={() => {
                             refetch()
                         }}
@@ -99,17 +76,7 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveTarget !== null}
-                onOpenChange={(open) => { if (!open) setArchiveTarget(null) }}
-                title={archiveTarget?.is_active ? "Archivar Cuenta" : "Restaurar Cuenta"}
-                variant={archiveTarget?.is_active ? "warning" : "default"}
-                onConfirm={confirmArchive}
-                confirmText={archiveTarget?.is_active ? "Archivar" : "Restaurar"}
-                description={archiveTarget?.is_active
-                    ? "¿Está seguro de archivar esta cuenta? Dejará de estar disponible para nuevas operaciones contables."
-                    : "¿Está seguro de restaurar esta cuenta?"}
-            />
+            {recordActions.dialogs}
         </div>
     )
 }

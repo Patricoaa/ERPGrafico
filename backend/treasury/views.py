@@ -384,9 +384,10 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
     def get_queryset(self):
         qs = super().get_queryset()
 
-        # Filter by is_active (default: true; allow ?is_active=all/false)
+        # Filter by is_active (default: true; allow ?is_active=all/false). Only the list is
+        # filtered: an archived terminal must still open and be reactivated by id.
         is_active = self.request.query_params.get("is_active")
-        if is_active == "all":
+        if self.action in ("retrieve", "update", "partial_update", "history") or is_active == "all":
             pass  # no filter
         elif is_active == "false":
             qs = qs.filter(is_active=False)

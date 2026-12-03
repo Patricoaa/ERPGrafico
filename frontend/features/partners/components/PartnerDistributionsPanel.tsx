@@ -27,7 +27,7 @@ export function PartnerDistributionsPanel({ partnerId }: { partnerId: number }) 
         { pagination: { mode: "client", pageSize: 10 } },
     )
     return (
-        <div className="p-4 h-full min-h-0 flex flex-col gap-3">
+        <div className="h-full min-h-0 flex flex-col gap-3">
             <Collection.Root
                 collection={collection}
                 query={query}

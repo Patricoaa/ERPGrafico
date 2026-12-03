@@ -1,13 +1,16 @@
 import { createEntityActions } from '@/components/shared'
 import type { UoMCategory } from './hooks/useUoMs'
 
+/** What the record actions read (ADR-0171): a list row and the drawer's record both fit. */
+export type UoMCategoryRecord = Pick<UoMCategory, 'id' | 'name' | 'is_active'>
+
 export interface UoMCategoryActionsCtx {
-    onEdit: (item: UoMCategory) => void
-    onArchive: (item: UoMCategory) => void
+    onEdit: (item: UoMCategoryRecord) => void
+    onArchive: (item: UoMCategoryRecord) => void
 }
 
 export const uomCategoryActions = createEntityActions<
-    UoMCategory,
+    UoMCategoryRecord,
     UoMCategoryActionsCtx
 >((item, ctx) => [
     { action: "edit", onClick: () => ctx.onEdit(item) },

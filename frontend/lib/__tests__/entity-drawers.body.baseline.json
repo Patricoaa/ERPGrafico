@@ -1,0 +1,8 @@
+{
+  "features/accounting/components/JournalEntryDrawer.tsx": [
+    "document-no-form"
+  ],
+  "features/treasury/components/PaymentFormDrawer.tsx": [
+    "hand-made-layout:fieldset"
+  ]
+}

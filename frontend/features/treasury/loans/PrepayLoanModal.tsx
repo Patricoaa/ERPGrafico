@@ -67,14 +67,11 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
 
     return (
         <BaseModal
+            size="md"
             open={open}
             onOpenChange={onOpenChange}
-            title={
-                <div className="flex items-center gap-3">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                    <span>Prepago Total</span>
-                </div>
-            }
+            icon={Banknote}
+            title="Prepago Total"
             subtitle={`${loan.display_id} · Saldo insoluto de ${pendingInstallments.length} cuota(s)`}
             footer={
                 <FormFooter

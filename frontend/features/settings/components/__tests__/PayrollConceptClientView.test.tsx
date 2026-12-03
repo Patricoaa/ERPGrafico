@@ -22,6 +22,7 @@ vi.mock("../PayrollConceptDrawer", () => ({
 }))
 vi.mock("@/components/providers", () => ({
     EntityPanelTab: ({ open, children }: { open: boolean; children: (open: boolean) => React.ReactNode }) => (open ? <>{children(open)}</> : null),
+    useGlobalModals: () => ({ openEntity: vi.fn() }),
 }))
 
 import { PayrollConceptClientView } from "../PayrollConceptClientView"

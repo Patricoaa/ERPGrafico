@@ -26,6 +26,11 @@ interface UseInitializeDrawerFormOptions<TData, TForm extends FieldValues> {
     defaultValues: Partial<TForm> | (() => Partial<TForm>)
     /** Nombre del documento en el diálogo de cambios sin guardar (p. ej. "OV-000183"). */
     guardName?: string
+    /**
+     * ADR-0170: `initialData` is still the list row while the detail loads. When it turns false the
+     * form is initialized again with the detail, unless the user already changed it.
+     */
+    recordPending?: boolean
 }
 
 /** Nombre legible del registro para el diálogo de cambios sin guardar, sin que cada drawer lo declare. */
@@ -62,25 +67,34 @@ export function useInitializeDrawerForm<TData, TForm extends FieldValues>({
     mapData,
     defaultValues,
     guardName,
+    recordPending = false,
 }: UseInitializeDrawerFormOptions<TData, TForm>): void {
     useDirtyGuard({ form, open, name: guardName ?? defaultGuardName(initialData) })
     const prevResetKeyRef = useRef<string>("")
+    const lastResetRef = useRef<string>("")
 
     const id = getEntityId
         ? getEntityId(initialData as TData)
         : (initialData as { id?: string | number } | null | undefined)?.id
 
-    const resetKey = open
+    const entityKey = open
         ? (id?.toString() ?? "__new__")
         : "__closed__"
+    const resetKey = recordPending ? `${entityKey}#row` : entityKey
 
     useIsomorphicLayoutEffect(() => {
-        if (resetKey === prevResetKeyRef.current) {
+        const prevKey = prevResetKeyRef.current
+        if (resetKey === prevKey) {
             return
         }
         prevResetKeyRef.current = resetKey
 
         if (!open) {
+            return
+        }
+        // Same record, its detail just arrived: keep what the user already typed.
+        // (formState.isDirty is a render-subscribed proxy; compare with the values the form was given.)
+        if (prevKey === `${entityKey}#row` && JSON.stringify(form.getValues()) !== lastResetRef.current) {
             return
         }
 
@@ -91,5 +105,6 @@ export function useInitializeDrawerForm<TData, TForm extends FieldValues>({
         // Only the reset key may trigger this effect. The latest render's data is
         // intentionally used so opening or switching entities resets exactly once.
         form.reset(values as TForm)
+        lastResetRef.current = JSON.stringify(form.getValues())
     }, [resetKey])
 }

@@ -2,10 +2,12 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from core.serializers.mixins import EditLockDetailMixin
+
 from .models import Contact
 
 
-class ContactSerializer(serializers.ModelSerializer):
+class ContactSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     """Full contact serializer with computed fields"""
 
     is_customer = serializers.BooleanField(read_only=True)

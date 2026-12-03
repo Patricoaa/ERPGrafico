@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Ban, Check, Package } from "lucide-react"
 import { toast } from "sonner"
-import { DataCell } from "@/components/shared"
+import { ActionConfirmModal, DataCell } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { DocumentSheet, SHEET_LEFT } from "@/features/documents"
 import { formatCurrency } from "@/lib/money"
@@ -30,6 +30,7 @@ export function InventoryDocumentDrawer({ documentId, id, open, onOpenChange, on
     const { data: document, isLoading, isError } = useInventoryDocument(entityId)
     const { confirmDocument, isConfirming, annulDocument, isAnnulling } = useInventoryDocumentMutations(entityId ?? undefined)
     const { setEntityDisplay } = useGlobalModalActions()
+    const [confirmAnnul, setConfirmAnnul] = useState(false)
     const linesCollection = useEntityCollection(inventoryDocumentDetailEntity, { rows: document?.details ?? [] }, { pagination: { mode: "none" } })
 
     useEffect(() => {
@@ -55,7 +56,7 @@ export function InventoryDocumentDrawer({ documentId, id, open, onOpenChange, on
     } : null
     const actions = document?.status === "CONFIRMED" && entityId ? [{
         id: "annul", label: "Anular documento", icon: Ban, destructive: true, disabled: isAnnulling,
-        onClick: () => void run(() => annulDocument(entityId), "Documento anulado con éxito.", "Error al anular documento"),
+        onClick: () => setConfirmAnnul(true),
     }] : []
 
     return (
@@ -91,6 +92,18 @@ export function InventoryDocumentDrawer({ documentId, id, open, onOpenChange, on
                         </Collection.Root>
                     ),
                 }]}
+            />
+            <ActionConfirmModal
+                open={confirmAnnul}
+                onOpenChange={setConfirmAnnul}
+                title="Anular documento"
+                description="Se revertirá el movimiento de stock de este documento. Esta acción no se puede deshacer."
+                variant="destructive"
+                confirmText="Anular documento"
+                onConfirm={async () => {
+                    setConfirmAnnul(false)
+                    if (entityId) await run(() => annulDocument(entityId), "Documento anulado con éxito.", "Error al anular documento")
+                }}
             />
         </>
     )

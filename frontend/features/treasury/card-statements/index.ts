@@ -1,5 +1,5 @@
 export { CardStatementsClientView } from './CardStatementsClientView'
-export { StatementDetailModal } from './StatementDetailModal'
+export { StatementDetailDrawer } from './StatementDetailDrawer'
 export { PayStatementModal } from './PayStatementModal'
 export { CardChargesView } from './CardChargesView'
 export { UnbilledChargesClientView } from './UnbilledChargesClientView'

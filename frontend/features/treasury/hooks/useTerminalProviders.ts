@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { invalidateCrossFeature } from "@/lib/invalidation"
+import { invalidateCrossFeature, invalidateRecordDetails } from "@/lib/invalidation"
 import { useRealtime } from "@/features/realtime"
 import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
@@ -22,6 +22,7 @@ export function useTerminalProviders() {
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [TERMINAL_PROVIDERS_KEYS.all])
+        invalidateRecordDetails(queryClient, "/treasury/terminal-providers")
     }
 
     const createProvider = useMutation({
@@ -76,8 +77,9 @@ export function useTerminalDevices(filters?: Record<string, string>) {
         staleTime: staleTime.reference,
     })
 
-    const invalidate = () => {
+    const invalidate = (deletedId?: number) => {
         invalidateCrossFeature(queryClient, [TERMINAL_DEVICES_KEYS.all])
+        invalidateRecordDetails(queryClient, "/treasury/terminal-devices", deletedId)
     }
 
     const createDevice = useMutation({
@@ -103,9 +105,9 @@ export function useTerminalDevices(filters?: Record<string, string>) {
 
     const deleteDevice = useMutation({
         mutationFn: (id: number) => treasuryApi.deleteTerminalDevice(id),
-        onSuccess: () => {
+        onSuccess: (_, id) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
             toast.success("Terminal de cobro eliminado")
         },
         onError: (err) => showApiError(err, "No se pudo eliminar el terminal de cobro")

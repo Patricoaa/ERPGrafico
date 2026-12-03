@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useId } from "react"
 import { showApiError } from "@/lib/errors"
 import { useForm } from "react-hook-form"
 import { useGuardedOpenChange } from "@/hooks/useGuardedOpenChange"
@@ -12,11 +12,9 @@ import { usePayrollMutations } from '../hooks/usePayrollMutations'
 import type { Employee, Payroll } from "@/types/hr"
 
 import { Form, FormField } from "@/components/ui/form"
-import { FileText } from "lucide-react"
-import { useDrawerIdentity } from "@/features/_shared"
-import { CancelButton, Drawer, FormFooter, FormSplitLayout, LabeledInput, LabeledSelect, SkeletonShell, SubmitButton } from '@/components/shared'
+import { EntityDrawer } from "@/features/_shared"
+import { LabeledInput, LabeledSelect, SkeletonShell, Section, FormStack } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
-import { formDrawerWidth } from "@/lib/form-widths"
 
 const MONTHS = [
     { value: 1, label: "Enero" }, { value: 2, label: "Febrero" },
@@ -45,6 +43,7 @@ export interface CreatePayrollDrawerProps {
 
 export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayrollDrawerProps) {
     const { savePayroll, isSaving: saving } = usePayrollMutations()
+    const formId = useId()
     const [employees, setEmployees] = useState<Employee[]>([])
     const [isFetchingEmployees, setIsFetchingEmployees] = useState(false)
 
@@ -98,47 +97,24 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
         }
     }
 
-    const identity = useDrawerIdentity('hr.payroll', 'create', undefined, {
-        overrideTitle: "Nueva Liquidación",
-        overrideSubtitle: "RRHH • Emisión Mensual",
-    })
-
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="catalog"
+            label="hr.payroll"
+            size="medium"
             open={open}
             onOpenChange={guardedOpenChange}
-            side="left"
-            icon={identity.icon}
-            title={identity.title}
-            subtitle="RRHH • Emisión Mensual"
-            defaultSize={formDrawerWidth("medium", false)}
-            footer={
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => guardedOpenChange(false)} />
-                            <SubmitButton
-                                form="create-payroll-form"
-                                loading={saving}
-                                icon={<FileText className="mr-2 h-3.5 w-3.5" />}
-                                className="rounded-sm text-xs font-bold transition-all"
-                            >
-                                Crear Liquidación
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            }
+            form={{ id: formId, pending: saving, submitLabel: "Crear Liquidación" }}
+            identityOptions={{ overrideTitle: "Nueva Liquidación", overrideSubtitle: "RRHH • Emisión Mensual" }}
         >
-            <FormSplitLayout className="space-y-6 p-6">
+            <>
                 <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de liquidación">
                 <Form {...form}>
                     <form
-                        id="create-payroll-form"
+                        id={formId}
                         onSubmit={form.handleSubmit(onSubmit)}>
-
+<FormStack>
+<Section.Header title="Liquidación" />
                         <FormField control={form.control} name="employee" render={({ field, fieldState }) => (
                             <LabeledSelect
                                 label="Empleado"
@@ -187,10 +163,11 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
                                 {...field}
                             />
                         )} />
-                    </form>
+                    </FormStack>
+</form>
                 </Form>
                 </SkeletonShell>
-            </FormSplitLayout>
-        </Drawer>
+            </>
+        </EntityDrawer>
     )
 }

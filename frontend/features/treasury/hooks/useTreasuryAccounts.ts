@@ -64,8 +64,10 @@ export function useTreasuryAccounts({ filters, enabled = true }: { filters?: Tre
         staleTime: staleTime.stable,
     })
 
-    const invalidate = () => {
+    const invalidate = (id?: number) => {
         invalidateCrossFeature(queryClient, [TREASURY_ACCOUNTS_KEYS.lists(), TREASURY_ACCOUNTS_KEYS.details()])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this account's.
+        if (id) queryClient.invalidateQueries({ queryKey: ['/treasury/accounts', String(id)] })
     }
 
     const createMutation = useMutation({
@@ -84,10 +86,10 @@ export function useTreasuryAccounts({ filters, enabled = true }: { filters?: Tre
     const updateMutation = useMutation({
         mutationFn: ({ id, payload }: { id: number, payload: TreasuryAccountUpdatePayload }) =>
             treasuryApi.updateAccount(id, payload),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
             toast.success('Cuenta actualizada')
-            invalidate()
+            invalidate(id)
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al actualizar la cuenta')
@@ -110,9 +112,9 @@ export function useTreasuryAccounts({ filters, enabled = true }: { filters?: Tre
     const archiveMutation = useMutation({
         mutationFn: ({ id, is_active }: { id: number, is_active: boolean }) =>
             treasuryApi.updateAccount(id, { is_active }),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
-            invalidate()
+            invalidate(id)
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al archivar la cuenta')

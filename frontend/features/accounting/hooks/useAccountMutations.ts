@@ -29,9 +29,11 @@ export function useAccountMutations() {
     const updateAccount = useMutation({
         mutationFn: ({ id, payload }: { id: number, payload: Partial<AccountPayload> }) =>
             accountingApi.updateAccount(id, payload),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [ACCOUNTS_QUERY_KEY])
+            // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this account's.
+            queryClient.invalidateQueries({ queryKey: ['/accounting/accounts', String(id)] })
             toast.success('Cuenta actualizada exitosamente')
         },
         onError: (error: Error) => {
@@ -51,7 +53,19 @@ export function useAccountMutations() {
         }
     })
 
+    /** Archive pattern: soft-delete via `is_active=false`. Hard DELETE is blocked server-side (405). */
+    const archiveAccount = useMutation({
+        mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) => accountingApi.archiveAccount(id, is_active),
+        onSuccess: (_, { id, is_active }) => {
+            markLocalMutation()
+            invalidateCrossFeature(queryClient, [ACCOUNTS_QUERY_KEY])
+            queryClient.invalidateQueries({ queryKey: ['/accounting/accounts', String(id)] })
+            toast.success(is_active ? 'Cuenta restaurada correctamente' : 'Cuenta archivada correctamente')
+        },
+    })
+
     return {
+        archiveAccount: archiveAccount.mutateAsync,
         createAccount: createAccount.mutateAsync,
         updateAccount: updateAccount.mutateAsync,
         deleteAccount: deleteAccount.mutateAsync,

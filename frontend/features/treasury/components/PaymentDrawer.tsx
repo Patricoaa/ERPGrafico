@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useDrawerMode } from "@/features/_shared/drawer/useDrawerMode"
 import { PaymentSheet } from "./PaymentSheet"
 import { PaymentFormDrawer } from "./PaymentFormDrawer"
 import type { PaymentInitialData } from "@/types/forms"
@@ -21,7 +20,6 @@ export interface PaymentDrawerProps {
     triggerText?: string
     open?: boolean
     onOpenChange?: (open: boolean) => void
-    inline?: boolean
     onLoadingChange?: (loading: boolean) => void
     mode?: DrawerMode
     paymentId?: number
@@ -34,7 +32,6 @@ export function PaymentDrawer({
     triggerText = "Registrar Pago",
     open: openProp,
     onOpenChange,
-    inline = false,
     onLoadingChange,
     mode: modeProp,
     paymentId,
@@ -51,11 +48,8 @@ export function PaymentDrawer({
         entityId && !initialData ? entityId : null
     )
 
-    // Derive mode using canonical hook
-    const { mode, isView } = useDrawerMode({
-        mode: modeProp,
-        initialData: initialData ?? (fetchedPayment as PaymentInitialData | undefined),
-    })
+    const mode: DrawerMode = modeProp ?? ((initialData ?? fetchedPayment) ? 'edit' : 'create')
+    const isView = mode === 'view'
 
     // Sync loading state
     useEffect(() => {
@@ -88,7 +82,6 @@ export function PaymentDrawer({
             triggerText={triggerText}
             open={open}
             onOpenChange={setOpen}
-            inline={inline}
             onLoadingChange={onLoadingChange}
             mode={mode}
             paymentId={paymentId}

@@ -8,12 +8,16 @@ import { WAREHOUSES_KEYS } from './useWarehouses'
 import { useRealtime } from '@/features/realtime'
 import type { Warehouse, WarehousePayload } from './useWarehouses'
 
+const WAREHOUSE_DETAIL_ENDPOINT = '/inventory/warehouses'
+
 export function useWarehouseMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [WAREHOUSES_KEYS.all])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170).
+        queryClient.invalidateQueries({ queryKey: [WAREHOUSE_DETAIL_ENDPOINT] })
     }
 
     const saveWarehouse = useMutation({
@@ -42,8 +46,22 @@ export function useWarehouseMutations() {
         },
     })
 
+    /** Archive pattern: PATCH is_active (hard delete is blocked server-side with 405). */
+    const archiveWarehouse = useMutation({
+        mutationFn: async ({ id, is_active }: { id: number; is_active: boolean }) => {
+            const res = await api.patch<Warehouse>(`/inventory/warehouses/${id}/`, { is_active })
+            return res.data
+        },
+        onSuccess: (_, vars) => {
+            markLocalMutation()
+            toast.success(vars.is_active ? 'Bodega restaurada' : 'Bodega archivada')
+            invalidate()
+        },
+    })
+
     return {
         saveWarehouse: saveWarehouse.mutateAsync,
+        archiveWarehouse: archiveWarehouse.mutateAsync,
         isSaving: saveWarehouse.isPending,
         deleteWarehouse: deleteWarehouse.mutateAsync,
         isDeleting: deleteWarehouse.isPending,

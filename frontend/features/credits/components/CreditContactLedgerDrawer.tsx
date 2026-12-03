@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Gavel, ShieldAlert, DollarSign, UserCheck } from "lucide-react"
 import { toast } from "sonner"
-import { Drawer, DataCell, ActionConfirmModal, MoneyDisplay, SkeletonShell } from "@/components/shared"
+import { DataCell, ActionConfirmModal, MoneyDisplay, type DocumentActionItem } from "@/components/shared"
+import { EntityDrawer } from "@/features/_shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 import { formatMoney } from "@/lib/money"
@@ -34,8 +34,10 @@ export function CreditContactLedgerDrawer({
     mode,
     onRefresh,
 }: CreditContactLedgerDrawerProps) {
+    const [loadError, setLoadError] = useState<unknown>(null)
     const { ledger, isLoading, refetch } = useCreditLedger(contact?.id ?? 0, {
         includeAll: mode === "blacklist",
+        onError: setLoadError,
     })
 
     const [writingOffDocId, setWritingOffDocId] = useState<number | null>(null)
@@ -115,56 +117,42 @@ export function CreditContactLedgerDrawer({
         { pagination: { mode: "none" } },
     )
 
+    const actions: DocumentActionItem[] = mode === "blacklist" ? [
+        { id: "recover", label: "Registrar Pago", icon: DollarSign, onClick: () => setShowRecoveryDialog(true) },
+        { id: "unblock", label: "Rehabilitar Crédito", icon: UserCheck, onClick: handleUnblock, disabled: unblocking },
+    ] : []
+
+    const record = useMemo(() => (contact ? { id: contact.id } : null), [contact])
+    const identityOptions = useMemo(() => ({
+        overrideTitle: contact?.name ?? "",
+        overrideSubtitle: mode === "blacklist" ? "Historial de castigos e incobrables" : "Libro de créditos del cliente",
+    }), [contact?.name, mode])
+
     return (
         <>
-            <Drawer
+            <EntityDrawer
+                archetype="ledger"
+                label="contacts.contact"
+                record={record}
+                identityOptions={identityOptions}
                 open={open}
                 onOpenChange={onOpenChange}
-                title={contact?.name ?? ""}
-                subtitle={mode === "blacklist" ? "Historial de castigos e incobrables" : "Libro de créditos del cliente"}
-                side="right"
-                defaultSize="600px"
+                actions={actions}
+                isLoading={isLoading}
+                error={loadError}
             >
-                {mode === "blacklist" && (
-                    <div className="mb-4 flex items-center justify-end gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-control-sm gap-2 border-destructive/20 text-destructive hover:bg-destructive/5"
-                            onClick={() => setShowRecoveryDialog(true)}
-                        >
-                            <DollarSign className="h-3.5 w-3.5" />
-                            Registrar Pago
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-control-sm gap-2 border-success/20 text-success-text hover:bg-success/5"
-                            disabled={unblocking}
-                            onClick={handleUnblock}
-                        >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            Rehabilitar Crédito
-                        </Button>
-                    </div>
-                )}
-
-                {isLoading ? (
-                    <SkeletonShell isLoading ariaLabel="Cargando libro de créditos..." />
-                ) : (
-                    <Collection.Root collection={collection} actions={rowActions ? (entry) => rowActions(entry) : undefined}>
-                        <Collection.View
-                            table={drawerColumns}
-                            emptyTitle="Sin documentos"
-                            emptyDescription={
-                                mode === "blacklist"
-                                    ? "Sin registros de deudas castigadas."
-                                    : "Este cliente no tiene documentos pendientes."
-                            }
-                        />
-                    </Collection.Root>
-                )}
-            </Drawer>
+                <Collection.Root collection={collection} actions={rowActions ? (entry) => rowActions(entry) : undefined}>
+                    <Collection.View
+                        table={drawerColumns}
+                        emptyTitle="Sin documentos"
+                        emptyDescription={
+                            mode === "blacklist"
+                                ? "Sin registros de deudas castigadas."
+                                : "Este cliente no tiene documentos pendientes."
+                        }
+                    />
+                </Collection.Root>
+            </EntityDrawer>
 
             <ActionConfirmModal
                 open={!!writeOffDoc}

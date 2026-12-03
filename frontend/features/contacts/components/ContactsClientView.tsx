@@ -2,20 +2,19 @@
 
 import { EntityPanelTab } from "@/components/providers"
 
-import React, {useState, lazy, Suspense} from "react"
-import { toast } from "sonner"
+import React, { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { contactActions, type ContactActionsCtx } from "@/features/contacts/contactActions"
+import { contactActions } from "@/features/contacts/contactActions"
 import { useContacts, type Contact } from "@/features/contacts"
+import { useRecordActions } from "@/features/_shared"
+import { useContactRecordActions } from "../hooks/useContactRecordActions"
 import { LoadingFallback } from "@/components/shared"
 import type { ContactFilters } from "@/features/contacts/types"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { useGlobalModals } from "@/components/providers"
 import { contactEntity, contactViews } from "../entity-view/contact.entity"
 
 // Lazy load heavy components
 const ContactDrawer = lazy(() => import("./ContactDrawer"))
-const ActionConfirmModal = lazy(() => import("@/components/shared/ActionConfirmModal").then(m => ({ default: m.ActionConfirmModal })))
 
 
 interface ContactsClientViewProps {
@@ -27,33 +26,16 @@ interface ContactsClientViewProps {
 export function ContactsClientView({ isNewModalOpen = false, createAction, initialContacts }: ContactsClientViewProps) {
     const query = useCollectionQuery(contactEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { contacts, isLoading, isRefetching, isError, refetch, archiveContact } = useContacts({
+    const { contacts, isLoading, isRefetching, isError, refetch } = useContacts({
         filters: query.params as ContactFilters,
         initialData: initialContacts,
    })
-    const [archiveTarget, setArchiveTarget] = useState<Contact | null>(null)
-    const { openEntity } = useGlobalModals()
-
     // Esta pestaña de página queda solo para crear: `resolved: false` ignora `?selected`.
     const panel = useCreatePanelRoute({ external: { open: isNewModalOpen } })
 
-    const confirmArchive = async () => {
-        if (!archiveTarget) return
-        const isArchiving = archiveTarget.is_active
-        try {
-            await archiveContact({ id: archiveTarget.id, is_active: !archiveTarget.is_active })
-            toast.success(`Contacto ${isArchiving ? "archivado" : "restaurado"} correctamente`)
-        } catch {
-            // Error handling is done in the hook
-        } finally {
-            setArchiveTarget(null)
-        }
-    }
-
-    const actionsCtx: ContactActionsCtx = {
-        onEdit: (contact) => openEntity("contacts.contact", contact.id, contact),
-        onArchive: (contact) => setArchiveTarget(contact),
-    }
+    // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useContactRecordActions()
+    const rowActions = useRecordActions(contactActions, recordActions.ctx, "contacts.contact")
 
     const { view, onViewChange } = useCollectionViewMode("contacts.contact")
     const collection = useEntityCollection(
@@ -70,7 +52,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction, initi
                 query={query}
                 view={view}
                 onViewChange={onViewChange}
-                actions={contactActions.forCollection(actionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -98,28 +80,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction, initi
                 </EntityPanelTab>
             </Suspense>
 
-            <Suspense fallback={<LoadingFallback />}>
-                <ActionConfirmModal
-                    open={archiveTarget !== null}
-                    onOpenChange={(open: boolean) => { if (!open) setArchiveTarget(null) }}
-                    title={archiveTarget?.is_active ? "Archivar Contacto" : "Restaurar Contacto"}
-                    variant={archiveTarget?.is_active ? "warning" : "default"}
-                    onConfirm={confirmArchive}
-                    confirmText={archiveTarget?.is_active ? "Archivar" : "Restaurar"}
-                    description={
-                        archiveTarget?.is_active ? (
-                            <p>
-                                ¿Está seguro de que desea archivar el contacto <strong>{archiveTarget?.name}</strong>?
-                                Dejará de estar disponible para nuevas operaciones. Puede restaurarlo más adelante.
-                            </p>
-                        ) : (
-                            <p>
-                                ¿Está seguro de que desea restaurar el contacto <strong>{archiveTarget?.name}</strong>?
-                            </p>
-                        )
-                    }
-                />
-            </Suspense>
+            {recordActions.dialogs}
         </div>
     )
 }

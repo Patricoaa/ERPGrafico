@@ -2,16 +2,11 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { useEffect, useMemo, useState } from "react"
-import { ActionConfirmModal } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { GroupDrawer, RoleCompositionEditor } from "@/features/users"
+import { GroupDrawer, groupActions, useGroupRecordActions } from "@/features/users"
+import { useRecordActions } from "@/features/_shared"
 import { useGroups } from "../hooks"
-import { useAuth } from "@/contexts/AuthContext"
-import type { Group } from "../api/types"
-import type { AppGroup } from "@/types/entities"
 import { groupEntity, groupViews } from "../entity-view/group.entity"
-import { groupActions, type GroupActionsCtx } from "./groupActions"
-import { Drawer } from "@/components/shared"
 
 interface GroupsClientViewProps {
     externalOpen?: boolean
@@ -20,7 +15,7 @@ interface GroupsClientViewProps {
 }
 
 export function GroupsClientView({ externalOpen, onExternalOpenChange, createAction }: GroupsClientViewProps) {
-    const { groups, loading, isError, refetch, fetchGroups, deleteGroup } = useGroups()
+    const { groups, loading, isError, refetch, fetchGroups } = useGroups()
     const query = useCollectionQuery(groupEntity, { sorting: "client" })
     const { search } = query
     const { filterFn } = search
@@ -32,11 +27,7 @@ export function GroupsClientView({ externalOpen, onExternalOpenChange, createAct
         { rows, isLoading: loading, error: isError && groups.length === 0, refetch, isFiltered: search.isFiltered },
         { sorting: query.sorting },
     )
-    const { can } = useAuth()
-    const [deleteId, setDeleteId] = useState<number | null>(null)
     const [showCreateModal, setShowCreateModal] = useState(false)
-    const [editingGroup, setEditingGroup] = useState<Group | null>(null)
-    const [composingGroup, setComposingGroup] = useState<AppGroup | null>(null)
 
     useEffect(() => {
         if (externalOpen) {
@@ -51,18 +42,9 @@ export function GroupsClientView({ externalOpen, onExternalOpenChange, createAct
         onExternalOpenChange?.(false)
     }
 
-    const handleDelete = async () => {
-        if (!deleteId) return
-        await deleteGroup(deleteId)
-        setDeleteId(null)
-    }
-
-    const groupActionsCtx: GroupActionsCtx = {
-        onEdit: (group) => setEditingGroup(group),
-        onDelete: (id) => setDeleteId(id),
-        onCompose: (group) => setComposingGroup(group as AppGroup),
-        canChangeGroup: can("auth.change_group"),
-    }
+    // Record actions: same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useGroupRecordActions()
+    const rowActions = useRecordActions(groupActions, recordActions.ctx, "settings.group")
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
@@ -71,9 +53,8 @@ export function GroupsClientView({ externalOpen, onExternalOpenChange, createAct
                 query={query}
                 view={view}
                 onViewChange={onViewChange}
-                // Edit in the local drawer (no ?selected route for groups).
-                onOpen={(group) => groupActionsCtx.onEdit(group)}
-                actions={groupActions.forCollection(groupActionsCtx)}
+                onOpen={(group) => recordActions.ctx.onEdit(group)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -97,45 +78,7 @@ export function GroupsClientView({ externalOpen, onExternalOpenChange, createAct
                 )}
             </EntityPanelTab>
 
-            <EntityPanelTab label="settings.group" id={editingGroup?.id ?? null} open={!!editingGroup} onClose={() => setEditingGroup(null)}>
-                {(open) => (
-                    <GroupDrawer
-                        open={open}
-                        onOpenChange={(open) => { if (!open) setEditingGroup(null) }}
-                        initialData={editingGroup || undefined}
-                        onSuccess={() => {
-                            setEditingGroup(null)
-                            fetchGroups()
-                        }}
-                    />
-                )}
-            </EntityPanelTab>
-
-            <ActionConfirmModal
-                open={!!deleteId}
-                onOpenChange={(open) => !open && setDeleteId(null)}
-                onConfirm={handleDelete}
-                title="¿Está seguro?"
-                description="Esta acción eliminará el grupo permanentemente. Los usuarios asignados a este grupo dejarán de pertenecer a él, pero no serán eliminados."
-                variant="destructive"
-                confirmText="Eliminar"
-            />
-
-            <Drawer
-                open={!!composingGroup}
-                onOpenChange={(open) => { if (!open) setComposingGroup(null) }}
-                title={`Composición: ${composingGroup?.name ?? ""}`}
-                side="right"
-                defaultSize="480px"
-            >
-                {composingGroup && (
-                    <RoleCompositionEditor
-                        group={composingGroup}
-                        readOnly={!can("auth.change_group")}
-                        onSuccess={() => setComposingGroup(null)}
-                    />
-                )}
-            </Drawer>
+            {recordActions.dialogs}
         </div>
     )
 }

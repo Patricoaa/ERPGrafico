@@ -1,480 +1,338 @@
 "use client"
 
-import {useEffect, useState, useMemo} from "react"
+import { useEffect, useState } from "react"
 import { useFormWithToast } from "@/hooks/useFormWithToast"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
-import * as z from "zod"
-import {ActionConfirmModal, Drawer, Metric, MetricStrip} from '@/components/shared'
-import { formDrawerWidth } from "@/lib/form-widths"
-import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-} from "@/components/ui/form"
-import { SubmitButton, CancelButton } from "@/components/shared"
-import { useContact, useContactCreditLedger } from "../hooks/useContacts"
-import { type Contact, type ContactPayload } from "../types"
-import { formatRUT, validateRUT } from "@/lib/utils/format"
-import { getFieldErrorMessage } from "@/lib/errors"
-import { useContactMutations, useContactInsights } from "@/features/contacts"
-import { useDefaultCustomer, useDefaultVendor } from "../hooks/useContactDefaults"
-
-import { EntitySidebar } from "@/features/comments"
-
-import {ShoppingCart, Package, Wand2, User, Banknote, Scale, Truck, Receipt, ClipboardList, Mail, MapPin, Link2} from "lucide-react"
+import { ActionConfirmModal, Chip, FormSelectionGroup, LabeledInput, Section, FormStack, FormGrid } from "@/components/shared"
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
+import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
 import { DocumentRelationsTab } from "@/features/documents"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
-import { EmptyState, Chip } from '@/components/shared'
-import { Collection, useEntityCollection } from "@/components/entity-view"
-import { saleOrderEntity, saleOrderViews, type SaleOrder } from "@/features/sales"
-import { purchaseOrderEntity, purchaseOrderViews, type PurchaseOrderAPI } from "@/features/purchasing"
-import { workOrderEntity, workOrderViews, type WorkOrder } from "@/features/production"
-import { contactCreditDocumentEntity, contactCreditDocumentViews, type ContactCreditDocument } from '../entity-view/contactCreditDocument.entity'
+import { formatRUT } from "@/lib/utils/format"
+import { getFieldErrorMessage } from "@/lib/errors"
+import { getDomainConceptCode, getDomainConceptTitle } from "@/lib/entity-registry"
+import { Banknote, Mail, MapPin, Package, Scale, ShoppingCart, User, Wand2 } from "lucide-react"
+import { contactActions } from "../contactActions"
+import { useContact, useContactCreditLedger, useContactInsights, useContactMutations } from "../hooks/useContacts"
+import { useContactRecordActions } from "../hooks/useContactRecordActions"
+import { useDefaultCustomer, useDefaultVendor } from "../hooks/useContactDefaults"
+import type { Contact, ContactPayload } from "../types"
+import { CONTACT_FORM_FIELDS, contactDefaults, contactSchema, contactToFormValues, type ContactFormValues } from "./contact/schema"
+import { InsightsTable } from "./contact/InsightsTable"
+import { CreditLedgerTable } from "./contact/CreditLedgerTable"
 
-import { type LucideIcon } from "lucide-react"
-
-import { getHubStatuses } from '@/features/orders'
-import { LabeledInput, FormSelectionGroup, DrawerLayout, FormFooter, SkeletonShell, Section } from "@/components/shared"
-import { formatCurrency } from "@/lib/money"
-import { getDomainConceptTitle, getDomainConceptCode } from "@/lib/entity-registry"
-
-const contactSchema = z.object({
-    name: z.string().min(2, "El nombre es requerido"),
-    tax_id: z.string().min(1, "El RUT es requerido").refine(validateRUT, "RUT inválido"),
-    email: z.string().email("Email inválido").optional().or(z.literal("")),
-    phone: z.string().optional(),
-    address: z.string().optional(),
-    city: z.string().optional(),
-
-    is_default_customer: z.boolean(),
-    is_default_vendor: z.boolean(),
-    payment_terms: z.string().optional(),
-})
-
-interface ContactDrawerProps {
+export interface ContactDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Absent → create. */
     contact?: Contact | null
-    onSuccess: (contact?: Contact) => void
-    mode?: DrawerMode
+    /** The detail (with `edit_lock`) is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
+    onSuccess?: (contact?: Contact) => void
     /** "screen" covers the whole viewport (use from inside another panel); default keeps the embedded layout. */
     boundary?: "screen" | "embedded"
     showOverlay?: boolean
 }
 
-export default function ContactDrawer({ open, onOpenChange, contact, onSuccess, mode: modeProp, boundary, showOverlay }: ContactDrawerProps) {
-    const [confirmReplacement, setConfirmReplacement] = useState<{ type: 'customer' | 'vendor' | null, name: string }>({ type: null, name: "" })
+/** Ficha de un contacto (cliente, proveedor, socio) — arquetipo maestro (ADR-0170). */
+export default function ContactDrawer({ open, onOpenChange, contact, recordPending = false, onSuccess, boundary, showOverlay }: ContactDrawerProps) {
+    const [confirmReplacement, setConfirmReplacement] = useState<{ type: "customer" | "vendor" | null, name: string }>({ type: null, name: "" })
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: contact })
-
     const [activeTab, setActiveTab] = useState("profile")
-    const c = contact
-    const { createContact, updateContact } = useContactMutations()
-    const { data: insightsData, isLoading: loadingInsights } = useContactInsights(c?.id)
-    const form = useFormWithToast<z.infer<typeof contactSchema>>({
+    const c = contact ?? null
+    const { createContact, updateContact, isCreating, isUpdating } = useContactMutations()
+    const { data: insightsData } = useContactInsights(c?.id)
+
+    const form = useFormWithToast<ContactFormValues>({
         schema: contactSchema,
-        defaultValues: c ? {
-            name: c.name || "",
-            tax_id: c.tax_id || "",
-            email: c.email || "",
-            phone: c.phone || "",
-            address: c.address || "",
-            city: c.city || "",
-            payment_terms: c.payment_terms || "CONTADO",
-            is_default_customer: !!c.is_default_customer,
-            is_default_vendor: !!c.is_default_vendor,
-        } : {
-            name: "",
-            tax_id: "",
-            email: "",
-            phone: "",
-            address: "",
-            city: "",
-            is_default_customer: false,
-            is_default_vendor: false,
-        },
+        defaultValues: c ? contactToFormValues(c) : contactDefaults(),
     })
 
     const { defaultCustomer } = useDefaultCustomer(open)
     const { defaultVendor } = useDefaultVendor(open)
 
-    const { data: contactDetails, isLoading: isLoadingContact } = useContact(c?.id && !c.name ? c.id : undefined)
-
-    const isFetchingInitialData = open && (loadingInsights || isLoadingContact)
+    // A caller that only knows the id (no name yet) still gets its data.
+    const { data: contactDetails } = useContact(c?.id && !c.name ? c.id : undefined)
+    const record = contactDetails ?? c
 
     useInitializeDrawerForm({
         form,
         open,
         initialData: contactDetails || (c?.name ? c : null),
-        defaultValues: () => ({
-            name: "",
-            tax_id: "",
-            email: "",
-            phone: "",
-            address: "",
-            city: "",
-            payment_terms: "CONTADO",
-            is_default_customer: false,
-            is_default_vendor: false,
-        }),
-        mapData: (data) => ({
-            name: data.name || "",
-            tax_id: data.tax_id || "",
-            email: data.email || "",
-            phone: data.phone || "",
-            address: data.address || "",
-            city: data.city || "",
-            payment_terms: data.payment_terms || "CONTADO",
-            is_default_customer: !!data.is_default_customer,
-            is_default_vendor: !!data.is_default_vendor,
-        })
+        recordPending,
+        defaultValues: contactDefaults,
+        mapData: contactToFormValues,
     })
 
     const { data: ledgerData = [], isLoading: loadingLedger } = useContactCreditLedger(c?.id && activeTab === "credit" ? c.id : undefined)
 
     useEffect(() => {
-        if (!open) {
-            requestAnimationFrame(() => {
-                setActiveTab("profile")
-            })
-        }
+        if (!open) requestAnimationFrame(() => setActiveTab("profile"))
     }, [open])
 
-    const saveContact = async (values: z.infer<typeof contactSchema>) => {
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useContactRecordActions()
+    const { forDrawer } = useRecordActions(contactActions, recordActions.ctx, "contacts.contact")
+
+    const saveContact = async (values: ContactFormValues) => {
         try {
-            let savedContact: Contact | undefined;
-            if (c?.id) {
-                savedContact = await updateContact({ id: c.id, payload: values as ContactPayload })
-            } else {
-                savedContact = await createContact(values as ContactPayload)
-            }
-            onSuccess(savedContact)
+            const saved = c?.id
+                ? await updateContact({ id: c.id, payload: values as ContactPayload })
+                : await createContact(values as ContactPayload)
+            onSuccess?.(saved)
             onOpenChange(false)
         } catch (error: unknown) {
             // Toast is shown by the hook; also surface duplicate RUT under the field.
             const taxIdMessage = getFieldErrorMessage(error, "tax_id")
-            if (taxIdMessage) {
-                form.setError("tax_id", { type: "server", message: taxIdMessage })
-            }
+            if (taxIdMessage) form.setError("tax_id", { type: "server", message: taxIdMessage })
         }
     }
 
-    const onSubmit = async (values: z.infer<typeof contactSchema>) => {
+    const onSubmit = async (values: ContactFormValues) => {
         if (values.is_default_customer && defaultCustomer && defaultCustomer.id !== c?.id) {
-            setConfirmReplacement({ type: 'customer', name: defaultCustomer.name })
+            setConfirmReplacement({ type: "customer", name: defaultCustomer.name })
             setIsConfirmModalOpen(true)
             return
         }
-
         if (values.is_default_vendor && defaultVendor && defaultVendor.id !== c?.id) {
-            setConfirmReplacement({ type: 'vendor', name: defaultVendor.name })
+            setConfirmReplacement({ type: "vendor", name: defaultVendor.name })
             setIsConfirmModalOpen(true)
             return
         }
-
         await saveContact(values)
     }
 
-    const identity = useDrawerIdentity('contacts.contact', mode, contact)
+    const renderForm = (locked: boolean) => (
+        <Form {...form}>
+            <form id="contact-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <FormStack level="sections">
+                    <FormStack>
+                        <Section.Header title="Identidad del Contacto" icon={User} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}><FormField
+                                control={form.control}
+                                name="name"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="Nombre / Razón Social"
+                                                required
+                                                placeholder="Ej: Juan Pérez o Empresa SpA"
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+
+                            <FormGrid.Item span={2}><FormField
+                                control={form.control}
+                                name="tax_id"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="RUT / Tax ID"
+                                                required
+                                                placeholder="12.345.678-9"
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                                onChange={(e) => field.onChange(formatRUT(e.target.value))}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
+
+                    <FormStack>
+                        <Section.Header title="Información de Contacto" icon={Mail} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}><FormField
+                                control={form.control}
+                                name="email"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="Email (opcional)"
+                                                type="email"
+                                                placeholder="ejemplo@correo.com"
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+
+                            <FormGrid.Item span={2}><FormField
+                                control={form.control}
+                                name="phone"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="Teléfono (opcional)"
+                                                placeholder="+56 9 ..."
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
+
+                    <FormStack>
+                        <Section.Header title="Ubicación" icon={MapPin} />
+                        <FormGrid>
+                            <FormGrid.Item span={3}><FormField
+                                control={form.control}
+                                name="address"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="Dirección (opcional)"
+                                                placeholder="Calle, Número, Depto"
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+
+                            <FormGrid.Item><FormField
+                                control={form.control}
+                                name="city"
+                                render={({ field, fieldState }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <LabeledInput
+                                                label="Ciudad / Comuna (opcional)"
+                                                placeholder="Santiago"
+                                                error={fieldState.error?.message}
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            /></FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
+                    <FormStack>
+                        <Section.Header title="Roles y Preferencias" icon={Scale} />
+
+                        {(() => {
+                            const isDefaultCustomer = form.watch('is_default_customer')
+                            const isDefaultVendor = form.watch('is_default_vendor')
+                            const commercialValue = isDefaultCustomer ? "customer" : isDefaultVendor ? "vendor" : "none"
+                            return (
+                                <FormSelectionGroup
+                                    mode="single"
+                                    label="Predeterminado en documentos"
+                                    icon={<Scale className="h-4 w-4" />}
+                                    columns={2}
+                                    // A fieldset does not stop clicks on div radios: lock the group itself.
+                                    disabled={locked}
+                                    value={commercialValue === "none" ? null : commercialValue}
+                                    onChange={(value) => {
+                                        form.setValue('is_default_customer', value === 'customer', { shouldDirty: true })
+                                        form.setValue('is_default_vendor', value === 'vendor', { shouldDirty: true })
+                                    }}
+                                    items={[
+                                        {
+                                            value: "customer",
+                                            label: "Cliente por defecto",
+                                            description: defaultCustomer && defaultCustomer.id !== c?.id
+                                                ? `Actual: ${defaultCustomer.name}`
+                                                : `Se selecciona automáticamente en nuevas ${getDomainConceptCode('ov')}`,
+                                            icon: <ShoppingCart className="h-5 w-5" aria-hidden />,
+                                        },
+                                        {
+                                            value: "vendor",
+                                            label: "Proveedor por defecto",
+                                            description: defaultVendor && defaultVendor.id !== c?.id
+                                                ? `Actual: ${defaultVendor.name}`
+                                                : "Se selecciona automáticamente en nuevas OC",
+                                            icon: <Package className="h-5 w-5" aria-hidden />,
+                                        },
+                                    ]}
+                                />
+                            )
+                        })()}
+
+                        <FormStack>
+                            <h4 className="text-2xs font-bold uppercase tracking-looser">Roles activos</h4>
+                            <div className="flex flex-wrap gap-1">
+                                {c?.id && (c.active_roles ?? []).length > 0 ? (
+                                    (c.active_roles ?? []).map(value => (
+                                        <Chip.Category key={value} domain="contact_type" value={value} size="sm" />
+                                    ))
+                                ) : (
+                                    <span className="text-xs text-muted-foreground">Sin roles asignados</span>
+                                )}
+                            </div>
+                        </FormStack>
+                    </FormStack>
+
+                </FormStack>
+            </form>
+        </Form>
+    )
 
     return (
         <>
-            <Drawer
-                fillContent
+            <EntityDrawer
+                archetype="master"
+                label="contacts.contact"
+                record={record}
+                recordPending={recordPending}
                 open={open}
                 onOpenChange={onOpenChange}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                defaultSize={formDrawerWidth("master", !!c)}
-                className="h-[90vh]"
-                contentClassName="p-0 flex flex-col overflow-hidden"
-                mode={mode}
+                actions={forDrawer(record)}
+                form={{ id: "contact-form", pending: isCreating || isUpdating, fields: CONTACT_FORM_FIELDS }}
                 boundary={boundary}
                 showOverlay={showOverlay}
-                side="left"
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => onOpenChange(false)} disabled={form.formState.isSubmitting} />
-                                <SubmitButton type="submit" form="contact-form" loading={form.formState.isSubmitting}>
-                                    {mode === 'create' ? "Crear Contacto" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
             >
-            <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando ficha de contacto" className="flex-1 flex flex-col h-full">
-                <Form {...form}>
-
-                    <form id="contact-form" onSubmit={form.handleSubmit(onSubmit)} className="flex-1 w-full h-full flex flex-col min-h-0">
-                        <DrawerLayout
-                            contentDisabled={isView}
-                            activeTab={activeTab}
-                            onTabChange={setActiveTab}
-                            rightRail={contact?.id ? (
-                                <EntitySidebar entityId={contact.id} entityType="contact" />
-                            ) : undefined}
-                            rightRailCollapsible
-                            rightRailStorageKey="erpgrafico.drawer.sidebar.contact"
-                            className="min-w-0 h-full overflow-hidden"
-                            tabs={[
-                                {
-                                    value: "profile",
-                                    label: "Perfil",
-                                    icon: User,
-                                    content: (
-                                        <div className="space-y-8">
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Identidad del Contacto" icon={User} />
-                                            <div className="grid grid-cols-4 gap-6">
-                                                <FormField
-                                                    control={form.control}
-                                                    name="name"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-2">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="Nombre / Razón Social"
-                                                                    required
-                                                                    placeholder="Ej: Juan Pérez o Empresa SpA"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-
-                                                <FormField
-                                                    control={form.control}
-                                                    name="tax_id"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-2">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="RUT / Tax ID"
-                                                                    required
-                                                                    placeholder="12.345.678-9"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                    onChange={(e) => field.onChange(formatRUT(e.target.value))}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Información de Contacto" icon={Mail} />
-                                            <div className="grid grid-cols-4 gap-6">
-                                                <FormField
-                                                    control={form.control}
-                                                    name="email"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-2">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="Email (opcional)"
-                                                                    type="email"
-                                                                    placeholder="ejemplo@correo.com"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-
-                                                <FormField
-                                                    control={form.control}
-                                                    name="phone"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-2">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="Teléfono (opcional)"
-                                                                    placeholder="+56 9 ..."
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Ubicación" icon={MapPin} />
-                                            <div className="grid grid-cols-4 gap-6">
-                                                <FormField
-                                                    control={form.control}
-                                                    name="address"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-3">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="Dirección (opcional)"
-                                                                    placeholder="Calle, Número, Depto"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-
-                                                <FormField
-                                                    control={form.control}
-                                                    name="city"
-                                                    render={({ field, fieldState }) => (
-                                                        <FormItem className="col-span-1">
-                                                            <FormControl>
-                                                                <LabeledInput
-                                                                    label="Ciudad / Comuna (opcional)"
-                                                                    placeholder="Santiago"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="space-y-4">
-                                            <Section.Header spaced title="Roles y Preferencias" icon={Scale} />
-
-                                            {(() => {
-                                                const isDefaultCustomer = form.watch('is_default_customer')
-                                                const isDefaultVendor = form.watch('is_default_vendor')
-                                                const commercialValue = isDefaultCustomer ? "customer" : isDefaultVendor ? "vendor" : "none"
-                                                return (
-                                                    <FormSelectionGroup
-                                                        mode="single"
-                                                        label="Predeterminado en documentos"
-                                                        icon={<Scale className="h-4 w-4" />}
-                                                        columns={2}
-                                                        disabled={isView}
-                                                        value={commercialValue === "none" ? null : commercialValue}
-                                                        onChange={(value) => {
-                                                            form.setValue('is_default_customer', value === 'customer', { shouldDirty: true })
-                                                            form.setValue('is_default_vendor', value === 'vendor', { shouldDirty: true })
-                                                        }}
-                                                        items={[
-                                                            {
-                                                                value: "customer",
-                                                                label: "Cliente por defecto",
-                                                                description: defaultCustomer && defaultCustomer.id !== c?.id
-                                                                    ? `Actual: ${defaultCustomer.name}`
-                                                                    : `Se selecciona automáticamente en nuevas ${getDomainConceptCode('ov')}`,
-                                                                icon: <ShoppingCart className="h-5 w-5" aria-hidden />,
-                                                            },
-                                                            {
-                                                                value: "vendor",
-                                                                label: "Proveedor por defecto",
-                                                                description: defaultVendor && defaultVendor.id !== c?.id
-                                                                    ? `Actual: ${defaultVendor.name}`
-                                                                    : "Se selecciona automáticamente en nuevas OC",
-                                                                icon: <Package className="h-5 w-5" aria-hidden />,
-                                                            },
-                                                        ]}
-                                                    />
-                                                )
-                                            })()}
-
-                                            <div className="space-y-2">
-                                                <h4 className="text-2xs font-bold uppercase tracking-looser">Roles activos</h4>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {c?.id && (c.active_roles ?? []).length > 0 ? (
-                                                        (c.active_roles ?? []).map(value => (
-                                                            <Chip.Category key={value} domain="contact_type" value={value} size="sm" />
-                                                        ))
-                                                    ) : (
-                                                        <span className="text-xs text-muted-foreground">Sin roles asignados</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                    ),
-                                },
-                                {
-                                    value: "sales",
-                                    label: "Cliente",
-                                    icon: ShoppingCart,
-                                    badge: insightsData?.sales?.count || 0,
-                                    noPadding: true,
-                                    content: (
-                                        <InsightsTable
-                                            data={insightsData?.sales?.orders || []}
-                                            type="sale"
-                                            title={`Historial de Ventas (${getDomainConceptCode('ov')})`}
-                                            icon={ShoppingCart}
-                                        />
-                                    ),
-                                },
-                                {
-                                    value: "purchases",
-                                    label: "Proveedor",
-                                    icon: Package,
-                                    badge: insightsData?.purchases?.count || 0,
-                                    noPadding: true,
-                                    content: (
-                                        <InsightsTable
-                                            data={insightsData?.purchases?.orders || []}
-                                            type="purchase"
-                                            title="Historial de Compras (OC)"
-                                            icon={Package}
-                                        />
-                                    ),
-                                },
-                                {
-                                    value: "work_orders",
-                                    label: "Relacionado",
-                                    icon: Wand2,
-                                    badge: insightsData?.work_orders?.count || 0,
-                                    noPadding: true,
-                                    content: (
-                                        <InsightsTable
-                                            data={insightsData?.work_orders?.orders || []}
-                                            type="work_order"
-                                            title={`Historial de ${getDomainConceptTitle('ot', true)}`}
-                                            icon={Wand2}
-                                        />
-                                    ),
-                                },
-                                {
-                                    value: "credit",
-                                    label: "Crédito",
-                                    icon: Banknote,
-                                    hidden: !c?.id,
-                                    noPadding: true,
-                                    content: <CreditLedgerTable data={ledgerData} loading={loadingLedger} />,
-                                },
-                                {
-                                    value: "relations",
-                                    label: "Relaciones",
-                                    icon: Link2,
-                                    // Solo socios: hoy el único vínculo propio del contacto es su ficha de socio.
-                                    hidden: !c?.id || !c.is_partner,
-                                    content: c?.id ? (
-                                        <DocumentRelationsTab label="contacts.contact" id={c.id} sectionActions={{}} rowActions={() => []} />
-                                    ) : null,
-                                },
-                            ]}
-                        />
-                    </form>
-                </Form>
-            </SkeletonShell>
+                {(ctx) => record?.id ? (
+                    <EntityDrawer.Tabs
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            // forceMount: the footer submits `contact-form` from any tab.
+                            { value: "profile", label: "Perfil", icon: User, form: true, forceMount: true, content: renderForm(ctx.readOnly || recordPending) },
+                            {
+                                value: "sales", label: "Cliente", icon: ShoppingCart, badge: insightsData?.sales?.count || 0,
+                                content: <InsightsTable data={insightsData?.sales?.orders || []} type="sale" title={`Historial de Ventas (${getDomainConceptCode("ov")})`} icon={ShoppingCart} />,
+                            },
+                            {
+                                value: "purchases", label: "Proveedor", icon: Package, badge: insightsData?.purchases?.count || 0,
+                                content: <InsightsTable data={insightsData?.purchases?.orders || []} type="purchase" title="Historial de Compras (OC)" icon={Package} />,
+                            },
+                            {
+                                value: "work_orders", label: "Relacionado", icon: Wand2, badge: insightsData?.work_orders?.count || 0,
+                                content: <InsightsTable data={insightsData?.work_orders?.orders || []} type="work_order" title={`Historial de ${getDomainConceptTitle("ot", true)}`} icon={Wand2} />,
+                            },
+                            {
+                                value: "credit", label: "Crédito", icon: Banknote,
+                                content: <CreditLedgerTable data={ledgerData} loading={loadingLedger} />,
+                            },
+                            // Solo socios: hoy el único vínculo propio del contacto es su ficha de socio.
+                            {
+                                ...relationsTab("contacts.contact", record.id),
+                                hidden: !record.is_partner,
+                                content: <DocumentRelationsTab label="contacts.contact" id={record.id} sectionActions={{}} rowActions={() => []} />,
+                            },
+                        ]}
+                    />
+                ) : renderForm(ctx.readOnly)}
+            </EntityDrawer>
 
             <ActionConfirmModal
                 open={isConfirmModalOpen}
@@ -489,167 +347,20 @@ export default function ContactDrawer({ open, onOpenChange, contact, onSuccess, 
                 }}
                 confirmText="Confirmar cambio"
                 description={
-                    <div className="space-y-2">
+                    <FormStack>
                         <p>
-                            <strong>{confirmReplacement.name}</strong> es actualmente el {confirmReplacement.type === 'customer' ? 'cliente' : 'proveedor'} predeterminado.
+                            <strong>{confirmReplacement.name}</strong> es actualmente el {confirmReplacement.type === "customer" ? "cliente" : "proveedor"} predeterminado.
                         </p>
                         <p>
-                            Al guardar, <strong>{c?.name || 'este contacto'}</strong> lo reemplazará como {confirmReplacement.type === 'customer' ? 'cliente' : 'proveedor'} predeterminado.
+                            Al guardar, <strong>{c?.name || "este contacto"}</strong> lo reemplazará como {confirmReplacement.type === "customer" ? "cliente" : "proveedor"} predeterminado.
                         </p>
                         <p className="text-xs text-muted-foreground">
-                            Esta preferencia controla qué contacto se selecciona automáticamente al crear nuevas {confirmReplacement.type === 'customer' ? 'ordenes de venta' : 'órdenes de compra'}.
+                            Esta preferencia controla qué contacto se selecciona automáticamente al crear nuevas {confirmReplacement.type === "customer" ? "ordenes de venta" : "órdenes de compra"}.
                         </p>
-                    </div>
+                    </FormStack>
                 }
             />
-        </Drawer>
+            {recordActions.dialogs}
         </>
-    )
-}
-
-interface InsightsTableProps {
-    data: Record<string, unknown>[]
-    type: 'sale' | 'purchase' | 'work_order'
-    title: string
-    icon: LucideIcon
-}
-
-function InsightsTable({ data, type, title, icon: Icon }: InsightsTableProps) {
-    const [activeFilter, setActiveFilter] = useState<'all' | 'financial' | 'logistics' | 'billing' | 'pending'>('all')
-
-    // Metrics Calculation
-    const metrics = useMemo(() => {
-        const total = data.length
-
-        // Financial (Pending Payment)
-        const pendingPaymentItems = data.filter(item => parseFloat(String((item as Record<string, unknown>).pending_amount ?? "0")) > 0)
-        const totalPendingMoney = pendingPaymentItems.reduce((acc, item) => acc + parseFloat(String((item as Record<string, unknown>).pending_amount ?? "0")), 0)
-
-        // Logistics (Pending Delivery/Receipt)
-        // Uses simplified check: not fully delivered/received if items exist
-        const pendingLogisticsItems = data.filter(item => {
-            const status = getHubStatuses(item)
-            return status.logistics === 'active' || status.logistics === 'neutral'
-        })
-
-        // Billing (Pending Invoice)
-        const pendingBillingItems = data.filter(item => {
-            const status = getHubStatuses(item)
-            return status.billing !== 'success'
-        })
-
-        // Work Orders (Pending Completion)
-        const pendingWorkOrders = data.filter(item => String((item as Record<string, unknown>).status) !== 'COMPLETED')
-
-        return {
-            total,
-            pendingPaymentCount: pendingPaymentItems.length,
-            totalPendingMoney,
-            pendingLogisticsCount: pendingLogisticsItems.length,
-            pendingBillingCount: pendingBillingItems.length,
-            pendingWOCount: pendingWorkOrders.length
-        }
-    }, [data])
-
-    // Filter Data
-    const filteredData = useMemo(() => {
-        switch (activeFilter) {
-            case 'financial':
-                return data.filter(item => parseFloat(String((item as Record<string, unknown>).pending_amount ?? "0")) > 0)
-            case 'logistics':
-                return data.filter(item => {
-                    const status = getHubStatuses(item)
-                    return status.logistics === 'active' || status.logistics === 'neutral'
-                })
-            case 'billing':
-                return data.filter(item => {
-                    const status = getHubStatuses(item)
-                    return status.billing !== 'success'
-                })
-            case 'pending': // For Work Orders
-                return data.filter(item => String((item as Record<string, unknown>).status) !== 'COMPLETED')
-            case 'all':
-            default:
-                return data
-        }
-    }, [data, activeFilter])
-
-    const saleCollection = useEntityCollection(saleOrderEntity, { rows: type === 'sale' ? filteredData as unknown as SaleOrder[] : [] }, { pagination: { mode: "none" } })
-    const purchaseCollection = useEntityCollection(purchaseOrderEntity, { rows: type === 'purchase' ? filteredData as unknown as PurchaseOrderAPI[] : [] }, { pagination: { mode: "none" } })
-    const workOrderCollection = useEntityCollection(workOrderEntity, { rows: type === 'work_order' ? filteredData as unknown as WorkOrder[] : [] }, { pagination: { mode: "none" } })
-
-    return (
-        <div className="flex flex-col gap-4 p-6">
-            {/* Summary Cards Grid */}
-            <MetricStrip label="Filtros por estado de documentos" singleRow>
-                <Metric label="Total" value={metrics.total} lead={Icon} onPress={() => setActiveFilter('all')} pressed={activeFilter === 'all'} />
-                {type !== 'work_order' && (
-                    <Metric label={type === 'sale' ? 'Por Cobrar' : 'Por Pagar'} value={formatCurrency(metrics.totalPendingMoney)} context={`${metrics.pendingPaymentCount} documentos`} lead={Banknote} tone="destructive" onPress={() => setActiveFilter('financial')} pressed={activeFilter === 'financial'} />
-                )}
-                {type !== 'work_order' && (
-                    <Metric label={type === 'sale' ? 'Despacho Pdte.' : 'Recepción Pdte.'} value={metrics.pendingLogisticsCount} lead={Truck} tone="warning" onPress={() => setActiveFilter('logistics')} pressed={activeFilter === 'logistics'} />
-                )}
-                {type !== 'work_order' && (
-                    <Metric label="Facturación Pdte." value={metrics.pendingBillingCount} lead={Receipt} onPress={() => setActiveFilter('billing')} pressed={activeFilter === 'billing'} />
-                )}
-                {type === 'work_order' && (
-                    <Metric label="En Proceso / Pdte" value={metrics.pendingWOCount} lead={ClipboardList} onPress={() => setActiveFilter('pending')} pressed={activeFilter === 'pending'} />
-                )}
-            </MetricStrip>
-
-            <Section.Header spaced title={title} icon={Icon} />
-            <div>
-                {type === 'sale' && (
-                    <Collection.Root collection={saleCollection} label={title}>
-                        <Collection.View stickyHeader={false} table={saleOrderViews.table.without("channel", "customer")} emptyTitle="Sin historial" emptyDescription="No hay órdenes de venta para este contacto." />
-                    </Collection.Root>
-                )}
-                {type === 'purchase' && (
-                    <Collection.Root collection={purchaseCollection} label={title}>
-                        <Collection.View stickyHeader={false} table={purchaseOrderViews.table.without("supplier")} emptyTitle="Sin historial" emptyDescription="No hay órdenes de compra para este contacto." />
-                    </Collection.Root>
-                )}
-                {type === 'work_order' && (
-                    <Collection.Root collection={workOrderCollection} label={title}>
-                        <Collection.View stickyHeader={false} table={workOrderViews.table} emptyTitle="Sin historial" emptyDescription="No hay órdenes de trabajo para este contacto." />
-                    </Collection.Root>
-                )}
-            </div>
-        </div>
-    )
-}
-
-function CreditLedgerTable({ data, loading }: { data: ContactCreditDocument[], loading: boolean }) {
-    const LEDGER_SKELETON: ContactCreditDocument[] = Array.from({ length: 5 }, (_, i) => ({
-        id: i + 1,
-        display_id: "————————————",
-        number: "————————————",
-        date: "",
-        balance: 0,
-    }))
-
-    const rows = loading ? LEDGER_SKELETON : data
-    const collection = useEntityCollection(contactCreditDocumentEntity, { rows }, { pagination: { mode: "none" } })
-
-    if (!loading && !data.length) {
-        return (
-            <div className="p-6">
-                <EmptyState
-                    context="finance"
-                    title="Sin documentos pendientes"
-                    description="No hay documentos con deuda pendiente para este contacto."
-                />
-            </div>
-        )
-    }
-
-    return (
-        <div className="flex h-full flex-col p-6">
-            <SkeletonShell isLoading={loading} ariaLabel="Cargando libro de cuenta">
-                <Collection.Root collection={collection} label="Documentos de crédito">
-                    <Collection.View stickyHeader={false} table={contactCreditDocumentViews.table} emptyTitle="Sin documentos" emptyDescription="No hay documentos pendientes." />
-                </Collection.Root>
-            </SkeletonShell>
-        </div>
     )
 }

@@ -15,7 +15,7 @@ export function statementLineActionItems(item: BankStatementLine, ctx: Statement
             icon: RotateCcw,
             label: "Restaurar",
             iconColor: "text-success-text",
-            onClick: (e) => { e.stopPropagation(); ctx.onRestore(item.id) },
+            onClick: (e) => { e?.stopPropagation(); ctx.onRestore(item.id) },
             visible: item.reconciliation_status === 'EXCLUDED',
         },
         {
@@ -23,7 +23,7 @@ export function statementLineActionItems(item: BankStatementLine, ctx: Statement
             icon: Ban,
             label: "Excluir",
             iconColor: "text-muted-foreground",
-            onClick: (e) => { e.stopPropagation(); ctx.onExclude(item.id) },
+            onClick: (e) => { e?.stopPropagation(); ctx.onExclude(item.id) },
             visible: item.reconciliation_status !== 'EXCLUDED',
         },
     ]

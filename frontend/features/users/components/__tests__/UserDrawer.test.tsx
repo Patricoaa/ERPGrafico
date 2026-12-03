@@ -46,10 +46,10 @@ vi.mock("@/features/_shared", async (importOriginal) => ({
     useDrawerIdentity: () => ({ title: "Usuario", subtitle: "", icon: null }),
 }))
 
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
+vi.mock("@/features/comments", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/comments")>()), EntitySidebar: () => null }))
 
 vi.mock("@/contexts/AuthContext", () => ({
-    useAuth: () => ({ user: { id: 99, is_superuser: true } }),
+    useAuth: () => ({ user: { id: 99, is_superuser: true }, can: () => true }),
 }))
 
 vi.mock("@/hooks/useInitializeDrawerForm", () => ({
@@ -85,6 +85,7 @@ const TEAM_GROUPS = [
 function setupApiMocks(opts: { sodWarnings?: boolean } = {}) {
     getMock.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
         const kind = config?.params?.kind
+        if (String(url).includes("bundles") || String(url).includes("catalog")) return Promise.resolve({ data: [] })
         if (String(url).includes("groups")) {
             if (kind === "ROLE") return Promise.resolve({ data: { results: ROLE_GROUPS } })
             if (kind === "TEAM") return Promise.resolve({ data: { results: TEAM_GROUPS } })

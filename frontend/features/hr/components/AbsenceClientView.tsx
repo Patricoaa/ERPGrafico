@@ -1,12 +1,13 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
+import { useRecordActions } from "@/features/_shared"
 import React, { useMemo } from "react"
 
-import { toast } from "sonner"
 import { ToolbarCreateButton } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { AbsenceDrawer, useAbsences, deleteAbsence, absenceActions, type AbsenceActionsCtx, useEmployees } from "@/features/hr"
+import { AbsenceDrawer, useAbsences, absenceActions, useEmployees } from "@/features/hr"
+import { useAbsenceRecordActions } from "../hooks/useAbsenceRecordActions"
 import type { Absence } from "@/types/hr"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { absenceEntity, absenceViews } from "../entity-view/absence.entity"
@@ -34,21 +35,9 @@ export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
     const { employees } = useEmployees()
 
     const panel = useCreatePanelRoute()
-    const { openEntity } = useGlobalModals()
-
-    const absenceActionsCtx: AbsenceActionsCtx = {
-        onEdit: (absence) => openEntity("hr.absence", absence.id, absence),
-        onDelete: async (id) => {
-            if (!confirm("¿Eliminar esta inasistencia?")) return
-            try {
-                await deleteAbsence(id)
-                toast.success("Inasistencia eliminada")
-                fetchAbsences()
-            } catch {
-                toast.error("Error al eliminar inasistencia")
-            }
-        },
-    }
+    // Record actions: same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useAbsenceRecordActions()
+    const rowActions = useRecordActions(absenceActions, recordActions.ctx, "hr.absence")
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
@@ -70,7 +59,7 @@ export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
                 query={query}
                 view={view}
                 onViewChange={onViewChange}
-                actions={absenceActions.forCollection(absenceActionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
@@ -82,6 +71,7 @@ export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
                     onResetFilters={search.clearAll}
                 />
             </Collection.Root>
+            {recordActions.dialogs}
         </div>
     )
 }

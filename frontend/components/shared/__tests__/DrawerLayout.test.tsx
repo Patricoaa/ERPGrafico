@@ -64,3 +64,13 @@ describe("DrawerLayout + contentDisabled", () => {
         expect(screen.getByLabelText("Nombre")).toBeEnabled()
     })
 })
+
+describe("DrawerLayout + fill", () => {
+    it("turns the tab's own scroll off but keeps the frame margin", () => {
+        render(<DrawerLayout tabs={[{ value: "a", label: "A", fill: true, content: <p>x</p> }]} activeTab="a" onTabChange={() => {}} />)
+        const panel = getPanel("A")
+        expect(panel.className).toContain("overflow-hidden")
+        expect(panel.className).not.toContain("overflow-y-auto")
+        expect(panel.className).toContain("p-drawer-body")
+    })
+})

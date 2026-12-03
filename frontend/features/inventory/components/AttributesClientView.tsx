@@ -13,7 +13,9 @@ import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useAttributes, type Attribute } from "@/features/inventory/hooks/useAttributes"
 import { attributeEntity, attributeViews } from "../entity-view/attribute.entity"
-import { attributeActions, type AttributeActionsCtx } from "./attributeActions"
+import { attributeActions } from "./attributeActions"
+import { useAttributeRecordActions } from "@/features/inventory/hooks/useAttributeRecordActions"
+import { useRecordActions } from "@/features/_shared"
 import { AttributeValuesProvider } from "./AttributeValuesSummary"
 import { AttributeDrawer } from "./AttributeDrawer"
 
@@ -44,15 +46,6 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { openEntity } = useGlobalModals()
 
-    const archiveConfirm = useConfirmAction<Attribute>(async (attribute) => {
-        const isArchiving = attribute.is_active
-        try {
-            await archiveAttribute({ id: attribute.id, is_active: !attribute.is_active })
-            toast.success(`Atributo ${isArchiving ? "archivado" : "restaurado"}`)
-        } catch (error) {
-            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"}`)
-        }
-   })
 
     const deleteValueConfirm = useConfirmAction<number>(async (id) => {
         try {
@@ -65,10 +58,8 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
 
     const handleDeleteValue = useCallback((id: number) => deleteValueConfirm.requestConfirm(id), [deleteValueConfirm])
 
-    const attributeActionsCtx: AttributeActionsCtx = {
-        onEdit: (id) => openEntity("inventory.attribute", id),
-        onArchive: (attribute) => archiveConfirm.requestConfirm(attribute),
-    }
+    const recordActions = useAttributeRecordActions()
+    const rowActions = useRecordActions(attributeActions, recordActions.ctx, "inventory.attribute")
 
     const bulkArchiveConfirm = useConfirmAction<Attribute[]>(async (items) => {
         const isArchiving = items.every(a => a.is_active)
@@ -114,7 +105,7 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
                     selection="bulk"
                     view={view}
                     onViewChange={onViewChange}
-                    actions={attributeActions.forCollection(attributeActionsCtx)}
+                    actions={rowActions.forCollection}
                 >
                     <Collection.Toolbar action={createAction} />
                     <Collection.View
@@ -139,17 +130,7 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title={archiveConfirm.payload?.is_active ? "Archivar Atributo" : "Restaurar Atributo"}
-                description={archiveConfirm.payload?.is_active
-                    ? "¿Seguro que deseas archivar este atributo? Dejará de estar disponible para nuevas variantes."
-                    : "¿Seguro que deseas restaurar este atributo?"}
-                variant={archiveConfirm.payload?.is_active ? "warning" : "default"}
-                confirmText={archiveConfirm.payload?.is_active ? "Archivar" : "Restaurar"}
-            />
+            {recordActions.dialogs}
 
             <ActionConfirmModal
                 open={deleteValueConfirm.isOpen}

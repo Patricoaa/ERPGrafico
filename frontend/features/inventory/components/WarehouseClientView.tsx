@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { EntityPanelTab } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 import React, { useMemo } from "react"
 
@@ -10,7 +10,9 @@ import { ActionConfirmModal, type BulkAction } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
-import { warehouseActions, type WarehouseActionsCtx } from "@/features/inventory/warehouseActions"
+import { warehouseActions } from "@/features/inventory/warehouseActions"
+import { useWarehouseRecordActions } from "@/features/inventory/hooks/useWarehouseRecordActions"
+import { useRecordActions } from "@/features/_shared"
 import { useWarehouses, type Warehouse } from "@/features/inventory/hooks/useWarehouses"
 import { warehouseEntity, warehouseViews } from "../entity-view/warehouse.entity"
 import { WarehouseDrawer } from "./WarehouseDrawer"
@@ -35,35 +37,23 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
         { sorting: query.sorting },
     )
 
-    const archiveConfirm = useConfirmAction<Warehouse>(async (warehouse) => {
-        const isArchiving = warehouse.is_active
-        try {
-            await archiveWarehouse({ id: warehouse.id, is_active: !warehouse.is_active })
-            toast.success(`Almacén ${isArchiving ? "archivado" : "restaurado"} correctamente`)
-        } catch (error) {
-            showApiError(error, `No se puede ${isArchiving ? "archivar" : "restaurar"} el almacén`)
-        }
-   })
 
     const bulkArchiveConfirm = useConfirmAction<Warehouse[]>(async (items) => {
         const isArchiving = items.every(w => w.is_active)
         try {
             await Promise.all(items.map(w => archiveWarehouse({ id: w.id, is_active: !isArchiving })))
-            toast.success(`${items.length} almacenes ${isArchiving ? "archivados" : "restaurados"}`)
+            toast.success(`${items.length} bodegas ${isArchiving ? "archivadas" : "restauradas"}`)
         } catch (error) {
-            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} los almacenes`)
+            showApiError(error, `Error al ${isArchiving ? "archivar" : "restaurar"} las bodegas`)
             throw error
         }
    })
 
     // T-106: clearSelection viene directamente del hook — no re-declarar localmente (ADR-0020)
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
-    const { openEntity } = useGlobalModals()
 
-    const actionsCtx: WarehouseActionsCtx = {
-        onEdit: (id) => openEntity("inventory.warehouse", id),
-        onArchive: (warehouse) => archiveConfirm.requestConfirm(warehouse),
-    }
+    const recordActions = useWarehouseRecordActions()
+    const rowActions = useRecordActions(warehouseActions, recordActions.ctx, "inventory.warehouse")
 
     const bulkActions = useMemo<BulkAction<Warehouse>[]>(() => [
         {
@@ -92,14 +82,14 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
                 selection="bulk"
                 view={view}
                 onViewChange={onViewChange}
-                actions={warehouseActions.forCollection(actionsCtx)}
+                actions={rowActions.forCollection}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View
                     table={warehouseViews.table}
                     card={warehouseViews.card}
-                    emptyTitle="Aún no hay almacenes"
-                    emptyDescription="Crea un almacén para gestionar ubicaciones y existencias de inventario."
+                    emptyTitle="Aún no hay bodegas"
+                    emptyDescription="Crea una bodega para gestionar ubicaciones y existencias de inventario."
                     emptyAction={createAction}
                     onResetFilters={search.clearAll}
                 />
@@ -116,37 +106,14 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
                 )}
             </EntityPanelTab>
 
-            <ActionConfirmModal
-                open={archiveConfirm.isOpen}
-                onOpenChange={(open) => { if (!open) archiveConfirm.cancel() }}
-                onConfirm={archiveConfirm.confirm}
-                title={archiveConfirm.payload?.is_active ? "Archivar Almacén" : "Restaurar Almacén"}
-                variant={archiveConfirm.payload?.is_active ? "warning" : "default"}
-                confirmText={archiveConfirm.payload?.is_active ? "Archivar" : "Restaurar"}
-                description={
-                    archiveConfirm.payload?.is_active ? (
-                        <div className="space-y-3">
-                            <p className="text-sm font-medium">
-                                ¿Confirma archivar el almacén <span className="font-black text-foreground underline">{archiveConfirm.payload?.name}</span>?
-                            </p>
-                            <p className="text-2xs text-muted-foreground bg-warning/5 border border-warning/10 p-3 rounded-md">
-                                Dejará de estar disponible para nuevas operaciones. Puede restaurarlo más adelante.
-                            </p>
-                        </div>
-                    ) : (
-                        <p className="text-sm font-medium">
-                            ¿Confirma restaurar el almacén <span className="font-black text-foreground underline">{archiveConfirm.payload?.name}</span>?
-                        </p>
-                    )
-                }
-            />
+            {recordActions.dialogs}
 
             <ActionConfirmModal
                 open={bulkArchiveConfirm.isOpen}
                 onOpenChange={(open) => { if (!open) bulkArchiveConfirm.cancel() }}
                 onConfirm={bulkArchiveConfirm.confirm}
-                title={bulkArchiveConfirm.payload?.every(w => w.is_active) ? "Archivar Almacenes" : "Restaurar Almacenes"}
-                description={`¿Está seguro de que desea ${bulkArchiveConfirm.payload?.every(w => w.is_active) ? "archivar" : "restaurar"} ${bulkArchiveConfirm.payload?.length ?? 0} almacenes?`}
+                title={bulkArchiveConfirm.payload?.every(w => w.is_active) ? "Archivar Bodegas" : "Restaurar Bodegas"}
+                description={`¿Está seguro de que desea ${bulkArchiveConfirm.payload?.every(w => w.is_active) ? "archivar" : "restaurar"} ${bulkArchiveConfirm.payload?.length ?? 0} bodegas?`}
                 variant={bulkArchiveConfirm.payload?.every(w => w.is_active) ? "warning" : "default"}
                 confirmText={bulkArchiveConfirm.payload?.every(w => w.is_active) ? "Archivar" : "Restaurar"}
             />

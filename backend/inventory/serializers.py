@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.fields import empty
 
-from core.serializers.mixins import FrozenFieldsField
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ def _pricing_block(obj: Product, context: dict) -> dict:
     }
 
 
-class ProductAttributeSerializer(serializers.ModelSerializer):
+class ProductAttributeSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     class Meta:
         model = ProductAttribute
         fields = ["id", "name", "created_at", "is_active"]
@@ -157,7 +157,7 @@ class ProductAttributeValueSerializer(serializers.ModelSerializer):
         fields = ["id", "attribute", "attribute_name", "value"]
 
 
-class ProductCategorySerializer(serializers.ModelSerializer):
+class ProductCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
 
     class Meta:
@@ -176,13 +176,13 @@ class ProductCategorySerializer(serializers.ModelSerializer):
         ]
 
 
-class UoMCategorySerializer(serializers.ModelSerializer):
+class UoMCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     class Meta:
         model = UoMCategory
         fields = "__all__"
 
 
-class UoMSerializer(serializers.ModelSerializer):
+class UoMSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
 
@@ -331,7 +331,7 @@ class ProductSimpleSerializer(ListPriceFieldsMixin, serializers.ModelSerializer)
         ]
 
 
-class ProductSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
+class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
     uom_name = serializers.CharField(source="uom.name", read_only=True)
@@ -760,7 +760,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             detail = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
             raise serializers.ValidationError(detail) from exc
 
-class WarehouseSerializer(serializers.ModelSerializer):
+class WarehouseSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     stocked_product_count = serializers.IntegerField(read_only=True)
     stock_units = serializers.DecimalField(max_digits=14, decimal_places=4, read_only=True)
 

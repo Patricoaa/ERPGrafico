@@ -11,20 +11,22 @@ const m = vi.hoisted(() => ({
     run: vi.fn(),
     overview: undefined as unknown,
     overviewCalls: [] as (number | null)[],
+    can: vi.fn<(permission: string) => boolean>(() => true),
 }))
 
 vi.mock("@/features/contacts", () => ({
     usePartners: () => ({ partners: m.partners, isLoading: false }),
     netEquityPercentages: () => ({}),
 }))
-vi.mock("@/features/comments", () => ({ EntitySidebar: () => null }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: () => null,
+}))
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
     DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div>relations-tab {label} #{id}</div>,
 }))
-vi.mock("@/features/_shared", () => ({
-    useDrawerIdentity: () => ({ title: "Socio", subtitle: "", icon: null }),
-}))
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("../../hooks", () => ({
     useProfitDistributions: () => ({ distributions: [], isLoading: false, error: null, refetch: vi.fn() }),
     usePartnerOverview: (id: number | null) => (m.overviewCalls.push(id), { data: m.overview, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -52,6 +54,7 @@ const renderDrawer = (id = 7) => render(<PartnerDrawer id={id} open onOpenChange
 
 beforeEach(() => {
     m.run.mockClear()
+    m.can.mockReset(); m.can.mockReturnValue(true)
     m.partners = [partner]
     m.overview = undefined
     m.overviewCalls = []
@@ -113,5 +116,29 @@ describe("PartnerDrawer", () => {
         renderDrawer(99)
         expect(screen.getByText("Este contacto no es un socio de la sociedad.")).toBeInTheDocument()
         expect(m.overviewCalls.every(c => c === null)).toBe(true)
+    })
+
+    it("sin permiso change_partner no muestra el aviso de edición (ficha de lectura) y el resumen sigue navegable", async () => {
+        m.can.mockReturnValue(false)
+        renderDrawer()
+        expect(screen.queryByText(/No tienes permiso para editar/)).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "Ver capital" }))
+        expect(await screen.findByText("capital-panel")).toBeInTheDocument()
+    })
+
+    it("sin permiso de edición las acciones del menú quedan deshabilitadas con el motivo y no se ejecutan", async () => {
+        m.can.mockReturnValue(false)
+        renderDrawer()
+        await userEvent.click(screen.getByRole("button", { name: "Acciones" }))
+        const item = screen.getByRole("menuitem", { name: /Registrar aporte/ })
+        expect(item).toHaveAttribute("aria-disabled", "true")
+        expect(item).toHaveTextContent("No tienes permiso para editar socio")
+        await userEvent.click(item)
+        expect(m.run).not.toHaveBeenCalled()
+    })
+
+    it("un socio existente no se titula «Nuevo»", () => {
+        renderDrawer()
+        expect(screen.queryByText(/^Nuev/)).toBeNull()
     })
 })

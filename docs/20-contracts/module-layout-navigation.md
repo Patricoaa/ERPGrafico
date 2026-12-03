@@ -189,7 +189,7 @@ Para implementar hoy:
 ### 7.7 Cross-references
 
 - Decision tree para forms: [component-decision-tree.md §5](./component-decision-tree.md)
-- Shell `FormSplitLayout` + `ActivitySidebar`: [form-layout-architecture.md §5-6](./form-layout-architecture.md)
+- Marco de drawers de entidad (`EntityDrawer` + riel): [component-entity-drawer.md](./component-entity-drawer.md)
 - Playbook para nueva entidad con ruta `[id]`: [add-feature.md §6](../30-playbooks/add-feature.md)
 - ADR original (superseded): [ADR-0019](../10-architecture/adr/0019-entity-detail-route-convention.md) — revertido por ADR-0020
 - ADR canónico (URL-state redirect): [ADR-0020](../10-architecture/adr/0020-modal-on-list-edit-ux.md)

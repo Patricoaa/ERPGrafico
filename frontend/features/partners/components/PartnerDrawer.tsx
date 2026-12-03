@@ -1,11 +1,10 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Handshake, PieChart, TrendingUp, Landmark, ArrowRightLeft, Link2 } from "lucide-react"
-import { Drawer, DrawerLayout, SkeletonShell, DataCell, toMenuItems } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity } from "@/features/_shared"
-import { EntitySidebar } from "@/features/comments"
+import { PieChart, TrendingUp, Landmark, ArrowRightLeft } from "lucide-react"
+import { toDrawerItems, type StructuredAction } from "@/components/shared"
+import { EntityDrawer, relationsTab, changePermissionOf } from "@/features/_shared"
+import { useAuth } from "@/contexts/AuthContext"
 import { DocumentRelationsTab } from "@/features/documents"
 import { usePartners } from "@/features/contacts"
 import { formatPlainDate } from "@/lib/utils"
@@ -26,9 +25,9 @@ interface PartnerDrawerProps {
 }
 
 /**
- * Ficha del socio (`contacts.partner`, ADR-0132/0133): resumen, capital (composición), movimientos de capital, distribuciones
- * y relaciones (contacto, asientos y distribuciones, vía el proveedor `contacts.partner`).
- * Las acciones salen de `partnerActionsFor`, la misma fuente que la fila de la lista.
+ * Ficha del socio (`contacts.partner`, ADR-0132/0133) — arquetipo maestro de lectura (ADR-0170): resumen, capital
+ * (composición), movimientos de capital, distribuciones y relaciones. Sin `form`: no se edita aquí, sus acciones
+ * (suscribir, aportar, transferir, retirar, dar de baja) salen de `partnerActionsFor`, la misma fuente que la fila.
  */
 export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDrawerProps) {
     const { partners, isLoading } = usePartners()
@@ -38,57 +37,61 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
         onDemoted: () => { onSuccess?.(); onOpenChange(false) },
     })
 
-    const identity = useDrawerIdentity("contacts.partner", "view", partner ?? (id ? { id } : undefined))
     // Misma query que los paneles (mismo key): sin petición extra.
     const { data: overview } = usePartnerOverview(partner ? id : null)
     const taxId = overview?.info.tax_id || partner?.tax_id
     const since = overview?.info.partner_since
     const subtitle = taxId
         ? (since ? `RUT ${taxId} · socio desde ${formatPlainDate(since)}` : `RUT ${taxId}`)
-        : identity.subtitle
-
-    // Menú "⋯" con todas las acciones del socio; la baja bloqueada sigue visible, deshabilitada y con su motivo.
-    const menuActions = partner ? partnerMenuActions(partner, { run }) : []
-    const headerActions = menuActions.length > 0
-        ? <DataCell.ActionMenu items={toMenuItems(menuActions)} title="Acciones" align="end" />
         : undefined
 
+    // Todas las acciones del socio en el ⋮ (la navegación de la fila no aplica aquí: `surface: "both"`);
+    // la baja bloqueada sigue visible, deshabilitada y con su motivo.
+    // Sin permiso de edición del socio, las acciones siguen visibles pero deshabilitadas, con el motivo (como `useRecordActions`).
+    const { can } = useAuth()
+    const canChange = can(changePermissionOf("contacts.partner"))
+    const menu: StructuredAction[] = partner
+        ? partnerMenuActions(partner, { run }).map((a) => {
+            if (!('action' in a)) return a
+            const both = { ...a, surface: "both" as const }
+            return canChange || both.disabled ? both : { ...both, disabled: true, disabledReason: "No tienes permiso para editar socio" }
+        })
+        : []
+
     return (
-        <Drawer
-            fillContent
+        <>
+        <EntityDrawer
+            archetype="master"
+            label="contacts.partner"
+            // Sin socio: el marco lo trata como registro existente (no «Nuevo»); el cuerpo explica por qué no hay ficha.
+            record={partner ?? (id ? { id } : null)}
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            icon={identity.icon ?? Handshake}
-            title={identity.title}
-            subtitle={subtitle}
-            headerActions={headerActions}
-            defaultSize={formDrawerWidth("complex", true)}
-            contentClassName="p-0"
-            mode="view"
+            isLoading={isLoading && !partner}
+            actions={toDrawerItems(menu)}
+            auditType="contact"
+            identityOptions={subtitle ? { overrideSubtitle: subtitle } : undefined}
         >
-            <SkeletonShell isLoading={isLoading && !partner} ariaLabel="Cargando ficha del socio" className="flex-1 flex flex-col h-full">
-                {partner && id ? (
-                    <DrawerLayout
-                        activeTab={activeTab}
-                        onTabChange={setActiveTab}
-                        rightRail={<EntitySidebar entityId={id} entityType="contact" />}
-                        rightRailCollapsible
-                        rightRailStorageKey="erpgrafico.drawer.sidebar.partner"
-                        className="min-w-0 h-full overflow-hidden"
-                        tabs={[
-                            { value: "summary", label: "Resumen", icon: TrendingUp, content: <PartnerSummaryPanel partner={partner} onGoToTab={setActiveTab} /> },
-                            { value: "capital", label: "Capital", icon: Landmark, content: <PartnerCapitalPanel partner={partner} run={run} /> },
-                            { value: "movements", label: "Movimientos de capital", icon: ArrowRightLeft, content: <PartnerCapitalMovementsPanel partner={partner} /> },
-                            { value: "distributions", label: "Utilidades", icon: PieChart, noPadding: true, content: <PartnerDistributionsPanel partnerId={id} /> },
-                            { value: "relations", label: "Relaciones", icon: Link2, content: <DocumentRelationsTab label="contacts.partner" id={id} sectionActions={{}} rowActions={() => []} /> },
-                        ]}
-                    />
-                ) : (
-                    <p className="p-6 text-sm text-muted-foreground">Este contacto no es un socio de la sociedad.</p>
-                )}
-            </SkeletonShell>
-            {host}
-        </Drawer>
+            {partner && id ? (
+                <EntityDrawer.Tabs
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    tabs={[
+                        { value: "summary", label: "Resumen", icon: TrendingUp, content: <PartnerSummaryPanel partner={partner} onGoToTab={setActiveTab} /> },
+                        { value: "capital", label: "Capital", icon: Landmark, content: <PartnerCapitalPanel partner={partner} run={run} /> },
+                        { value: "movements", label: "Movimientos de capital", icon: ArrowRightLeft, content: <PartnerCapitalMovementsPanel partner={partner} /> },
+                        { value: "distributions", label: "Utilidades", icon: PieChart, content: <PartnerDistributionsPanel partnerId={id} /> },
+                        {
+                            ...relationsTab("contacts.partner", id),
+                            content: <DocumentRelationsTab label="contacts.partner" id={id} sectionActions={{}} rowActions={() => []} />,
+                        },
+                    ]}
+                />
+            ) : (
+                <p className="text-sm text-muted-foreground">Este contacto no es un socio de la sociedad.</p>
+            )}
+        </EntityDrawer>
+        {host}
+        </>
     )
 }

@@ -1,18 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import {DollarSign, Tag, Trash2} from "lucide-react"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { DollarSign, Tag, Trash2 } from "lucide-react"
+import { EntityDrawer } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { toDateOnlyISO } from "@/lib/utils"
 import { Form, FormField } from "@/components/ui/form"
-import { CancelButton, LabeledInput, LabeledSelect, FormFooter, FormSplitLayout, SubmitButton, Drawer, SkeletonShell, Section } from "@/components/shared"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { Button } from '@/components/ui/button'
+import { ActionConfirmModal, LabeledInput, LabeledSelect, Section, FormStack } from "@/components/shared"
 import { showApiError } from "@/lib/errors"
 import { toast } from 'sonner'
 import { treasuryApi } from '../api/treasuryApi'
@@ -47,7 +45,6 @@ interface CardPendingChargeDrawerProps {
     currency?: string
     charge?: PendingChargeRow | null
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
 export function CardPendingChargeDrawer({
@@ -58,11 +55,11 @@ export function CardPendingChargeDrawer({
     currency = 'CLP', // eslint-disable-line @typescript-eslint/no-unused-vars
     charge,
     onSuccess,
-    mode: modeProp,
 }: CardPendingChargeDrawerProps) {
     const { serverDate, isLoading: isServerDateLoading } = useServerDate()
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData: charge })
     const [loading, setLoading] = useState(false)
+    const [confirmDelete, setConfirmDelete] = useState(false)
+    const formId = useId()
 
     const form = useForm<ChargeFormValues>({
         resolver: zodResolver(chargeSchema),
@@ -138,59 +135,31 @@ export function CardPendingChargeDrawer({
         }
     }
 
-    const identity = useDrawerIdentity('treasury.cardpendingcharge', mode, charge ?? undefined, {
-        overrideTitle: isView ? "Detalle del Cargo" : charge ? "Editar Cargo" : "Agregar Cargo No Facturado",
-        overrideSubtitle: `${charge ? 'Editar' : 'Nuevo'} cargo en ${cardAccountName}`,
-    })
-
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
-            open={open}
-            onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("simple", false)}
-            mode={mode}
-            title={identity.title}
-            icon={identity.icon}
-            subtitle={identity.subtitle}
-            footer={isView ? undefined : (
-                <FormFooter
-                    actions={
-                        <>
-                            {charge && (
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    size="sm"
-                                    onClick={handleDelete}
-                                    disabled={loading}
-                                >
-                                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                                    Eliminar
-                                </Button>
-                            )}
-                            <CancelButton onClick={() => onOpenChange(false)} disabled={loading} />
-                            <SubmitButton
-                                loading={loading}
-                                onClick={form.handleSubmit(onSubmit)}
-                                disabled={loading}
-                            >
-                                {charge ? "Guardar Cambios" : "Agregar Cargo"}
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            )}
-        >
-            <SkeletonShell isLoading={isServerDateLoading} ariaLabel="Cargando formulario">
-                <FormSplitLayout className="space-y-6 p-6">
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)}>
-                            <fieldset disabled={isView} className="contents">
-                                <div className="space-y-4">
-                                    <Section.Header spaced title="Detalles del Cargo" icon={Tag} />
+        <>
+            <EntityDrawer
+                archetype="catalog"
+                label="treasury.cardpendingcharge"
+                size="simple"
+                record={charge}
+                open={open}
+                onOpenChange={onOpenChange}
+                isLoading={isServerDateLoading}
+                actions={charge ? [{ id: "delete", label: "Eliminar", icon: Trash2, destructive: true, disabled: loading, onClick: () => setConfirmDelete(true) }] : []}
+                form={{ id: formId, pending: loading, fields: ["amount", "charge_type", "date", "description"], submitLabel: charge ? "Guardar Cambios" : "Agregar Cargo" }}
+                // The title names the card the charge belongs to (page context), not the record.
+                identityOptions={{
+                    overrideTitle: charge ? "Editar Cargo" : "Agregar Cargo No Facturado",
+                    overrideSubtitle: `${charge ? 'Editar' : 'Nuevo'} cargo en ${cardAccountName}`,
+                }}
+            >
+                {() => (
+                    <>
+                        <Form {...form}>
+                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                                
+                                <FormStack>
+                                    <Section.Header title="Detalles del Cargo" icon={Tag} />
 
                                     <FormField
                                         control={form.control}
@@ -252,12 +221,23 @@ export function CardPendingChargeDrawer({
                                             />
                                         )}
                                     />
-                                </div>
-                            </fieldset>
-                        </form>
-                    </Form>
-                </FormSplitLayout>
-            </SkeletonShell>
-        </Drawer>
+                                </FormStack>
+                                
+                            </form>
+                        </Form>
+                    </>
+                )}
+            </EntityDrawer>
+
+            <ActionConfirmModal
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title="Eliminar cargo"
+                description="El cargo no facturado se eliminará. Esta acción no se puede deshacer."
+                variant="destructive"
+                confirmText="Eliminar"
+                onConfirm={handleDelete}
+            />
+        </>
     )
 }

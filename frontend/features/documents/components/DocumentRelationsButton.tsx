@@ -33,7 +33,6 @@ export function DocumentRelationsButton({ label, id }: { label: string; id: numb
                 defaultSize={formDrawerWidth("medium", false)}
                 title="Documentos relacionados"
                 icon={Link2}
-                mode="view"
             >
                 <div className="p-6">
                     <DocumentRelationsTab label={label} id={id} />

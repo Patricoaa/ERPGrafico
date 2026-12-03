@@ -1,13 +1,14 @@
 "use client"
 
-import React, { useMemo } from 'react'
+import React, { useId, useMemo } from 'react'
 import { useInitializeDrawerForm } from '@/hooks/useInitializeDrawerForm'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Resolver } from 'react-hook-form'
 import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
-import { Drawer, LabeledInput, LabeledSelect, FormFooter, CancelButton, SubmitButton, FormSplitLayout, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, Section, FormGrid, FormStack } from "@/components/shared"
+import { EntityDrawer } from "@/features/_shared"
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Banknote, Calculator } from 'lucide-react'
@@ -17,7 +18,6 @@ import { useTreasuryAccounts } from '../hooks/useTreasuryAccounts'
 import { useLoanMutations } from '../hooks/useLoans'
 import { showApiError } from '@/lib/errors'
 import { AccountSelector } from '@/components/selectors/AccountSelector'
-import { formDrawerWidth } from '@/lib/form-widths'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { loanScheduleRowEntity, loanScheduleRowViews } from '../entity-view/loanScheduleRow.entity'
 
@@ -53,6 +53,7 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
     const { banks } = useBanks()
     const { accounts } = useTreasuryAccounts()
     const { create, isCreating } = useLoanMutations()
+    const formId = useId()
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
@@ -224,44 +225,26 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
     }
 
     return (
-        <Drawer
-            fillContent
-            contentClassName="p-0"
+        <EntityDrawer
+            archetype="catalog"
+            label="treasury.bankloan"
+            size="master"
             open={open}
             onOpenChange={onOpenChange}
-            side="left"
-            defaultSize={formDrawerWidth("master", false)}
-            resizable
-            title={
-                <div className="flex items-center gap-3">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                    <span>Registrar Crédito Bancario</span>
-                </div>
-            }
-            subtitle="Ingresa los datos del crédito. Luego podrás desembolsarlo para activar la tabla de amortización."
-            footer={
-                <FormFooter
-                    actions={
-                        <>
-                            <CancelButton onClick={() => onOpenChange(false)} />
-                            <SubmitButton
-                                loading={isCreating}
-                                disabled={isCreating}
-                                onClick={form.handleSubmit(onSubmit)}
-                            >
-                                Registrar Crédito
-                            </SubmitButton>
-                        </>
-                    }
-                />
-            }
+            form={{ id: formId, pending: isCreating, submitLabel: "Registrar Crédito" }}
+            // The operation is named by what it does, not as a «Nuevo Crédito» record.
+            identityOptions={{
+                icon: Banknote,
+                overrideTitle: "Registrar Crédito Bancario",
+                overrideSubtitle: "Ingresa los datos del crédito. Luego podrás desembolsarlo para activar la tabla de amortización.",
+            }}
         >
-            <FormSplitLayout className="space-y-4 p-6">
+            <><FormStack>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)}>
-                    <Section.Header spaced title="Entidad" icon={Banknote} />
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
+                <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                    <Section.Header title="Entidad" icon={Banknote} />
+                    <FormGrid>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="lender"
                             render={({ field, fieldState }) => (
@@ -275,8 +258,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="loan_number"
                             render={({ field }) => (
@@ -286,12 +269,12 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     {...field}
                                 />
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
 
-                    <Section.Header spaced title="Condiciones" icon={Banknote} />
-                    <div className="grid grid-cols-3 gap-4">
-                        <FormField
+                    <Section.Header title="Condiciones" icon={Banknote} />
+                    <FormGrid>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="currency"
                             render={({ field }) => (
@@ -306,8 +289,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     onChange={field.onChange}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="principal"
                             render={({ field, fieldState }) => (
@@ -321,8 +304,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item><FormField
                             control={form.control}
                             name="interest_rate"
                             render={({ field, fieldState }) => (
@@ -336,8 +319,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="rate_basis"
                             render={({ field }) => (
@@ -352,8 +335,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     onChange={field.onChange}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="amortization_system"
                             render={({ field }) => (
@@ -368,8 +351,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     onChange={field.onChange}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item><FormField
                             control={form.control}
                             name="term_months"
                             render={({ field, fieldState }) => (
@@ -382,8 +365,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="insurance_monthly"
                             render={({ field }) => (
@@ -395,12 +378,12 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     {...field}
                                 />
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
 
-                    <Section.Header spaced title="Cargos del Contrato (opcional)" icon={Banknote} />
-                    <div className="grid grid-cols-3 gap-4">
-                        <FormField
+                    <Section.Header title="Cargos del Contrato (opcional)" icon={Banknote} />
+                    <FormGrid>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="opening_fee"
                             render={({ field }) => (
@@ -412,8 +395,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     {...field}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="stamp_tax"
                             render={({ field }) => (
@@ -425,8 +408,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     {...field}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item><FormField
                             control={form.control}
                             name="penalty_rate"
                             render={({ field }) => (
@@ -438,12 +421,12 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     {...field}
                                 />
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
 
-                    <Section.Header spaced title="Fechas y cuentas" icon={Banknote} />
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
+                    <Section.Header title="Fechas y cuentas" icon={Banknote} />
+                    <FormGrid>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="start_date"
                             render={({ field, fieldState }) => (
@@ -455,8 +438,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="first_due_date"
                             render={({ field, fieldState }) => (
@@ -468,8 +451,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="disbursement_account"
                             render={({ field, fieldState }) => (
@@ -484,12 +467,12 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                     error={fieldState.error?.message}
                                 />
                             )}
-                        />
-                        <FormField
+                        /></FormGrid.Item>
+                        <FormGrid.Item span={2}><FormField
                             control={form.control}
                             name="liability_account"
                             render={({ field, fieldState }) => (
-                                <div className="space-y-1">
+                                <FormStack>
                                     <AccountSelector
                                         label="Cuenta Contable de Pasivo (Préstamo por pagar — 2.x)"
                                         required
@@ -498,10 +481,10 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                                         accountType="LIABILITY"
                                         error={fieldState.error?.message}
                                     />
-                                </div>
+                                </FormStack>
                             )}
-                        />
-                    </div>
+                        /></FormGrid.Item>
+                    </FormGrid>
                 </form>
             </Form>
 
@@ -520,8 +503,8 @@ export function LoanRegisterDrawer({ open, onOpenChange, bankId }: Props) {
                     </Collection.Root>
                 </div>
             )}
-            </FormSplitLayout>
-        </Drawer>
+            </FormStack></>
+        </EntityDrawer>
     )
 }
 

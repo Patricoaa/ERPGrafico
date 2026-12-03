@@ -8,7 +8,7 @@ import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Drawer, CancelButton, LabeledInput, FormFooter, FormSplitLayout, LabeledContainer, SkeletonShell, SelectorTrigger, fadeInClass } from "@/components/shared"
+import { LabeledInput, LabeledContainer, Section, SelectorTrigger, fadeInClass, FormStack, FormGrid } from "@/components/shared"
 import {
     Form,
     FormField,
@@ -17,13 +17,12 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { ChevronDown, Search, Check, Plus } from "lucide-react"
-import { SubmitButton } from "@/components/shared"
-import { EntitySidebar } from "@/features/comments"
 import { useUoMs, type UoM } from "@/features/inventory/hooks/useUoMs"
 import { UoMCategoryDrawer, type UoMCategory } from "./UoMCategoryDrawer"
 import { cn } from "@/lib/utils"
-import { formDrawerWidth } from "@/lib/form-widths"
-import { useDrawerIdentity, useDrawerMode, type DrawerMode } from "@/features/_shared"
+import { EntityDrawer, useRecordActions } from "@/features/_shared"
+import { useUoMRecordActions } from "../hooks/useUoMRecordActions"
+import { uomActions } from "../uomActions"
 
 const uomSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -37,21 +36,20 @@ const uomSchema = z.object({
 
 type UoMFormValues = z.infer<typeof uomSchema>
 
+const UOM_FORM_FIELDS = ["name", "name_singular", "name_plural", "abbreviation", "category", "uom_type", "ratio"] as const satisfies readonly (keyof UoMFormValues)[]
+
 interface UoMDrawerProps {
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
+    open: boolean
+    onOpenChange: (open: boolean) => void
     initialData?: Partial<UoM>
+    /** The detail is still loading (ADR-0170): the form stays disabled. */
+    recordPending?: boolean
     onSuccess?: () => void
-    mode?: DrawerMode
 }
 
-export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess, mode: modeProp }: UoMDrawerProps) {
-    const [openState, setOpenState] = useState(false)
+/** Unidad de medida — arquetipo catálogo (ADR-0170). */
+export function UoMDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: UoMDrawerProps) {
     const [isCreateCategoryOpen, setIsCreateCategoryOpen] = useState(false)
-    const open = openProp !== undefined ? openProp : openState
-    const setOpen = onOpenChange || setOpenState
-
-    const { mode, isView } = useDrawerMode({ mode: modeProp, initialData })
     const frozen = frozenFieldsOf(initialData)
 
     const { categories, isLoading: isCategoriesLoading, saveUoM, isSaving, refetch } = useUoMs()
@@ -70,12 +68,11 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
         },
     })
 
-    const width = formDrawerWidth("simple", !!initialData?.id)
-
     useInitializeDrawerForm({
         form,
         open,
         initialData,
+        recordPending,
         mapData: (data) => ({
             name: data.name || "",
             name_singular: data.name_singular || "",
@@ -104,7 +101,7 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                 ratio: data.uom_type === 'REFERENCE' ? '1.0' : String(data.ratio)
             })
             form.reset()
-            setOpen(false)
+            onOpenChange(false)
             if (onSuccess) onSuccess()
         } catch (error: unknown) {
             console.error("Error saving UoM:", error)
@@ -122,56 +119,34 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
 
     const watchType = form.watch("uom_type")
 
-    const identity = useDrawerIdentity('inventory.uom', mode, initialData, {
-        overrideSubtitle: initialData?.id ? "Modifique los parámetros de conversión y consulte el historial." : "Configure el nombre, categoría y ratio de conversión.",
-    })
+    // Record actions: same definition, confirmation and permission as the row (ADR-0171).
+    const recordActions = useUoMRecordActions()
+    const { forDrawer } = useRecordActions(uomActions, recordActions.ctx, "inventory.uom")
+    const record = initialData?.id != null
+        ? { id: initialData.id, name: initialData.name ?? "", is_active: initialData.is_active !== false }
+        : null
 
     return (
         <>
-            <Drawer
-                fillContent
-                contentClassName="p-0"
+            <EntityDrawer
+                archetype="catalog"
+                size="simple"
+                label="inventory.uom"
+                record={initialData}
+                recordPending={recordPending}
                 open={open}
-                onOpenChange={setOpen}
-                side="left"
-                defaultSize={width}
-                mode={mode}
-                icon={identity.icon}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                footer={isView ? undefined : (
-                    <FormFooter
-                        actions={
-                            <>
-                                <CancelButton onClick={() => setOpen(false)} disabled={isSaving} />
-                                <SubmitButton type="submit" form="uom-form" loading={isSaving}>
-                                    {mode === 'create' ? "Crear Unidad" : "Guardar Cambios"}
-                                </SubmitButton>
-                            </>
-                        }
-                    />
-                )}
+                onOpenChange={onOpenChange}
+                isLoading={isFetchingInitialData}
+                actions={forDrawer(record)}
+                form={{ id: "uom-form", pending: isSaving, fields: [...UOM_FORM_FIELDS] }}
             >
-                <FormSplitLayout
-                    className="space-y-6 p-6"
-                    collapsible
-                    collapseStorageKey="erpgrafico.drawer.sidebar.uom"
-                    sidebar={initialData?.id ? (
-                        <EntitySidebar
-                            entityId={initialData.id}
-                            entityType="uom"
-                        />
-                    ) : undefined}
-                    showSidebar={!!initialData?.id}
-                >
-                    <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de unidad de medida">
-                        <Form {...form}>
-                            <form
-                                id="uom-form"
-                                onSubmit={form.handleSubmit(onSubmit)}
-                            >
-                                <fieldset disabled={isView} className="contents">
-                                    <div className="space-y-6">
+                <Form {...form}>
+                    <form
+                        id="uom-form"
+                        onSubmit={form.handleSubmit(onSubmit)}
+                    >
+                        <Section title="General">
+                                    <FormStack level="sections">
                                         <FormField
                                             control={form.control}
                                             name="name"
@@ -186,8 +161,8 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                             )}
                                         />
 
-                                        <div className="grid grid-cols-3 gap-4">
-                                            <FormField
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}><FormField
                                                 control={form.control}
                                                 name="name_singular"
                                                 render={({ field, fieldState }) => (
@@ -199,8 +174,8 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                            <FormField
+                                            /></FormGrid.Item>
+                                            <FormGrid.Item span={2}><FormField
                                                 control={form.control}
                                                 name="name_plural"
                                                 render={({ field, fieldState }) => (
@@ -212,8 +187,8 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                            <FormField
+                                            /></FormGrid.Item>
+                                            <FormGrid.Item><FormField
                                                 control={form.control}
                                                 name="abbreviation"
                                                 render={({ field, fieldState }) => (
@@ -225,8 +200,8 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                         value={field.value ?? ""}
                                                     />
                                                 )}
-                                            />
-                                        </div>
+                                            /></FormGrid.Item>
+                                        </FormGrid>
 
                                         <FormField
                                             control={form.control}
@@ -296,7 +271,7 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                                     </TooltipProvider>
                                                                 </div>
                                                                 {/* typography-allow: meta - popover content max-height */}
-                                                                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                                                                <div className="max-h-[200px] overflow-y-auto"><FormStack>
                                                                     {categories?.map((cat) => (
                                                                         <div
                                                                             key={cat.id}
@@ -315,7 +290,7 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                                             )}
                                                                         </div>
                                                                     ))}
-                                                                </div>
+                                                                </FormStack></div>
                                                             </div>
                                                         </PopoverContent>
                                                     </Popover>
@@ -352,7 +327,7 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                                             <div className="p-2">
                                                                 {/* typography-allow: meta - popover content max-height */}
-                                                                <div className="max-h-[200px] overflow-y-auto space-y-1">
+                                                                <div className="max-h-[200px] overflow-y-auto"><FormStack>
                                                                     {[
                                                                         { value: 'REFERENCE', label: 'Referencia (Base de la categoría)' },
                                                                         { value: 'BIGGER', label: 'Más Grande que la base' },
@@ -375,7 +350,7 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                                             )}
                                                                         </div>
                                                                     ))}
-                                                                </div>
+                                                                </FormStack></div>
                                                             </div>
                                                         </PopoverContent>
                                                     </Popover>
@@ -407,13 +382,13 @@ export function UoMDrawer({ open: openProp, onOpenChange, initialData, onSuccess
                                                 />
                                             </div>
                                         )}
-                                    </div>
-                                </fieldset>
-                            </form>
-                        </Form>
-                    </SkeletonShell>
-                </FormSplitLayout>
-            </Drawer>
+                                    </FormStack>
+                        </Section>
+                    </form>
+                </Form>
+            </EntityDrawer>
+            {recordActions.dialogs}
+
 
             {isCreateCategoryOpen && (
                 <UoMCategoryDrawer

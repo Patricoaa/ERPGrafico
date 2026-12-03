@@ -2,6 +2,315 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.47](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.46...v0.4.47) (2026-12-03)
+
+
+### ✨ Features
+
+* **drawers:** CashMovement, StockMove y TerminalBatch pasan a record (ADR-0172 fase 3) ([a26fb5a](https://github.com/Patricoaa/ERPGrafico/commit/a26fb5a78a4b06abcbfcba6b9f76d61818e62c49))
+* **forms:** drawers master y registros del sistema en FormStack/FormGrid (ADR-0172 fase 3) ([6bc8a02](https://github.com/Patricoaa/ERPGrafico/commit/6bc8a027973bdda718de27f26ca93bef2f822181))
+
+
+### ⚙️ Refactors
+
+* **drawers:** pestañas fill, form.lockFields y cierre de los pendientes de cuerpo (ADR-0172 fase 3) ([ed52f98](https://github.com/Patricoaa/ERPGrafico/commit/ed52f98f4de1537b45e9544ac1d0488cd380f31b))
+* **drawers:** retira el modo inline muerto de JournalEntry y PaymentForm (ADR-0172 fase 3) ([fed6f8d](https://github.com/Patricoaa/ERPGrafico/commit/fed6f8d14e41a05162e0ad2796ac171119143caf))
+* **drawers:** retira noPadding y className de pestaña, forceMount y reclasificaciones de cuerpo (ADR-0172 fase 3) ([8893e9d](https://github.com/Patricoaa/ERPGrafico/commit/8893e9de2666b431b0fcda4c5d45a5a052f76221))
+
+
+### 📚 Documentation
+
+* **adr-0172:** baselines medidos al cierre de la fase 3 y fase 4 en cinco issues ([7baa52c](https://github.com/Patricoaa/ERPGrafico/commit/7baa52c32508339e60d43118c8453d90452f7c4e))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** memoización estable del outputRef en los records del sistema ([2b583b0](https://github.com/Patricoaa/ERPGrafico/commit/2b583b0e4ac19c3c49893d9c58c80274d5b38f3f))
+
+### [0.4.46](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.45...v0.4.46) (2026-12-02)
+
+
+### ✨ Features
+
+* **forms:** drawers catalog y formularios de operación migran a FormStack/FormGrid (ADR-0172 fase 2) ([0e678bd](https://github.com/Patricoaa/ERPGrafico/commit/0e678bdedd002f29543320e635d0a2b4e6202f29))
+
+### [0.4.45](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.44...v0.4.45) (2026-12-02)
+
+
+### ✨ Features
+
+* **forms:** FormStack, FormGrid y roles de ritmo en globals.css (ADR-0172 fase 1) ([2b8e0c1](https://github.com/Patricoaa/ERPGrafico/commit/2b8e0c1b1b37b07046144a999216f4c46f30af7e))
+
+
+### 🧪 Testing
+
+* **drawer:** el padding global de las pestañas es p-drawer-body ([1a74b9f](https://github.com/Patricoaa/ERPGrafico/commit/1a74b9ff6962c309d7026e902c1cb3b3ff3e3764))
+
+### [0.4.44](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.43...v0.4.44) (2026-12-02)
+
+
+### 📚 Documentation
+
+* **adr-0172:** decisiones de pestañas, registros del sistema y ledger ([d1f262d](https://github.com/Patricoaa/ERPGrafico/commit/d1f262da94a96c9b3cc8f95c0c64e90f45dac2fd))
+* retira FormSplitLayout y FormSection de contratos y playbooks vivos (ADR-0170, ADR-0136) ([f37d279](https://github.com/Patricoaa/ERPGrafico/commit/f37d2796a15b1877c1cedfaaee389c3d64a7890f))
+
+### [0.4.43](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.42...v0.4.43) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **test:** clasificación del registro de drawers a un módulo compartido ([0cd9756](https://github.com/Patricoaa/ERPGrafico/commit/0cd97569709cec32a58f90216b1fa148b550f701))
+
+
+### 📚 Documentation
+
+* **contracts:** ritmo de formularios y prueba de contrato del cuerpo (ADR-0172) ([172b10a](https://github.com/Patricoaa/ERPGrafico/commit/172b10a5398cc67e1eaa958bee10d8e52b7470e1))
+
+
+### 🚀 Maintenance
+
+* **tests:** import type en formContainers ([3acd29c](https://github.com/Patricoaa/ERPGrafico/commit/3acd29ca360fc6851826430320ad64ea364c239a))
+
+
+### 🧪 Testing
+
+* **drawers:** analizador estático del cuerpo de un drawer ([4c26a86](https://github.com/Patricoaa/ERPGrafico/commit/4c26a8666b96e3f9688b6643a562ae80e319afc0))
+* **drawers:** cierra vías de escape del contrato de cuerpo (className de pestañas, pt/pb, arquetipo no literal, SummaryPanel) ([297d829](https://github.com/Patricoaa/ERPGrafico/commit/297d82950074c5049ded1b61c52be31aa9978c2e))
+* **drawers:** el contrato de cuerpo lee pestañas con spread/helper, renderX, drawers de operación y DocumentDrawerShell ([c8c5ae1](https://github.com/Patricoaa/ERPGrafico/commit/c8c5ae193a12ab9c8c6f30e04abb6f53cb6e34a4))
+* **drawers:** ledger exige Collection sin form; MetricStrip solo con totales ([fa53d77](https://github.com/Patricoaa/ERPGrafico/commit/fa53d77d3fa78b338c5bc1ccfcc04e41a2c5285e))
+* **drawers:** prueba de contrato del cuerpo por arquetipo con baseline (ADR-0172) ([e38128d](https://github.com/Patricoaa/ERPGrafico/commit/e38128d68fdeffef2877fc8691744c6a411cf921))
+* **drawers:** reglas del cuerpo por arquetipo (ADR-0172) ([f0c93a0](https://github.com/Patricoaa/ERPGrafico/commit/f0c93a00acd1aef1b1d3a8d8c15b23578b13e079))
+* **forms:** cobertura completa de los contratos (hijos importados, multiple-frames, archetype dinámico, campos y escalas de form-surfaces) ([a18c297](https://github.com/Patricoaa/ERPGrafico/commit/a18c297025094796dc0927b01dcbfc8b3dca7afe))
+* **forms:** prueba de contrato del ritmo de campos en las superficies de formulario (ADR-0172) ([8b27e64](https://github.com/Patricoaa/ERPGrafico/commit/8b27e641d155146c9351bf2e4efa8125e36d49c8))
+
+### [0.4.42](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.41...v0.4.42) (2026-12-02)
+
+### [0.4.41](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.40...v0.4.41) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **modals:** icon y FormFooter en los modales de operación (2.3) ([6bb726e](https://github.com/Patricoaa/ERPGrafico/commit/6bb726e2d0e535db558c5cdf1b0b1237d5a0da5e))
+* **modals:** sin confirm() nativo ni AlertDialog suelto (2.5) ([144c711](https://github.com/Patricoaa/ERPGrafico/commit/144c7119dfeed13226d3d005f232c0a59e1cf68c))
+* **modals:** tamaño explícito y por forma en modales de operación (2.4) ([192e341](https://github.com/Patricoaa/ERPGrafico/commit/192e3419897f19dee1cd41bf52667406bbde5162))
+
+
+### 🚀 Maintenance
+
+* **polish:** quitar parentId muerto de cuentas y filtrar por permiso las acciones de PartnerDrawer ([5f352a4](https://github.com/Patricoaa/ERPGrafico/commit/5f352a478bc74022de1c6508bccebb041dbf068e))
+* **ui:** NumpadModal declara asDialog={true} explícito ([332e605](https://github.com/Patricoaa/ERPGrafico/commit/332e60553449838da402f00cbc66a5612d630220))
+
+
+### 🐛 Bug Fixes
+
+* **drawer:** ids únicos en el menú ⋮ cuando varias acciones comparten tipo ([e75d8bb](https://github.com/Patricoaa/ERPGrafico/commit/e75d8bb0c4fcf32f7890a320ba819768c52cbc65))
+
+### [0.4.40](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.39...v0.4.40) (2026-12-02)
+
+
+### 📚 Documentation
+
+* **adr:** 0172 ritmo de formularios — FormStack, FormGrid y prueba de contrato por arquetipo ([4b22f8b](https://github.com/Patricoaa/ERPGrafico/commit/4b22f8b24128142e79a5bc878b51d59e2dd97519))
+
+### [0.4.39](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.38...v0.4.39) (2026-12-02)
+
+### [0.4.38](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.37...v0.4.38) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **modals:** renombrar modales de operación al sufijo Modal (2.2) ([d97d62f](https://github.com/Patricoaa/ERPGrafico/commit/d97d62fdc0374e6bb3a13ed4d8f84ec7b3d7bdc4))
+
+
+### 🚀 Maintenance
+
+* **registry:** quitar alias muertos pos.terminal, sales.posterminal e inventory.customfieldtemplate ([a137a87](https://github.com/Patricoaa/ERPGrafico/commit/a137a871108d819e95bfec406adb57c7248d93a7))
+
+### [0.4.37](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.36...v0.4.37) (2026-12-02)
+
+
+### 🧪 Testing
+
+* **modals:** ratchet de política de modales de operación (clasificación, nombre, icon, pie, tamaño, Dialog y confirm nativo) ([0fca334](https://github.com/Patricoaa/ERPGrafico/commit/0fca334a95b4df184663d36a3e90f705c8c4a3a5))
+
+### [0.4.36](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.35...v0.4.36) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **drawers:** asiento contable sobre EntityDrawer y consistencia de los documentos (ADR-0170) ([b5efa2a](https://github.com/Patricoaa/ERPGrafico/commit/b5efa2a7c8e917f900862d1fb54c4734e71be0a6))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** JournalEntryViewSet usa EditPolicyMixin porque el asiento declara edit_policy (ADR-0091) ([8ab3526](https://github.com/Patricoaa/ERPGrafico/commit/8ab3526c0f403a21bf1ac24c4d07dc495a7040e9))
+
+### [0.4.35](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.34...v0.4.35) (2026-12-02)
+
+
+### ⚙️ Refactors
+
+* **drawers:** formularios de operación y ledgers sobre EntityDrawer; documentos sin tinte; pruebas de erosión (ADR-0170) ([5871c90](https://github.com/Patricoaa/ERPGrafico/commit/5871c90bed183cc54d0c60d908f29f01813b18e7))
+
+### [0.4.34](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.33...v0.4.34) (2026-12-02)
+
+
+### ✨ Features
+
+* **inventory:** conteo de inventario sobre EditableCollection y DocumentSheet (ADR-0170) ([3582080](https://github.com/Patricoaa/ERPGrafico/commit/3582080d60813358d6d9ef33fd29239cf832bacd))
+* **inventory:** el conteo de inventario es un tipo documental con su documento de ajuste (ADR-0080) ([7d64faf](https://github.com/Patricoaa/ERPGrafico/commit/7d64fafbdda9b9876d8597050cc3aee62b2f9a3d))
+
+### [0.4.33](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.32...v0.4.33) (2026-12-02)
+
+
+### ✨ Features
+
+* **treasury:** estado de cuenta de tarjeta como EntityDrawer record; reclasifica nómina y préstamo como document (ADR-0170) ([c9e103b](https://github.com/Patricoaa/ERPGrafico/commit/c9e103b95babba726c38ae1e10a3a19022d67974))
+
+### [0.4.32](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.31...v0.4.32) (2026-12-02)
+
+
+### 🧪 Testing
+
+* **drawers:** prueba de contrato del marco sobre ENTITY_DRAWERS (ADR-0170, fase 8) ([ada6ebd](https://github.com/Patricoaa/ERPGrafico/commit/ada6ebdcbeef46e6e83cfb0e1725ab9827e43910))
+
+
+### ⚙️ Refactors
+
+* **drawers:** Bank/PaymentMethod/EmployeeMovement/RcvImport sobre el marco y retiro de FormSplitLayout, useDrawerMode y Drawer.mode (ADR-0170, fase 8) ([f6d632c](https://github.com/Patricoaa/ERPGrafico/commit/f6d632cac46a94b4f19e314f6f1aeddf726235af))
+
+
+### 📚 Documentation
+
+* **drawers:** contrato de drawers y ADR-0170 sin FormSplitLayout/useDrawerMode (fase 8) ([2c6446f](https://github.com/Patricoaa/ERPGrafico/commit/2c6446f400d760f34a55ad02d943c5183aff031c))
+
+### [0.4.31](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.30...v0.4.31) (2026-12-02)
+
+
+### ✨ Features
+
+* **drawers:** DrawerFrame común a EntityDrawer y DocumentDrawerShell (ADR-0170, fase 7) ([b7cb8b7](https://github.com/Patricoaa/ERPGrafico/commit/b7cb8b7d0c72b25d7fa2f505eefb9e12cd4afe47))
+
+### [0.4.30](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.29...v0.4.30) (2026-12-02)
+
+
+### 📚 Documentation
+
+* plan por lotes del resto de master (ADR-0170 fase 5) ([54b95b2](https://github.com/Patricoaa/ERPGrafico/commit/54b95b235699aae6e6ab6335e694ff2133983875))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** formulario del pie con id único y solo abierto, error de pestañas en usuarios, bloqueo mientras guarda (ADR-0170, lote B) ([5486992](https://github.com/Patricoaa/ERPGrafico/commit/54869925a47c09b21cd4f24e436ecc7ad96f6309))
+* **drawers:** lista de cajas incluye archivadas, filtro is_active acotado, cuentas esperan el detalle y avisan sesión POS (ADR-0170, lote A) ([2680d2a](https://github.com/Patricoaa/ERPGrafico/commit/2680d2ac596b42a87032228b19fcaa8f839d6139))
+* **drawers:** permiso real de LdM, diálogos de línea de crédito, detalle de producto por useProduct, formulario en portal e ids únicos (ADR-0170, lote C) ([901176b](https://github.com/Patricoaa/ERPGrafico/commit/901176bc6de91f46c6ecd634a28248acfdef0dea))
+* **sales:** caja archivada abre y se reactiva, sin eliminar caja POS, acciones esperan el detalle (ADR-0170, lote A) ([22b01f8](https://github.com/Patricoaa/ERPGrafico/commit/22b01f80e8ba158caead9d2da7f97dfb4ab92eb7))
+
+
+### ✨ Features
+
+* **accounting:** AccountDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote A) ([0fd16cc](https://github.com/Patricoaa/ERPGrafico/commit/0fd16cc0e8fc04d6f839e9f42c14cb1570cc81b6))
+* **drawers:** TerminalSyncRunDrawer y RcvDocumentDrawer sobre EntityDrawer record (ADR-0170, fase 6) ([959443d](https://github.com/Patricoaa/ERPGrafico/commit/959443d7a0338243616fbb06948859e5617c35c4))
+* **hr:** EmployeeDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote B) ([8bdd809](https://github.com/Patricoaa/ERPGrafico/commit/8bdd809bc83a3400af95b3db0617ceed7a06d5b8))
+* **inventory:** ProductDrawer sobre EntityDrawer master con detalle por id (ADR-0170, lote C) ([627d561](https://github.com/Patricoaa/ERPGrafico/commit/627d56120157f2074f8e84bc75f36b32b9eedc8e))
+* **partners:** PartnerDrawer sobre EntityDrawer master de lectura (ADR-0170, lote A) ([051cbda](https://github.com/Patricoaa/ERPGrafico/commit/051cbdac5bf1e6051b6f6249d122ef7246f2cc90))
+* **production:** BOMDrawer sobre EntityDrawer master con edit_lock y totales en el pie (ADR-0170, lote C) ([69e1132](https://github.com/Patricoaa/ERPGrafico/commit/69e113285ff81ae03f6af320a8603649231ec21a))
+* **sales:** PosTerminalDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote A) ([0afb387](https://github.com/Patricoaa/ERPGrafico/commit/0afb387421f9a1f5bc9c19e500f054f173a380cd))
+* **tax:** FiscalMatchDrawer sobre EntityDrawer master con borrador en el pie (ADR-0170, fase 6) ([14abf99](https://github.com/Patricoaa/ERPGrafico/commit/14abf9905a6747d7f77aeaa620f59fe8e7a45155))
+* **treasury:** CardPendingChargeDrawer sobre EntityDrawer catalog (ADR-0170, fase 6) ([f3158eb](https://github.com/Patricoaa/ERPGrafico/commit/f3158eb32335287f7b8413059cdff695af54bcb3))
+* **treasury:** TerminalSaleDrawer sobre EntityDrawer record (ADR-0170, fase 6) ([eb12b63](https://github.com/Patricoaa/ERPGrafico/commit/eb12b6342538eb39bd5ba107a489f39ef253929d))
+* **treasury:** TreasuryAccountDrawer sobre EntityDrawer master con acciones únicas (ADR-0170, lote C) ([37a0a11](https://github.com/Patricoaa/ERPGrafico/commit/37a0a11d2df5fef77a5de73b7fa3123e57b8547b))
+* **users:** UserDrawer sobre EntityDrawer master con detalle por id (ADR-0170, lote B) ([6e6707d](https://github.com/Patricoaa/ERPGrafico/commit/6e6707d020358228576e130b974947cbe196c4a9))
+
+### [0.4.29](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.28...v0.4.29) (2026-12-02)
+
+
+### 📚 Documentation
+
+* plan del piloto master (ContactDrawer) ([3390c5e](https://github.com/Patricoaa/ERPGrafico/commit/3390c5e8398395a8a8b7716127a19dfe634ec462))
+
+
+### ✨ Features
+
+* **contacts:** acciones de registro con una sola definición y detalle invalidado (ADR-0171) ([c2b9e55](https://github.com/Patricoaa/ERPGrafico/commit/c2b9e555153e003bb0796c4bdeb3652f815bfa35))
+* **contacts:** ContactDrawer sobre EntityDrawer master (ADR-0170, fase 5 piloto) ([3ce8a94](https://github.com/Patricoaa/ERPGrafico/commit/3ce8a9446c0c4a03554f63dec8ff928742afa940))
+* **contacts:** edit_lock en el detalle del contacto (ADR-0170) ([abd332f](https://github.com/Patricoaa/ERPGrafico/commit/abd332f98dadff95b176c91772d363833c2e2f4a))
+* **drawers:** EntityDrawer acepta showOverlay; extrae tablas y esquema del contacto (ADR-0170) ([95478f4](https://github.com/Patricoaa/ERPGrafico/commit/95478f4c7c42fe1e7408713dcf70dbdf788e840e))
+
+
+### 🧪 Testing
+
+* **drawers:** el stub del registro lee contact (ADR-0170) ([40eab59](https://github.com/Patricoaa/ERPGrafico/commit/40eab5967bb32b43a472887ee910180003463219))
+
+
+### 🐛 Bug Fixes
+
+* **contacts:** selector por defecto bloqueado en vista, invalidación acotada al id y detalle en ajustes de empresa (ADR-0170) ([56dc17e](https://github.com/Patricoaa/ERPGrafico/commit/56dc17e1fd2e6a42de3038d853487257156f014b))
+* **drawers:** relationsTab usa el padding global y el subtítulo del contacto lleva el nombre (ADR-0170) ([acdb5ad](https://github.com/Patricoaa/ERPGrafico/commit/acdb5ad4cebf2b9ad64e5288a82a2d09cddb5389))
+
+### [0.4.28](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.27...v0.4.28) (2026-12-01)
+
+
+### 📚 Documentation
+
+* plan de acciones de registro unificadas ([#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) y fase 4 de ADR-0170 ([f6d4184](https://github.com/Patricoaa/ERPGrafico/commit/f6d4184c0de78169de71bf9a262d4f36077df8af))
+
+
+### ⚙️ Refactors
+
+* **inventory:** bodega y UdM usan la definición única de acciones ([#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) ([04929b8](https://github.com/Patricoaa/ERPGrafico/commit/04929b88e3f57fac78f41db76782b3bbb2fe84f0))
+
+
+### ✨ Features
+
+* **hr:** inasistencias sobre EntityDrawer (ADR-0170) ([b134def](https://github.com/Patricoaa/ERPGrafico/commit/b134defe560a6da00bba9984db5450fcd78ccd0e))
+* **inventory:** categorías, categorías de UdM y atributos sobre EntityDrawer (ADR-0170) ([15f1193](https://github.com/Patricoaa/ERPGrafico/commit/15f1193a414903d669b40bf22f9b2729d8059007))
+* **settings:** grupos y conceptos de nómina sobre EntityDrawer (ADR-0170) ([f91848c](https://github.com/Patricoaa/ERPGrafico/commit/f91848c65470a3df2ee84a8fb67b806141c9386b))
+* **shared:** acciones de registro con una sola definición para fila y drawer (ADR-0171, [#419](https://github.com/Patricoaa/ERPGrafico/issues/419)) ([b09d824](https://github.com/Patricoaa/ERPGrafico/commit/b09d8245647b7e0d4d0aadb63e0ae82dcf2dd303))
+* **treasury:** dispositivos, proveedores y líneas de crédito sobre EntityDrawer (ADR-0170) ([3cbba3d](https://github.com/Patricoaa/ERPGrafico/commit/3cbba3d2ee9432bd543630cca2978b57f2cd299e))
+
+
+### 🚀 Maintenance
+
+* retira drawers sin uso y fija la prueba de contrato catalog (ADR-0170) ([0188bbc](https://github.com/Patricoaa/ERPGrafico/commit/0188bbc48b84447ef06aae69b0895050bb7249cc))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** borrar no repide el detalle; riel de atributos; proveedores se archivan (ADR-0170) ([40ee5d0](https://github.com/Patricoaa/ERPGrafico/commit/40ee5d0c15ce3ba96a2d266a9ac6b9ac4e526d19))
+* **drawers:** delete_* para eliminar, defaultAction con permisos, archivar sin cargar listas y menores de la revisión (ADR-0171) ([b189811](https://github.com/Patricoaa/ERPGrafico/commit/b189811b231e280181d81371a2751906883543a8))
+* **drawers:** edit_lock solo en acciones del registro, formulario con el detalle y sin parpadeo de permiso (ADR-0170) ([2c0f684](https://github.com/Patricoaa/ERPGrafico/commit/2c0f6841332809ae0397011e66f12125db427082))
+
+### [0.4.27](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.26...v0.4.27) (2026-12-01)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0170 marco único y arquetipos para drawers de entidades ([14f7cea](https://github.com/Patricoaa/ERPGrafico/commit/14f7ceafa7e5d078a834eaad41a18d3221754b55))
+* **plan:** marco EntityDrawer + piloto catálogo ([7faae0c](https://github.com/Patricoaa/ERPGrafico/commit/7faae0c1183a7d80c6ce459659a36d323b408500))
+* **spec:** marco único y arquetipos para drawers de entidades ([b601767](https://github.com/Patricoaa/ERPGrafico/commit/b601767d759b1c4fad8f433bab186318db062a57))
+
+
+### ✨ Features
+
+* **core:** edit_lock en el detalle de registros con EditPolicy (ADR-0170) ([946e68f](https://github.com/Patricoaa/ERPGrafico/commit/946e68f0e5065ae861bed9610851dcd0f8f2f76d))
+* **drawer:** marco EntityDrawer con arquetipos (ADR-0170) ([dae8164](https://github.com/Patricoaa/ERPGrafico/commit/dae8164887177831863c16a2655bb53f0eea3c66))
+* **drawer:** modo del drawer según permiso y edit_lock (ADR-0170) ([5de12f2](https://github.com/Patricoaa/ERPGrafico/commit/5de12f2153c423e8a2f8606255a70b1f3dc5de22))
+* **inventory:** bodega sobre EntityDrawer, arquetipo catálogo (ADR-0170) ([3798c2c](https://github.com/Patricoaa/ERPGrafico/commit/3798c2c93d2e0209f6923ec01dbae4e62f269c09))
+* **inventory:** unidad de medida sobre EntityDrawer (ADR-0170) ([772f87b](https://github.com/Patricoaa/ERPGrafico/commit/772f87ba789cb34a71693c26ff3be828daedaf9c))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** el detalle por id no pisa ediciones ni bloquea el drawer (ADR-0170) ([129bcbc](https://github.com/Patricoaa/ERPGrafico/commit/129bcbc0a8f193aa3ae4e885d820ad58e6d2acbb))
+
+### [0.4.26](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.25...v0.4.26) (2026-12-01)
+
+
+### 🚀 Maintenance
+
+* **deps:** bump python from 3.13-slim to 3.15-slim in /backend ([a90f98a](https://github.com/Patricoaa/ERPGrafico/commit/a90f98a39889e196093d9fde617f3e63d241d6bd))
+
 ### [0.4.25](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.24...v0.4.25) (2026-12-01)
 
 

@@ -22,7 +22,7 @@ export function taxDeclarationActionList(period: TaxPeriod, ctx: TaxDeclarationA
             action: phase === 'payment' ? 'pay' : phase === 'close' ? 'lock' : phase === 'done' ? 'detail' : 'post',
             icon: phase === 'payment' ? DollarSign : phase === 'done' ? CheckCircle2 : FileText,
             label: LABELS[phase],
-            onClick: (e) => { e.stopPropagation(); ctx.onOpenF29(period) },
+            onClick: (e) => { e?.stopPropagation(); ctx.onOpenF29(period) },
         },
     ]
 }

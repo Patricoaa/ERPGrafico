@@ -8,6 +8,7 @@ import {
     DocumentDrawerShell,
     DocumentBackAction,
     DocumentLifecycle,
+    StatusBadge,
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
@@ -165,6 +166,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
                 headerActions={(
                     <>
                         {onBack && <DocumentBackAction label="Volver a la lista" onClick={onBack} />}
+                        {invoice?.status && <StatusBadge status={invoice.status} label={typeof invoice.status_display === "string" ? invoice.status_display : undefined} variant="badge" />}
                         {invoice && (
                             <DocumentActionsMenu
                                 primary={primary ? toItem(primary) : null}

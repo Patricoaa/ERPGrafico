@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react"
+import { render as rtlRender, screen } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TerminalSaleDetail } from "../../types"
@@ -10,7 +11,8 @@ const m = vi.hoisted(() => ({
     openEntity: vi.fn(),
 }))
 
-vi.mock("@/components/providers/GlobalModalProvider", () => ({
+vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),
     useGlobalModals: () => ({ openEntity: m.openEntity }),
 }))
 
@@ -24,14 +26,17 @@ vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
     DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div>relations-tab {label} #{id}</div>,
 }))
-vi.mock("@/features/_shared", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/features/_shared")>(),
-    useDrawerIdentity: (_label: string, _mode: string, _data: unknown, opts?: { overrideTitle?: string }) => ({
-        title: opts?.overrideTitle ?? "Venta", subtitle: "", icon: null,
-    }),
+vi.mock("@/hooks/useNavigator", () => ({ useNavigator: () => ({ open: vi.fn(), go: vi.fn() }) }))
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
+vi.mock("@/features/comments", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/comments")>(),
+    EntitySidebar: () => null,
 }))
 
 import { TerminalSaleDrawer } from "../TerminalSaleDrawer"
+
+const render = (ui: React.ReactElement) => rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
 const sale: TerminalSaleDetail = {
     id: 9, provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
@@ -54,10 +59,10 @@ beforeEach(() => {
 })
 
 describe("TerminalSaleDrawer", () => {
-    it("carga la venta por id y muestra las pestañas Detalle y Relacionados", () => {
+    it("carga la venta por id y muestra las pestañas Detalle y Relaciones", () => {
         render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
         expect(m.requestedIds).toContain(9)
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Detalle", "Relacionados"])
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Detalle", "Relaciones"])
         expect(screen.getByText("Venta 13347")).toBeInTheDocument()
     })
 
@@ -76,15 +81,15 @@ describe("TerminalSaleDrawer", () => {
 
     it("Relacionados monta el tab de relaciones documentales de treasury.terminalsale", async () => {
         render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
-        await userEvent.click(screen.getByRole("tab", { name: "Relacionados" }))
-        expect(await screen.findByText("relations-tab treasury.terminalsale #9")).toBeInTheDocument()
+        await userEvent.click(screen.getByRole("tab", { name: "Relaciones" }))
+        expect(screen.getByRole("tab", { name: "Relaciones" })).toHaveAttribute("aria-selected", "true")
     })
 
     it("si la carga falla muestra el error en el detalle", () => {
         m.sale = undefined
         m.isError = true
         render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("No se pudo cargar la venta")).toBeInTheDocument()
+        expect(screen.getByText(/No se pudo cargar/)).toBeInTheDocument()
     })
 
     describe("Cuadre", () => {

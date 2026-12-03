@@ -1,0 +1,609 @@
+{
+  "components/shared/AccountingLinesTable.tsx": [
+    "escala:space-y-0",
+    "escala:space-y-0",
+    "escala:space-y-0",
+    "escala:space-y-0"
+  ],
+  "components/shared/DocumentCompletionModal.tsx": [
+    "escala:space-y-4"
+  ],
+  "components/shared/DteFolioFields.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2",
+    "escala:space-y-4"
+  ],
+  "components/shared/manufacturing/ManufacturingSpecsEditor.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-3",
+    "escala:md:grid-cols-3",
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/accounting/components/closures/NewFiscalYearWizard.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/accounting/components/rcv/RcvImportModal.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2",
+    "escala:space-y-2"
+  ],
+  "features/auth/components/LoginForm.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/billing/components/InvoiceRegistrationModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/credits/components/CreditAssignmentModal.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/finance/bank-reconciliation/components/ExclusionModal.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/finance/bank-reconciliation/components/StatementImportModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-3",
+    "escala:grid-cols-4",
+    "escala:space-y-1.5",
+    "escala:space-y-1.5",
+    "escala:space-y-1.5",
+    "escala:space-y-6"
+  ],
+  "features/finance/components/BudgetsClientView.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/finance/entity-view/accountMapping.entity.tsx": [
+    "escala:gap-2"
+  ],
+  "features/hr/hooks/useEmployeeRecordActions.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/inventory/components/BarcodeModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/InventoryCountClientView.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/inventory/components/pricing/PricingRuleFieldsSection.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-3",
+    "escala:grid-cols-3",
+    "escala:space-y-1",
+    "escala:space-y-4"
+  ],
+  "features/inventory/components/product/BulkVariantEditForm.tsx": [
+    "escala:space-y-5"
+  ],
+  "features/inventory/components/product/ProductBasicInfo.tsx": [
+    "escala:gap-2",
+    "escala:gap-4",
+    "escala:grid-cols-4",
+    "escala:space-y-4"
+  ],
+  "features/inventory/components/product/ProductInventoryTab.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/product/ProductManufacturingTab.tsx": [
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/inventory/components/product/ProductSubscriptionTab.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:space-y-4"
+  ],
+  "features/inventory/components/product/VariantPriceBaseSection.tsx": [
+    "escala:space-y-3"
+  ],
+  "features/inventory/components/product/VariantQuickEditForm.tsx": [
+    "escala:gap-2",
+    "escala:space-y-5"
+  ],
+  "features/notes/components/steps/NoteLogisticsStep.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/notes/components/steps/NoteStep_Payment.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/orders/components/AnnulPaymentModal.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/orders/components/NoteLogisticsModal.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:space-y-6"
+  ],
+  "features/partners/components/AddPartnerModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:space-y-6"
+  ],
+  "features/partners/components/CreateDistributionWizard.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-6",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2"
+  ],
+  "features/partners/components/EquityMovementModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4"
+  ],
+  "features/partners/components/MassPaymentWizard.tsx": [
+    "escala:space-y-8"
+  ],
+  "features/partners/components/MobilizeEarningsWizard.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-6"
+  ],
+  "features/partners/components/PartnerContributionWizard.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-3",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4"
+  ],
+  "features/partners/components/PartnerWithdrawalWizard.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-3",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4"
+  ],
+  "features/production/components/BOMDrawer.tsx": [
+    "escala:gap-1",
+    "escala:gap-1"
+  ],
+  "features/production/components/BOMManager.tsx": [
+    "escala:gap-4"
+  ],
+  "features/production/components/StageActivityPanel.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3"
+  ],
+  "features/production/components/WizardRightSidebar.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3"
+  ],
+  "features/production/components/forms/WorkOrderBasicStep/WorkOrderBasicInfo.tsx": [
+    "escala:gap-2",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-1",
+    "escala:md:grid-cols-12",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:space-y-4",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/production/components/forms/WorkOrderBasicStep/index.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/production/components/shared/MaterialLineForm.tsx": [
+    "escala:gap-3",
+    "escala:space-y-2"
+  ],
+  "features/production/components/shared/OutsourcedServiceForm.tsx": [
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:space-y-4"
+  ],
+  "features/production/components/steps/ManufacturingConfigStep.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2",
+    "escala:space-y-6"
+  ],
+  "features/production/components/steps/PostpressStep.tsx": [
+    "escala:gap-4",
+    "escala:gap-4"
+  ],
+  "features/production/components/steps/PrepressStep.tsx": [
+    "escala:gap-5",
+    "escala:gap-5"
+  ],
+  "features/production/components/steps/PressStep.tsx": [
+    "escala:gap-4",
+    "escala:gap-4"
+  ],
+  "features/production/components/steps/RectificationStep.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:space-y-3"
+  ],
+  "features/profile/components/ProfileView.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:space-y-5"
+  ],
+  "features/purchasing/components/PurchaseOrderModal.tsx": [
+    "escala:gap-8",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:space-y-1",
+    "escala:space-y-6"
+  ],
+  "features/purchasing/components/ReceiptModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2",
+    "escala:sm:grid-cols-2",
+    "escala:space-y-4"
+  ],
+  "features/purchasing/components/checkout/Step0_Supplier.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/purchasing/components/checkout/Step2_PurchaseDTE.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/purchasing/components/checkout/Step3_PurchasePayment.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/purchasing/components/checkout/Step4_Receipt.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/sales/components/DeliveryModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2",
+    "escala:space-y-4",
+    "escala:space-y-4"
+  ],
+  "features/sales/components/checkout/Step1_Customer.tsx": [
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/sales/components/checkout/Step2_DTE.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/sales/components/checkout/Step2_Payment.tsx": [
+    "escala:space-y-6"
+  ],
+  "features/sales/components/checkout/Step3_Delivery.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/CompanySettingsView.tsx": [
+    "escala:gap-2",
+    "escala:gap-3",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/DebugSettingsView.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/settings/components/DocumentSettingsView.tsx": [
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/HRSettingsView.tsx": [
+    "escala:gap-6",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-3",
+    "escala:space-y-4"
+  ],
+  "features/settings/components/RcvApiKeyModal.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/settings/components/RcvSettingsView.tsx": [
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-3",
+    "escala:space-y-6"
+  ],
+  "features/settings/components/SalesSettingsView.tsx": [
+    "escala:gap-3",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4"
+  ],
+  "features/settings/components/TreasurySettingsView.tsx": [
+    "escala:gap-6",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-3"
+  ],
+  "features/settings/components/UnifiedAccountsView.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:gap-6",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:grid-cols-2",
+    "escala:md:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/tax/components/DeclarationWizard.tsx": [
+    "escala:gap-x-12",
+    "escala:gap-y-8",
+    "escala:grid-cols-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-6"
+  ],
+  "features/tax/components/FiscalMatchCandidateCard.tsx": [
+    "escala:gap-1.5"
+  ],
+  "features/treasury/card-statements/AddChargeModal.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/treasury/card-statements/BillChargesModal.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/BankCreationWizard.tsx": [
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-4",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:grid-cols-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-4",
+    "escala:space-y-5"
+  ],
+  "features/treasury/components/MonthlyInvoiceModal.tsx": [
+    "escala:gap-3",
+    "escala:gap-4",
+    "escala:grid-cols-12",
+    "escala:grid-cols-2",
+    "escala:space-y-6",
+    "escala:space-y-8"
+  ],
+  "features/treasury/components/MovementWizard.tsx": [
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4"
+  ],
+  "features/treasury/components/PaymentForm.tsx": [
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentMethodSelector.tsx": [
+    "escala:space-y-4"
+  ],
+  "features/treasury/components/PaymentModal.tsx": [
+    "escala:gap-2",
+    "escala:gap-2",
+    "escala:gap-2",
+    "escala:gap-4",
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/PaymentReferenceModal.tsx": [
+    "escala:space-y-4",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/TerminalBatchSelectionModal.tsx": [
+    "escala:gap-3",
+    "escala:gap-8",
+    "escala:grid-cols-2",
+    "escala:grid-cols-2",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-4",
+    "escala:space-y-6",
+    "escala:space-y-6"
+  ],
+  "features/treasury/components/TerminalSyncModal.tsx": [
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:sm:grid-cols-2"
+  ],
+  "features/treasury/components/TreasuryAccountWizard.tsx": [
+    "escala:gap-4",
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:md:grid-cols-2",
+    "escala:space-y-5"
+  ],
+  "features/treasury/loans/LoanPayInstallmentModal.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-3",
+    "escala:space-y-5"
+  ],
+  "features/treasury/loans/PrepayLoanModal.tsx": [
+    "escala:space-y-3",
+    "escala:space-y-5"
+  ],
+  "features/workflow/components/TaskActionCard.tsx": [
+    "escala:gap-3",
+    "escala:gap-4",
+    "escala:grid-cols-1",
+    "escala:md:grid-cols-2",
+    "escala:space-y-3"
+  ],
+  "features/workflow/components/WorkflowSettings.tsx": [
+    "escala:gap-2",
+    "escala:gap-3",
+    "escala:gap-3",
+    "escala:gap-3"
+  ]
+}

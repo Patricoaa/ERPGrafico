@@ -6,7 +6,7 @@ import {
   List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck,
   Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat,
   Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck,
-  BarChart3, Scale, Monitor,
+  BarChart3, Scale,
   ScrollText, RefreshCw, FileSpreadsheet, Download,
   type LucideIcon 
 } from 'lucide-react';
@@ -57,6 +57,8 @@ export interface EntityMetadata {
   workflowType?: 'order' | 'invoice' | 'note';
   /** Declarative view mode policy */
   viewPolicy?: ViewPolicy;
+  /** Django codename that allows editing the entity (ADR-0170). Default: `{app}.change_{model}` from the label. */
+  changePermission?: string;
   /** Card rendering configuration for workflow entities */
   cardConfig?: {
     /** Dynamic icon className — static string or function(data) */
@@ -351,6 +353,7 @@ const REGISTRY = {
     description: 'Lista de materiales y componentes',
     shortTemplate: 'LDM-{id}',
     listUrl: '/production/boms',
+    changePermission: 'production.change_billofmaterials',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.stockmove': {
@@ -411,11 +414,13 @@ const REGISTRY = {
     description: 'Ubicación física de almacenaje',
     shortTemplate: '{code}',
     listUrl: '/inventory/operations/warehouses',
+    changePermission: 'inventory.change_warehouse',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.attribute': {
     label: 'inventory.attribute',
     title: 'Atributo',
+    changePermission: 'inventory.change_productattribute',
     titlePlural: 'Atributos',
     icon: Tag,
     iconName: 'Tag',
@@ -597,6 +602,7 @@ const REGISTRY = {
   'hr.absence': {
     label: 'hr.absence',
     title: 'Inasistencia',
+    changePermission: 'hr.change_absence',
     titlePlural: 'Inasistencias',
     icon: CalendarX2,
     iconName: 'CalendarX2',
@@ -623,6 +629,7 @@ const REGISTRY = {
     label: 'hr.employeemovement',
     title: 'Movimiento con Empleado',
     titlePlural: 'Movimientos con Empleados',
+    changePermission: 'hr.change_employeemovement',
     icon: HandCoins,
     iconName: 'HandCoins',
     description: 'Pago de remuneración, anticipo o préstamo al empleado',
@@ -640,17 +647,6 @@ const REGISTRY = {
     description: 'Actividad pendiente de un flujo de trabajo',
     shortTemplate: 'TASK-{id}',
     listUrl: '/settings/workflow/tasks',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
-  },
-  'finance.bankjournal': {
-    label: 'finance.bankjournal',
-    title: 'Diario Banco',
-    titlePlural: 'Diarios de Banco',
-    icon: Landmark,
-    iconName: 'Landmark',
-    description: 'Bitácora de transacciones bancarias',
-    shortTemplate: 'BJ-{id}',
-    listUrl: '/finances/statements',
     viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'finance.payment': {
@@ -689,6 +685,7 @@ const REGISTRY = {
   'settings.group': {
     label: 'settings.group',
     title: 'Grupo',
+    changePermission: 'auth.change_group',
     titlePlural: 'Grupos',
     icon: Users,
     iconName: 'Users',
@@ -758,6 +755,7 @@ const REGISTRY = {
     feminine: false,
     description: 'Grupo de cuadre: documento ERP, pagos TUU y registro RCV del SII',
     listUrl: '/accounting/rcv/cuadre',
+    changePermission: 'tax.change_taxperiod',
     viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'tax.f29declaration': {
@@ -791,6 +789,7 @@ const REGISTRY = {
   'treasury.bank': {
     label: 'treasury.bank',
     title: 'Banco',
+    changePermission: 'treasury.change_bank',
     titlePlural: 'Bancos',
     icon: Landmark,
     iconName: 'Landmark',
@@ -803,6 +802,7 @@ const REGISTRY = {
   'treasury.paymentmethod': {
     label: 'treasury.paymentmethod',
     title: 'Método de Pago',
+    changePermission: 'treasury.change_paymentmethod',
     titlePlural: 'Métodos de Pago',
     icon: CreditCard,
     iconName: 'CreditCard',
@@ -861,6 +861,7 @@ const REGISTRY = {
   'treasury.creditline': {
     label: 'treasury.creditline',
     title: 'Línea de Crédito',
+    changePermission: 'treasury.change_creditline',
     titlePlural: 'Líneas de Crédito',
     icon: ScrollText,
     iconName: 'ScrollText',
@@ -917,6 +918,7 @@ const REGISTRY = {
   'treasury.terminalprovider': {
     label: 'treasury.terminalprovider',
     title: 'Proveedor de terminal de cobro',
+    changePermission: 'treasury.change_paymentterminalprovider',
     titlePlural: 'Proveedores de terminal de cobro',
     icon: Building2,
     iconName: 'Building2',
@@ -928,6 +930,7 @@ const REGISTRY = {
   'treasury.terminaldevice': {
     label: 'treasury.terminaldevice',
     title: 'Terminal de cobro',
+    changePermission: 'treasury.change_paymentterminaldevice',
     titlePlural: 'Terminales de cobro',
     icon: Smartphone,
     iconName: 'Smartphone',
@@ -985,6 +988,7 @@ const REGISTRY = {
   'hr.payrollconcept': {
     label: 'hr.payrollconcept',
     title: 'Concepto de Nómina',
+    changePermission: 'hr.change_payrollconcept',
     titlePlural: 'Conceptos de Nómina',
     icon: ClipboardList,
     iconName: 'ClipboardList',
@@ -995,20 +999,10 @@ const REGISTRY = {
   },
 
   // ── Inventory (missing entities) ───────────────────────────────────────
-  'inventory.customfieldtemplate': {
-    label: 'inventory.customfieldtemplate',
-    title: 'Campo Personalizado',
-    titlePlural: 'Campos Personalizados',
-    icon: Tag,
-    iconName: 'Tag',
-    description: 'Campo adicional definido por el usuario',
-    shortTemplate: 'CF-{id}',
-    listUrl: '/inventory/products',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
-  },
   'inventory.category': {
     label: 'inventory.category',
     title: 'Categoría',
+    changePermission: 'inventory.change_productcategory',
     titlePlural: 'Categorías',
     icon: LayoutGrid,
     iconName: 'LayoutGrid',
@@ -1028,11 +1022,13 @@ const REGISTRY = {
     description: 'Unidad de medida para productos',
     shortTemplate: '{name}',
     listUrl: '/inventory/products/uoms/units',
+    changePermission: 'inventory.change_uom',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.uomcategory': {
     label: 'inventory.uomcategory',
     title: 'Categoría de Medida',
+    changePermission: 'inventory.change_uomcategory',
     titlePlural: 'Categorías de Medida',
     icon: Scale,
     iconName: 'Scale',
@@ -1082,18 +1078,6 @@ const REGISTRY = {
     listUrl: '/sales/pos/cajas',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
-  'pos.terminal': {
-    label: 'pos.terminal',
-    title: 'Caja POS',
-    titlePlural: 'Cajas POS',
-    icon: Monitor,
-    iconName: 'Monitor',
-    feminine: true,
-    description: 'Punto de venta configurable',
-    shortTemplate: '{code}',
-    listUrl: '/sales/pos/cajas',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
-  },
 
   // ── Missing entity labels (subtitle centralization) ──────────────────────
   'settings.user': {
@@ -1128,17 +1112,6 @@ const REGISTRY = {
     shortTemplate: 'MC-{id}',
     listUrl: '/treasury/operaciones/movements',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
-  },
-  'sales.posterminal': {
-    label: 'sales.posterminal',
-    title: 'Caja POS',
-    titlePlural: 'Cajas POS',
-    icon: Monitor,
-    iconName: 'Monitor',
-    feminine: true,
-    description: 'Punto de venta configurable',
-    shortTemplate: '{code}',
-    listUrl: '/sales/pos/cajas',
   },
   'treasury.bankmovement': {
     label: 'treasury.bankmovement',

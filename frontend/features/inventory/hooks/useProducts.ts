@@ -59,16 +59,18 @@ export function useProducts({ filters, initial, page = 1, page_size = 50, enable
     const isRefetching = query.isFetching && !showSkeleton
     const refetch = query.refetch
 
-    const invalidateProductsAndBoms = () => {
+    const invalidateProductsAndBoms = (id?: number | null) => {
         invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY])
+        // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this product's.
+        if (id) queryClient.invalidateQueries({ queryKey: ['/inventory/products', String(id)] })
     }
 
     const updateProductMutation = useMutation({
         mutationFn: async ({ id, payload }: { id: number, payload: ProductUpdatePayload }) =>
             inventoryApi.updateProduct(id, payload),
-        onSuccess: () => {
+        onSuccess: (_, { id }) => {
             markLocalMutation()
-            invalidateProductsAndBoms()
+            invalidateProductsAndBoms(id)
         },
     })
 
@@ -78,7 +80,7 @@ export function useProducts({ filters, initial, page = 1, page_size = 50, enable
         onSuccess: (_, vars) => {
             markLocalMutation()
             toast.success(vars.id === null ? 'Producto creado' : 'Producto actualizado')
-            invalidateProductsAndBoms()
+            invalidateProductsAndBoms(vars.id)
         },
         // Sin onError genérico aquí — el caller (ProductForm) muestra errores
         // de validación con showApiError, que es más rico que un toast plano.
@@ -102,11 +104,12 @@ export function useProducts({ filters, initial, page = 1, page_size = 50, enable
             templateId: number
             selection: Array<{ attribute: number, values: number[] }>
         }) => inventoryApi.generateVariants(templateId, selection),
-        onSuccess: () => {
+        onSuccess: (_, { templateId }) => {
             markLocalMutation()
             // Genera N nuevos productos hijos — invalida lista, detalle y BOMs.
             // También invalida las queries de variants (parent_template-filtradas).
             invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, ['inventory', 'variants']])
+            queryClient.invalidateQueries({ queryKey: ['/inventory/products', String(templateId)] })
         },
     })
 

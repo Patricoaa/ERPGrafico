@@ -4,6 +4,7 @@ import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { useRecordById } from "@/hooks/useRecordById"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React from "react"
+import { ActionConfirmModal } from "@/components/shared"
 
 import { JournalEntryDrawer } from "./JournalEntryDrawer"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
@@ -69,14 +70,14 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
         refetch()
     }
 
+    const [pendingConfirm, setPendingConfirm] = React.useState<{ type: "delete" | "reverse"; id: number } | null>(null)
+
     const handleDelete = async (id: number) => {
-        if (!confirm("¿Está seguro de eliminar este asiento?")) return
         await deleteEntry(id)
         refetch()
     }
 
     const handleReverse = async (id: number) => {
-        if (!confirm("¿Está seguro de reversar este asiento? Se creará un asiento de reversión.")) return
         await reverseEntry(id)
         refetch()
     }
@@ -85,8 +86,8 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
         onEdit: (id) => setEditId(id),
         onView: (id) => openEntity("accounting.journalentry", id),
         onPublish: (id) => handlePost(id),
-        onDelete: (id) => handleDelete(id),
-        onReverse: (id) => handleReverse(id),
+        onDelete: (id) => setPendingConfirm({ type: "delete", id }),
+        onReverse: (id) => setPendingConfirm({ type: "reverse", id }),
     }
 
     const collection = useEntityCollection(
@@ -97,6 +98,24 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
+            <ActionConfirmModal
+                open={pendingConfirm?.type === "delete"}
+                onOpenChange={(open) => { if (!open) setPendingConfirm(null) }}
+                variant="destructive"
+                title="Eliminar asiento"
+                description="¿Está seguro de eliminar este asiento? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                onConfirm={() => (pendingConfirm ? handleDelete(pendingConfirm.id) : undefined)}
+            />
+            <ActionConfirmModal
+                open={pendingConfirm?.type === "reverse"}
+                onOpenChange={(open) => { if (!open) setPendingConfirm(null) }}
+                variant="warning"
+                title="Reversar asiento"
+                description="¿Está seguro de reversar este asiento? Se creará un asiento de reversión."
+                confirmText="Reversar"
+                onConfirm={() => (pendingConfirm ? handleReverse(pendingConfirm.id) : undefined)}
+            />
             <div className="pt-2 flex-1 min-h-0 flex flex-col">
                 <Collection.Root
                     collection={collection}

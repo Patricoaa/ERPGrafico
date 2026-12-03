@@ -1,13 +1,16 @@
 import { createEntityActions } from '@/components/shared'
 import type { TreasuryAccount } from '@/features/treasury'
 
+/** What the actions read from a treasury account: the list row and the detail both satisfy it. */
+export type TreasuryAccountRecord = Pick<TreasuryAccount, "id" | "name" | "is_active" | "is_system_managed">
+
 export interface TreasuryAccountActionsCtx {
-    onEdit: (item: TreasuryAccount) => void
-    onArchive: (item: TreasuryAccount) => void
+    onEdit: (item: TreasuryAccountRecord) => void
+    onArchive: (item: TreasuryAccountRecord) => void
 }
 
 export const treasuryAccountActions = createEntityActions<
-    TreasuryAccount,
+    TreasuryAccountRecord,
     TreasuryAccountActionsCtx
 >((item, ctx) => {
     if (item.is_system_managed) {

@@ -425,6 +425,7 @@ export interface ProductCategory {
     asset_account?: number | string | null
     income_account?: number | string | null
     expense_account?: number | string | null
+    is_active?: boolean
 }
 
 // ─── Warehouse ──────────────────────────────────────

@@ -1,2 +1,2 @@
 export * from './AccountingClosuresClientView';
-export * from './AccountingPeriodCloseChecklist';
+export * from './AccountingPeriodCloseChecklistModal';

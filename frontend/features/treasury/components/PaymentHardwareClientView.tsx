@@ -3,16 +3,16 @@
 import React, { useState, useEffect, useMemo } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { ActionConfirmModal } from "@/components/shared"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
-import { useTerminalProviders, useTerminalDevices, type PaymentTerminalProvider, type PaymentTerminalDevice } from "../hooks/useTerminalProviders"
+import { EntityPanelTab } from "@/components/providers"
+import { useRecordActions } from "@/features/_shared"
+import { useTerminalProviders, useTerminalDevices } from "../hooks/useTerminalProviders"
+import { useDeviceRecordActions, useProviderRecordActions } from "../hooks/useTerminalRecordActions"
 import { terminalProviderEntity, terminalProviderViews } from "../entity-view/terminalProvider.entity"
 import { terminalDeviceEntity, terminalDeviceViews } from "../entity-view/terminalDevice.entity"
-import { providerActions, type ProviderActionsCtx } from "./providerActions"
-import { deviceActions, type DeviceActionsCtx } from "./deviceActions"
+import { providerActions } from "./providerActions"
+import { deviceActions } from "./deviceActions"
 import { ProviderDrawer } from "./ProviderDrawer"
 import { DeviceDrawer } from "./DeviceDrawer"
 
@@ -47,12 +47,11 @@ export function PaymentHardwareClientView({
         if (deviceSearchText) out.search = deviceSearchText
         return out
     }, [deviceSearchText])
-    const { providers, refetch: refetchProviders, deleteProvider } = useTerminalProviders()
-    const { refetch: refetchDevices, deleteDevice } = useTerminalDevices(deviceFilters)
+    const { providers, refetch: refetchProviders } = useTerminalProviders()
+    const { refetch: refetchDevices } = useTerminalDevices(deviceFilters)
 
     const providerPanel = useCreatePanelRoute({ createValue: 'new-provider' })
     const devicePanel = useCreatePanelRoute({ createValue: 'new-device' })
-    const { openEntity } = useGlobalModals()
 
 
     useEffect(() => {
@@ -75,28 +74,6 @@ export function PaymentHardwareClientView({
         }
     }, [externalProviderOpen])
 
-    const deleteProviderConfirm = useConfirmAction<PaymentTerminalProvider>(async (provider) => {
-        try {
-            await deleteProvider(provider.id)
-        } catch { }
-    })
-
-    const deleteDeviceConfirm = useConfirmAction<PaymentTerminalDevice>(async (device) => {
-        try {
-            await deleteDevice(device.id)
-        } catch { }
-    })
-
-    const providerActionsCtx: ProviderActionsCtx = {
-        onEdit: (provider) => openEntity("treasury.terminalprovider", provider.id, provider),
-        onDelete: (provider) => deleteProviderConfirm.requestConfirm(provider),
-    }
-
-    const deviceActionsCtx: DeviceActionsCtx = {
-        onEdit: (device) => openEntity("treasury.terminaldevice", device.id, device),
-        onDelete: (device) => deleteDeviceConfirm.requestConfirm(device),
-    }
-
     const openCreate = (modal: "new-provider" | "new-device") => {
         const params = new URLSearchParams(searchParams.toString())
         params.set("modal", modal)
@@ -108,9 +85,9 @@ export function PaymentHardwareClientView({
     return (
         <div className="flex-1 min-h-0 flex flex-col">
             {activeTab === "providers" ? (
-                <ProviderCollection actionsCtx={providerActionsCtx} createAction={providerCreateAction} />
+                <ProviderCollection createAction={providerCreateAction} />
             ) : (
-                <DeviceCollection actionsCtx={deviceActionsCtx} createAction={deviceCreateAction} />
+                <DeviceCollection createAction={deviceCreateAction} />
             )}
 
             {/* Dialogs */}
@@ -137,24 +114,6 @@ export function PaymentHardwareClientView({
                 )}
             </EntityPanelTab>
 
-            {/* Confirmation Modals */}
-            <ActionConfirmModal
-                open={deleteProviderConfirm.isOpen}
-                onOpenChange={(v) => !v && deleteProviderConfirm.cancel()}
-                onConfirm={deleteProviderConfirm.confirm}
-                title="Eliminar Proveedor"
-                description="¿Está seguro de eliminar este proveedor? Se perderá la configuración contable."
-                variant="destructive"
-            />
-
-            <ActionConfirmModal
-                open={deleteDeviceConfirm.isOpen}
-                onOpenChange={(v) => !v && deleteDeviceConfirm.cancel()}
-                onConfirm={deleteDeviceConfirm.confirm}
-                title="Eliminar terminal de cobro"
-                description="¿Está seguro de eliminar este terminal de cobro? Se perderá el vínculo con las cajas POS."
-                variant="destructive"
-            />
         </div>
     )
 }
@@ -162,7 +121,10 @@ export function PaymentHardwareClientView({
 export default PaymentHardwareClientView
 
 /** One tab at a time: each owns its command bar state in the URL (ADR-0158). */
-function ProviderCollection({ actionsCtx, createAction }: { actionsCtx: ProviderActionsCtx; createAction: React.ReactNode }) {
+function ProviderCollection({ createAction }: { createAction: React.ReactNode }) {
+    // Record actions: same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
+    const recordActions = useProviderRecordActions()
+    const rowActions = useRecordActions(providerActions, recordActions.ctx, "treasury.terminalprovider")
     const query = useCollectionQuery(terminalProviderEntity, { sorting: "client" })
     const { search } = query
     const { providers, isLoading, error, refetch } = useTerminalProviders()
@@ -175,7 +137,8 @@ function ProviderCollection({ actionsCtx, createAction }: { actionsCtx: Provider
         { pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     return (
-        <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange} actions={providerActions.forCollection(actionsCtx)}>
+        <>
+        <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange} actions={rowActions.forCollection}>
             <Collection.Toolbar action={createAction} />
             <Collection.View
                 table={terminalProviderViews.table}
@@ -186,10 +149,14 @@ function ProviderCollection({ actionsCtx, createAction }: { actionsCtx: Provider
                 onResetFilters={search.clearAll}
             />
         </Collection.Root>
+        {recordActions.dialogs}
+        </>
     )
 }
 
-function DeviceCollection({ actionsCtx, createAction }: { actionsCtx: DeviceActionsCtx; createAction: React.ReactNode }) {
+function DeviceCollection({ createAction }: { createAction: React.ReactNode }) {
+    const recordActions = useDeviceRecordActions()
+    const rowActions = useRecordActions(deviceActions, recordActions.ctx, "treasury.terminaldevice")
     const query = useCollectionQuery(terminalDeviceEntity, { sorting: "client" })
     const { search, groupBy } = query
     const { devices, isLoading, error, refetch } = useTerminalDevices(search.filters)
@@ -200,7 +167,8 @@ function DeviceCollection({ actionsCtx, createAction }: { actionsCtx: DeviceActi
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, sorting: query.sorting, groupBy },
     )
     return (
-        <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange} actions={deviceActions.forCollection(actionsCtx)}>
+        <>
+        <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange} actions={rowActions.forCollection}>
             <Collection.Toolbar action={createAction} />
             <Collection.View
                 table={terminalDeviceViews.table}
@@ -211,5 +179,7 @@ function DeviceCollection({ actionsCtx, createAction }: { actionsCtx: DeviceActi
                 onResetFilters={search.clearAll}
             />
         </Collection.Root>
+        {recordActions.dialogs}
+        </>
     )
 }

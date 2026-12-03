@@ -54,3 +54,11 @@ export const COMMENT_LABEL_BY_AUDIT_TYPE: Partial<Record<AuditEntityType, string
     budget: "accounting.budget",
     accounting_period: "tax.accountingperiod",
 }
+
+/** Audit key of an "app.model" label (reverse of COMMENT_LABEL_BY_AUDIT_TYPE); `null` when it has none. */
+export function auditTypeForLabel(label: string): AuditEntityType | null {
+    for (const [auditType, commentLabel] of Object.entries(COMMENT_LABEL_BY_AUDIT_TYPE)) {
+        if (commentLabel === label) return auditType as AuditEntityType
+    }
+    return null
+}

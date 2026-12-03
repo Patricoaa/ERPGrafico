@@ -150,11 +150,14 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                 subtitle={identity.subtitle}
                 icon={identity.icon}
                 headerActions={statement && (
+                    <>
+                    <StatusBadge status={statement.status} variant="badge" />
                     <DocumentActionsMenu
-                        primary={null}
+                        primary={canReconcile ? actions.find((a) => a.id === "reconcile") ?? null : null}
                         actions={actions}
                         output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
                     />
+                    </>
                 )}
                 isLoading={loading || (!statement && !isError)}
                 error={isError ? new Error("No se pudo cargar la cartola") : undefined}
@@ -169,7 +172,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                 tabs={tabs}
                 tab={tab}
                 onTabChange={setTab}
-                sidebar={statement ? <EntitySidebar entityType={AUDIT_TYPE} entityId={statement.id} /> : undefined}
+                sidebar={statement && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={statement.id} /> : undefined}
             />
 
             <ActionConfirmModal
@@ -196,10 +199,6 @@ function BankStatementSummaryTab({ statement }: { statement: BankStatementData }
         {
             label: "Cuenta Tesorería",
             value: statement.treasury_account_name,
-        },
-        {
-            label: "Estado",
-            value: <StatusBadge status={statement.status} variant="badge" />,
         },
         {
             label: "Saldo Inicial",
