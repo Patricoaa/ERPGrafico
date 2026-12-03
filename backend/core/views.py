@@ -173,10 +173,10 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         if self.action == "list":
             is_active = self.request.query_params.get("is_active")
             if is_active == "all":
-                return User.objects.all()
+                return User.objects.all().order_by("username", "id")
             elif is_active == "false":
-                return User.objects.filter(is_active=False)
-            return User.objects.filter(is_active=True)
+                return User.objects.filter(is_active=False).order_by("username", "id")
+            return User.objects.filter(is_active=True).order_by("username", "id")
         return super().get_queryset()
 
     def create(self, request, *args, **kwargs):

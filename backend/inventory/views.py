@@ -651,7 +651,7 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
             total_products_count=Count("lines"),
             counted_products_count=Count("lines", filter=Q(lines__counted_qty__isnull=False)),
         )
-        .all()
+        .all().order_by("-id")
     )
     serializer_class = InventoryCountSerializer
     pagination_class = StandardResultsSetPagination

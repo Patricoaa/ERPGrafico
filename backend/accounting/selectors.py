@@ -48,7 +48,7 @@ def list_accounts(*, params: dict) -> QuerySet:
     if account_type := params.get("account_type"):
         queryset = queryset.filter(account_type=account_type)
 
-    return queryset
+    return queryset.order_by("code", "id")
 
 
 def list_budgetable_accounts(*, account_types: str | None) -> QuerySet:
