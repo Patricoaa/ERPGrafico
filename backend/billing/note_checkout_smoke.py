@@ -210,7 +210,7 @@ def run_note_checkout_smoke():
             workflow = NoteCheckoutService.process_logistics(
                 workflow_id=workflow.id,
                 warehouse_id=setup["warehouse"].id,
-                date=timezone.now().date(),
+                date=timezone.localdate(),
                 notes="Recibido en bodega principal",
             )
             print(f"   Logistics processed: {workflow.get_current_stage_display()}")
