@@ -3,10 +3,12 @@
 import { useCallback, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
-import { AutoSaveStatusBadge, Banner, DatePicker, FadeIn, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, SkeletonShell, SubmitButton } from "@/components/shared"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { Banner, DatePicker, FadeIn, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, Section, SkeletonShell, SubmitButton, useSettingsSaveStatus } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { useAuth } from "@/contexts/AuthContext"
@@ -27,6 +29,7 @@ import type { RcvApiKey, RcvSettings } from "@/features/accounting"
 
 import { RcvApiKeyModal } from "./RcvApiKeyModal"
 import { rcvSettingsSchema, validateRcvSettings, type RcvSettingsFormValues } from "./RcvSettingsView.schema"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 const SETTINGS_PERMISSION = "accounting.change_rcvsettings"
 
@@ -184,69 +187,56 @@ function RcvSettingsPanel({ settings }: { settings: RcvSettings }) {
     })
 
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     const nextPeriod = formatRcvPeriod(settings.next_period.year, settings.next_period.month)
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <FadeIn className="max-w-6xl mx-auto">
-                <div className="space-y-6 mt-6 pb-6">
-                    <div className="flex justify-end">
-                        <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                    </div>
-
+            <FadeIn className="w-full">
+                <div className="w-full space-y-6 mt-6 pb-6">
                     <Form {...form}>
                         <fieldset disabled={!canChange} className="space-y-6 min-w-0">
-                            <Card variant="default">
-                                <CardHeader>
-                                    <CardTitle className="text-lg text-primary">Credenciales SII</CardTitle>
-                                    <CardDescription>Datos de acceso al portal del SII para consultar el RCV.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <FormField
-                                            control={form.control}
-                                            name="company_rut"
-                                            render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="RUT de la empresa"
-                                                    placeholder="76.123.456-7"
-                                                    {...field}
-                                                    onBlur={() => {
-                                                        field.onChange(formatRUT(field.value))
-                                                        field.onBlur()
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                />
-                                            )}
-                                        />
-                                        <FormField
-                                            control={form.control}
-                                            name="user_rut"
-                                            render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="RUT del usuario"
-                                                    placeholder="12.345.678-9"
-                                                    {...field}
-                                                    onBlur={() => {
-                                                        field.onChange(formatRUT(field.value))
-                                                        field.onBlur()
-                                                    }}
-                                                    error={fieldState.error?.message}
-                                                />
-                                            )}
-                                        />
-                                    </div>
-                                    <SiiPasswordField hasPassword={settings.has_sii_password} />
-                                </CardContent>
-                            </Card>
+                            <Section title="Credenciales SII" description="Datos de acceso al portal del SII para consultar el RCV.">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <FormField
+                                        control={form.control}
+                                        name="company_rut"
+                                        render={({ field, fieldState }) => (
+                                            <LabeledInput
+                                                label="RUT de la empresa"
+                                                placeholder="76.123.456-7"
+                                                {...field}
+                                                onBlur={() => {
+                                                    field.onChange(formatRUT(field.value))
+                                                    field.onBlur()
+                                                }}
+                                                error={fieldState.error?.message}
+                                            />
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="user_rut"
+                                        render={({ field, fieldState }) => (
+                                            <LabeledInput
+                                                label="RUT del usuario"
+                                                placeholder="12.345.678-9"
+                                                {...field}
+                                                onBlur={() => {
+                                                    field.onChange(formatRUT(field.value))
+                                                    field.onBlur()
+                                                }}
+                                                error={fieldState.error?.message}
+                                            />
+                                        )}
+                                    />
+                                </div>
+                                <SiiPasswordField hasPassword={settings.has_sii_password} />
+                            </Section>
 
-                            <Card variant="default">
-                                <CardHeader>
-                                    <CardTitle className="text-lg text-primary">Importación automática</CardTitle>
-                                    <CardDescription>Consulta periódicamente el RCV del SII y registra los documentos nuevos.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <Section title="Importación automática" description="Consulta periódicamente el RCV del SII y registra los documentos nuevos.">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <FormField
                                         control={form.control}
                                         name="enabled"
@@ -319,17 +309,11 @@ function RcvSettingsPanel({ settings }: { settings: RcvSettings }) {
                                             Consumo estimado: {settings.estimated_monthly_queries} consultas/mes
                                         </p>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </Section>
 
-                            <Card variant="default">
-                                <CardHeader>
-                                    <CardTitle className="text-lg text-primary">Cuadre</CardTitle>
-                                    <CardDescription>
-                                        Compara los documentos del ERP con las ventas TUU y el RCV del SII. Los documentos anteriores a la fecha de inicio no se evalúan.
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <Section title="Cuadre" description="Compara los documentos del ERP con las ventas TUU y el RCV del SII. Los documentos anteriores a la fecha de inicio no se evalúan.">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <FormField
                                         control={form.control}
                                         name="fiscal_match_start_date"
@@ -363,8 +347,8 @@ function RcvSettingsPanel({ settings }: { settings: RcvSettings }) {
                                             />
                                         )}
                                     />
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </Section>
                         </fieldset>
                     </Form>
 
@@ -381,7 +365,7 @@ export function RcvSettingsView() {
         return (
             <Banner
                 tone="destructive"
-                className="max-w-3xl mx-auto mt-6"
+                className="w-full mt-6"
                 title="No se pudo cargar la configuración RCV / SII"
                 actions={
                     <Button type="button" variant="outline" onClick={() => void refetch()}>

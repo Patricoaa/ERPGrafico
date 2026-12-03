@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 import { UserSelector } from "@/components/selectors/UserSelector"
 import { GroupSelector } from "@/components/selectors/GroupSelector"
-import {AutoSaveStatusBadge, FadeIn, LabeledInput, LabeledSwitch, SkeletonShell} from "@/components/shared"
+import { FadeIn, LabeledInput, LabeledSwitch, SkeletonShell, useSettingsSaveStatus} from "@/components/shared"
 import { type SalesSettingsUpdatePayload } from "@/features/settings/types"
 import { cn } from "@/lib/utils"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
@@ -140,18 +140,11 @@ export function SalesSettingsView({ activeTab = "income" }: { activeTab?: string
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, validate })
 
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración...">
-            <div className="max-w-6xl mx-auto space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge
-                        status={status}
-                        invalidReason={invalidReason}
-                        lastSavedAt={lastSavedAt}
-                        onRetry={retry}
-                    />
-                </div>
+            <div className="w-full space-y-6">
                 <Form {...form}>
                     <form className="mt-6 space-y-6">
                         <FadeIn key={activeTab}>

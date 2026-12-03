@@ -4,9 +4,9 @@ import React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useBillingSettings } from "@/features/settings"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
-import { LabeledInput, AutoSaveStatusBadge, SkeletonShell } from "@/components/shared"
+import { Input } from "@/components/ui/input"
+import { Section, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
@@ -14,20 +14,13 @@ import { vatRatesSchema, type VatRatesFormValues } from "./VatRatesView.schema"
 
 export function VatRatesView() {
     const { settings, isLoading, updateSettings } = useBillingSettings()
-
     const form = useForm<VatRatesFormValues>({
         resolver: zodResolver(vatRatesSchema),
-        defaultValues: {
-            default_vat_rate: 19,
-        }
+        defaultValues: { default_vat_rate: 19 },
     })
 
     React.useEffect(() => {
-        if (settings) {
-            form.reset({
-                default_vat_rate: settings.default_vat_rate ?? 19,
-            })
-        }
+        if (settings) form.reset({ default_vat_rate: settings.default_vat_rate ?? 19 })
     }, [settings, form])
 
     const onSave = React.useCallback(async (data: VatRatesFormValues) => {
@@ -35,50 +28,42 @@ export function VatRatesView() {
     }, [updateSettings])
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave })
-
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de tasas...">
-            <div className="max-w-2xl mx-auto space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge
-                        status={status}
-                        invalidReason={invalidReason}
-                        lastSavedAt={lastSavedAt}
-                        onRetry={retry}
-                    />
-                </div>
+            <div className="w-full space-y-6">
                 <Form {...form}>
-                    <form className="mt-6 space-y-6">
-                        <Card variant="default">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Tasa de IVA por Defecto</CardTitle>
-                                <CardDescription>
-                                    Porcentaje de IVA usado en cálculos generales del sistema (precios, F29, asientos contables).
-                                    Este valor se aplica como predeterminado en todo el ERP.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <FormField
-                                    control={form.control}
-                                    name="default_vat_rate"
-                                    render={({ field }) => (
-                                        <LabeledInput
-                                            {...field}
-                                            value={field.value?.toString() ?? "19"}
-                                            label="Tasa de IVA (%)"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max="100"
-                                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                            className="font-mono max-w-xs"
-                                        />
-                                    )}
-                                />
-                            </CardContent>
-                        </Card>
+                    <form>
+                        <Section title="Tasa de IVA por defecto" description="Porcentaje usado en cálculos generales del sistema (precios, F29 y asientos contables).">
+                            <FormField
+                                control={form.control}
+                                name="default_vat_rate"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Tasa de IVA"
+                                        description="Valor porcentual entre 0 y 100."
+                                        control={(
+                                            <div className="w-32">
+                                                <Input
+                                                    aria-label="Tasa de IVA (%)"
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0"
+                                                    max="100"
+                                                    value={field.value?.toString() ?? "19"}
+                                                    onChange={(event) => field.onChange(parseFloat(event.target.value) || 0)}
+                                                    className="h-control-md font-mono"
+                                                    aria-invalid={!!fieldState.error}
+                                                />
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )}
+                            />
+                        </Section>
                     </form>
                 </Form>
             </div>

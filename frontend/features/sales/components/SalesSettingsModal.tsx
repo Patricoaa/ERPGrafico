@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Settings, CreditCard, Monitor, FileText } from "lucide-react"
-import { BaseModal, DrawerLayout, RailNav, type RailNavSection } from "@/components/shared"
+import { BaseModal, DrawerLayout, RailNav, type RailNavSection, SettingsSaveStatusProvider, SettingsSaveHeaderBadge } from "@/components/shared"
 import { SalesSettingsView, DteSettingsView } from "@/features/settings"
 
 interface SalesSettingsModalProps {
@@ -30,6 +30,7 @@ export function SalesSettingsModal({
     const [activeSection, setActiveSection] = useState(initialSection)
 
     return (
+        <SettingsSaveStatusProvider>
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
@@ -41,8 +42,9 @@ export function SalesSettingsModal({
             hideScrollArea
             className="w-[calc(100vw-1rem)] max-w-[1200px] h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] rounded-md p-0 gap-0"
             contentClassName="p-0 overflow-hidden"
-            headerClassName="px-4 py-3 sm:px-6"
+            headerClassName="border-b border-border/70 px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
+            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
                 leftRail={
@@ -67,5 +69,6 @@ export function SalesSettingsModal({
                 </div>
             </DrawerLayout>
         </BaseModal>
+        </SettingsSaveStatusProvider>
     )
 }

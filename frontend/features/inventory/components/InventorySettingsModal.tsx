@@ -2,11 +2,11 @@
 
 import { useState } from "react"
 import { Settings, Scale } from "lucide-react"
-import { BaseModal, DrawerLayout, RailNav, type RailNavSection } from "@/components/shared"
+import { BaseModal, DrawerLayout, RailNav, SettingsSaveHeaderBadge, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 import dynamic from "next/dynamic"
 
-const InventorySettingsPageClient = dynamic(
-    () => import("@/app/(dashboard)/inventory/settings/InventorySettingsPageClient"),
+const InventorySettingsView = dynamic(
+    () => import("@/app/(dashboard)/inventory/settings/InventorySettingsView"),
     { ssr: false },
 )
 
@@ -33,6 +33,7 @@ export function InventorySettingsModal({
     const [activeSection, setActiveSection] = useState(initialSection)
 
     return (
+        <SettingsSaveStatusProvider>
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
@@ -46,26 +47,28 @@ export function InventorySettingsModal({
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
+            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
-                leftRail={
-                    <RailNav
-                        sections={sections}
-                        value={activeSection}
-                        onValueChange={setActiveSection}
-                        ariaLabel="Secciones de configuración de inventario"
-                    />
-                }
-                leftRailWidth="w-14 sm:w-56"
-                noPadding
-                contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
-            >
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                    {activeSection === "valuation" && (
-                        <InventorySettingsPageClient />
-                    )}
-                </div>
-            </DrawerLayout>
+                    leftRail={
+                        <RailNav
+                            sections={sections}
+                            value={activeSection}
+                            onValueChange={setActiveSection}
+                            ariaLabel="Secciones de configuración de inventario"
+                        />
+                    }
+                    leftRailWidth="w-14 sm:w-56"
+                    noPadding
+                    contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
+                >
+                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                        {activeSection === "valuation" && (
+                            <InventorySettingsView />
+                        )}
+                    </div>
+                </DrawerLayout>
         </BaseModal>
+        </SettingsSaveStatusProvider>
     )
 }

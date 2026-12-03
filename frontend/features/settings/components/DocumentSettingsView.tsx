@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { BookOpen, Building, FileText, Grid3x3, Palette } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
-import { AutoSaveStatusBadge, ChoiceCard, ChoiceGroup, LabeledInput, LabeledSelect, Skeleton, SkeletonShell } from "@/components/shared"
+import { ChoiceCard, ChoiceGroup, LabeledInput, LabeledSelect, Skeleton, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { useCompanySettings } from "../hooks/useCompanySettings"
@@ -60,6 +60,7 @@ export function DocumentSettingsView() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: !!settings })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     const [template, paperSize, footerText, saleTerms] = form.watch(["template", "paper_size", "footer_text", "sale_order_terms"])
     const brandColor = company?.brand_color ?? ""
@@ -75,10 +76,7 @@ export function DocumentSettingsView() {
     if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración de documentos" />
 
     return (
-        <div className="max-w-6xl mx-auto w-full space-y-6">
-            <div className="flex justify-end">
-                <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-            </div>
+        <div className="w-full w-full space-y-6">
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <Card variant="default">
                     <CardHeader>

@@ -10,7 +10,7 @@ import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { Settings2 } from "lucide-react"
 
-import { ActionConfirmModal, SubmitButton, AutoSaveStatusBadge, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton } from "@/components/shared"
+import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
@@ -77,22 +77,16 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
     })
 
     useUnsavedChangesGuard(globalStatus)
+    useSettingsSaveStatus({ status: globalStatus, invalidReason: globalInvalidReason, lastSavedAt: globalLastSavedAt, retry: globalRetry })
 
     return (
         <SkeletonShell isLoading={isLoading} ariaLabel="Cargando configuración de RRHH">
-        <div className="max-w-6xl mx-auto flex flex-col flex-1 min-h-0 space-y-6">
+        <div className="w-full flex flex-col flex-1 min-h-0 space-y-6">
             <FadeIn key={activeTab}>
                 {/* --- Tab: Global --- */}
                 {activeTab === "global" && (
                     <div className="space-y-6 m-0 p-0 border-0 outline-none mt-6">
-                        <div className="flex justify-end">
-                            <AutoSaveStatusBadge
-                                status={globalStatus}
-                                invalidReason={globalInvalidReason}
-                                lastSavedAt={globalLastSavedAt}
-                                onRetry={globalRetry}
-                            />
-                        </div>
+                        <div className="flex justify-end"></div>
                         <Form {...globalForm}>
                             <div className="grid gap-6">
                                 <Card variant="default">

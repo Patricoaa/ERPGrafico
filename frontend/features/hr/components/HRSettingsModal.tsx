@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Settings, Globe, Building2 } from "lucide-react"
-import { BaseModal, DrawerLayout, RailNav, type RailNavSection } from "@/components/shared"
+import { BaseModal, DrawerLayout, RailNav, SettingsSaveHeaderBadge, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 import { HRSettingsView } from "@/features/settings"
 
 interface HRSettingsModalProps {
@@ -29,6 +29,7 @@ export function HRSettingsModal({
     const [activeSection, setActiveSection] = useState(initialSection)
 
     return (
+        <SettingsSaveStatusProvider>
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
@@ -42,6 +43,7 @@ export function HRSettingsModal({
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
+            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
                 leftRail={
@@ -63,5 +65,6 @@ export function HRSettingsModal({
                 </div>
             </DrawerLayout>
         </BaseModal>
+        </SettingsSaveStatusProvider>
     )
 }
