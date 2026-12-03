@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { showApiError } from '@/lib/errors'
-import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
+import { BaseModal, MoneyDisplay, LabeledInput, LabeledSelect, Metric, FormFooter, CancelButton, SubmitButton, FormStack, FormGrid } from "@/components/shared"
 import { toast } from 'sonner'
 import { useServerDate } from '@/hooks/useServerDate'
 import { treasuryApi } from '../api/treasuryApi'
@@ -182,7 +182,7 @@ export function BillChargesModal({
             }
         >
             <form id="bill-charges-form" onSubmit={form.handleSubmit(handleSubmit)}>
-                <div className="space-y-6">
+                <FormStack>
                     <Metric
                         label="Total a facturar"
                         value={<MoneyDisplay amount={total} currency={currency} />}
@@ -242,41 +242,51 @@ export function BillChargesModal({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="Año"
-                            type="number"
-                            min="2020"
-                            max="2030"
-                            {...form.register("periodYear", { valueAsNumber: true })}
-                            required
-                        />
-                        {form.formState.errors.periodYear && (
-                            <p className="text-xs text-destructive">{form.formState.errors.periodYear.message}</p>
-                        )}
-                        <LabeledSelect
-                            label="Mes"
-                            options={MONTHS}
-                            value={form.watch("periodMonth")}
-                            onChange={(v) => form.setValue("periodMonth", v)}
-                            placeholder="Seleccionar mes"
-                            required
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="Fecha de Cierre"
-                            type="date"
-                            {...form.register("cutOffDate")}
-                            required
-                        />
-                        <LabeledInput
-                            label="Fecha de Vencimiento"
-                            type="date"
-                            {...form.register("dueDate")}
-                            required
-                        />
-                    </div>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <div>
+                                <LabeledInput
+                                    label="Año"
+                                    type="number"
+                                    min="2020"
+                                    max="2030"
+                                    {...form.register("periodYear", { valueAsNumber: true })}
+                                    required
+                                />
+                                {form.formState.errors.periodYear && (
+                                    <p className="text-xs text-destructive">{form.formState.errors.periodYear.message}</p>
+                                )}
+                            </div>
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <LabeledSelect
+                                label="Mes"
+                                options={MONTHS}
+                                value={form.watch("periodMonth")}
+                                onChange={(v) => form.setValue("periodMonth", v)}
+                                placeholder="Seleccionar mes"
+                                required
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <LabeledInput
+                                label="Fecha de Cierre"
+                                type="date"
+                                {...form.register("cutOffDate")}
+                                required
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <LabeledInput
+                                label="Fecha de Vencimiento"
+                                type="date"
+                                {...form.register("dueDate")}
+                                required
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
                     <LabeledInput
                         label="Pago Mínimo (opcional)"
                         type="number"
@@ -292,7 +302,7 @@ export function BillChargesModal({
                         {...form.register("notes")}
                         placeholder="Notas sobre la facturación"
                     />
-                </div>
+                </FormStack>
             </form>
         </BaseModal>
     )

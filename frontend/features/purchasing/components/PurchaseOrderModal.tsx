@@ -9,7 +9,7 @@ import { type PurchaseOrderInitialData, type PurchaseOrderLine } from "@/types/f
 import { type ProductMinimal, type UoM } from "@/types/entities"
 import * as z from "zod"
 import { Plus, DollarSign, ShoppingCart } from "lucide-react"
-import { BaseModal, SubmitButton, DataCell, MoneyDisplay, LabeledInput, FormFooter, CancelButton, SkeletonShell, DrawerLayout, FormLineItemsTable, Section } from "@/components/shared"
+import { BaseModal, SubmitButton, DataCell, MoneyDisplay, LabeledInput, FormFooter, CancelButton, SkeletonShell, DrawerLayout, FormLineItemsTable, Section, FormStack, FormGrid } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
 import {
     Form,
@@ -202,8 +202,8 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
     const formBody = (
         <SkeletonShell isLoading={isFetchingInitialData} ariaLabel="Cargando formulario de orden de compra" className="flex-1 flex flex-col">
             <Form {...form}>
-                <form id="purchase-order-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="space-y-4">
+                <form id="purchase-order-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <FormStack level="sections">
                         <FormLineItemsTable
                             icon={Plus}
                             title="Líneas de compra"
@@ -316,27 +316,31 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
                             ))}
                             </TableBody>
                         </FormLineItemsTable>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <FormField
-                        control={form.control}
-                        name="notes"
-                        render={({ field, fieldState }) => (
-                            <LabeledInput
-                                label="Notas / Observaciones"
-                                as="textarea"
-                                placeholder="Notas adicionales..."
-                                error={fieldState.error?.message}
-                                {...field}
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <FormField
+                                control={form.control}
+                                name="notes"
+                                render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Notas / Observaciones"
+                                        as="textarea"
+                                        placeholder="Notas adicionales..."
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )}
                             />
-                        )}
-                    />
-                    <div className="space-y-4">
-                        <Section.Header spaced title="Resumen de Valores" icon={DollarSign} />
-                        <OrderTotals control={form.control} />
-                    </div>
-                </div>
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <FormStack>
+                                <Section.Header title="Resumen de Valores" icon={DollarSign} />
+                                <OrderTotals control={form.control} />
+                            </FormStack>
+                        </FormGrid.Item>
+                    </FormGrid>
+                    </FormStack>
             </form>
         </Form>
     </SkeletonShell>

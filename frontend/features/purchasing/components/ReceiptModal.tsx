@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { showApiError } from "@/lib/errors"
 
-import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton } from '@/components/shared'
+import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormStack, FormGrid } from '@/components/shared'
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
 import { hasPartialLines, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter, type OrderLine } from "@/features/orders"
 import type { Warehouse } from "@/features/inventory"
@@ -164,75 +164,82 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
     const rootError = errors.lines?.root?.message ?? errors.lines?.message
 
     return (
-        <form id={FORM_ID} className="space-y-4" onSubmit={form.handleSubmit(onSubmit, () => focusFirstEditableError())}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <LabeledSelect
-                    label={`Bodega de ${isRefund ? 'Salida' : 'Recepción'}`}
-                    required
-                    value={warehouseId?.toString() || ''}
-                    onChange={(val) => form.setValue("warehouseId", Number(val), { shouldValidate: form.formState.isSubmitted })}
-                    options={warehouses.map(warehouse => ({
-                        value: warehouse.id.toString(),
-                        label: `${warehouse.name} (${warehouse.code})`
-                    }))}
-                    error={errors.warehouseId?.message}
-                />
-                <PeriodValidationDateInput
-                    label={`Fecha de ${isRefund ? 'Devolución' : 'Recepción'}`}
-                    required
-                    date={receiptDate ? new Date(receiptDate + 'T12:00:00') : undefined}
-                    onDateChange={(d) => form.setValue("receiptDate", d ? d.toISOString().split('T')[0] : "")}
-                    validationType="tax"
-                />
-            </div>
+        <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit, () => focusFirstEditableError())}>
+            <FormStack>
+                <FormGrid>
+                    <FormGrid.Item span={2}>
+                        <LabeledSelect
+                            label={`Bodega de ${isRefund ? 'Salida' : 'Recepción'}`}
+                            required
+                            value={warehouseId?.toString() || ''}
+                            onChange={(val) => form.setValue("warehouseId", Number(val), { shouldValidate: form.formState.isSubmitted })}
+                            options={warehouses.map(warehouse => ({
+                                value: warehouse.id.toString(),
+                                label: `${warehouse.name} (${warehouse.code})`
+                            }))}
+                            error={errors.warehouseId?.message}
+                        />
+                    </FormGrid.Item>
+                    <FormGrid.Item span={2}>
+                        <PeriodValidationDateInput
+                            label={`Fecha de ${isRefund ? 'Devolución' : 'Recepción'}`}
+                            required
+                            date={receiptDate ? new Date(receiptDate + 'T12:00:00') : undefined}
+                            onDateChange={(d) => form.setValue("receiptDate", d ? d.toISOString().split('T')[0] : "")}
+                            validationType="tax"
+                        />
+                    </FormGrid.Item>
+                    <FormGrid.Item span={2}>
+                        <LabeledInput
+                            label="Referencia (Guía/Comprobante)"
+                            placeholder="Ej: GD-12345"
+                            {...form.register("deliveryReference")}
+                        />
+                    </FormGrid.Item>
+                    <FormGrid.Item span={2}>
+                        <LabeledInput
+                            label="Notas / Observaciones"
+                            placeholder="Mercadería recibida en buen estado..."
+                            {...form.register("notes")}
+                        />
+                    </FormGrid.Item>
+                </FormGrid>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <LabeledInput
-                    label="Referencia (Guía/Comprobante)"
-                    placeholder="Ej: GD-12345"
-                    {...form.register("deliveryReference")}
-                />
-                <LabeledInput
-                    label="Notas / Observaciones"
-                    placeholder="Mercadería recibida en buen estado..."
-                    {...form.register("notes")}
-                />
-            </div>
+                <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Estado de {isRefund ? 'Devolución' : 'Recepción'}:</span>
+                    <Chip intent={
+                        order.receiving_status === 'RECEIVED' ? 'success' :
+                            order.receiving_status === 'PARTIAL' ? 'info' :
+                                'neutral'
+                    }>
+                        {order.receiving_status === 'RECEIVED' ? (isRefund ? 'Devuelto' : 'Recibido') :
+                            order.receiving_status === 'PARTIAL' ? 'Parcial' :
+                                'Pendiente'}
+                    </Chip>
+                </div>
 
-            <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Estado de {isRefund ? 'Devolución' : 'Recepción'}:</span>
-                <Chip intent={
-                    order.receiving_status === 'RECEIVED' ? 'success' :
-                        order.receiving_status === 'PARTIAL' ? 'info' :
-                            'neutral'
-                }>
-                    {order.receiving_status === 'RECEIVED' ? (isRefund ? 'Devuelto' : 'Recibido') :
-                        order.receiving_status === 'PARTIAL' ? 'Parcial' :
-                            'Pendiente'}
-                </Chip>
-            </div>
+                <Controller
+                    control={form.control}
+                    name="lines"
+                    render={({ field }) => (
+                        <EditableCollection
+                            definition={definition}
+                            rows={rows}
+                            value={field.value}
+                            onChange={field.onChange}
+                            errors={editableErrorsFromForm(errors.lines, field.value)}
+                            label={isRefund ? "Cantidades a devolver" : "Cantidades a recibir"}
+                        />
+                    )}
+                />
+                {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
 
-            <Controller
-                control={form.control}
-                name="lines"
-                render={({ field }) => (
-                    <EditableCollection
-                        definition={definition}
-                        rows={rows}
-                        value={field.value}
-                        onChange={field.onChange}
-                        errors={editableErrorsFromForm(errors.lines, field.value)}
-                        label={isRefund ? "Cantidades a devolver" : "Cantidades a recibir"}
-                    />
+                {isPartial && (
+                    <Banner tone="warning">
+                        Recepción parcial: La orden permanecerá abierta hasta completar las cantidades.
+                    </Banner>
                 )}
-            />
-            {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
-
-            {isPartial && (
-                <Banner tone="warning">
-                    Recepción parcial: La orden permanecerá abierta hasta completar las cantidades.
-                </Banner>
-            )}
+            </FormStack>
         </form>
     )
 }

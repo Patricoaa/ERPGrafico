@@ -1,7 +1,4 @@
 {
-  "components/shared/DocumentCompletionModal.tsx": [
-    "escala:space-y-4"
-  ],
   "components/shared/DteFolioFields.tsx": [
     "escala:gap-4",
     "escala:grid-cols-1",
@@ -22,40 +19,11 @@
   "features/accounting/components/closures/NewFiscalYearWizard.tsx": [
     "escala:space-y-6"
   ],
-  "features/accounting/components/rcv/RcvImportModal.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2",
-    "escala:space-y-2"
-  ],
   "features/auth/components/LoginForm.tsx": [
     "escala:space-y-6"
   ],
-  "features/billing/components/InvoiceRegistrationModal.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/credits/components/CreditAssignmentModal.tsx": [
-    "escala:space-y-6",
-    "escala:space-y-6",
-    "escala:space-y-6"
-  ],
-  "features/finance/bank-reconciliation/components/ExclusionModal.tsx": [
-    "escala:space-y-4"
-  ],
   "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": [
     "escala:space-y-4"
-  ],
-  "features/finance/bank-reconciliation/components/StatementImportModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-3",
-    "escala:grid-cols-4",
-    "escala:space-y-1.5",
-    "escala:space-y-1.5",
-    "escala:space-y-1.5",
-    "escala:space-y-6"
   ],
   "features/finance/components/BudgetsClientView.tsx": [
     "escala:space-y-4"
@@ -65,9 +33,6 @@
   ],
   "features/hr/hooks/useEmployeeRecordActions.tsx": [
     "escala:space-y-4"
-  ],
-  "features/inventory/components/BarcodeModal.tsx": [
-    "escala:space-y-6"
   ],
   "features/inventory/components/InventoryCountClientView.tsx": [
     "escala:space-y-4"
@@ -131,31 +96,12 @@
   "features/notes/components/steps/NoteStep_Payment.tsx": [
     "escala:space-y-6"
   ],
-  "features/orders/components/AnnulPaymentModal.tsx": [
-    "escala:space-y-6"
-  ],
-  "features/orders/components/NoteLogisticsModal.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:space-y-6"
-  ],
-  "features/partners/components/AddPartnerModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:space-y-6"
-  ],
   "features/partners/components/CreateDistributionWizard.tsx": [
     "escala:gap-4",
     "escala:gap-4",
     "escala:gap-6",
     "escala:grid-cols-2",
     "escala:grid-cols-2"
-  ],
-  "features/partners/components/EquityMovementModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4"
   ],
   "features/partners/components/MassPaymentWizard.tsx": [
     "escala:space-y-8"
@@ -259,21 +205,6 @@
     "escala:md:grid-cols-2",
     "escala:space-y-5"
   ],
-  "features/purchasing/components/PurchaseOrderModal.tsx": [
-    "escala:gap-8",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-2",
-    "escala:space-y-6"
-  ],
-  "features/purchasing/components/ReceiptModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2",
-    "escala:sm:grid-cols-2",
-    "escala:space-y-4"
-  ],
   "features/purchasing/components/checkout/Step0_Supplier.tsx": [
     "escala:space-y-6"
   ],
@@ -286,15 +217,6 @@
   "features/purchasing/components/checkout/Step4_Receipt.tsx": [
     "escala:space-y-6",
     "escala:space-y-6"
-  ],
-  "features/sales/components/DeliveryModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2",
-    "escala:space-y-4",
-    "escala:space-y-4"
   ],
   "features/sales/components/checkout/Step1_Customer.tsx": [
     "escala:space-y-4",
@@ -340,9 +262,6 @@
     "escala:gap-6",
     "escala:grid-cols-1",
     "escala:md:grid-cols-3",
-    "escala:space-y-4"
-  ],
-  "features/settings/components/RcvApiKeyModal.tsx": [
     "escala:space-y-4"
   ],
   "features/settings/components/RcvSettingsView.tsx": [
@@ -477,16 +396,6 @@
   "features/tax/components/FiscalMatchCandidateCard.tsx": [
     "escala:gap-1.5"
   ],
-  "features/treasury/card-statements/AddChargeModal.tsx": [
-    "escala:space-y-4"
-  ],
-  "features/treasury/card-statements/BillChargesModal.tsx": [
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:space-y-6"
-  ],
   "features/treasury/components/BankCreationWizard.tsx": [
     "escala:gap-3",
     "escala:gap-3",
@@ -510,14 +419,6 @@
     "escala:space-y-4",
     "escala:space-y-5"
   ],
-  "features/treasury/components/MonthlyInvoiceModal.tsx": [
-    "escala:gap-3",
-    "escala:gap-4",
-    "escala:grid-cols-12",
-    "escala:grid-cols-2",
-    "escala:space-y-6",
-    "escala:space-y-8"
-  ],
   "features/treasury/components/MovementWizard.tsx": [
     "escala:space-y-2",
     "escala:space-y-2",
@@ -535,34 +436,6 @@
   "features/treasury/components/PaymentMethodSelector.tsx": [
     "escala:space-y-4"
   ],
-  "features/treasury/components/PaymentModal.tsx": [
-    "escala:gap-2",
-    "escala:gap-2",
-    "escala:gap-2",
-    "escala:gap-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/treasury/components/PaymentReferenceModal.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
-  "features/treasury/components/TerminalBatchSelectionModal.tsx": [
-    "escala:gap-3",
-    "escala:gap-8",
-    "escala:grid-cols-2",
-    "escala:grid-cols-2",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6",
-    "escala:space-y-6"
-  ],
-  "features/treasury/components/TerminalSyncModal.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2"
-  ],
   "features/treasury/components/TreasuryAccountWizard.tsx": [
     "escala:gap-4",
     "escala:gap-4",
@@ -570,16 +443,6 @@
     "escala:grid-cols-1",
     "escala:md:grid-cols-2",
     "escala:md:grid-cols-2",
-    "escala:space-y-5"
-  ],
-  "features/treasury/loans/LoanPayInstallmentModal.tsx": [
-    "escala:space-y-3",
-    "escala:space-y-3",
-    "escala:space-y-3",
-    "escala:space-y-5"
-  ],
-  "features/treasury/loans/PrepayLoanModal.tsx": [
-    "escala:space-y-3",
     "escala:space-y-5"
   ],
   "features/workflow/components/TaskActionCard.tsx": [

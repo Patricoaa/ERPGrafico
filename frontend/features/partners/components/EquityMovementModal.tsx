@@ -4,7 +4,7 @@ import { formatCurrency } from "@/lib/money"
 import { showApiError } from "@/lib/errors"
 import React, { useMemo, useState } from "react"
 
-import { ActionConfirmModal, Banner, BaseModal, CancelButton, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton, FormFooter } from "@/components/shared"
+import { ActionConfirmModal, Banner, BaseModal, CancelButton, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton, FormFooter, FormStack } from "@/components/shared"
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { usePartnerMutations, useOnOpen } from "../hooks"
 import { useTreasuryAccounts } from "@/features/settings"
@@ -127,7 +127,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
                     />
                 }
             >
-                <div className="grid gap-4">
+                <FormStack>
                     <LabeledSelect
                         label="Socio"
                         value={formData.contact_id}
@@ -196,7 +196,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Ej: Aporte por expansión 2026"
                     />
-                </div>
+                </FormStack>
             </BaseModal>
 
             {/* Confirmation dialog for reductions */}
@@ -317,7 +317,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
                     />
                 }
             >
-                <div className="grid gap-4">
+                <FormStack>
                     <div>
                         <LabeledSelect
                             label="Socio que Transfiere (Vende)"
@@ -386,7 +386,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Ej: Venta de acciones según acta Nº 45"
                     />
-                </div>
+                </FormStack>
             </BaseModal>
 
             {/* Confirmation dialog for transfers */}
@@ -499,7 +499,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
                 />
             }
         >
-            <div className="grid gap-4">
+            <FormStack>
                 <div>
                     <LabeledSelect
                         label="Socio Receptor"
@@ -553,7 +553,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="Ej: Pago dividendos ejercicio 2025"
                 />
-            </div>
+            </FormStack>
         </BaseModal>
     )
 }

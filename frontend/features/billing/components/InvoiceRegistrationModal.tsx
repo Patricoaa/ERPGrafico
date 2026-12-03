@@ -14,7 +14,7 @@ import {
     DteRegistrationPanel,
     DteTypeSelector,
     FormFooter,
-    SubmitButton,
+    SubmitButton, FormStack
 } from "@/components/shared"
 import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
@@ -278,93 +278,95 @@ export function InvoiceRegistrationModal({
                 />
             }
         >
-            <div className="space-y-6 py-4">
-                {isPending && (
-                    <Banner tone="warning">
-                        Ha seleccionado diferir la {side !== "purchase" ? "emisión" : "recepción"} del documento. El registro del folio y cuadre queda pospuesto.
-                    </Banner>
-                )}
-                {!isCompletingDraft && (
-                    <DteTypeSelector
-                        value={dteType as DteClass}
-                        onChange={(cls) => {
-                            form.setValue("dteType", cls)
-                            setPickedFiscalMatchId(null)
-                        }}
-                        options={ALLOWED_DTE[side]}
-                        direction={side === "purchase" ? "purchase" : "sale"}
-                        variant="select"
-                    />
-                )}
-                {!isDteClassAutoIssued(dteType as DteClass, side === "purchase" ? "purchase" : "sale") && (
-                    <DteEmitLaterSwitch
-                        isPending={isPending}
-                        onChange={(pending) => {
-                            form.setValue("isPending", pending)
-                            if (pending) {
-                                form.setValue("folio", "")
-                                form.setValue("attachment", null)
+            <div className="py-4">
+                <FormStack>
+                    {isPending && (
+                        <Banner tone="warning">
+                            Ha seleccionado diferir la {side !== "purchase" ? "emisión" : "recepción"} del documento. El registro del folio y cuadre queda pospuesto.
+                        </Banner>
+                    )}
+                    {!isCompletingDraft && (
+                        <DteTypeSelector
+                            value={dteType as DteClass}
+                            onChange={(cls) => {
+                                form.setValue("dteType", cls)
                                 setPickedFiscalMatchId(null)
-                                setIsFolioValid(true)
-                                setIsPeriodValid(true)
+                            }}
+                            options={ALLOWED_DTE[side]}
+                            direction={side === "purchase" ? "purchase" : "sale"}
+                            variant="select"
+                        />
+                    )}
+                    {!isDteClassAutoIssued(dteType as DteClass, side === "purchase" ? "purchase" : "sale") && (
+                        <DteEmitLaterSwitch
+                            isPending={isPending}
+                            onChange={(pending) => {
+                                form.setValue("isPending", pending)
+                                if (pending) {
+                                    form.setValue("folio", "")
+                                    form.setValue("attachment", null)
+                                    setPickedFiscalMatchId(null)
+                                    setIsFolioValid(true)
+                                    setIsPeriodValid(true)
+                                }
+                            }}
+                            direction={side === "purchase" ? "purchase" : "sale"}
+                        />
+                    )}
+                    <DteRegistrationPanel
+                        data={{
+                            dteClass: dteType as DteClass,
+                            isPending: !!isPending,
+                            folio: folioVal || "",
+                            issueDate: issueDateVal || "",
+                            attachment: attachment || null,
+                            pickedFiscalMatchId: pickedFiscalMatchId,
+                        }}
+                        onChange={(next) => {
+                            if (!isCompletingDraft) {
+                                form.setValue("dteType", next.dteClass)
                             }
+                            form.setValue("isPending", next.isPending)
+                            form.setValue("folio", next.folio)
+                            form.setValue("issueDate", next.issueDate)
+                            form.setValue("attachment", next.attachment)
+                            setPickedFiscalMatchId(next.pickedFiscalMatchId ?? null)
                         }}
                         direction={side === "purchase" ? "purchase" : "sale"}
+                        fiscalMatchContext={fiscalMatchContext}
+                        invoiceId={initialDraftId}
+                        onFolioValidityChange={setIsFolioValid}
+                        onPeriodValidityChange={setIsPeriodValid}
+                        contactId={partnerId ?? undefined}
+                        defaultMode={defaultMode}
                     />
-                )}
-                <DteRegistrationPanel
-                    data={{
-                        dteClass: dteType as DteClass,
-                        isPending: !!isPending,
-                        folio: folioVal || "",
-                        issueDate: issueDateVal || "",
-                        attachment: attachment || null,
-                        pickedFiscalMatchId: pickedFiscalMatchId,
-                    }}
-                    onChange={(next) => {
-                        if (!isCompletingDraft) {
-                            form.setValue("dteType", next.dteClass)
-                        }
-                        form.setValue("isPending", next.isPending)
-                        form.setValue("folio", next.folio)
-                        form.setValue("issueDate", next.issueDate)
-                        form.setValue("attachment", next.attachment)
-                        setPickedFiscalMatchId(next.pickedFiscalMatchId ?? null)
-                    }}
-                    direction={side === "purchase" ? "purchase" : "sale"}
-                    fiscalMatchContext={fiscalMatchContext}
-                    invoiceId={initialDraftId}
-                    onFolioValidityChange={setIsFolioValid}
-                    onPeriodValidityChange={setIsPeriodValid}
-                    contactId={partnerId ?? undefined}
-                    defaultMode={defaultMode}
-                />
 
-                {/* Collapsible line quantities — only shown when creating a new invoice */}
-                {!isCompletingDraft && lineCount > 0 && (
-                    <CollapsibleSection
-                        title={`Cantidades a facturar (${lineCount} línea${lineCount !== 1 ? "s" : ""})`}
-                        icon={List}
-                        open={linesOpen}
-                        onOpenChange={setLinesOpen}
-                    >
-                        <div className="p-4">
-                            {orders?.map((order) => (
-                                <OrderLinesSection
-                                    key={order.order_id}
-                                    order={order}
-                                    quantities={form.watch("quantities")}
-                                    onChange={(key, val) =>
-                                        form.setValue("quantities", {
-                                            ...form.getValues("quantities"),
-                                            [key]: Number(val) || 0,
-                                        })
-                                    }
-                                />
-                            ))}
-                        </div>
-                    </CollapsibleSection>
-                )}
+                    {/* Collapsible line quantities — only shown when creating a new invoice */}
+                    {!isCompletingDraft && lineCount > 0 && (
+                        <CollapsibleSection
+                            title={`Cantidades a facturar (${lineCount} línea${lineCount !== 1 ? "s" : ""})`}
+                            icon={List}
+                            open={linesOpen}
+                            onOpenChange={setLinesOpen}
+                        >
+                            <div className="p-4">
+                                {orders?.map((order) => (
+                                    <OrderLinesSection
+                                        key={order.order_id}
+                                        order={order}
+                                        quantities={form.watch("quantities")}
+                                        onChange={(key, val) =>
+                                            form.setValue("quantities", {
+                                                ...form.getValues("quantities"),
+                                                [key]: Number(val) || 0,
+                                            })
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        </CollapsibleSection>
+                    )}
+                </FormStack>
             </div>
         </BaseModal>
     )

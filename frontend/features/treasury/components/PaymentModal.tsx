@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, LabeledInput, LabeledSelect, LoadingFallback, PeriodValidationDateInput } from '@/components/shared'
+import { BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, LabeledInput, LabeledSelect, LoadingFallback, PeriodValidationDateInput, FormStack } from '@/components/shared'
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -160,10 +160,10 @@ export function PaymentModal({
                 />
             }
         >
-            <div className="py-2 space-y-6">
-                <div className="grid gap-4">
+            <div className="py-2">
+                <FormStack>
                     {showDteSelector && !hideDteFields && (
-                        <div className="grid gap-2">
+                        <div>
                             <LabeledSelect
                                 label={
                                     <span className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export function PaymentModal({
                                 ]}
                             />
                             {existingInvoice && (
-                                <p className="text-3xs text-warning-text font-medium px-1">
+                                <p className="text-3xs text-warning-text font-medium px-1 mt-2">
                                     * Documento ya registrado anteriormente
                                 </p>
                             )}
@@ -192,87 +192,89 @@ export function PaymentModal({
                     )}
 
                     {!hideDteFields && ((isPurchase && (dteType === "BOLETA" || dteType === "FACTURA")) || (!isPurchase && dteType === "FACTURA")) && (
-                        <Card variant="dashed" className="space-y-4 p-4">
-                            {dteType === 'FACTURA' && (
-                                <div className="flex items-center space-x-2 py-1">
-                                    <Checkbox
-                                        id="pending-doc-check"
-                                        checked={isDocumentPending}
-                                        onCheckedChange={(checked: boolean) => setIsDocumentPending(!!checked)}
-                                    />
-                                    <Label htmlFor="pending-doc-check" className="text-xs font-bold cursor-pointer">
-                                        {isPurchase
-                                            ? "Aún no recibo el documento físico / digital"
-                                            : "Emitiré la factura luego"
-                                        }
-                                    </Label>
-                                </div>
-                            )}
-
-                            <div className={`grid gap-2 ${isDocumentPending ? 'opacity-50' : ''}`}>
-                                <Label className="text-3xs font-bold uppercase flex items-center gap-1">
-                                    <Calendar className="h-3 w-3" /> Fecha de Emisión
-                                </Label>
-                                <div>
-                                    <PeriodValidationDateInput
-                                        date={documentDate ? new Date(documentDate + 'T12:00:00') : undefined}
-                                        onDateChange={(d) => {
-                                            if (d) {
-                                                const year = d.getFullYear()
-                                                const month = String(d.getMonth() + 1).padStart(2, '0')
-                                                const day = String(d.getDate()).padStart(2, '0')
-                                                setDocumentDate(`${year}-${month}-${day}`)
-                                            } else {
-                                                setDocumentDate("")
+                        <Card variant="dashed" className="p-4">
+                            <FormStack>
+                                {dteType === 'FACTURA' && (
+                                    <div className="flex items-center space-x-2 py-1">
+                                        <Checkbox
+                                            id="pending-doc-check"
+                                            checked={isDocumentPending}
+                                            onCheckedChange={(checked: boolean) => setIsDocumentPending(!!checked)}
+                                        />
+                                        <Label htmlFor="pending-doc-check" className="text-xs font-bold cursor-pointer">
+                                            {isPurchase
+                                                ? "Aún no recibo el documento físico / digital"
+                                                : "Emitiré la factura luego"
                                             }
-                                        }}
-                                        disabled={isDocumentPending}
-                                        validationType="both"
-                                        onValidityChange={setIsPeriodValid}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className={`grid gap-2 ${isDocumentPending ? 'opacity-50' : ''}`}>
-                                <LabeledInput
-                                    label={
-                                        <span className="flex items-center gap-1">
-                                            <Hash className="h-3 w-3" /> N° de Folio / Referencia {isPurchase && <span className="text-destructive">*</span>}
-                                        </span>
-                                    }
-                                    placeholder="Ej: 12345"
-                                    value={documentReference}
-                                    onChange={(e) => setDocumentReference(e.target.value)}
-                                    disabled={!!existingInvoice || isDocumentPending}
-                                />
-                            </div>
-
-                            <div className={cn("grid gap-2", isDocumentPending && "opacity-50")}>
-                                {!existingInvoice ? (
-                                    <DocumentAttachmentDropzone
-                                        file={documentAttachment}
-                                        onFileChange={setDocumentAttachment}
-                                        dteType={dteType}
-                                        isPending={isDocumentPending}
-                                        disabled={isDocumentPending}
-                                    />
-                                ) : (
-                                    <div className="flex flex-col gap-2">
-                                        <Label className="text-3xs font-bold uppercase flex items-center gap-1">
-                                            <FileUp className="h-3 w-3" /> Documento Adjunto
                                         </Label>
-                                        <div className="flex items-center gap-2 text-xs text-primary font-medium p-2 bg-primary/5 rounded border border-primary/20">
-                                            <Receipt className="h-4 w-4" />
-                                            <span>Documento cargado</span>
-                                            {existingInvoice.document_attachment && (
-                                                <a href={existingInvoice.document_attachment} target="_blank" rel="noreferrer" className="ml-auto underline">
-                                                    Ver
-                                                </a>
-                                            )}
-                                        </div>
                                     </div>
                                 )}
-                            </div>
+
+                                <div className={cn(isDocumentPending && "opacity-50")}>
+                                    <Label className="text-3xs font-bold uppercase flex items-center gap-1 mb-2">
+                                        <Calendar className="h-3 w-3" /> Fecha de Emisión
+                                    </Label>
+                                    <div>
+                                        <PeriodValidationDateInput
+                                            date={documentDate ? new Date(documentDate + 'T12:00:00') : undefined}
+                                            onDateChange={(d) => {
+                                                if (d) {
+                                                    const year = d.getFullYear()
+                                                    const month = String(d.getMonth() + 1).padStart(2, '0')
+                                                    const day = String(d.getDate()).padStart(2, '0')
+                                                    setDocumentDate(`${year}-${month}-${day}`)
+                                                } else {
+                                                    setDocumentDate("")
+                                                }
+                                            }}
+                                            disabled={isDocumentPending}
+                                            validationType="both"
+                                            onValidityChange={setIsPeriodValid}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className={cn(isDocumentPending && "opacity-50")}>
+                                    <LabeledInput
+                                        label={
+                                            <span className="flex items-center gap-1">
+                                                <Hash className="h-3 w-3" /> N° de Folio / Referencia {isPurchase && <span className="text-destructive">*</span>}
+                                            </span>
+                                        }
+                                        placeholder="Ej: 12345"
+                                        value={documentReference}
+                                        onChange={(e) => setDocumentReference(e.target.value)}
+                                        disabled={!!existingInvoice || isDocumentPending}
+                                    />
+                                </div>
+
+                                <div className={cn(isDocumentPending && "opacity-50")}>
+                                    {!existingInvoice ? (
+                                        <DocumentAttachmentDropzone
+                                            file={documentAttachment}
+                                            onFileChange={setDocumentAttachment}
+                                            dteType={dteType}
+                                            isPending={isDocumentPending}
+                                            disabled={isDocumentPending}
+                                        />
+                                    ) : (
+                                        <div>
+                                            <Label className="text-3xs font-bold uppercase flex items-center gap-1 mb-2">
+                                                <FileUp className="h-3 w-3" /> Documento Adjunto
+                                            </Label>
+                                            <div className="flex items-center gap-2 text-xs text-primary font-medium p-2 bg-primary/5 rounded border border-primary/20">
+                                                <Receipt className="h-4 w-4" />
+                                                <span>Documento cargado</span>
+                                                {existingInvoice.document_attachment && (
+                                                    <a href={existingInvoice.document_attachment} target="_blank" rel="noreferrer" className="ml-auto underline">
+                                                        Ver
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </FormStack>
                         </Card>
                     )}
 
@@ -301,7 +303,7 @@ export function PaymentModal({
                             <LoadingFallback message="Cargando métodos de pago..." />
                         </div>
                     )}
-                </div>
+                </FormStack>
             </div>
         </BaseModal>
     )

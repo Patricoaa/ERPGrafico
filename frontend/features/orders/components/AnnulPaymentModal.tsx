@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Ban } from "lucide-react"
 import { toast } from "sonner"
 import { getErrorMessage } from "@/lib/errors"
-import { BaseModal, CancelButton, FormFooter } from "@/components/shared"
+import { BaseModal, CancelButton, FormFooter, FormStack } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
@@ -94,43 +94,45 @@ export function AnnulPaymentModal({ open, onOpenChange, paymentId, paymentAmount
                 />
             }
         >
-            <div className="py-2 space-y-6">
-                <PaymentMethodSelector
-                    operation={isSale ? 'sales' : 'purchases'}
-                    total={paymentAmount}
-                    paymentData={paymentData}
-                    onPaymentDataChange={setPaymentData}
-                    labels={{
-                        totalLabel: 'Total del Pago',
-                        amountLabel: 'Monto a Devolver',
-                        differencePositiveLabel: 'Diferencia',
-                        differenceNegativeLabel: 'Deuda Pendiente',
-                        amountModalTitle: 'Monto a devolver',
-                    }}
-                    methodTitle={
-                        <p className="text-xs text-muted-foreground font-medium mb-1">
-                            Seleccione el método y la cuenta donde se registrará la devolución.
-                        </p>
-                    }
-                />
-                {isPartialRefund && (
-                    <p className="text-xs text-warning-text">
-                        La anulación devuelve el pago completo. Para una devolución parcial use
-                        &quot;Registrar devolución&quot; o una Nota de Crédito.
-                    </p>
-                )}
-                <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-foreground">
-                        Motivo de la anulación <span className="text-destructive">*</span>
-                    </label>
-                    <Textarea
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        placeholder={isReturn ? "Indique el motivo de la devolución..." : "Indique el motivo de la anulación y devolución..."}
-                        rows={3}
-                        disabled={isAnnuling}
+            <div className="py-2">
+                <FormStack>
+                    <PaymentMethodSelector
+                        operation={isSale ? 'sales' : 'purchases'}
+                        total={paymentAmount}
+                        paymentData={paymentData}
+                        onPaymentDataChange={setPaymentData}
+                        labels={{
+                            totalLabel: 'Total del Pago',
+                            amountLabel: 'Monto a Devolver',
+                            differencePositiveLabel: 'Diferencia',
+                            differenceNegativeLabel: 'Deuda Pendiente',
+                            amountModalTitle: 'Monto a devolver',
+                        }}
+                        methodTitle={
+                            <p className="text-xs text-muted-foreground font-medium mb-1">
+                                Seleccione el método y la cuenta donde se registrará la devolución.
+                            </p>
+                        }
                     />
-                </div>
+                    {isPartialRefund && (
+                        <p className="text-xs text-warning-text">
+                            La anulación devuelve el pago completo. Para una devolución parcial use
+                            &quot;Registrar devolución&quot; o una Nota de Crédito.
+                        </p>
+                    )}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-foreground">
+                            Motivo de la anulación <span className="text-destructive">*</span>
+                        </label>
+                        <Textarea
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            placeholder={isReturn ? "Indique el motivo de la devolución..." : "Indique el motivo de la anulación y devolución..."}
+                            rows={3}
+                            disabled={isAnnuling}
+                        />
+                    </div>
+                </FormStack>
             </div>
         </BaseModal>
     )

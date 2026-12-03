@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Banknote, ArrowRight, Coins, AlertTriangle } from 'lucide-react'
-import { BaseModal, FormFooter, CancelButton, SubmitButton, MoneyDisplay, LabeledInput } from "@/components/shared"
+import { BaseModal, FormFooter, CancelButton, SubmitButton, MoneyDisplay, LabeledInput, FormStack } from "@/components/shared"
 import { TreasuryAccountSelector } from '@/components/selectors/TreasuryAccountSelector'
 import { useServerDate } from '@/hooks/useServerDate'
 import { useLoanMutations } from '../hooks/useLoans'
@@ -91,23 +91,25 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                 />
             }
         >
-            <div className="space-y-5">
-                <div className="rounded-md border border-border p-4 space-y-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                        <Coins className="h-4 w-4" />
-                        Desglose de la cuota
-                    </h3>
-                    <div className="space-y-3">
-                        <LabeledInput label="Capital" type="number" value={principalAmount} onChange={(e) => setPrincipalAmount(e.target.value)} />
-                        <LabeledInput label="Interés" type="number" value={interestAmount} onChange={(e) => setInterestAmount(e.target.value)} />
-                        <LabeledInput label="Seguro" type="number" value={insuranceAmount} onChange={(e) => setInsuranceAmount(e.target.value)} />
-                        <LabeledInput label="Impuestos" type="number" value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} placeholder="0" />
-                        <LabeledInput label="Multa por mora" type="number" value={penaltyAmount} onChange={(e) => setPenaltyAmount(e.target.value)} placeholder="0" />
-                        <div className="flex justify-between font-bold border-t border-border pt-2 text-sm">
-                            <span>Total {isUF ? '(UF)' : ''}</span>
-                            <MoneyDisplay amount={totalPayment} />
-                        </div>
-                    </div>
+            <FormStack level="sections">
+                <div className="rounded-md border border-border p-4">
+                    <FormStack>
+                        <h3 className="text-sm font-semibold flex items-center gap-2">
+                            <Coins className="h-4 w-4" />
+                            Desglose de la cuota
+                        </h3>
+                        <FormStack>
+                            <LabeledInput label="Capital" type="number" value={principalAmount} onChange={(e) => setPrincipalAmount(e.target.value)} />
+                            <LabeledInput label="Interés" type="number" value={interestAmount} onChange={(e) => setInterestAmount(e.target.value)} />
+                            <LabeledInput label="Seguro" type="number" value={insuranceAmount} onChange={(e) => setInsuranceAmount(e.target.value)} />
+                            <LabeledInput label="Impuestos" type="number" value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} placeholder="0" />
+                            <LabeledInput label="Multa por mora" type="number" value={penaltyAmount} onChange={(e) => setPenaltyAmount(e.target.value)} placeholder="0" />
+                            <div className="flex justify-between font-bold border-t border-border pt-2 text-sm">
+                                <span>Total {isUF ? '(UF)' : ''}</span>
+                                <MoneyDisplay amount={totalPayment} />
+                            </div>
+                        </FormStack>
+                    </FormStack>
                 </div>
 
                 {estimatedPenalty > 0 && penaltyEdit === 0 && (
@@ -160,7 +162,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                     </div>
                 )}
 
-                <div className="space-y-3">
+                <FormStack>
                     <TreasuryAccountSelector
                         label="Pagar desde cuenta"
                         required
@@ -174,8 +176,8 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                         value={payDate}
                         onChange={(e) => setPayDate(e.target.value)}
                     />
-                </div>
-            </div>
+                </FormStack>
+            </FormStack>
         </BaseModal>
     )
 }

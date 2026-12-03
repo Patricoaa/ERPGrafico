@@ -6,7 +6,7 @@ import {AlertCircle} from "lucide-react"
 import { z } from "zod"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { BaseModal, CancelButton, DangerButton, FormFooter, LabeledInput, LabeledSelect } from '@/components/shared'
+import { BaseModal, CancelButton, DangerButton, FormFooter, LabeledInput, LabeledSelect, FormStack } from '@/components/shared'
 
 const exclusionSchema = z.object({
     reason: z.string().min(1, "Debes seleccionar un motivo"),
@@ -75,46 +75,48 @@ export function ExclusionModal({
                 />
             }
         >
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed opacity-80">
-                    El movimiento se ocultará de la conciliación activa. La justificación es obligatoria para fines de auditoría.
-                </p>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="py-4">
+                <FormStack>
+                    <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed opacity-80">
+                        El movimiento se ocultará de la conciliación activa. La justificación es obligatoria para fines de auditoría.
+                    </p>
 
-                <Controller
-                    control={form.control}
-                    name="reason"
-                    render={({ field, fieldState }) => (
-                        <LabeledSelect
-                            label="Motivo de Exclusión"
-                            required
-                            value={field.value}
-                            onChange={field.onChange}
-                            error={fieldState.error?.message}
-                            options={[
-                                { value: "DUPLICATE", label: "Transacción Duplicada" },
-                                { value: "INTERNAL",  label: "Traspaso Interno" },
-                                { value: "ADJUSTMENT", label: "Ajuste de Saldo" },
-                                { value: "ERROR",     label: "Error de Importación" },
-                                { value: "OTHER",     label: "Otro (Especificar)" },
-                            ]}
-                        />
-                    )}
-                />
+                    <Controller
+                        control={form.control}
+                        name="reason"
+                        render={({ field, fieldState }) => (
+                            <LabeledSelect
+                                label="Motivo de Exclusión"
+                                required
+                                value={field.value}
+                                onChange={field.onChange}
+                                error={fieldState.error?.message}
+                                options={[
+                                    { value: "DUPLICATE", label: "Transacción Duplicada" },
+                                    { value: "INTERNAL",  label: "Traspaso Interno" },
+                                    { value: "ADJUSTMENT", label: "Ajuste de Saldo" },
+                                    { value: "ERROR",     label: "Error de Importación" },
+                                    { value: "OTHER",     label: "Otro (Especificar)" },
+                                ]}
+                            />
+                        )}
+                    />
 
-                <Controller
-                    control={form.control}
-                    name="notes"
-                    render={({ field, fieldState }) => (
-                        <LabeledInput
-                            label="Notas Adicionales"
-                            as="textarea"
-                            rows={3}
-                            placeholder="Detalla por qué excluyes este movimiento..."
-                            error={fieldState.error?.message}
-                            {...field}
-                        />
-                    )}
-                />
+                    <Controller
+                        control={form.control}
+                        name="notes"
+                        render={({ field, fieldState }) => (
+                            <LabeledInput
+                                label="Notas Adicionales"
+                                as="textarea"
+                                rows={3}
+                                placeholder="Detalla por qué excluyes este movimiento..."
+                                error={fieldState.error?.message}
+                                {...field}
+                            />
+                        )}
+                    />
+                </FormStack>
             </form>
         </BaseModal>
     )

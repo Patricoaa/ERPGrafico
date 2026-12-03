@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton, fadeInClass } from '@/components/shared'
+import { BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SubmitButton, fadeInClass, FormStack, FormGrid } from '@/components/shared'
 import { FileSpreadsheet } from "lucide-react"
 import { toast } from "sonner"
 import { useServerDate } from "@/hooks/useServerDate"
@@ -99,87 +99,89 @@ export function MonthlyInvoiceModal({ open, onOpenChange }: MonthlyInvoiceModalP
                 />
             }
         >
-            <div className={cn("space-y-8 py-2", fadeInClass({ zoom: true, duration: 500 }))}>
-                <div className="grid grid-cols-12 gap-3">
-                    <div className="col-span-12 lg:col-span-6">
-                        <LabeledSelect
-                            label="Proveedor de terminal de cobro"
-                            value={supplierId}
-                            onChange={setSupplierId}
-                            options={suppliers.map(s => ({
-                                value: s.id.toString(),
-                                label: s.name
-                            }))}
-                        />
+            <div className={cn("py-2", fadeInClass({ zoom: true, duration: 500 }))}>
+                <FormStack level="sections">
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <LabeledSelect
+                                label="Proveedor de terminal de cobro"
+                                value={supplierId}
+                                onChange={setSupplierId}
+                                options={suppliers.map(s => ({
+                                    value: s.id.toString(),
+                                    label: s.name
+                                }))}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={1}>
+                            <LabeledSelect
+                                label="Mes"
+                                value={month}
+                                onChange={setMonth}
+                                options={[
+                                    'Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                                    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'
+                                ].map((name, i) => ({
+                                    value: (i + 1).toString(),
+                                    label: name
+                                }))}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={1}>
+                            <LabeledSelect
+                                label="Año"
+                                value={year}
+                                onChange={setYear}
+                                options={[2024, 2025, 2026].map(y => ({
+                                    value: y.toString(),
+                                    label: y.toString()
+                                }))}
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
+
+                    {/* Standardized Separator */}
+                    <div className="flex items-center gap-2 pt-2 pb-2">
+                        <div className="flex-1 h-px bg-border" />
+                        <span className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground">Datos del Documento</span>
+                        <div className="flex-1 h-px bg-border" />
                     </div>
 
-                    <div className="col-span-6 lg:col-span-3">
-                        <LabeledSelect
-                            label="Mes"
-                            value={month}
-                            onChange={setMonth}
-                            options={[
-                                'Enero','Febrero','Marzo','Abril','Mayo','Junio',
-                                'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'
-                            ].map((name, i) => ({
-                                value: (i + 1).toString(),
-                                label: name
-                            }))}
-                        />
-                    </div>
-                    <div className="col-span-6 lg:col-span-3">
-                        <LabeledSelect
-                            label="Año"
-                            value={year}
-                            onChange={setYear}
-                            options={[2024, 2025, 2026].map(y => ({
-                                value: y.toString(),
-                                label: y.toString()
-                            }))}
-                        />
-                    </div>
-                </div>
+                    <FormStack>
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="N° de Factura"
+                                    required
+                                    placeholder="Ej: 84729"
+                                    value={number}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNumber(e.target.value)}
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <PeriodValidationDateInput
+                                    label="Fecha de Emisión"
+                                    required
+                                    date={date ? new Date(date + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            setDate("")
+                                            return
+                                        }
+                                        setDate(d.toISOString().split('T')[0])
+                                    }}
+                                    validationType="tax"
+                                />
+                            </FormGrid.Item>
+                        </FormGrid>
 
-                {/* Standardized Separator */}
-                <div className="flex items-center gap-2 pt-2 pb-2">
-                    <div className="flex-1 h-px bg-border" />
-                    <span className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground">Datos del Documento</span>
-                    <div className="flex-1 h-px bg-border" />
-                </div>
-
-                <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                        <LabeledInput
-                            label="N° de Factura"
-                            required
-                            placeholder="Ej: 84729"
-                            value={number}
-                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNumber(e.target.value)}
-                        />
-
-                        <PeriodValidationDateInput
-                            label="Fecha de Emisión"
-                            required
-                            date={date ? new Date(date + 'T12:00:00') : undefined}
-                            onDateChange={(d) => {
-                                if (!d) {
-                                    setDate("")
-                                    return
-                                }
-                                setDate(d.toISOString().split('T')[0])
-                            }}
-                            validationType="tax"
-                        />
-                    </div>
-
-                    <div className="grid gap-2">
                         <DocumentAttachmentDropzone
                             file={attachment}
                             onFileChange={setAttachment}
                             dteType="FACTURA"
                         />
-                    </div>
-                </div>
+                    </FormStack>
+                </FormStack>
             </div>
         </BaseModal>
     )

@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Download } from "lucide-react"
-import { BaseModal, FormFooter, CancelButton, SubmitButton, LabeledSelect, LabeledCheckbox } from "@/components/shared"
+import { BaseModal, FormFooter, CancelButton, SubmitButton, LabeledSelect, LabeledCheckbox, FormStack, FormGrid } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useStartRcvImport } from "../../hooks/useRcvImports"
@@ -74,59 +74,67 @@ export function RcvImportModal({ open, onOpenChange, defaultDirections }: RcvImp
             }
         >
             <Form {...form}>
-                <form id="rcv-import-form" onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField
-                        control={form.control}
-                        name="month"
-                        render={({ field, fieldState }) => (
-                            <LabeledSelect
-                                label="Mes"
-                                options={MONTH_OPTIONS}
-                                value={String(field.value)}
-                                onChange={(v) => field.onChange(Number(v))}
-                                error={fieldState.error?.message}
-                            />
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="year"
-                        render={({ field, fieldState }) => (
-                            <LabeledSelect
-                                label="Año"
-                                options={rcvYearOptions()}
-                                value={String(field.value)}
-                                onChange={(v) => field.onChange(Number(v))}
-                                error={fieldState.error?.message}
-                            />
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="directions"
-                        render={({ field, fieldState }) => (
-                            <div className="space-y-2 sm:col-span-2">
-                                {DIRECTION_CHOICES.map((choice) => (
-                                    <LabeledCheckbox
-                                        key={choice.value}
-                                        label={choice.label}
-                                        description={choice.description}
-                                        checked={field.value.includes(choice.value)}
-                                        onCheckedChange={(checked) =>
-                                            field.onChange(
-                                                checked
-                                                    ? [...field.value.filter((d) => d !== choice.value), choice.value]
-                                                    : field.value.filter((d) => d !== choice.value),
-                                            )
-                                        }
+                <form id="rcv-import-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            <FormField
+                                control={form.control}
+                                name="month"
+                                render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Mes"
+                                        options={MONTH_OPTIONS}
+                                        value={String(field.value)}
+                                        onChange={(v) => field.onChange(Number(v))}
+                                        error={fieldState.error?.message}
                                     />
-                                ))}
-                                {fieldState.error?.message && (
-                                    <p role="alert" className="text-xs text-destructive">{fieldState.error.message}</p>
                                 )}
-                            </div>
-                        )}
-                    />
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <FormField
+                                control={form.control}
+                                name="year"
+                                render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Año"
+                                        options={rcvYearOptions()}
+                                        value={String(field.value)}
+                                        onChange={(v) => field.onChange(Number(v))}
+                                        error={fieldState.error?.message}
+                                    />
+                                )}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span="full">
+                            <FormField
+                                control={form.control}
+                                name="directions"
+                                render={({ field, fieldState }) => (
+                                    <FormStack>
+                                        {DIRECTION_CHOICES.map((choice) => (
+                                            <LabeledCheckbox
+                                                key={choice.value}
+                                                label={choice.label}
+                                                description={choice.description}
+                                                checked={field.value.includes(choice.value)}
+                                                onCheckedChange={(checked) =>
+                                                    field.onChange(
+                                                        checked
+                                                            ? [...field.value.filter((d) => d !== choice.value), choice.value]
+                                                            : field.value.filter((d) => d !== choice.value),
+                                                    )
+                                                }
+                                            />
+                                        ))}
+                                        {fieldState.error?.message && (
+                                            <p role="alert" className="text-xs text-destructive">{fieldState.error.message}</p>
+                                        )}
+                                    </FormStack>
+                                )}
+                            />
+                        </FormGrid.Item>
+                    </FormGrid>
                 </form>
             </Form>
         </BaseModal>
