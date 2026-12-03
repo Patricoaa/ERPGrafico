@@ -84,7 +84,7 @@ export const LabeledSelect = forwardRef<
 
     const selectTrigger = (
         <Select
-            value={value}
+            value={value ?? ""}
             onValueChange={onChange}
             disabled={disabled}
             open={open}

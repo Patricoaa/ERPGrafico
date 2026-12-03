@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from billing.tests.test_note_manual import test_complete_workflow
+from billing.note_checkout_smoke import run_note_checkout_smoke
 
 
 class Command(BaseCommand):
@@ -9,7 +9,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.SUCCESS("Running Note Checkout Service tests...\n"))
 
-        success = test_complete_workflow()
+        success = run_note_checkout_smoke()
 
         if success:
             self.stdout.write(self.style.SUCCESS("\nTests completed successfully!"))

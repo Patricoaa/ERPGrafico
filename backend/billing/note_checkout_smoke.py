@@ -1,11 +1,10 @@
 """
-Manual test script for NoteCheckoutService
-Run with: python backend/manage.py shell < backend/billing/test_note_manual.py
+Manual smoke script for NoteCheckoutService.
+Run with: python manage.py note_checkout_smoke
 """
 
 from decimal import Decimal
 
-import pytest
 from django.db import transaction
 from django.utils import timezone
 
@@ -153,8 +152,7 @@ def create_posted_invoice(setup):
 
 
 @transaction.atomic
-@pytest.mark.django_db
-def test_complete_workflow():
+def run_note_checkout_smoke():
     """Test complete NC workflow"""
     print("\n" + "=" * 60)
     print("TESTING NOTE CHECKOUT WORKFLOW")
@@ -212,7 +210,7 @@ def test_complete_workflow():
             workflow = NoteCheckoutService.process_logistics(
                 workflow_id=workflow.id,
                 warehouse_id=setup["warehouse"].id,
-                date=timezone.now().date(),
+                date=timezone.localdate(),
                 notes="Recibido en bodega principal",
             )
             print(f"   Logistics processed: {workflow.get_current_stage_display()}")
@@ -266,8 +264,3 @@ def test_complete_workflow():
 
         traceback.print_exc()
         return False
-
-
-# Run tests
-if __name__ == "__main__":
-    test_complete_workflow()
