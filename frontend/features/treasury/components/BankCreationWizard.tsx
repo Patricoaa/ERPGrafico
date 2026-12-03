@@ -5,7 +5,7 @@ import {
     Landmark, CreditCard, Banknote, Plus, Info,
 } from "lucide-react"
 import { DataCell } from "@/components/shared"
-import { GenericWizard, LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
+import { FormGrid, FormStack, GenericWizard, LabeledInput, LabeledSelect, MultiSelectTagInput, Section } from "@/components/shared"
 import { formatMoney } from "@/lib/money"
 import type { WizardStep } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -94,7 +94,9 @@ function ItemCard({
                 </span>
                 <DataCell.Action action="delete" onClick={onRemove} />
             </div>
-            <div className="p-3 space-y-3">{children}</div>
+            <div className="p-3">
+                <FormStack>{children}</FormStack>
+            </div>
         </div>
     )
 }
@@ -274,29 +276,35 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 isValid: !!bankName.trim(),
                 onNext: handleCreateBank,
                 component: (
-                    <div className="space-y-5 pt-2">
-                        <Section.Header spaced title="Identificación" icon={Landmark} />
-                        <LabeledInput
-                            label="Nombre del Banco *"
-                            placeholder="Ej: Banco de Chile"
-                            value={bankName}
-                            onChange={(e) => setBankName(e.target.value)}
-                        />
-                        <div className="grid grid-cols-2 gap-4">
+                    <div className="pt-2">
+                        <FormStack>
+                            <Section.Header title="Identificación" icon={Landmark} />
                             <LabeledInput
-                                label="Código (opcional)"
-                                placeholder="Ej: 001"
-                                value={bankCode}
-                                onChange={(e) => setBankCode(e.target.value)}
+                                label="Nombre del Banco *"
+                                placeholder="Ej: Banco de Chile"
+                                value={bankName}
+                                onChange={(e) => setBankName(e.target.value)}
                             />
-                            <LabeledInput
-                                label="SWIFT (opcional)"
-                                placeholder="Ej: BCHICLRM"
-                                value={bankSwift}
-                                onChange={(e) => setBankSwift(e.target.value)}
-                                maxLength={11}
-                            />
-                        </div>
+                            <FormGrid>
+                                <FormGrid.Item span={2}>
+                                    <LabeledInput
+                                        label="Código (opcional)"
+                                        placeholder="Ej: 001"
+                                        value={bankCode}
+                                        onChange={(e) => setBankCode(e.target.value)}
+                                    />
+                                </FormGrid.Item>
+                                <FormGrid.Item span={2}>
+                                    <LabeledInput
+                                        label="SWIFT (opcional)"
+                                        placeholder="Ej: BCHICLRM"
+                                        value={bankSwift}
+                                        onChange={(e) => setBankSwift(e.target.value)}
+                                        maxLength={11}
+                                    />
+                                </FormGrid.Item>
+                            </FormGrid>
+                        </FormStack>
                     </div>
                 ),
             },
@@ -307,57 +315,63 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 title: "Cuentas Corrientes",
                 isValid: checkingAccounts.every((a) => a.name.trim() && a.accountNumber.trim() && a.accountId),
                 component: (
-                    <div className="space-y-4 pt-2">
-                        <Section.Header spaced title="Cuentas Corrientes" icon={Landmark} />
-                        <SkipHint text="Opcional. Agregue las cuentas bancarias de este banco. Por cada cuenta puede habilitar chequera y tarjeta de débito." />
-                        <div className="space-y-3">
-                            {checkingAccounts.map((acc, i) => (
-                                <ItemCard key={i} index={i} onRemove={() => setCheckingAccounts((p) => p.filter((_, idx) => idx !== i))}>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledInput
-                                            label="Nombre de la cuenta *"
-                                            placeholder="Ej: BCI Corriente"
-                                            value={acc.name}
-                                            onChange={(e) => updateAccount(i, { name: e.target.value })}
+                    <div className="pt-2">
+                        <FormStack>
+                            <Section.Header title="Cuentas Corrientes" icon={Landmark} />
+                            <SkipHint text="Opcional. Agregue las cuentas bancarias de este banco. Por cada cuenta puede habilitar chequera y tarjeta de débito." />
+                            <FormStack>
+                                {checkingAccounts.map((acc, i) => (
+                                    <ItemCard key={i} index={i} onRemove={() => setCheckingAccounts((p) => p.filter((_, idx) => idx !== i))}>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Nombre de la cuenta *"
+                                                    placeholder="Ej: BCI Corriente"
+                                                    value={acc.name}
+                                                    onChange={(e) => updateAccount(i, { name: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="N° de cuenta *"
+                                                    placeholder="00123456"
+                                                    value={acc.accountNumber}
+                                                    onChange={(e) => updateAccount(i, { accountNumber: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                        <LabeledSelect
+                                            label="Moneda *"
+                                            value={acc.currency}
+                                            onChange={(v) => updateAccount(i, { currency: v })}
+                                            options={CURRENCY_OPTIONS}
                                         />
-                                        <LabeledInput
-                                            label="N° de cuenta *"
-                                            placeholder="00123456"
-                                            value={acc.accountNumber}
-                                            onChange={(e) => updateAccount(i, { accountNumber: e.target.value })}
+                                        <AccountSelector
+                                            label="Cuenta Contable"
+                                            value={acc.accountId}
+                                            onChange={(v) => updateAccount(i, { accountId: v })}
+                                            accountType="ASSET"
                                         />
-                                    </div>
-                                    <LabeledSelect
-                                        label="Moneda *"
-                                        value={acc.currency}
-                                        onChange={(v) => updateAccount(i, { currency: v })}
-                                        options={CURRENCY_OPTIONS}
-                                    />
-                                    <AccountSelector
-                                        label="Cuenta Contable"
-                                        value={acc.accountId}
-                                        onChange={(v) => updateAccount(i, { accountId: v })}
-                                        accountType="ASSET"
-                                    />
-                                    <MultiSelectTagInput
-                                        label="Habilitar formas de pago"
-                                        options={TENDER_OPTIONS}
-                                        value={acc.tenders}
-                                        onChange={(v) => updateAccount(i, { tenders: v })}
+                                        <MultiSelectTagInput
+                                            label="Habilitar formas de pago"
+                                            options={TENDER_OPTIONS}
+                                            value={acc.tenders}
+                                            onChange={(v) => updateAccount(i, { tenders: v })}
                                         />
-                                </ItemCard>
-                            ))}
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="w-full gap-2 border-dashed"
-                            onClick={() => setCheckingAccounts((p) => [...p, emptyAccount()])}
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            Agregar cuenta corriente
-                        </Button>
+                                    </ItemCard>
+                                ))}
+                            </FormStack>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full gap-2 border-dashed"
+                                onClick={() => setCheckingAccounts((p) => [...p, emptyAccount()])}
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Agregar cuenta corriente
+                            </Button>
+                        </FormStack>
                     </div>
                 ),
             },
@@ -368,46 +382,54 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 title: "Tarjetas de Crédito",
                 isValid: creditCards.every((c) => c.name.trim()),
                 component: (
-                    <div className="space-y-4 pt-2">
-                        <Section.Header spaced title="Tarjetas de Crédito Empresa" icon={CreditCard} />
-                        <SkipHint text="Opcional. Agregue tarjetas de crédito corporativas asociadas a este banco. Las tarjetas de débito se configuran en las cuentas corrientes anteriores." />
-                        <div className="space-y-3">
-                            {creditCards.map((card, i) => (
-                                <ItemCard key={i} index={i} onRemove={() => setCreditCards((p) => p.filter((_, idx) => idx !== i))}>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledInput
-                                            label="Nombre de la tarjeta *"
-                                            placeholder="Ej: Visa Empresas BCI"
-                                            value={card.name}
-                                            onChange={(e) => updateCard(i, { name: e.target.value })}
-                                        />
-                                        <LabeledSelect
-                                            label="Moneda"
-                                            value={card.currency}
-                                            onChange={(v) => updateCard(i, { currency: v })}
-                                            options={CURRENCY_OPTIONS}
-                                        />
-                                        <LabeledInput
-                                            label="Cupo Total"
-                                            placeholder="5000000"
-                                            type="number"
-                                            value={card.creditLimit}
-                                            onChange={(e) => updateCard(i, { creditLimit: e.target.value })}
-                                        />
-                                    </div>
-                                </ItemCard>
-                            ))}
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="w-full gap-2 border-dashed"
-                            onClick={() => setCreditCards((p) => [...p, emptyCard()])}
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            Agregar tarjeta de crédito
-                        </Button>
+                    <div className="pt-2">
+                        <FormStack>
+                            <Section.Header title="Tarjetas de Crédito Empresa" icon={CreditCard} />
+                            <SkipHint text="Opcional. Agregue tarjetas de crédito corporativas asociadas a este banco. Las tarjetas de débito se configuran en las cuentas corrientes anteriores." />
+                            <FormStack>
+                                {creditCards.map((card, i) => (
+                                    <ItemCard key={i} index={i} onRemove={() => setCreditCards((p) => p.filter((_, idx) => idx !== i))}>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Nombre de la tarjeta *"
+                                                    placeholder="Ej: Visa Empresas BCI"
+                                                    value={card.name}
+                                                    onChange={(e) => updateCard(i, { name: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledSelect
+                                                    label="Moneda"
+                                                    value={card.currency}
+                                                    onChange={(v) => updateCard(i, { currency: v })}
+                                                    options={CURRENCY_OPTIONS}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Cupo Total"
+                                                    placeholder="5000000"
+                                                    type="number"
+                                                    value={card.creditLimit}
+                                                    onChange={(e) => updateCard(i, { creditLimit: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                    </ItemCard>
+                                ))}
+                            </FormStack>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full gap-2 border-dashed"
+                                onClick={() => setCreditCards((p) => [...p, emptyCard()])}
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Agregar tarjeta de crédito
+                            </Button>
+                        </FormStack>
                     </div>
                 ),
             },
@@ -418,113 +440,137 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 title: "Préstamos",
                 isValid: loans.length === 0 || loansValid,
                 component: (
-                    <div className="space-y-4 pt-2">
-                        <Section.Header spaced title="Créditos Bancarios" icon={Banknote} />
-                        <SkipHint text="Opcional. Registre préstamos vigentes con este banco. Se requieren cuentas de tesorería existentes para el desembolso y la cuenta pasivo." />
-                        <div className="space-y-3">
-                            {loans.map((loan, i) => (
-                                <ItemCard key={i} index={i} onRemove={() => setLoans((p) => p.filter((_, idx) => idx !== i))}>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledInput
-                                            label="N° de crédito"
-                                            placeholder="Opcional"
-                                            value={loan.loan_number}
-                                            onChange={(e) => updateLoan(i, { loan_number: e.target.value })}
-                                        />
-                                        <LabeledSelect
-                                            label="Moneda *"
-                                            value={loan.currency}
-                                            onChange={(v) => updateLoan(i, { currency: v as "CLP" | "UF" })}
-                                            options={[
-                                                { value: "CLP", label: "Pesos (CLP)" },
-                                                { value: "UF", label: "UF" },
-                                            ]}
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledInput
-                                            label="Capital *"
-                                            placeholder="50000000"
-                                            type="number"
-                                            value={loan.principal}
-                                            onChange={(e) => updateLoan(i, { principal: e.target.value })}
-                                        />
-                                        <LabeledInput
-                                            label="Tasa de interés *"
-                                            placeholder="0.35"
-                                            type="number"
-                                            value={loan.interest_rate}
-                                            onChange={(e) => updateLoan(i, { interest_rate: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-3">
-                                        <LabeledSelect
-                                            label="Base de tasa"
-                                            value={loan.rate_basis}
-                                            onChange={(v) => updateLoan(i, { rate_basis: v as "MONTHLY" | "ANNUAL" })}
-                                            options={[
-                                                { value: "MONTHLY", label: "Mensual" },
-                                                { value: "ANNUAL", label: "Anual" },
-                                            ]}
-                                        />
-                                        <LabeledSelect
-                                            label="Amortización"
-                                            value={loan.amortization_system}
-                                            onChange={(v) => updateLoan(i, { amortization_system: v as "FRENCH" | "LINEAR" })}
-                                            options={[
-                                                { value: "FRENCH", label: "Francés" },
-                                                { value: "LINEAR", label: "Lineal" },
-                                            ]}
-                                        />
-                                        <LabeledInput
-                                            label="Plazo (meses) *"
-                                            placeholder="24"
-                                            type="number"
-                                            value={loan.term_months}
-                                            onChange={(e) => updateLoan(i, { term_months: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledInput
-                                            label="Fecha de inicio *"
-                                            type="date"
-                                            value={loan.start_date}
-                                            onChange={(e) => updateLoan(i, { start_date: e.target.value })}
-                                        />
-                                        <LabeledInput
-                                            label="1er vencimiento *"
-                                            type="date"
-                                            value={loan.first_due_date}
-                                            onChange={(e) => updateLoan(i, { first_due_date: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <LabeledSelect
-                                            label="Cuenta desembolso *"
-                                            value={loan.disbursement_account}
-                                            onChange={(v) => updateLoan(i, { disbursement_account: v })}
-                                            options={disbursementOptions}
-                                            />
-                                        <AccountSelector
-                                            label="Cuenta contable de pasivo (2.x) *"
-                                            value={loan.liability_account}
-                                            onChange={(v) => updateLoan(i, { liability_account: v ?? '' })}
-                                            accountType="LIABILITY"
-                                        />
-                                    </div>
-                                </ItemCard>
-                            ))}
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="w-full gap-2 border-dashed"
-                            onClick={() => setLoans((p) => [...p, emptyLoan()])}
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            Agregar préstamo
-                        </Button>
+                    <div className="pt-2">
+                        <FormStack>
+                            <Section.Header title="Créditos Bancarios" icon={Banknote} />
+                            <SkipHint text="Opcional. Registre préstamos vigentes con este banco. Se requieren cuentas de tesorería existentes para el desembolso y la cuenta pasivo." />
+                            <FormStack>
+                                {loans.map((loan, i) => (
+                                    <ItemCard key={i} index={i} onRemove={() => setLoans((p) => p.filter((_, idx) => idx !== i))}>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="N° de crédito"
+                                                    placeholder="Opcional"
+                                                    value={loan.loan_number}
+                                                    onChange={(e) => updateLoan(i, { loan_number: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledSelect
+                                                    label="Moneda *"
+                                                    value={loan.currency}
+                                                    onChange={(v) => updateLoan(i, { currency: v as "CLP" | "UF" })}
+                                                    options={[
+                                                        { value: "CLP", label: "Pesos (CLP)" },
+                                                        { value: "UF", label: "UF" },
+                                                    ]}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Capital *"
+                                                    placeholder="50000000"
+                                                    type="number"
+                                                    value={loan.principal}
+                                                    onChange={(e) => updateLoan(i, { principal: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Tasa de interés *"
+                                                    placeholder="0.35"
+                                                    type="number"
+                                                    value={loan.interest_rate}
+                                                    onChange={(e) => updateLoan(i, { interest_rate: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledSelect
+                                                    label="Base de tasa"
+                                                    value={loan.rate_basis}
+                                                    onChange={(v) => updateLoan(i, { rate_basis: v as "MONTHLY" | "ANNUAL" })}
+                                                    options={[
+                                                        { value: "MONTHLY", label: "Mensual" },
+                                                        { value: "ANNUAL", label: "Anual" },
+                                                    ]}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledSelect
+                                                    label="Amortización"
+                                                    value={loan.amortization_system}
+                                                    onChange={(v) => updateLoan(i, { amortization_system: v as "FRENCH" | "LINEAR" })}
+                                                    options={[
+                                                        { value: "FRENCH", label: "Francés" },
+                                                        { value: "LINEAR", label: "Lineal" },
+                                                    ]}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span="full">
+                                                <LabeledInput
+                                                    label="Plazo (meses) *"
+                                                    placeholder="24"
+                                                    type="number"
+                                                    value={loan.term_months}
+                                                    onChange={(e) => updateLoan(i, { term_months: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="Fecha de inicio *"
+                                                    type="date"
+                                                    value={loan.start_date}
+                                                    onChange={(e) => updateLoan(i, { start_date: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="1er vencimiento *"
+                                                    type="date"
+                                                    value={loan.first_due_date}
+                                                    onChange={(e) => updateLoan(i, { first_due_date: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                        <FormGrid>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledSelect
+                                                    label="Cuenta desembolso *"
+                                                    value={loan.disbursement_account}
+                                                    onChange={(v) => updateLoan(i, { disbursement_account: v })}
+                                                    options={disbursementOptions}
+                                                />
+                                            </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <AccountSelector
+                                                    label="Cuenta contable de pasivo (2.x) *"
+                                                    value={loan.liability_account}
+                                                    onChange={(v) => updateLoan(i, { liability_account: v ?? '' })}
+                                                    accountType="LIABILITY"
+                                                />
+                                            </FormGrid.Item>
+                                        </FormGrid>
+                                    </ItemCard>
+                                ))}
+                            </FormStack>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full gap-2 border-dashed"
+                                onClick={() => setLoans((p) => [...p, emptyLoan()])}
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Agregar préstamo
+                            </Button>
+                        </FormStack>
                     </div>
                 ),
             },
@@ -535,11 +581,12 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 title: "Resumen",
                 isValid: !isCreating,
                 component: (
-                    <div className="space-y-4 pt-2">
-                        <p className="text-sm text-center text-muted-foreground">
-                            Revise lo que se creará al confirmar.
-                        </p>
-                        <Section>
+                    <div className="pt-2">
+                        <FormStack>
+                            <p className="text-sm text-center text-muted-foreground">
+                                Revise lo que se creará al confirmar.
+                            </p>
+                            <Section>
                             <Section.Row leading={<Landmark className="h-4 w-4 text-muted-foreground" aria-hidden />} title={bankName} meta="Banco" />
                             {checkingAccounts.filter((a) => a.name).map((a, i) => {
                                 const matchedAccount = a.accountId
@@ -564,6 +611,7 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                 </Section.Note>
                             )}
                         </Section>
+                        </FormStack>
                     </div>
                 ),
             },

@@ -14,7 +14,7 @@ import {
     Info,
     Scale
 } from "lucide-react"
-import { Banner, Chip, QuantityDisplay, LabeledInput, StepHeader } from "@/components/shared"
+import { Banner, Chip, FormGrid, FormStack, QuantityDisplay, LabeledInput, StepHeader } from "@/components/shared"
 import { EditableCollection, initialEditableValues, type EditableRowValue } from "@/components/entity-view"
 import { stockMatEditable, outsourcedMatEditable } from '../../entity-view/workOrderMaterial.entity'
 
@@ -267,44 +267,46 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
 
             {/* Produced Quantity (only for manual OTs with inventory tracking) */}
             {isManualWithInventory && (
-                <div className="surface-panel p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                        <Scale className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-semibold text-foreground">Cantidad Real Producida</span>
-                        <Chip size="xs">Solo OT de Stock</Chip>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 items-start">
-                        <div>
-                            <p className="text-xs text-muted-foreground mb-1.5">Cantidad planificada</p>
-                            <div className="text-lg font-semibold text-foreground flex items-center">
-                                <QuantityDisplay value={plannedProducedQty} decimals={4} inline />
-                                <span className="text-sm text-muted-foreground ml-1.5">{order?.product?.uom?.name || "un."}</span>
-                            </div>
+                <div className="surface-panel p-4">
+                    <FormStack>
+                        <div className="flex items-center gap-2">
+                            <Scale className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-semibold text-foreground">Cantidad Real Producida</span>
+                            <Chip size="xs">Solo OT de Stock</Chip>
                         </div>
-                        <div>
-                            <LabeledInput
-                                label="Cantidad real producida"
-                                type="number"
-                                min="0.001"
-                                step="any"
-                                value={actualProducedQty}
-                                onChange={e => setActualProducedQty(e.target.value)}
-                                placeholder="Ej: 95"
-                                containerClassName={
-                                    parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty)
-                                        ? "[&_fieldset]:border-warning [&_legend]:text-warning-text"
-                                        : undefined
-                                }
-                            />
-                        </div>
-                    </div>
 
-                    {parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty) && actualProducedQty !== "" && (
-                        <Banner tone="warning">
-                            El cambio en la cantidad producida recalculará el <strong>Costo Promedio Ponderado (WAC)</strong> del producto terminado en inventario.
-                        </Banner>
-                    )}
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <p className="text-xs text-muted-foreground mb-1.5">Cantidad planificada</p>
+                                <div className="text-lg font-semibold text-foreground flex items-center">
+                                    <QuantityDisplay value={plannedProducedQty} decimals={4} inline />
+                                    <span className="text-sm text-muted-foreground ml-1.5">{order?.product?.uom?.name || "un."}</span>
+                                </div>
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <LabeledInput
+                                    label="Cantidad real producida"
+                                    type="number"
+                                    min="0.001"
+                                    step="any"
+                                    value={actualProducedQty}
+                                    onChange={e => setActualProducedQty(e.target.value)}
+                                    placeholder="Ej: 95"
+                                    containerClassName={
+                                        parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty)
+                                            ? "[&_fieldset]:border-warning [&_legend]:text-warning-text"
+                                            : undefined
+                                    }
+                                />
+                            </FormGrid.Item>
+                        </FormGrid>
+
+                        {parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty) && actualProducedQty !== "" && (
+                            <Banner tone="warning">
+                                El cambio en la cantidad producida recalculará el <strong>Costo Promedio Ponderado (WAC)</strong> del producto terminado en inventario.
+                            </Banner>
+                        )}
+                    </FormStack>
                 </div>
             )}
 

@@ -24,7 +24,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { PaymentMethodSelector, type PaymentData } from '@/features/treasury'
 import { useEffect } from 'react'
 import type { NoteType, NoteWizardMode } from '@/features/notes'
-import { fadeInClass } from "@/components/shared"
+import { FormStack, fadeInClass } from "@/components/shared"
 import { cn } from "@/lib/utils"
 
 interface NoteStep_PaymentProps {
@@ -81,29 +81,31 @@ export function NotePaymentStep({
           }
 
     return (
-        <div className={cn("w-full h-full flex flex-col space-y-6", fadeInClass({ from: "bottom", distance: 4, duration: 500 }))}>
-            <div className="flex flex-col gap-1">
-                <h3 className="font-black tracking-tighter text-foreground uppercase flex items-center gap-3 text-xl">
-                    <CheckCircle2 className="h-6 w-6 text-primary" />
-                    {labels.title}
-                </h3>
-                <p className="text-sm text-muted-foreground">{labels.description}</p>
-            </div>
+        <div className={cn("w-full h-full flex flex-col", fadeInClass({ from: "bottom", distance: 4, duration: 500 }))}>
+            <FormStack>
+                <div className="flex flex-col gap-1">
+                    <h3 className="font-black tracking-tighter text-foreground uppercase flex items-center gap-3 text-xl">
+                        <CheckCircle2 className="h-6 w-6 text-primary" />
+                        {labels.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">{labels.description}</p>
+                </div>
 
-            <PaymentMethodSelector
-                operation={operation}
-                total={total}
-                paymentData={paymentData}
-                onPaymentDataChange={setPaymentData}
-                allowCreditBalanceAccumulation={isCreditNote}
-                labels={{
-                    totalLabel: labels.totalLabel,
-                    amountLabel: labels.amountLabel,
-                    differencePositiveLabel: labels.differencePositiveLabel,
-                    differenceNegativeLabel: labels.differenceNegativeLabel,
-                    amountModalTitle: labels.amountModalTitle,
-                }}
-            />
+                <PaymentMethodSelector
+                    operation={operation}
+                    total={total}
+                    paymentData={paymentData}
+                    onPaymentDataChange={setPaymentData}
+                    allowCreditBalanceAccumulation={isCreditNote}
+                    labels={{
+                        totalLabel: labels.totalLabel,
+                        amountLabel: labels.amountLabel,
+                        differencePositiveLabel: labels.differencePositiveLabel,
+                        differenceNegativeLabel: labels.differenceNegativeLabel,
+                        amountModalTitle: labels.amountModalTitle,
+                    }}
+                />
+            </FormStack>
         </div>
     )
 }

@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { ExternalLink, FileText, Hash, Layers, Lock, Package, Pencil, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LabeledInput, LabeledSwitch, DocumentAttachmentDropzone, StepHeader } from '@/components/shared'
+import { FormStack, LabeledInput, LabeledSwitch, DocumentAttachmentDropzone, StepHeader } from '@/components/shared'
 import { cn, formatBytes } from '@/lib/utils'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -140,100 +140,104 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
 
   if (editing) {
     return (
-      <div className="flex flex-1 flex-col gap-5">
-        <StepHeader
-          title="Pre-Impresión"
-          description="Diseño, folios y archivos para esta orden."
-          icon={FileText}
-        />
-
-        <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)} className="flex flex-col gap-5">
-          <LabeledSwitch
-            label="Diseño requerido"
-            description="El cliente debe aprobar el diseño antes de avanzar."
-            checked={designNeeded}
-            onCheckedChange={setDesignNeeded}
-            color="info"
+      <div className="flex flex-1 flex-col">
+        <FormStack>
+          <StepHeader
+            title="Pre-Impresión"
+            description="Diseño, folios y archivos para esta orden."
+            icon={FileText}
           />
 
-          <LabeledSwitch
-            label="Numeración (folios)"
-            description="El trabajo lleva numeración correlativa."
-            checked={folioEnabled}
-            onCheckedChange={setFolioEnabled}
-            color="info"
-          />
+          <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
+            <FormStack>
+              <LabeledSwitch
+                label="Diseño requerido"
+                description="El cliente debe aprobar el diseño antes de avanzar."
+                checked={designNeeded}
+                onCheckedChange={setDesignNeeded}
+                color="info"
+              />
 
-          {folioEnabled && (
-            <LabeledInput
-              label="Folio inicial"
-              type="number"
-              placeholder="Ej. 1"
-              value={folioStart}
-              onChange={(e) => setFolioStart(e.target.value)}
-            />
-          )}
+              <LabeledSwitch
+                label="Numeración (folios)"
+                description="El trabajo lleva numeración correlativa."
+                checked={folioEnabled}
+                onCheckedChange={setFolioEnabled}
+                color="info"
+              />
 
-          <LabeledInput
-            label="Indicaciones de pre-prensa"
-            as="textarea"
-            rows={3}
-            placeholder="Instrucciones técnicas para el operador…"
-            value={specs}
-            onChange={(e) => setSpecs(e.target.value)}
-          />
+              {folioEnabled && (
+                <LabeledInput
+                  label="Folio inicial"
+                  type="number"
+                  placeholder="Ej. 1"
+                  value={folioStart}
+                  onChange={(e) => setFolioStart(e.target.value)}
+                />
+              )}
 
-          {/* Existing OT attachments — can be removed */}
-          {currentOtFiles.length > 0 && (
-            <section className="space-y-2">
-              <h4 className="text-xs font-medium text-muted-foreground">Adjuntos de la OT</h4>
-              <div className="space-y-1">
-                {currentOtFiles.map((att) => (
-                  <div key={att.id} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
+              <LabeledInput
+                label="Indicaciones de pre-prensa"
+                as="textarea"
+                rows={3}
+                placeholder="Instrucciones técnicas para el operador…"
+                value={specs}
+                onChange={(e) => setSpecs(e.target.value)}
+              />
+
+              {/* Existing OT attachments — can be removed */}
+              {currentOtFiles.length > 0 && (
+                <section className="space-y-2">
+                  <h4 className="text-xs font-medium text-muted-foreground">Adjuntos de la OT</h4>
+                  <div className="space-y-1">
+                    {currentOtFiles.map((att) => (
+                      <div key={att.id} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
+                        <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="flex-1 truncate">{att.original_filename}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeletedIds((prev) => [...prev, att.id])}
+                          className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
+                          aria-label="Eliminar adjunto"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* New file uploads */}
+              <section className="space-y-2">
+                {newFiles.map((f, i) => (
+                  <div key={i} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
                     <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span className="flex-1 truncate">{att.original_filename}</span>
+                    <span className="flex-1 truncate">{f.name}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      onClick={() => setDeletedIds((prev) => [...prev, att.id])}
+                      onClick={() => setNewFiles((prev) => prev.filter((_, j) => j !== i))}
                       className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
-                      aria-label="Eliminar adjunto"
+                      aria-label="Quitar archivo"
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 ))}
-              </div>
-            </section>
-          )}
-
-          {/* New file uploads */}
-          <section className="space-y-2">
-            {newFiles.map((f, i) => (
-              <div key={i} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
-                <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-                <span className="flex-1 truncate">{f.name}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setNewFiles((prev) => prev.filter((_, j) => j !== i))}
-                  className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
-                  aria-label="Quitar archivo"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            ))}
-            <DocumentAttachmentDropzone
-              label="Agregar archivo"
-              file={null}
-              onFileChange={(f) => { if (f) setNewFiles((prev) => [...prev, f]) }}
-              accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
-            />
-          </section>
-        </form>
+                <DocumentAttachmentDropzone
+                  label="Agregar archivo"
+                  file={null}
+                  onFileChange={(f) => { if (f) setNewFiles((prev) => [...prev, f]) }}
+                  accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
+                />
+              </section>
+            </FormStack>
+          </form>
+        </FormStack>
       </div>
     )
   }

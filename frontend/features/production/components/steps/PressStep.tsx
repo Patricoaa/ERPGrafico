@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { Pencil, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LabeledInput, StepHeader } from '@/components/shared'
+import { FormStack, LabeledInput, StepHeader } from '@/components/shared'
 import { StageInstructionsPanel } from './StageInstructionsPanel'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -70,27 +70,31 @@ export function PressStep({ order, actionable, onRefresh, headerActions }: Press
   )
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <StepHeader
-        title="Impresión"
-        description="Indicaciones técnicas para el operador de prensa."
-        icon={Printer}
-        rightContent={!editing ? headerRight : undefined}
-      />
-      {editing ? (
-        <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)} className="flex flex-col gap-4">
-          <LabeledInput
-            label="Indicaciones de impresión"
-            as="textarea"
-            rows={4}
-            placeholder="Instrucciones técnicas para el operador de prensa…"
-            value={specs}
-            onChange={(e) => setSpecs(e.target.value)}
-          />
-        </form>
-      ) : (
-        <StageInstructionsPanel title="Indicaciones de impresión" text={order.stage_data?.press_specs} />
-      )}
+    <div className="flex flex-1 flex-col">
+      <FormStack>
+        <StepHeader
+          title="Impresión"
+          description="Indicaciones técnicas para el operador de prensa."
+          icon={Printer}
+          rightContent={!editing ? headerRight : undefined}
+        />
+        {editing ? (
+          <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
+            <FormStack>
+              <LabeledInput
+                label="Indicaciones de impresión"
+                as="textarea"
+                rows={4}
+                placeholder="Instrucciones técnicas para el operador de prensa…"
+                value={specs}
+                onChange={(e) => setSpecs(e.target.value)}
+              />
+            </FormStack>
+          </form>
+        ) : (
+          <StageInstructionsPanel title="Indicaciones de impresión" text={order.stage_data?.press_specs} />
+        )}
+      </FormStack>
     </div>
   )
 }

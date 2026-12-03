@@ -2,7 +2,7 @@
 
 import { useDeviceContext } from "@/hooks/useDeviceContext"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { ContactCardGrid, Banner, MoneyDisplay } from "@/components/shared"
+import { ContactCardGrid, Banner, FormStack, MoneyDisplay } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 
 import { formatEntityDisplay } from "@/lib/entity-registry"
@@ -45,7 +45,7 @@ export function Step1_Customer({
     }
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             {/* Pending Debts Banner */}
             {pendingDebts && pendingDebts.length > 0 && (
                 <Banner
@@ -98,16 +98,14 @@ export function Step1_Customer({
                     creatable
                 />
             ) : (
-                <div className="space-y-4">
-                    <AdvancedContactSelector
-                        label="Seleccionar Cliente"
-                        value={selectedCustomerId}
-                        onChange={(id) => setSelectedCustomerId(id)}
-                        onSelectContact={(contact) => setSelectedCustomerName(contact.name)}
-                        placeholder="Buscar por Nombre, RUT o Email..."
-                    />
-                </div>
+                <AdvancedContactSelector
+                    label="Seleccionar Cliente"
+                    value={selectedCustomerId}
+                    onChange={(id) => setSelectedCustomerId(id)}
+                    onSelectContact={(contact) => setSelectedCustomerName(contact.name)}
+                    placeholder="Buscar por Nombre, RUT o Email..."
+                />
             )}
-        </div>
+        </FormStack>
     )
 }

@@ -1,10 +1,9 @@
 "use client"
 
 import { useEffect, useMemo } from "react"
-import { LabeledInput, LabeledContainer, PeriodValidationDateInput, ChoiceCard, ChoiceGroup, StepHeader, Banner, fadeInClass } from "@/components/shared"
+import { FormStack, LabeledInput, LabeledContainer, PeriodValidationDateInput, ChoiceCard, ChoiceGroup, StepHeader, Banner, fadeInClass } from "@/components/shared"
 import { Truck, Package, Calendar, ShoppingBag } from "lucide-react"
 import { useAllowedUoMsByProduct } from "@/features/inventory"
-import { cn } from "@/lib/utils"
 import type { NoteLineItem, NoteLogisticsData, NoteLogisticsLineData } from "../../types"
 import { useServerDate } from "@/hooks/useServerDate"
 import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
@@ -59,11 +58,11 @@ export function NoteLogisticsStep({
     }, [mustSchedule])
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             <StepHeader title="Opciones de Logística" description="Configure cómo se procesará el movimiento de inventario." icon={ShoppingBag} />
 
             {hasRestrictedItems && (
-                <Banner tone="destructive" title="Producción requerida" className="mt-2">
+                <Banner tone="destructive" title="Producción requerida">
                     Hay {restrictedItems.length} productos que requieren fabricación. El despacho inmediato está deshabilitado para estos ítems.
                 </Banner>
             )}
@@ -124,24 +123,24 @@ export function NoteLogisticsStep({
                 </ChoiceGroup>
             </LabeledContainer>
 
-            <div className={cn("space-y-4", fadeInClass({ duration: 300 }))}>
-                {formData.delivery_type === 'PARTIAL' && (
-                    <div className={cn("space-y-4", fadeInClass({ from: "top" }))}>
-                        <LabeledContainer
-                            label="Cantidades para Movimiento Inmediato"
-                            tooltip="Especifique las cantidades que procesará ahora. El resto quedará pendiente para despacho futuro."
-                        >
-                            <PartialLines
-                                isCreditNote={isCreditNote}
-                                items={selectedItems}
-                                lineData={formData.line_data}
-                                onChange={(line_data) => setData({ ...formData, line_data })}
-                            />
-                        </LabeledContainer>
-                    </div>
-                )}
+            <div className={fadeInClass({ duration: 300 })}>
+                <FormStack>
+                    {formData.delivery_type === 'PARTIAL' && (
+                        <div className={fadeInClass({ from: "top" })}>
+                            <LabeledContainer
+                                label="Cantidades para Movimiento Inmediato"
+                                tooltip="Especifique las cantidades que procesará ahora. El resto quedará pendiente para despacho futuro."
+                            >
+                                <PartialLines
+                                    isCreditNote={isCreditNote}
+                                    items={selectedItems}
+                                    lineData={formData.line_data}
+                                    onChange={(line_data) => setData({ ...formData, line_data })}
+                                />
+                            </LabeledContainer>
+                        </div>
+                    )}
 
-                <div className="grid grid-cols-1 gap-4">
                     {(formData.delivery_type === 'PARTIAL' || formData.delivery_type === 'SCHEDULED') && (
                         <PeriodValidationDateInput
                             label={formData.delivery_type === 'PARTIAL' ? 'Fecha para el Resto' : 'Fecha de Operación'}
@@ -164,9 +163,9 @@ export function NoteLogisticsStep({
                         value={formData.notes}
                         onChange={(e) => setData({ ...formData, notes: e.target.value })}
                     />
-                </div>
+                </FormStack>
             </div>
-        </div>
+        </FormStack>
     )
 }
 

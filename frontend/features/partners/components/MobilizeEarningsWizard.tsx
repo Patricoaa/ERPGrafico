@@ -2,7 +2,7 @@
 
 import { showApiError } from "@/lib/errors"
 import React, { useState, useEffect, useMemo } from "react"
-import { LabeledInput, PeriodValidationDateInput, GenericWizard, type WizardStep, DataCell, Section } from "@/components/shared"
+import { FormStack, LabeledInput, PeriodValidationDateInput, GenericWizard, type WizardStep, DataCell, Section } from "@/components/shared"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { availableEarningsOf, mobilizeEarningsEditable } from "../entity-view/partnerPayout.entity"
 import { usePartners } from "@/features/contacts"
@@ -153,7 +153,7 @@ export function MobilizeEarningsWizard({ open, onOpenChange, onSuccess, initialP
                 title: "Confirmación",
                 isValid: true,
                 component: (
-                    <div className="space-y-6">
+                    <FormStack level="sections">
                         <div className="bg-muted/30 p-4 rounded-md flex items-start gap-3 border border-border/50">
                             <ArrowRightLeft className="w-5 h-5 text-primary mt-0.5" />
                             <div className="space-y-1">
@@ -177,30 +177,32 @@ export function MobilizeEarningsWizard({ open, onOpenChange, onSuccess, initialP
                             </div>
                         </div>
 
-                        <div className="space-y-3 pt-2">
-                            <Section.Header title="Opciones Adicionales" />
+                        <div className="pt-2">
+                            <FormStack>
+                                <Section.Header title="Opciones Adicionales" />
 
-                            <PeriodValidationDateInput
-                                label="Fecha Contable"
-                                date={date ? new Date(date + 'T12:00:00') : undefined}
-                                onDateChange={(d) => {
-                                    if (!d) {
-                                        setDate("")
-                                        return
-                                    }
-                                    setDate(d.toISOString().split('T')[0])
-                                }}
-                                validationType="accounting"
-                            />
+                                <PeriodValidationDateInput
+                                    label="Fecha Contable"
+                                    date={date ? new Date(date + 'T12:00:00') : undefined}
+                                    onDateChange={(d) => {
+                                        if (!d) {
+                                            setDate("")
+                                            return
+                                        }
+                                        setDate(d.toISOString().split('T')[0])
+                                    }}
+                                    validationType="accounting"
+                                />
 
-                            <LabeledInput
-                                label="Descripción del Asiento"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Distribución extraordinaria de utilidades..."
-                            />
+                                <LabeledInput
+                                    label="Descripción del Asiento"
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    placeholder="Distribución extraordinaria de utilidades..."
+                                />
+                            </FormStack>
                         </div>
-                    </div>
+                    </FormStack>
                 )
             }
         ]

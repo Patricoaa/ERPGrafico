@@ -7,6 +7,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
+    FormGrid,
+    FormStack,
     Section,
     GenericWizard,
     LabeledInput,
@@ -155,66 +157,76 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                     && (!requiresBank || !!bank)
                     && (!requiresAccountNumber || !!accountNumber.trim()),
                 component: (
-                    <div className="space-y-5 pt-2">
-                        <Section.Header spaced title="Identificación" icon={Landmark} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="pt-2">
+                        <FormStack>
+                            <Section.Header title="Identificación" icon={Landmark} />
+                            <FormGrid>
+                                <FormGrid.Item span={2}>
+                                    <LabeledInput
+                                        label="Nombre de la Cuenta"
+                                        placeholder="Ej: BCI Corriente"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                    />
+                                </FormGrid.Item>
+                                <FormGrid.Item span={2}>
+                                    <LabeledSelect
+                                        label="Moneda"
+                                        value={currency}
+                                        onChange={setCurrency}
+                                        options={[
+                                            { value: "CLP", label: "Pesos (CLP)" },
+                                            { value: "USD", label: "Dólar (USD)" },
+                                        ]}
+                                    />
+                                </FormGrid.Item>
+                            </FormGrid>
+                            <AccountSelector
+                                label={accountType === "CREDIT_CARD"
+                                    ? "Cuenta de Pasivo — Tarjeta por pagar (2.x)"
+                                    : accountType === "LOAN"
+                                        ? "Cuenta de Pasivo — Préstamo por pagar (2.x)"
+                                        : "Cuenta Contable (Efectivo y Equivalentes — 1.1.01)"}
+                                value={accountId}
+                                onChange={setAccountId}
+                                accountType={isLiabilityType ? "LIABILITY" : "ASSET"}
+                            />
+                            {requiresBank && (
+                                <FormGrid>
+                                    <FormGrid.Item span={2}>
+                                        <LabeledSelect
+                                            label="Entidad Bancaria"
+                                            value={bank}
+                                            onChange={setBank}
+                                            options={(banks ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
+                                        />
+                                    </FormGrid.Item>
+                                    <FormGrid.Item span={2}>
+                                        <LabeledInput
+                                            label={requiresAccountNumber ? "N° de Cuenta Bancaria" : "N° de Cuenta (opcional)"}
+                                            placeholder="00123456"
+                                            value={accountNumber}
+                                            onChange={(e) => setAccountNumber(e.target.value)}
+                                        />
+                                    </FormGrid.Item>
+                                </FormGrid>
+                            )}
                             <LabeledInput
-                                label="Nombre de la Cuenta"
-                                placeholder="Ej: BCI Corriente"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                label="Código / Alias (opcional)"
+                                placeholder="Ej: BCI-01"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value)}
                             />
-                            <LabeledSelect
-                                label="Moneda"
-                                value={currency}
-                                onChange={setCurrency}
-                                options={[
-                                    { value: "CLP", label: "Pesos (CLP)" },
-                                    { value: "USD", label: "Dólar (USD)" },
-                                ]}
-                            />
-                        </div>
-                        <AccountSelector
-                            label={accountType === "CREDIT_CARD"
-                                ? "Cuenta de Pasivo — Tarjeta por pagar (2.x)"
-                                : accountType === "LOAN"
-                                    ? "Cuenta de Pasivo — Préstamo por pagar (2.x)"
-                                    : "Cuenta Contable (Efectivo y Equivalentes — 1.1.01)"}
-                            value={accountId}
-                            onChange={setAccountId}
-                            accountType={isLiabilityType ? "LIABILITY" : "ASSET"}
-                        />
-                        {requiresBank && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <LabeledSelect
-                                    label="Entidad Bancaria"
-                                    value={bank}
-                                    onChange={setBank}
-                                    options={(banks ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
-                                />
+                            {accountType === "CREDIT_CARD" && (
                                 <LabeledInput
-                                    label={requiresAccountNumber ? "N° de Cuenta Bancaria" : "N° de Cuenta (opcional)"}
-                                    placeholder="00123456"
-                                    value={accountNumber}
-                                    onChange={(e) => setAccountNumber(e.target.value)}
+                                    label="Cupo Total"
+                                    placeholder="5000000"
+                                    type="number"
+                                    value={creditLimit}
+                                    onChange={(e) => setCreditLimit(e.target.value)}
                                 />
-                            </div>
-                        )}
-                        <LabeledInput
-                            label="Código / Alias (opcional)"
-                            placeholder="Ej: BCI-01"
-                            value={code}
-                            onChange={(e) => setCode(e.target.value)}
-                        />
-                        {accountType === "CREDIT_CARD" && (
-                            <LabeledInput
-                                label="Cupo Total"
-                                placeholder="5000000"
-                                type="number"
-                                value={creditLimit}
-                                onChange={(e) => setCreditLimit(e.target.value)}
-                            />
-                        )}
+                            )}
+                        </FormStack>
                     </div>
                 ),
             },

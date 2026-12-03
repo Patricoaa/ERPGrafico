@@ -17,6 +17,8 @@ import type { Contact } from "@/features/contacts";
 import { useWizardStore } from "../WorkOrderWizardStore";
 import type { ManufacturingData } from "@/components/shared";
 import {
+  FormGrid,
+  FormStack,
   ManufacturingConfigFields,
   emptyManufacturingData,
   type ManufacturingContact,
@@ -382,29 +384,33 @@ export function ManufacturingConfigStep({
         rightContent={headerActions}
       />
       <Form {...form}>
-        <form id={formIdValue} onSubmit={handleFormSubmit} className="space-y-6 py-4">
+        <form id={formIdValue} onSubmit={handleFormSubmit} className="py-4">
           <fieldset>
-            <div className="space-y-6">
+            <FormStack level="sections">
               {/* Manual OTs have no sale line to inherit the volume from */}
               {otType === "NONE" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <LabeledInput
-                    label="Cantidad a Fabricar"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={quantity}
-                    onChange={(e) => handleQuantityChange(e.target.value)}
-                  />
-                  <UoMSelector
-                    value={uomId}
-                    onChange={handleUomChange}
-                    uoms={uoms as unknown as Parameters<typeof UoMSelector>[0]['uoms']}
-                    product={productForUoM as unknown as Parameters<typeof UoMSelector>[0]['product']}
-                    context="sale"
-                    variant="standalone"
-                  />
-                </div>
+                <FormGrid>
+                  <FormGrid.Item span={2}>
+                    <LabeledInput
+                      label="Cantidad a Fabricar"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={quantity}
+                      onChange={(e) => handleQuantityChange(e.target.value)}
+                    />
+                  </FormGrid.Item>
+                  <FormGrid.Item span={2}>
+                    <UoMSelector
+                      value={uomId}
+                      onChange={handleUomChange}
+                      uoms={uoms as unknown as Parameters<typeof UoMSelector>[0]['uoms']}
+                      product={productForUoM as unknown as Parameters<typeof UoMSelector>[0]['product']}
+                      context="sale"
+                      variant="standalone"
+                    />
+                  </FormGrid.Item>
+                </FormGrid>
               )}
 
               <ManufacturingConfigFields
@@ -413,7 +419,7 @@ export function ManufacturingConfigStep({
                 contact={contactValue}
                 onContactChange={handleContactChange}
               />
-            </div>
+            </FormStack>
           </fieldset>
         </form>
       </Form>

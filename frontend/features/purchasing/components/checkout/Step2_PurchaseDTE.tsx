@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect } from "react"
 import { useBillingSettingsQuery } from "@/features/settings"
-import { Banner, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
+import { Banner, FormStack, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
 import { FileText } from "lucide-react"
 import { DteClass, FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
 import { type DTEData } from "../../types"
@@ -53,7 +53,7 @@ export function Step2_PurchaseDTE({
     }, [dteData.type, supplierRut, total])
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             {dteData.isPending && (
                 <Banner tone="warning" bleed="lg">
                     Ha seleccionado diferir la recepción del documento. El registro del folio y cuadre queda pospuesto.
@@ -118,6 +118,6 @@ export function Step2_PurchaseDTE({
                 onFolioValidityChange={onValidityChange}
                 onPeriodValidityChange={onPeriodValidityChange}
             />
-        </div>
+        </FormStack>
     )
 }

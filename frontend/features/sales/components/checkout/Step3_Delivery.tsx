@@ -1,6 +1,6 @@
 "use client"
 
-import { PeriodValidationDateInput, ChoiceCard, ChoiceGroup, Banner, LabeledInput, fadeInClass } from "@/components/shared"
+import { FormStack, PeriodValidationDateInput, ChoiceCard, ChoiceGroup, Banner, LabeledInput, fadeInClass } from "@/components/shared"
 import {Truck, Package, Calendar} from "lucide-react"
 import { useAllowedUoMsByProduct } from "@/features/inventory"
 import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
@@ -19,7 +19,7 @@ interface Step3_DeliveryProps {
 export function Step3_Delivery(props: Step3_DeliveryProps) {
     const { deliveryData, setDeliveryData } = props
     return (
-        <div className="space-y-6">
+        <FormStack>
             <DeliveryOptions {...props} />
             <LabeledInput
                 as="textarea"
@@ -30,7 +30,7 @@ export function Step3_Delivery(props: Step3_DeliveryProps) {
                 value={deliveryData.notes ?? ""}
                 onChange={(e) => setDeliveryData((prev) => ({ ...prev, notes: e.target.value }))}
             />
-        </div>
+        </FormStack>
     )
 }
 
@@ -49,7 +49,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
 
     if (isServiceMode) {
         return (
-            <div className="space-y-6">
+            <FormStack>
                 <Banner tone="info" icon={Calendar} title="Cumplimiento de Servicios" live="none">
                     Esta orden contiene solo servicios. Seleccione la fecha compromiso de cumplimiento.
                 </Banner>
@@ -66,7 +66,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                     label="Fecha de Cumplimiento"
                     validationType="accounting"
                 />
-            </div>
+            </FormStack>
         )
     }
 
@@ -95,7 +95,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
     }
 
     return (
-        <div className="space-y-6">
+        <FormStack>
             <ChoiceGroup label="Tipo de entrega" columns="grid-cols-1 sm:grid-cols-3">
                 <ChoiceCard
                     selected={deliveryData.type === 'IMMEDIATE'}
@@ -161,7 +161,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                 </Banner>
             )}
 
-        </div>
+        </FormStack>
     )
 }
 
