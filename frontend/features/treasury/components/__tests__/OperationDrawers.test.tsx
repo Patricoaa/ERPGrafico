@@ -12,7 +12,6 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 }))
 vi.mock("@/features/treasury/hooks/useTreasuryAccounts", () => ({ useTreasuryAccounts: () => ({ accounts: [], isLoading: false }) }))
 vi.mock("@/features/treasury/hooks/useTransfer", () => ({ useTransfer: () => ({ createTransfer: vi.fn(), isCreating: false }) }))
-vi.mock("@/features/treasury/hooks/usePayment", () => ({ usePayment: () => ({ data: undefined, isLoading: false }) }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: new Date(2026, 11, 1), isLoading: false }) }))
 vi.mock("@/components/selectors", () => ({ TreasuryAccountSelector: ({ label }: { label: string }) => <div>{label}</div> }))
 vi.mock("@/components/selectors/AdvancedContactSelector", () => ({ AdvancedContactSelector: ({ label }: { label: string }) => <div>{label}</div> }))
@@ -39,8 +38,9 @@ describe("PaymentFormDrawer (EntityDrawer)", () => {
         expect(screen.getByRole("button", { name: "Registrar Pago" })).toHaveAttribute("type", "submit")
     })
 
-    it("view externo: sin pie", () => {
-        wrap(<PaymentFormDrawer open onOpenChange={vi.fn()} mode="view" paymentId={3} />)
-        expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull()
+    it("edita: título «Editar Pago» y botón «Actualizar»", () => {
+        wrap(<PaymentFormDrawer open onOpenChange={vi.fn()} initialData={{ id: 3, payment_type: "INBOUND", amount: 1000 }} />)
+        expect(screen.getByText("Editar Pago")).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Actualizar" })).toHaveAttribute("type", "submit")
     })
 })

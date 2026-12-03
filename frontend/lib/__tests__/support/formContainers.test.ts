@@ -89,4 +89,10 @@ describe("findFieldContainers", () => {
     it("grid-cols-12 con gap-4 se migra a FormGrid columns={12}", () => {
         expect(findFieldContainers(wrap(`<div className="grid grid-cols-12 gap-4"><LabeledInput /></div>`))[0].offenders).toEqual(["grid-cols-12", "gap-4"])
     })
+
+    it("omite celdas de tabla (<TableCell> y <td>) con controles inline compactos, pero sigue marcando fuera de ellas", () => {
+        expect(findFieldContainers(wrap(`<TableCell><div className="flex items-center gap-1"><MaterialSelector /><LabeledSelect /></div></TableCell>`))).toEqual([])
+        expect(findFieldContainers(wrap(`<td><FormItem className="space-y-0"><FormControl><AccountSelector /></FormControl></FormItem></td>`))).toEqual([])
+        expect(findFieldContainers(wrap(`<div className="flex items-center gap-1"><LabeledInput /><LabeledSelect /></div>`))[0].offenders).toEqual(["gap-1"])
+    })
 })

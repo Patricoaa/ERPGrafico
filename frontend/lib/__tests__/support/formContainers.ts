@@ -1,19 +1,31 @@
 import ts from "typescript"
-import { classTokens, lineOf, openingOf, parseTsx, tagText, walk } from "./tsxAst"
+import { classTokens, lineOf, openingOf, parseTsx, tagText } from "./tsxAst"
 
 /**
  * Contenedores de campos de formulario y su ritmo (ADR-0172 §1 y §5). Un contenedor es un elemento
  * cuyo `className` literal apila (`space-y-N`, `flex-col` + `gap-N`) o grilla (`grid-cols-N`) y cuyo
  * subárbol contiene un campo `Labeled*`. Antes de la fase 1 la escala vigente es: entre campos
  * `space-y-4` / `gap-4` (16 px), entre secciones `space-y-8` (32 px), grillas de 1 a 4 columnas.
+ *
+ * Las celdas de tabla (`<TableCell>`, `<td>`) están fuera de alcance: los controles inline dentro de
+ * una tabla de líneas (`FormLineItemsTable`) usan su propio espaciado compacto
+ * (`docs/20-contracts/form-layout-architecture.md` §1).
  */
 
 export interface FieldContainer { line: number; classes: string[]; offenders: string[] }
 
 const FIELD_TAG = /^(?:Labeled(?:Input|Select|Switch|Checkbox|Container)|AccountField|FormControl|[A-Za-z]*Selector|[A-Za-z]*DateInput)$/
+const TABLE_CELL_TAGS = new Set(["TableCell", "td"])
 /** Un campo debe estar a lo sumo a este número de elementos JSX del contenedor; más lejos es un envoltorio de página. */
 const MAX_FIELD_DEPTH = 3
 const baseOf = (token: string): string => token.slice(token.lastIndexOf(":") + 1)
+
+function walkOutsideTableCells(node: ts.Node, visit: (n: ts.Node) => void): void {
+    const opening = openingOf(node)
+    if (opening && TABLE_CELL_TAGS.has(tagText(opening))) return
+    visit(node)
+    ts.forEachChild(node, (child) => walkOutsideTableCells(child, visit))
+}
 
 /** Nombres locales de campos importados con alias (`import { LabeledInput as LI }`). */
 function fieldAliases(sf: ts.SourceFile): Set<string> {
@@ -60,7 +72,7 @@ export function findFieldContainers(source: string): FieldContainer[] {
     const sf = parseTsx(source)
     const aliases = fieldAliases(sf)
     const out: FieldContainer[] = []
-    walk(sf, (node) => {
+    walkOutsideTableCells(sf, (node) => {
         const opening = openingOf(node)
         if (!opening) return
         const tokens = classTokens(opening)

@@ -171,6 +171,10 @@ Pendientes de la fase 3, resueltos: (5) `DrawerLayoutTab.fill` (la pestaña llen
 
 Se retiraron el modo `inline` de `JournalEntryDrawer` y de `PaymentFormDrawer`/`PaymentDrawer` (código muerto: nadie lo pasaba) y el `fieldset` de JournalEntry (el marco ya deshabilita el cuerpo). Quedan en el baseline solo dos entradas, a propósito: `document-no-form` de `JournalEntryDrawer` (el archivo aloja la ficha documental y el borrador `catalog`; se resuelve al separarlos en dos archivos) y el `fieldset` de `PaymentFormDrawer` (el modo `view` no declara `form`; se resuelve al retirar ese modo, que solo usa un test).
 
+## Cierre de los drawers (#448, 2026-12-02)
+
+Entregado: (1) el borrador de `JournalEntryDrawer` (`EntityDrawer archetype="catalog"`) se extrae a `JournalEntryFormDrawer.tsx`, manteniendo en `JournalEntryDrawer.tsx` la ficha documental (`DocumentDrawerShell`) y el selector de entrada (`document` en `drawerClassification.ts`, mientras `JournalEntryFormDrawer.tsx` queda cubierto como `entity` por `collectFrameUsers`); (2) `PaymentFormDrawer` retira el modo `view` muerto (los pagos se ven en `PaymentSheet`), su llamada a `usePayment` y el `<fieldset>` propio — `form.pending` ya deshabilita el cuerpo vía `EntityDrawer`/`DrawerLayout` —, estrechando `mode` a `"create" | "edit"` y ajustando `OperationDrawers.test.tsx`; (3) `formContainers.ts` excluye los subárboles de `<TableCell>` y `<td>` (documentado en [form-layout-architecture.md](../../20-contracts/form-layout-architecture.md) §1), lo que retira las 2 entradas `gap-1` de `BOMDrawer` junto con las celdas de `AccountingLinesTable` (`4 × space-y-0`, #453) y `PurchaseOrderModal` (`1 × space-y-1`, #449). `entity-drawers.body.baseline.json` queda vacío (`{}`) y no quedan drawers en `form-surfaces.baseline.json`.
+
 ## Estado de los baselines
 
 | Momento | `form-surfaces` (archivos / entradas) | `entity-drawers.body` (archivos / entradas) |
@@ -179,8 +183,9 @@ Se retiraron el modo `inline` de `JournalEntryDrawer` y de `PaymentFormDrawer`/`
 | Fase 1 (cuentan también los valores de la escala) | 113 / 520 | 27 / 76 |
 | Fase 2 (PR #446) | 95 / 465 | 21 / 64 |
 | Fase 3 (PR #447) | 88 / 431 | 2 / 2 |
+| Cierre drawers (#448) | 86 / 424 (0 drawers) | 0 / 0 |
 
-Los 88 archivos restantes: 4a 24, 4b 26, 4c 11, 4c-bis 1, 4d 25 y 1 de drawer (`BOMDrawer`). Un baseline solo puede encoger: una entrada nueva falla la prueba y una entrada que ya se cumple también (hay que regenerarlo con `FORM_SURFACES_BASELINE=1` / `ENTITY_DRAWER_BODY_BASELINE=1`).
+Los 86 archivos restantes corresponden únicamente a la fase 4 (#449–#453): 4a 24, 4b 26, 4c 11, 4c-bis 1 y 4d 24. Un baseline solo puede encoger: una entrada nueva falla la prueba y una entrada que ya se cumple también (hay que regenerarlo con `FORM_SURFACES_BASELINE=1` / `ENTITY_DRAWER_BODY_BASELINE=1`).
 
 ## Pendiente
 
