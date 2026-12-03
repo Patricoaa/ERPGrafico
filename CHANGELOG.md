@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.47](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.46...v0.4.47) (2026-12-03)
+
+
+### ✨ Features
+
+* **drawers:** CashMovement, StockMove y TerminalBatch pasan a record (ADR-0172 fase 3) ([a26fb5a](https://github.com/Patricoaa/ERPGrafico/commit/a26fb5a78a4b06abcbfcba6b9f76d61818e62c49))
+* **forms:** drawers master y registros del sistema en FormStack/FormGrid (ADR-0172 fase 3) ([6bc8a02](https://github.com/Patricoaa/ERPGrafico/commit/6bc8a027973bdda718de27f26ca93bef2f822181))
+
+
+### ⚙️ Refactors
+
+* **drawers:** pestañas fill, form.lockFields y cierre de los pendientes de cuerpo (ADR-0172 fase 3) ([ed52f98](https://github.com/Patricoaa/ERPGrafico/commit/ed52f98f4de1537b45e9544ac1d0488cd380f31b))
+* **drawers:** retira el modo inline muerto de JournalEntry y PaymentForm (ADR-0172 fase 3) ([fed6f8d](https://github.com/Patricoaa/ERPGrafico/commit/fed6f8d14e41a05162e0ad2796ac171119143caf))
+* **drawers:** retira noPadding y className de pestaña, forceMount y reclasificaciones de cuerpo (ADR-0172 fase 3) ([8893e9d](https://github.com/Patricoaa/ERPGrafico/commit/8893e9de2666b431b0fcda4c5d45a5a052f76221))
+
+
+### 📚 Documentation
+
+* **adr-0172:** baselines medidos al cierre de la fase 3 y fase 4 en cinco issues ([7baa52c](https://github.com/Patricoaa/ERPGrafico/commit/7baa52c32508339e60d43118c8453d90452f7c4e))
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** memoización estable del outputRef en los records del sistema ([2b583b0](https://github.com/Patricoaa/ERPGrafico/commit/2b583b0e4ac19c3c49893d9c58c80274d5b38f3f))
+
 ### [0.4.46](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.45...v0.4.46) (2026-12-02)
 
 
