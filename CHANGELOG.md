@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.53](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.52...v0.4.53) (2026-12-03)
+
+
+### ✨ Features
+
+* **ui:** polish workspace tabs and modal surfaces ([6deee44](https://github.com/Patricoaa/ERPGrafico/commit/6deee4473aa0215c99f442229b8fd8b52b902991))
+
 ### [0.4.52](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.51...v0.4.52) (2026-12-03)
 
 
