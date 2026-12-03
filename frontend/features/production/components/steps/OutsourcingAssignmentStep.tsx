@@ -118,7 +118,7 @@ export function OutsourcingAssignmentStep({
         )}
         {!isEmpty && <div className="grid gap-3">
           {outsourced.map((m: WorkOrderMaterial) => (
-            <div key={m.id} className="flex items-center justify-between p-3 border rounded-md bg-card group">
+            <div key={m.id} className="flex items-center justify-between p-3 surface-item group">
               <div className="flex items-center gap-3">
                 <Truck className="h-4 w-4 text-muted-foreground" />
                 <div className="space-y-0.5">
