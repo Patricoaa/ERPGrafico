@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 import { UserSelector } from "@/components/selectors/UserSelector"
 import { GroupSelector } from "@/components/selectors/GroupSelector"
-import { FadeIn, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
+import { FadeIn, FormStack, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
 import { type SalesSettingsUpdatePayload } from "@/features/settings/types"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
@@ -28,7 +28,7 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
     const [mode, setMode] = useState<'user' | 'group'>(groupVal ? 'group' : 'user')
 
     return (
-        <div className="flex flex-col gap-3">
+        <FormStack>
             <ToggleGroup
                 type="single"
                 value={mode}
@@ -76,7 +76,7 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
                     />
                 )}
             </div>
-        </div>
+        </FormStack>
     )
 }
 

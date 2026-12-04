@@ -22,16 +22,10 @@
   "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": [
     "escala:space-y-4"
   ],
-  "features/finance/components/BudgetsClientView.tsx": [
-    "escala:space-y-4"
-  ],
   "features/finance/entity-view/accountMapping.entity.tsx": [
     "escala:gap-2"
   ],
   "features/hr/hooks/useEmployeeRecordActions.tsx": [
-    "escala:space-y-4"
-  ],
-  "features/inventory/components/InventoryCountClientView.tsx": [
     "escala:space-y-4"
   ],
   "features/inventory/components/pricing/PricingRuleFieldsSection.tsx": [
@@ -120,18 +114,6 @@
     "escala:gap-3",
     "escala:gap-3",
     "escala:space-y-4"
-  ],
-  "features/profile/components/ProfileView.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-2",
-    "escala:space-y-5"
-  ],
-  "features/settings/components/HRSettingsView.tsx": [
-    "escala:space-y-4"
-  ],
-  "features/settings/components/SalesSettingsView.tsx": [
-    "escala:gap-3"
   ],
   "features/tax/components/FiscalMatchCandidateCard.tsx": [
     "escala:gap-1.5"

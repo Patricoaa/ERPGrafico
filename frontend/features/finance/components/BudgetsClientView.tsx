@@ -5,7 +5,7 @@ import React, { useState } from "react"
 import { Wallet } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { BaseModal, CancelButton, FormFooter, LabeledInput } from '@/components/shared'
+import { BaseModal, CancelButton, FormFooter, FormStack, LabeledInput } from '@/components/shared'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 
@@ -132,7 +132,7 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
                             />
                         }
                     >
-                        <div className="space-y-4">
+                        <FormStack>
                             <LabeledInput
                                 label="Nombre o Referencia"
                                 value={newBudget.name}
@@ -163,7 +163,7 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
                                 value={newBudget.description}
                                 onChange={e => setNewBudget({ ...newBudget, description: e.target.value })}
                             />
-                        </div>
+                        </FormStack>
                     </BaseModal>
                 )}
             </EntityPanelTab>

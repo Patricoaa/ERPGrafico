@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Settings2 } from "lucide-react"
 
-import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section, DataCell } from "@/components/shared"
+import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, FormStack, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section, DataCell } from "@/components/shared"
 import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
 import { useInitializeForm } from "@/hooks/useInitializeForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
@@ -245,7 +245,7 @@ function AFPDialog({ afp, onSaved, onCreate, onUpdate }: { afp?: AFP, onSaved: (
                     <Settings2 className="h-3.5 w-3.5" />
                 </Button>
             ) : (
-                <ToolbarCreateButton onClick={() => setOpen(true)} label="Añadir Institución" />
+                <ToolbarCreateButton onClick={() => setOpen(true)} label="Añadir Institución" variant="outline"/>
             )}
 
             <BaseModal
@@ -267,46 +267,48 @@ function AFPDialog({ afp, onSaved, onCreate, onUpdate }: { afp?: AFP, onSaved: (
                 }
             >
                 <Form {...form}>
-                    <form id="afp-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    label="Nombre Legal"
-                                    placeholder="Ej: Habitat..."
-                                    error={fieldState.error?.message}
-                                    {...field}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="percentage"
-                            render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    label="Comisión Total (%)"
-                                    type="number"
-                                    step="0.0001"
-                                    className="font-mono"
-                                    hint="Incluya el 10% obligatorio + la comisión."
-                                    error={fieldState.error?.message}
-                                    {...field}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="account"
-                            render={({ field }) => (
-                                <AccountSelector
-                                    label="Cuenta Pasivo Individual"
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    accountType="LIABILITY"
-                                />
-                            )}
-                        />
+                    <form id="afp-form" onSubmit={form.handleSubmit(onSubmit)}>
+                        <FormStack>
+                            <FormField
+                                control={form.control}
+                                name="name"
+                                render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Nombre Legal"
+                                        placeholder="Ej: Habitat..."
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="percentage"
+                                render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Comisión Total (%)"
+                                        type="number"
+                                        step="0.0001"
+                                        className="font-mono"
+                                        hint="Incluya el 10% obligatorio + la comisión."
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="account"
+                                render={({ field }) => (
+                                    <AccountSelector
+                                        label="Cuenta Pasivo Individual"
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        accountType="LIABILITY"
+                                    />
+                                )}
+                            />
+                        </FormStack>
                     </form>
                 </Form>
             </BaseModal>
