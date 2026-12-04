@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
     form: null as null | { getValues: () => Record<string, unknown> },
+    onSave: null as null | ((values: Record<string, unknown>) => Promise<void>),
 }))
 
 vi.mock("@/features/settings", () => ({
@@ -17,8 +18,9 @@ vi.mock("@/features/settings", () => ({
 vi.mock("@/features/contacts", () => ({ contactsApi: { getContact: mocks.getContact } }))
 vi.mock("@/hooks/useAutoSaveForm", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/hooks/useAutoSaveForm")>()),
-    useAutoSaveForm: ({ form }: { form: { getValues: () => Record<string, unknown> } }) => {
+    useAutoSaveForm: ({ form, onSave }: { form: { getValues: () => Record<string, unknown> }; onSave: (values: Record<string, unknown>) => Promise<void> }) => {
         mocks.form = form
+        mocks.onSave = onSave
         return { status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }
     },
 }))
@@ -158,5 +160,15 @@ describe("CompanySettingsView · Identidad visual", () => {
         await userEvent.type(screen.getByRole("textbox", { name: "Color de marca (hexadecimal)" }), "azul")
         await userEvent.tab()
         expect(await screen.findByRole("alert")).toHaveTextContent("Use un color hexadecimal")
+    })
+})
+
+describe("CompanySettingsView · autosave", () => {
+    it("no envía el logo: el servidor solo acepta un archivo y rechazaría todo el guardado", async () => {
+        renderGeneral({ logo: "http://localhost/media/company/logo.png", trade_name: "Gráfica" })
+        await mocks.onSave?.(mocks.form!.getValues())
+        const payload = mocks.updateSettings.mock.lastCall?.[0] as Record<string, unknown>
+        expect(payload).toMatchObject({ trade_name: "Gráfica" })
+        expect(payload).not.toHaveProperty("logo")
     })
 })

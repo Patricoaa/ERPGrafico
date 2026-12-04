@@ -112,7 +112,9 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
     }, [settings, form])
 
     const onSave = useCallback(async (data: CompanyFormValues) => {
-        await updateSettings(data as unknown as Partial<CompanySettings>)
+        // `logo` llega como URL y el servidor solo acepta un archivo: se sube y se borra aparte.
+        const { logo: _logo, ...fields } = data
+        await updateSettings(fields as unknown as Partial<CompanySettings>)
     }, [updateSettings])
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true, validate: zodValidate(companySchema) })
