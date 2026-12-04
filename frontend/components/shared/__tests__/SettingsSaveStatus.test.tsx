@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { AutoSaveStatus } from "@/hooks/useAutoSaveForm"
 
 import {
-    SettingsSaveHeaderBadge,
+    SettingsSaveBody,
     SettingsSaveStatusProvider,
     useSettingsSaveStatus,
 } from "../SettingsSaveStatus"
@@ -19,13 +19,13 @@ function renderWithStatus(status: AutoSaveStatus, retry: () => void) {
     return (
         <SettingsSaveStatusProvider>
             <Consumer status={status} retry={retry} />
-            <SettingsSaveHeaderBadge />
+            <SettingsSaveBody>vista</SettingsSaveBody>
         </SettingsSaveStatusProvider>
     )
 }
 
 describe("SettingsSaveStatus", () => {
-    it("publishes the consumer status to the header badge without render loops", () => {
+    it("publishes the consumer status to the footer badge without render loops", () => {
         const retry = vi.fn()
         const { rerender } = render(renderWithStatus("saving", retry))
 
@@ -34,6 +34,15 @@ describe("SettingsSaveStatus", () => {
         rerender(renderWithStatus("error", retry))
 
         expect(screen.getByText("Error al guardar")).toBeTruthy()
+    })
+
+    it("renders the badge below the view", () => {
+        render(renderWithStatus("saving", vi.fn()))
+
+        const view = screen.getByText("vista")
+        const badge = screen.getByText("Guardando…")
+
+        expect(view.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it("ignores consumers rendered without a provider", () => {

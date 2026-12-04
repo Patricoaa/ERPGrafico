@@ -18,27 +18,58 @@ const SettingsSaveStatusContext = createContext<SettingsSaveStatusContextValue |
 
 export function SettingsSaveStatusProvider({ children }: { children: React.ReactNode }) {
   const [value, setValue] = useState<SettingsSaveStatusValue>({ status: "idle", invalidReason: null, lastSavedAt: null, retry: () => undefined })
-  const setStatus = React.useCallback((next: SettingsSaveStatusValue) => setValue(next), [])
+  const setStatus = React.useCallback((next: SettingsSaveStatusValue) => {
+    // Bail out when nothing changed: context identity changes on every state
+    // write, so redundant writes here would cascade into render loops.
+    setValue((prev) =>
+      prev.status === next.status &&
+      prev.invalidReason === next.invalidReason &&
+      prev.lastSavedAt === next.lastSavedAt &&
+      prev.retry === next.retry
+        ? prev
+        : next,
+    )
+  }, [])
   const context = useMemo(() => ({ ...value, setStatus }), [value, setStatus])
   return <SettingsSaveStatusContext.Provider value={context}>{children}</SettingsSaveStatusContext.Provider>
 }
 
 export function useSettingsSaveStatus(value: SettingsSaveStatusValue) {
   const context = useContext(SettingsSaveStatusContext)
+  const setStatus = context?.setStatus
+  const { status, invalidReason, lastSavedAt, retry } = value
   useEffect(() => {
-    context?.setStatus(value)
-  }, [context, value.status, value.invalidReason, value.lastSavedAt, value.retry])
+    setStatus?.({ status, invalidReason, lastSavedAt, retry })
+  }, [setStatus, status, invalidReason, lastSavedAt, retry])
 }
 
-export function SettingsSaveHeaderBadge() {
+function SettingsSaveFooter() {
   const context = useContext(SettingsSaveStatusContext)
   if (!context) return null
   return (
-    <AutoSaveStatusBadge
-      status={context.status}
-      invalidReason={context.invalidReason}
-      lastSavedAt={context.lastSavedAt}
-      onRetry={context.retry}
-    />
+    <div className="flex shrink-0 justify-end border-t border-border/60 px-4 py-2 sm:px-8">
+      <AutoSaveStatusBadge
+        status={context.status}
+        invalidReason={context.invalidReason}
+        lastSavedAt={context.lastSavedAt}
+        onRetry={context.retry}
+      />
+    </div>
+  )
+}
+
+/**
+ * Workspace de un modal de configuración: la vista hace scroll y el estado de
+ * guardado queda fijo bajo ella, sin cubrir el riel. El contenedor padre no debe
+ * hacer scroll ni aplicar padding.
+ */
+export function SettingsSaveBody({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto custom-scrollbar p-4 sm:p-8">
+        {children}
+      </div>
+      <SettingsSaveFooter />
+    </>
   )
 }
