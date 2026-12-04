@@ -312,12 +312,15 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
 const MarginThresholdInput = React.memo(function MarginThresholdInput({ initialValue }: { initialValue: number | undefined }) {
     const form = useForm<ThresholdValues>({
         resolver: zodResolver(thresholdSchema),
-        defaultValues: { value: initialValue ?? 0 },
+        defaultValues: { value: Number(initialValue ?? 0) },
     })
 
+    // El DecimalField llega como texto ("10.00"): se compara como número para que el eco de un
+    // guardado no reescriba el campo mientras se escribe.
     useEffect(() => {
-        if (!form.formState.isDirty) {
-            form.reset({ value: initialValue ?? 0 })
+        const serverValue = Number(initialValue ?? 0)
+        if (!form.formState.isDirty && form.getValues("value") !== serverValue) {
+            form.reset({ value: serverValue })
         }
     }, [initialValue, form])
 

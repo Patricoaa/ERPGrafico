@@ -146,6 +146,8 @@ function PolicyForm({ defaultValues, onSubmit }: PolicyFormProps) {
 
 export function ApprovalPoliciesView() {
     const { data: policies, isLoading, isError, refetch } = useApprovalPolicies()
+    // Si falla un refresco se sigue mostrando lo ya cargado.
+    const loadFailed = isError && !policies
     const { mutate: save, isPending: isSaving } = useSaveApprovalPolicy()
     const { mutate: remove } = useDeleteApprovalPolicy()
 
@@ -181,8 +183,8 @@ export function ApprovalPoliciesView() {
             <Section
                 title="Políticas de aprobación"
                 description="Se activan al aprobar un documento del tipo indicado; con monto mínimo, solo si lo supera. Para exigir varias aprobaciones, asigna la tarea a un grupo."
-                count={isError ? undefined : rows.length}
-                isError={isError}
+                count={loadFailed ? undefined : rows.length}
+                isError={loadFailed}
                 onRetry={() => { refetch() }}
                 actions={<Section.Action text="Nueva política" icon={Plus} variant="outline" onClick={openNew} />}
                 isEmpty={rows.length === 0}

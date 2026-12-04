@@ -92,6 +92,13 @@ describe("ApprovalPoliciesView", () => {
         expect(mocks.refetch).toHaveBeenCalled()
     })
 
+    it("un fallo al refrescar no oculta la lista ya cargada", () => {
+        mocks.isError = true
+        render(<ApprovalPoliciesView />)
+        expect(screen.getByRole("listitem")).toHaveTextContent("Orden de compra")
+        expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull()
+    })
+
     it("eliminar pide confirmación", async () => {
         render(<ApprovalPoliciesView />)
         await userEvent.click(screen.getByRole("button", { name: "Eliminar política: Orden de compra" }))

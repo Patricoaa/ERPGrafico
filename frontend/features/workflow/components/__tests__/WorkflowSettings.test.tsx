@@ -161,6 +161,27 @@ describe("WorkflowSettings · notificaciones", () => {
         expect(mode(label, "Grupo")).toBeChecked()
     })
 
+    // DRF entrega el DecimalField como texto.
+    const asServer = (value: string) => ({ ...mocks.recurrentSettings, low_margin_threshold_percent: value as unknown as number })
+
+    it("el eco del servidor no reescribe el umbral mientras se escribe", async () => {
+        const view = render(<WorkflowSettings activeTab="notif" />)
+        const threshold = screen.getByRole("spinbutton", { name: "Umbral de margen (%)" })
+        await userEvent.tripleClick(threshold)
+        await userEvent.keyboard("1")
+        await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 1 }))
+        mocks.recurrentSettings = asServer("1.00")
+        view.rerender(<WorkflowSettings activeTab="notif" />)
+        await userEvent.type(threshold, "5")
+        await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 15 }))
+    })
+
+    it("muestra como número el umbral que llega como texto", () => {
+        mocks.recurrentSettings = asServer("10.00")
+        render(<WorkflowSettings activeTab="notif" />)
+        expect((screen.getByRole("spinbutton", { name: "Umbral de margen (%)" }) as HTMLInputElement).value).toBe("10")
+    })
+
     it("el umbral de margen se guarda", async () => {
         render(<WorkflowSettings activeTab="notif" />)
         const threshold = screen.getByRole("spinbutton", { name: "Umbral de margen (%)" })
