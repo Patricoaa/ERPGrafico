@@ -22,6 +22,8 @@ interface GroupSelectorProps {
     allowNone?: boolean
     noneLabel?: string
     variant?: 'standalone' | 'inline'
+    /** Accessible name for the inline trigger when no visible label is rendered. */
+    ariaLabel?: string
 }
 
 export function GroupSelector({
@@ -36,7 +38,8 @@ export function GroupSelector({
     className,
     allowNone = false,
     noneLabel = "Ninguno",
-    variant = 'standalone'
+    variant = 'standalone',
+    ariaLabel
 }: GroupSelectorProps) {
     const [open, setOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
@@ -104,6 +107,7 @@ export function GroupSelector({
                     icon={<Users className="h-3.5 w-3.5 shrink-0 text-primary" />}
                     open={open}
                     disabled={disabled}
+                    aria-label={variant === 'inline' ? ariaLabel : undefined}
                     className="w-full bg-transparent border border-border"
                 >
                     <span className={`${SELECTOR_VALUE_CLASS} truncate`}>{selectedGroup?.name ?? String(value ?? '')}</span>

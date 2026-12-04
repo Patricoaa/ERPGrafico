@@ -20,6 +20,8 @@ interface UserSelectorProps {
     required?: boolean
     className?: string
     variant?: 'standalone' | 'inline'
+    /** Accessible name for the inline trigger when no visible label is rendered. */
+    ariaLabel?: string
 }
 
 export function UserSelector({
@@ -31,7 +33,8 @@ export function UserSelector({
     error,
     required,
     className,
-    variant = 'standalone'
+    variant = 'standalone',
+    ariaLabel
 }: UserSelectorProps) {
     const [open, setOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
@@ -86,6 +89,7 @@ export function UserSelector({
                     icon={<UserIcon className="h-3.5 w-3.5 shrink-0 text-primary" />}
                     open={open}
                     disabled={disabled}
+                    aria-label={variant === 'inline' ? ariaLabel : undefined}
                     className="bg-transparent border border-border"
                 >
                     <span className={`${SELECTOR_VALUE_CLASS} truncate`}>{selectedUser?.username}</span>

@@ -281,6 +281,7 @@ Combobox for system users. Debounced search by name.
 | `disabled` | `boolean` | ❌ | `false` | |
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
+| `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador con `variant="inline"` |
 
 Feature hook: `useUserSearch` from `features/users`.
 
@@ -306,6 +307,7 @@ Combobox for user groups/roles. Value is group **name** (string), not id.
 | `disabled` | `boolean` | ❌ | `false` | |
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
+| `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador con `variant="inline"` |
 
 Feature hook: `useGroupSearch` from `features/users`.
 
