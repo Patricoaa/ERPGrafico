@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.55](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.54...v0.4.55) (2026-12-04)
+
+
+### ⚙️ Refactors
+
+* **settings:** migrate configuration panels to sections ([cea233b](https://github.com/Patricoaa/ERPGrafico/commit/cea233bb8805951fee9c98696224e8cb0380ce28))
+
+
+### 🐛 Bug Fixes
+
+* resolve maximum update depth exceeded in SettingsSaveStatusProvider useCallback ([698cf8f](https://github.com/Patricoaa/ERPGrafico/commit/698cf8f4fe7dcf81fdb81cc4d6a1c2722ad920ec))
+* **settings:** break SettingsSaveStatus update loop without refs ([1f3d95c](https://github.com/Patricoaa/ERPGrafico/commit/1f3d95c8e2608b3593218eecc17bee42251f8ccd))
+
+
+### 🧪 Testing
+
+* **forms:** retira del baseline RcvSettingsView, ya migrado a FormStack ([c776f7c](https://github.com/Patricoaa/ERPGrafico/commit/c776f7c3e7d9a2fe421cb5b5ccb16d859d728291))
+
 ### [0.4.54](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.53...v0.4.54) (2026-12-03)
 
 
