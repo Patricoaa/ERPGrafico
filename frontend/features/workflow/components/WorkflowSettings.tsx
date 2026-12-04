@@ -11,10 +11,9 @@ import { Label } from "@/components/ui/label"
 import { UserSelector } from "@/components/selectors/UserSelector"
 import { GroupSelector } from "@/components/selectors/GroupSelector"
 import {
-    Settings, AlertCircle, CheckCircle2, User, Users, Loader2,
-    CalendarClock, BellRing, UserCheck,
+    User, Users, BellRing, UserCheck,
 } from "lucide-react"
-import { Chip, FadeIn } from "@/components/shared"
+import { FadeIn, Section } from "@/components/shared"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -23,7 +22,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import { getDomainConceptCode, getDomainConceptTitle } from '@/lib/entity-registry'
 import { CardSkeleton } from "@/components/shared"
 import type { WorkflowRule, NotificationRule } from "@/types/entities"
-import { useAutoSaveForm, type AutoSaveStatus } from "@/hooks/useAutoSaveForm"
+import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useCombinedAutoSaveStatus } from "@/hooks/useCombinedAutoSaveStatus"
 import {
     useWorkflowRulesQuery,
@@ -33,6 +32,7 @@ import {
     type WorkflowRecurrentSettings,
 } from "../hooks/useWorkflowQueries"
 import { ApprovalPoliciesView } from "./ApprovalPoliciesView"
+import { AssignmentControl, RowSaveIndicator } from "./AssignmentControl"
 import {
     useUpdateAssignmentRule,
     useCreateAssignmentRule,
@@ -119,19 +119,6 @@ function notifRuleToValues(rule: NotificationRule | undefined): NotificationValu
     }
 }
 
-// ─── Inline save indicator ────────────────────────────────────────────────────
-
-function RowSaveIndicator({ status }: { status: AutoSaveStatus }) {
-    return (
-        <div className="w-4 h-4 flex items-center justify-center shrink-0">
-            {status === "saving"  && <Loader2     className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-            {status === "synced"  && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
-            {status === "error"   && <AlertCircle  className="h-3.5 w-3.5 text-destructive" />}
-            {status === "invalid" && <AlertCircle  className="h-3.5 w-3.5 text-warning-text" />}
-        </div>
-    )
-}
-
 // ─── AssignmentModeToggle ─────────────────────────────────────────────────────
 
 function AssignmentModeToggle({
@@ -205,46 +192,6 @@ function AssignmentSelector({
     )
 }
 
-// ─── Row shell ────────────────────────────────────────────────────────────────
-
-function RowShell({
-    icon: Icon,
-    name,
-    description,
-    badgeLabel,
-    isRecurrent = false,
-    children,
-}: {
-    icon: React.ElementType
-    name: string
-    description: string
-    badgeLabel: string
-    isRecurrent?: boolean
-    children: React.ReactNode
-}) {
-    return (
-        <div className="surface-panel group p-3">
-            <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="flex items-center gap-3 min-w-[200px] flex-1">
-                    <div className="p-2 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors">
-                        <Icon className="h-4 w-4 text-primary/70" />
-                    </div>
-                    <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-semibold leading-none">{name}</h3>
-                            <Chip size="xs" intent="neutral" className="opacity-50">
-                                {isRecurrent ? "RECURRENTE" : badgeLabel}
-                            </Chip>
-                        </div>
-                        <p className="text-3xs text-muted-foreground line-clamp-1">{description}</p>
-                    </div>
-                </div>
-                {children}
-            </div>
-        </div>
-    )
-}
-
 // ─── AssignmentRuleRow ────────────────────────────────────────────────────────
 
 interface AssignmentRuleRowProps {
@@ -289,32 +236,28 @@ const AssignmentRuleRow = React.memo(function AssignmentRuleRow({ taskType, rule
     const userVal = form.watch("assigned_user")
     const groupVal = form.watch("assigned_group")
 
-    const badgeLabel = taskType.id.replace("OT_", "").replace("HUB_", "").replace("_APPROVAL", "")
-
     return (
-        <RowShell icon={Settings} name={taskType.name} description={taskType.description} badgeLabel={badgeLabel}>
-            <div className="flex flex-col sm:flex-row items-center gap-3">
-                <AssignmentModeToggle
+        <Section.Row
+            stackControl
+            title={taskType.name}
+            description={taskType.description}
+            control={(
+                <AssignmentControl
+                    label={taskType.name}
                     mode={mode}
-                    onSwitch={(m) => {
+                    userValue={userVal}
+                    groupValue={groupVal}
+                    status={status}
+                    onModeChange={(m) => {
                         form.setValue("mode", m)
                         if (m === "user") form.setValue("assigned_group", null)
                         else form.setValue("assigned_user", null)
                     }}
+                    onUserChange={(v) => form.setValue("assigned_user", v)}
+                    onGroupChange={(v) => form.setValue("assigned_group", v)}
                 />
-                <div className="w-full sm:w-[220px]">
-                    <AssignmentSelector
-                        mode={mode}
-                        userValue={userVal}
-                        groupValue={groupVal}
-                        groupValueMode="id"
-                        onUserChange={(v) => form.setValue("assigned_user", v)}
-                        onGroupChange={(v) => form.setValue("assigned_group", typeof v === "number" ? v : null)}
-                    />
-                </div>
-                <RowSaveIndicator status={status} />
-            </div>
-        </RowShell>
+            )}
+        />
     )
 })
 
@@ -396,50 +339,48 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
     const groupVal = assignmentForm.watch("assigned_group")
 
     return (
-        <RowShell icon={CalendarClock} name={taskType.name} description={taskType.description} badgeLabel="RECURRENTE" isRecurrent>
-            <div className="flex flex-col sm:flex-row items-center gap-3">
-                {/* Day input */}
-                <div className="flex items-center gap-2 px-3 py-1 bg-muted/30 rounded-md border border-border/50">
-                    <span className="text-3xs whitespace-nowrap text-muted-foreground font-medium">Día Gen:</span>
-                    <Controller
-                        control={dayForm.control}
-                        name="value"
-                        render={({ field }) => (
-                            <Input
-                                type="number"
-                                min="1"
-                                max="28"
-                                className="h-control-xs w-12 text-center text-xs p-0 font-mono"
-                                value={field.value}
-                                onChange={(e) => field.onChange(
-                                    e.target.value === "" ? NaN : parseInt(e.target.value, 10)
-                                )}
-                            />
-                        )}
-                    />
-                </div>
-
-                <AssignmentModeToggle
+        <Section.Row
+            stackControl
+            title={taskType.name}
+            description={taskType.description}
+            control={(
+                <AssignmentControl
+                    label={taskType.name}
                     mode={mode}
-                    onSwitch={(m) => {
+                    userValue={userVal}
+                    groupValue={groupVal}
+                    status={combinedStatus}
+                    onModeChange={(m) => {
                         assignmentForm.setValue("mode", m)
                         if (m === "user") assignmentForm.setValue("assigned_group", null)
                         else assignmentForm.setValue("assigned_user", null)
                     }}
-                />
-                <div className="w-full sm:w-[220px]">
-                    <AssignmentSelector
-                        mode={mode}
-                        userValue={userVal}
-                        groupValue={groupVal}
-                        groupValueMode="id"
-                        onUserChange={(v) => assignmentForm.setValue("assigned_user", v)}
-                        onGroupChange={(v) => assignmentForm.setValue("assigned_group", typeof v === "number" ? v : null)}
-                    />
-                </div>
-                <RowSaveIndicator status={combinedStatus} />
-            </div>
-        </RowShell>
+                    onUserChange={(v) => assignmentForm.setValue("assigned_user", v)}
+                    onGroupChange={(v) => assignmentForm.setValue("assigned_group", v)}
+                >
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">Día de generación</span>
+                        <Controller
+                            control={dayForm.control}
+                            name="value"
+                            render={({ field }) => (
+                                <Input
+                                    type="number"
+                                    min="1"
+                                    max="28"
+                                    aria-label={`Día de generación: ${taskType.name}`}
+                                    className="h-control-md w-20 font-mono"
+                                    value={Number.isNaN(field.value) ? "" : field.value}
+                                    onChange={(e) => field.onChange(
+                                        e.target.value === "" ? NaN : parseInt(e.target.value, 10)
+                                    )}
+                                />
+                            )}
+                        />
+                    </div>
+                </AssignmentControl>
+            )}
+        />
     )
 })
 
@@ -640,57 +581,30 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
             <Tabs value={activeTab} className="flex-1 min-h-0 flex flex-col space-y-4">
                 <FadeIn key={activeTab}>
                     <TabsContent value="approvals" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-                        <div className="grid gap-2">
+                        <Section title="Reglas de asignación" description="Un usuario recibe la tarea directamente; un grupo la deja disponible para cualquiera de sus miembros.">
                             {TASK_TYPES.map((type) => (
                                 <AssignmentRuleRow key={type.id} taskType={type} rule={ruleByType[type.id]} />
                             ))}
-                        </div>
-                        <Card className="border-dashed border-2 bg-muted/5 mt-4">
-                            <CardHeader>
-                                <CardTitle className="text-sm">Nota sobre Asignaciones</CardTitle>
-                                <CardDescription className="text-xs">
-                                    Si se selecciona un <strong>Usuario</strong>, la tarea se asignará directamente a él.
-                                    <br />
-                                    Si se selecciona un <strong>Grupo</strong>, la tarea quedará en un &quot;Pool&quot; visible para todos los miembros de ese grupo, y cualquiera podrá tomarla.
-                                </CardDescription>
-                            </CardHeader>
-                        </Card>
+                        </Section>
                     </TabsContent>
 
                     <TabsContent value="tasks" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
-                        <div>
-                            <h4 className="text-3xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">Tareas por Etapa (HUB)</h4>
-                            <div className="grid gap-2">
-                                {HUB_TASK_TYPES.map((type) => (
-                                    <AssignmentRuleRow key={type.id} taskType={type} rule={ruleByType[type.id]} />
-                                ))}
-                            </div>
-                        </div>
+                        <Section title="Tareas por etapa (HUB)" description="Se generan y completan automáticamente según el flujo del sistema.">
+                            {HUB_TASK_TYPES.map((type) => (
+                                <AssignmentRuleRow key={type.id} taskType={type} rule={ruleByType[type.id]} />
+                            ))}
+                        </Section>
 
-                        <div className="pt-4 border-t border-border/50">
-                            <h4 className="text-3xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">Tareas Recurrentes mensuales</h4>
-                            <div className="grid gap-2">
-                                {RECURRENT_TASK_TYPES.map((type) => (
-                                    <RecurrentRuleRow
-                                        key={type.id}
-                                        taskType={type}
-                                        rule={ruleByType[type.id]}
-                                        dayValue={recurrentSettings?.[type.dayField]}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-
-                        <Card className="border-dashed border-2 bg-muted/5 mt-4">
-                            <CardHeader className="py-4">
-                                <CardTitle className="text-xs">Automatización de Tareas</CardTitle>
-                                <CardDescription className="text-3xs">
-                                    Las tareas se generan y completan automáticamente según el flujo del sistema.
-                                    <br />
-                                    Para tareas recurrentes, el <strong>Día Gen</strong> indica cuándo se creará la tarea para el periodo anterior.
-                                </CardDescription>
-                            </CardHeader>
-                        </Card>
+                        <Section title="Tareas recurrentes mensuales" description="El día de generación indica cuándo se crea la tarea del periodo anterior.">
+                            {RECURRENT_TASK_TYPES.map((type) => (
+                                <RecurrentRuleRow
+                                    key={type.id}
+                                    taskType={type}
+                                    rule={ruleByType[type.id]}
+                                    dayValue={recurrentSettings?.[type.dayField]}
+                                />
+                            ))}
+                        </Section>
                     </TabsContent>
 
                     <TabsContent value="notif" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">

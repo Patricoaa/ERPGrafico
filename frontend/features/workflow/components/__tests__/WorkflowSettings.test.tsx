@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { WorkflowRule } from "@/types/entities"
+
+const mocks = vi.hoisted(() => ({
+    rules: [] as unknown[],
+    notificationRules: [] as unknown[],
+    recurrentSettings: {} as Record<string, number>,
+    updateAssignmentRule: vi.fn(),
+    createAssignmentRule: vi.fn(),
+    updateWorkflowSettings: vi.fn(),
+    updateNotificationRule: vi.fn(),
+    createNotificationRule: vi.fn(),
+}))
+
+vi.mock("../../hooks/useWorkflowQueries", () => ({
+    workflowKeys: { rules: () => ["r"], notificationRules: () => ["n"], recurrentSettings: () => ["s"] },
+    useWorkflowRulesQuery: () => ({ rules: mocks.rules, isLoading: false }),
+    useNotificationRulesQuery: () => ({ notificationRules: mocks.notificationRules, isLoading: false }),
+    useWorkflowRecurrentSettingsQuery: () => ({ recurrentSettings: mocks.recurrentSettings, isLoading: false }),
+}))
+vi.mock("../../hooks/useWorkflowMutations", () => ({
+    useUpdateAssignmentRule: () => ({ updateAssignmentRule: mocks.updateAssignmentRule }),
+    useCreateAssignmentRule: () => ({ createAssignmentRule: mocks.createAssignmentRule }),
+    useUpdateWorkflowSettings: () => ({ updateWorkflowSettings: mocks.updateWorkflowSettings }),
+    useUpdateNotificationRule: () => ({ updateNotificationRule: mocks.updateNotificationRule }),
+    useCreateNotificationRule: () => ({ createNotificationRule: mocks.createNotificationRule }),
+}))
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }))
+vi.mock("@/lib/invalidation", () => ({ invalidateCrossFeature: vi.fn() }))
+vi.mock("../ApprovalPoliciesView", () => ({ ApprovalPoliciesView: () => null }))
+// Los selectores tienen sus propias pruebas; aquí importa qué reciben y qué se guarda.
+vi.mock("@/components/selectors/UserSelector", () => ({
+    UserSelector: (p: { ariaLabel?: string; onChange: (v: number) => void }) => (
+        <button type="button" aria-label={p.ariaLabel} onClick={() => p.onChange(3)}>usuario</button>
+    ),
+}))
+vi.mock("@/components/selectors/GroupSelector", () => ({
+    GroupSelector: (p: { ariaLabel?: string; onChange: (v: number) => void }) => (
+        <button type="button" aria-label={p.ariaLabel} onClick={() => p.onChange(5)}>grupo</button>
+    ),
+}))
+
+import { WorkflowSettings } from "../WorkflowSettings"
+
+const STOCK = "Aprobación de Stock"
+const userRule: WorkflowRule = { id: 1, task_type: "OT_MATERIAL_APPROVAL", assigned_user: 3, assigned_group: null }
+
+const modeGroup = (label: string) => screen.getByLabelText(`Tipo de responsable: ${label}`)
+const mode = (label: string, option: "Usuario" | "Grupo") => within(modeGroup(label)).getByRole("radio", { name: option })
+const owner = (label: string) => screen.getByRole("button", { name: `Responsable: ${label}` })
+const pause = () => new Promise((resolve) => setTimeout(resolve, 600))
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.rules = []
+    mocks.notificationRules = []
+    mocks.recurrentSettings = { f29_creation_day: 1, f29_payment_day: 12, period_close_day: 5, low_margin_threshold_percent: 10 }
+})
+
+describe("WorkflowSettings · asignaciones", () => {
+    it("aprobaciones lista 7 filas en una sección", () => {
+        render(<WorkflowSettings activeTab="approvals" />)
+        expect(screen.getByRole("heading", { name: "Reglas de asignación" })).toBeInTheDocument()
+        expect(screen.getAllByRole("listitem")).toHaveLength(7)
+    })
+
+    it("cambiar a grupo y elegirlo guarda sin usuario", async () => {
+        mocks.rules = [userRule]
+        render(<WorkflowSettings activeTab="approvals" />)
+        await userEvent.click(mode(STOCK, "Grupo"))
+        await userEvent.click(owner(STOCK))
+        await waitFor(() => expect(mocks.updateAssignmentRule).toHaveBeenLastCalledWith({
+            id: 1, data: { task_type: "OT_MATERIAL_APPROVAL", assigned_user: null, assigned_group: 5 },
+        }))
+    })
+
+    it("pulsar la opción activa no cambia el modo", async () => {
+        mocks.rules = [userRule]
+        render(<WorkflowSettings activeTab="approvals" />)
+        await userEvent.click(mode(STOCK, "Usuario"))
+        expect(mode(STOCK, "Usuario")).toBeChecked()
+        expect(owner(STOCK)).toHaveTextContent("usuario")
+        await pause()
+        expect(mocks.updateAssignmentRule).not.toHaveBeenCalled()
+    })
+
+    it("sin regla previa crea una", async () => {
+        render(<WorkflowSettings activeTab="approvals" />)
+        await userEvent.click(owner(STOCK))
+        await waitFor(() => expect(mocks.createAssignmentRule).toHaveBeenCalledWith({
+            task_type: "OT_MATERIAL_APPROVAL", assigned_user: null, assigned_group: 5,
+        }))
+    })
+
+    it("tareas separa HUB y recurrentes", () => {
+        render(<WorkflowSettings activeTab="tasks" />)
+        expect(screen.getByRole("heading", { name: "Tareas por etapa (HUB)" })).toBeInTheDocument()
+        expect(screen.getByRole("heading", { name: "Tareas recurrentes mensuales" })).toBeInTheDocument()
+        expect(screen.getAllByRole("listitem")).toHaveLength(8)
+        expect(screen.getAllByRole("spinbutton", { name: /^Día de generación: / })).toHaveLength(3)
+    })
+
+    it("día válido se guarda, fuera de rango no", async () => {
+        render(<WorkflowSettings activeTab="tasks" />)
+        const day = screen.getByRole("spinbutton", { name: "Día de generación: Creación F29" })
+        await userEvent.tripleClick(day)
+        await userEvent.keyboard("15")
+        await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ f29_creation_day: 15 }))
+        mocks.updateWorkflowSettings.mockClear()
+        await userEvent.tripleClick(day)
+        await userEvent.keyboard("40")
+        await pause()
+        expect(mocks.updateWorkflowSettings).not.toHaveBeenCalledWith({ f29_creation_day: 40 })
+    })
+})
+
