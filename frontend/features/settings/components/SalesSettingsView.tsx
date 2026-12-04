@@ -41,8 +41,8 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
                 variant="segmented"
                 className="w-fit"
             >
-                <ToggleGroupItem value="user" size="sm"><UserIcon className="h-3 w-3" />Usuario</ToggleGroupItem>
-                <ToggleGroupItem value="group" size="sm"><UsersIcon className="h-3 w-3" />Grupo</ToggleGroupItem>
+                <ToggleGroupItem value="user" size="sm"><UserIcon className="h-3 w-3" /></ToggleGroupItem>
+                <ToggleGroupItem value="group" size="sm"><UsersIcon className="h-3 w-3" /></ToggleGroupItem>
             </ToggleGroup>
 
             <div className="w-64">

@@ -24,7 +24,7 @@ const ToggleGroup = React.forwardRef<
         data-variant={variant ?? "default"}
         className={cn(
             variant === "segmented"
-                ? "inline-flex items-center gap-0.5 rounded-md border border-border bg-muted p-0.5"
+                ? "inline-flex items-center gap-0.5 rounded-sm border border-border bg-muted p-0.5"
                 : "flex items-center justify-center gap-1",
             className,
         )}

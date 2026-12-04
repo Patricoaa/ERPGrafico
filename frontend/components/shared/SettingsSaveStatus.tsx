@@ -18,29 +18,16 @@ const SettingsSaveStatusContext = createContext<SettingsSaveStatusContextValue |
 
 export function SettingsSaveStatusProvider({ children }: { children: React.ReactNode }) {
   const [value, setValue] = useState<SettingsSaveStatusValue>({ status: "idle", invalidReason: null, lastSavedAt: null, retry: () => undefined })
-  const setStatus = React.useCallback((next: SettingsSaveStatusValue) => {
-    // Bail out when nothing changed: context identity changes on every state
-    // write, so redundant writes here would cascade into render loops.
-    setValue((prev) =>
-      prev.status === next.status &&
-      prev.invalidReason === next.invalidReason &&
-      prev.lastSavedAt === next.lastSavedAt &&
-      prev.retry === next.retry
-        ? prev
-        : next,
-    )
-  }, [])
+  const setStatus = React.useCallback((next: SettingsSaveStatusValue) => setValue(next), [])
   const context = useMemo(() => ({ ...value, setStatus }), [value, setStatus])
   return <SettingsSaveStatusContext.Provider value={context}>{children}</SettingsSaveStatusContext.Provider>
 }
 
 export function useSettingsSaveStatus(value: SettingsSaveStatusValue) {
   const context = useContext(SettingsSaveStatusContext)
-  const setStatus = context?.setStatus
-  const { status, invalidReason, lastSavedAt, retry } = value
   useEffect(() => {
-    setStatus?.({ status, invalidReason, lastSavedAt, retry })
-  }, [setStatus, status, invalidReason, lastSavedAt, retry])
+    context?.setStatus(value)
+  }, [context, value.status, value.invalidReason, value.lastSavedAt, value.retry])
 }
 
 export function SettingsSaveHeaderBadge() {
