@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react"
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { AutoSaveStatusBadge, type AutoSaveStatusBadgeProps } from "./AutoSaveStatusBadge"
 
 interface SettingsSaveStatusValue {
@@ -25,9 +25,11 @@ export function SettingsSaveStatusProvider({ children }: { children: React.React
 
 export function useSettingsSaveStatus(value: SettingsSaveStatusValue) {
   const context = useContext(SettingsSaveStatusContext)
+  const contextRef = useRef(context)
+  contextRef.current = context
   useEffect(() => {
-    context?.setStatus(value)
-  }, [context, value.status, value.invalidReason, value.lastSavedAt, value.retry])
+    contextRef.current?.setStatus(value)
+  }, [value.status, value.invalidReason, value.lastSavedAt, value.retry])
 }
 
 export function SettingsSaveHeaderBadge() {
