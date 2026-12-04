@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.56](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.55...v0.4.56) (2026-12-04)
+
+
+### ⚙️ Refactors
+
+* **settings:** restaura la migración de las vistas a Section.Row ([b9cbe8f](https://github.com/Patricoaa/ERPGrafico/commit/b9cbe8f7c2c38c08c5ea9cac7a914762802a396a)), closes [#463](https://github.com/Patricoaa/ERPGrafico/issues/463)
+
+
+### ✨ Features
+
+* ajustes menores UI ([12fd976](https://github.com/Patricoaa/ERPGrafico/commit/12fd97647178976b00a19376477ab4c936138898))
+
+
+### 🐛 Bug Fixes
+
+* **settings:** aviso de guardado como franja a sangre y tiempo relativo vivo ([1d2e90f](https://github.com/Patricoaa/ERPGrafico/commit/1d2e90f8770884f74bc1531437ad5b7ac5eb84ca))
+* **settings:** estado de guardado bajo la vista y sin bucle de render ([2e7c64d](https://github.com/Patricoaa/ERPGrafico/commit/2e7c64dba8c4253fa6eba71a2167e7d6d035d26e))
+
 ### [0.4.55](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.54...v0.4.55) (2026-12-04)
 
 
