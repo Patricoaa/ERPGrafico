@@ -12,6 +12,7 @@ import { Settings2 } from "lucide-react"
 
 import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section, DataCell } from "@/components/shared"
 import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
+import { useInitializeForm } from "@/hooks/useInitializeForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useHrSettings } from '@/features/hr'
@@ -38,24 +39,17 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
         }
     })
 
-    // Initialize form when settings load
-    const settingsRef = useCallback(() => {
-        if (settings) {
-            globalForm.reset({
-                uf_current_value: settings.uf_current_value,
-                utm_current_value: settings.utm_current_value,
-                min_wage_value: settings.min_wage_value || "500000",
-                loan_deduction_cap_percent: settings.loan_deduction_cap_percent ?? "15",
-            })
-        }
-    }, [settings, globalForm])
-
-    // Run once when settings first load
-    const [formInitialized, setFormInitialized] = useState(false)
-    if (settings && !formInitialized) {
-        settingsRef()
-        setFormInitialized(true)
-    }
+    // El reset va en un efecto: hacerlo durante el render actualiza los campos ya montados.
+    useInitializeForm({
+        form: globalForm,
+        data: settings ?? undefined,
+        mapData: (s) => ({
+            uf_current_value: s.uf_current_value,
+            utm_current_value: s.utm_current_value,
+            min_wage_value: s.min_wage_value || "500000",
+            loan_deduction_cap_percent: s.loan_deduction_cap_percent ?? "15",
+        }),
+    })
 
     const afpDeleteConfirm = useConfirmAction<number>(async (id) => {
         try {

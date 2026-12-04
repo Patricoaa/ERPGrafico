@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn(), hr: {} as Record<string, unknown> }))
@@ -37,5 +37,21 @@ describe("HRSettingsView · previsión", () => {
         await userEvent.click(screen.getByRole("button", { name: "Configurar Habitat" }))
         const submit = await screen.findByRole("button", { name: /Guardar Institución/i })
         expect(submit.parentElement?.className).not.toContain("border-t")
+    })
+})
+
+describe("HRSettingsView · indicadores", () => {
+    it("carga los datos que llegan después sin actualizar otro componente durante el render", async () => {
+        const error = vi.spyOn(console, "error")
+        const view = render(<HRSettingsView activeTab="global" />)
+        mocks.hr.settings = { uf_current_value: "38000", utm_current_value: "66000", min_wage_value: "", loan_deduction_cap_percent: "20" }
+        view.rerender(<HRSettingsView activeTab="global" />)
+        const value = (name: string) => (screen.getByRole("spinbutton", { name }) as HTMLInputElement).value
+        await waitFor(() => expect(value("Valor UF actual en pesos")).toBe("38000"))
+        expect(value("Sueldo mínimo en pesos")).toBe("500000")
+        expect(value("Tope de descuentos porcentual")).toBe("20")
+        expect(error.mock.calls.flat().join(" ")).not.toContain("while rendering a different component")
+        error.mockRestore()
+        mocks.hr.settings = undefined
     })
 })
