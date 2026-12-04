@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useCallback, useState } from "react"
 import { useForm, useWatch, type ControllerRenderProps, type Path } from "react-hook-form"
 import { Database, Loader2 } from "lucide-react"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -787,9 +787,19 @@ function ImpuestosForm() {
         defaultValues: IMPUESTOS_DEFAULTS,
     })
 
-    useEffect(() => {
-        if (settings) form.reset(settings)
-    }, [settings, form])
+    useInitializeForm({
+        form,
+        data: settings,
+        mapData: (s) => {
+            const formatted: Partial<TaxFormValues> = {}
+            const keys = Object.keys(taxSchema.shape) as (keyof TaxFormValues)[]
+            keys.forEach((key) => {
+                const val = (s as unknown as Record<string, unknown>)[key]
+                    ; (formatted as Record<string, unknown>)[key] = val ? val.toString() : null
+            })
+            return formatted as TaxFormValues
+        },
+    })
 
     const onSave = useCallback(async (data: TaxFormValues) => {
         await updateSettings(data as unknown as Record<string, unknown>)

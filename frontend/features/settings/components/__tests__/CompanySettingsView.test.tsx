@@ -15,7 +15,8 @@ vi.mock("@/features/settings", () => ({
     useCompanySettings: () => ({ settings: mocks.settings, isLoading: false, updateSettings: mocks.updateSettings }),
 }))
 vi.mock("@/features/contacts", () => ({ contactsApi: { getContact: mocks.getContact } }))
-vi.mock("@/hooks/useAutoSaveForm", () => ({
+vi.mock("@/hooks/useAutoSaveForm", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/hooks/useAutoSaveForm")>()),
     useAutoSaveForm: ({ form }: { form: { getValues: () => Record<string, unknown> } }) => {
         mocks.form = form
         return { status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }

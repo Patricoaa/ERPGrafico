@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Settings2 } from "lucide-react"
 
 import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section } from "@/components/shared"
-import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
+import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useHrSettings } from '@/features/hr'
@@ -74,6 +74,7 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
         form: globalForm,
         onSave: onSaveGlobal,
         enabled: !isLoading,
+        validate: zodValidate(globalSettingsSchema),
     })
 
     useUnsavedChangesGuard(globalStatus)

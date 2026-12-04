@@ -8,7 +8,7 @@ import { Form, FormField } from "@/components/ui/form"
 import { ChoiceCard, ChoiceGroup, Skeleton, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
+import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { useCompanySettings } from "../hooks/useCompanySettings"
 import { useDocumentPreview, useDocumentSettings } from "../hooks/useDocumentSettings"
@@ -52,14 +52,14 @@ export function DocumentSettingsView() {
     })
 
     useEffect(() => {
-        if (settings) form.reset(settings)
+        if (settings) form.reset(settings, { keepDirtyValues: true })
     }, [settings, form])
 
     const onSave = useCallback(async (data: DocumentSettingsFormValues) => {
         await updateSettings(data)
     }, [updateSettings])
 
-    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: !!settings })
+    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: !!settings, validate: zodValidate(documentSettingsSchema) })
     useUnsavedChangesGuard(status)
     useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 

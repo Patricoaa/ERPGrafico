@@ -26,7 +26,8 @@ vi.mock("../../hooks/useDocumentSettings", () => ({
 vi.mock("../../hooks/useCompanySettings", () => ({
     useCompanySettings: () => state.company,
 }))
-vi.mock("@/hooks/useAutoSaveForm", () => ({
+vi.mock("@/hooks/useAutoSaveForm", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/hooks/useAutoSaveForm")>()),
     useAutoSaveForm: () => ({ status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }),
 }))
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: vi.fn() }))

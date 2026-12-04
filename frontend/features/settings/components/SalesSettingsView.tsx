@@ -108,7 +108,7 @@ export function SalesSettingsView({ activeTab = "income" }: { activeTab?: string
                 pos_global_discount_user: settings.pos_global_discount_user ?? null,
                 pos_global_discount_group: settings.pos_global_discount_group ?? "",
                 credit_auto_block_days: settings.credit_auto_block_days ?? null,
-            })
+            }, { keepDirtyValues: true })
         }
     }, [settings, form])
 

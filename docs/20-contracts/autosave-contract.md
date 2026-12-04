@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: autosave-contract
 status: active
 owner: frontend-team
-last_review: 2026-05-05
+last_review: 2026-12-04
 stability: contract-changes-require-ADR
 preconditions:
   - hook-contracts.md
@@ -91,10 +91,16 @@ const { status, invalidReason, lastSavedAt, flush, retry } = useAutoSaveForm({
 ### Garantías
 
 1. **Coalescencia**: ediciones consecutivas dentro de la ventana de debounce producen un único `onSave`.
-2. **No concurrencia**: si un save está en vuelo, no se programa otro hasta que termina; ediciones durante `saving` agendan un nuevo ciclo al concluir.
+2. **No concurrencia**: si un save está en vuelo, no se programa otro hasta que termina; ediciones durante `saving` agendan un nuevo ciclo al concluir (también si el save falla o la vista se cierra). Mientras tanto esos campos siguen marcados como sucios.
 3. **Sin loop tras success**: el reset interno tras `onSave` está marcado por un ref para que el `watch` no reagende.
 4. **Flush en unmount**: si el componente se desmonta con cambios pendientes, el hook intenta guardar antes de que React limpie el efecto.
 5. **Validez como gate**: cuando `validate` devuelve string, ningún PATCH se emite; el motivo es legible y queda expuesto vía `invalidReason` para UI o tooltip.
+
+### Reglas para quien consume el hook
+
+- Si la vista recarga el formulario con cada respuesta del servidor, usar `form.reset(values, { keepDirtyValues: true })`: un refresco no puede pisar lo que aún no se guarda.
+- Un `DecimalField` llega como texto: convertirlo con `Number()` antes del `reset`.
+- Si el esquema Zod tiene restricciones, pasar `validate: zodValidate(schema)` (exportado junto al hook): sin `validate` se envía lo que haya, aunque el campo muestre error.
 
 ### Restricciones
 

@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { formatRUT } from "@/lib/utils/format"
 import { cn } from "@/lib/utils"
-import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
+import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
 import { resolveMediaUrl } from "@/lib/media-url"
@@ -107,7 +107,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                 ...settings,
                 brand_color: settings.brand_color || "",
                 contact: settings.contact || null,
-            })
+            }, { keepDirtyValues: true })
         }
     }, [settings, form])
 
@@ -115,7 +115,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
         await updateSettings(data as unknown as Partial<CompanySettings>)
     }, [updateSettings])
 
-    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
+    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true, validate: zodValidate(companySchema) })
 
     useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
