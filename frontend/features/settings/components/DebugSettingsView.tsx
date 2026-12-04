@@ -4,10 +4,9 @@ import { Bug } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Banner, EmptyState, Skeleton, SubmitButton } from "@/components/shared"
+import { EmptyState, Section, Skeleton, SubmitButton } from "@/components/shared"
 import { formatDebugClock } from "@/lib/debug-clock"
 import { useDebugClock } from "../hooks/useDebugClock"
 import { useDebugToolsAccess } from "../hooks/useDebugToolsAccess"
@@ -58,49 +57,48 @@ export function DebugSettingsView() {
     }
 
     return (
-        <Card className="max-w-xl">
-            <CardHeader>
-                <div className="flex items-center gap-2">
-                    <Bug className="h-4 w-4 text-muted-foreground" />
-                    <CardTitle className="text-base">Reloj del servidor</CardTitle>
-                </div>
-                <CardDescription>
-                    Solo desarrollo. Altera la hora de todo el servidor (hora de Santiago); Celery Beat y las APIs externas siguen en hora real. Las sesiones sobreviven a los cambios de hora; si aparece un 401, vuelve a iniciar sesión.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                    <div>
-                        <p className="text-sm text-muted-foreground">Hora actual del servidor</p>
-                        <p className="text-sm font-medium tabular-nums text-foreground">{formatDebugClock(clock.now)}</p>
-                    </div>
-                    <span className="text-sm font-medium text-foreground">{clock.active ? "Reloj alterado" : "Hora real"}</span>
-                </div>
-                {clock.active && <Banner tone="warning">El reloj del servidor está alterado.</Banner>}
+        <div className="max-w-xl mx-auto">
+            <Section
+                title="Reloj del servidor"
+                description="Solo desarrollo. Altera la hora de todo el servidor (hora de Santiago); Celery Beat y las APIs externas siguen en hora real. Las sesiones sobreviven a los cambios de hora."
+                icon={Bug}
+            >
+                <Section.Row
+                    title="Hora actual del servidor"
+                    description={clock.active ? "Reloj alterado" : "Hora real"}
+                    value={formatDebugClock(clock.now)}
+                    plain
+                />
+                {clock.active && <Section.Note tone="warning">El reloj del servidor está alterado.</Section.Note>}
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
                         <FormField
                             control={form.control}
                             name="datetime"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Fecha y hora</FormLabel>
-                                    <FormControl>
-                                        <Input type="datetime-local" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
+                            render={({ field, fieldState }) => (
+                                <Section.Row
+                                    title="Fecha y hora"
+                                    description="Fija una hora de servidor para pruebas locales."
+                                    control={(
+                                        <div className="w-56">
+                                            <Input type="datetime-local" aria-label="Fecha y hora" {...field} className="h-control-md" aria-invalid={!!fieldState.error} />
+                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                        </div>
+                                    )}
+                                    actions={(
+                                        <div className="flex shrink-0 gap-1">
+                                            <SubmitButton loading={isSaving}>Fijar hora</SubmitButton>
+                                            <Button type="button" variant="ghost" size="sm" disabled={isSaving || !clock.active} onClick={() => void onReset()}>
+                                                Volver a la hora real
+                                            </Button>
+                                        </div>
+                                    )}
+                                />
                             )}
                         />
-                        <div className="flex gap-2">
-                            <SubmitButton loading={isSaving}>Fijar hora</SubmitButton>
-                            <Button type="button" variant="outline" disabled={isSaving || !clock.active} onClick={() => void onReset()}>
-                                Volver a la hora real
-                            </Button>
-                        </div>
                     </form>
                 </Form>
-            </CardContent>
-        </Card>
+            </Section>
+        </div>
     )
 }

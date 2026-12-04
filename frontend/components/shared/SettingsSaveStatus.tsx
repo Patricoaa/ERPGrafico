@@ -43,15 +43,34 @@ export function useSettingsSaveStatus(value: SettingsSaveStatusValue) {
   }, [setStatus, status, invalidReason, lastSavedAt, retry])
 }
 
-export function SettingsSaveHeaderBadge() {
+function SettingsSaveFooter() {
   const context = useContext(SettingsSaveStatusContext)
   if (!context) return null
   return (
-    <AutoSaveStatusBadge
-      status={context.status}
-      invalidReason={context.invalidReason}
-      lastSavedAt={context.lastSavedAt}
-      onRetry={context.retry}
-    />
+    <div className="grid shrink-0">
+      <AutoSaveStatusBadge
+        status={context.status}
+        invalidReason={context.invalidReason}
+        lastSavedAt={context.lastSavedAt}
+        onRetry={context.retry}
+        className="flex-1 rounded-none"
+      />
+    </div>
+  )
+}
+
+/**
+ * Workspace de un modal de configuración: la vista hace scroll y el estado de
+ * guardado queda fijo bajo ella como franja a sangre, sin cubrir el riel. El contenedor padre no debe
+ * hacer scroll ni aplicar padding.
+ */
+export function SettingsSaveBody({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto custom-scrollbar p-4 sm:p-8">
+        {children}
+      </div>
+      <SettingsSaveFooter />
+    </>
   )
 }

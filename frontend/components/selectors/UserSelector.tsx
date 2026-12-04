@@ -75,6 +75,7 @@ export function UserSelector({
                     title={user.username}
                     subtitle={user.email}
                     selected={selectedUser?.id === user.id}
+                    
                 />
             )}
             trigger={
@@ -85,6 +86,7 @@ export function UserSelector({
                     icon={<UserIcon className="h-3.5 w-3.5 shrink-0 text-primary" />}
                     open={open}
                     disabled={disabled}
+                    className="bg-transparent border border-border"
                 >
                     <span className={`${SELECTOR_VALUE_CLASS} truncate`}>{selectedUser?.username}</span>
                     <span className="text-3xs text-muted-foreground shrink-0 hidden sm:inline">{selectedUser?.email}</span>

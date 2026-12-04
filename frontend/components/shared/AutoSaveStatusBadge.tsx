@@ -54,6 +54,14 @@ export function AutoSaveStatusBadge({
     const Icon = descriptor.icon
 
     const showSavedAt = status === "idle" && lastSavedAt
+
+    // El tiempo relativo se calcula al renderizar: sin este pulso quedaría congelado.
+    const [, setTick] = React.useState(0)
+    React.useEffect(() => {
+        if (!showSavedAt) return
+        const timer = setInterval(() => setTick((tick) => tick + 1), 5000)
+        return () => clearInterval(timer)
+    }, [showSavedAt])
     const tooltipContent =
         status === "invalid"
             ? invalidReason

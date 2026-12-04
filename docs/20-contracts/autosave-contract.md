@@ -112,6 +112,12 @@ Engancha `beforeunload` mientras `status ∈ {dirty, saving, invalid}` para adve
 
 > **Limitación**: los navegadores muestran un texto genérico, no el `returnValue` que pasemos. La función igualmente cumple su rol de bloquear la salida.
 
+## Modales de configuración
+
+El estado de guardado se muestra una sola vez, como franja a sangre (sin padding) fija bajo la vista y sin cubrir el riel; nunca en la cabecera del modal. Un único `SettingsSaveStatusProvider` envuelve el modal, cada vista publica con `useSettingsSaveStatus` y el contenido del workspace va dentro de `SettingsSaveBody` (el contenedor padre sin padding ni scroll: `noPadding` + `contentClassName="overflow-hidden"`). No anidar un segundo proveedor: la vista publicaría en el interior y el exterior quedaría en «Sin cambios».
+
+---
+
 ## `AutoSaveStatusBadge`
 
 ```tsx

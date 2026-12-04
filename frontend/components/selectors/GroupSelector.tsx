@@ -104,6 +104,7 @@ export function GroupSelector({
                     icon={<Users className="h-3.5 w-3.5 shrink-0 text-primary" />}
                     open={open}
                     disabled={disabled}
+                    className="w-full bg-transparent border border-border"
                 >
                     <span className={`${SELECTOR_VALUE_CLASS} truncate`}>{selectedGroup?.name ?? String(value ?? '')}</span>
                 </SelectorTrigger>

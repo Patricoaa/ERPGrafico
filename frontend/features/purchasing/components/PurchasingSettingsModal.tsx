@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Settings, FileText } from "lucide-react"
-import { BaseModal, DrawerLayout, RailNav, SettingsSaveHeaderBadge, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
+import { BaseModal, DrawerLayout, RailNav, SettingsSaveBody, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 import { DteSettingsView } from "@/features/settings"
 
 interface PurchasingSettingsModalProps {
@@ -42,7 +42,6 @@ export function PurchasingSettingsModal({
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
-            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
                     leftRail={
@@ -55,13 +54,15 @@ export function PurchasingSettingsModal({
                     }
                     leftRailWidth="w-14 sm:w-56"
                     noPadding
-                    contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
+                    contentClassName="overflow-hidden"
                 >
-                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                        {activeSection === "dtes" && (
-                            <DteSettingsView side="receive" />
-                        )}
-                    </div>
+                    <SettingsSaveBody>
+                        <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                            {activeSection === "dtes" && (
+                                <DteSettingsView side="receive" />
+                            )}
+                        </div>
+                    </SettingsSaveBody>
                 </DrawerLayout>
         </BaseModal>
         </SettingsSaveStatusProvider>

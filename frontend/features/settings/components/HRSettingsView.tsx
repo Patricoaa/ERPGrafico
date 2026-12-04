@@ -5,12 +5,12 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type * as z from "zod"
 import { toast } from "sonner"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Settings2 } from "lucide-react"
 
-import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus } from "@/components/shared"
+import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
@@ -88,24 +88,19 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                     <div className="space-y-6 m-0 p-0 border-0 outline-none mt-6">
                         <div className="flex justify-end"></div>
                         <Form {...globalForm}>
-                            <div className="grid gap-6">
-                                <Card variant="default">
-                                    <CardHeader>
-                                        <CardTitle className="text-lg text-primary">Indicadores Económicos</CardTitle>
-                                        <CardDescription>Valores oficiales para el cálculo mensual</CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <Section title="Indicadores económicos" description="Valores oficiales para el cálculo mensual.">
                                         <FormField
                                             control={globalForm.control}
                                             name="uf_current_value"
                                             render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Valor UF Actual ($)"
-                                                    type="number"
-                                                    step="1"
-                                                    className="font-mono"
-                                                    error={fieldState.error?.message}
-                                                    {...field}
+                                                <Section.Row
+                                                    title="Valor UF actual"
+                                                    control={(
+                                                        <div className="w-36">
+                                                            <Input aria-label="Valor UF actual en pesos" type="number" step="1" className="h-control-md font-mono" aria-invalid={!!fieldState.error} {...field} />
+                                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                        </div>
+                                                    )}
                                                 />
                                             )}
                                         />
@@ -113,12 +108,14 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                                             control={globalForm.control}
                                             name="min_wage_value"
                                             render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Sueldo Mínimo ($)"
-                                                    type="number"
-                                                    className="font-mono"
-                                                    error={fieldState.error?.message}
-                                                    {...field}
+                                                <Section.Row
+                                                    title="Sueldo mínimo"
+                                                    control={(
+                                                        <div className="w-36">
+                                                            <Input aria-label="Sueldo mínimo en pesos" type="number" className="h-control-md font-mono" aria-invalid={!!fieldState.error} {...field} />
+                                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                        </div>
+                                                    )}
                                                 />
                                             )}
                                         />
@@ -126,14 +123,15 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                                             control={globalForm.control}
                                             name="loan_deduction_cap_percent"
                                             render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Tope de descuentos (% de haberes)"
-                                                    type="number"
-                                                    step="1"
-                                                    className="font-mono"
-                                                    hint="Sobre este porcentaje se advierte al asignar anticipos o cuotas."
-                                                    error={fieldState.error?.message}
-                                                    {...field}
+                                                <Section.Row
+                                                    title="Tope de descuentos"
+                                                    description="Porcentaje máximo de haberes; se advierte al asignar anticipos o cuotas."
+                                                    control={(
+                                                        <div className="w-28">
+                                                            <Input aria-label="Tope de descuentos porcentual" type="number" step="1" className="h-control-md font-mono" aria-invalid={!!fieldState.error} {...field} />
+                                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                        </div>
+                                                    )}
                                                 />
                                             )}
                                         />
@@ -141,21 +139,18 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                                             control={globalForm.control}
                                             name="utm_current_value"
                                             render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    label="Valor UTM Actual ($)"
-                                                    type="number"
-                                                    step="1"
-                                                    className="font-mono"
-                                                    error={fieldState.error?.message}
-                                                    {...field}
+                                                <Section.Row
+                                                    title="Valor UTM actual"
+                                                    control={(
+                                                        <div className="w-36">
+                                                            <Input aria-label="Valor UTM actual en pesos" type="number" step="1" className="h-control-md font-mono" aria-invalid={!!fieldState.error} {...field} />
+                                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                        </div>
+                                                    )}
                                                 />
                                             )}
                                         />
-                                    </CardContent>
-                                </Card>
-
-
-                            </div>
+                            </Section>
                         </Form>
                     </div>
                 )}
@@ -163,39 +158,32 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                 {/* --- Tab: Previsión --- */}
                 {activeTab === "previsional" && (
                     <div className="space-y-6 m-0 p-0 border-0 outline-none mt-6">
-                        <div className="flex justify-between items-center px-1">
-                            <div>
-                                <h3 className="text-sm font-black uppercase text-primary tracking-widest">Instituciones Previsionales (AFP)</h3>
-                                <p className="text-3xs uppercase font-bold text-muted-foreground">Gestión de comisiones para cálculo individual</p>
-                            </div>
-                            <AFPDialog onSaved={() => refetch()} onCreate={createAfp} onUpdate={updateAfp} />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <Section
+                            title="Instituciones previsionales (AFP)"
+                            description="Gestión de comisiones para cálculo individual."
+                            actions={<AFPDialog onSaved={() => refetch()} onCreate={createAfp} onUpdate={updateAfp} />}
+                            isEmpty={afps.length === 0}
+                            emptyTitle="Sin instituciones previsionales"
+                            emptyDescription="Agrega una AFP para configurar sus comisiones."
+                        >
                             {afps.map((afp) => (
-                                <Card key={afp.id} variant="default" className="relative overflow-hidden group hover:border-primary/50 transition-all">
-                                    <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <AFPDialog afp={afp} onSaved={() => refetch()} onCreate={createAfp} onUpdate={updateAfp} />
-                                    </div>
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="text-lg text-primary">{afp.name}</CardTitle>
-                                        <CardDescription className="text-2xl font-black text-primary">
-                                            {afp.percentage}%
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="text-4xs uppercase text-muted-foreground font-bold mb-1 opacity-60">Pasivo de Pago</div>
-                                        <div className="text-3xs truncate font-mono bg-primary/5 p-1.5 rounded-sm border border-primary/10 inline-block max-w-full text-primary font-bold">
-                                            {afp.account ? "CENTRALIZADA" : "SIN CUENTA"}
+                                <Section.Row
+                                    key={afp.id}
+                                    title={afp.name}
+                                    description={afp.account ? "Cuenta pasivo individual centralizada" : "Sin cuenta pasivo individual"}
+                                    value={`${afp.percentage}%`}
+                                    plain
+                                    actions={(
+                                        <div className="flex items-center gap-1">
+                                            <AFPDialog afp={afp} onSaved={() => refetch()} onCreate={createAfp} onUpdate={updateAfp} />
+                                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => afpDeleteConfirm.requestConfirm(afp.id)}>
+                                                Eliminar
+                                            </Button>
                                         </div>
-                                        <Button variant="ghost" size="sm" className="mt-4 w-full text-4xs font-medium uppercase text-destructive hover:bg-destructive/10 rounded-sm"
-                                            onClick={() => afpDeleteConfirm.requestConfirm(afp.id)}>
-                                            Eliminar Institución
-                                        </Button>
-                                    </CardContent>
-                                </Card>
+                                    )}
+                                />
                             ))}
-                        </div>
+                        </Section>
                     </div>
                 )}
             </FadeIn>
