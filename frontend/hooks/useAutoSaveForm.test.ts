@@ -2,7 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { useAutoSaveForm } from './useAutoSaveForm'
+import { z } from 'zod'
+import { useAutoSaveForm, zodValidate } from './useAutoSaveForm'
 
 interface TestFormValues {
     name: string
@@ -210,5 +211,122 @@ describe('useAutoSaveForm', () => {
 
         await wait(80)
         expect(onSave).not.toHaveBeenCalled()
+    })
+
+    describe('cambios hechos mientras se guarda', () => {
+        function deferredSave() {
+            const resolvers: Array<(ok: boolean) => void> = []
+            const onSave = vi.fn((_values: TestFormValues) => new Promise<void>((resolve, reject) => {
+                resolvers.push((ok) => (ok ? resolve() : reject(new Error('x'))))
+            }))
+            return { onSave, settle: (ok = true) => act(async () => { resolvers.shift()?.(ok) }) }
+        }
+
+        const type = (result: ReturnType<typeof setupHook>['result'], name: string) =>
+            act(() => { result.current.form.setValue('name', name, { shouldDirty: true }) })
+
+        it('se envían al terminar y el formulario sigue sucio entretanto', async () => {
+            const { onSave, settle } = deferredSave()
+            const { result } = setupHook({ onSave })
+            type(result, 'a')
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+            type(result, 'ab')
+            await settle()
+            expect(result.current.form.getFieldState('name').isDirty).toBe(true)
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+            expect(onSave.mock.calls[1][0]).toMatchObject({ name: 'ab' })
+            await settle()
+            await waitFor(() => expect(result.current.auto.status).toBe('synced'))
+            expect(result.current.form.getFieldState('name').isDirty).toBe(false)
+        })
+
+        it('volver al valor anterior durante el guardado también queda pendiente', async () => {
+            const { onSave, settle } = deferredSave()
+            const { result } = setupHook({ onSave })
+            type(result, 'otro')
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+            type(result, 'init')
+            await settle()
+            expect(result.current.form.getFieldState('name').isDirty).toBe(true)
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+            expect(onSave.mock.calls[1][0]).toMatchObject({ name: 'init' })
+        })
+
+        it('se envían aunque el guardado en curso falle', async () => {
+            const { onSave, settle } = deferredSave()
+            const { result } = setupHook({ onSave })
+            type(result, 'a')
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+            type(result, 'ab')
+            await settle(false)
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+        })
+
+        it('se envían si la vista se cierra antes de que termine', async () => {
+            const { onSave, settle } = deferredSave()
+            const { result, unmount } = setupHook({ onSave, debounceMs: 30 })
+            type(result, 'a')
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+            type(result, 'ab')
+            unmount()
+            await settle()
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+            expect(onSave.mock.calls[1][0]).toMatchObject({ name: 'ab' })
+        })
+
+        it('sin cambios nuevos no vuelve a guardar', async () => {
+            const { onSave, settle } = deferredSave()
+            const { result } = setupHook({ onSave })
+            type(result, 'a')
+            await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+            await settle()
+            await wait(100)
+            expect(onSave).toHaveBeenCalledTimes(1)
+        })
+    })
+
+    it('zodValidate devuelve el primer mensaje del esquema', () => {
+        const validate = zodValidate(z.object({ name: z.string().min(2, 'Muy corto') }))
+        expect(validate({ name: 'a' })).toBe('Muy corto')
+        expect(validate({ name: 'ab' })).toBe(true)
+    })
+
+    describe('datos que llegan del servidor', () => {
+        it('un reset con keepDirtyValues no guarda nada', async () => {
+            const { result, onSave } = setupHook()
+            act(() => { result.current.form.reset({ name: 'del servidor', age: 41 }, { keepDirtyValues: true }) })
+            await wait(100)
+            expect(onSave).not.toHaveBeenCalled()
+            expect(result.current.auto.status).toBe('idle')
+        })
+
+        it('volver al valor original tras un valor inválido sale del estado inválido', async () => {
+            const { result } = setupHook({ validate: (v) => v.name !== '' || 'Requerido' })
+            act(() => { result.current.form.setValue('name', '', { shouldDirty: true }) })
+            await waitFor(() => expect(result.current.auto.status).toBe('invalid'))
+            act(() => { result.current.form.setValue('name', 'init', { shouldDirty: true }) })
+            await waitFor(() => expect(result.current.auto.status).not.toBe('invalid'))
+        })
+    })
+
+    it('envía lo editado aunque enabled pase a false durante el guardado', async () => {
+        const resolvers: Array<() => void> = []
+        const onSave = vi.fn((_values: TestFormValues) => new Promise<void>((resolve) => { resolvers.push(resolve) }))
+        const { result, rerender } = renderHook(({ enabled }) => {
+            const form = useForm<TestFormValues>({ defaultValues: { name: 'init', age: 30 } })
+            useEffect(() => { form.register('name') }, [form])
+            const auto = useAutoSaveForm({ form, onSave, enabled, debounceMs: 30 })
+            return { form, auto }
+        }, { initialProps: { enabled: true } })
+
+        act(() => { result.current.form.setValue('name', 'a', { shouldDirty: true }) })
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+        act(() => { result.current.form.setValue('name', 'ab', { shouldDirty: true }) })
+        rerender({ enabled: false })
+        await act(async () => { resolvers.shift()?.() })
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+        expect(onSave.mock.calls[1][0]).toMatchObject({ name: 'ab' })
+        await act(async () => { resolvers.shift()?.() })
+        await waitFor(() => expect(result.current.auto.status).not.toBe('saving'))
     })
 })

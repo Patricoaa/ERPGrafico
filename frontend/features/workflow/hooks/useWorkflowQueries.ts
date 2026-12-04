@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
 import api from "@/lib/api"
-import type { WorkflowRule, NotificationRule } from "@/types/entities"
 import * as workflowApi from '../api/workflowApi'
 import { WORKFLOW_KEYS } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
@@ -13,19 +12,17 @@ export interface WorkflowRecurrentSettings {
     [key: string]: number | undefined
 }
 
+/** Alias de `WORKFLOW_KEYS`: consultas y mutaciones deben usar la misma clave o la invalidación no llega. */
 export const workflowKeys = {
-    rules: () => ["workflow-rules"] as const,
-    notificationRules: () => ["workflow-notification-rules"] as const,
-    recurrentSettings: () => ["workflow-recurrent-settings"] as const,
+    rules: WORKFLOW_KEYS.assignmentRules,
+    notificationRules: WORKFLOW_KEYS.notificationRules,
+    recurrentSettings: WORKFLOW_KEYS.workflowSettings,
 }
 
 export function useWorkflowRulesQuery() {
     const { data: rules, isLoading, isError } = useQuery({
         queryKey: workflowKeys.rules(),
-        queryFn: async () => {
-            const res = await api.get<{ results: WorkflowRule[] }>("/workflow/assignment-rules/")
-            return res.data.results
-        },
+        queryFn: workflowApi.getAssignmentRules,
         staleTime: staleTime.slow,
     })
     return { rules: rules ?? [], isLoading, isError }
@@ -34,10 +31,7 @@ export function useWorkflowRulesQuery() {
 export function useNotificationRulesQuery() {
     const { data: notificationRules, isLoading, isError } = useQuery({
         queryKey: workflowKeys.notificationRules(),
-        queryFn: async () => {
-            const res = await api.get<{ results: NotificationRule[] }>("/workflow/notification-rules/")
-            return res.data.results
-        },
+        queryFn: workflowApi.getNotificationRules,
         staleTime: staleTime.slow,
     })
     return { notificationRules: notificationRules ?? [], isLoading, isError }

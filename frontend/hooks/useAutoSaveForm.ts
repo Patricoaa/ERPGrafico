@@ -1,11 +1,20 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { FieldValues, UseFormReturn } from "react-hook-form"
+import { get, type FieldValues, type Path, type PathValue, type UseFormReturn } from "react-hook-form"
+import type { ZodType } from "zod"
 
 export type AutoSaveStatus = "idle" | "dirty" | "invalid" | "saving" | "synced" | "error"
 
 export type AutoSaveValidateResult = true | string
+
+/** `validate` a partir del esquema Zod del formulario: no se envía lo que el esquema rechaza. */
+export function zodValidate<T>(schema: ZodType): (values: T) => AutoSaveValidateResult {
+    return (values) => {
+        const result = schema.safeParse(values)
+        return result.success ? true : result.error.issues[0].message
+    }
+}
 
 export interface UseAutoSaveFormOptions<T extends FieldValues> {
     form: UseFormReturn<T>
@@ -60,6 +69,9 @@ export function useAutoSaveForm<T extends FieldValues>(
     const isResettingRef = useRef(false)
     const hasPendingChangesRef = useRef(false)
     const isUnmountedRef = useRef(false)
+    // Cuenta las ediciones del usuario para saber si hubo alguna mientras se guardaba.
+    const changeCountRef = useRef(0)
+    const scheduleSaveRef = useRef<() => void>(() => {})
 
     useEffect(() => {
         onSaveRef.current = onSave
@@ -82,6 +94,8 @@ export function useAutoSaveForm<T extends FieldValues>(
         }
     }
 
+    const performSaveRef = useRef<() => Promise<void>>(async () => {})
+
     const performSave = useCallback(async () => {
         if (isSavingRef.current) return
         const values = form.getValues()
@@ -92,10 +106,21 @@ export function useAutoSaveForm<T extends FieldValues>(
             return
         }
         isSavingRef.current = true
+        const changesAtStart = changeCountRef.current
+        const changedMeanwhile = () => changeCountRef.current !== changesAtStart
+        // Lo editado durante el guardado no se envió: se vuelve a programar (o se envía ya si la vista se cerró).
+        let chained = false
+        const saveAgain = () => {
+            chained = true
+            isSavingRef.current = false
+            if (isUnmountedRef.current || !enabledRef.current) void performSaveRef.current()
+            else scheduleSaveRef.current()
+        }
         setStatus("saving")
         setInvalidReason(null)
         try {
             await onSaveRef.current(values)
+            const current = form.getValues()
             isResettingRef.current = true
             form.reset(values, {
                 keepValues: true,
@@ -103,6 +128,15 @@ export function useAutoSaveForm<T extends FieldValues>(
                 keepTouched: true,
                 keepIsSubmitted: true,
             })
+            if (changedMeanwhile()) {
+                // La base pasa a ser lo guardado; lo escrito después queda marcado como sin guardar.
+                for (const key of Object.keys(current)) {
+                    form.setValue(key as Path<T>, current[key] as PathValue<T, Path<T>>, { shouldDirty: true })
+                }
+                isResettingRef.current = false
+                saveAgain()
+                return
+            }
             isResettingRef.current = false
             hasPendingChangesRef.current = false
             // The save flushed on unmount ends after cleanup: nothing left to show or to schedule.
@@ -116,8 +150,9 @@ export function useAutoSaveForm<T extends FieldValues>(
             }, syncedDurationMs)
         } catch {
             if (!isUnmountedRef.current) setStatus("error")
+            if (changedMeanwhile()) saveAgain()
         } finally {
-            isSavingRef.current = false
+            if (!chained) isSavingRef.current = false
         }
     }, [form, syncedDurationMs])
 
@@ -141,10 +176,23 @@ export function useAutoSaveForm<T extends FieldValues>(
     }, [form, performSave])
 
     useEffect(() => {
+        performSaveRef.current = performSave
+        scheduleSaveRef.current = scheduleSave
+    }, [performSave, scheduleSave])
+
+    useEffect(() => {
         const subscription = form.watch((_values, info) => {
             if (isResettingRef.current) return
             if (!info.name) return
+            // `reset(..., { keepDirtyValues: true })` avisa de cada campo que cambia el servidor: con nada
+            // pendiente y el valor igual a su base, no hay edición del usuario que guardar.
+            if (
+                !hasPendingChangesRef.current &&
+                !isSavingRef.current &&
+                JSON.stringify(get(form.getValues(), info.name)) === JSON.stringify(get(form.control._defaultValues, info.name))
+            ) return
             hasPendingChangesRef.current = true
+            if (enabledRef.current) changeCountRef.current += 1
             scheduleSave()
         })
         return () => subscription.unsubscribe()

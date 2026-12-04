@@ -53,7 +53,7 @@ export const SETTINGS_TABS = [
         subTabs: [
             { value: "approvals", label: "Aprobaciones", iconName: "check-circle-2", href: "/settings/workflow/approvals" },
             { value: "tasks", label: "Tareas", iconName: "list-todo", href: "/settings/workflow/tasks" },
-            { value: "notif", label: "Notificaciones", iconName: "bell", href: "/settings/workflow/notifications" },
+            { value: "notifications", label: "Notificaciones", iconName: "bell", href: "/settings/workflow/notifications" },
             { value: "policies", label: "Políticas", iconName: "shield-check", href: "/settings/workflow/policies" },
         ]
     },
@@ -102,7 +102,7 @@ export function SettingsHeader() {
                 }
             case 'workflow':
                 if (subActiveValue === 'tasks') return { title: "Tareas Automáticas", description: "Configuración de responsables y disparadores de tareas.", iconName: "list-todo" }
-                if (subActiveValue === 'notif') return { title: "Notificaciones", description: "Reglas de envío de alertas y correos del sistema.", iconName: "bell" }
+                if (subActiveValue === 'notifications') return { title: "Notificaciones", description: "Reglas de envío de alertas y correos del sistema.", iconName: "bell" }
                 return { 
                     title: "Flujos de Trabajo", 
                     description: "Automatización de procesos y reglas de negocio transversales.", 

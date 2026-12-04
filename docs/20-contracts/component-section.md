@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-section
 status: stable
 owner: frontend-team
-last_review: 2026-11-12
+last_review: 2026-12-04
 ---
 
 # `Section` — sección reutilizable (cabecera + filas)
@@ -19,7 +19,7 @@ Sirve para checklists, resúmenes de wizard, pestañas de perfil/drawers (datos 
 | `Section.Header` | Cabecera suelta (separador de formulario, encabezado de tab). `spaced` agrega aire superior. |
 | `Section.Row` | Fila con slots. `variant="stat"` = clave–valor; `variant="total"` = cifra destacada (saldo final, efectivo esperado). |
 | `Section.Note` | Nota con icono (`warning` / `success`). |
-| `Section.Action` | Botón o enlace compacto: **ghost por defecto**, icono opcional, `href` para redirigir. |
+| `Section.Action` | Botón o enlace compacto: **ghost por defecto**, icono opcional, `href` para redirigir, `loading` (icono girando y botón deshabilitado). |
 | `Section.Checklist` | Preset de checklist previo a un cierre (estado, CTA, documentos pendientes desplegables). |
 
 ## Props
@@ -28,10 +28,11 @@ Sirve para checklists, resúmenes de wizard, pestañas de perfil/drawers (datos 
 
 **Conteo automático (ADR-0137):** sin `count`, `Section` / `Section.Header` muestran «N registro(s)» con el total de la `Collection` de su ámbito. `Section` es un ámbito; para una `Section.Header` suelta junto a una `Collection` hermana se envuelven en `<Section.Scope>`. Un `count` explícito prevalece.
 
-`Section.Row`: `title` `description?` `meta?` `leading?` `value?` `valueClassName?` `strong?` `plain?` `control?` `actions?` `expand?` `onClick?` `pressed?` `variant?`.
+`Section.Row`: `title` `description?` `meta?` `leading?` `value?` `valueClassName?` `strong?` `plain?` `control?` `actions?` `expand?` `onClick?` `pressed?` `variant?` `stackControl?`.
 
 - `control`: selector o input **con etiqueta y lógica propia**, controlado por quien lo usa (la fila no guarda estado ni valida).
 - `expand`: `{ label, expanded, onToggle, content }`; el estado de expansión es del llamador.
+- `stackControl`: para controles anchos; apila título y control mientras la fila mide menos de `@md` (container query). Sin él la fila no cambia.
 - `onClick` + `pressed`: fila pulsable (opciones seleccionables, p. ej. tema).
 
 ## Reglas
@@ -41,7 +42,7 @@ Sirve para checklists, resúmenes de wizard, pestañas de perfil/drawers (datos 
 
 - Título N1 fijo: `text-2xs font-bold uppercase tracking-[0.25em]` (lo verifica `typography.contract.test`). Sin variantes de tamaño.
 - Colores solo con tokens (`text-warning`, `text-success`…).
-- Formularios con inputs: `Section.Header` + formulario propio; no forzar `Section.Row`.
+- **Ajustes** (clave–valor con autosave): `Section.Row` con `control`; si el control es ancho, `stackControl`. **Formularios** de alta o edición: `Section.Header` + formulario propio (ADR-0174).
 - Tablas de entidades: `entity-view`, no filas de `Section`.
 
 ## Ejemplo

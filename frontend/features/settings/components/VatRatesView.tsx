@@ -7,7 +7,7 @@ import { useBillingSettings } from "@/features/settings"
 import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Section, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
-import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
+import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
 import { vatRatesSchema, type VatRatesFormValues } from "./VatRatesView.schema"
@@ -20,14 +20,15 @@ export function VatRatesView() {
     })
 
     React.useEffect(() => {
-        if (settings) form.reset({ default_vat_rate: settings.default_vat_rate ?? 19 })
+        // El DecimalField llega como texto ("19.00"). Un refresco no pisa lo que aún no se guarda.
+        if (settings) form.reset({ default_vat_rate: Number(settings.default_vat_rate ?? 19) }, { keepDirtyValues: true })
     }, [settings, form])
 
     const onSave = React.useCallback(async (data: VatRatesFormValues) => {
         await updateSettings({ default_vat_rate: data.default_vat_rate })
     }, [updateSettings])
 
-    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave })
+    const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, validate: zodValidate(vatRatesSchema) })
     useUnsavedChangesGuard(status)
     useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
@@ -52,8 +53,8 @@ export function VatRatesView() {
                                                     step="0.01"
                                                     min="0"
                                                     max="100"
-                                                    value={field.value?.toString() ?? "19"}
-                                                    onChange={(event) => field.onChange(parseFloat(event.target.value) || 0)}
+                                                    value={Number.isNaN(field.value) ? "" : field.value?.toString() ?? "19"}
+                                                    onChange={(event) => field.onChange(parseFloat(event.target.value))}
                                                     className="h-control-md font-mono"
                                                     aria-invalid={!!fieldState.error}
                                                 />

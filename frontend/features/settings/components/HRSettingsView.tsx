@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Settings2 } from "lucide-react"
 
-import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section } from "@/components/shared"
-import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
+import { ActionConfirmModal, SubmitButton, BaseModal, FadeIn, LabeledInput, SkeletonShell, ToolbarCreateButton, useSettingsSaveStatus, Section, DataCell } from "@/components/shared"
+import { useAutoSaveForm, zodValidate } from "@/hooks/useAutoSaveForm"
+import { useInitializeForm } from "@/hooks/useInitializeForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useHrSettings } from '@/features/hr'
@@ -38,24 +39,17 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
         }
     })
 
-    // Initialize form when settings load
-    const settingsRef = useCallback(() => {
-        if (settings) {
-            globalForm.reset({
-                uf_current_value: settings.uf_current_value,
-                utm_current_value: settings.utm_current_value,
-                min_wage_value: settings.min_wage_value || "500000",
-                loan_deduction_cap_percent: settings.loan_deduction_cap_percent ?? "15",
-            })
-        }
-    }, [settings, globalForm])
-
-    // Run once when settings first load
-    const [formInitialized, setFormInitialized] = useState(false)
-    if (settings && !formInitialized) {
-        settingsRef()
-        setFormInitialized(true)
-    }
+    // El reset va en un efecto: hacerlo durante el render actualiza los campos ya montados.
+    useInitializeForm({
+        form: globalForm,
+        data: settings ?? undefined,
+        mapData: (s) => ({
+            uf_current_value: s.uf_current_value,
+            utm_current_value: s.utm_current_value,
+            min_wage_value: s.min_wage_value || "500000",
+            loan_deduction_cap_percent: s.loan_deduction_cap_percent ?? "15",
+        }),
+    })
 
     const afpDeleteConfirm = useConfirmAction<number>(async (id) => {
         try {
@@ -74,6 +68,7 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
         form: globalForm,
         onSave: onSaveGlobal,
         enabled: !isLoading,
+        validate: zodValidate(globalSettingsSchema),
     })
 
     useUnsavedChangesGuard(globalStatus)
@@ -173,12 +168,12 @@ export function HRSettingsView({ activeTab = "global" }: { activeTab?: string })
                                     description={afp.account ? "Cuenta pasivo individual centralizada" : "Sin cuenta pasivo individual"}
                                     value={`${afp.percentage}%`}
                                     plain
+                                    // La fila alinea arriba por defecto: aquí la comisión y los iconos van al centro.
+                                    className="[&>div]:items-center"
                                     actions={(
                                         <div className="flex items-center gap-1">
                                             <AFPDialog afp={afp} onSaved={() => refetch()} onCreate={createAfp} onUpdate={updateAfp} />
-                                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => afpDeleteConfirm.requestConfirm(afp.id)}>
-                                                Eliminar
-                                            </Button>
+                                            <DataCell.Action action="delete" aria-label={`Eliminar ${afp.name}`} onClick={() => afpDeleteConfirm.requestConfirm(afp.id)} />
                                         </div>
                                     )}
                                 />
@@ -246,7 +241,7 @@ function AFPDialog({ afp, onSaved, onCreate, onUpdate }: { afp?: AFP, onSaved: (
     return (
         <>
             {afp ? (
-                <Button variant="outline" size="icon" className="h-control-xs w-7 border-2 rounded-sm" onClick={() => setOpen(true)}>
+                <Button type="button" variant="ghost" size="icon" className="h-control-xs w-7" aria-label={`Configurar ${afp.name}`} onClick={() => setOpen(true)}>
                     <Settings2 className="h-3.5 w-3.5" />
                 </Button>
             ) : (
@@ -264,7 +259,7 @@ function AFPDialog({ afp, onSaved, onCreate, onUpdate }: { afp?: AFP, onSaved: (
                 }
                 description="Configure las tasas vigentes para las cotizaciones previsionales."
                 footer={
-                    <div className="flex w-full gap-3 justify-end pt-2 border-t">
+                    <div className="flex w-full justify-end">
                         <SubmitButton type="submit" form="afp-form" loading={saving} disabled={saving} className="w-full h-control-lg font-bold uppercase tracking-widest text-2xs">
                             Guardar Institución
                         </SubmitButton>

@@ -64,7 +64,7 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
                 allowed_dte_types: configuredTypes.length > 0
                     ? configuredTypes as ConfigurableDteType[]
                     : [...DTE_TYPE_IDS],
-            })
+            }, { keepDirtyValues: true })
         }
     }, [settings, field, form])
 

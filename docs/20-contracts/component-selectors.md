@@ -170,6 +170,9 @@ Combobox for customers/suppliers. Debounced search, RUT display. Lazy-loads `Con
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
 | `className` | `string` | ❌ | — | |
+| `variant` | `'standalone' \| 'inline'` | ❌ | `'standalone'` | `inline` ignora `label`; con `error` solo marca el disparador (`aria-invalid` y borde): el mensaje lo pone quien lo usa y lo enlaza con `ariaDescribedBy` |
+| `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador `inline` |
+| `clearable` | `boolean` | ❌ | `false` | «Quitar selección» en el popover → `onChange(null)` |
 
 Feature hook: `useContactSearch` from `features/contacts`.
 
@@ -278,6 +281,7 @@ Combobox for system users. Debounced search by name.
 | `disabled` | `boolean` | ❌ | `false` | |
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
+| `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador con `variant="inline"` |
 
 Feature hook: `useUserSearch` from `features/users`.
 
@@ -303,6 +307,7 @@ Combobox for user groups/roles. Value is group **name** (string), not id.
 | `disabled` | `boolean` | ❌ | `false` | |
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
+| `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador con `variant="inline"` |
 
 Feature hook: `useGroupSearch` from `features/users`.
 

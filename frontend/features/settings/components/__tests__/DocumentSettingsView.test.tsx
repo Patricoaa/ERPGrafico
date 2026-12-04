@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 
 // Objetos estables entre renders, como los entrega React Query: un objeto nuevo por render
 // re-dispararía el `form.reset(settings)` del efecto en bucle.
@@ -26,7 +26,8 @@ vi.mock("../../hooks/useDocumentSettings", () => ({
 vi.mock("../../hooks/useCompanySettings", () => ({
     useCompanySettings: () => state.company,
 }))
-vi.mock("@/hooks/useAutoSaveForm", () => ({
+vi.mock("@/hooks/useAutoSaveForm", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/hooks/useAutoSaveForm")>()),
     useAutoSaveForm: () => ({ status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }),
 }))
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: vi.fn() }))
@@ -62,5 +63,21 @@ describe("DocumentSettingsView", () => {
 
         expect(state.previewPayloads.at(-1)).toMatchObject({ template: "corporativa", brand_color: "#0f766e" })
         expect(screen.getByText("Usa el color de marca definido en Identidad Visual.")).toBeTruthy()
+    })
+
+    it("elige la plantilla en un segmentado con las cuatro opciones", () => {
+        render(<DocumentSettingsView />)
+        const group = screen.getByLabelText("Plantilla")
+        const options = within(group).getAllByRole("radio")
+        expect(options.map((option) => option.textContent)).toEqual(["Sobria", "Corporativa", "Clásica", "Técnica"])
+        expect(options[0]).toHaveAttribute("aria-checked", "true")
+        expect(screen.getByText("Solo negro y filetes finos. Neutra para cualquier documento.")).toBeTruthy()
+    })
+
+    it("la vista previa comparte la rejilla con Documentos", () => {
+        render(<DocumentSettingsView />)
+        const grid = screen.getByTestId("documents-layout")
+        expect(grid).toContainElement(screen.getByRole("heading", { name: "Documentos" }))
+        expect(grid).toContainElement(screen.getByRole("heading", { name: "Vista previa" }))
     })
 })

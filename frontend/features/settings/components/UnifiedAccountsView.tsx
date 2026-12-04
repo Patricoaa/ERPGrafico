@@ -1,12 +1,15 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import React, { useCallback, useState } from "react"
+import { useForm, useWatch, type ControllerRenderProps, type Path } from "react-hook-form"
+import { Database, Loader2 } from "lucide-react"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Form, FormField } from "@/components/ui/form"
-import { Separator } from "@/components/ui/separator"
-import { AccountField, ActionConfirmModal, LabeledInput, LabeledSelect, PageHeaderButton, SkeletonShell, useSettingsSaveStatus, Section, FormStack } from "@/components/shared"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ActionConfirmModal, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
+import { AccountRow } from "./AccountRow"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useInitializeForm } from "@/hooks/useInitializeForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
@@ -86,32 +89,15 @@ function VentasForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas de Ingresos Naturales</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas contables para registrar los distintos tipos de ingresos por venta</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="default_revenue_account" label="Ingreso General (Productos)" accountType="INCOME" />
-                                        <AccountField form={form} name="default_service_revenue_account" label="Ingresos por Servicios" accountType="INCOME" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="default_subscription_revenue_account" label="Ingresos por Suscripciones" accountType="INCOME" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuenta de Castigo (Incobrables)</h2>
-                                        <p className="text-sm text-muted-foreground">Cuenta donde se cargarán las pérdidas al castigar deudas de clientes</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-                                        <AccountField form={form} name="default_uncollectible_expense_account" label="Cuenta Gasto Incobrables" accountType="EXPENSE" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Cuentas de Ingresos Naturales" description="Cuentas contables para registrar los distintos tipos de ingresos por venta">
+                            <AccountRow form={form} name="default_revenue_account" label="Ingreso General (Productos)" accountType="INCOME" />
+                            <AccountRow form={form} name="default_service_revenue_account" label="Ingresos por Servicios" accountType="INCOME" />
+                            <AccountRow form={form} name="default_subscription_revenue_account" label="Ingresos por Suscripciones" accountType="INCOME" />
+                        </Section>
+
+                        <Section title="Cuenta de Castigo (Incobrables)" description="Cuenta donde se cargarán las pérdidas al castigar deudas de clientes">
+                            <AccountRow form={form} name="default_uncollectible_expense_account" label="Cuenta Gasto Incobrables" accountType="EXPENSE" />
+                        </Section>
                     </form>
                 </Form>
             </div>
@@ -160,32 +146,15 @@ function FacturacionForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas por Cobrar</h2>
-                                        <p className="text-sm text-muted-foreground">Gestión de clientes y anticipos recibidos</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="default_receivable_account" label="CxC Clientes (Activo)" accountType="ASSET" />
-                                        <AccountField form={form} name="default_advance_payment_account" label="Anticipos de Clientes (Pasivo)" accountType="LIABILITY" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas por Pagar</h2>
-                                        <p className="text-sm text-muted-foreground">Gestión de proveedores y anticipos entregados</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="default_payable_account" label="CxP Proveedores (Pasivo)" accountType="LIABILITY" />
-                                        <AccountField form={form} name="default_prepayment_account" label="Anticipos a Proveedores (Activo)" accountType="ASSET" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Cuentas por Cobrar" description="Gestión de clientes y anticipos recibidos">
+                            <AccountRow form={form} name="default_receivable_account" label="CxC Clientes (Activo)" accountType="ASSET" />
+                            <AccountRow form={form} name="default_advance_payment_account" label="Anticipos de Clientes (Pasivo)" accountType="LIABILITY" />
+                        </Section>
+
+                        <Section title="Cuentas por Pagar" description="Gestión de proveedores y anticipos entregados">
+                            <AccountRow form={form} name="default_payable_account" label="CxP Proveedores (Pasivo)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="default_prepayment_account" label="Anticipos a Proveedores (Activo)" accountType="ASSET" />
+                        </Section>
                     </form>
                 </Form>
             </div>
@@ -237,19 +206,11 @@ function ComprasForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <Section>
-                            <FormStack>
-                                <div className="flex justify-between items-center">
-                                    <h2 className="text-lg text-primary font-semibold">Cuentas de Gastos Predeterminadas</h2>
-                                    <p className="text-sm text-muted-foreground">Configuración de contrapartidas contables para compras y gastos operativos</p>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <AccountField form={form} name="default_expense_account" label="Gastos Generales / Insumos (STORABLE)" accountType="EXPENSE" />
-                                    <AccountField form={form} name="default_consumable_account" label="Gastos Materiales Consumibles (CONSUMABLE)" accountType="EXPENSE" />
-                                    <AccountField form={form} name="default_service_expense_account" label="Gastos por Servicios (SERVICE)" accountType="EXPENSE" />
-                                    <AccountField form={form} name="default_subscription_expense_account" label="Gastos por Suscripciones (SUBSCRIPTION)" accountType="EXPENSE" />
-                                </div>
-                            </FormStack>
+                        <Section title="Cuentas de Gastos Predeterminadas" description="Configuración de contrapartidas contables para compras y gastos operativos">
+                            <AccountRow form={form} name="default_expense_account" label="Gastos Generales / Insumos (STORABLE)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="default_consumable_account" label="Gastos Materiales Consumibles (CONSUMABLE)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="default_service_expense_account" label="Gastos por Servicios (SERVICE)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="default_subscription_expense_account" label="Gastos por Suscripciones (SUBSCRIPTION)" accountType="EXPENSE" />
                         </Section>
                     </form>
                 </Form>
@@ -308,58 +269,27 @@ function InventarioForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas por Tipo de Producto</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas de inventario según el tipo de producto</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="storable_inventory_account" label="Almacenables (STORABLE)" accountType="ASSET" />
-                                        <AccountField form={form} name="manufacturable_inventory_account" label="Fabricables (MANUFACTURABLE)" accountType="ASSET" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="default_consumable_account" label="Consumibles (Gasto)" accountType="EXPENSE" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas Puente</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas intermedias para movimientos de stock</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <AccountField form={form} name="stock_input_account" label="Recepciones" accountType="LIABILITY" />
-                                        <AccountField form={form} name="stock_output_account" label="Despachos" accountType="ASSET" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas de Ajuste</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas para diferencias de inventario</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="adjustment_income_account" label="Sobrantes" accountType="INCOME" />
-                                        <AccountField form={form} name="adjustment_expense_account" label="Mermas" accountType="EXPENSE" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="revaluation_account" label="Revalorización de Stock" accountType="INCOME" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Costo de Ventas (COGS)</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas de gasto para el costo de productos vendidos</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <AccountField form={form} name="merchandise_cogs_account" label="Costo Mercaderías (STORABLE)" accountType="EXPENSE" />
-                                        <AccountField form={form} name="manufactured_cogs_account" label="Costo Producción (MANUFACTURABLE)" accountType="EXPENSE" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Cuentas por Tipo de Producto" description="Cuentas de inventario según el tipo de producto">
+                            <AccountRow form={form} name="storable_inventory_account" label="Almacenables (STORABLE)" accountType="ASSET" />
+                            <AccountRow form={form} name="manufacturable_inventory_account" label="Fabricables (MANUFACTURABLE)" accountType="ASSET" />
+                            <AccountRow form={form} name="default_consumable_account" label="Consumibles (Gasto)" accountType="EXPENSE" />
+                        </Section>
+
+                        <Section title="Cuentas Puente" description="Cuentas intermedias para movimientos de stock">
+                            <AccountRow form={form} name="stock_input_account" label="Recepciones" accountType="LIABILITY" />
+                            <AccountRow form={form} name="stock_output_account" label="Despachos" accountType="ASSET" />
+                        </Section>
+
+                        <Section title="Cuentas de Ajuste" description="Cuentas para diferencias de inventario">
+                            <AccountRow form={form} name="adjustment_income_account" label="Sobrantes" accountType="INCOME" />
+                            <AccountRow form={form} name="adjustment_expense_account" label="Mermas" accountType="EXPENSE" />
+                            <AccountRow form={form} name="revaluation_account" label="Revalorización de Stock" accountType="INCOME" />
+                        </Section>
+
+                        <Section title="Costo de Ventas (COGS)" description="Cuentas de gasto para el costo de productos vendidos">
+                            <AccountRow form={form} name="merchandise_cogs_account" label="Costo Mercaderías (STORABLE)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="manufactured_cogs_account" label="Costo Producción (MANUFACTURABLE)" accountType="EXPENSE" />
+                        </Section>
                     </form>
                 </Form>
             </div>
@@ -437,105 +367,54 @@ function TesoreriasForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas de Conciliación Bancaria</h2>
-                                        <p className="text-sm text-muted-foreground">Identificadores para ajustes automáticos en conciliación por lotes</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="bank_commission_account" label="Gasto Comisiones Bancarias" accountType="EXPENSE" />
-                                        <AccountField form={form} name="interest_income_account" label="Ingreso por Intereses" accountType="INCOME" />
-                                        <AccountField form={form} name="exchange_difference_account" label="Diferencia de Cambio (M.E)" accountType="INCOME" />
-                                        <AccountField form={form} name="rounding_adjustment_account" label="Ajuste por Redondeo / Centavos" accountType="EXPENSE" />
-                                        <AccountField form={form} name="error_adjustment_account" label="Ajustes por Errores Operativos" accountType="EXPENSE" />
-                                        <AccountField form={form} name="miscellaneous_adjustment_account" label="Otros Ajustes de Tesorería" accountType="EXPENSE" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="tax_withholding_account" label="Ajustes por Retenciones de Impuestos" accountType="LIABILITY" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas de Gasto Financiero</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas contables para intereses, seguros y comisiones bancarias</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="interest_expense_account" label="Gasto por Intereses (Préstamos / Tarjeta)" accountType="EXPENSE" />
-                                        <AccountField form={form} name="insurance_expense_account" label="Gasto por Seguros (Desgravamen / Cesantía)" accountType="EXPENSE" />
-                                        <AccountField form={form} name="interest_payable_account" label="Intereses por Pagar (Pasivo Devengado)" accountType="LIABILITY" />
-                                        <AccountField form={form} name="loan_penalty_expense_account" label="Gasto por Mora (Préstamos)" accountType="EXPENSE" />
-                                        <AccountField form={form} name="loan_commission_expense_account" label="Gasto por Comisión de Apertura" accountType="EXPENSE" />
-                                        <AccountField form={form} name="loan_stamp_tax_expense_account" label="Gasto por Impuesto de Timbres (ITE)" accountType="EXPENSE" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <div className="md:col-span-2">
-                                <Section>
-                                    <FormStack>
-                                        <div className="flex justify-between items-center">
-                                            <h2 className="text-lg text-primary font-semibold">Cuentas para Movimientos Manuales y Arqueo POS</h2>
-                                            <p className="text-sm text-muted-foreground">Configuración de ingresos, egresos y diferencias de caja del módulo POS</p>
-                                        </div>
-                                        <div className="space-y-4">
-                                            <div>
-                                                <p className="text-2xs font-bold uppercase text-primary/60 mb-3 tracking-wider">Ingresos POS</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                    <AccountField form={form} name="pos_tip_account" label="Recaudación Propinas" accountType="INCOME" />
-                                                    <AccountField form={form} name="pos_other_inflow_account" label="Otros Ingresos Operativos" accountType="INCOME" />
-                                                    <AccountField form={form} name="pos_counting_error_account" label="Ajuste Error de Conteo (Sobrante)" accountType="INCOME" />
-                                                    <AccountField form={form} name="pos_rounding_adjustment_account" label="Redondeo de Pago" accountType="EXPENSE" />
-                                                </div>
-                                            </div>
-                                            <Separator />
-                                            <div>
-                                                <p className="text-2xs font-bold uppercase text-primary/60 mb-3 tracking-wider">Egresos POS</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                    <AccountField form={form} name="pos_partner_withdrawal_account" label="Retiro de Socios desde POS" accountType="EQUITY" />
-                                                    <AccountField form={form} name="pos_system_error_account" label="Ajuste Operativo (Corrección)" accountType="EXPENSE" />
-                                                    <AccountField form={form} name="pos_theft_account" label="Pérdidas / Merma de Efectivo" accountType="EXPENSE" />
-                                        <AccountField form={form} name="pos_cashback_error_account" label="Faltante por Vuelto Incorrecto" accountType="EXPENSE" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="pos_other_outflow_account" label="Egresos Varios de Caja" accountType="EXPENSE" /></div>
-                                                </div>
-                                            </div>
-                                            <Separator />
-                                            <div>
-                                                <p className="text-2xs font-bold uppercase text-primary/60 mb-3 tracking-wider">Diferencias de Arqueo</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                    <AccountField form={form} name="pos_cash_difference_gain_account" label="Sobrante de Caja (Ganancia)" accountType="INCOME" />
-                                                    <AccountField form={form} name="pos_cash_difference_loss_account" label="Faltante de Caja (Pérdida)" accountType="EXPENSE" />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </FormStack>
-                                </Section>
-                            </div>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas puente de terminal de cobro</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas para comisiones de terminal de cobro sin factura</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="terminal_commission_bridge_account" label="Puente Comisión Neto" accountType="ASSET" />
-                                        <AccountField form={form} name="terminal_iva_bridge_account" label="Puente IVA Comisión" accountType="ASSET" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Cuentas de Cheques</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas puente para contabilización de cheques recibidos y emitidos</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="check_portfolio_account" label="Cheques en Cartera (Documentos por Cobrar)" accountType="ASSET" />
-                                        <AccountField form={form} name="issued_checks_account" label="Cheques Girados por Pagar (Pasivo)" accountType="LIABILITY" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Cuentas de Conciliación Bancaria" description="Identificadores para ajustes automáticos en conciliación por lotes">
+                            <AccountRow form={form} name="bank_commission_account" label="Gasto Comisiones Bancarias" accountType="EXPENSE" />
+                            <AccountRow form={form} name="interest_income_account" label="Ingreso por Intereses" accountType="INCOME" />
+                            <AccountRow form={form} name="exchange_difference_account" label="Diferencia de Cambio (M.E)" accountType="INCOME" />
+                            <AccountRow form={form} name="rounding_adjustment_account" label="Ajuste por Redondeo / Centavos" accountType="EXPENSE" />
+                            <AccountRow form={form} name="error_adjustment_account" label="Ajustes por Errores Operativos" accountType="EXPENSE" />
+                            <AccountRow form={form} name="miscellaneous_adjustment_account" label="Otros Ajustes de Tesorería" accountType="EXPENSE" />
+                            <AccountRow form={form} name="tax_withholding_account" label="Ajustes por Retenciones de Impuestos" accountType="LIABILITY" />
+                        </Section>
+
+                        <Section title="Cuentas de Gasto Financiero" description="Cuentas contables para intereses, seguros y comisiones bancarias">
+                            <AccountRow form={form} name="interest_expense_account" label="Gasto por Intereses (Préstamos / Tarjeta)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="insurance_expense_account" label="Gasto por Seguros (Desgravamen / Cesantía)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="interest_payable_account" label="Intereses por Pagar (Pasivo Devengado)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="loan_penalty_expense_account" label="Gasto por Mora (Préstamos)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="loan_commission_expense_account" label="Gasto por Comisión de Apertura" accountType="EXPENSE" />
+                            <AccountRow form={form} name="loan_stamp_tax_expense_account" label="Gasto por Impuesto de Timbres (ITE)" accountType="EXPENSE" />
+                        </Section>
+
+                        <Section title="Ingresos POS" description="Configuración de ingresos, egresos y diferencias de caja del módulo POS">
+                            <AccountRow form={form} name="pos_tip_account" label="Recaudación Propinas" accountType="INCOME" />
+                            <AccountRow form={form} name="pos_other_inflow_account" label="Otros Ingresos Operativos" accountType="INCOME" />
+                            <AccountRow form={form} name="pos_counting_error_account" label="Ajuste Error de Conteo (Sobrante)" accountType="INCOME" />
+                            <AccountRow form={form} name="pos_rounding_adjustment_account" label="Redondeo de Pago" accountType="EXPENSE" />
+                        </Section>
+
+                        <Section title="Egresos POS">
+                            <AccountRow form={form} name="pos_partner_withdrawal_account" label="Retiro de Socios desde POS" accountType="EQUITY" />
+                            <AccountRow form={form} name="pos_system_error_account" label="Ajuste Operativo (Corrección)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="pos_theft_account" label="Pérdidas / Merma de Efectivo" accountType="EXPENSE" />
+                            <AccountRow form={form} name="pos_cashback_error_account" label="Faltante por Vuelto Incorrecto" accountType="EXPENSE" />
+                            <AccountRow form={form} name="pos_other_outflow_account" label="Egresos Varios de Caja" accountType="EXPENSE" />
+                        </Section>
+
+                        <Section title="Diferencias de Arqueo">
+                            <AccountRow form={form} name="pos_cash_difference_gain_account" label="Sobrante de Caja (Ganancia)" accountType="INCOME" />
+                            <AccountRow form={form} name="pos_cash_difference_loss_account" label="Faltante de Caja (Pérdida)" accountType="EXPENSE" />
+                        </Section>
+
+                        <Section title="Cuentas puente de terminal de cobro" description="Cuentas para comisiones de terminal de cobro sin factura">
+                            <AccountRow form={form} name="terminal_commission_bridge_account" label="Puente Comisión Neto" accountType="ASSET" />
+                            <AccountRow form={form} name="terminal_iva_bridge_account" label="Puente IVA Comisión" accountType="ASSET" />
+                        </Section>
+
+                        <Section title="Cuentas de Cheques" description="Cuentas puente para contabilización de cheques recibidos y emitidos">
+                            <AccountRow form={form} name="check_portfolio_account" label="Cheques en Cartera (Documentos por Cobrar)" accountType="ASSET" />
+                            <AccountRow form={form} name="issued_checks_account" label="Cheques Girados por Pagar (Pasivo)" accountType="LIABILITY" />
+                        </Section>
                     </form>
                 </Form>
             </div>
@@ -588,20 +467,12 @@ function RRHHForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <Section>
-                            <FormStack>
-                                <div className="flex justify-between items-center">
-                                    <h2 className="text-lg text-primary font-semibold">Cuentas Consolidadas de Remuneraciones</h2>
-                                    <p className="text-sm text-muted-foreground">Cuentas contables de cierre de nómina centralizado</p>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <AccountField form={form} name="account_remuneraciones_por_pagar" label="Remuneraciones por Pagar (Líquido)" accountType="LIABILITY" />
-                                    <AccountField form={form} name="account_previred_por_pagar" label="Obligaciones Previred (Pasivo)" accountType="LIABILITY" />
-                                    <AccountField form={form} name="account_anticipos" label="Anticipos de Remuneraciones (Activo)" accountType="ASSET" />
-                                    <AccountField form={form} name="account_prestamos_trabajadores" label="Préstamos a Trabajadores (Activo)" accountType="ASSET" />
-                                    <div className="md:col-span-2"><AccountField form={form} name="account_intereses_prestamos" label="Intereses de Préstamos (Ingreso)" accountType="INCOME" /></div>
-                                </div>
-                            </FormStack>
+                        <Section title="Cuentas Consolidadas de Remuneraciones" description="Cuentas contables de cierre de nómina centralizado">
+                            <AccountRow form={form} name="account_remuneraciones_por_pagar" label="Remuneraciones por Pagar (Líquido)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="account_previred_por_pagar" label="Obligaciones Previred (Pasivo)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="account_anticipos" label="Anticipos de Remuneraciones (Activo)" accountType="ASSET" />
+                            <AccountRow form={form} name="account_prestamos_trabajadores" label="Préstamos a Trabajadores (Activo)" accountType="ASSET" />
+                            <AccountRow form={form} name="account_intereses_prestamos" label="Intereses de Préstamos (Ingreso)" accountType="INCOME" />
                         </Section>
                     </form>
                 </Form>
@@ -658,50 +529,74 @@ function SociosForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Patrimonio y Capital Social</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas de patrimonio que registran el capital suscritido, aportes y capital por cobrar</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="partner_capital_social_account" label="Capital Social" accountType="EQUITY" />
-                                        <AccountField form={form} name="partner_capital_contribution_account" label="Aportes de Capital" accountType="EQUITY" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="partner_capital_receivable_account" label="Capital por Cobrar" accountType="ASSET" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Retiros y Distribución de Utilidades</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas para retiros de socios y dividendos declarados</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="partner_withdrawal_account" label="Retiros Definitivos" accountType="EQUITY" />
-                                        <AccountField form={form} name="partner_provisional_withdrawal_account" label="Retiros Provisorios" accountType="EQUITY" />
-                                        <div className="md:col-span-2"><AccountField form={form} name="partner_dividends_payable_account" label="Dividendos por Pagar" accountType="LIABILITY" /></div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section className="md:col-span-2">
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Resultados Acumulados</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas de patrimonio para utilidades retenidas y resultado del período</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="partner_retained_earnings_account" label="Utilidades Retenidas" accountType="EQUITY" />
-                                        <AccountField form={form} name="partner_current_year_earnings_account" label="Resultado del Ejercicio" accountType="EQUITY" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Patrimonio y Capital Social" description="Cuentas de patrimonio que registran el capital suscritido, aportes y capital por cobrar">
+                            <AccountRow form={form} name="partner_capital_social_account" label="Capital Social" accountType="EQUITY" />
+                            <AccountRow form={form} name="partner_capital_contribution_account" label="Aportes de Capital" accountType="EQUITY" />
+                            <AccountRow form={form} name="partner_capital_receivable_account" label="Capital por Cobrar" accountType="ASSET" />
+                        </Section>
+
+                        <Section title="Retiros y Distribución de Utilidades" description="Cuentas para retiros de socios y dividendos declarados">
+                            <AccountRow form={form} name="partner_withdrawal_account" label="Retiros Definitivos" accountType="EQUITY" />
+                            <AccountRow form={form} name="partner_provisional_withdrawal_account" label="Retiros Provisorios" accountType="EQUITY" />
+                            <AccountRow form={form} name="partner_dividends_payable_account" label="Dividendos por Pagar" accountType="LIABILITY" />
+                        </Section>
+
+                        <Section title="Resultados Acumulados" description="Cuentas de patrimonio para utilidades retenidas y resultado del período">
+                            <AccountRow form={form} name="partner_retained_earnings_account" label="Utilidades Retenidas" accountType="EQUITY" />
+                            <AccountRow form={form} name="partner_current_year_earnings_account" label="Resultado del Ejercicio" accountType="EQUITY" />
+                        </Section>
                     </form>
                 </Form>
             </div>
         </SkeletonShell>
+    )
+}
+
+/* ───────── Filas de Estructura ───────── */
+
+function SelectRow({ label, value, onChange, options, error }: {
+    label: string
+    value: string
+    onChange: (value: string) => void
+    options: { value: string; label: string }[]
+    error?: string
+}) {
+    return (
+        <Section.Row
+            stackControl
+            title={label}
+            control={(
+                <div className="w-full @md:w-44">
+                    <Select value={value} onValueChange={onChange}>
+                        <SelectTrigger aria-label={label} aria-invalid={!!error} className="h-control-md w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    {error && <p role="alert" className="mt-1 text-2xs text-destructive">{error}</p>}
+                </div>
+            )}
+        />
+    )
+}
+
+function PrefixRow<TName extends Path<StructureFormValues>>({ label, field, error }: {
+    label: string
+    field: ControllerRenderProps<StructureFormValues, TName>
+    error?: string
+}) {
+    return (
+        <Section.Row
+            title={label}
+            control={(
+                <div className="w-24">
+                    <Input {...field} value={field.value?.toString() || ""} aria-label={`Prefijo de ${label}`} aria-invalid={!!error} className="h-control-md font-mono" />
+                    {error && <p role="alert" className="mt-1 text-2xs text-destructive">{error}</p>}
+                </div>
+            )}
+        />
     )
 }
 
@@ -793,103 +688,65 @@ function EstructuraForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Estructura del Código</h2>
-                                        <p className="text-sm text-muted-foreground">Establezca los niveles de jerarquía y el formato del código para su Plan de Cuentas</p>
-                                    </div>
-                                    <LabeledInput
-                                        label="Vista Previa del Formato"
-                                        value={generatePreview(formValues)}
-                                        disabled
-                                        readOnly
-                                        className="bg-background/50 font-mono font-bold tracking-tighter text-primary text-sm"
-                                        containerClassName="border-primary/20"
+                        <Section title="Estructura del Código" description="Establezca los niveles de jerarquía y el formato del código para su Plan de Cuentas">
+                            <Section.Row variant="stat" title="Vista Previa del Formato" value={generatePreview(formValues)} />
+                            <FormField
+                                control={form.control}
+                                name="hierarchy_levels"
+                                render={({ field, fieldState }) => (
+                                    <SelectRow
+                                        label="Niveles de Jerarquía"
+                                        value={field.value?.toString() || "4"}
+                                        onChange={(val) => field.onChange(parseInt(val))}
+                                        error={fieldState.error?.message}
+                                        options={[2, 3, 4, 5].map((n) => ({ value: n.toString(), label: `${n} Niveles` }))}
                                     />
-                                    <div className="space-y-4">
-                                        <FormField
-                                            control={form.control}
-                                            name="hierarchy_levels"
-                                            render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Niveles de Jerarquía"
-                                                    value={field.value?.toString() || "4"}
-                                                    onChange={(val) => field.onChange(parseInt(val))}
-                                                    error={fieldState.error?.message}
-                                                    options={[2, 3, 4, 5].map((n) => ({ value: n.toString(), label: `${n} Niveles` }))}
-                                                />
-                                            )}
-                                        />
-                                        <FormField
-                                            control={form.control}
-                                            name="code_separator"
-                                            render={({ field, fieldState }) => (
-                                                <LabeledSelect
-                                                    label="Separador"
-                                                    value={field.value || "."}
-                                                    onChange={field.onChange}
-                                                    error={fieldState.error?.message}
-                                                    options={[
-                                                        { value: ".", label: "Punto ( . )" },
-                                                        { value: "-", label: "Guion ( - )" },
-                                                        { value: "/", label: "Slash ( / )" },
-                                                    ]}
-                                                />
-                                            )}
-                                        />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Prefijos de Cuentas</h2>
-                                        <p className="text-sm text-muted-foreground">Establezca los prefijos del Nivel 1 para clasificar cada tipo de cuenta contable</p>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <FormField control={form.control} name="asset_prefix" render={({ field, fieldState }) => (
-                                            <LabeledInput {...field} value={field.value?.toString() || ""} label="Activos" error={fieldState.error?.message} className="font-mono text-2xs" />
-                                        )} />
-                                        <FormField control={form.control} name="liability_prefix" render={({ field, fieldState }) => (
-                                            <LabeledInput {...field} value={field.value?.toString() || ""} label="Pasivos" error={fieldState.error?.message} className="font-mono text-2xs" />
-                                        )} />
-                                        <FormField control={form.control} name="equity_prefix" render={({ field, fieldState }) => (
-                                            <LabeledInput {...field} value={field.value?.toString() || ""} label="Patrimonio" error={fieldState.error?.message} className="font-mono text-2xs" />
-                                        )} />
-                                        <FormField control={form.control} name="income_prefix" render={({ field, fieldState }) => (
-                                            <LabeledInput {...field} value={field.value?.toString() || ""} label="Ingresos" error={fieldState.error?.message} className="font-mono text-2xs" />
-                                        )} />
-                                        <div className="col-span-2 md:col-span-1">
-                                            <FormField control={form.control} name="expense_prefix" render={({ field, fieldState }) => (
-                                                <LabeledInput {...field} value={field.value?.toString() || ""} label="Gastos" error={fieldState.error?.message} className="font-mono text-2xs" />
-                                            )} />
-                                        </div>
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <div className="md:col-span-2">
-                                <Section>
-                                    <FormStack>
-                                        <div className="flex justify-between items-center">
-                                            <h2 className="text-lg text-primary font-semibold">Plan de Cuentas IFRS</h2>
-                                            <p className="text-sm text-muted-foreground">Esta acción creará las cuentas detalladas y configurará los mapeos contables por defecto de manera instantánea</p>
-                                        </div>
-                                        <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-sm">
-                                            <PageHeaderButton
-                                                onClick={handlePopulateIFRS}
-                                                disabled={populating}
-                                                iconName={populating ? "loader-2" : "database"}
-                                                label={populating ? "Poblar Plan de Cuentas IFRS" : "Poblar Plan de Cuentas IFRS"}
-                                                variant="outline"
-                                                className="font-bold whitespace-nowrap px-4 py-2 rounded-sm"
-                                            />
-                                        </div>
-                                    </FormStack>
-                                </Section>
-                            </div>
-                        </div>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="code_separator"
+                                render={({ field, fieldState }) => (
+                                    <SelectRow
+                                        label="Separador"
+                                        value={field.value || "."}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={[
+                                            { value: ".", label: "Punto ( . )" },
+                                            { value: "-", label: "Guion ( - )" },
+                                            { value: "/", label: "Slash ( / )" },
+                                        ]}
+                                    />
+                                )}
+                            />
+                        </Section>
+
+                        <Section title="Prefijos de Cuentas" description="Establezca los prefijos del Nivel 1 para clasificar cada tipo de cuenta contable">
+                            <FormField control={form.control} name="asset_prefix" render={({ field, fieldState }) => (
+                                <PrefixRow label="Activos" field={field} error={fieldState.error?.message} />
+                            )} />
+                            <FormField control={form.control} name="liability_prefix" render={({ field, fieldState }) => (
+                                <PrefixRow label="Pasivos" field={field} error={fieldState.error?.message} />
+                            )} />
+                            <FormField control={form.control} name="equity_prefix" render={({ field, fieldState }) => (
+                                <PrefixRow label="Patrimonio" field={field} error={fieldState.error?.message} />
+                            )} />
+                            <FormField control={form.control} name="income_prefix" render={({ field, fieldState }) => (
+                                <PrefixRow label="Ingresos" field={field} error={fieldState.error?.message} />
+                            )} />
+                            <FormField control={form.control} name="expense_prefix" render={({ field, fieldState }) => (
+                                <PrefixRow label="Gastos" field={field} error={fieldState.error?.message} />
+                            )} />
+                        </Section>
+
+                        <Section title="Plan de Cuentas IFRS">
+                            <Section.Row
+                                title="Cargar plan completo"
+                                description="Esta acción creará las cuentas detalladas y configurará los mapeos contables por defecto de manera instantánea"
+                                actions={<Section.Action variant="outline" icon={populating ? Loader2 : Database} text="Poblar Plan de Cuentas IFRS" onClick={handlePopulateIFRS} loading={populating} />}
+                            />
+                        </Section>
                     </form>
                 </Form>
                 <ActionConfirmModal
@@ -930,9 +787,19 @@ function ImpuestosForm() {
         defaultValues: IMPUESTOS_DEFAULTS,
     })
 
-    useEffect(() => {
-        if (settings) form.reset(settings)
-    }, [settings, form])
+    useInitializeForm({
+        form,
+        data: settings,
+        mapData: (s) => {
+            const formatted: Partial<TaxFormValues> = {}
+            const keys = Object.keys(taxSchema.shape) as (keyof TaxFormValues)[]
+            keys.forEach((key) => {
+                const val = (s as unknown as Record<string, unknown>)[key]
+                    ; (formatted as Record<string, unknown>)[key] = val ? val.toString() : null
+            })
+            return formatted as TaxFormValues
+        },
+    })
 
     const onSave = useCallback(async (data: TaxFormValues) => {
         await updateSettings(data as unknown as Record<string, unknown>)
@@ -947,42 +814,22 @@ function ImpuestosForm() {
             <div className="space-y-6">
                 <Form {...form}>
                     <form className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Impuesto al Valor Agregado (IVA)</h2>
-                                        <p className="text-sm text-muted-foreground">Cuentas para el control mensual de IVA F29</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="default_tax_payable_account" label="IVA Débito Fiscal (Mensual)" accountType="LIABILITY" />
-                                        <AccountField form={form} name="default_tax_receivable_account" label="IVA Crédito Fiscal (Mensual)" accountType="ASSET" />
-                                    </div>
-                                    <Separator />
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="vat_payable_account" label="IVA por Pagar (Cierre)" accountType="LIABILITY" />
-                                        <AccountField form={form} name="vat_carryforward_account" label="Remanente IVA" accountType="ASSET" />
-                                    </div>
-                                </FormStack>
-                            </Section>
-                            <Section>
-                                <FormStack>
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-lg text-primary font-semibold">Otras Contribuciones</h2>
-                                        <p className="text-sm text-muted-foreground">Retenciones, PPM y corrección monetaria</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="ppm_account" label="PPM por Pagar / Recuperar" accountType="ASSET" />
-                                        <AccountField form={form} name="withholding_tax_account" label="Retenciones Honorarios (10.75%)" accountType="ASSET" />
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <AccountField form={form} name="second_category_tax_account" label="Impuesto Único trabajadores" accountType="LIABILITY" />
-                                        <AccountField form={form} name="correction_income_account" label="IPCU / Corrección Monetaria" accountType="INCOME" />
-                                    </div>
-                                    <div className="md:col-span-2"><AccountField form={form} name="vat_withholding_account" label="Retención IVA (Cambio Sujeto)" accountType="LIABILITY" /></div>
-                                </FormStack>
-                            </Section>
-                        </div>
+                        <Section title="Impuesto al Valor Agregado (IVA)" description="Cuentas para el control mensual de IVA F29">
+                            <AccountRow form={form} name="default_tax_payable_account" label="IVA Débito Fiscal (Mensual)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="default_tax_receivable_account" label="IVA Crédito Fiscal (Mensual)" accountType="ASSET" />
+                            <AccountRow form={form} name="vat_payable_account" label="IVA por Pagar (Cierre)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="vat_carryforward_account" label="Remanente IVA" accountType="ASSET" />
+                        </Section>
+
+                        <Section title="Otras Contribuciones" description="Retenciones, PPM y corrección monetaria">
+                            <AccountRow form={form} name="ppm_account" label="PPM por Pagar / Recuperar" accountType="ASSET" />
+                            <AccountRow form={form} name="withholding_tax_account" label="Retenciones Honorarios (10.75%)" accountType="ASSET" />
+                            <AccountRow form={form} name="second_category_tax_account" label="Impuesto Único trabajadores" accountType="LIABILITY" />
+                            <AccountRow form={form} name="correction_income_account" label="IPCU / Corrección Monetaria" accountType="INCOME" />
+                            <AccountRow form={form} name="vat_withholding_account" label="Retención IVA (Cambio Sujeto)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="loan_retention_account" label="Retención Préstamo Solidario" accountType="LIABILITY" />
+                            <AccountRow form={form} name="ila_tax_account" label="ILA por Pagar (Impuesto Adicional)" accountType="LIABILITY" />
+                        </Section>
                     </form>
                 </Form>
             </div>

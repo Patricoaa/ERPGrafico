@@ -1,4 +1,5 @@
 import api from "@/lib/api"
+import type { NotificationRule, WorkflowRule } from "@/types/entities"
 
 /**
  * Resolves a media URL from the backend.
@@ -227,8 +228,8 @@ export const markAllNotificationsRead = async () => {
 }
 
 // Notification Rules
-export const getNotificationRules = async () => {
-    const response = await api.get('workflow/notification-rules/')
+export const getNotificationRules = async (): Promise<NotificationRule[]> => {
+    const response = await api.get<NotificationRule[]>('workflow/notification-rules/')
     // eslint-disable-next-line pagination/no-raw-response-data -- master data, no pagination
     return response.data
 }
@@ -244,8 +245,8 @@ export const createNotificationRule = async (data: NotificationRulePayload) => {
 }
 
 // Rules (Admin)
-export const getAssignmentRules = async () => {
-    const response = await api.get('workflow/assignment-rules/')
+export const getAssignmentRules = async (): Promise<WorkflowRule[]> => {
+    const response = await api.get<WorkflowRule[]>('workflow/assignment-rules/')
     // eslint-disable-next-line pagination/no-raw-response-data -- master data, no pagination
     return response.data
 }

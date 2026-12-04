@@ -106,7 +106,7 @@ export function ReconciliationIntelligencePanel({ accountId }: { accountId?: num
                 confidence_threshold: settings.confidence_threshold ?? DEFAULT_VALUES.confidence_threshold,
                 date_range_days: settings.date_range_days ?? DEFAULT_VALUES.date_range_days,
                 auto_confirm: settings.auto_confirm ?? DEFAULT_VALUES.auto_confirm,
-            })
+            }, { keepDirtyValues: true })
         }
     }, [settings, form])
 

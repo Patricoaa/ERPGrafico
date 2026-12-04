@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import { Info } from "lucide-react"
+import { Database, Info } from "lucide-react"
 import { Section } from "./index"
 
 describe("Section", () => {
@@ -62,6 +62,20 @@ describe("Section", () => {
         expect(screen.getByRole("combobox", { name: "Moneda" })).toBeInTheDocument()
     })
 
+    it("stackControl apila título y control en filas angostas", () => {
+        render(<Section><Section.Row stackControl title="Sitio web" control={<input aria-label="Sitio web" />} /></Section>)
+        const row = screen.getByRole("listitem")
+        expect(row).toHaveClass("@container")
+        expect(row.firstElementChild).toHaveClass("flex-wrap", "@md:flex-nowrap")
+    })
+
+    it("sin stackControl la fila no cambia", () => {
+        render(<Section><Section.Row title="Activo" control={<input aria-label="Activo" />} /></Section>)
+        const row = screen.getByRole("listitem")
+        expect(row).not.toHaveClass("@container")
+        expect(row.firstElementChild).not.toHaveClass("flex-wrap")
+    })
+
     it("resuelve vacío y error con reintento", async () => {
         const onRetry = vi.fn()
         const { rerender } = render(<Section title="X" isEmpty emptyTitle="Sin datos aquí" />)
@@ -75,4 +89,11 @@ describe("Section", () => {
         render(<Section.Action text="Ir" href="/a" />)
         expect(screen.getByRole("link", { name: "Ir" })).toHaveAttribute("href", "/a")
     })
+})
+
+it("Section.Action con loading gira el icono y queda deshabilitada", () => {
+    render(<Section.Action text="Poblar" icon={Database} loading />)
+    const button = screen.getByRole("button", { name: "Poblar" })
+    expect(button).toBeDisabled()
+    expect(button.querySelector("svg")).toHaveClass("animate-spin")
 })
