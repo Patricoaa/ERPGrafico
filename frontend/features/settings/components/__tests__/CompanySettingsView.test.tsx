@@ -125,3 +125,44 @@ describe("CompanySettingsView · General", () => {
         expect(email).toHaveAttribute("aria-invalid", "true")
     })
 })
+
+describe("CompanySettingsView · Identidad visual", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mocks.getContacts.mockResolvedValue([])
+        mocks.updateSettings.mockResolvedValue(undefined)
+    })
+
+    const renderBranding = (overrides: Record<string, unknown> = {}) => {
+        mocks.settings = { ...BASE, ...overrides }
+        render(<CompanySettingsView activeTab="branding" />)
+    }
+
+    it("sin logo ofrece subirlo y no eliminarlo", () => {
+        renderBranding()
+        expect(screen.getByRole("button", { name: "Subir logo" })).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Eliminar logo" })).toBeNull()
+    })
+
+    it("con logo permite cambiarlo y eliminarlo", async () => {
+        renderBranding({ logo: "/media/x.png" })
+        expect(screen.getByRole("button", { name: "Cambiar" })).toBeInTheDocument()
+        await userEvent.click(screen.getByRole("button", { name: "Eliminar logo" }))
+        expect(mocks.updateSettings).toHaveBeenCalledWith({ logo: null, logo_url: "" })
+    })
+
+    it("identidad visual muestra URL y color en filas", () => {
+        renderBranding()
+        expect(screen.getByRole("heading", { name: "Logo" })).toBeInTheDocument()
+        expect(screen.getByRole("heading", { name: "Color de marca" })).toBeInTheDocument()
+        expect(box("URL externa")).toBeInTheDocument()
+        expect(box("Color de marca (hexadecimal)")).toBeInTheDocument()
+    })
+
+    it("un color inválido muestra su error", async () => {
+        renderBranding()
+        await userEvent.type(screen.getByRole("textbox", { name: "Color de marca (hexadecimal)" }), "azul")
+        await userEvent.tab()
+        expect(await screen.findByRole("alert")).toHaveTextContent("Use un color hexadecimal")
+    })
+})

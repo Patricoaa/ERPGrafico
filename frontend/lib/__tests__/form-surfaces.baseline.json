@@ -127,24 +127,6 @@
     "escala:md:grid-cols-2",
     "escala:space-y-5"
   ],
-  "features/settings/components/CompanySettingsView.tsx": [
-    "escala:gap-2",
-    "escala:gap-3",
-    "escala:gap-6",
-    "escala:gap-6",
-    "escala:gap-6",
-    "escala:gap-6",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:space-y-2",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
   "features/settings/components/HRSettingsView.tsx": [
     "escala:space-y-4"
   ],

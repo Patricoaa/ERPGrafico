@@ -10,7 +10,7 @@ import { Form, FormField } from "@/components/ui/form"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import ContactDrawer from "@/features/contacts"
 import { Loader2, RefreshCw, Upload, Pencil } from "lucide-react"
-import { DataCell, LabeledInput, FadeIn, SkeletonShell, useSettingsSaveStatus, FormStack, Section } from "@/components/shared"
+import { DataCell, FadeIn, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -29,7 +29,7 @@ import { type Contact } from "@/features/contacts"
 
 interface TextRowProps {
     control: Control<CompanyFormValues>
-    name: "name" | "tax_id" | "address" | "email" | "phone" | "trade_name" | "business_activity" | "website"
+    name: "name" | "tax_id" | "address" | "email" | "phone" | "trade_name" | "business_activity" | "website" | "logo_url"
     title: string
     description: string
     type?: "email"
@@ -303,53 +303,32 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                         </TabsContent>
 
                         <TabsContent value="branding" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
-                            <FormStack level="sections">
-                                <div className="space-y-4">
-                                    <p className="text-3xs font-bold uppercase text-muted-foreground">Logo de la Empresa</p>
-                                    <div className="flex flex-col md:flex-row gap-6 items-start">
-                                        <div
-                                            className="h-32 w-32 rounded-md border-2 border-dashed flex items-center justify-center bg-muted/30 overflow-hidden relative group shadow-inner cursor-pointer hover:bg-muted/50 transition-colors"
-                                            onClick={() => !settings?.logo && fileInputRef.current?.click()}
-                                        >
+                            <Section title="Logo" description="Imagen de la empresa en la aplicación y los documentos.">
+                                <Section.Row
+                                    title="Logo de la empresa"
+                                    description="PNG con fondo transparente, proporciones equilibradas."
+                                    leading={(
+                                        <span className="relative flex size-10 items-center justify-center overflow-hidden rounded-sm border border-dashed bg-muted/30">
                                             {uploadingLogo ? (
-                                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                                <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="Subiendo logo" />
                                             ) : settings?.logo ? (
-                                                <div className="relative w-full h-full">
-                                                    <Image
-                                                        src={resolveMediaUrl(settings.logo) || ""}
-                                                        alt="Logo"
-                                                        fill
-                                                        className="object-contain p-2"
-                                                    />
-                                                    <div className="absolute inset-0 bg-overlay/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                                        <Button
-                                                            type="button"
-                                                            variant="secondary"
-                                                            size="sm"
-                                                            className="h-control-sm px-2 text-3xs font-medium"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation()
-                                                                fileInputRef.current?.click()
-                                                            }}
-                                                        >
-                                                            <Pencil className="h-3 w-3 mr-1" />
-                                                            Cambiar
-                                                        </Button>
-                                                        <DataCell.Action
-                                                            action="delete"
-                                                            title="Eliminar logo"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation()
-                                                                handleRemoveLogo()
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
+                                                <Image src={resolveMediaUrl(settings.logo) || ""} alt="Logo" fill className="object-contain p-1" />
                                             ) : (
-                                                <div className="text-center p-2 text-muted-foreground">
-                                                    <Upload className="h-8 w-8 mx-auto mb-1 opacity-50" />
-                                                    <span className="text-3xs font-bold uppercase tracking-tight">Subir Logo</span>
-                                                </div>
+                                                <Upload className="h-4 w-4 text-muted-foreground" aria-hidden />
+                                            )}
+                                        </span>
+                                    )}
+                                    actions={(
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <Section.Action
+                                                variant="outline"
+                                                icon={settings?.logo ? Pencil : Upload}
+                                                text={settings?.logo ? "Cambiar" : "Subir logo"}
+                                                onClick={() => fileInputRef.current?.click()}
+                                                disabled={uploadingLogo}
+                                            />
+                                            {settings?.logo && (
+                                                <DataCell.Action action="delete" title="Eliminar logo" aria-label="Eliminar logo" onClick={handleRemoveLogo} />
                                             )}
                                             <input
                                                 type="file"
@@ -360,56 +339,46 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                                                 disabled={uploadingLogo}
                                             />
                                         </div>
-                                        <div className="flex-1 space-y-4 w-full">
-                                            <FormField
-                                                control={form.control as unknown as Control<CompanyFormValues>}
-                                                name="logo_url"
-                                                render={({ field }) => (
-                                                    <LabeledInput
-                                                        label="O utilizar URL externa"
-                                                        placeholder="https://..."
-                                                        {...field}
-                                                    />
-                                                )}
-                                            />
-                                            <p className="text-2xs text-muted-foreground italic">
-                                                Se recomienda usar una imagen con fondo transparente (PNG)
-                                                y dimensiones equilibradas.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
+                                    )}
+                                />
+                                <TextRow control={control} name="logo_url" title="URL externa" description="Alternativa al archivo subido." placeholder="https://..." />
+                            </Section>
 
-                                <div className="space-y-4">
-                                    <p className="text-3xs font-bold uppercase text-muted-foreground">Color de marca</p>
-                                    <FormField
-                                        control={form.control as unknown as Control<CompanyFormValues>}
-                                        name="brand_color"
-                                        render={({ field, fieldState }) => (
-                                            <div className="flex items-end gap-3 max-w-sm">
-                                                <input
-                                                    type="color"
-                                                    aria-label="Elegir color de marca"
-                                                    value={field.value || "#1d4ed8"}
-                                                    onChange={(e) => field.onChange(e.target.value)}
-                                                    className="h-control-lg w-12 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
-                                                />
-                                                <LabeledInput
-                                                    label="Hexadecimal"
-                                                    placeholder="#1D4ED8"
-                                                    maxLength={7}
-                                                    error={fieldState.error?.message}
-                                                    containerClassName="flex-1"
-                                                    {...field}
-                                                />
-                                            </div>
-                                        )}
-                                    />
-                                    <p className="text-2xs text-muted-foreground italic">
-                                        Lo usa la plantilla Corporativa de los documentos impresos. Vacío: azul por defecto.
-                                    </p>
-                                </div>
-                            </FormStack>
+                            <Section title="Color de marca">
+                                <FormField
+                                    control={control}
+                                    name="brand_color"
+                                    render={({ field, fieldState }) => (
+                                        <Section.Row
+                                            stackControl
+                                            title="Color corporativo"
+                                            description="Lo usa la plantilla Corporativa de los documentos impresos. Vacío: azul por defecto."
+                                            control={(
+                                                <div className="w-full @md:w-44">
+                                                    <div className="flex items-center gap-2">
+                                                        <input
+                                                            type="color"
+                                                            aria-label="Elegir color de marca"
+                                                            value={field.value || "#1d4ed8"}
+                                                            onChange={(e) => field.onChange(e.target.value)}
+                                                            className="h-control-md w-12 shrink-0 cursor-pointer rounded-sm border border-input bg-background p-1"
+                                                        />
+                                                        <Input
+                                                            {...field}
+                                                            aria-label="Color de marca (hexadecimal)"
+                                                            aria-invalid={!!fieldState.error}
+                                                            placeholder="#1D4ED8"
+                                                            maxLength={7}
+                                                            className="h-control-md font-mono"
+                                                        />
+                                                    </div>
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
+                                        />
+                                    )}
+                                />
+                            </Section>
                         </TabsContent>
                     </FadeIn>
                 </Tabs>
