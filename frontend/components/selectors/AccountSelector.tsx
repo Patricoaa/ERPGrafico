@@ -134,6 +134,7 @@ export function AccountSelector({ value, onChange, placeholder = "Seleccionar...
                     open={open}
                     disabled={disabled}
                     aria-label={variant === 'inline' ? ariaLabel : undefined}
+                    className={cn(variant === 'inline' && "border border-border")}
                 >
                     <span className="text-xs font-semibold text-primary shrink-0">{selectedAccount?.code}</span>
                     <span className={cn(SELECTOR_VALUE_CLASS, "truncate")}>{selectedAccount?.name}</span>
