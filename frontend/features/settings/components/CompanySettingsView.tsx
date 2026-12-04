@@ -11,7 +11,7 @@ import { Form, FormField } from "@/components/ui/form"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import {Loader2, Building2, RefreshCw, Palette, Mail, Phone, MapPin, Globe, Upload, Pencil} from "lucide-react"
 import ContactDrawer from "@/features/contacts"
-import { AutoSaveStatusBadge, DataCell, LabeledInput, LabeledSelect, FadeIn, SkeletonShell, SkeletonPresets } from "@/components/shared"
+import { DataCell, LabeledInput, LabeledSelect, FadeIn, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { formatRUT } from "@/lib/utils/format"
 import { cn } from "@/lib/utils"
@@ -81,6 +81,8 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
 
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
+
     useUnsavedChangesGuard(status)
 
     const syncFromContact = useCallback(async (customId?: number | null) => {
@@ -147,15 +149,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
     }
 
     return (
-        <div className="max-w-6xl mx-auto flex flex-col flex-1 min-h-0 space-y-6">
-            <div className="flex justify-end">
-                <AutoSaveStatusBadge
-                    status={status}
-                    invalidReason={invalidReason}
-                    lastSavedAt={lastSavedAt}
-                    onRetry={retry}
-                />
-            </div>
+        <div className="w-full flex flex-col flex-1 min-h-0 space-y-6">
             <Form {...form}>
                 <form className="space-y-6">
                 <Tabs value={activeTab} className="w-full flex-1 min-h-0 flex flex-col m-0 p-0 border-0 outline-none">

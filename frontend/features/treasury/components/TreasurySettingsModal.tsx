@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Settings, Terminal } from "lucide-react"
-import { BaseModal, DrawerLayout, RailNav, type RailNavSection } from "@/components/shared"
+import { BaseModal, DrawerLayout, RailNav, SettingsSaveHeaderBadge, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 import { TreasurySettingsView } from "@/features/settings"
 
 interface TreasurySettingsModalProps {
@@ -28,6 +28,7 @@ export function TreasurySettingsModal({
     const [activeSection, setActiveSection] = useState(initialSection)
 
     return (
+        <SettingsSaveStatusProvider>
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
@@ -41,24 +42,26 @@ export function TreasurySettingsModal({
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
+            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
-                leftRail={
-                    <RailNav
-                        sections={sections}
-                        value={activeSection}
-                        onValueChange={setActiveSection}
-                        ariaLabel="Secciones de configuración de tesorería"
-                    />
-                }
-                leftRailWidth="w-14 sm:w-56"
-                noPadding
-                contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
-            >
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                    {activeSection === "terminal-cobro" && <TreasurySettingsView />}
-                </div>
-            </DrawerLayout>
+                    leftRail={
+                        <RailNav
+                            sections={sections}
+                            value={activeSection}
+                            onValueChange={setActiveSection}
+                            ariaLabel="Secciones de configuración de tesorería"
+                        />
+                    }
+                    leftRailWidth="w-14 sm:w-56"
+                    noPadding
+                    contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
+                >
+                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                        {activeSection === "terminal-cobro" && <TreasurySettingsView />}
+                    </div>
+                </DrawerLayout>
         </BaseModal>
+        </SettingsSaveStatusProvider>
     )
 }

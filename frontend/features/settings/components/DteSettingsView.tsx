@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField, FormItem } from "@/components/ui/form"
-import { AutoSaveStatusBadge, Banner, SkeletonShell } from "@/components/shared"
+import { Banner, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
@@ -45,8 +45,7 @@ interface DteSettingsViewProps {
 }
 
 /**
- * Configuración DTE por lado (ADR-0089). Antes era una sola página con dos tarjetas
- * (`BillingSettingsView`); ahora cada módulo comercial edita únicamente su mitad.
+ * Configuración DTE por lado (ADR-0089). Antes existía una vista duplicada; ahora cada módulo comercial edita únicamente su mitad.
  * Mismo endpoint de PATCH parcial sobre `AccountingSettings` — sin migración.
  */
 export function DteSettingsView({ side }: DteSettingsViewProps) {
@@ -82,12 +81,13 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, validate })
 
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     if (isError) {
         return (
             <Banner
                 tone="destructive"
-                className="max-w-3xl mx-auto"
+                className="w-full"
                 title="No se pudo cargar la configuración DTE"
                 actions={
                     <Button type="button" variant="outline" onClick={() => void refetch()}>
@@ -102,15 +102,7 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración...">
-            <div className="max-w-3xl mx-auto space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge
-                        status={status}
-                        invalidReason={invalidReason}
-                        lastSavedAt={lastSavedAt}
-                        onRetry={retry}
-                    />
-                </div>
+            <div className="w-full space-y-6">
                 <Form {...form}>
                     <form className="mt-6 space-y-6">
                         <DTEConfigCard

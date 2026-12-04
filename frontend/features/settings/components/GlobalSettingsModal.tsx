@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Settings } from "lucide-react"
-import { BaseModal, DrawerLayout } from "@/components/shared"
+import { BaseModal, DrawerLayout, SettingsSaveHeaderBadge, SettingsSaveStatusProvider } from "@/components/shared"
 import { CompanySettingsView } from "./CompanySettingsView"
 import { DocumentSettingsView } from "./DocumentSettingsView"
 import { UnifiedAccountsView } from "./UnifiedAccountsView"
@@ -23,6 +23,7 @@ export function GlobalSettingsModal({
     const [activeSection, setActiveSection] = useState(initialSection)
 
     return (
+        <SettingsSaveStatusProvider>
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
@@ -36,36 +37,38 @@ export function GlobalSettingsModal({
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"
+            headerActions={<SettingsSaveHeaderBadge />}
         >
             <DrawerLayout
-                leftRail={
-                    <GlobalSettingsSidebar
-                        activeSection={activeSection}
-                        onSectionChange={setActiveSection}
-                    />
-                }
-                leftRailWidth="w-14 sm:w-60"
-                noPadding
-                contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
-            >
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                    {activeSection === "company_general" && (
-                        <CompanySettingsView activeTab="general" />
-                    )}
-                    {activeSection === "company_branding" && (
-                        <CompanySettingsView activeTab="branding" />
-                    )}
-                    {activeSection === "company_documents" && <DocumentSettingsView />}
-                    {activeSection.startsWith("accounts_") && (
-                        <UnifiedAccountsView activeTab={activeSection.replace("accounts_", "")} />
-                    )}
-                    {activeSection.startsWith("workflow_") && (
-                        <WorkflowSettings
-                            activeTab={activeSection.replace("workflow_", "") as "approvals" | "tasks" | "notifications" | "policies"}
+                    leftRail={
+                        <GlobalSettingsSidebar
+                            activeSection={activeSection}
+                            onSectionChange={setActiveSection}
                         />
-                    )}
-                </div>
-            </DrawerLayout>
+                    }
+                    leftRailWidth="w-14 sm:w-60"
+                    noPadding
+                    contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
+                >
+                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                        {activeSection === "company_general" && (
+                            <CompanySettingsView activeTab="general" />
+                        )}
+                        {activeSection === "company_branding" && (
+                            <CompanySettingsView activeTab="branding" />
+                        )}
+                        {activeSection === "company_documents" && <DocumentSettingsView />}
+                        {activeSection.startsWith("accounts_") && (
+                            <UnifiedAccountsView activeTab={activeSection.replace("accounts_", "")} />
+                        )}
+                        {activeSection.startsWith("workflow_") && (
+                            <WorkflowSettings
+                                activeTab={activeSection.replace("workflow_", "") as "approvals" | "tasks" | "notifications" | "policies"}
+                            />
+                        )}
+                    </div>
+                </DrawerLayout>
         </BaseModal>
+        </SettingsSaveStatusProvider>
     )
 }

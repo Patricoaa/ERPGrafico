@@ -8,7 +8,7 @@ import { parseISO } from "date-fns"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
-import { AutoSaveStatusBadge, DatePicker, FadeIn, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, Banner, SkeletonShell } from "@/components/shared"
+import { DatePicker, FadeIn, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, Banner, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { toDateOnlyISO } from "@/lib/utils"
@@ -71,15 +71,13 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
         validate: validateTerminalSyncSettings,
     })
 
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
     useUnsavedChangesGuard(status)
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <FadeIn className="max-w-6xl mx-auto">
+            <FadeIn className="w-full">
                 <div className="space-y-6 mt-6 pb-6">
-                    <div className="flex justify-end">
-                        <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                    </div>
 
                     {!hasTuuProvider && (
                         <Banner tone="warning">
@@ -246,7 +244,7 @@ export function TreasurySettingsView() {
         return (
             <Banner
                 tone="destructive"
-                className="max-w-3xl mx-auto mt-6"
+                className="w-full mt-6"
                 title="No se pudo cargar la configuración del terminal de cobro"
                 actions={
                     <Button type="button" variant="outline" onClick={() => void refetch()}>

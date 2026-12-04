@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
 import { Separator } from "@/components/ui/separator"
-import { AccountField, ActionConfirmModal, AutoSaveStatusBadge, LabeledInput, LabeledSelect, PageHeaderButton, SkeletonShell } from "@/components/shared"
+import { AccountField, ActionConfirmModal, LabeledInput, LabeledSelect, PageHeaderButton, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useInitializeForm } from "@/hooks/useInitializeForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
@@ -80,13 +80,11 @@ function VentasForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de ventas...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -156,13 +154,11 @@ function FacturacionForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de facturación...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -235,13 +231,11 @@ function ComprasForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de compras...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <Card variant="default">
@@ -308,13 +302,11 @@ function InventarioForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de inventario...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -439,13 +431,11 @@ function TesoreriasForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de tesorería...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -590,13 +580,11 @@ function RRHHForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de RRHH...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <Card variant="default">
@@ -662,13 +650,11 @@ function SociosForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de socios...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -777,6 +763,7 @@ function EstructuraForm() {
     })
 
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     const [populating, setPopulating] = useState(false)
     const [confirmOpen, setConfirmOpen] = useState(false)
@@ -803,9 +790,6 @@ function EstructuraForm() {
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando estructura contable...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -953,13 +937,11 @@ function ImpuestosForm() {
 
     const { status, invalidReason, lastSavedAt, retry } = useAutoSaveForm({ form, onSave, enabled: true })
     useUnsavedChangesGuard(status)
+    useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
     return (
         <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de impuestos...">
             <div className="space-y-6">
-                <div className="flex justify-end">
-                    <AutoSaveStatusBadge status={status} invalidReason={invalidReason} lastSavedAt={lastSavedAt} onRetry={retry} />
-                </div>
                 <Form {...form}>
                     <form className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

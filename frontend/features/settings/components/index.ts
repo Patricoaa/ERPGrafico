@@ -1,4 +1,3 @@
-export * from './BillingSettingsView';
 export * from './DteSettingsView';
 export * from './CompanySettingsView';
 export * from './DebugSettingsView';
