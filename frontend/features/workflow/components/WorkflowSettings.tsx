@@ -474,8 +474,11 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
 
 // ─── WorkflowSettings ─────────────────────────────────────────────────────────
 
+/** Coincide con el segmento de ruta y con `workflow_<tab>` del modal global. */
+export type WorkflowTab = "approvals" | "tasks" | "notifications" | "policies"
+
 interface WorkflowSettingsProps {
-    activeTab: string
+    activeTab: WorkflowTab
 }
 
 export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
@@ -527,7 +530,7 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                         </Section>
                     </TabsContent>
 
-                    <TabsContent value="notif" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                    <TabsContent value="notifications" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                         <Section title="Reglas de notificación" description="Quién recibe las alertas de campana. «Notificar al creador» avisa a quien inició el proceso; los grupos permiten sumar equipos completos.">
                             {NOTIFICATION_TYPES.map((type) => (
                                 <NotificationRuleRow

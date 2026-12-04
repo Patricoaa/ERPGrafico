@@ -30,20 +30,20 @@ interface AssignmentControlProps {
     onUserChange: (value: number | null) => void
     onGroupChange: (value: number | null) => void
     status: AutoSaveStatus
-    /** Campo extra sobre el segmentado (p. ej. día de generación). */
+    /** Campo extra sobre el responsable (p. ej. día de generación). */
     children?: React.ReactNode
 }
 
-/** Responsable de una regla: segmentado Usuario / Grupo sobre su selector, con el estado de guardado. */
+/** Responsable de una regla: segmentado Usuario / Grupo (solo iconos) junto a su selector y el estado de guardado. */
 export function AssignmentControl({
     label, mode, userValue, groupValue, onModeChange, onUserChange, onGroupChange, status, children,
 }: AssignmentControlProps) {
     const ownerLabel = `Responsable: ${label}`
     return (
-        <div className="w-full @md:w-64">
+        <div className="w-full @md:w-80">
             <FormStack>
                 {children}
-                <div className="flex items-center justify-between gap-2">
+                <div data-assignment-row className="flex items-center gap-2">
                     <ToggleGroup
                         type="single"
                         variant="segmented"
@@ -52,31 +52,33 @@ export function AssignmentControl({
                             if (next === "user" || next === "group") onModeChange(next)
                         }}
                         aria-label={`Tipo de responsable: ${label}`}
-                        className="w-fit"
+                        className="w-fit shrink-0"
                     >
-                        <ToggleGroupItem value="user"><User className="h-3 w-3" aria-hidden /> Usuario</ToggleGroupItem>
-                        <ToggleGroupItem value="group"><Users className="h-3 w-3" aria-hidden /> Grupo</ToggleGroupItem>
+                        <ToggleGroupItem value="user" aria-label="Usuario" title="Usuario"><User className="h-3.5 w-3.5" aria-hidden /></ToggleGroupItem>
+                        <ToggleGroupItem value="group" aria-label="Grupo" title="Grupo"><Users className="h-3.5 w-3.5" aria-hidden /></ToggleGroupItem>
                     </ToggleGroup>
+                    <div className="min-w-0 flex-1">
+                        {mode === "group" ? (
+                            <GroupSelector
+                                variant="inline"
+                                ariaLabel={ownerLabel}
+                                valueMode="id"
+                                value={groupValue ?? undefined}
+                                onChange={(v) => onGroupChange(typeof v === "number" ? v : null)}
+                                placeholder="Añadir grupo..."
+                            />
+                        ) : (
+                            <UserSelector
+                                variant="inline"
+                                ariaLabel={ownerLabel}
+                                value={userValue}
+                                onChange={onUserChange}
+                                placeholder="Añadir usuario..."
+                            />
+                        )}
+                    </div>
                     <RowSaveIndicator status={status} />
                 </div>
-                {mode === "group" ? (
-                    <GroupSelector
-                        variant="inline"
-                        ariaLabel={ownerLabel}
-                        valueMode="id"
-                        value={groupValue ?? undefined}
-                        onChange={(v) => onGroupChange(typeof v === "number" ? v : null)}
-                        placeholder="Añadir grupo..."
-                    />
-                ) : (
-                    <UserSelector
-                        variant="inline"
-                        ariaLabel={ownerLabel}
-                        value={userValue}
-                        onChange={onUserChange}
-                        placeholder="Añadir usuario..."
-                    />
-                )}
             </FormStack>
         </div>
     )

@@ -134,7 +134,7 @@ describe("WorkflowSettings · notificaciones", () => {
     const posRule = { id: 9, notification_type: "POS_CREDIT_APPROVAL", assigned_user: 3, assigned_group: null, notify_creator: true }
 
     it("muestra 5 filas en una sección", () => {
-        render(<WorkflowSettings activeTab="notif" />)
+        render(<WorkflowSettings activeTab="notifications" />)
         expect(screen.getByRole("heading", { name: "Reglas de notificación" })).toBeInTheDocument()
         expect(screen.getAllByRole("listitem")).toHaveLength(5)
         expect(screen.getByRole("switch", { name: "Notificar al creador" })).toBeInTheDocument()
@@ -142,7 +142,7 @@ describe("WorkflowSettings · notificaciones", () => {
 
     it("notificar al creador guarda con la regla POS", async () => {
         mocks.notificationRules = [posRule]
-        render(<WorkflowSettings activeTab="notif" />)
+        render(<WorkflowSettings activeTab="notifications" />)
         await userEvent.click(screen.getByRole("switch", { name: "Notificar al creador" }))
         await waitFor(() => expect(mocks.updateNotificationRule).toHaveBeenCalledWith({
             id: 9,
@@ -153,11 +153,11 @@ describe("WorkflowSettings · notificaciones", () => {
     it("notificaciones conserva Grupo al volver la regla sin responsable", async () => {
         const label = "Aprobaciones de Crédito (POS)"
         mocks.notificationRules = [posRule]
-        const view = render(<WorkflowSettings activeTab="notif" />)
+        const view = render(<WorkflowSettings activeTab="notifications" />)
         await userEvent.click(mode(label, "Grupo"))
         await waitFor(() => expect(mocks.updateNotificationRule).toHaveBeenCalled())
         mocks.notificationRules = [{ ...posRule, assigned_user: null }]
-        view.rerender(<WorkflowSettings activeTab="notif" />)
+        view.rerender(<WorkflowSettings activeTab="notifications" />)
         expect(mode(label, "Grupo")).toBeChecked()
     })
 
@@ -165,25 +165,25 @@ describe("WorkflowSettings · notificaciones", () => {
     const asServer = (value: string) => ({ ...mocks.recurrentSettings, low_margin_threshold_percent: value as unknown as number })
 
     it("el eco del servidor no reescribe el umbral mientras se escribe", async () => {
-        const view = render(<WorkflowSettings activeTab="notif" />)
+        const view = render(<WorkflowSettings activeTab="notifications" />)
         const threshold = screen.getByRole("spinbutton", { name: "Umbral de margen (%)" })
         await userEvent.tripleClick(threshold)
         await userEvent.keyboard("1")
         await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 1 }))
         mocks.recurrentSettings = asServer("1.00")
-        view.rerender(<WorkflowSettings activeTab="notif" />)
+        view.rerender(<WorkflowSettings activeTab="notifications" />)
         await userEvent.type(threshold, "5")
         await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 15 }))
     })
 
     it("muestra como número el umbral que llega como texto", () => {
         mocks.recurrentSettings = asServer("10.00")
-        render(<WorkflowSettings activeTab="notif" />)
+        render(<WorkflowSettings activeTab="notifications" />)
         expect((screen.getByRole("spinbutton", { name: "Umbral de margen (%)" }) as HTMLInputElement).value).toBe("10")
     })
 
     it("el umbral de margen se guarda", async () => {
-        render(<WorkflowSettings activeTab="notif" />)
+        render(<WorkflowSettings activeTab="notifications" />)
         const threshold = screen.getByRole("spinbutton", { name: "Umbral de margen (%)" })
         await userEvent.tripleClick(threshold)
         await userEvent.keyboard("12.5")
@@ -207,6 +207,19 @@ describe("WorkflowSettings · regla recién creada", () => {
         await waitFor(() => expect(mocks[update]).toHaveBeenCalled())
         expect(mocks[update].mock.lastCall?.[0]).toMatchObject({ id: 42, data: { assigned_user: 3 } })
         expect(mocks[create]).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("WorkflowSettings · responsable en una fila", () => {
+    it("el segmentado es solo de iconos y comparte fila con el selector", () => {
+        render(<WorkflowSettings activeTab="approvals" />)
+        const toggle = modeGroup(STOCK)
+        expect(toggle.textContent?.trim()).toBe("")
+        expect(mode(STOCK, "Usuario")).toHaveAttribute("title", "Usuario")
+        expect(mode(STOCK, "Grupo")).toHaveAttribute("title", "Grupo")
+        const row = owner(STOCK).closest("[data-assignment-row]")
+        expect(row).not.toBeNull()
+        expect(row).toContainElement(toggle)
     })
 })
 
