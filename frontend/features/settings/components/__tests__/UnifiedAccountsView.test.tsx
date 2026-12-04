@@ -42,9 +42,6 @@ import { salesAccountsSchema } from "../../schemas/sales"
 import { taxSchema } from "../../schemas/tax"
 import { treasurySchema } from "../../schemas/treasury"
 
-// Estos dos campos del esquema de impuestos no tienen control en pantalla (ni lo tenían antes).
-const WITHOUT_ROW = ["loan_retention_account", "ila_tax_account"]
-
 const STRUCTURE = {
     hierarchy_levels: 4, code_separator: ".", asset_prefix: "1", liability_prefix: "2",
     equity_prefix: "3", income_prefix: "4", expense_prefix: "5",
@@ -67,7 +64,7 @@ describe("UnifiedAccountsView · mapeos", () => {
         ["tesoreria", treasurySchema, 28, 7],
         ["rrhh", hrSchema, 5, 1],
         ["socios", partnerAccountsSchema, 8, 3],
-        ["impuestos", taxSchema, 9, 2],
+        ["impuestos", taxSchema, 11, 2],
     ] as const)("%s: una fila por cuenta y cada una guarda su campo", async (tab, schema, rows, sections) => {
         render(<UnifiedAccountsView activeTab={tab} />)
         const selectors = screen.getAllByRole("button", { name: /./ }).filter((b) => b.dataset.selector === "inline")
@@ -75,7 +72,7 @@ describe("UnifiedAccountsView · mapeos", () => {
         expect(screen.getAllByRole("listitem")).toHaveLength(rows)
         expect(screen.getAllByRole("heading")).toHaveLength(sections)
         for (const selector of selectors) await userEvent.click(selector)
-        const expected = Object.fromEntries(Object.keys(schema.shape).filter((key) => !WITHOUT_ROW.includes(key)).map((key) => [key, "9"]))
+        const expected = Object.fromEntries(Object.keys(schema.shape).map((key) => [key, "9"]))
         await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith(expect.objectContaining(expected)), { timeout: 4000 })
     }, 30000)
 })

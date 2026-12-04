@@ -744,7 +744,7 @@ function EstructuraForm() {
                             <Section.Row
                                 title="Cargar plan completo"
                                 description="Esta acción creará las cuentas detalladas y configurará los mapeos contables por defecto de manera instantánea"
-                                actions={<Section.Action variant="outline" icon={populating ? Loader2 : Database} text="Poblar Plan de Cuentas IFRS" onClick={handlePopulateIFRS} disabled={populating} />}
+                                actions={<Section.Action variant="outline" icon={populating ? Loader2 : Database} text="Poblar Plan de Cuentas IFRS" onClick={handlePopulateIFRS} loading={populating} />}
                             />
                         </Section>
                     </form>
@@ -827,6 +827,8 @@ function ImpuestosForm() {
                             <AccountRow form={form} name="second_category_tax_account" label="Impuesto Único trabajadores" accountType="LIABILITY" />
                             <AccountRow form={form} name="correction_income_account" label="IPCU / Corrección Monetaria" accountType="INCOME" />
                             <AccountRow form={form} name="vat_withholding_account" label="Retención IVA (Cambio Sujeto)" accountType="LIABILITY" />
+                            <AccountRow form={form} name="loan_retention_account" label="Retención Préstamo Solidario" accountType="LIABILITY" />
+                            <AccountRow form={form} name="ila_tax_account" label="ILA por Pagar (Impuesto Adicional)" accountType="LIABILITY" />
                         </Section>
                     </form>
                 </Form>

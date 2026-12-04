@@ -170,7 +170,7 @@ Combobox for customers/suppliers. Debounced search, RUT display. Lazy-loads `Con
 | `label` | `string` | ❌ | — | |
 | `error` | `string` | ❌ | — | |
 | `className` | `string` | ❌ | — | |
-| `variant` | `'standalone' \| 'inline'` | ❌ | `'standalone'` | `inline` ignora `label` y `error`: los pone quien lo usa |
+| `variant` | `'standalone' \| 'inline'` | ❌ | `'standalone'` | `inline` ignora `label`; con `error` solo marca el disparador (`aria-invalid` y borde): el mensaje lo pone quien lo usa y lo enlaza con `ariaDescribedBy` |
 | `ariaLabel` | `string` | ❌ | — | Nombre accesible del disparador `inline` |
 | `clearable` | `boolean` | ❌ | `false` | «Quitar selección» en el popover → `onChange(null)` |
 

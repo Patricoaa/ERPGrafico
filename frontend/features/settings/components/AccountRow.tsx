@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form"
 
 import { AccountSelector } from "@/components/selectors/AccountSelector"
@@ -15,6 +16,7 @@ interface AccountRowProps<TFormValues extends FieldValues> {
 
 /** Mapeo contable como fila de `Section`: el título es la etiqueta y el selector va en `control`. */
 export function AccountRow<TFormValues extends FieldValues>({ form, name, label, accountType }: AccountRowProps<TFormValues>) {
+    const errorId = useId()
     return (
         <FormField
             control={form.control}
@@ -24,15 +26,17 @@ export function AccountRow<TFormValues extends FieldValues>({ form, name, label,
                     stackControl
                     title={label}
                     control={(
-                        <div className="w-full min-w-0 @md:w-80">
+                        <div className="w-full min-w-0 @md:w-64 @lg:w-80">
                             <AccountSelector
                                 variant="inline"
                                 ariaLabel={label}
                                 value={field.value as string}
                                 onChange={(val) => field.onChange(val)}
                                 accountType={accountType}
+                                error={fieldState.error?.message}
+                                ariaDescribedBy={fieldState.error ? errorId : undefined}
                             />
-                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                            {fieldState.error?.message && <p id={errorId} role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
                         </div>
                     )}
                 />

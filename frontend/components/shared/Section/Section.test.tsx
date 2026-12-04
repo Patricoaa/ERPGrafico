@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import { Info } from "lucide-react"
+import { Database, Info } from "lucide-react"
 import { Section } from "./index"
 
 describe("Section", () => {
@@ -89,4 +89,11 @@ describe("Section", () => {
         render(<Section.Action text="Ir" href="/a" />)
         expect(screen.getByRole("link", { name: "Ir" })).toHaveAttribute("href", "/a")
     })
+})
+
+it("Section.Action con loading gira el icono y queda deshabilitada", () => {
+    render(<Section.Action text="Poblar" icon={Database} loading />)
+    const button = screen.getByRole("button", { name: "Poblar" })
+    expect(button).toBeDisabled()
+    expect(button.querySelector("svg")).toHaveClass("animate-spin")
 })

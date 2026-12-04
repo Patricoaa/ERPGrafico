@@ -19,7 +19,7 @@ Sirve para checklists, resúmenes de wizard, pestañas de perfil/drawers (datos 
 | `Section.Header` | Cabecera suelta (separador de formulario, encabezado de tab). `spaced` agrega aire superior. |
 | `Section.Row` | Fila con slots. `variant="stat"` = clave–valor; `variant="total"` = cifra destacada (saldo final, efectivo esperado). |
 | `Section.Note` | Nota con icono (`warning` / `success`). |
-| `Section.Action` | Botón o enlace compacto: **ghost por defecto**, icono opcional, `href` para redirigir. |
+| `Section.Action` | Botón o enlace compacto: **ghost por defecto**, icono opcional, `href` para redirigir, `loading` (icono girando y botón deshabilitado). |
 | `Section.Checklist` | Preset de checklist previo a un cierre (estado, CTA, documentos pendientes desplegables). |
 
 ## Props
