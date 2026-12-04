@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-form"
+import { get, type FieldValues, type Path, type PathValue, type UseFormReturn } from "react-hook-form"
 import type { ZodType } from "zod"
 
 export type AutoSaveStatus = "idle" | "dirty" | "invalid" | "saving" | "synced" | "error"
@@ -113,7 +113,7 @@ export function useAutoSaveForm<T extends FieldValues>(
         const saveAgain = () => {
             chained = true
             isSavingRef.current = false
-            if (isUnmountedRef.current) void performSaveRef.current()
+            if (isUnmountedRef.current || !enabledRef.current) void performSaveRef.current()
             else scheduleSaveRef.current()
         }
         setStatus("saving")
@@ -184,8 +184,15 @@ export function useAutoSaveForm<T extends FieldValues>(
         const subscription = form.watch((_values, info) => {
             if (isResettingRef.current) return
             if (!info.name) return
+            // `reset(..., { keepDirtyValues: true })` avisa de cada campo que cambia el servidor: con nada
+            // pendiente y el valor igual a su base, no hay edición del usuario que guardar.
+            if (
+                !hasPendingChangesRef.current &&
+                !isSavingRef.current &&
+                JSON.stringify(get(form.getValues(), info.name)) === JSON.stringify(get(form.control._defaultValues, info.name))
+            ) return
             hasPendingChangesRef.current = true
-            changeCountRef.current += 1
+            if (enabledRef.current) changeCountRef.current += 1
             scheduleSave()
         })
         return () => subscription.unsubscribe()

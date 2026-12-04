@@ -101,6 +101,11 @@ function ruleToAssignmentValues(rule: WorkflowRule | undefined): AssignmentValue
     }
 }
 
+function createdRuleId(response: unknown): number | undefined {
+    const id = (response as { id?: unknown } | undefined)?.id
+    return typeof id === "number" ? id : undefined
+}
+
 /** Una regla sin usuario ni grupo no dice qué opción se eligió: se conserva la actual. */
 function keepModeWhenUnassigned<T extends AssignmentValues>(next: T, mode: AssignmentValues["mode"]): T {
     return next.assigned_user === null && next.assigned_group === null ? { ...next, mode } : next
@@ -140,6 +145,8 @@ const AssignmentRuleRow = React.memo(function AssignmentRuleRow({ taskType, rule
     const { updateAssignmentRule } = useUpdateAssignmentRule()
     const { createAssignmentRule } = useCreateAssignmentRule()
     
+    // La lista tarda en traer la regla recién creada: sin esto el siguiente cambio crearía otra.
+    const createdIdRef = useRef<number | undefined>(undefined)
     const onSave = useCallback(async (data: AssignmentValues) => {
         const current = ruleRef.current
         const payload = {
@@ -147,10 +154,11 @@ const AssignmentRuleRow = React.memo(function AssignmentRuleRow({ taskType, rule
             assigned_user: data.mode === "user" ? data.assigned_user : null,
             assigned_group: data.mode === "group" ? data.assigned_group : null,
         }
-        if (current?.id) {
-            await updateAssignmentRule({ id: current.id, data: payload })
+        const ruleId = current?.id ?? createdIdRef.current
+        if (ruleId) {
+            await updateAssignmentRule({ id: ruleId, data: payload })
         } else {
-            await createAssignmentRule(payload)
+            createdIdRef.current = createdRuleId(await createAssignmentRule(payload))
         }
     }, [taskType.id])
 
@@ -212,6 +220,8 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
     const { updateAssignmentRule } = useUpdateAssignmentRule()
     const { createAssignmentRule } = useCreateAssignmentRule()
     
+    // La lista tarda en traer la regla recién creada: sin esto el siguiente cambio crearía otra.
+    const createdIdRef = useRef<number | undefined>(undefined)
     const onSaveAssignment = useCallback(async (data: AssignmentValues) => {
         const current = ruleRef.current
         const payload = {
@@ -219,10 +229,11 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
             assigned_user: data.mode === "user" ? data.assigned_user : null,
             assigned_group: data.mode === "group" ? data.assigned_group : null,
         }
-        if (current?.id) {
-            await updateAssignmentRule({ id: current.id, data: payload })
+        const ruleId = current?.id ?? createdIdRef.current
+        if (ruleId) {
+            await updateAssignmentRule({ id: ruleId, data: payload })
         } else {
-            await createAssignmentRule(payload)
+            createdIdRef.current = createdRuleId(await createAssignmentRule(payload))
         }
     }, [taskType.id])
 
@@ -390,6 +401,8 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
     const { updateNotificationRule } = useUpdateNotificationRule()
     const { createNotificationRule } = useCreateNotificationRule()
     
+    // La lista tarda en traer la regla recién creada: sin esto el siguiente cambio crearía otra.
+    const createdIdRef = useRef<number | undefined>(undefined)
     const onSave = useCallback(async (data: NotificationValues) => {
         const current = ruleRef.current
         const payload = {
@@ -398,10 +411,11 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
             assigned_group: data.mode === "group" ? data.assigned_group : null,
             notify_creator: data.notify_creator,
         }
-        if (current?.id) {
-            await updateNotificationRule({ id: current.id, data: payload })
+        const ruleId = current?.id ?? createdIdRef.current
+        if (ruleId) {
+            await updateNotificationRule({ id: ruleId, data: payload })
         } else {
-            await createNotificationRule(payload)
+            createdIdRef.current = createdRuleId(await createNotificationRule(payload))
         }
     }, [type.id])
 

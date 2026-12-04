@@ -190,3 +190,23 @@ describe("WorkflowSettings · notificaciones", () => {
         await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 12.5 }))
     })
 })
+
+describe("WorkflowSettings · regla recién creada", () => {
+    it.each([
+        ["approvals", STOCK, "createAssignmentRule", "updateAssignmentRule"],
+        ["tasks", "Creación F29", "createAssignmentRule", "updateAssignmentRule"],
+    ] as const)("%s: el siguiente cambio actualiza en vez de crear otra", async (tab, label, create, update) => {
+        mocks[create].mockResolvedValue({ id: 42 })
+        render(<WorkflowSettings activeTab={tab} />)
+        await userEvent.click(owner(label))
+        await waitFor(() => expect(mocks[create]).toHaveBeenCalledTimes(1))
+        // La lista aún no se ha vuelto a pedir: la fila sigue sin `rule`.
+        // La lista aún no se ha vuelto a pedir: la fila sigue sin `rule`.
+        await userEvent.click(mode(label, "Usuario"))
+        await userEvent.click(owner(label))
+        await waitFor(() => expect(mocks[update]).toHaveBeenCalled())
+        expect(mocks[update].mock.lastCall?.[0]).toMatchObject({ id: 42, data: { assigned_user: 3 } })
+        expect(mocks[create]).toHaveBeenCalledTimes(1)
+    })
+})
+

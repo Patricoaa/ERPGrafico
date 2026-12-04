@@ -41,6 +41,18 @@ describe("VatRatesView", () => {
         await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith({ default_vat_rate: 15 }), { timeout: 3000 })
     }, 15000)
 
+    it("abrir la vista, con los datos llegando después, no guarda nada", async () => {
+        mocks.settings = undefined as unknown as { default_vat_rate: unknown }
+        const view = render(<VatRatesView />)
+        mocks.settings = server("10.00")
+        view.rerender(<VatRatesView />)
+        mocks.settings = server("12.00")
+        view.rerender(<VatRatesView />)
+        await new Promise((resolve) => setTimeout(resolve, 1300))
+        expect(input().value).toBe("12")
+        expect(mocks.update).not.toHaveBeenCalled()
+    }, 15000)
+
     it("vacío o fuera de rango no se envía", async () => {
         render(<VatRatesView />)
         await userEvent.clear(input())

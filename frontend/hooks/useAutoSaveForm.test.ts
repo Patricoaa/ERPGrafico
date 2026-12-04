@@ -290,4 +290,43 @@ describe('useAutoSaveForm', () => {
         expect(validate({ name: 'a' })).toBe('Muy corto')
         expect(validate({ name: 'ab' })).toBe(true)
     })
+
+    describe('datos que llegan del servidor', () => {
+        it('un reset con keepDirtyValues no guarda nada', async () => {
+            const { result, onSave } = setupHook()
+            act(() => { result.current.form.reset({ name: 'del servidor', age: 41 }, { keepDirtyValues: true }) })
+            await wait(100)
+            expect(onSave).not.toHaveBeenCalled()
+            expect(result.current.auto.status).toBe('idle')
+        })
+
+        it('volver al valor original tras un valor inválido sale del estado inválido', async () => {
+            const { result } = setupHook({ validate: (v) => v.name !== '' || 'Requerido' })
+            act(() => { result.current.form.setValue('name', '', { shouldDirty: true }) })
+            await waitFor(() => expect(result.current.auto.status).toBe('invalid'))
+            act(() => { result.current.form.setValue('name', 'init', { shouldDirty: true }) })
+            await waitFor(() => expect(result.current.auto.status).not.toBe('invalid'))
+        })
+    })
+
+    it('envía lo editado aunque enabled pase a false durante el guardado', async () => {
+        const resolvers: Array<() => void> = []
+        const onSave = vi.fn((_values: TestFormValues) => new Promise<void>((resolve) => { resolvers.push(resolve) }))
+        const { result, rerender } = renderHook(({ enabled }) => {
+            const form = useForm<TestFormValues>({ defaultValues: { name: 'init', age: 30 } })
+            useEffect(() => { form.register('name') }, [form])
+            const auto = useAutoSaveForm({ form, onSave, enabled, debounceMs: 30 })
+            return { form, auto }
+        }, { initialProps: { enabled: true } })
+
+        act(() => { result.current.form.setValue('name', 'a', { shouldDirty: true }) })
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+        act(() => { result.current.form.setValue('name', 'ab', { shouldDirty: true }) })
+        rerender({ enabled: false })
+        await act(async () => { resolvers.shift()?.() })
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+        expect(onSave.mock.calls[1][0]).toMatchObject({ name: 'ab' })
+        await act(async () => { resolvers.shift()?.() })
+        await waitFor(() => expect(result.current.auto.status).not.toBe('saving'))
+    })
 })

@@ -10,6 +10,7 @@ preconditions:
   - component-form-patterns.md
 adr:
   - 0011-centralized-autosave-for-settings-panels
+  - 0175-autosave-ediciones-en-vuelo-y-datos-del-servidor
 ---
 
 # Autosave Contract
@@ -91,7 +92,7 @@ const { status, invalidReason, lastSavedAt, flush, retry } = useAutoSaveForm({
 ### Garantías
 
 1. **Coalescencia**: ediciones consecutivas dentro de la ventana de debounce producen un único `onSave`.
-2. **No concurrencia**: si un save está en vuelo, no se programa otro hasta que termina; ediciones durante `saving` agendan un nuevo ciclo al concluir (también si el save falla o la vista se cierra). Mientras tanto esos campos siguen marcados como sucios.
+2. **No concurrencia**: si un save está en vuelo, no se programa otro hasta que termina; ediciones durante `saving` agendan un nuevo ciclo al concluir (también si el save falla, la vista se cierra o `enabled` pasa a `false`). Mientras tanto esos campos siguen marcados como sucios.
 3. **Sin loop tras success**: el reset interno tras `onSave` está marcado por un ref para que el `watch` no reagende.
 4. **Flush en unmount**: si el componente se desmonta con cambios pendientes, el hook intenta guardar antes de que React limpie el efecto.
 5. **Validez como gate**: cuando `validate` devuelve string, ningún PATCH se emite; el motivo es legible y queda expuesto vía `invalidReason` para UI o tooltip.
@@ -99,6 +100,7 @@ const { status, invalidReason, lastSavedAt, flush, retry } = useAutoSaveForm({
 ### Reglas para quien consume el hook
 
 - Si la vista recarga el formulario con cada respuesta del servidor, usar `form.reset(values, { keepDirtyValues: true })`: un refresco no puede pisar lo que aún no se guarda.
+- Esos datos del servidor no disparan un guardado: el hook ignora el aviso de un campo que queda igual a su base si no hay nada pendiente.
 - Un `DecimalField` llega como texto: convertirlo con `Number()` antes del `reset`.
 - Si el esquema Zod tiene restricciones, pasar `validate: zodValidate(schema)` (exportado junto al hook): sin `validate` se envía lo que haya, aunque el campo muestre error.
 
