@@ -43,7 +43,7 @@ export function AssignmentControl({
         <div className="w-full @md:w-80">
             <FormStack>
                 {children}
-                <div data-assignment-row className="flex items-center gap-2">
+                <div data-assignment-row className="flex items-center">
                     <ToggleGroup
                         type="single"
                         variant="segmented"
@@ -54,10 +54,11 @@ export function AssignmentControl({
                         aria-label={`Tipo de responsable: ${label}`}
                         className="w-fit shrink-0"
                     >
-                        <ToggleGroupItem value="user" aria-label="Usuario" title="Usuario"><User className="h-3.5 w-3.5" aria-hidden /></ToggleGroupItem>
-                        <ToggleGroupItem value="group" aria-label="Grupo" title="Grupo"><Users className="h-3.5 w-3.5" aria-hidden /></ToggleGroupItem>
+                        <ToggleGroupItem value="user" size="sm" aria-label="Usuario" title="Usuario"><User className="h-3 w-3" aria-hidden /></ToggleGroupItem>
+                        <ToggleGroupItem value="group" size="sm" aria-label="Grupo" title="Grupo"><Users className="h-3 w-3" aria-hidden /></ToggleGroupItem>
                     </ToggleGroup>
-                    <div className="min-w-0 flex-1">
+                    {/* Un solo campo compuesto: el aire va como relleno, no como ritmo entre campos (ADR-0172). */}
+                    <div className="min-w-0 flex-1 px-2">
                         {mode === "group" ? (
                             <GroupSelector
                                 variant="inline"
