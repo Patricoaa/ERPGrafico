@@ -93,7 +93,7 @@ export function UserSelector({
                     className="bg-transparent border border-border"
                 >
                     <span className={`${SELECTOR_VALUE_CLASS} truncate`}>{selectedUser?.username}</span>
-                    <span className="text-3xs text-muted-foreground shrink-0 hidden sm:inline">{selectedUser?.email}</span>
+                    <span className="text-3xs text-muted-foreground min-w-0 shrink-[100] truncate hidden sm:inline">{selectedUser?.email}</span>
                 </SelectorTrigger>
             }
         />
