@@ -47,12 +47,13 @@ function SettingsSaveFooter() {
   const context = useContext(SettingsSaveStatusContext)
   if (!context) return null
   return (
-    <div className="flex shrink-0 justify-end border-t border-border/60 px-4 py-2 sm:px-8">
+    <div className="grid shrink-0">
       <AutoSaveStatusBadge
         status={context.status}
         invalidReason={context.invalidReason}
         lastSavedAt={context.lastSavedAt}
         onRetry={context.retry}
+        className="flex-1 rounded-none"
       />
     </div>
   )
@@ -60,7 +61,7 @@ function SettingsSaveFooter() {
 
 /**
  * Workspace de un modal de configuración: la vista hace scroll y el estado de
- * guardado queda fijo bajo ella, sin cubrir el riel. El contenedor padre no debe
+ * guardado queda fijo bajo ella como franja a sangre, sin cubrir el riel. El contenedor padre no debe
  * hacer scroll ni aplicar padding.
  */
 export function SettingsSaveBody({ children }: { children: React.ReactNode }) {

@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import type { AutoSaveStatus } from "@/hooks/useAutoSaveForm"
 
+import { AutoSaveStatusBadge } from "../AutoSaveStatusBadge"
 import {
     SettingsSaveBody,
     SettingsSaveStatusProvider,
@@ -43,6 +44,19 @@ describe("SettingsSaveStatus", () => {
         const badge = screen.getByText("Guardando…")
 
         expect(view.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("keeps the elapsed time since the last save up to date", () => {
+        vi.useFakeTimers()
+        render(<AutoSaveStatusBadge status="idle" lastSavedAt={new Date()} />)
+        expect(screen.getByText("Guardado ahora")).toBeTruthy()
+
+        act(() => {
+            vi.advanceTimersByTime(10_000)
+        })
+
+        expect(screen.getByText("Guardado hace 10s")).toBeTruthy()
+        vi.useRealTimers()
     })
 
     it("ignores consumers rendered without a provider", () => {
