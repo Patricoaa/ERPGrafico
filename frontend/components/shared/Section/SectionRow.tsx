@@ -43,12 +43,17 @@ export interface SectionRowProps {
      * `total`: cifra destacada (saldo final, efectivo esperado…) con línea superior.
      */
     variant?: "item" | "stat" | "total"
+    /**
+     * Control ancho (input, select, textarea): título arriba mientras la fila mide menos de `@md`,
+     * lado a lado desde ahí. Sin efecto en `stat` / `total`.
+     */
+    stackControl?: boolean
     className?: string
 }
 
 /** Fila de `Section`: slots para estado, texto, dato, control y acciones, con detalle desplegable opcional. */
 export function SectionRow({
-    title, description, meta, leading, value, valueClassName, strong, plain, control, actions, expand, onClick, pressed, variant = "item", className,
+    title, description, meta, leading, value, valueClassName, strong, plain, control, actions, expand, onClick, pressed, variant = "item", stackControl, className,
 }: SectionRowProps) {
     if (variant === "stat") {
         return (
@@ -85,17 +90,18 @@ export function SectionRow({
         : undefined
 
     return (
-        <li className={cn("py-2.5", className)}>
+        <li className={cn("py-2.5", stackControl && "@container", className)}>
             <div
                 {...interactive}
                 className={cn(
                     "flex items-start gap-3",
+                    stackControl && "flex-wrap @md:flex-nowrap",
                     onClick && "-mx-1 cursor-pointer rounded-sm px-1 transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                 )}
             >
                 {leading && <span className="mt-0.5 shrink-0">{leading}</span>}
                 {(title || description) && (
-                    <div className="min-w-0 flex-1">
+                    <div className={cn("min-w-0 flex-1", stackControl && "basis-full @md:basis-0")}>
                         {title && (
                             <div className="flex items-baseline gap-2">
                                 <span className="text-sm text-foreground">{title}</span>
@@ -105,7 +111,7 @@ export function SectionRow({
                         {description && <div className="text-xs text-muted-foreground">{description}</div>}
                     </div>
                 )}
-                {control && <div className={cn(!(title || description) && "min-w-0 flex-1")}>{control}</div>}
+                {control && <div className={cn(!(title || description) && "min-w-0 flex-1", stackControl && "w-full @md:w-auto")}>{control}</div>}
                 {value != null && <span className={cn("shrink-0 text-sm", plain ? "text-right" : "font-mono tabular-nums", strong && "font-bold", valueClassName)}>{value}</span>}
                 {expand && (
                     <Button type="button" variant="outline" size="sm" className="h-control-xs shrink-0 gap-1 bg-transparent text-xs shadow-none dark:bg-transparent" onClick={expand.onToggle} aria-expanded={expand.expanded}>

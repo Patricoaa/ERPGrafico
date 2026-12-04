@@ -62,6 +62,20 @@ describe("Section", () => {
         expect(screen.getByRole("combobox", { name: "Moneda" })).toBeInTheDocument()
     })
 
+    it("stackControl apila título y control en filas angostas", () => {
+        render(<Section><Section.Row stackControl title="Sitio web" control={<input aria-label="Sitio web" />} /></Section>)
+        const row = screen.getByRole("listitem")
+        expect(row).toHaveClass("@container")
+        expect(row.firstElementChild).toHaveClass("flex-wrap", "@md:flex-nowrap")
+    })
+
+    it("sin stackControl la fila no cambia", () => {
+        render(<Section><Section.Row title="Activo" control={<input aria-label="Activo" />} /></Section>)
+        const row = screen.getByRole("listitem")
+        expect(row).not.toHaveClass("@container")
+        expect(row.firstElementChild).not.toHaveClass("flex-wrap")
+    })
+
     it("resuelve vacío y error con reintento", async () => {
         const onRetry = vi.fn()
         const { rerender } = render(<Section title="X" isEmpty emptyTitle="Sin datos aquí" />)
