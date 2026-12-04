@@ -86,6 +86,16 @@ describe("WorkflowSettings · asignaciones", () => {
         expect(mocks.updateAssignmentRule).not.toHaveBeenCalled()
     })
 
+    it("al volver la regla sin responsable conserva la opción elegida", async () => {
+        mocks.rules = [{ id: 1, task_type: "OT_MATERIAL_APPROVAL", assigned_user: null, assigned_group: 5 }]
+        const view = render(<WorkflowSettings activeTab="approvals" />)
+        await userEvent.click(mode(STOCK, "Usuario"))
+        await waitFor(() => expect(mocks.updateAssignmentRule).toHaveBeenCalled())
+        mocks.rules = [{ id: 1, task_type: "OT_MATERIAL_APPROVAL", assigned_user: null, assigned_group: null }]
+        view.rerender(<WorkflowSettings activeTab="approvals" />)
+        expect(mode(STOCK, "Usuario")).toBeChecked()
+    })
+
     it("sin regla previa crea una", async () => {
         render(<WorkflowSettings activeTab="approvals" />)
         await userEvent.click(owner(STOCK))
@@ -112,7 +122,10 @@ describe("WorkflowSettings · asignaciones", () => {
         await userEvent.tripleClick(day)
         await userEvent.keyboard("40")
         await pause()
-        expect(mocks.updateWorkflowSettings).not.toHaveBeenCalledWith({ f29_creation_day: 40 })
+        expect(mocks.updateWorkflowSettings).not.toHaveBeenCalled()
+        await userEvent.clear(day)
+        await pause()
+        expect(mocks.updateWorkflowSettings).not.toHaveBeenCalled()
     })
 })
 
@@ -135,6 +148,17 @@ describe("WorkflowSettings · notificaciones", () => {
             id: 9,
             data: { notification_type: "POS_CREDIT_APPROVAL", assigned_user: 3, assigned_group: null, notify_creator: false },
         }))
+    })
+
+    it("notificaciones conserva Grupo al volver la regla sin responsable", async () => {
+        const label = "Aprobaciones de Crédito (POS)"
+        mocks.notificationRules = [posRule]
+        const view = render(<WorkflowSettings activeTab="notif" />)
+        await userEvent.click(mode(label, "Grupo"))
+        await waitFor(() => expect(mocks.updateNotificationRule).toHaveBeenCalled())
+        mocks.notificationRules = [{ ...posRule, assigned_user: null }]
+        view.rerender(<WorkflowSettings activeTab="notif" />)
+        expect(mode(label, "Grupo")).toBeChecked()
     })
 
     it("el umbral de margen se guarda", async () => {

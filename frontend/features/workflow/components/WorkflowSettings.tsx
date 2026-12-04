@@ -101,6 +101,11 @@ function ruleToAssignmentValues(rule: WorkflowRule | undefined): AssignmentValue
     }
 }
 
+/** Una regla sin usuario ni grupo no dice qué opción se eligió: se conserva la actual. */
+function keepModeWhenUnassigned<T extends AssignmentValues>(next: T, mode: AssignmentValues["mode"]): T {
+    return next.assigned_user === null && next.assigned_group === null ? { ...next, mode } : next
+}
+
 function notifRuleToValues(rule: NotificationRule | undefined): NotificationValues {
     return {
         mode: rule?.assigned_group ? "group" : "user",
@@ -128,7 +133,7 @@ const AssignmentRuleRow = React.memo(function AssignmentRuleRow({ taskType, rule
 
     useEffect(() => {
         if (!form.formState.isDirty) {
-            form.reset(ruleToAssignmentValues(ruleRef.current))
+            form.reset(keepModeWhenUnassigned(ruleToAssignmentValues(ruleRef.current), form.getValues("mode")))
         }
     }, [rule, form])
 
@@ -200,7 +205,7 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
 
     useEffect(() => {
         if (!assignmentForm.formState.isDirty) {
-            assignmentForm.reset(ruleToAssignmentValues(ruleRef.current))
+            assignmentForm.reset(keepModeWhenUnassigned(ruleToAssignmentValues(ruleRef.current), assignmentForm.getValues("mode")))
         }
     }, [rule, assignmentForm])
 
@@ -375,7 +380,7 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
 
     useEffect(() => {
         if (!form.formState.isDirty) {
-            form.reset(notifRuleToValues(ruleRef.current))
+            form.reset(keepModeWhenUnassigned(notifRuleToValues(ruleRef.current), form.getValues("mode")))
         }
     }, [rule, form])
 

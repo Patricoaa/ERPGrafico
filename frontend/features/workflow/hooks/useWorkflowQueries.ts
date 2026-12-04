@@ -13,10 +13,11 @@ export interface WorkflowRecurrentSettings {
     [key: string]: number | undefined
 }
 
+/** Alias de `WORKFLOW_KEYS`: consultas y mutaciones deben usar la misma clave o la invalidación no llega. */
 export const workflowKeys = {
-    rules: () => ["workflow-rules"] as const,
-    notificationRules: () => ["workflow-notification-rules"] as const,
-    recurrentSettings: () => ["workflow-recurrent-settings"] as const,
+    rules: WORKFLOW_KEYS.assignmentRules,
+    notificationRules: WORKFLOW_KEYS.notificationRules,
+    recurrentSettings: WORKFLOW_KEYS.workflowSettings,
 }
 
 export function useWorkflowRulesQuery() {
