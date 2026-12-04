@@ -116,3 +116,32 @@ describe("WorkflowSettings · asignaciones", () => {
     })
 })
 
+
+describe("WorkflowSettings · notificaciones", () => {
+    const posRule = { id: 9, notification_type: "POS_CREDIT_APPROVAL", assigned_user: 3, assigned_group: null, notify_creator: true }
+
+    it("muestra 5 filas en una sección", () => {
+        render(<WorkflowSettings activeTab="notif" />)
+        expect(screen.getByRole("heading", { name: "Reglas de notificación" })).toBeInTheDocument()
+        expect(screen.getAllByRole("listitem")).toHaveLength(5)
+        expect(screen.getByRole("switch", { name: "Notificar al creador" })).toBeInTheDocument()
+    })
+
+    it("notificar al creador guarda con la regla POS", async () => {
+        mocks.notificationRules = [posRule]
+        render(<WorkflowSettings activeTab="notif" />)
+        await userEvent.click(screen.getByRole("switch", { name: "Notificar al creador" }))
+        await waitFor(() => expect(mocks.updateNotificationRule).toHaveBeenCalledWith({
+            id: 9,
+            data: { notification_type: "POS_CREDIT_APPROVAL", assigned_user: 3, assigned_group: null, notify_creator: false },
+        }))
+    })
+
+    it("el umbral de margen se guarda", async () => {
+        render(<WorkflowSettings activeTab="notif" />)
+        const threshold = screen.getByRole("spinbutton", { name: "Umbral de margen (%)" })
+        await userEvent.tripleClick(threshold)
+        await userEvent.keyboard("12.5")
+        await waitFor(() => expect(mocks.updateWorkflowSettings).toHaveBeenLastCalledWith({ low_margin_threshold_percent: 12.5 }))
+    })
+})

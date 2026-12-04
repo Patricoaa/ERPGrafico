@@ -1,23 +1,14 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import React, { useEffect, useCallback, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useQueryClient } from "@tanstack/react-query"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { UserSelector } from "@/components/selectors/UserSelector"
-import { GroupSelector } from "@/components/selectors/GroupSelector"
-import {
-    User, Users, BellRing, UserCheck,
-} from "lucide-react"
 import { FadeIn, Section } from "@/components/shared"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { getDomainConceptCode, getDomainConceptTitle } from '@/lib/entity-registry'
 import { CardSkeleton } from "@/components/shared"
@@ -117,79 +108,6 @@ function notifRuleToValues(rule: NotificationRule | undefined): NotificationValu
         assigned_group: rule?.assigned_group ?? null,
         notify_creator: rule?.notify_creator ?? true,
     }
-}
-
-// ─── AssignmentModeToggle ─────────────────────────────────────────────────────
-
-function AssignmentModeToggle({
-    mode,
-    onSwitch,
-}: {
-    mode: "user" | "group"
-    onSwitch: (m: "user" | "group") => void
-}) {
-    return (
-        <div className="flex items-center p-0.5 bg-muted rounded-md border shadow-card shrink-0 scale-90 sm:scale-100">
-            <Button
-                variant="ghost"
-                type="button"
-                className={cn(
-                    "px-2 py-1 rounded-md text-3xs font-medium transition-all flex items-center gap-1.5 h-auto border-none shadow-none",
-                    mode === "user" ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => onSwitch("user")}
-            >
-                <User className="h-3 w-3" /> Usuario
-            </Button>
-            <Button
-                variant="ghost"
-                type="button"
-                className={cn(
-                    "px-2 py-1 rounded-md text-3xs font-medium transition-all flex items-center gap-1.5 h-auto border-none shadow-none",
-                    mode === "group" ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => onSwitch("group")}
-            >
-                <Users className="h-3 w-3" /> Grupo
-            </Button>
-        </div>
-    )
-}
-
-// ─── AssignmentSelector ───────────────────────────────────────────────────────
-
-function AssignmentSelector({
-    mode,
-    userValue,
-    groupValue,
-    groupValueMode = "name",
-    onUserChange,
-    onGroupChange,
-}: {
-    mode: "user" | "group"
-    userValue: number | null
-    groupValue: string | number | null
-    groupValueMode?: "name" | "id"
-    onUserChange: (v: number | null) => void
-    onGroupChange: (v: string | number | null) => void
-}) {
-    if (mode === "group") {
-        return (
-            <GroupSelector
-                value={groupValue ?? undefined}
-                valueMode={groupValueMode}
-                onChange={onGroupChange}
-                placeholder="Añadir grupo..."
-            />
-        )
-    }
-    return (
-        <UserSelector
-            value={userValue}
-            onChange={onUserChange}
-            placeholder="Añadir usuario..."
-        />
-    )
 }
 
 // ─── AssignmentRuleRow ────────────────────────────────────────────────────────
@@ -407,32 +325,34 @@ const MarginThresholdInput = React.memo(function MarginThresholdInput({ initialV
     const { status } = useAutoSaveForm({ form, onSave, debounceMs: 400 })
 
     return (
-        <div className="flex items-center gap-3 px-4 py-2 bg-muted/30 rounded-md border border-border/50">
-            <div className="space-y-0.5">
-                <p className="text-3xs font-bold uppercase tracking-tight text-muted-foreground">Umbral Mínimo (%)</p>
-                <p className="text-4xs text-muted-foreground leading-none text-right">0 = Apagado</p>
-            </div>
-            <div className="flex items-center gap-1 relative w-[72px]">
-                <Controller
-                    control={form.control}
-                    name="value"
-                    render={({ field }) => (
-                        <Input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            className="h-control-sm text-xs text-right pr-5"
-                            value={field.value}
-                            onChange={(e) => field.onChange(
-                                e.target.value === "" ? 0 : parseFloat(e.target.value)
-                            )}
-                        />
-                    )}
-                />
-                <span className="absolute right-2 text-muted-foreground text-3xs font-medium">%</span>
-            </div>
-            <RowSaveIndicator status={status} />
-        </div>
+        <Section.Row
+            stackControl
+            title="Umbral de margen"
+            description="Porcentaje mínimo antes de alertar. 0 = apagado."
+            control={(
+                <div className="flex w-full items-center gap-2 @md:w-64">
+                    <Controller
+                        control={form.control}
+                        name="value"
+                        render={({ field }) => (
+                            <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                aria-label="Umbral de margen (%)"
+                                className="h-control-md w-24 text-right font-mono"
+                                value={field.value}
+                                onChange={(e) => field.onChange(
+                                    e.target.value === "" ? 0 : parseFloat(e.target.value)
+                                )}
+                            />
+                        )}
+                    />
+                    <span className="text-xs text-muted-foreground">%</span>
+                    <span className="ml-auto"><RowSaveIndicator status={status} /></span>
+                </div>
+            )}
+        />
     )
 })
 
@@ -483,72 +403,50 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
     const groupVal = form.watch("assigned_group")
 
     return (
-        <div className="surface-panel group p-4">
-            <div className="flex flex-col md:flex-row md:items-center gap-6">
-                <div className="flex items-center gap-4 min-w-[250px] flex-1">
-                    <BellRing className="h-5 w-5 text-muted-foreground/70" />
-                    <div className="space-y-1">
-                        <h3 className="text-sm font-bold leading-none">{type.name}</h3>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{type.description}</p>
-                    </div>
-                </div>
+        <>
+            <Section.Row
+                stackControl
+                title={type.name}
+                description={type.description}
+                control={(
+                    <AssignmentControl
+                        label={type.name}
+                        mode={mode}
+                        userValue={userVal}
+                        groupValue={groupVal}
+                        status={status}
+                        onModeChange={(m) => {
+                            form.setValue("mode", m)
+                            if (m === "user") form.setValue("assigned_group", null)
+                            else form.setValue("assigned_user", null)
+                        }}
+                        onUserChange={(v) => form.setValue("assigned_user", v)}
+                        onGroupChange={(v) => form.setValue("assigned_group", v)}
+                    />
+                )}
+            />
 
-                <div className="flex flex-wrap items-center gap-6">
-                    {/* Threshold — LOW_MARGIN_ALERT only */}
-                    {type.id === "LOW_MARGIN_ALERT" && (
-                        <MarginThresholdInput initialValue={recurrentSettings?.low_margin_threshold_percent} />
+            {/* Comparte formulario con la fila POS */}
+            {type.id === "POS_CREDIT_APPROVAL" && (
+                <Section.Row
+                    title="Notificar al creador"
+                    description="Quien inició la solicitud de crédito recibe la respuesta."
+                    control={(
+                        <Controller
+                            control={form.control}
+                            name="notify_creator"
+                            render={({ field }) => (
+                                <Switch aria-label="Notificar al creador" checked={field.value} onCheckedChange={field.onChange} />
+                            )}
+                        />
                     )}
+                />
+            )}
 
-                    {/* Notify creator toggle — POS_CREDIT_APPROVAL only */}
-                    {type.id === "POS_CREDIT_APPROVAL" && (
-                        <div className="flex items-center gap-3 px-4 py-2 bg-muted/30 rounded-md border border-border/50">
-                            <div className="space-y-0.5">
-                                <Label className="text-3xs font-bold uppercase tracking-tight">Notificar Creador</Label>
-                                <p className="text-4xs text-muted-foreground leading-none">Quien inició acción</p>
-                            </div>
-                            <Controller
-                                control={form.control}
-                                name="notify_creator"
-                                render={({ field }) => (
-                                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                                )}
-                            />
-                        </div>
-                    )}
-
-                    {/* Additional notifiers (user/group) */}
-                    <div className="flex items-center gap-3">
-                        {type.id === "POS_CREDIT_APPROVAL" && (
-                            <div className="space-y-0.5 min-w-[120px]">
-                                <Label className="text-3xs font-bold uppercase tracking-tight">Notificadores Extra</Label>
-                            </div>
-                        )}
-                        <div className="flex items-center gap-2">
-                            <AssignmentModeToggle
-                                mode={mode}
-                                onSwitch={(m) => {
-                                    form.setValue("mode", m)
-                                    if (m === "user") form.setValue("assigned_group", null)
-                                    else form.setValue("assigned_user", null)
-                                }}
-                            />
-                            <div className="w-[200px]">
-                                <AssignmentSelector
-                                    mode={mode}
-                                    userValue={userVal}
-                                    groupValue={groupVal}
-                                    groupValueMode="id"
-                                    onUserChange={(v) => form.setValue("assigned_user", v)}
-                                    onGroupChange={(v) => form.setValue("assigned_group", typeof v === "number" ? v : null)}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <RowSaveIndicator status={status} />
-                </div>
-            </div>
-        </div>
+            {type.id === "LOW_MARGIN_ALERT" && (
+                <MarginThresholdInput initialValue={recurrentSettings?.low_margin_threshold_percent} />
+            )}
+        </>
     )
 })
 
@@ -607,13 +505,8 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                         </Section>
                     </TabsContent>
 
-                    <TabsContent value="notif" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
-                        <div className="space-y-1 px-1">
-                            <h4 className="text-3xs font-bold text-muted-foreground uppercase tracking-wider">Reglas de Notificación</h4>
-                            <p className="text-xs text-muted-foreground">Configure quién recibe las alertas de campana para eventos clave del sistema.</p>
-                        </div>
-
-                        <div className="grid gap-4">
+                    <TabsContent value="notif" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                        <Section title="Reglas de notificación" description="Quién recibe las alertas de campana. «Notificar al creador» avisa a quien inició el proceso; los grupos permiten sumar equipos completos.">
                             {NOTIFICATION_TYPES.map((type) => (
                                 <NotificationRuleRow
                                     key={type.id}
@@ -622,24 +515,7 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                                     recurrentSettings={recurrentSettings}
                                 />
                             ))}
-                        </div>
-
-                        <Card className="border-dashed border-2 bg-muted/5 mt-4">
-                            <CardHeader className="py-4">
-                                <CardTitle className="text-xs flex items-center gap-2">
-                                    <UserCheck className="h-4 w-4 text-primary" />
-                                    Lógica de Notificaciones
-                                </CardTitle>
-                                <CardDescription className="text-3xs space-y-2">
-                                    <p>
-                                        Si activa <strong>Notificar Creador</strong>, el usuario que inició el proceso recibirá la respuesta (ej: el cajero que solicitó crédito).
-                                    </p>
-                                    <p>
-                                        Los <strong>Notificadores Extra</strong> permiten que supervisores o equipos completos (vía Grupos) estén al tanto de lo que sucede, ideal para monitoreo o auditoría.
-                                    </p>
-                                </CardDescription>
-                            </CardHeader>
-                        </Card>
+                        </Section>
                     </TabsContent>
 
                     <TabsContent value="policies" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
