@@ -33,8 +33,8 @@ const SUCCESS_ICON_ALLOWLIST = [
     "features/inventory/components/product/VariantQuickEditForm.tsx",
     "features/partners/components/MassPaymentWizard.tsx",
     "features/tax/components/DeclarationWizard.tsx",
+    "features/workflow/components/AssignmentControl.tsx",
     "features/workflow/components/TaskActionCard.tsx",
-    "features/workflow/components/WorkflowSettings.tsx",
 ]
 
 const TOKEN = /(?<![\w-])(?:[\w[\]:&>*()=.-]+:)*text-(success|warning)(?:\/\d+)?(?![\w-])/g

@@ -230,11 +230,5 @@
     "escala:grid-cols-1",
     "escala:md:grid-cols-2",
     "escala:space-y-3"
-  ],
-  "features/workflow/components/WorkflowSettings.tsx": [
-    "escala:gap-2",
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-3"
   ]
 }

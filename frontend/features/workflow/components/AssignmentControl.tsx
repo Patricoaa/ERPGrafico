@@ -3,6 +3,7 @@
 import type * as React from "react"
 import { AlertCircle, CheckCircle2, Loader2, User, Users } from "lucide-react"
 
+import { FormStack } from "@/components/shared"
 import { GroupSelector } from "@/components/selectors/GroupSelector"
 import { UserSelector } from "@/components/selectors/UserSelector"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -39,42 +40,44 @@ export function AssignmentControl({
 }: AssignmentControlProps) {
     const ownerLabel = `Responsable: ${label}`
     return (
-        <div className="flex w-full flex-col gap-2 @md:w-64">
-            {children}
-            <div className="flex items-center justify-between gap-2">
-                <ToggleGroup
-                    type="single"
-                    variant="segmented"
-                    value={mode}
-                    onValueChange={(next) => {
-                        if (next === "user" || next === "group") onModeChange(next)
-                    }}
-                    aria-label={`Tipo de responsable: ${label}`}
-                    className="w-fit"
-                >
-                    <ToggleGroupItem value="user"><User className="h-3 w-3" aria-hidden /> Usuario</ToggleGroupItem>
-                    <ToggleGroupItem value="group"><Users className="h-3 w-3" aria-hidden /> Grupo</ToggleGroupItem>
-                </ToggleGroup>
-                <RowSaveIndicator status={status} />
-            </div>
-            {mode === "group" ? (
-                <GroupSelector
-                    variant="inline"
-                    ariaLabel={ownerLabel}
-                    valueMode="id"
-                    value={groupValue ?? undefined}
-                    onChange={(v) => onGroupChange(typeof v === "number" ? v : null)}
-                    placeholder="Añadir grupo..."
-                />
-            ) : (
-                <UserSelector
-                    variant="inline"
-                    ariaLabel={ownerLabel}
-                    value={userValue}
-                    onChange={onUserChange}
-                    placeholder="Añadir usuario..."
-                />
-            )}
+        <div className="w-full @md:w-64">
+            <FormStack>
+                {children}
+                <div className="flex items-center justify-between gap-2">
+                    <ToggleGroup
+                        type="single"
+                        variant="segmented"
+                        value={mode}
+                        onValueChange={(next) => {
+                            if (next === "user" || next === "group") onModeChange(next)
+                        }}
+                        aria-label={`Tipo de responsable: ${label}`}
+                        className="w-fit"
+                    >
+                        <ToggleGroupItem value="user"><User className="h-3 w-3" aria-hidden /> Usuario</ToggleGroupItem>
+                        <ToggleGroupItem value="group"><Users className="h-3 w-3" aria-hidden /> Grupo</ToggleGroupItem>
+                    </ToggleGroup>
+                    <RowSaveIndicator status={status} />
+                </div>
+                {mode === "group" ? (
+                    <GroupSelector
+                        variant="inline"
+                        ariaLabel={ownerLabel}
+                        valueMode="id"
+                        value={groupValue ?? undefined}
+                        onChange={(v) => onGroupChange(typeof v === "number" ? v : null)}
+                        placeholder="Añadir grupo..."
+                    />
+                ) : (
+                    <UserSelector
+                        variant="inline"
+                        ariaLabel={ownerLabel}
+                        value={userValue}
+                        onChange={onUserChange}
+                        placeholder="Añadir usuario..."
+                    />
+                )}
+            </FormStack>
         </div>
     )
 }
