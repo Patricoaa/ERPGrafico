@@ -1,24 +1,23 @@
 "use client"
  
 
-import { Button } from "@/components/ui/button"
 import React, { useEffect, useCallback, useState } from "react"
 
 import { useForm, type UseFormReturn, type Path } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useSalesSettings } from "@/features/settings"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
-    Percent,
     User as UserIcon,
     Users as UsersIcon,
 } from "lucide-react"
 import { UserSelector } from "@/components/selectors/UserSelector"
 import { GroupSelector } from "@/components/selectors/GroupSelector"
-import { FadeIn, LabeledInput, LabeledSwitch, SkeletonShell, useSettingsSaveStatus} from "@/components/shared"
+import { FadeIn, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
 import { type SalesSettingsUpdatePayload } from "@/features/settings/types"
-import { cn } from "@/lib/utils"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
@@ -30,38 +29,23 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center p-0.5 bg-muted rounded-md border shadow-card w-fit self-start">
-                <Button
-                    type="button"
-                    className={cn(
-                        "px-3 py-1 rounded-md text-3xs font-medium transition-all flex items-center gap-1.5",
-                        mode === 'user' ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
-                    )}
-                    onClick={() => {
-                        setMode('user')
-                        form.setValue(groupField, "")
-                    }}
-                >
-                    <UserIcon className="h-3 w-3" />
-                    Usuario
-                </Button>
-                <Button
-                    type="button"
-                    className={cn(
-                        "px-3 py-1 rounded-md text-3xs font-medium transition-all flex items-center gap-1.5",
-                        mode === 'group' ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
-                    )}
-                    onClick={() => {
-                        setMode('group')
-                        form.setValue(userField, null)
-                    }}
-                >
-                    <UsersIcon className="h-3 w-3" />
-                    Grupo
-                </Button>
-            </div>
+            <ToggleGroup
+                type="single"
+                value={mode}
+                onValueChange={(next) => {
+                    if (next !== "user" && next !== "group") return
+                    setMode(next)
+                    form.setValue(next === "user" ? groupField : userField, next === "user" ? "" : null, { shouldDirty: true, shouldValidate: true })
+                }}
+                aria-label="Tipo de permiso para descuento"
+                variant="segmented"
+                className="w-fit"
+            >
+                <ToggleGroupItem value="user" size="sm"><UserIcon className="h-3 w-3" />Usuario</ToggleGroupItem>
+                <ToggleGroupItem value="group" size="sm"><UsersIcon className="h-3 w-3" />Grupo</ToggleGroupItem>
+            </ToggleGroup>
 
-            <div className="w-full">
+            <div className="w-64">
                 {mode === 'user' ? (
                     <FormField
                         control={form.control}
@@ -69,6 +53,7 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
                         render={({ field }) => (
                             <UserSelector
                                 label="Usuario Autorizado"
+                                variant="inline"
                                 value={field.value as number | null}
                                 onChange={field.onChange}
                                 placeholder="Sel. usuario con permiso..."
@@ -82,6 +67,7 @@ const DiscountPermissionControl = ({ form, userField, groupField }: { form: UseF
                         render={({ field }) => (
                             <GroupSelector
                                 label="Grupo Autorizado"
+                                variant="inline"
                                 value={field.value as string}
                                 onChange={field.onChange}
                                 placeholder="Sel. grupo con permiso..."
@@ -149,157 +135,68 @@ export function SalesSettingsView({ activeTab = "income" }: { activeTab?: string
                     <form className="mt-6 space-y-6">
                         <FadeIn key={activeTab}>
                         {activeTab === "credit" && (
-                        <div className="space-y-6 m-0 p-0 border-0 outline-none mt-6">
-                            <Card variant="default">
-                                <CardHeader>
-                                    <CardTitle className="text-lg text-primary">Crédito y Cartera</CardTitle>
-                                    <CardDescription>Configure el crédito preaprobado del POS y el umbral de mora para bloqueo automático. Deje los días vacíos para desactivar esta política.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-8">
-                                    <div className="space-y-6">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <Card className="bg-muted/10 border shadow-none overflow-hidden h-full">
-                                                <div className="p-4 space-y-4">
-                                                    <FormField
-                                                        control={form.control}
-                                                        name="pos_default_credit_percentage"
-                                                        render={({ field, fieldState }) => (
-                                                            <div className="space-y-2">
-                                                                <LabeledInput
-                                                                    label="Crédito Preaprobado POS (%)"
-                                                                    hint="% asignado por defecto si el cliente no tiene línea de crédito."
-                                                                    suffix={<span className="text-3xs text-muted-foreground font-bold font-mono">%</span>}
-                                                                    type="number"
-                                                                    {...field}
-                                                                    value={Number.isNaN(field.value) ? "" : field.value}
-                                                                    onChange={(event) => field.onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))}
-                                                                    className="font-bold text-center max-w-[150px]"
-                                                                    min={0}
-                                                                    max={100}
-                                                                    step={0.01}
-                                                                    error={fieldState.error?.message}
-                                                                />
-                                                            </div>
-                                                        )}
-                                                    />
-                                                </div>
-                                            </Card>
-
-                                            <Card className="bg-muted/10 border shadow-none overflow-hidden h-full">
-                                                <div className="p-4 space-y-4">
-                                                    <FormField
-                                                        control={form.control}
-                                                        name="credit_auto_block_days"
-                                                        render={({ field, fieldState }) => (
-                                                            <div className="space-y-2">
-                                                                <LabeledInput
-                                                                    label="Días de Mora para Auto-Bloqueo"
-                                                                    hint="Días máximos permitidos antes de restringir el crédito automáticamente."
-                                                                    suffix={<span className="text-3xs text-muted-foreground font-bold font-mono">D</span>}
-                                                                    type="number"
-                                                                    {...field}
-                                                                    value={field.value ?? ""}
-                                                                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
-                                                                    className="font-bold text-center max-w-[150px]"
-                                                                    placeholder="Desact."
-                                                                    min={1}
-                                                                    step={1}
-                                                                    error={fieldState.error?.message}
-                                                                />
-                                                            </div>
-                                                        )}
-                                                    />
-                                                </div>
-                                            </Card>
-                                        </div>
-
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
+                            <Section
+                                title="Crédito y cartera"
+                                description="Configure el crédito preaprobado del POS y el umbral de mora para bloqueo automático. Deje los días vacíos para desactivar esta política."
+                            >
+                                <FormField control={form.control} name="pos_default_credit_percentage" render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Crédito preaprobado POS"
+                                        description="Porcentaje asignado por defecto si el cliente no tiene línea de crédito."
+                                        control={(
+                                            <div className="w-32">
+                                                <Input aria-label="Crédito preaprobado POS (%)" type="number" value={Number.isNaN(field.value) ? "" : field.value} onChange={(event) => field.onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))} min={0} max={100} step={0.01} className="h-control-md font-mono" aria-invalid={!!fieldState.error} />
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )} />
+                                <FormField control={form.control} name="credit_auto_block_days" render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Días de mora para auto-bloqueo"
+                                        description="Días máximos antes de restringir el crédito automáticamente. Vacío desactiva la política."
+                                        control={(
+                                            <div className="w-32">
+                                                <Input aria-label="Días de mora para auto-bloqueo" type="number" value={field.value ?? ""} onChange={(event) => field.onChange(event.target.value ? Number(event.target.value) : null)} min={1} step={1} placeholder="Desactivado" className="h-control-md font-mono" aria-invalid={!!fieldState.error} />
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )} />
+                            </Section>
                     )}
 
                     {activeTab === "config_pos" && (
-                        <div className="space-y-6 m-0 p-0 border-0 outline-none mt-4">
-                            <Card variant="default">
-                                <CardHeader>
-                                    <CardTitle className="text-lg text-primary">Parámetros Operativos POS</CardTitle>
-                                    <CardDescription>Configure el comportamiento y permisos del punto de venta</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-8">
-                                    <div className="space-y-6">
-                                        <div className="flex items-center gap-2 text-sm font-bold text-primary px-1">
-                                            <Percent className="h-4 w-4" />
-                                            Configuración de Descuentos
-                                        </div>
-
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <Card className="bg-muted/10 border shadow-none overflow-hidden">
-                                                <div className="p-4 space-y-4">
-                                                    <FormField
-                                                        control={form.control}
-                                                        name="pos_enable_line_discounts"
-                                                        render={({ field }) => (
-                                                            <LabeledSwitch
-                                                                label="Descuentos por Línea"
-                                                                description={field.value ? "Habilitado en carrito" : "Deshabilitado"}
-                                                                checked={field.value}
-                                                                onCheckedChange={field.onChange}
-                                                                icon={<Percent className="h-4 w-4 transition-colors" />}
-                                                                className="h-full"
-                                                                color="info"
-                                                            />
-                                                        )}
-                                                    />
-
-                                                    {watchedValues.pos_enable_line_discounts && (
-                                                        <div className="pt-2 space-y-3 border-t border-dashed">
-                                                            <div className="text-3xs font-bold text-muted-foreground uppercase">Permiso para aplicar</div>
-                                                            <DiscountPermissionControl
-                                                                form={form}
-                                                                userField="pos_line_discount_user"
-                                                                groupField="pos_line_discount_group"
-                                                            />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </Card>
-
-                                            <Card className="bg-muted/10 border shadow-none overflow-hidden">
-                                                <div className="p-4 space-y-4">
-                                                    <FormField
-                                                        control={form.control}
-                                                        name="pos_enable_total_discounts"
-                                                        render={({ field }) => (
-                                                            <LabeledSwitch
-                                                                label="Descuentos Globales"
-                                                                description={field.value ? "Habilitado al total" : "Deshabilitado"}
-                                                                checked={field.value}
-                                                                onCheckedChange={field.onChange}
-                                                                icon={<Percent className="h-4 w-4 transition-colors"/>}
-                                                                className="h-full"
-                                                                color="info"
-                                                            />
-                                                        )}
-                                                    />
-
-                                                    {watchedValues.pos_enable_total_discounts && (
-                                                        <div className="pt-2 space-y-3 border-t border-dashed">
-                                                            <div className="text-3xs font-bold text-muted-foreground uppercase">Permiso para aplicar</div>
-                                                            <DiscountPermissionControl
-                                                                form={form}
-                                                                userField="pos_global_discount_user"
-                                                                groupField="pos_global_discount_group"
-                                                            />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </Card>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
+                            <Section title="Parámetros operativos POS" description="Configure el comportamiento y los permisos del punto de venta.">
+                                <FormField control={form.control} name="pos_enable_line_discounts" render={({ field }) => (
+                                    <Section.Row
+                                        title="Descuentos por línea"
+                                        description={field.value ? "Habilitados en el carrito" : "Deshabilitados"}
+                                        control={<Switch aria-label="Descuentos por línea" checked={field.value} onCheckedChange={field.onChange} />}
+                                    />
+                                )} />
+                                {watchedValues.pos_enable_line_discounts && (
+                                    <Section.Row
+                                        title="Permiso para descuentos por línea"
+                                        description="Seleccione si autoriza a un usuario o a un grupo."
+                                        control={<DiscountPermissionControl form={form} userField="pos_line_discount_user" groupField="pos_line_discount_group" />}
+                                    />
+                                )}
+                                <FormField control={form.control} name="pos_enable_total_discounts" render={({ field }) => (
+                                    <Section.Row
+                                        title="Descuentos globales"
+                                        description={field.value ? "Habilitados sobre el total" : "Deshabilitados"}
+                                        control={<Switch aria-label="Descuentos globales" checked={field.value} onCheckedChange={field.onChange} />}
+                                    />
+                                )} />
+                                {watchedValues.pos_enable_total_discounts && (
+                                    <Section.Row
+                                        title="Permiso para descuentos globales"
+                                        description="Seleccione si autoriza a un usuario o a un grupo."
+                                        control={<DiscountPermissionControl form={form} userField="pos_global_discount_user" groupField="pos_global_discount_group" />}
+                                    />
+                                )}
+                            </Section>
                     )}
                     </FadeIn>
                 </form>

@@ -36,7 +36,7 @@ describe("TreasurySettingsView", () => {
         expect(scroller?.className).toEqual(expect.stringContaining("overflow-y-auto"))
         expect(scroller?.className).toEqual(expect.stringContaining("min-h-0"))
         expect(scroller?.className).toEqual(expect.stringContaining("flex-1"))
-        expect(screen.getByText("Sincronización automática", { selector: "div,h3,[data-slot=card-title]" })).toBeTruthy()
+        expect(screen.getByRole("heading", { name: "Sincronización automática" })).toBeTruthy()
         expect(screen.queryByText("Última ejecución")).toBeNull()
         expect(screen.queryByText("Últimas ejecuciones")).toBeNull()
         expect(screen.getByRole("link", { name: "Terminal de cobro → Importaciones" })).toHaveAttribute("href", "/treasury/terminal-cobro/imports")
@@ -51,8 +51,8 @@ describe("TreasurySettingsView", () => {
         state.isError = false
         const days = render(<TreasurySettingsView />)
         expect(screen.getByText("Hora de ejecución")).toBeTruthy()
-        expect(screen.getByText("Cada")).toBeTruthy()
-        expect(screen.getByText("Unidad")).toBeTruthy()
+        expect(screen.getByText("Frecuencia")).toBeTruthy()
+        expect(screen.getByText("Unidad de frecuencia")).toBeTruthy()
         days.unmount()
         state.settings = { ...base, interval_unit: "MINUTES", interval_value: 30 }
         render(<TreasurySettingsView />)

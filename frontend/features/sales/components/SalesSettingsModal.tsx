@@ -46,28 +46,31 @@ export function SalesSettingsModal({
             titleClassName="text-base font-semibold tracking-tight"
             headerActions={<SettingsSaveHeaderBadge />}
         >
-            <DrawerLayout
-                leftRail={
-                    <RailNav
-                        sections={sections}
-                        value={activeSection}
-                        onValueChange={setActiveSection}
-                        ariaLabel="Secciones de configuración de ventas"
-                    />
-                }
-                leftRailWidth="w-14 sm:w-56"
-                noPadding
-                contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
-            >
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                    {(activeSection === "credit" || activeSection === "config_pos") && (
-                        <SalesSettingsView activeTab={activeSection} />
-                    )}
-                    {activeSection === "dtes" && (
-                        <DteSettingsView side="emit" />
-                    )}
-                </div>
-            </DrawerLayout>
+            <SettingsSaveStatusProvider>
+                <DrawerLayout
+                    leftRail={
+                        <RailNav
+                            sections={sections}
+                            value={activeSection}
+                            onValueChange={setActiveSection}
+                            ariaLabel="Secciones de configuración de ventas"
+                        />
+                    }
+                    leftRailWidth="w-14 sm:w-56"
+                    noPadding
+                    contentClassName="p-4 sm:p-8 overflow-y-auto custom-scrollbar"
+                >
+                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                        {(activeSection === "credit" || activeSection === "config_pos") && (
+                            <SalesSettingsView activeTab={activeSection} />
+                        )}
+                        {activeSection === "dtes" && (
+                            <DteSettingsView side="emit" />
+                        )}
+                    </div>
+                </DrawerLayout>
+                <SettingsSaveHeaderBadge />
+            </SettingsSaveStatusProvider>
         </BaseModal>
         </SettingsSaveStatusProvider>
     )

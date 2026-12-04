@@ -145,46 +145,11 @@
     "escala:space-y-4",
     "escala:space-y-6"
   ],
-  "features/settings/components/DebugSettingsView.tsx": [
-    "escala:space-y-4"
-  ],
-  "features/settings/components/DocumentSettingsView.tsx": [
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
   "features/settings/components/HRSettingsView.tsx": [
-    "escala:gap-6",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-3",
     "escala:space-y-4"
-  ],
-  "features/settings/components/RcvSettingsView.tsx": [
-    "escala:gap-3",
-    "escala:gap-3",
-    "escala:gap-6",
-    "escala:gap-6",
-    "escala:gap-6",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-3"
   ],
   "features/settings/components/SalesSettingsView.tsx": [
-    "escala:gap-3",
-    "escala:space-y-2",
-    "escala:space-y-2",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4"
-  ],
-  "features/settings/components/TreasurySettingsView.tsx": [
-    "escala:gap-6",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-3"
+    "escala:gap-3"
   ],
   "features/settings/components/UnifiedAccountsView.tsx": [
     "escala:gap-4",
@@ -265,14 +230,7 @@
     "escala:md:grid-cols-2",
     "escala:md:grid-cols-2",
     "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6",
-    "escala:space-y-6",
-    "escala:space-y-6",
-    "escala:space-y-6",
-    "escala:space-y-6"
+    "escala:space-y-4"
   ],
   "features/tax/components/FiscalMatchCandidateCard.tsx": [
     "escala:gap-1.5"

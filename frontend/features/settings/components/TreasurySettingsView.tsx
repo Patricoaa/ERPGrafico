@@ -5,10 +5,12 @@ import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { parseISO } from "date-fns"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
-import { DatePicker, FadeIn, LabeledContainer, LabeledInput, LabeledSelect, LabeledSwitch, Banner, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
+import { DatePicker, FadeIn, Banner, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { toDateOnlyISO } from "@/lib/utils"
@@ -89,29 +91,27 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                     )}
 
                     <Form {...form}>
-                        <Card variant="default">
-                            <CardHeader>
-                                <CardTitle className="text-lg text-primary">Sincronización automática</CardTitle>
-                                <CardDescription>
+                        <Section
+                            title="Sincronización automática"
+                            description={(
+                                <>
                                     Trae periódicamente las ventas de los terminales TUU. El historial de ejecuciones está en{" "}
                                     <Link href="/treasury/terminal-cobro/imports" className="font-medium text-primary underline underline-offset-2">
                                         Terminal de cobro → Importaciones
-                                    </Link>
-                                    .
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    </Link>.
+                                </>
+                            )}
+                        >
                                 <FormField
                                     control={form.control}
                                     name="enabled"
                                     render={({ field }) => (
-                                        <LabeledSwitch
-                                            label="Sincronización automática"
+                                        <Section.Row
+                                            title="Sincronización automática"
                                             description={field.value ? "Habilitada" : "Deshabilitada"}
-                                            checked={field.value}
-                                            onCheckedChange={field.onChange}
-                                            className="h-full md:col-span-3"
-                                            color="info"
+                                            control={(
+                                                <Switch aria-label="Sincronización automática" checked={field.value} onCheckedChange={field.onChange} />
+                                            )}
                                         />
                                     )}
                                 />
@@ -119,16 +119,15 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                     control={form.control}
                                     name="interval_value"
                                     render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Cada"
-                                            hint={intervalUnit === "MINUTES" ? "Mínimo 5 minutos." : "Mínimo 1."}
-                                            type="number"
-                                            {...field}
-                                            value={numberValue(field.value)}
-                                            onChange={(event) => field.onChange(parseNumber(event.target.value))}
-                                            min={intervalUnit === "MINUTES" ? MIN_INTERVAL_MINUTES : 1}
-                                            step={1}
-                                            error={fieldState.error?.message}
+                                        <Section.Row
+                                            title="Frecuencia"
+                                            description={intervalUnit === "MINUTES" ? `Intervalo de sincronización (mínimo ${MIN_INTERVAL_MINUTES} minutos).` : "Intervalo de sincronización (mínimo 1)."}
+                                            control={(
+                                                <div className="w-28">
+                                                    <Input aria-label="Frecuencia de sincronización" type="number" value={numberValue(field.value)} onChange={(event) => field.onChange(parseNumber(event.target.value))} min={intervalUnit === "MINUTES" ? MIN_INTERVAL_MINUTES : 1} step={1} className="h-control-md" aria-invalid={!!fieldState.error} />
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
                                         />
                                     )}
                                 />
@@ -136,12 +135,19 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                     control={form.control}
                                     name="interval_unit"
                                     render={({ field, fieldState }) => (
-                                        <LabeledSelect
-                                            label="Unidad"
-                                            options={UNIT_OPTIONS}
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            error={fieldState.error?.message}
+                                        <Section.Row
+                                            title="Unidad de frecuencia"
+                                            control={(
+                                                <div className="w-36">
+                                                    <Select value={field.value} onValueChange={field.onChange}>
+                                                        <SelectTrigger aria-label="Unidad de frecuencia" className="h-control-md w-full bg-transparent"><SelectValue /></SelectTrigger>
+                                                        <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                            {UNIT_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
                                         />
                                     )}
                                 />
@@ -150,12 +156,19 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                         control={form.control}
                                         name="run_hour"
                                         render={({ field, fieldState }) => (
-                                            <LabeledSelect
-                                                label="Hora de ejecución"
-                                                options={HOUR_OPTIONS}
-                                                value={Number.isNaN(field.value) ? "" : String(field.value)}
-                                                onChange={(value) => field.onChange(Number(value))}
-                                                error={fieldState.error?.message}
+                                            <Section.Row
+                                                title="Hora de ejecución"
+                                                control={(
+                                                    <div className="w-32">
+                                                        <Select value={Number.isNaN(field.value) ? "" : String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                                                            <SelectTrigger aria-label="Hora de ejecución" className="h-control-md w-full bg-transparent"><SelectValue placeholder="Seleccionar" /></SelectTrigger>
+                                                            <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                                {HOUR_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                    </div>
+                                                )}
                                             />
                                         )}
                                     />
@@ -164,17 +177,15 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                     control={form.control}
                                     name="lookback_days"
                                     render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Días hacia atrás a revisar"
-                                            hint="Entre 1 y 60 días."
-                                            type="number"
-                                            {...field}
-                                            value={numberValue(field.value)}
-                                            onChange={(event) => field.onChange(parseNumber(event.target.value))}
-                                            min={1}
-                                            max={60}
-                                            step={1}
-                                            error={fieldState.error?.message}
+                                        <Section.Row
+                                            title="Días hacia atrás a revisar"
+                                            description="Ventana de consulta histórica (1–60 días)."
+                                            control={(
+                                                <div className="w-28">
+                                                    <Input aria-label="Días hacia atrás a revisar" type="number" value={numberValue(field.value)} onChange={(event) => field.onChange(parseNumber(event.target.value))} min={1} max={60} step={1} className="h-control-md" aria-invalid={!!fieldState.error} />
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
                                         />
                                     )}
                                 />
@@ -182,31 +193,31 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                     control={form.control}
                                     name="history_start_date"
                                     render={({ field, fieldState }) => (
-                                        <LabeledContainer label="Fecha de inicio del historial" error={fieldState.error?.message}>
-                                            <DatePicker
-                                                date={field.value ? parseISO(field.value) : undefined}
-                                                onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : null)}
-                                                placeholder="Sin fecha de inicio"
-                                                className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
-                                            />
-                                        </LabeledContainer>
+                                        <Section.Row
+                                            title="Fecha de inicio del historial"
+                                            control={(
+                                                <label className="block w-48">
+                                                    <span className="sr-only">Fecha de inicio del historial</span>
+                                                    <DatePicker date={field.value ? parseISO(field.value) : undefined} onDateChange={(date) => field.onChange(date ? toDateOnlyISO(date) : null)} placeholder="Sin fecha de inicio" className="w-full justify-between rounded-sm border border-input px-2 hover:bg-accent/40" />
+                                                </label>
+                                            )}
+                                            meta={fieldState.error?.message && <span className="text-destructive">{fieldState.error.message}</span>}
+                                        />
                                     )}
                                 />
                                 <FormField
                                     control={form.control}
                                     name="max_retries"
                                     render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Reintentos máximos"
-                                            hint="Entre 0 y 10."
-                                            type="number"
-                                            {...field}
-                                            value={numberValue(field.value)}
-                                            onChange={(event) => field.onChange(parseNumber(event.target.value))}
-                                            min={0}
-                                            max={10}
-                                            step={1}
-                                            error={fieldState.error?.message}
+                                        <Section.Row
+                                            title="Reintentos máximos"
+                                            description="Cantidad de intentos adicionales (0–10)."
+                                            control={(
+                                                <div className="w-28">
+                                                    <Input aria-label="Reintentos máximos" type="number" value={numberValue(field.value)} onChange={(event) => field.onChange(parseNumber(event.target.value))} min={0} max={10} step={1} className="h-control-md" aria-invalid={!!fieldState.error} />
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
                                         />
                                     )}
                                 />
@@ -214,22 +225,19 @@ function TerminalSyncSettingsPanel({ settings }: { settings: TerminalSyncSetting
                                     control={form.control}
                                     name="retry_delay_minutes"
                                     render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            label="Minutos entre reintentos"
-                                            hint="Entre 1 y 120 minutos."
-                                            type="number"
-                                            {...field}
-                                            value={numberValue(field.value)}
-                                            onChange={(event) => field.onChange(parseNumber(event.target.value))}
-                                            min={1}
-                                            max={120}
-                                            step={1}
-                                            error={fieldState.error?.message}
+                                        <Section.Row
+                                            title="Minutos entre reintentos"
+                                            description="Espera entre reintentos (1–120 minutos)."
+                                            control={(
+                                                <div className="w-28">
+                                                    <Input aria-label="Minutos entre reintentos" type="number" value={numberValue(field.value)} onChange={(event) => field.onChange(parseNumber(event.target.value))} min={1} max={120} step={1} className="h-control-md" aria-invalid={!!fieldState.error} />
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
+                                            )}
                                         />
                                     )}
                                 />
-                            </CardContent>
-                        </Card>
+                        </Section>
                     </Form>
 
                 </div>

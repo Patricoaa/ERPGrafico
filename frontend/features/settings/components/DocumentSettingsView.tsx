@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { BookOpen, Building, FileText, Grid3x3, Palette } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Form, FormField } from "@/components/ui/form"
-import { ChoiceCard, ChoiceGroup, LabeledInput, LabeledSelect, Skeleton, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
+import { ChoiceCard, ChoiceGroup, Skeleton, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { useCompanySettings } from "../hooks/useCompanySettings"
@@ -78,126 +79,117 @@ export function DocumentSettingsView() {
     return (
         <div className="w-full w-full space-y-6">
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                <Card variant="default">
-                    <CardHeader>
-                        <CardTitle className="text-lg text-primary flex items-center gap-2">
-                            <FileText className="h-5 w-5" />
-                            Documentos
-                        </CardTitle>
-                        <CardDescription>Aspecto de las órdenes, comprobantes e informes en PDF</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Form {...form}>
-                            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
-                                <FormField
-                                    control={form.control}
-                                    name="template"
-                                    render={({ field }) => (
-                                        <ChoiceGroup label="Plantilla" columns="grid-cols-1 sm:grid-cols-2">
-                                            {TEMPLATES.map((option) => (
-                                                <ChoiceCard
-                                                    key={option.value}
-                                                    variant="light"
-                                                    selected={field.value === option.value}
-                                                    onSelect={() => field.onChange(option.value)}
-                                                    title={option.title}
-                                                    description={option.description}
-                                                    icon={option.icon}
-                                                />
-                                            ))}
-                                        </ChoiceGroup>
-                                    )}
-                                />
-                                {template === "corporativa" && (
-                                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                                        <Palette className="h-3.5 w-3.5" />
-                                        {brandColor
-                                            ? "Usa el color de marca definido en Identidad Visual."
-                                            : "Sin color de marca en Identidad Visual: se usa un azul por defecto."}
-                                    </p>
+                <Section title="Documentos" description="Aspecto de las órdenes, comprobantes e informes en PDF" icon={FileText}>
+                    <Form {...form}>
+                        <form onSubmit={(e) => e.preventDefault()}>
+                            <FormField
+                                control={form.control}
+                                name="template"
+                                render={({ field }) => (
+                                    <Section.Row
+                                        title="Plantilla"
+                                        description="Estilo visual aplicado a documentos PDF."
+                                        control={(
+                                            <ChoiceGroup label="Plantilla" columns="grid-cols-1 sm:grid-cols-2">
+                                                {TEMPLATES.map((option) => (
+                                                    <ChoiceCard
+                                                        key={option.value}
+                                                        variant="light"
+                                                        selected={field.value === option.value}
+                                                        onSelect={() => field.onChange(option.value)}
+                                                        title={option.title}
+                                                        description={option.description}
+                                                        icon={option.icon}
+                                                    />
+                                                ))}
+                                            </ChoiceGroup>
+                                        )}
+                                    />
                                 )}
-                                <FormField
-                                    control={form.control}
-                                    name="paper_size"
-                                    render={({ field, fieldState }) => (
-                                        <LabeledSelect
-                                            label="Tamaño de papel"
-                                            options={PAPER_SIZES}
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            error={fieldState.error?.message}
-                                            hint="El ticket del POS sigue en 80 mm."
-                                        />
-                                    )}
+                            />
+                            {template === "corporativa" && (
+                                <Section.Row
+                                    title="Color corporativo"
+                                    description={brandColor ? "Usa el color de marca definido en Identidad Visual." : "Sin color de marca: se usa un azul por defecto."}
+                                    leading={<Palette className="h-3.5 w-3.5 text-muted-foreground" />}
                                 />
+                            )}
+                            <FormField
+                                control={form.control}
+                                name="paper_size"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Tamaño de papel"
+                                        description="El ticket del POS sigue en 80 mm."
+                                        control={(
+                                            <div className="w-52">
+                                                <Select value={field.value} onValueChange={field.onChange}>
+                                                    <SelectTrigger aria-label="Tamaño de papel" className="h-control-md w-full bg-transparent"><SelectValue /></SelectTrigger>
+                                                    <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                        {PAPER_SIZES.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="footer_text"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Texto del pie"
+                                        description={`Aparece en todas las páginas. ${field.value.length}/300`}
+                                        control={(
+                                            <div className="w-72">
+                                                <Textarea rows={3} aria-label="Texto del pie" placeholder="Datos de transferencia, horario de atención…" className="resize-y" {...field} />
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )}
+                            />
+                            {TERMS.map((terms) => (
                                 <FormField
+                                    key={terms.name}
                                     control={form.control}
-                                    name="footer_text"
+                                    name={terms.name}
                                     render={({ field, fieldState }) => (
-                                        <LabeledInput
-                                            as="textarea"
-                                            rows={3}
-                                            label="Texto del pie"
-                                            placeholder="Datos de transferencia, horario de atención…"
-                                            error={fieldState.error?.message}
-                                            hint={`Aparece en todas las páginas. ${field.value.length}/300`}
-                                            {...field}
-                                        />
-                                    )}
-                                />
-                                <div className="space-y-4 border-t border-border pt-6">
-                                    <div>
-                                        <p className="text-sm font-medium">Textos fijos</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            Texto plano que se imprime al final de cada documento. La OV y la OC guardan una copia al confirmarse: cambiarlo aquí no altera lo ya acordado.
-                                        </p>
-                                    </div>
-                                    {TERMS.map((terms) => (
-                                        <FormField
-                                            key={terms.name}
-                                            control={form.control}
-                                            name={terms.name}
-                                            render={({ field, fieldState }) => (
-                                                <LabeledInput
-                                                    as="textarea"
-                                                    rows={3}
-                                                    label={terms.label}
-                                                    placeholder={terms.placeholder}
-                                                    error={fieldState.error?.message}
-                                                    hint={`${field.value.length}/${TERMS_MAX}`}
-                                                    {...field}
-                                                />
+                                        <Section.Row
+                                            title={terms.label}
+                                            description={`Texto fijo. ${field.value.length}/${TERMS_MAX}`}
+                                            control={(
+                                                <div className="w-72">
+                                                    <Textarea rows={3} aria-label={terms.label} placeholder={terms.placeholder} className="resize-y" {...field} />
+                                                    {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                                </div>
                                             )}
                                         />
-                                    ))}
-                                </div>
-                            </form>
-                        </Form>
-                    </CardContent>
-                </Card>
-
-                <Card variant="default" className="flex flex-col">
-                    <CardHeader>
-                        <CardTitle className="text-base">Vista previa</CardTitle>
-                        <CardDescription>Orden de venta de ejemplo con los valores actuales</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                        <div className="h-[70vh] min-h-[28rem] w-full">
-                            {preview.isError ? (
-                                <p className="text-sm text-muted-foreground">No se pudo generar la vista previa.</p>
-                            ) : preview.url ? (
-                                <iframe
-                                    src={`${preview.url}#toolbar=0&view=FitH`}
-                                    title="Vista previa del documento"
-                                    className="h-full w-full rounded-md border border-border bg-muted"
+                                    )}
                                 />
-                            ) : (
-                                <Skeleton className="h-full w-full rounded-md" aria-label="Generando vista previa" />
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
+                            ))}
+                        </form>
+                    </Form>
+                </Section>
             </div>
+
+            <Section title="Vista previa" description="Orden de venta de ejemplo con los valores actuales" icon={FileText}>
+                <div className="h-[70vh] min-h-[28rem] w-full">
+                    {preview.isError ? (
+                        <p className="text-sm text-muted-foreground">No se pudo generar la vista previa.</p>
+                    ) : preview.url ? (
+                        <iframe
+                            src={`${preview.url}#toolbar=0&view=FitH`}
+                            title="Vista previa del documento"
+                            className="h-full w-full rounded-md border border-border bg-muted"
+                        />
+                    ) : (
+                        <Skeleton className="h-full w-full rounded-md" aria-label="Generando vista previa" />
+                    )}
+                </div>
+            </Section>
         </div>
     )
 }

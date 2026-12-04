@@ -6,9 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useBillingSettings } from "@/features/settings"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Form, FormField, FormItem } from "@/components/ui/form"
-import { Banner, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"
+import { Form, FormField } from "@/components/ui/form"
+import { Banner, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
@@ -105,7 +104,7 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
             <div className="w-full space-y-6">
                 <Form {...form}>
                     <form className="mt-6 space-y-6">
-                        <DTEConfigCard
+                        <DTEConfigSection
                             form={form}
                             name="allowed_dte_types"
                             title={card.title}
@@ -120,43 +119,34 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
 
 export default DteSettingsView
 
-interface DTEConfigCardProps {
+interface DTEConfigSectionProps {
     form: UseFormReturn<DteSideFormValues>
     name: "allowed_dte_types"
     title: string
     description: string
 }
 
-function DTEConfigCard({ form, name, title, description }: DTEConfigCardProps) {
+function DTEConfigSection({ form, name, title, description }: DTEConfigSectionProps) {
     return (
-        <Card variant="default">
-            <CardHeader>
-                <CardTitle className="text-lg">{title}</CardTitle>
-                <CardDescription>{description} Mantenga al menos un tipo habilitado.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <Section title={title} description={`${description} Mantenga al menos un tipo habilitado.`}>
                 <FormField
                     control={form.control}
                     name={name}
                     render={({ field }) => (
-                        <FormItem>
-                            <div className="grid grid-cols-1 gap-4">
-                                {DTE_TYPE_OPTIONS.map((type) => {
-                                    const selectedTypes = field.value ?? []
-                                    const checked = selectedTypes.includes(type.id)
-                                    const checkboxId = `dte-type-${type.id}`
-
-                                    return (
-                                        <label
-                                            key={type.id}
-                                            htmlFor={checkboxId}
-                                            className="surface-item flex items-center gap-3 p-3 hover:bg-accent/50 transition-colors cursor-pointer"
-                                        >
+                        <>
+                            {DTE_TYPE_OPTIONS.map((type) => {
+                                const selectedTypes = field.value ?? []
+                                const checked = selectedTypes.includes(type.id)
+                                return (
+                                    <Section.Row
+                                        key={type.id}
+                                        title={type.label}
+                                        description={`Código SII: ${type.code}`}
+                                        control={(
                                             <Checkbox
-                                                id={checkboxId}
                                                 checked={checked}
                                                 disabled={checked && selectedTypes.length === 1}
-                                                aria-label={`${type.label}, código SII ${type.code}`}
+                                                aria-label={type.label}
                                                 onCheckedChange={(nextChecked) => {
                                                     if (nextChecked) {
                                                         field.onChange([...selectedTypes, type.id])
@@ -165,18 +155,13 @@ function DTEConfigCard({ form, name, title, description }: DTEConfigCardProps) {
                                                     }
                                                 }}
                                             />
-                                            <span className="flex-1">
-                                                <span className="block text-sm font-bold leading-none">{type.label}</span>
-                                                <span className="block text-3xs text-muted-foreground mt-1">Código SII: {type.code}</span>
-                                            </span>
-                                        </label>
-                                        )
-                                    })}
-                            </div>
-                        </FormItem>
+                                        )}
+                                    />
+                                )
+                            })}
+                        </>
                     )}
                 />
-            </CardContent>
-        </Card>
+        </Section>
     )
 }
