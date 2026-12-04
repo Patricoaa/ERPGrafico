@@ -8,13 +8,11 @@ import { toast } from "sonner"
 import { useCompanySettings } from "@/features/settings"
 import { Form, FormField } from "@/components/ui/form"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-import ContactDrawer from "@/features/contacts"
-import { Loader2, RefreshCw, Upload, Pencil } from "lucide-react"
+import { Loader2, Upload, Pencil } from "lucide-react"
 import { DataCell, FadeIn, SkeletonShell, useSettingsSaveStatus, Section } from "@/components/shared"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { formatRUT } from "@/lib/utils/format"
 import { cn } from "@/lib/utils"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
@@ -22,10 +20,9 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
 import { resolveMediaUrl } from "@/lib/media-url"
 import { type CompanySettings } from "@/features/settings/types"
-import { contactsApi, useContact } from "@/features/contacts"
+import { contactsApi } from "@/features/contacts"
 
 import {companySchema, type CompanyFormValues } from "./CompanySettingsView.schema"
-import { type Contact } from "@/features/contacts"
 
 interface TextRowProps {
     control: Control<CompanyFormValues>
@@ -82,10 +79,7 @@ function TextRow({ control, name, title, description, type, placeholder, multili
 export function CompanySettingsView({ activeTab }: { activeTab: string }) {
     const { settings, isLoading, updateSettings } = useCompanySettings()
 
-    const [syncing, setSyncing] = useState(false)
-    const [contacts, setContacts] = useState<Contact[]>([])
     const [uploadingLogo, setUploadingLogo] = useState(false)
-    const [isEditContactOpen, setIsEditContactOpen] = useState(false)
     const fileInputRef = React.useRef<HTMLInputElement>(null)
 
     const form = useForm<CompanyFormValues>({
@@ -117,19 +111,6 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
         }
     }, [settings, form])
 
-    useEffect(() => {
-        const fetchContacts = async () => {
-            try {
-                // Use centralized API for robustness (handles paginated/non-paginated)
-                const data = await contactsApi.getContacts()
-                setContacts(Array.isArray(data) ? data : (data as { results: Contact[] }).results || [])
-            } catch (error) {
-                console.error("Error fetching contacts", error)
-            }
-        }
-        fetchContacts()
-    }, [])
-
     const onSave = useCallback(async (data: CompanyFormValues) => {
         await updateSettings(data as unknown as Partial<CompanySettings>)
     }, [updateSettings])
@@ -140,41 +121,25 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
 
     useUnsavedChangesGuard(status)
 
-    const syncFromContact = useCallback(async (customId?: number | null) => {
-        const idToSync = customId !== undefined ? customId : form.getValues("contact")
-        if (!idToSync) return
-
-        setSyncing(true)
+    // El servidor copia estos datos al guardar; traerlos aquí evita mostrar los anteriores si se desvincula antes de recargar.
+    const fillFromContact = useCallback(async (id: number) => {
         try {
-            const contact = await contactsApi.getContact(idToSync)
+            const contact = await contactsApi.getContact(id)
 
             form.setValue("name", contact.name || "", { shouldDirty: true, shouldValidate: true })
             form.setValue("tax_id", contact.tax_id || "", { shouldDirty: true, shouldValidate: true })
             form.setValue("email", contact.email || "", { shouldDirty: true, shouldValidate: true })
             form.setValue("phone", contact.phone || "", { shouldDirty: true, shouldValidate: true })
             form.setValue("address", contact.address || "", { shouldDirty: true, shouldValidate: true })
-
-            if (customId === undefined) { // Only show toast if triggered manually, not on select change
-                toast.success("Datos sincronizados desde el contacto")
-            }
         } catch (error) {
             console.error("Error syncing contact:", error)
-            if (customId === undefined) {
-                toast.error("Error al sincronizar datos")
-            }
-        } finally {
-            setSyncing(false)
         }
     }, [form])
-
-    // The list row lacks fields (address, edit_lock): the drawer needs the detail or saving would blank them.
-    const { data: contactDetail } = useContact(isEditContactOpen ? form.watch("contact") : undefined)
 
     if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración..." />
 
     const linkedContactId = form.watch("contact")
     const isLinked = !!linkedContactId
-    const selectedContact = contacts.find(c => c.id === linkedContactId)
 
     const control = form.control as unknown as Control<CompanyFormValues>
 
@@ -225,59 +190,28 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                                                 : "Vincule un contacto para sincronizar razón social, RUT y dirección."}
                                             control={(
                                                 <div className="w-full @md:w-80">
-                                                    <div className="flex items-center gap-2">
-                                                        <Select
-                                                            value={field.value?.toString() || "none"}
-                                                            onValueChange={(v) => {
-                                                                const val = v === "none" ? null : parseInt(v)
-                                                                field.onChange(val)
+                                                    <AdvancedContactSelector
+                                                        variant="inline"
+                                                        ariaLabel="Contacto vinculado"
+                                                        placeholder="Sin contacto vinculado"
+                                                        clearable
+                                                        value={field.value}
+                                                        onChange={(v) => {
+                                                            const val = v ? Number(v) : null
+                                                            field.onChange(val)
 
-                                                                if (val) {
-                                                                    // Automatically sync when contact is selected
-                                                                    syncFromContact(val)
-                                                                } else {
-                                                                    // Clear fields if unlinking
-                                                                    form.setValue("name", "", { shouldDirty: true })
-                                                                    form.setValue("tax_id", "", { shouldDirty: true })
-                                                                    form.setValue("email", "", { shouldDirty: true })
-                                                                    form.setValue("phone", "", { shouldDirty: true })
-                                                                    form.setValue("address", "", { shouldDirty: true })
-                                                                }
-                                                            }}
-                                                        >
-                                                            <SelectTrigger aria-label="Contacto vinculado" className="h-control-md min-w-0 flex-1 overflow-hidden *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate">
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                <SelectItem value="none">Sin contacto vinculado</SelectItem>
-                                                                {contacts.map((c) => (
-                                                                    <SelectItem key={c.id} value={c.id.toString()}>
-                                                                        {`${c.name} (${c.tax_id})`}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
-                                                        {isLinked && (
-                                                            <DataCell.Action
-                                                                action="edit"
-                                                                title="Editar ficha de contacto"
-                                                                aria-label="Editar ficha de contacto"
-                                                                onClick={() => setIsEditContactOpen(true)}
-                                                            />
-                                                        )}
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-control-md shrink-0"
-                                                            onClick={() => syncFromContact()}
-                                                            disabled={syncing || !isLinked}
-                                                            title="Sincronizar datos"
-                                                            aria-label="Sincronizar datos"
-                                                        >
-                                                            <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
-                                                        </Button>
-                                                    </div>
+                                                            if (val) {
+                                                                fillFromContact(val)
+                                                            } else {
+                                                                // Clear fields if unlinking
+                                                                form.setValue("name", "", { shouldDirty: true })
+                                                                form.setValue("tax_id", "", { shouldDirty: true })
+                                                                form.setValue("email", "", { shouldDirty: true })
+                                                                form.setValue("phone", "", { shouldDirty: true })
+                                                                form.setValue("address", "", { shouldDirty: true })
+                                                            }
+                                                        }}
+                                                    />
                                                     {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
                                                 </div>
                                             )}
@@ -383,16 +317,6 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                     </FadeIn>
                 </Tabs>
                 </form>
-
-                <ContactDrawer
-                    open={isEditContactOpen}
-                    onOpenChange={setIsEditContactOpen}
-                    contact={contactDetail ?? selectedContact}
-                    recordPending={!contactDetail}
-                    onSuccess={() => {
-                        syncFromContact() // Refresh data after edit
-                    }}
-                />
             </Form>
         </div>
     )

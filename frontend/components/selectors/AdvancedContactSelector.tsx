@@ -36,6 +36,10 @@ interface AdvancedContactSelectorProps {
     className?: string
     icon?: React.ReactNode
     variant?: 'standalone' | 'inline'
+    /** Accessible name for the inline trigger when no visible label is rendered. */
+    ariaLabel?: string
+    /** Offers «Quitar selección» in the popover; `onChange(null)`. */
+    clearable?: boolean
 }
 
 export function AdvancedContactSelector({
@@ -51,7 +55,9 @@ export function AdvancedContactSelector({
     required,
     className,
     icon,
-    variant = 'standalone'
+    variant = 'standalone',
+    ariaLabel,
+    clearable
 }: AdvancedContactSelectorProps) {
     const [searchTerm, setSearchTerm] = useState("")
     const debouncedSearch = useDebounce(searchTerm, 500)
@@ -89,6 +95,13 @@ export function AdvancedContactSelector({
         setSearchTerm("")
     }
 
+    const handleClear = () => {
+        setSelectedContact(null)
+        onChange(null)
+        setOpen(false)
+        setSearchTerm("")
+    }
+
     const handleCreateSuccess = (contact?: Contact) => {
         if (contact) {
             handleSelect(contact)
@@ -108,6 +121,7 @@ export function AdvancedContactSelector({
                     variant={variant}
                     open={open}
                     disabled={disabled}
+                    aria-label={variant === 'inline' ? ariaLabel : undefined}
                     showChevron={variant === 'inline' && !disabled}
                     chevronClassName={cn(variant === 'inline' && "h-3 w-3")}
                     className={cn(variant === 'inline' && className, variant === 'inline' && "px-2")}
@@ -159,6 +173,11 @@ export function AdvancedContactSelector({
                             }
                         />
                     </div>
+                    {clearable && value ? (
+                        <Button type="button" variant="ghost" size="sm" className="mb-1 w-full text-xs text-muted-foreground" onClick={handleClear}>
+                            Quitar selección
+                        </Button>
+                    ) : null}
                     <div className=" overflow-y-auto space-y-1">
                         {searchLoading ? (
                             <div className="p-2 space-y-1">

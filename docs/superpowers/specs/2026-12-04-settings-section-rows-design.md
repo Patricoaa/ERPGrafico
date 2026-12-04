@@ -43,13 +43,14 @@ Las fases 2 y 3 siguen el plan base, con los ajustes de abajo.
 
 **General**
 
-- Sección «Datos de la empresa»: contacto vinculado (select + editar ficha + sincronizar, en una sola
-  fila) y los 5 campos que el contacto completa: razón social, RUT, dirección, email, teléfono. Estos 5
-  se siguen ocultando cuando hay contacto vinculado.
+- Sección «Datos de la empresa»: contacto vinculado (selector de contactos canónico, con opción de quitar)
+  y los 5 campos que el contacto completa: razón social, RUT, dirección, email, teléfono. Estos 5 se siguen
+  ocultando cuando hay contacto vinculado. Sin botones de sincronizar ni editar ficha (ajuste tras el
+  piloto): el servidor copia los datos del contacto al guardar y cuando el contacto cambia.
 - Sección «Información comercial»: nombre de fantasía, giro, sitio web.
 - La descripción de la fila de contacto cambia según esté vinculado o no (reemplaza el párrafo de ayuda).
-- Se conserva: sincronizar al elegir contacto, limpiar los 5 campos al desvincular, formato de RUT,
-  toast solo en sincronización manual y mensajes de error por campo.
+- Se conserva: traer los datos al elegir contacto, limpiar los 5 campos al desvincular, formato de RUT,
+  y mensajes de error por campo.
 
 **Identidad visual**
 

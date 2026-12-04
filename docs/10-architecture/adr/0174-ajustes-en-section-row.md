@@ -17,6 +17,7 @@ author: core-team
 - **Ajustes** (clave–valor con autosave): `Section` + `Section.Row` con el control en `control`.
 - **Formularios** de alta o edición: `Section.Header` + formulario propio (`FormStack` / `FormGrid`, ADR-0172).
 - `Section.Row` gana `stackControl?: boolean` para controles anchos: apila título y control bajo `@md` mediante container query. Es opcional; las filas existentes no cambian.
+- Los selectores usados como `control` de una fila van en `variant="inline"` y reciben `ariaLabel`; `AdvancedContactSelector` gana además `clearable` para poder quitar la selección. Ambas props son opcionales.
 
 ## Consecuencias
 

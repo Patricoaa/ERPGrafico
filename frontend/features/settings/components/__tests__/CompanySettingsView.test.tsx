@@ -1,27 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import type { ReactNode } from "react"
 
 const mocks = vi.hoisted(() => ({
     settings: {} as Record<string, unknown>,
     updateSettings: vi.fn(),
-    getContacts: vi.fn(),
     getContact: vi.fn(),
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
-    triggerClassName: "",
     form: null as null | { getValues: () => Record<string, unknown> },
 }))
 
 vi.mock("@/features/settings", () => ({
     useCompanySettings: () => ({ settings: mocks.settings, isLoading: false, updateSettings: mocks.updateSettings }),
 }))
-vi.mock("@/features/contacts", () => ({
-    default: () => null,
-    contactsApi: { getContacts: mocks.getContacts, getContact: mocks.getContact },
-    useContact: () => ({ data: undefined }),
-}))
+vi.mock("@/features/contacts", () => ({ contactsApi: { getContact: mocks.getContact } }))
 vi.mock("@/hooks/useAutoSaveForm", () => ({
     useAutoSaveForm: ({ form }: { form: { getValues: () => Record<string, unknown> } }) => {
         mocks.form = form
@@ -30,18 +23,15 @@ vi.mock("@/hooks/useAutoSaveForm", () => ({
 }))
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: vi.fn() }))
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
-// Radix Select no es operable en jsdom: se sustituye por un <select> nativo.
-vi.mock("@/components/ui/select", () => ({
-    Select: ({ value, onValueChange, children }: { value: string; onValueChange: (v: string) => void; children: ReactNode }) => (
-        <select aria-label="Contacto vinculado" value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
+// El selector canónico tiene su propia prueba; aquí solo importa lo que la vista le entrega y recibe.
+vi.mock("@/components/selectors/AdvancedContactSelector", () => ({
+    AdvancedContactSelector: (props: { value: number | null; onChange: (v: string | null) => void; ariaLabel?: string; clearable?: boolean }) => (
+        <div>
+            <output aria-label={props.ariaLabel}>{props.value ?? "sin contacto"}</output>
+            <button type="button" onClick={() => props.onChange("7")}>elegir 7</button>
+            {props.clearable && <button type="button" onClick={() => props.onChange(null)}>quitar</button>}
+        </div>
     ),
-    SelectTrigger: ({ className = "" }: { className?: string }) => {
-        mocks.triggerClassName = className
-        return null
-    },
-    SelectValue: () => null,
-    SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
-    SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{children}</option>,
 }))
 
 import { CompanySettingsView } from "../CompanySettingsView"
@@ -56,94 +46,72 @@ const BASE = {
 
 const box = (name: string) => screen.queryByRole("textbox", { name })
 
-async function renderGeneral(overrides: Record<string, unknown> = {}) {
+function renderGeneral(overrides: Record<string, unknown> = {}) {
     mocks.settings = { ...BASE, ...overrides }
     render(<CompanySettingsView activeTab="general" />)
-    await screen.findByRole("option", { name: "Gráfica SpA (76.543.210-8)" })
 }
 
-const selectContact = (value: string) =>
-    fireEvent.change(screen.getByRole("combobox", { name: "Contacto vinculado" }), { target: { value } })
+const pick = () => userEvent.click(screen.getByRole("button", { name: "elegir 7" }))
+const unlink = () => userEvent.click(screen.getByRole("button", { name: "quitar" }))
 
 describe("CompanySettingsView · General", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        mocks.getContacts.mockResolvedValue([CONTACT])
         mocks.getContact.mockResolvedValue(CONTACT)
     })
 
     it("sin contacto muestra las dos secciones y los 8 campos", async () => {
-        await renderGeneral()
+        renderGeneral()
         expect(screen.getByRole("heading", { name: "Datos de la empresa" })).toBeInTheDocument()
         expect(screen.getByRole("heading", { name: "Información comercial" })).toBeInTheDocument()
         for (const name of [...SYNCED, ...COMMERCIAL]) expect(box(name)).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: "Sincronizar datos" })).toBeDisabled()
-        expect(screen.queryByRole("button", { name: "Editar ficha de contacto" })).toBeNull()
     })
 
     it("con contacto oculta los 5 campos sincronizados y deja los comerciales", async () => {
-        await renderGeneral({ contact: 7 })
+        renderGeneral({ contact: 7 })
         for (const name of SYNCED) expect(box(name)).toBeNull()
         for (const name of COMMERCIAL) expect(box(name)).toBeInTheDocument()
-        expect(screen.getByRole("button", { name: "Editar ficha de contacto" })).toBeInTheDocument()
+        expect(screen.getByRole("status", { name: "Contacto vinculado" })).toHaveTextContent("7")
     })
 
-    it("vincular y sincronizar llevan los datos del contacto al formulario", async () => {
+    it("vincular lleva los datos del contacto al formulario", async () => {
         const synced = { name: CONTACT.name, tax_id: CONTACT.tax_id, email: CONTACT.email, phone: CONTACT.phone, address: CONTACT.address }
-        await renderGeneral()
-        selectContact("7")
+        renderGeneral()
+        await pick()
         await waitFor(() => expect(mocks.form?.getValues()).toMatchObject({ contact: 7, ...synced }))
-        mocks.getContact.mockResolvedValue({ ...CONTACT, phone: "999" })
-        await userEvent.click(screen.getByRole("button", { name: "Sincronizar datos" }))
-        await waitFor(() => expect(mocks.form?.getValues()).toMatchObject({ phone: "999" }))
-        expect(mocks.toastSuccess).toHaveBeenCalledWith("Datos sincronizados desde el contacto")
-    })
-
-    it("el select de contacto trunca nombres largos sin tapar los botones", async () => {
-        await renderGeneral()
-        expect(mocks.triggerClassName.split(" ")).toEqual(expect.arrayContaining([
-            "overflow-hidden", "*:data-[slot=select-value]:block", "*:data-[slot=select-value]:min-w-0", "*:data-[slot=select-value]:truncate",
-        ]))
-    })
-
-    it("elegir un contacto lo consulta sin toast", async () => {
-        await renderGeneral()
-        selectContact("7")
-        await waitFor(() => expect(mocks.getContact).toHaveBeenCalledWith(7))
+        expect(mocks.getContact).toHaveBeenCalledWith(7)
         expect(mocks.toastSuccess).not.toHaveBeenCalled()
     })
 
+    it("no ofrece los botones de sincronizar ni de editar la ficha", () => {
+        renderGeneral({ contact: 7 })
+        expect(screen.queryByRole("button", { name: "Sincronizar datos" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Editar ficha de contacto" })).toBeNull()
+    })
+
+    it("si falla la consulta del contacto no muestra error: el servidor copia los datos al guardar", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        mocks.getContact.mockRejectedValue(new Error("boom"))
+        renderGeneral()
+        await pick()
+        await waitFor(() => expect(mocks.getContact).toHaveBeenCalled())
+        expect(mocks.toastError).not.toHaveBeenCalled()
+    })
+
     it("desvincular muestra los 5 campos vacíos", async () => {
-        await renderGeneral({ contact: 7, email: "a@b.cl", phone: "123", address: "Calle 1" })
-        selectContact("none")
+        renderGeneral({ contact: 7, email: "a@b.cl", phone: "123", address: "Calle 1" })
+        await unlink()
         for (const name of SYNCED) expect(box(name)).toHaveValue("")
     })
 
     it("formatea el RUT al escribir", async () => {
-        await renderGeneral({ tax_id: "" })
+        renderGeneral({ tax_id: "" })
         await userEvent.type(screen.getByRole("textbox", { name: "RUT" }), "765432108")
         expect(box("RUT")).toHaveValue("76.543.210-8")
     })
 
-    it("contacto vinculado fuera de la lista no rompe la vista", async () => {
-        await renderGeneral({ contact: 99 })
-        for (const name of SYNCED) expect(box(name)).toBeNull()
-        expect(screen.getByRole("button", { name: "Sincronizar datos" })).toBeEnabled()
-    })
-
-    it("si falla la consulta, solo la sincronización manual muestra error", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {})
-        mocks.getContact.mockRejectedValue(new Error("boom"))
-        await renderGeneral()
-        selectContact("7")
-        await waitFor(() => expect(screen.getByRole("button", { name: "Sincronizar datos" })).toBeEnabled())
-        expect(mocks.toastError).not.toHaveBeenCalled()
-        await userEvent.click(screen.getByRole("button", { name: "Sincronizar datos" }))
-        await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Error al sincronizar datos"))
-    })
-
     it("muestra el error de validación en su fila", async () => {
-        await renderGeneral()
+        renderGeneral()
         const email = screen.getByRole("textbox", { name: "Email de contacto" })
         await userEvent.type(email, "no-es-email")
         await userEvent.tab()
@@ -155,7 +123,6 @@ describe("CompanySettingsView · General", () => {
 describe("CompanySettingsView · Identidad visual", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        mocks.getContacts.mockResolvedValue([])
         mocks.updateSettings.mockResolvedValue(undefined)
     })
 
