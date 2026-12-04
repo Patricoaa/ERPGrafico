@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     getContact: vi.fn(),
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
+    triggerClassName: "",
+    form: null as null | { getValues: () => Record<string, unknown> },
 }))
 
 vi.mock("@/features/settings", () => ({
@@ -21,7 +23,10 @@ vi.mock("@/features/contacts", () => ({
     useContact: () => ({ data: undefined }),
 }))
 vi.mock("@/hooks/useAutoSaveForm", () => ({
-    useAutoSaveForm: () => ({ status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }),
+    useAutoSaveForm: ({ form }: { form: { getValues: () => Record<string, unknown> } }) => {
+        mocks.form = form
+        return { status: "idle", invalidReason: null, lastSavedAt: null, retry: vi.fn() }
+    },
 }))
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: vi.fn() }))
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }))
@@ -30,7 +35,10 @@ vi.mock("@/components/ui/select", () => ({
     Select: ({ value, onValueChange, children }: { value: string; onValueChange: (v: string) => void; children: ReactNode }) => (
         <select aria-label="Contacto vinculado" value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
     ),
-    SelectTrigger: () => null,
+    SelectTrigger: ({ className = "" }: { className?: string }) => {
+        mocks.triggerClassName = className
+        return null
+    },
     SelectValue: () => null,
     SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
     SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{children}</option>,
@@ -78,6 +86,24 @@ describe("CompanySettingsView · General", () => {
         for (const name of SYNCED) expect(box(name)).toBeNull()
         for (const name of COMMERCIAL) expect(box(name)).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Editar ficha de contacto" })).toBeInTheDocument()
+    })
+
+    it("vincular y sincronizar llevan los datos del contacto al formulario", async () => {
+        const synced = { name: CONTACT.name, tax_id: CONTACT.tax_id, email: CONTACT.email, phone: CONTACT.phone, address: CONTACT.address }
+        await renderGeneral()
+        selectContact("7")
+        await waitFor(() => expect(mocks.form?.getValues()).toMatchObject({ contact: 7, ...synced }))
+        mocks.getContact.mockResolvedValue({ ...CONTACT, phone: "999" })
+        await userEvent.click(screen.getByRole("button", { name: "Sincronizar datos" }))
+        await waitFor(() => expect(mocks.form?.getValues()).toMatchObject({ phone: "999" }))
+        expect(mocks.toastSuccess).toHaveBeenCalledWith("Datos sincronizados desde el contacto")
+    })
+
+    it("el select de contacto trunca nombres largos sin tapar los botones", async () => {
+        await renderGeneral()
+        expect(mocks.triggerClassName.split(" ")).toEqual(expect.arrayContaining([
+            "overflow-hidden", "*:data-[slot=select-value]:block", "*:data-[slot=select-value]:min-w-0", "*:data-[slot=select-value]:truncate",
+        ]))
     })
 
     it("elegir un contacto lo consulta sin toast", async () => {

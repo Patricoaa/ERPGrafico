@@ -245,7 +245,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                                                                 }
                                                             }}
                                                         >
-                                                            <SelectTrigger aria-label="Contacto vinculado" className="h-control-md min-w-0 flex-1">
+                                                            <SelectTrigger aria-label="Contacto vinculado" className="h-control-md min-w-0 flex-1 overflow-hidden *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                             <SelectContent>
