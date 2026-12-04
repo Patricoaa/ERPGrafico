@@ -19,7 +19,9 @@ import { useCreateAssignmentRule, useUpdateAssignmentRule, useUpdateWorkflowSett
 
 const wrapper = () => {
     const client = new QueryClient()
-    return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    return function Wrapper({ children }: { children: ReactNode }) {
+        return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    }
 }
 const calls = (url: string) => get.mock.calls.filter(([u]) => u === url).length
 
