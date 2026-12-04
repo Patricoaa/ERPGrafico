@@ -2,6 +2,51 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.57](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.56...v0.4.57) (2026-12-04)
+
+
+### ✨ Features
+
+* **selectors:** ariaLabel en los selectores inline de usuario y grupo ([1934af1](https://github.com/Patricoaa/ERPGrafico/commit/1934af1661e7b7d8c3d6db3e6735883482d2a62b))
+* **shared:** Section.Row apila controles anchos (ADR-0174) ([172363f](https://github.com/Patricoaa/ERPGrafico/commit/172363f93a167daa1fbe139b3b5c2977a47f7db9))
+
+
+### 🧪 Testing
+
+* **workflow:** nombrar el wrapper de la prueba de caché ([40256b7](https://github.com/Patricoaa/ERPGrafico/commit/40256b72e124668ebeb740b2451af81cf3151d14))
+
+
+### ⚙️ Refactors
+
+* **settings:** contacto vinculado con el selector canónico, sin botones de sync ni edición ([81816b4](https://github.com/Patricoaa/ERPGrafico/commit/81816b46cb6723970e40e7cdb1c229d78aec4d5c))
+* **settings:** cuentas contables en Section.Row ([6a42803](https://github.com/Patricoaa/ERPGrafico/commit/6a42803c3ed8b48800949c1bf8fe736769e9c012))
+* **settings:** Empresa · General en Section.Row ([a5ee10e](https://github.com/Patricoaa/ERPGrafico/commit/a5ee10e63fa470eca8ae700296d039c0501a1608))
+* **settings:** Empresa · Identidad visual en Section.Row ([87872b7](https://github.com/Patricoaa/ERPGrafico/commit/87872b705206bd4bbf50392c191cdd3f4810e76c))
+* **workflow:** aprobaciones y tareas en Section.Row ([4e7b32e](https://github.com/Patricoaa/ERPGrafico/commit/4e7b32e31bfc56148bb94b6aa568200ad494799a))
+* **workflow:** notificaciones en Section.Row ([744b67e](https://github.com/Patricoaa/ERPGrafico/commit/744b67e247b97d116e6568411c64cedb326aa3e2))
+* **workflow:** políticas de aprobación en Section.Row ([bb50114](https://github.com/Patricoaa/ERPGrafico/commit/bb501144c7f3f575aa5757fa1f620352e33b8a0a))
+
+
+### 💅 Styling
+
+* **settings:** Documentos en dos columnas y acciones de AFP como iconos ([089818d](https://github.com/Patricoaa/ERPGrafico/commit/089818dd87af2782d0af08ed84746ec7249d0dfb))
+* **workflow:** responsable sin gap manual y segmentado compacto ([e83996f](https://github.com/Patricoaa/ERPGrafico/commit/e83996f639d3a75733484dcd7255c703e77284c4))
+
+
+### 🐛 Bug Fixes
+
+* **autosave:** no guardar al recibir datos del servidor ni crear reglas duplicadas (ADR-0175) ([8b6e85b](https://github.com/Patricoaa/ERPGrafico/commit/8b6e85b03053cbb277b6963bf31f52d91202cb2a))
+* **autosave:** no perder lo editado mientras se guarda ni enviar valores inválidos ([3c2eb7a](https://github.com/Patricoaa/ERPGrafico/commit/3c2eb7a2ed4f7cdcab42e7df58c5ec992bb3d9e3))
+* **selectors:** el correo cede espacio antes que el nombre de usuario ([da61e05](https://github.com/Patricoaa/ERPGrafico/commit/da61e05edd0cf6650dd446bf16894ec084d47dc0))
+* **settings:** detalles de Cuentas, cuentas faltantes en Impuestos y recorte del Select ([d7deef2](https://github.com/Patricoaa/ERPGrafico/commit/d7deef219f3045393044fc32988fc0068eb53a9b))
+* **settings:** Empresa guarda con logo subido ([49d3baf](https://github.com/Patricoaa/ERPGrafico/commit/49d3baf42171caf1480eba55ad10c785bb83227f))
+* **settings:** RRHH carga el formulario en un efecto y no durante el render ([2e832ae](https://github.com/Patricoaa/ERPGrafico/commit/2e832ae71122fb67936374bf9db9af4a420ec180))
+* **settings:** truncar el contacto vinculado y cubrir la sincronización ([bb56270](https://github.com/Patricoaa/ERPGrafico/commit/bb56270d3e20a6d10f8a2b71b5ba8eda32f9983b))
+* **workflow:** el eco del umbral no reescribe el campo y un refresco fallido no oculta las políticas ([0270ade](https://github.com/Patricoaa/ERPGrafico/commit/0270ade330ae3de621f0310df13f9dfa2cc69f3d))
+* **workflow:** mostrar las reglas guardadas y la pestaña Notificaciones ([745d2c9](https://github.com/Patricoaa/ERPGrafico/commit/745d2c94896dba9c12cccfb0bab7f5e9c5c77851))
+* **workflow:** nombre del documento al borrar una política y reintento si falla la carga ([b892a61](https://github.com/Patricoaa/ERPGrafico/commit/b892a615f9e6f4b96f1919f7dcca9b9be94e89c8))
+* **workflow:** refrescar reglas y ajustes al guardar sin perder la opción Usuario/Grupo ([496c05b](https://github.com/Patricoaa/ERPGrafico/commit/496c05bfef3e71f796a7120ee8f9f5993adf73c3))
+
 ### [0.4.56](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.55...v0.4.56) (2026-12-04)
 
 
