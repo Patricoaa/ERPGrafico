@@ -43,6 +43,9 @@ function summarize(policy: ApprovalPolicy): string {
     ].filter(Boolean).join(" · ")
 }
 
+const documentTitle = (documentType: string) =>
+    DOCUMENT_TYPES.find((item) => item.value === documentType)?.label ?? documentType
+
 // ─── PolicyForm ───────────────────────────────────────────────────────────────
 
 interface PolicyFormProps {
@@ -142,7 +145,7 @@ function PolicyForm({ defaultValues, onSubmit }: PolicyFormProps) {
 // ─── ApprovalPoliciesView ─────────────────────────────────────────────────────
 
 export function ApprovalPoliciesView() {
-    const { data: policies, isLoading } = useApprovalPolicies()
+    const { data: policies, isLoading, isError, refetch } = useApprovalPolicies()
     const { mutate: save, isPending: isSaving } = useSaveApprovalPolicy()
     const { mutate: remove } = useDeleteApprovalPolicy()
 
@@ -178,14 +181,16 @@ export function ApprovalPoliciesView() {
             <Section
                 title="Políticas de aprobación"
                 description="Se activan al aprobar un documento del tipo indicado; con monto mínimo, solo si lo supera. Para exigir varias aprobaciones, asigna la tarea a un grupo."
-                count={rows.length}
+                count={isError ? undefined : rows.length}
+                isError={isError}
+                onRetry={() => { refetch() }}
                 actions={<Section.Action text="Nueva política" icon={Plus} variant="outline" onClick={openNew} />}
                 isEmpty={rows.length === 0}
                 emptyTitle="Sin políticas configuradas"
                 emptyDescription="Crea una política para controlar quién puede aprobar cada tipo de documento."
             >
                 {rows.map((policy) => {
-                    const title = DOCUMENT_TYPES.find((item) => item.value === policy.document_type)?.label ?? policy.document_type
+                    const title = documentTitle(policy.document_type)
                     return (
                         <Section.Row
                             key={policy.id}
@@ -212,7 +217,7 @@ export function ApprovalPoliciesView() {
                 onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
                 variant="destructive"
                 title="¿Eliminar política?"
-                description={<>Se eliminará la política para <strong>{deleteTarget?.document_type}</strong>. Esta acción no se puede deshacer.</>}
+                description={<>Se eliminará la política para <strong>{deleteTarget && documentTitle(deleteTarget.document_type)}</strong>. Esta acción no se puede deshacer.</>}
                 confirmText="Eliminar"
                 onConfirm={() => { if (deleteTarget) { remove(deleteTarget.id); setDeleteTarget(null) } }}
             />

@@ -3,9 +3,9 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 
-const mocks = vi.hoisted(() => ({ policies: [] as unknown[], save: vi.fn(), remove: vi.fn() }))
+const mocks = vi.hoisted(() => ({ policies: [] as unknown[] | undefined, isError: false, refetch: vi.fn(), save: vi.fn(), remove: vi.fn() }))
 
-vi.mock("../../hooks/useWorkflowQueries", () => ({ useApprovalPolicies: () => ({ data: mocks.policies, isLoading: false }) }))
+vi.mock("../../hooks/useWorkflowQueries", () => ({ useApprovalPolicies: () => ({ data: mocks.policies, isLoading: false, isError: mocks.isError, refetch: mocks.refetch }) }))
 vi.mock("../../hooks/useWorkflowMutations", () => ({
     useSaveApprovalPolicy: () => ({ mutate: mocks.save, isPending: false }),
     useDeleteApprovalPolicy: () => ({ mutate: mocks.remove }),
@@ -31,6 +31,7 @@ const policy = {
 beforeEach(() => {
     vi.clearAllMocks()
     mocks.policies = [policy]
+    mocks.isError = false
 })
 
 describe("ApprovalPoliciesView", () => {
@@ -73,6 +74,22 @@ describe("ApprovalPoliciesView", () => {
         render(<ApprovalPoliciesView />)
         await userEvent.click(screen.getByRole("button", { name: "Editar política: x.y" }))
         expect(await screen.findByRole("option", { name: "Legado: x.y" })).toBeInTheDocument()
+    })
+
+    it("la confirmación de borrado nombra el documento", async () => {
+        render(<ApprovalPoliciesView />)
+        await userEvent.click(screen.getByRole("button", { name: "Eliminar política: Orden de compra" }))
+        const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"))
+        expect(dialog).toHaveTextContent("Se eliminará la política para Orden de compra")
+    })
+
+    it("si falla la carga ofrece reintentar en vez de mostrar vacío", async () => {
+        mocks.policies = undefined
+        mocks.isError = true
+        render(<ApprovalPoliciesView />)
+        expect(screen.queryByText("Sin políticas configuradas")).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "Reintentar" }))
+        expect(mocks.refetch).toHaveBeenCalled()
     })
 
     it("eliminar pide confirmación", async () => {
