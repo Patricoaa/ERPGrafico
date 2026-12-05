@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.69](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.68...v0.4.69) (2026-12-05)
+
+
+### ✨ Features
+
+* **accounting:** reglas de integridad de asientos y su auditoría ([8404061](https://github.com/Patricoaa/ERPGrafico/commit/8404061e2b476c0f382839395450f5e14ae19202))
+
+
+### 📚 Documentation
+
+* estados que cubren las reglas de asiento ([61d0e76](https://github.com/Patricoaa/ERPGrafico/commit/61d0e768512c683963e96e06593f884026391de7))
+
 ### [0.4.68](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.67...v0.4.68) (2026-12-05)
 
 
