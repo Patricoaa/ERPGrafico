@@ -1183,7 +1183,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, onComplete
                     fillContent
                     contentClassName="p-0"
                 >
-                    <div className="h-full overflow-y-auto p-4 custom-scrollbar">
+                    <div className="h-full overflow-y-auto custom-scrollbar">
                         <ReconciliationIntelligencePanel accountId={treasuryAccountId} />
                     </div>
                 </Drawer>
