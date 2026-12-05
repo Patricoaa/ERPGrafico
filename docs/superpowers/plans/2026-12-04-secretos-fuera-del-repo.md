@@ -1,5 +1,9 @@
 # Secretos fuera del repositorio — plan de implementación
 
+> **Ejecutado** el 2026-12-05 en el PR #469. Los pasos de abajo quedan como registro; la configuración vigente es la de `.gitleaks.toml` y `.github/workflows/pipeline.yml`. No se hizo la prueba con un secreto inventado en el propio PR (se probó el paso de CI en un repositorio desechable).
+>
+> Menores sin resolver: no se escanean las resoluciones de merge; formatos sin cubrir (`@` en la contraseña, `postgresql+driver://`, `smtp://`); un PR puede modificar su propio escaneo; la excepción de `curl` es amplia; el test de nombres no cubre `*.key`, `*.sql` ni `prod.env`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** dejar de versionar archivos con credenciales y hacer que CI rechace secretos nuevos.
