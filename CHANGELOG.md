@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.58](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.57...v0.4.58) (2026-12-05)
+
+
+### ✨ Features
+
+* **inventory:** el conteo se arma agregando y quitando líneas ([ff8c248](https://github.com/Patricoaa/ERPGrafico/commit/ff8c248470e27e2ca65455a48ba2d1e69394fb67))
+
+
+### 💅 Styling
+
+* quita el padding duplicado en conteos y en el panel de conciliación ([5a60aa9](https://github.com/Patricoaa/ERPGrafico/commit/5a60aa93f4fb0452f8c4fc5c90ab1a41c449b46d))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** el drawer de conteo apila con FormStack / FormGrid (ADR-0172) ([ee576a9](https://github.com/Patricoaa/ERPGrafico/commit/ee576a9c964fd64adc61762d8eefd6298ff0e1b6))
+* **inventory:** la cuenta de las ubicaciones de ajuste se sincroniza antes de cargar los detalles ([7d20160](https://github.com/Patricoaa/ERPGrafico/commit/7d20160861eae93b7eaad3d436d52bec657509d0))
+
 ### [0.4.57](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.56...v0.4.57) (2026-12-04)
 
 
