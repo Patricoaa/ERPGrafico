@@ -44,13 +44,13 @@ def _payment(order, amount):
 
 
 def test_task_blocks_and_classifies_critical(credit_settings):
-    from django.utils import timezone
     from datetime import datetime
-    from unittest import mock
-    
+
+    from django.utils import timezone
+
     with mock.patch("django.utils.timezone.now") as mock_now:
         mock_now.return_value = timezone.make_aware(datetime(2026, 8, 14, 12, 0, 0))
-        
+
         risky = Contact.objects.create(name="Riesgoso", tax_id="1-1", credit_days=30)
         healthy = Contact.objects.create(name="Sano", tax_id="2-2", credit_days=30)
         _order(risky, 200, "1000")
@@ -70,13 +70,13 @@ def test_task_blocks_and_classifies_critical(credit_settings):
 
 
 def test_task_unblocks_and_lowers_risk(credit_settings):
-    from django.utils import timezone
     from datetime import datetime
-    from unittest import mock
-    
+
+    from django.utils import timezone
+
     with mock.patch("django.utils.timezone.now") as mock_now:
         mock_now.return_value = timezone.make_aware(datetime(2026, 8, 14, 12, 0, 0))
-        
+
         contact = Contact.objects.create(
             name="Rehabilitado",
             tax_id="3-3",
@@ -97,13 +97,13 @@ def test_task_unblocks_and_lowers_risk(credit_settings):
 
 
 def test_task_queries_do_not_scale_with_orders_and_payments(credit_settings):
-    from django.utils import timezone
     from datetime import datetime
-    from unittest import mock
-    
+
+    from django.utils import timezone
+
     with mock.patch("django.utils.timezone.now") as mock_now:
         mock_now.return_value = timezone.make_aware(datetime(2026, 8, 14, 12, 0, 0))
-        
+
         for i in range(2):
             contact = Contact.objects.create(name=f"Cliente {i}", tax_id=f"{i}-{i}", credit_days=30)
             for j in range(3):

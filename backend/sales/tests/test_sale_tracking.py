@@ -7,8 +7,8 @@ from contacts.models import Contact
 from sales.draft_cart_service import DraftCartService
 from sales.models import DraftCart, SaleOrder, SaleTrackingEvent
 from sales.tracking_service import SaleTrackingService
-from treasury.tests.helpers import make_pos_session
 from treasury.pos_operator_service import Actor
+from treasury.tests.helpers import make_pos_session
 
 User = get_user_model()
 Step = SaleTrackingEvent.Step

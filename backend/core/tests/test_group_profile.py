@@ -5,7 +5,7 @@ a Group is created. Tests that need a ROLE or is_system=True profile must update
 the auto-created profile (or use GroupService.create()).
 """
 import pytest
-from django.contrib.auth.models import Group, Permission
+from django.contrib.auth.models import Group
 from rest_framework.exceptions import ValidationError
 
 
@@ -43,8 +43,8 @@ def test_backfill_classifies_existing_groups():
 @pytest.mark.django_db
 def test_materialize_expands_bundles_extra_and_excluded():
     """materialize() applies bundles + extra - excluded correctly."""
-    from core.rbac.services import RoleService
     from core.rbac.bundles import expand
+    from core.rbac.services import RoleService
 
     g = Group.objects.create(name="MatTest")
     g.profile.kind = "ROLE"
@@ -136,7 +136,7 @@ def test_new_permission_flows_to_roles_on_migrate():
 def test_team_cannot_have_bundles():
     """GroupProfile(kind=TEAM, bundles=[...]).full_clean() must raise ValidationError."""
     from django.core.exceptions import ValidationError as DjangoValidationError
-    from core.models import GroupProfile
+
 
     g = Group.objects.create(name="TeamWithBundle")
     # Update the auto-created profile in-memory (don't save — just test clean())
@@ -247,8 +247,8 @@ def test_validate_mutable_non_system_role_allowed():
 @pytest.mark.django_db
 def test_role_service_materialize_all_count():
     """materialize_all() returns the count of ROLE groups processed."""
-    from core.rbac.services import RoleService
     from core.models import GroupProfile
+    from core.rbac.services import RoleService
 
     for i in range(3):
         g = Group.objects.create(name=f"CountRole{i}")

@@ -11,8 +11,6 @@ from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from purchasing.models import PurchaseOrder
-
 from .models import (
     BillOfMaterials,
     WorkOrder,
@@ -269,8 +267,9 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     @action(detail=True, methods=["post"], url_path="remove_attachment")
     def remove_attachment(self, request, pk=None):
         """Remove a design-file attachment from the work order."""
-        from core.models import Attachment
         from django.contrib.contenttypes.models import ContentType
+
+        from core.models import Attachment
         work_order = self.get_object()
         attachment_id = request.data.get("attachment_id")
         if not attachment_id:

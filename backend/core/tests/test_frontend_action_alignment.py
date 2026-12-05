@@ -10,7 +10,6 @@ A failing assertion means the frontend file still uses the old approximate permi
 
 Each tuple is: (relative_frontend_path, label, expected_permission_string)
 """
-import os
 from pathlib import Path
 
 import pytest

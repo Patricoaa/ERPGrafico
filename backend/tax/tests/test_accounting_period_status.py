@@ -12,8 +12,8 @@ from accounting.models import JournalEntry
 from billing.models import Invoice
 from contacts.models import Contact
 from hr.models import Employee, Payroll
-from treasury.models import BankStatement, TreasuryAccount
 from tax.models import AccountingPeriod, TaxPeriod
+from treasury.models import BankStatement, TreasuryAccount
 
 URL = "/api/tax/accounting-periods/{}/status_check/"
 

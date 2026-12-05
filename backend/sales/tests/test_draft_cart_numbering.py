@@ -4,9 +4,9 @@ import pytest
 from django.db import transaction
 from django.utils import timezone
 
+from core.models import User
 from sales.models import DraftCart
 from treasury.models import POSSession, POSTerminal, TreasuryAccount
-from core.models import User
 
 
 @pytest.mark.django_db
@@ -157,7 +157,6 @@ class TestDraftCartNumbering:
 
     def test_websocket_broadcast_includes_session_local_id(self):
         """Signal handler uses serializer -> WS payload has session_local_id."""
-        from sales.signals import notify_draft_update
         from sales.draft_cart_serializers import DraftCartSerializer
 
         session = self._open_session()

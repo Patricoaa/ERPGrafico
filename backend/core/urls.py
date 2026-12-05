@@ -2,7 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .api.documents import document_pdf, document_ref, document_relations
-from .api.rbac import catalog_view, bundles_view
+from .api.rbac import bundles_view, catalog_view
 from .api.search import universal_search
 from .debug_clock_views import DebugClockView
 from .views import (
@@ -10,8 +10,8 @@ from .views import (
     BackgroundJobViewSet,
     ChangePasswordView,
     CompanySettingsViewSet,
-    DocumentSettingsViewSet,
     CurrentUserView,
+    DocumentSettingsViewSet,
     GlobalAuditLogView,
     GroupViewSet,
     MyProfilePayrollPreviewView,

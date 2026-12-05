@@ -108,7 +108,7 @@ def test_every_write_action_declares_permission():
         if name not in getattr(cls, "action_permissions", {})
     }
     assert missing == set(), (
-        f"Declara action_permissions para estas acciones (ADR-0104):\n  "
+        "Declara action_permissions para estas acciones (ADR-0104):\n  "
         + "\n  ".join(sorted(missing))
     )
 

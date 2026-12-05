@@ -1,11 +1,12 @@
 """notify_overdue_work_orders: las lecturas se agrupan (no una query por OT)."""
 
 from datetime import timedelta
+
+import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-import pytest
 
 from core.models import User
 from production.models import WorkOrder

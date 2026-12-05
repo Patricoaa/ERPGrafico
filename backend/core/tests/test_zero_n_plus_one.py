@@ -262,7 +262,8 @@ class TestTreasuryNPlusOne:
         assert resp.status_code == 200
 
     def test_terminal_sales_list(self, api_client, django_assert_max_num_queries):
-        from datetime import datetime, timezone as dt_tz
+        from datetime import datetime
+        from datetime import timezone as dt_tz
 
         from treasury.models import PaymentTerminalDevice, TerminalSale
         from treasury.tests.helpers import make_terminal_provider

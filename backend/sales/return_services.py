@@ -71,7 +71,6 @@ class ReturnService:
             )
 
         # 1. Reverse Stock Moves (ADR-0085): reversa los StockMove originados por la devolución.
-        from inventory.models import Location
 
         for move in list(StockMove.for_document(doc)):
             StockService.create_move(

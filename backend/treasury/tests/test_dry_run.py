@@ -2,10 +2,9 @@ import hashlib
 from datetime import date
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
-
-from django.contrib.auth import get_user_model
 
 from accounting.models import Account, AccountType
 from treasury.models import Bank, BankStatement, BankStatementLine, TreasuryAccount

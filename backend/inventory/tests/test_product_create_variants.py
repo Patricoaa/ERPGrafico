@@ -2,6 +2,7 @@ import json
 
 import pytest
 from django.http import QueryDict
+from rest_framework.exceptions import ValidationError as APIValidationError
 
 from inventory.models import (
     Product,
@@ -12,7 +13,6 @@ from inventory.models import (
     UoMCategory,
 )
 from inventory.serializers import ProductWriteSerializer
-from rest_framework.exceptions import ValidationError as APIValidationError
 
 
 @pytest.fixture
