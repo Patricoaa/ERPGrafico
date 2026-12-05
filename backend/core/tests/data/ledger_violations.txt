@@ -2,7 +2,6 @@
 # Mientras un test esté aquí, no se detectan violaciones nuevas dentro de él.
 #
 # Fallo del producto, issue #480 (F29 sin montos):
-inventory/tests/test_pricing_consumers.py::test_setup_demo_data_creates_bases
 #
 # Datos de prueba que crean asientos publicados incompletos o descuadrados:
 accounting/tests/test_account_list_queries.py::test_account_list_has_no_per_row_queries

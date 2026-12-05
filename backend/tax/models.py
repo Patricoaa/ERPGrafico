@@ -322,6 +322,11 @@ class F29Declaration(models.Model):
         related_name="f29_declaration",
         verbose_name=_("Asiento Contable"),
     )
+    no_movement = models.BooleanField(
+        _("Sin movimiento"),
+        default=False,
+        help_text=_("Registrada sin asiento porque no había montos que contabilizar"),
+    )
 
     document = models.FileField(
         _("Documento Declaración"),
@@ -336,9 +341,9 @@ class F29Declaration(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
 
-    # ADR-0091: registered (has journal entry) → only notes/document.
+    # ADR-0091: registered (has journal entry, or no movement, ADR-0178) → only notes/document.
     edit_policy = EditPolicy(
-        is_locked=lambda d: d.journal_entry_id is not None,
+        is_locked=lambda d: d.journal_entry_id is not None or d.no_movement,
         mutable_when_locked=frozenset({"notes", "document"}),
         deletable=True,
         locked_message="La declaración F29 ya está registrada y no se puede modificar.",
@@ -412,7 +417,7 @@ class F29Declaration(models.Model):
     @property
     def is_registered(self):
         """Check if declaration has been officially registered"""
-        return bool(self.declaration_date and self.journal_entry_id)
+        return bool(self.declaration_date and (self.journal_entry_id or self.no_movement))
 
 
 class F29Payment(models.Model):

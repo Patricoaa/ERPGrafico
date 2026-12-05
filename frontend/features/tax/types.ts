@@ -127,6 +127,8 @@ export interface F29Detail extends TaxDeclaration {
     period_display?: string
     declared_by?: string | null
     is_registered?: boolean
+    /** Registered without a journal entry: there was nothing to post. */
+    no_movement?: boolean
     journal_entry?: number | null
     journal_entry_display?: string | null
 }
