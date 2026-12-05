@@ -54,7 +54,7 @@ Hoy `post_entry` valida el cuadre, pero no todos los caminos pasan por él y nad
 
 ### Reglas (`backend/accounting/integrity.py`)
 
-Sobre asientos en estado publicado:
+Sobre los asientos que afectan saldos (publicado, cerrado y reversión):
 
 | Regla | Condición |
 |---|---|
