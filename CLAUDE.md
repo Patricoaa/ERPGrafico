@@ -95,7 +95,7 @@ Before writing any code, verify:
 6. **Shared components imported via barrel only** — `import { X } from '@/components/shared'` or `'@/components/entity-view'`, never the file path directly. Only exception: module augmentation of `@/components/entity-view/core/value-kinds` by feature value kinds.
 7. **`StatusBadge` is the only authorized status renderer.**
 8. **All shared components handle `loading` / `empty` / `error`.**
-9. **All forms** use `react-hook-form` + `zodResolver` with schema in `schema.ts`.
+9. **All forms** use `react-hook-form` + `zodResolver`.
 10. **Views ≤ 20 lines** per Django action — business logic goes in `services.py`.
 11. **Component suffix matches surface** — `Drawer`/`Modal`/`Sheet`/`Wizard`/`Form`…; `FormModal`/`FormDrawer` prohibited. See [naming-conventions.md](docs/90-governance/naming-conventions.md).
 12. **Changing a contract (layer 20), public API, or a global invariant requires an ADR.**

@@ -1,0 +1,89 @@
+"""
+Registro de reglas (ADR-0176).
+
+`GOVERNANCE.md` es la fuente única: cada regla es una fila
+`| ID | Inv | Regla | Estado | Control |`. Estos tests impiden que el documento vuelva a declarar
+controles que no existen o que una regla desaparezca sin dejar rastro. Comprueban que el control
+existe, no que cubra toda la regla: eso sigue siendo revisión humana.
+"""
+
+import re
+from pathlib import Path
+from typing import NamedTuple
+
+import pytest
+from django.conf import settings
+
+pytestmark = pytest.mark.ci_gate
+
+REPO_ROOT = Path(settings.BASE_DIR).parent
+GOVERNANCE_DIR = REPO_ROOT / "docs" / "90-governance"
+GOVERNANCE = GOVERNANCE_DIR / "GOVERNANCE.md"
+OBJECTIVES = GOVERNANCE_DIR / "objectives.md"
+ADR = REPO_ROOT / "docs" / "10-architecture" / "adr" / "0176-fuente-unica-de-reglas.md"
+
+STATUSES = {"verificada", "sin-verificar"}
+# Último número asignado. Los números no se reutilizan: súbelo al añadir una regla.
+LAST_RULE = 58
+ROW_RE = re.compile(r"^\|\s*(G\d+)\s*\|")
+
+
+class Rule(NamedTuple):
+    id: str
+    invariant: str
+    text: str
+    status: str
+    control: list[str]
+
+
+def parse_rules(text: str) -> list[Rule]:
+    rules = []
+    for line in text.splitlines():
+        match = ROW_RE.match(line)
+        if not match:
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 5:
+            raise ValueError(f"{match.group(1)}: la fila debe tener 5 columnas: {line}")
+        rule_id, invariant, body, status, control = cells
+        rules.append(Rule(rule_id, invariant, body, status, re.findall(r"`([^`]+)`", control)))
+    return rules
+
+
+def _rules() -> list[Rule]:
+    return parse_rules(GOVERNANCE.read_text(encoding="utf-8"))
+
+
+def test_rule_ids_are_unique_and_status_valid():
+    rules = _rules()
+    assert rules, "GOVERNANCE.md no tiene reglas en formato de tabla"
+    ids = [r.id for r in rules]
+    assert len(ids) == len(set(ids))
+    assert {r.status for r in rules} <= STATUSES
+
+
+def test_verified_rules_point_to_existing_controls():
+    missing = [
+        (r.id, r.control)
+        for r in _rules()
+        if r.status == "verificada"
+        and (not r.control or any(not (REPO_ROOT / p).is_file() for p in r.control))
+    ]
+    assert missing == []
+
+
+def test_every_invariant_is_marked():
+    assert {r.invariant for r in _rules()} - {"—"} == {f"I{n}" for n in range(1, 15)}
+
+
+def test_no_rule_number_disappears_without_a_record():
+    """Un número vive en GOVERNANCE, en objectives.md o retirado en ADR-0176."""
+    present = {r.id for r in _rules()}
+    elsewhere = OBJECTIVES.read_text(encoding="utf-8") + ADR.read_text(encoding="utf-8")
+    present |= set(re.findall(r"\bG\d+\b", elsewhere))
+    assert [f"G{n}" for n in range(1, LAST_RULE + 1) if f"G{n}" not in present] == []
+
+
+def test_parser_rejects_row_with_extra_column():
+    with pytest.raises(ValueError, match="G1"):
+        parse_rules("| G1 | — | a | b | verificada | — |")
