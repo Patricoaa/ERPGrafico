@@ -29,12 +29,11 @@ Build inicial: **2026-10-08** — `graphify` 0.9.80 vía `uv tool graphifyy`.
 
 ## 2. Reglas base (ver `AGENTS.md`)
 
-1. **Graph-first**: antes de grepear el código para una pregunta, ejecuta `graphify query`.
-2. `path` para relaciones entre dos símbolos; `explain` para un concepto focal.
-3. Solo se omite graphify si el problema es del propio grafo (obsoleto/incorrecto) o el usuario lo pide.
-4. `GRAPH_REPORT.md` solo para contexto arquitectónico amplio; prefieres subgrafos acotados.
-5. Tras editar código → `graphify update .` para mantenerlo fresco.
-6. `graphify-out/` está en `.gitignore`: no se commitea.
+1. **El grafo es opcional.** Buscar y leer el código es igual de válido ([comparación](../50-audit/graphify-comparacion.md)).
+2. Si se usa: `path` para relaciones entre dos símbolos; `explain` para un concepto focal.
+3. Antes de confiar en él → `graphify update .`, y confirmar en el código lo que diga.
+4. `GRAPH_REPORT.md` solo para contexto arquitectónico amplio; mejor subgrafos acotados.
+5. `graphify-out/` está en `.gitignore`: no se commitea.
 
 ## 3. Comandos y cuándo usarlos
 
@@ -58,7 +57,7 @@ Build inicial: **2026-10-08** — `graphify` 0.9.80 vía `uv tool graphifyy`.
 | `graphify extract <path> --code-only` | Full extraction solo código (CI/cron, sin API key) |
 | `graphify hook install` / `status` / `uninstall` | Hook post-commit que reconstruye el grafo (solo AST) |
 
-## 4. Reglas de consulta (innegociables)
+## 4. Cómo consultar (si se usa el grafo)
 
 La expansión de vocabulario **antes** de `graphify query` estándar se hace contra el vocabulario real del grafo:
 
@@ -97,7 +96,7 @@ La expansión de vocabulario **antes** de `graphify query` estándar se hace con
 
 ## 7. Mantenimiento
 
-- Tras cada iteración de código: `graphify update .` (AST, sin coste). Hook opcional: `graphify hook install`.
+- Para mantenerlo al día: `graphify update .` (AST, sin coste). Hook opcional: `graphify hook install`.
 - Cambios de docs/imágenes requieren pasada semántica (LLM). `graphify extract <path>` la dispara (`--code-only` la salta).
 - El coste acumulado se lee en `graphify-out/cost.json`.
 - Nunca commitees `graphify-out/` (ignorado); es regenerable desde el manifest y el source.

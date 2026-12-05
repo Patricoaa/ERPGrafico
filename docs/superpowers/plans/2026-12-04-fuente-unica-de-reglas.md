@@ -1,5 +1,7 @@
 # Fuente única de reglas — plan de implementación
 
+> **Ejecutado** el 2026-12-05: PRs #471, #472, #473 y el de la tarea 4. La comparación del grafo usó cinco tareas elegidas por Claude a pedido del usuario. Sin probar: OpenCode y Antigravity. Sin revisión independiente de las ramas.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** cada regla escrita una vez, con estado y control, y una entrada común para todos los agentes.
