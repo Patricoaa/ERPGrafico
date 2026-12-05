@@ -35,6 +35,7 @@ test.describe('Universal Search Navigation', () => {
         await page.goto('/');
 
         // Open Universal Search (Ctrl+K)
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
 
         // Wait for dialog to open
@@ -118,6 +119,7 @@ test.describe('Universal Search Navigation', () => {
         await page.goto('/');
 
         // Open Universal Search
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
 
         // Wait for dialog to open
@@ -168,6 +170,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('PROD-001');
@@ -207,6 +210,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('CAT-001');
@@ -246,6 +250,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('WH-001');
@@ -289,6 +294,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('MOV-001');
@@ -331,6 +337,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('1.1.1.1');
@@ -374,6 +381,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('AS-602');
@@ -424,6 +432,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('2026');
@@ -479,6 +488,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('Presupuesto');
@@ -530,6 +540,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('MOV-001');
@@ -580,6 +591,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('Caja Principal');
@@ -633,6 +645,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('SES-001');
@@ -685,6 +698,7 @@ test.describe('Universal Search Navigation', () => {
         });
 
         await page.goto('/');
+        await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: /búsqueda/i })).toBeVisible();
         await page.keyboard.type('CAR-001');

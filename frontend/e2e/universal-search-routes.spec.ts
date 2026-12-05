@@ -22,6 +22,7 @@ async function openSearchAndType(page: Page, query: string, { reload = true }: {
     // El valor por defecto preserva el patrón T-79 (cada caso empieza en `/`). Los casos de
     // regresión #260 necesitan abrir la búsqueda dos veces sin recargar para no perder las pestañas.
     if (reload) await page.goto('/');
+    await page.getByRole('button', { name: 'Buscar (Ctrl K)' }).waitFor({ timeout: 30_000 });
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog', { name: /búsqueda/i });
     await expect(dialog).toBeVisible();
