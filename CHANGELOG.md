@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.62](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.61...v0.4.62) (2026-12-05)
+
+
+### 📚 Documentation
+
+* inventario de reglas y diseño de fuente única (pendiente de aprobación) ([483d073](https://github.com/Patricoaa/ERPGrafico/commit/483d0738e77701654a31378dc2caedecf2d7d89f))
+* marca como ejecutado el plan de secretos ([448e418](https://github.com/Patricoaa/ERPGrafico/commit/448e418bd6ba774b12208b37646a660a30163ca3))
+* planes de la etapa 2 y de secretos fuera del repo ([e1a542f](https://github.com/Patricoaa/ERPGrafico/commit/e1a542fbac8a8e270711c91e573be5b28c937b0f))
+
 ### [0.4.61](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.60...v0.4.61) (2026-12-05)
 
 
