@@ -1,6 +1,6 @@
 # Diseño: integridad de dinero y datos — detectar y congelar
 
-Fecha: 2026-12-05. Estado: **pendiente de aprobación**.
+Fecha: 2026-12-05. Estado: **aprobado** el 2026-12-05.
 Etapa 3 de la auditoría continua. El usuario eligió «dinero y datos» y el enfoque B + C.
 
 ## Intención
@@ -33,9 +33,12 @@ Hoy `post_entry` valida el cuadre, pero no todos los caminos pasan por él y nad
 ## Situación de partida (lectura de código, sin ejecutar)
 
 - La mayoría de los asientos se crean directamente en el ORM; unas 10 llamadas usan el servicio.
-- 12 funciones fuera de `post_entry` dejan un asiento publicado; 8 llaman a `check_balance` y 4 no
-  (`inventory/services.py`: `confirmar_documento`, `process_partner_capital`; `tax/services.py`:
-  `register_declaration`; `treasury/services.py`: `confirm`).
+- 19 funciones fuera de `post_entry` dejan un asiento publicado (cifra corregida al implementar: la
+  primera búsqueda decía 12 porque no veía el estado escrito como texto). 9 llaman a `check_balance`.
+  De las 10 restantes, 7 son flujos del producto (`contacts`: `write_off_debt`,
+  `recover_written_off_debt`; `inventory`: `confirmar_documento`, `process_partner_capital`; `sales`:
+  `write_off`; `tax`: `register_declaration`; `treasury`: `confirm`), 2 cargan datos de demostración y
+  1 restaura el estado al reabrir un período.
 - `JournalItem` no tiene restricciones en la base; los montos negativos no se rechazan.
 - 34 archivos de test crean asientos o apuntes a mano.
 
@@ -84,8 +87,8 @@ bloqueo. Si domina el segundo grupo, se corrigen los datos de prueba o se acota 
 ### Congelar (`ci_gate`)
 
 Un test lista las funciones, fuera del servicio de asientos, que dejan un asiento publicado. La lista actual
-queda como línea base y solo puede disminuir. Se detecta por patrones de texto: no ve alias ni
-`update(status=…)` indirectos, y eso se dice en el propio test.
+queda como línea base y solo puede disminuir. Se detecta analizando la estructura del código: no ve un estado guardado en una variable,
+`bulk_update` ni SQL directo, y eso se dice en el propio test.
 
 ## Entregas
 
