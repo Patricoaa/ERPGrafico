@@ -14,7 +14,7 @@ import { showApiError } from "@/lib/errors"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { SubmitButton, BaseModal } from "@/components/shared"
+import { SubmitButton, BaseModal, FormStack } from "@/components/shared"
 
 interface NewCountFormValues {
     warehouse: number
@@ -139,22 +139,22 @@ function NewCountForm({
     })
 
     return (
-        <form id="new-count-form" onSubmit={form.handleSubmit((data) => onSubmit({ warehouse: data.warehouse, notes: data.notes || undefined }))} className="space-y-4">
-            <LabeledSelect
-                label="Almacén"
-                value={form.watch("warehouse")?.toString() ?? ""}
-                onChange={(v) => form.setValue("warehouse", Number(v), { shouldValidate: true })}
-                placeholder="Seleccione el almacén"
-                options={warehouses.map(w => ({ value: w.id.toString(), label: w.name }))}
-            />
-            {form.formState.errors.warehouse && (
-                <p className="text-xs text-destructive">{form.formState.errors.warehouse.message}</p>
-            )}
-            <LabeledInput
-                label="Notas (opcional)"
-                placeholder="Motivo del conteo"
-                {...form.register("notes")}
-            />
+        <form id="new-count-form" onSubmit={form.handleSubmit((data) => onSubmit({ warehouse: data.warehouse, notes: data.notes || undefined }))}>
+            <FormStack>
+                <LabeledSelect
+                    label="Almacén"
+                    value={form.watch("warehouse")?.toString() ?? ""}
+                    onChange={(v) => form.setValue("warehouse", Number(v), { shouldValidate: true })}
+                    placeholder="Seleccione el almacén"
+                    error={form.formState.errors.warehouse?.message}
+                    options={warehouses.map(w => ({ value: w.id.toString(), label: w.name }))}
+                />
+                <LabeledInput
+                    label="Notas (opcional)"
+                    placeholder="Motivo del conteo"
+                    {...form.register("notes")}
+                />
+            </FormStack>
         </form>
     )
 }

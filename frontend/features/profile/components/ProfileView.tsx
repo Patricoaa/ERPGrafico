@@ -20,7 +20,7 @@ import {
     Check, Sun, Moon, Monitor,
     ShieldCheck, Users, Rows2, Rows3,
 } from "lucide-react"
-import { EmptyState, LabeledInput, StatusBadge } from "@/components/shared"
+import { EmptyState, FormGrid, FormStack, LabeledInput, StatusBadge } from "@/components/shared"
 import { EmployeePayrollModal } from "./EmployeePayrollModal"
 import { PartnerProfileTab } from "./PartnerProfileTab"
 import { profilePayrollActions, type ProfilePayrollActionsCtx } from './profilePayrollActions'
@@ -246,45 +246,53 @@ function PasswordChangeSection() {
             <Section.Header as="h2" title="Cambiar contraseña" description="Actualice sus credenciales de acceso." />
             <div className="pt-5">
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                        <FormField control={form.control} name="current_password" render={({ field, fieldState }) => (
-                            <LabeledInput
-                                {...field}
-                                label="Contraseña Actual"
-                                type="password"
-                                placeholder="••••••••"
-                                error={fieldState.error?.message}
-                            />
-                        )} />
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                        <FormStack>
+                            <FormGrid>
+                                <FormGrid.Item span="full">
+                                    <FormField control={form.control} name="current_password" render={({ field, fieldState }) => (
+                                        <LabeledInput
+                                            {...field}
+                                            label="Contraseña Actual"
+                                            type="password"
+                                            placeholder="••••••••"
+                                            error={fieldState.error?.message}
+                                        />
+                                    )} />
+                                </FormGrid.Item>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="new_password" render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    {...field}
-                                    label="Nueva Contraseña"
-                                    type="password"
-                                    placeholder="••••••••"
-                                    error={fieldState.error?.message}
-                                />
-                            )} />
+                                <FormGrid.Item span={2}>
+                                    <FormField control={form.control} name="new_password" render={({ field, fieldState }) => (
+                                        <LabeledInput
+                                            {...field}
+                                            label="Nueva Contraseña"
+                                            type="password"
+                                            placeholder="••••••••"
+                                            error={fieldState.error?.message}
+                                        />
+                                    )} />
+                                </FormGrid.Item>
 
-                            <FormField control={form.control} name="confirm_password" render={({ field, fieldState }) => (
-                                <LabeledInput
-                                    {...field}
-                                    label="Confirmar Contraseña"
-                                    type="password"
-                                    placeholder="••••••••"
-                                    error={fieldState.error?.message}
-                                />
-                            )} />
-                        </div>
+                                <FormGrid.Item span={2}>
+                                    <FormField control={form.control} name="confirm_password" render={({ field, fieldState }) => (
+                                        <LabeledInput
+                                            {...field}
+                                            label="Confirmar Contraseña"
+                                            type="password"
+                                            placeholder="••••••••"
+                                            error={fieldState.error?.message}
+                                        />
+                                    )} />
+                                </FormGrid.Item>
+                            </FormGrid>
 
-                        <div className="flex justify-end pt-2">
-                            <SubmitButton type="submit" loading={saving} disabled={saving} className="rounded-sm text-xs font-bold gap-2">
-                                <KeyRound className="h-4 w-4" />
-                                Cambiar Contraseña
-                            </SubmitButton>
-                        </div>
+                            <div className="flex justify-end pt-2">
+                                <SubmitButton type="submit" loading={saving} disabled={saving} className="rounded-sm text-xs font-bold gap-2">
+                                    <KeyRound className="h-4 w-4" />
+                                    Cambiar Contraseña
+                                </SubmitButton>
+                            </div>
+                        </FormStack>
                     </form>
                 </Form>
             </div>

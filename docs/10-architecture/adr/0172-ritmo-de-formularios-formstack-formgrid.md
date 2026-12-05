@@ -184,8 +184,12 @@ Entregado: (1) el borrador de `JournalEntryDrawer` (`EntityDrawer archetype="cat
 | Fase 2 (PR #446) | 95 / 465 | 21 / 64 |
 | Fase 3 (PR #447) | 88 / 431 | 2 / 2 |
 | Cierre drawers (#448) | 86 / 424 (0 drawers) | 0 / 0 |
+| Fase 4a, modales (PR #460) | 62 / 335 | 0 / 0 |
+| Fase 4b, wizards (PR #462) | 36 / 227 | 0 / 0 |
+| Configuración en `Section.Row` (PR #463–#465, ADR-0174; incluye 4c-bis, #452) | 29 / 93 | 0 / 0 |
+| Fase 4c, páginas y vistas (#451) | 24 / 85 | 0 / 0 |
 
-Los 86 archivos restantes corresponden únicamente a la fase 4 (#449–#453): 4a 24, 4b 26, 4c 11, 4c-bis 1 y 4d 24. Un baseline solo puede encoger: una entrada nueva falla la prueba y una entrada que ya se cumple también (hay que regenerarlo con `FORM_SURFACES_BASELINE=1` / `ENTITY_DRAWER_BODY_BASELINE=1`).
+Cerradas las fases 4a (#449), 4b (#450), 4c (#451) y 4c-bis (#452), los 24 archivos restantes corresponden a la fase 4d (#453). De los 11 archivos de la 4c, 6 quedaron resueltos al pasar las vistas de configuración a `Section.Row` (ADR-0174) y los 5 restantes migraron a `FormStack` / `FormGrid`. Un baseline solo puede encoger: una entrada nueva falla la prueba y una entrada que ya se cumple también (hay que regenerarlo con `FORM_SURFACES_BASELINE=1` / `ENTITY_DRAWER_BODY_BASELINE=1`).
 
 ## Pendiente
 
