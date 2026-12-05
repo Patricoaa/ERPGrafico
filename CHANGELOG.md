@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.66](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.65...v0.4.66) (2026-12-05)
+
+
+### 🐛 Bug Fixes
+
+* **security:** el permiso por defecto deniega cuando no puede comprobar ([4e45cb0](https://github.com/Patricoaa/ERPGrafico/commit/4e45cb046fa9438cea2696e0552627b7dbd90209)), closes [#474](https://github.com/Patricoaa/ERPGrafico/issues/474)
+
+
+### 📚 Documentation
+
+* **tooling:** el uso de graphify pasa a ser opcional ([ebf9cfe](https://github.com/Patricoaa/ERPGrafico/commit/ebf9cfe5d1b44ef9f203fa7c4ebf6736ab17cab7))
+
 ### [0.4.65](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.64...v0.4.65) (2026-12-05)
 
 ### [0.4.64](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.63...v0.4.64) (2026-12-05)
