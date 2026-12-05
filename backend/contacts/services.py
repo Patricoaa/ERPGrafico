@@ -227,6 +227,19 @@ class ContactService:
         return total_balance, entry
 
     @staticmethod
+    def pending_written_off_debt(contact: Contact) -> Decimal:
+        """Castigado menos recuperado, con la misma definición que la cartera de crédito."""
+        from django.db.models import Q, Sum
+
+        from treasury.models import TreasuryMovement
+
+        totals = TreasuryMovement.objects.filter(contact=contact, is_pending_registration=False).aggregate(
+            written_off=Sum("amount", filter=Q(payment_method="WRITE_OFF")),
+            recovered=Sum("amount", filter=Q(reference="RECUPERACION")),
+        )
+        return (totals["written_off"] or 0) - (totals["recovered"] or 0)
+
+    @staticmethod
     @transaction.atomic
     def recover_written_off_debt(contact: Contact, amount: Decimal) -> tuple:
         from django.contrib.contenttypes.models import ContentType
@@ -237,6 +250,12 @@ class ContactService:
         # is_finite primero: comparar NaN lanza InvalidOperation.
         if not amount.is_finite() or amount <= 0:
             raise ValidationError("El monto recuperado debe ser mayor a cero.")
+
+        # Bloquea el contacto: dos recuperaciones a la vez no pueden pasar ambas el límite.
+        Contact.objects.select_for_update().get(pk=contact.pk)
+        pending = ContactService.pending_written_off_debt(contact)
+        if amount > pending:
+            raise ValidationError(f"El monto supera la deuda castigada pendiente de recuperar ({pending}).")
 
         settings = AccountingSettings.get_solo()
 

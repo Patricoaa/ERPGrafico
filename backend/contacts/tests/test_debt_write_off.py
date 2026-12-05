@@ -75,3 +75,22 @@ def test_recovery_rejects_an_amount_that_is_not_positive(accounts, debtor, amoun
         ContactService.recover_written_off_debt(debtor, Decimal(amount))
 
     assert JournalEntry.objects.count() == entries
+
+
+def test_recovery_needs_a_previous_write_off(accounts, debtor):
+    entries = JournalEntry.objects.count()
+
+    with pytest.raises(ValidationError, match="supera"):
+        ContactService.recover_written_off_debt(debtor, Decimal("1"))
+
+    assert JournalEntry.objects.count() == entries
+
+
+def test_recovery_cannot_exceed_what_is_still_written_off(accounts, debtor):
+    ContactService.write_off_debt(debtor)
+    ContactService.recover_written_off_debt(debtor, Decimal("400"))
+
+    with pytest.raises(ValidationError, match="supera"):
+        ContactService.recover_written_off_debt(debtor, Decimal("601"))
+
+    ContactService.recover_written_off_debt(debtor, Decimal("600"))

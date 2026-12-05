@@ -2014,3 +2014,16 @@ def build_stock_report(query_params):
         timeout=60,
         generator=lambda: get_stock_report_data(warehouse_id=warehouse_id),
     )
+
+
+class WarehouseService:
+    @staticmethod
+    @transaction.atomic
+    def ensure_internal_location(warehouse) -> None:
+        """Sin ubicación interna la bodega no puede recibir stock (#489)."""
+        from inventory.models import Location
+
+        if not Location.objects.filter(warehouse=warehouse, location_type=Location.Type.INTERNAL).exists():
+            Location.objects.create(
+                warehouse=warehouse, location_type=Location.Type.INTERNAL, name=warehouse.name
+            )
