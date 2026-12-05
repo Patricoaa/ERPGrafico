@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.60](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.59...v0.4.60) (2026-12-05)
+
+
+### 🚀 Maintenance
+
+* **frontend:** elimina los componentes sin uso que figuraban en ADR-0172 fase 4d ([48ac38b](https://github.com/Patricoaa/ERPGrafico/commit/48ac38b72cf60a1dcdb5ad8e2d6c5e0cbb0c766d)), closes [#453](https://github.com/Patricoaa/ERPGrafico/issues/453)
+
 ### [0.4.59](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.58...v0.4.59) (2026-12-05)
 
 
