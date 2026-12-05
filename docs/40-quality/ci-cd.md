@@ -17,15 +17,21 @@ last_review: 2026-11-24
 [push/PR] → Frontend · Backend · Security Scan   (jobs en paralelo)
 ```
 
-### Frontend job (Node 26)
+### Frontend jobs (Node 26)
+
+Tres jobs en paralelo y un job final `Frontend`, que es el check requerido y falla si cualquiera no terminó
+con éxito (#483). Cada uno hace su `npm ci --legacy-peer-deps`.
 
 ```yaml
-- npm ci --legacy-peer-deps
+# Frontend · lint y tipos
 - npm audit --omit=dev --audit-level=high   # hard gate: dependencias de runtime high/critical
 - npm run lint -- --quiet   # hard gate: solo errores; los warnings los controlan los ratchets
 - npm run type-check        # hard gate
+# Frontend · tests
 - npx playwright install --with-deps chromium   # stories de Storybook
-- npm run test -- --run --coverage   # hard gate (NODE_OPTIONS=--max-old-space-size=4096)
+- npm run test -- --run     # hard gate en PR (NODE_OPTIONS=--max-old-space-size=4096)
+- npm run test -- --run --coverage   # en push a master: además exige el mínimo de cobertura
+# Frontend · build
 - npm run build             # hard gate
 ```
 

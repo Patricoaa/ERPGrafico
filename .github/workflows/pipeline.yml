@@ -7,27 +7,26 @@ on:
     branches: [ master, main ]
 
 jobs:
-  frontend:
-    name: Frontend
-    # Pinned: Playwright has no Chromium build for ubuntu-latest (26.04) yet.
+  frontend-static:
+    name: Frontend · lint y tipos
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ./frontend
     steps:
       - uses: actions/checkout@v7
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: '26'
           cache: 'npm'
           cache-dependency-path: './frontend/package-lock.json'
-      
+
       - name: Install dependencies
         # Same flag as frontend/Dockerfile: @sentry/nextjs 8 does not declare Next 16 as a peer.
         run: npm ci --legacy-peer-deps
-      
+
       - name: Dependency audit (blocking)
         # Runtime dependencies only; high/critical fail the job (moderate is tracked, not blocking).
         run: npm audit --omit=dev --audit-level=high
@@ -40,19 +39,83 @@ jobs:
       - name: Type Check
         run: npm run type-check
 
+  frontend-tests:
+    name: Frontend · tests
+    # Pinned: Playwright has no Chromium build for ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: './frontend/package-lock.json'
+
+      - name: Install dependencies
+        # Same flag as frontend/Dockerfile: @sentry/nextjs 8 does not declare Next 16 as a peer.
+        run: npm ci --legacy-peer-deps
+
       - name: Install Chromium for Storybook tests
         # Sin tope, un cuelgue de la descarga deja el job 6 h hasta el límite de GitHub.
         timeout-minutes: 10
         run: npx playwright install --with-deps chromium
 
-      - name: Test
+      - name: Test (blocking, PR fast path)
+        # Without coverage instrumentation for wall time; the threshold is checked on push (#483).
+        if: github.event_name == 'pull_request'
         # The type-aware no-unsafe census builds a full TS program inside one fork.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run test -- --run
+
+      - name: Test with coverage threshold (blocking)
+        if: github.event_name != 'pull_request'
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run test -- --run --coverage
-      
+
+  frontend-build:
+    name: Frontend · build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: './frontend/package-lock.json'
+
+      - name: Install dependencies
+        # Same flag as frontend/Dockerfile: @sentry/nextjs 8 does not declare Next 16 as a peer.
+        run: npm ci --legacy-peer-deps
+
       - name: Build
         run: npm run build
+
+  # The ruleset requires a check called "Frontend". It must always run and fail unless every
+  # frontend job succeeded: a skipped required check counts as passed.
+  frontend:
+    name: Frontend
+    needs: [frontend-static, frontend-tests, frontend-build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All frontend jobs succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success success" ]
 
   backend:
     name: Backend
