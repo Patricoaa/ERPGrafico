@@ -54,4 +54,5 @@ defecto), G52 (declara el mínimo que CI exige hoy), G55.
 
 - El control declarado se puede comprobar; que cubra toda la regla sigue siendo revisión humana.
 - Promover una regla a `verificada` es cambiar su estado y apuntar al control.
-- `CLAUDE.md` y `docs/README.md` conservan copias de las invariantes hasta que se cree la entrada común.
+- La entrada común de todos los agentes es `AGENTS.md`, que `CLAUDE.md` importa. Es la única copia de las
+  invariantes y un test exige que sea literal; `docs/README.md` queda como única tabla de enrutamiento.

@@ -32,6 +32,16 @@ last_review: 2026-06-19
 
 | Intent / Trigger phrases | Playbook | Layer |
 |--------------------------|----------|-------|
+| “design system”, “UI decision”, “design principles”, “concepto visual” | [DESIGN.md](../DESIGN.md) | 00 |
+| “first contact”, “project overview”, “qué es ERPGrafico” | [project-overview.md](00-context/project-overview.md) | 00 |
+| “stack”, “why this library”, “tech decisions” | [stack-decisions.md](00-context/stack-decisions.md) | 00 |
+| “system diagram”, “runtime topology”, “request lifecycle”, “trust boundaries” | [system-diagram.md](10-architecture/system-diagram.md) | 10 |
+| “data flow”, “cache invalidation”, “error propagation” | [data-flow.md](10-architecture/data-flow.md) | 10 |
+| “badge”, “chip”, “pill”, “tag”, “etiqueta” | [component-chip.md](20-contracts/component-chip.md) | 20 |
+| “loading state”, “skeleton”, “refetch CLS”, “loading.tsx” | [component-skeleton.md](20-contracts/component-skeleton.md) | 20 |
+| “panel derecho de resumen”, “carrito POS”, “lista calculadora”, “SummaryPanel”, “continuar en otro equipo” | [component-summary-panel.md](20-contracts/component-summary-panel.md) | 20 |
+| “settings panel”, “config section”, “panel de ajustes” | [add-settings-panel.md](30-playbooks/add-settings-panel.md) | 30 |
+| “TypeScript error”, “type error”, “escape hatch” | [resolve-type-errors.md](30-playbooks/resolve-type-errors.md) | 30 |
 | “new feature”, “add module”, “create entity CRUD” | [add-feature.md](30-playbooks/add-feature.md) | 30 |
 | “new endpoint”, “expose API”, “REST route” | [add-endpoint.md](30-playbooks/add-endpoint.md) | 30 |
 | “shared component”, “promote to /shared”, “reusable UI” | [add-shared-component.md](30-playbooks/add-shared-component.md) | 30 |
@@ -104,24 +114,9 @@ last_review: 2026-06-19
 | “créditos bancarios”, “préstamos”, “cuotas”, “amortización”, “UF”, “tarjeta de crédito estado/pago”, “cheques propios/girados”, “endoso”, “Centro de Bancos”, “roadmap bancos”, “pendientes de tesorería” | [ADR-0033](10-architecture/adr/0033-bank-loans-liabilidad-y-uf.md) · [ADR-0034](10-architecture/adr/0034-credit-card-statement-and-payment.md) · [ADR-0035](10-architecture/adr/0035-checks-issued-endorsed.md) · [bank-reconciliation-roadmap.md](30-playbooks/bank-reconciliation-roadmap.md) | 10 |
 | “graph”, “graphify”, “knowledge graph”, “usar el grafo”, “query sobre el codebase”, “qué skill GStack”, “routing a skills”, “analizar el codebase” | [50-tooling/graph-gstack-workflow.md](50-tooling/graph-gstack-workflow.md) | 50 |
 
-## Global invariants (violate = PR rejected)
+## Global invariants
 
-> Headline list. The **authoritative** rules live in [GOVERNANCE.md](90-governance/GOVERNANCE.md); the same 14 appear in the root [CLAUDE.md](../CLAUDE.md). Keep all three in sync.
-
-1. **Zero `any`** — Zod-derived types or `unknown` + type guard. See [zero-any-policy.md](90-governance/zero-any-policy.md).
-2. **No raw Tailwind colors** (`bg-red-500`) — semantic tokens only (`bg-primary`).
-3. **No cross-feature internal imports** — feature barrel `index.ts` only.
-4. **No direct `@/lib/api` in components or pages** — only `features/*/api/`, `features/*/hooks/`, `/hooks/`.
-5. **No `useQuery`/`useMutation` directly in components** — wrap in a feature hook.
-6. **Shared components imported via barrel only** — `@/components/shared` or `@/components/entity-view`, never the file path. Only exception: module augmentation of `@/components/entity-view/core/value-kinds` by feature value kinds.
-7. **`StatusBadge`** is the only authorized status renderer.
-8. **All shared components** handle `loading` / `empty` / `error` states.
-9. **All forms** use `react-hook-form` + `zodResolver`.
-10. **Views ≤ 20 lines** per Django action — logic in `services.py`.
-11. **Component suffix must match surface** — `Drawer` = slide-over, `Modal` = dialog, `Sheet`/`Wizard`/`Form`…; `FormModal`/`FormDrawer` are prohibited. See [naming-conventions.md](90-governance/naming-conventions.md).
-12. **Changing a contract (layer 20), public API, or a global invariant requires an ADR.**
-13. **Entity collections are declared once and composed per surface** — fields live in `defineEntity<T>()` (`features/*/entity-view/*.entity.ts`) and every table, card grid, embedded list and batch-edit table is rendered with `@/components/entity-view`. Specific needs are feature value kinds or typed card sections, never opaque escapes (`computed`, `renderCard`, inline JSX columns, `as unknown as`). The legacy system (`*Fields.ts`, `toColumns()`, `AutoEntityCard`, `DataTable`) was removed (2026-11-26). See [component-entity-view.md](20-contracts/component-entity-view.md) (ADR-0087).
-14. **Zero N+1** — El número de queries de un listado no crece con sus filas, sea cual sea el camino (serializer, propiedad del modelo, cadena de managers). Ningún `Serializer` o `SerializerMethodField` ejecuta queries ORM; un selector precarga solo lo que la respuesta lee; los grafos de objetos se crean en `services.py` con `@transaction.atomic`. Ver [zero-n-plus-one-policy.md](90-governance/zero-n-plus-one-policy.md) (ADR-0118).
+They are listed in the root [AGENTS.md](../AGENTS.md#global-invariants), copied from [GOVERNANCE.md](90-governance/GOVERNANCE.md), which holds every rule and says which ones are checked automatically.
 
 ## Agentic model instructions
 
@@ -140,5 +135,5 @@ If no playbook matches, STOP. Ask user which intent applies or propose new playb
 ## Document lifecycle
 
 - Every doc has frontmatter: `status`, `owner`, `last_review`.
-- Stale if `last_review` > 6 months → CI warning.
+- Stale if `last_review` > 6 months (checked by hand; nothing warns).
 - Contract docs (layer 20) cannot change without ADR.

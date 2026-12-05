@@ -22,6 +22,9 @@ GOVERNANCE = GOVERNANCE_DIR / "GOVERNANCE.md"
 OBJECTIVES = GOVERNANCE_DIR / "objectives.md"
 ADR = REPO_ROOT / "docs" / "10-architecture" / "adr" / "0176-fuente-unica-de-reglas.md"
 
+# Entrada de cada sesión de agente (AGENTS.md + CLAUDE.md). Subirlo es una decisión, no un ajuste.
+MAX_ENTRY_BYTES = 11_100
+
 STATUSES = {"verificada", "sin-verificar"}
 # Último número asignado. Los números no se reutilizan: súbelo al añadir una regla.
 LAST_RULE = 58
@@ -87,3 +90,20 @@ def test_no_rule_number_disappears_without_a_record():
 def test_parser_rejects_row_with_extra_column():
     with pytest.raises(ValueError, match="G1"):
         parse_rules("| G1 | — | a | b | verificada | — |")
+
+
+def test_agents_repeats_invariants_verbatim():
+    """AGENTS.md es la única copia permitida de las invariantes, y debe ser literal."""
+    lines = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()
+    expected = [f"- {r.invariant} · {r.text}" for r in _rules() if r.invariant != "—"]
+    copied = [line for line in lines if re.match(r"- I\d+ · ", line)]
+    assert sorted(copied) == sorted(expected)
+
+
+def test_claude_md_imports_the_common_entry():
+    assert "@AGENTS.md" in (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8").splitlines()
+
+
+def test_entry_files_stay_small():
+    size = sum((REPO_ROOT / name).stat().st_size for name in ("AGENTS.md", "CLAUDE.md"))
+    assert size <= MAX_ENTRY_BYTES
