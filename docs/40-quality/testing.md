@@ -95,6 +95,8 @@ Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como
 
 **Optimización de tiempo de PR (2026-11-30):** en PRs el suite bloqueante corre `pytest -m "not migration_test"` sin instrumentación de cobertura (`--cov`) para reducir tiempo de pared. En push a `master/main` corre el suite completo con `--cov=. --cov-report=xml`. Los tests `migration_test` (migraciones reales con `MigrationExecutor`, lentos) también corren en PRs cuando el diff toca `migrations/`, `models.py` o `pytest.ini`. Esto reduce costo en el camino común de PR sin perder cobertura de esquema ni cobertura de código en master.
 
+**En paralelo (2026-12-05, #483):** en CI la suite corre con `pytest-xdist` (`-n auto`): un proceso por núcleo, cada uno con su base de prueba. En `master` son dos pasos, el paralelo y después los `migration_test` en serie, que suman su cobertura. En local sigue en serie. Un test que solo falla en paralelo comparte estado con otro: se corrige o se saca a la corrida en serie, no se reintenta.
+
 Causas históricas de la lista de fallos conocidos (llegó a 0):
 
 | Síntoma | Causa | Arreglo |

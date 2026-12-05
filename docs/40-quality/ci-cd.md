@@ -40,7 +40,7 @@ last_review: 2026-11-24
 - python manage.py check
 - python manage.py makemigrations --check --dry-run
 - pytest -m ci_gate        # hard gate: invariantes y conteo de queries (ADR-0118)
-- pytest --cov=.           # hard gate: suite completa (ver testing.md, cuarentena)
+- pytest -n auto           # hard gate: suite completa en paralelo; cobertura en master (ver testing.md)
 ```
 
 ### Security job
