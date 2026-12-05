@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.70](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.69...v0.4.70) (2026-12-05)
+
+
+### 🧪 Testing
+
+* **accounting:** los subprocesos del gancho usan su propia base ([b5d7664](https://github.com/Patricoaa/ERPGrafico/commit/b5d7664cb4831cc2e1fbb18b8b63ffdb64019205))
+* **accounting:** un test no puede dejar asientos inválidos ([db7be18](https://github.com/Patricoaa/ERPGrafico/commit/db7be185700c43aece94fa7ce4467d1023832c11))
+
 ### [0.4.69](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.68...v0.4.69) (2026-12-05)
 
 
