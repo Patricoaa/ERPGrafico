@@ -143,7 +143,7 @@ El resultado de las reglas obligatorias, recomendadas y descartadas está en el 
      - 4b. Wizards y sus pasos (`steps/`, `Step*`): 26 archivos, 108 entradas (#450).
      - 4c. Páginas y vistas de configuración (`columns={12}`): 11 archivos, 56 entradas (#451).
      - 4c-bis. `UnifiedAccountsView`, en su propio PR: 1 archivo, 86 entradas (#452).
-     - 4d. Paneles, formularios sueltos y componentes compartidos: 25 archivos, 89 entradas (#453).
+     - 4d. Paneles, formularios sueltos y componentes compartidos: 25 archivos, 89 entradas (#453). El 2026-12-04 se eliminaron, en vez de migrarse, 5 de ellos que la app no usaba (23 entradas): `WorkOrderBasicInfo`, `WorkOrderBasicStep`, `BOMManager`, `StageActivityPanel` y `PaymentForm`.
      - Residuo de drawers: 2 entradas `gap-1` de `BOMDrawer` y 2 de cuerpo (`JournalEntryDrawer`, `PaymentFormDrawer`), en #448.
      Cierre: ambas listas de contrato (`form-surfaces` y `entity-drawers.body`) quedan vacías.
 - **Riesgo:** los formularios que mezclan tablas de líneas o `gap` pequeño dentro de un campo (`ProductDrawer`, `BOMDrawer`) necesitan una vía documentada fuera de la grilla; si no, vuelven a escapar con clases sueltas. Se resuelve en la fase 1 con ejemplos en `form-layout-architecture.md`.

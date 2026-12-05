@@ -1,7 +1,6 @@
 export * from './BOMDrawer';
 export * from './BOMRecordDrawer';
 export * from './BOMClientView';
-export * from './BOMManager';
 export * from './MaterialAssignmentTabs';
 export * from './WizardProcessSidebar';
 export * from './ProductionStepsSidebar';
@@ -10,6 +9,4 @@ export * from './WizardStickyFooter';
 export * from './WorkOrderKanban';
 export * from './WorkOrderWizard';
 export * from './steps';
-export { WorkOrderBasicStep } from './forms/WorkOrderBasicStep';
-export type { WorkOrderBasicStepProps } from './forms/WorkOrderBasicStep/types';
 export * from './shared';

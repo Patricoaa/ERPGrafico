@@ -58,5 +58,4 @@ export type { WorkOrder, BOM, ProductMinimal, WizardMode, StageId } from './type
 export { workOrderActions } from './workOrderActions'
 export type { WorkOrderActionsCtx } from './workOrderActions'
 export { workOrderEntity, workOrderViews } from './entity-view/workOrder.entity'
-export { bomManagerEntity, bomManagerViews, type BOMManagerRow } from './entity-view/bomManager.entity'
 export { workOrderMaterialEntity, workOrderMaterialViews, stockMatEditable, outsourcedMatEditable } from './entity-view/workOrderMaterial.entity'

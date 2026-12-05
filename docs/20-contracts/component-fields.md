@@ -63,7 +63,7 @@ API del factory:
 | `resolveSubtitle(entity, cardFields?)` | `SubtitleItem[]` | Subtítulo del card desde `meta.subtitle`. `cardFields` evita duplicar campos ya asignados al título |
 | `getSubtitleExcludeKeys(entity, cardFields?)` | `Set<string>` | Keys consumidas por el subtitle — `AutoEntityCard` las excluye de las zonas del card (evita render duplicado, p.ej. fecha en subtitle Y detail center) |
 
-**Excepción documentada**: los renderers `computed` y columnas fuera de entidad (BOMManager,
+**Excepción documentada**: los renderers `computed` y columnas fuera de entidad (
 statementFields, checkFields) pueden usar `DataCell.*` directamente. En columnas regulares de
 entidad **nunca** se usa `DataCell.*` inline — se declara `type` y el motor resuelve.
 
