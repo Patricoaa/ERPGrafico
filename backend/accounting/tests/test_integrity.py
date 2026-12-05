@@ -9,7 +9,10 @@ from django.core.management.base import CommandError
 from accounting.integrity import posted_entry_violations
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.invalid_ledger("las reglas se prueban con asientos inválidos"),
+]
 
 
 @pytest.fixture
