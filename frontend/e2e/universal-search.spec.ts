@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+const searchRequest = (q: string) => (url: URL) =>
+    url.pathname === '/api/core/search/' && url.searchParams.get('q') === q;
+
 test.describe('Universal Search Navigation', () => {
     test('Navigates to entity detail page correctly', async ({ page }) => {
         // Mock the Universal Search API response
-        await page.route('**/api/search/universal/?q=OV-1000', async route => {
+        await page.route(searchRequest('OV-1000'), async route => {
             const json = {
                 results: [
                     {
@@ -61,7 +64,7 @@ test.describe('Universal Search Navigation', () => {
 
     test('Navigates to invoice via document resolver and opens the purchase sheet (ADR-0089)', async ({ page }) => {
         // Mock the Universal Search API response
-        await page.route('**/api/search/universal/?q=FAC-1001', async route => {
+        await page.route(searchRequest('FAC-1001'), async route => {
             const json = {
                 results: [
                     {
@@ -144,7 +147,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to product detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=PROD-001', async route => {
+        await page.route(searchRequest('PROD-001'), async route => {
             const json = {
                 results: [
                     {
@@ -185,7 +188,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to product category detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=CAT-001', async route => {
+        await page.route(searchRequest('CAT-001'), async route => {
             const json = {
                 results: [
                     {
@@ -225,7 +228,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to warehouse detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=WH-001', async route => {
+        await page.route(searchRequest('WH-001'), async route => {
             const json = {
                 results: [
                     {
@@ -265,7 +268,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to stock move detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=MOV-001', async route => {
+        await page.route(searchRequest('MOV-001'), async route => {
             const json = {
                 results: [
                     {
@@ -310,7 +313,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to account detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=1.1.1.1', async route => {
+        await page.route(searchRequest('1.1.1.1'), async route => {
             const json = {
                 results: [
                     {
@@ -352,7 +355,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to journal entry detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=AS-602', async route => {
+        await page.route(searchRequest('AS-602'), async route => {
             const json = {
                 results: [
                     {
@@ -396,7 +399,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to fiscal year detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=2026', async route => {
+        await page.route(searchRequest('2026'), async route => {
             const json = {
                 results: [
                     {
@@ -455,7 +458,7 @@ test.describe('Universal Search Navigation', () => {
             description: 'Gastos generales',
             items: [],
         };
-        await page.route('**/api/search/universal/?q=Presupuesto', async route => {
+        await page.route(searchRequest('Presupuesto'), async route => {
             const json = {
                 results: [
                     {
@@ -505,7 +508,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to treasury movement detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=MOV-001', async route => {
+        await page.route(searchRequest('MOV-001'), async route => {
             const json = {
                 results: [
                     {
@@ -555,7 +558,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to treasury account detail page correctly', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=Caja+Principal', async route => {
+        await page.route(searchRequest('Caja Principal'), async route => {
             const json = {
                 results: [
                     {
@@ -606,7 +609,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to POS session detail page correctly (readonly)', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=SES-001', async route => {
+        await page.route(searchRequest('SES-001'), async route => {
             const json = {
                 results: [
                     {
@@ -661,7 +664,7 @@ test.describe('Universal Search Navigation', () => {
     });
 
     test('Navigates to bank statement detail page correctly (readonly)', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=CAR-001', async route => {
+        await page.route(searchRequest('CAR-001'), async route => {
             const json = {
                 results: [
                     {

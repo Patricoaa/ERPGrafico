@@ -15,6 +15,9 @@
  */
 import { test, expect, Page } from '@playwright/test';
 
+const searchRequest = (q: string) => (url: URL) =>
+    url.pathname === '/api/core/search/' && url.searchParams.get('q') === q;
+
 // ---------------------------------------------------------------------------
 // Helper: abre el Universal Search, escribe la query y devuelve el locator
 // ---------------------------------------------------------------------------
@@ -81,7 +84,7 @@ function searchResult(id: number, type: string, display: string, icon: string) {
 }
 
 async function mockUniversalSearch(page: Page, query: string, results: ReturnType<typeof searchResult>[]) {
-    await page.route(`**/api/search/universal/?q=${query}`, async route => {
+    await page.route(searchRequest(query.replace(/\+/g, ' ')), async route => {
         await route.fulfill({ json: { results } });
     });
 }
@@ -137,7 +140,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
         // ADR-0080 (GAP-08): el backend emite la URL canónica; el despacho no tiene lista
         // con ?selected propio, así que es el resolvedor /d/{label}/{id} (antes se simulaba
         // '/sales/deliveries/800', una ruta que el backend nunca emitía y no existe).
-        await page.route('**/api/search/universal/?q=DES-800', async route => {
+        await page.route(searchRequest('DES-800'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -185,7 +188,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // sales.salereturn
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Devolución de Venta', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=DEV-801', async route => {
+        await page.route(searchRequest('DEV-801'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -222,7 +225,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // purchasing.purchaseorder
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Orden de Compra', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=OCS-802', async route => {
+        await page.route(searchRequest('OCS-802'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -260,7 +263,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // contacts.contact
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Contacto', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=Empresa+Test', async route => {
+        await page.route(searchRequest('Empresa Test'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -298,7 +301,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // hr.employee
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Empleado', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=EMP-001', async route => {
+        await page.route(searchRequest('EMP-001'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -354,7 +357,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // production.workorder
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Orden de Trabajo', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=OT-920', async route => {
+        await page.route(searchRequest('OT-920'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -390,7 +393,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // tax.f29declaration
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Declaración F29', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=F29+Folio+930', async route => {
+        await page.route(searchRequest('F29 Folio 930'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -427,7 +430,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // tax.accountingperiod
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Período Tributario', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=Periodo+5/2026', async route => {
+        await page.route(searchRequest('Periodo 5/2026'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -463,7 +466,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // workflow.task
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Tarea', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=Revisar+contrato', async route => {
+        await page.route(searchRequest('Revisar contrato'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -499,7 +502,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // core.user
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Usuario', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=admin@test.com', async route => {
+        await page.route(searchRequest('admin@test.com'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
@@ -536,7 +539,7 @@ test.describe('Universal Search — Entidades adicionales (T-79)', () => {
     // core.attachment
     // ---------------------------------------------------------------------------
     test('Navega a detalle de Archivo adjunto (readonly)', async ({ page }) => {
-        await page.route('**/api/search/universal/?q=contrato.pdf', async route => {
+        await page.route(searchRequest('contrato.pdf'), async route => {
             await route.fulfill({
                 json: {
                     results: [{
