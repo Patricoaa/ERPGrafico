@@ -116,7 +116,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           # ruff pinned: the ratchet below counts findings, and a new ruff release changes the count.
-          pip install ruff==0.17.6 mypy pytest pytest-django pytest-cov factory-boy pip-audit
+          pip install ruff==0.17.6 mypy pytest pytest-django pytest-cov pytest-xdist==3.8.0 factory-boy pip-audit
           pip install /tmp/wheels/*.whl
 
       - name: Rust unit tests
@@ -155,8 +155,9 @@ jobs:
         # A red test is fixed or quarantined with a tracked reason, never silenced here.
         # PR fast path: excludes migration_test and coverage instrumentation for wall time.
         # Coverage and migration_test run on push to master/main.
+        # -n auto: one process per core, each with its own test database (#483).
         if: github.event_name == 'pull_request'
-        run: pytest -m "not migration_test"
+        run: pytest -m "not migration_test" -n auto
 
       - name: Migration tests (blocking when migrations/models changed)
         # Keeps migration safety on PRs that touch schema/model code without paying
@@ -173,7 +174,10 @@ jobs:
 
       - name: Full test suite including migration tests (blocking)
         if: github.event_name != 'pull_request'
-        run: pytest --cov=. --cov-report=xml
+        # migration_test stays serial: it rewrites the schema of its database.
+        run: |
+          pytest -m "not migration_test" -n auto --cov=.
+          pytest -m migration_test --cov=. --cov-append --cov-report=xml
 
   security:
     name: Security Scan
