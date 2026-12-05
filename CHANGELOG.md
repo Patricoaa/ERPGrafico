@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.71](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.70...v0.4.71) (2026-12-05)
+
+
+### 🧪 Testing
+
+* cubre los cinco flujos contables sin tests ([2c6ab42](https://github.com/Patricoaa/ERPGrafico/commit/2c6ab42598f65a728ce422d0d0db7a2b7cd1951b))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** valida la recuperación de deuda y los ajustes al confirmar cartola ([b356c3b](https://github.com/Patricoaa/ERPGrafico/commit/b356c3bdc5a8c0d4b97219dba70d0491a543b87f))
+
 ### [0.4.70](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.69...v0.4.70) (2026-12-05)
 
 
