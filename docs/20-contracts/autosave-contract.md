@@ -106,7 +106,7 @@ const { status, invalidReason, lastSavedAt, flush, retry } = useAutoSaveForm({
 
 ### Restricciones
 
-- ❌ No usar con formularios sin Zod + react-hook-form (invariante 6 del [README](../README.md)).
+- ❌ No usar con formularios sin Zod + react-hook-form (invariante 9 de [AGENTS.md](../../AGENTS.md)).
 - ❌ No leer `data`/`error`/`mutate` raw de TanStack en el caller; envolver `onSave` en una mutation o función de feature hook.
 - ❌ No combinar con un botón "Guardar" tradicional (anti-patrón). Si necesitas un commit explícito, usar `flush()` desde un atajo de teclado.
 

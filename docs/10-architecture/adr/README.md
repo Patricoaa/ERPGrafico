@@ -13,7 +13,7 @@ last_review: 2026-05-28
 - New core dependency (runtime, framework, major lib).
 - Mass refactor affecting ≥3 features / ≥3 apps.
 - Change to any contract in `/docs/20-contracts/`.
-- Change to a global invariant (`CLAUDE.md` / `docs/README.md`, authoritative in `90-governance/GOVERNANCE.md`).
+- Change to a global invariant (`90-governance/GOVERNANCE.md`, copied into `AGENTS.md`).
 - New cross-cutting pattern (auth, caching, error handling).
 
 No PR may merge if it contradicts an `Accepted` ADR without first superseding it.
