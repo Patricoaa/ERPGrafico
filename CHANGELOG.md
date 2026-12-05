@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.77](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.76...v0.4.77) (2026-12-05)
+
+
+### 🐛 Bug Fixes
+
+* **tax:** registrar sin asiento la declaración F29 sin movimiento ([#480](https://github.com/Patricoaa/ERPGrafico/issues/480)) ([50cdf4e](https://github.com/Patricoaa/ERPGrafico/commit/50cdf4eed95a8d3d96afb87c1f1c23fd4a142fb2))
+
+
+### 🚀 Maintenance
+
+* **backend:** borrar los scripts de depuración y bajar el trinquete a 213 ([16e3a6f](https://github.com/Patricoaa/ERPGrafico/commit/16e3a6f7ffb31aba8fae07e729414263e6eabd85))
+
 ### [0.4.76](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.75...v0.4.76) (2026-12-05)
 
 
