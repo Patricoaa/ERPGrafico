@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.63](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.62...v0.4.63) (2026-12-05)
+
+
+### 📚 Documentation
+
+* **governance:** GOVERNANCE.md como fuente única, con estado y control (ADR-0176) ([c88ea5f](https://github.com/Patricoaa/ERPGrafico/commit/c88ea5f26a91c8046219a40b20f95cd6565fcd8f))
+
 ### [0.4.62](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.61...v0.4.62) (2026-12-05)
 
 
