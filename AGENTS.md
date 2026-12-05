@@ -76,28 +76,11 @@ commands there, but MUST first confirm the Mutagen sync is active.
 - Run app commands via `docker compose exec` from `~/ERPGrafico`.
 - Full contract + troubleshooting: [remote-dev-server.md](docs/30-playbooks/remote-dev-server.md).
 
-## graphify
+## graphify (optional)
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+There is a code knowledge graph at `graphify-out/` (git-ignored; it may be missing or stale). Using it is **optional**: searching and reading the code is equally valid. A 5-task comparison found no benefit from requiring it ([graphify-comparacion.md](docs/50-audit/graphify-comparacion.md)).
 
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-
-## gstack skills + graph
-
-The full skill-routing table lives in ~/.config/opencode/AGENTS.md (invoke skills by name via the `skill` tool). The playbook at docs/50-tooling/graph-gstack-workflow.md documents how to combine the graph with those skills.
-
-Rules:
-- For a codebase question, start with the graph (`graphify query/path/explain`) before grepping.
-- Identify problems: `graphify god-nodes` + the Suggested Questions section of GRAPH_REPORT.md, then score with the `health` skill.
-- Architecture challenges: derive communities/cohesion/surprising connections from the graph, then validate with `plan-eng-review`.
-- Bug reports: use the `investigate` skill (root cause first, fixes never without it); use the graph for context on the failing symbol.
-- Before merging: `graphify affected "X"` for blast radius, then `review` on the diff.
-- Functional QA of the app: `qa` (or `qa-only` for report-only).
-- Diagram any graph finding with `archify` / `diagram` when the user asks for a visual.
+- It can help with relationships: `graphify query "<question>"`, `graphify path "<A>" "<B>"`, `graphify explain "<concept>"`, `graphify affected "X"`.
+- If you rely on it, run `graphify update .` first (AST only, no API cost) and confirm what it says in the code.
+- When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+- How to combine it with skills: [graph-gstack-workflow.md](docs/50-tooling/graph-gstack-workflow.md).
