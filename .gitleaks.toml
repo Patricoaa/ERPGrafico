@@ -1,0 +1,60 @@
+# Detección de secretos en CI (job `Security Scan`). Solo se escanean los commits nuevos.
+# Las reglas predeterminadas cubren claves de proveedor; las de abajo cubren lo que se les escapa.
+# Un falso positivo se resuelve con una allowlist estrecha, nunca desactivando la regla.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "url-with-password"
+description = "URL de Postgres o Redis con contraseña"
+regex = '''(?:postgres(?:ql)?|rediss?)://[^:/\s"'@]*:([^@/\s"'$\{<]{3,})@[^\s"'/]+'''
+secretGroup = 1
+keywords = ["postgres", "redis"]
+
+  [[rules.allowlists]]
+  description = "Hosts locales de desarrollo y CI"
+  regexTarget = "match"
+  regexes = ['''@(?:db|redis|localhost|127\.0\.0\.1)(?::\d+)?$''']
+
+  [[rules.allowlists]]
+  description = "Contraseñas de ejemplo en documentación y plantillas"
+  regexTarget = "secret"
+  regexes = ['''(?i)^(?:pass|password|tu_password|secret|clave|\*+|x+)$''']
+
+[[rules]]
+id = "env-secret-assignment"
+description = "Clave de Django o secreto de S3/R2 asignado en texto"
+regex = '''(?:DJANGO_SECRET_KEY|AWS_SECRET_ACCESS_KEY)[ \t]*=[ \t]*["']?([A-Za-z0-9+/=_\-!@#%^&*().]{16,})'''
+secretGroup = 1
+keywords = ["django_secret_key", "aws_secret_access_key"]
+
+  [[rules.allowlists]]
+  description = "Valores desechables de desarrollo y CI"
+  regexTarget = "secret"
+  regexes = ['''^(?:ci-|django-insecure-|dev-only|cambia-esto)''', '''(?i)placeholder|not-a-secret|your[_-]''']
+
+# Falsos positivos conocidos de las reglas predeterminadas, acotados a regla y archivo.
+[[allowlists]]
+description = "Ejemplo de curl en la documentación de una skill"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+paths = ['''\.agents/.*/doc-generator/SKILL\.md$''']
+regexTarget = "line"
+regexes = ['''api\.example\.com|Authorization''']
+
+[[allowlists]]
+description = "Filtro ORM que menciona tab_key, no es una clave"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''backend/treasury/pos_operator_service\.py$''']
+regexTarget = "line"
+regexes = ['''tab_key=tab_key''']
+
+[[allowlists]]
+description = "Clave inventada de un test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''backend/treasury/tests/test_terminal_provider_api_key\.py$''']
+regexTarget = "line"
+regexes = ['''^\s*KEY = ''']
