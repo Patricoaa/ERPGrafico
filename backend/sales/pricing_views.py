@@ -1,5 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from inventory.services import PricingService
@@ -8,6 +9,8 @@ NO_BASE_PRICE_MESSAGE = "El producto no tiene precio base configurado. Defínelo
 
 
 class PricingViewSet(viewsets.ViewSet):
+    permission_classes = [IsAuthenticated]
+
     @action(detail=False, methods=["get"], url_path="effective-sale-price")
     def effective_sale_price(self, request):
         product_id = request.query_params.get("product_id")

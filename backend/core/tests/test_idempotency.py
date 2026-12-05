@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 from rest_framework import status as http_status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
@@ -25,6 +26,8 @@ CALL_COUNT = {"n": 0}
 
 
 class _DummyView(APIView):
+    permission_classes = [IsAuthenticated]
+
     @idempotent_endpoint(scope=SCOPE)
     def post(self, request, *args, **kwargs):
         CALL_COUNT["n"] += 1
@@ -121,6 +124,8 @@ class TestIdempotentEndpointDecorator:
 
     def test_view_exception_marks_record_error(self, factory, user):
         class _ExplodingView(APIView):
+            permission_classes = [IsAuthenticated]
+
             @idempotent_endpoint(scope=SCOPE)
             def post(self, request, *args, **kwargs):
                 raise RuntimeError("boom")

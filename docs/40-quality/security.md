@@ -33,7 +33,7 @@ Single-tenant ERP, sensitive data: financial records, customer PII, invoices (fi
 ### Invariants
 
 - Most ViewSets declare `permission_classes = [IsAuthenticated, StandardizedModelPermissions]`; exceptions (public endpoints, custom auth flows) must document the deviation.
-- Every non-standard action is listed in the ViewSet's `action_permissions` class-level dict. An unlisted write action raises `PermissionDenied` by construction.
+- Every non-standard action is listed in the ViewSet's `action_permissions` class-level dict. An unlisted write action would only require the HTTP-method permission of the model, so `test_rbac_action_coverage.py` fails the build when one is not listed. Views without a queryset are denied unless they declare their access rule.
 - Object-level permission checks for detail/update/delete (never assume list filter is enough).
 - Frontend route guards are UX, never trust — always enforce server-side.
 

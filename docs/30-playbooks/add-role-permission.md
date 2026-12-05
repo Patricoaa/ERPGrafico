@@ -108,7 +108,7 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
         ...
 ```
 
-`StandardizedModelPermissions` reads `action_permissions` before dispatching. An action not listed and not a standard HTTP verb raises `PermissionDenied`.
+`StandardizedModelPermissions` reads `action_permissions` before dispatching. An action not listed falls back to the permission of its HTTP method on the view's model (`view_*`, `add_*`, `change_*`, `delete_*`), so every write action must be listed (`test_rbac_action_coverage.py`). A view without a queryset is denied unless it declares its own `permission_classes` or lists the action as `None`. A `get_queryset()` that raises or returns `None` is an error, never an open door (ADR-0104, amendment of 2026-12-05).
 
 ### A3. Assign the permission to the right bundles
 
