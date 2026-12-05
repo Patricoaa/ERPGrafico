@@ -131,7 +131,7 @@ Si quieres apagar el contenedor de Redis en tu PC:
 
 ## Paso 4 — Configurar `.env.dev`
 
-Editar [.env.dev](../../.env.dev) con todas las credenciales obtenidas en los pasos anteriores.
+Crear `.env.dev` con `cp .env.example .env.dev` y editarlo con todas las credenciales obtenidas en los pasos anteriores.
 
 Para generar un `DJANGO_SECRET_KEY` seguro:
 

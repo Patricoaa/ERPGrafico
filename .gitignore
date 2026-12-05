@@ -55,3 +55,7 @@ scratch_rewrite.ts
 
 # Generado por `next dev` (Next >= 16.4, agentRules). El AGENTS.md del proyecto es el de la raíz.
 frontend/AGENTS.md
+
+# Respaldos de base de datos
+*.sqlite3
+*.sqlite3.bak

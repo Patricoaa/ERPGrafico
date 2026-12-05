@@ -26,6 +26,16 @@ jobs:
       working-directory: frontend
       run: npx playwright install --with-deps chromium
 
+    - name: Create throwaway env file
+      # .env.dev is not versioned. These values only exist inside this job.
+      run: |
+        {
+          echo "DATABASE_URL=postgresql://postgres:postgres@db:5432/erpgrafico"
+          echo "DJANGO_SECRET_KEY=ci-e2e-not-a-secret"
+          echo "DEBUG=1"
+          echo "USE_S3=False"
+        } > .env.dev
+
     - name: Start services
       env:
         COMPOSE_BAKE: "false" # The images build with network: host, which bake refuses without --allow.
