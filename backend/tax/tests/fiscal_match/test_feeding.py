@@ -20,7 +20,6 @@ from purchasing.models import PurchaseOrder
 from tax.fiscal_match.feeding import (
     confirm_draft_from_rcv,
     create_draft_from_rcv,
-    create_sale_from_rcv,
     draft_suggestions,
     supplier_purchase_orders,
 )

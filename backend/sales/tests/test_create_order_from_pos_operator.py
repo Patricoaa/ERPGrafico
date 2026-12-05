@@ -15,8 +15,8 @@ from contacts.models import Contact
 from sales.models import DraftCart, SaleOrder, SaleTrackingEvent
 from sales.services import SalesService
 from treasury.models import POSOperatorPass
-from treasury.tests.helpers import make_pos_session
 from treasury.pos_operator_service import Actor, POSOperatorRequired
+from treasury.tests.helpers import make_pos_session
 
 User = get_user_model()
 HEADER = "HTTP_X_POS_OPERATOR_PASS"

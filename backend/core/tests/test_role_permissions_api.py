@@ -23,7 +23,6 @@ from rest_framework.test import APIClient
 
 from core.models import ActionLog, User
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -196,7 +195,6 @@ def test_put_rejects_unknown_bundles_or_codes():
 @pytest.mark.django_db
 def test_user_cannot_grant_permissions_they_lack():
     """Actor without hr.payroll perms cannot assign RRHH role (which grants those perms)."""
-    from core.rbac.bundles import expand
     from core.rbac.services import RoleService
 
     # Create hr.payroll role (with some permissions materialized)

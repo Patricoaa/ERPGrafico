@@ -42,7 +42,7 @@ con éxito (#483). Cada uno hace su `npm ci --legacy-peer-deps`.
 - pip install ruff==0.17.6 … pip-audit   # ruff fijado: el ratchet cuenta hallazgos
 - pip-audit                # hard gate: CVE en el entorno instalado (transitivas incluidas)
 - ruff check . --select F821   # hard gate: nombres indefinidos
-- ruff check .             # ratchet: falla si supera 338; bajar el número al corregirlos
+- ruff check .             # ratchet: falla si supera 229; bajar el número al corregirlos
 - python manage.py check
 - python manage.py makemigrations --check --dry-run
 - pytest -m ci_gate        # hard gate: invariantes y conteo de queries (ADR-0118)

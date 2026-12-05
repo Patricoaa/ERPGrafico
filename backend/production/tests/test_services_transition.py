@@ -184,6 +184,7 @@ def _supplier():
 
 def _make_consumption(work_order, product, warehouse):
     from decimal import Decimal
+
     from production.models import ProductionConsumption
 
     ProductionConsumption.objects.create(work_order=work_order, product=product, warehouse=warehouse, quantity=Decimal("1"))

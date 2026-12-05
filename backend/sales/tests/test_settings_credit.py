@@ -4,7 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from accounting.models import Account, AccountType, AccountingSettings
+from accounting.models import Account, AccountingSettings, AccountType
 
 User = get_user_model()
 

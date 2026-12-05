@@ -4,7 +4,8 @@ eliminan el N+1 (Θ(C+O) round-trips → O(1) queries) sin cambiar la semántica
 de los buckets ni del payload.
 """
 
-from datetime import date, datetime, timezone as dt_timezone
+from datetime import date, datetime
+from datetime import timezone as dt_timezone
 from decimal import Decimal
 from unittest import mock
 

@@ -6,12 +6,11 @@ from decimal import Decimal
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-
-from contacts.models import Contact
-from sales.models import SaleOrder
 from rest_framework.test import APIClient
 
+from contacts.models import Contact
 from core.models import User
+from sales.models import SaleOrder
 from treasury.models import Bank, Check, TreasuryAccount
 
 

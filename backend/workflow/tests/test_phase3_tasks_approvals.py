@@ -7,7 +7,6 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 
-
 User = get_user_model()
 
 
@@ -35,7 +34,7 @@ def test_task_assignment_rule_assigned_group_is_fk():
 @pytest.mark.django_db
 def test_create_task_uses_assigned_group_fk_not_data():
     """create_task stores pool group in Task.assigned_group FK, not task.data."""
-    from workflow.models import Task, TaskAssignmentRule
+    from workflow.models import TaskAssignmentRule
     from workflow.services import WorkflowService
 
     group = Group.objects.create(name="Pool Group")
@@ -52,9 +51,9 @@ def test_create_task_uses_assigned_group_fk_not_data():
 
 @pytest.mark.django_db
 def test_pool_task_visible_to_group_member():
-    from workflow.models import Task, TaskAssignmentRule
-    from workflow.services import WorkflowService
+    from workflow.models import TaskAssignmentRule
     from workflow.selectors import TaskSelectorExt
+    from workflow.services import WorkflowService
 
     group = Group.objects.create(name="Pool Selectors")
     user = User.objects.create_user(username="pool_member", password="x")
@@ -74,6 +73,7 @@ def test_pool_task_visible_to_group_member():
 @pytest.mark.django_db
 def test_complete_task_requires_permission():
     from rest_framework.exceptions import PermissionDenied
+
     from workflow.models import Task
     from workflow.services import WorkflowService
 
@@ -214,6 +214,7 @@ def test_policy_min_amount_not_met_skips_policy():
 def test_policy_required_permission_blocks_without_permission():
     """ApprovalPolicy.required_permission raises PermissionDenied if user lacks it."""
     from rest_framework.exceptions import PermissionDenied
+
     from workflow.models import ApprovalPolicy, Task
     from workflow.services import WorkflowService
 
@@ -239,6 +240,7 @@ def test_policy_required_permission_blocks_without_permission():
 def test_policy_required_permission_allows_with_permission():
     """User holding the required ApprovalPolicy permission can complete the task."""
     from django.contrib.auth.models import Permission
+
     from workflow.models import ApprovalPolicy, Task
     from workflow.services import WorkflowService
 
@@ -268,6 +270,7 @@ def test_policy_required_permission_allows_with_permission():
 def test_policy_forbid_self_approval_blocks():
     """ApprovalPolicy.forbid_self_approval=True raises PermissionDenied for the creator."""
     from rest_framework.exceptions import PermissionDenied
+
     from workflow.models import ApprovalPolicy, Task
     from workflow.services import WorkflowService
 
@@ -311,9 +314,10 @@ def test_policy_forbid_self_approval_allows_different_approver():
 @pytest.mark.django_db
 def test_policy_approvals_required_completes_after_enough():
     """A second, distinct group member completes a two-approval task."""
+    from django.contrib.auth.models import Group
+
     from workflow.models import ApprovalPolicy, Task
     from workflow.services import WorkflowService
-    from django.contrib.auth.models import Group
 
     group = Group.objects.create(name="Two approvers")
     first_approver = User.objects.create_user(username="ap_first_ok", password="x")

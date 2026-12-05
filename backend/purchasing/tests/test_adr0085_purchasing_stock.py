@@ -27,10 +27,10 @@ from inventory.models import (
 from purchasing.models import (
     PurchaseLine,
     PurchaseOrder,
-    PurchaseReturn,
-    PurchaseReturnLine,
     PurchaseReceipt,
     PurchaseReceiptLine,
+    PurchaseReturn,
+    PurchaseReturnLine,
 )
 from purchasing.return_services import PurchaseReturnService
 from purchasing.services import PurchasingService

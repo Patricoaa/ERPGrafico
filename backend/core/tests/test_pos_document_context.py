@@ -9,8 +9,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from contacts.models import Contact
 from sales.models import SaleOrder, SaleTrackingEvent
 from treasury.models import POSOperatorPass
-from treasury.tests.helpers import make_pos_session
 from treasury.pos_operator_service import POSOperatorService
+from treasury.tests.helpers import make_pos_session
 
 User = get_user_model()
 PASS = "HTTP_X_POS_OPERATOR_PASS"

@@ -5,7 +5,6 @@ Spec §2.1 — 11 puestos de trabajo (seeded roles).
 import pytest
 from django.contrib.auth.models import Group
 
-
 # ---------------------------------------------------------------------------
 # 1. All 11 seeded roles are present in SEEDED_ROLES
 # ---------------------------------------------------------------------------
@@ -19,8 +18,8 @@ def test_seeded_roles_count():
 
 def test_seeded_roles_have_required_fields():
     """Every SeededRole must have name, description, bundles (list), is_system (bool)."""
-    from core.rbac.seed import SEEDED_ROLES
     from core.rbac.bundles import BUNDLES
+    from core.rbac.seed import SEEDED_ROLES
 
     for key, role in SEEDED_ROLES.items():
         assert isinstance(role["name"], str) and role["name"], f"{key}: empty name"
@@ -33,7 +32,7 @@ def test_seeded_roles_have_required_fields():
 
 def test_sysadmin_is_system_and_has_only_core_security():
     """sysadmin role must be is_system=True and have ONLY core.read + core.security (ADR-0116)."""
-    from core.rbac.seed import SEEDED_ROLES, _ALL_MODULE_APPS
+    from core.rbac.seed import _ALL_MODULE_APPS, SEEDED_ROLES
 
     role = SEEDED_ROLES["sysadmin"]
     assert role["is_system"] is True
@@ -49,7 +48,7 @@ def test_sysadmin_is_system_and_has_only_core_security():
 
 def test_auditor_has_only_read_bundles():
     """Auditor must have exactly all *.read bundles and nothing else."""
-    from core.rbac.seed import SEEDED_ROLES, _ALL_READ_BUNDLES
+    from core.rbac.seed import _ALL_READ_BUNDLES, SEEDED_ROLES
 
     role = SEEDED_ROLES["auditor"]
     assert set(role["bundles"]) == set(_ALL_READ_BUNDLES), (
@@ -96,8 +95,8 @@ def test_auditor_has_only_read_bundles():
 )
 def test_seeded_roles_match_spec(role_key, perm_in, perms_out):
     """Verify specific permissions are in/out for key roles per spec §2.1."""
-    from core.rbac.seed import SEEDED_ROLES
     from core.rbac.bundles import expand
+    from core.rbac.seed import SEEDED_ROLES
 
     bundles = SEEDED_ROLES[role_key]["bundles"]
     expanded = expand(bundles)
@@ -122,6 +121,7 @@ def test_seeded_roles_match_spec(role_key, perm_in, perms_out):
 def test_sync_permissions_creates_seeded_groups():
     """sync_permissions must create one Group per seeded role."""
     from django.core.management import call_command
+
     from core.rbac.seed import SEEDED_ROLES
 
     call_command("sync_permissions", verbosity=0)
@@ -136,6 +136,7 @@ def test_sync_permissions_creates_seeded_groups():
 def test_sync_permissions_sets_role_profiles():
     """After sync_permissions, each seeded role group has kind=ROLE, is_system and bundles."""
     from django.core.management import call_command
+
     from core.rbac.seed import SEEDED_ROLES
 
     call_command("sync_permissions", verbosity=0)
@@ -159,6 +160,7 @@ def test_sync_permissions_sets_role_profiles():
 def test_sync_permissions_does_not_overwrite_customized_profile():
     """sync_permissions must preserve manually customized GroupProfile bundles."""
     from django.core.management import call_command
+
     from core.rbac.seed import SEEDED_ROLES
 
     # Pre-create the 'ventas' group with a customized profile
@@ -205,6 +207,7 @@ def test_sync_permissions_materializes_permissions():
 def test_seed_creates_missing_roles_only():
     """sync_permissions run twice must not overwrite manually-configured profiles."""
     from django.core.management import call_command
+
     from core.rbac.seed import SEEDED_ROLES
 
     # First run — creates all 11 seeded roles
@@ -240,8 +243,8 @@ def test_only_system_admin_is_system():
 @pytest.mark.django_db
 def test_auditor_reads_finances_but_not_payroll_or_security():
     """Auditor gets all *.read perms but not sensitive perms like view_payroll or change_user."""
-    from core.rbac.seed import SEEDED_ROLES
     from core.rbac.bundles import expand
+    from core.rbac.seed import SEEDED_ROLES
 
     auditor_bundles = SEEDED_ROLES["auditor"]["bundles"]
     expanded = expand(auditor_bundles)
@@ -265,6 +268,7 @@ def test_auditor_reads_finances_but_not_payroll_or_security():
 def test_plan_does_not_write():
     """Running --plan must not create or modify any Group or GroupProfile."""
     from django.core.management import call_command
+
     from core.models import GroupProfile
 
     # Create the legacy groups so the command has something to report
@@ -292,6 +296,7 @@ def test_plan_does_not_write():
 def test_apply_maps_legacy_roles_and_teams():
     """--apply correctly maps ADMIN→sysadmin+gerencia, OPERATOR+Taller→Producción, MANAGER→Gerencia."""
     from django.core.management import call_command
+
     from core.models import User
 
     # Set up seeded groups
@@ -353,6 +358,7 @@ def test_apply_leaves_no_active_user_without_role():
     """--apply aborts if an OPERATOR user has no team match (unless --allow-unassigned)."""
     from django.core.management import call_command
     from django.core.management.base import CommandError
+
     from core.models import User
 
     # Set up seeded groups

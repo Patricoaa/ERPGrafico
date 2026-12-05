@@ -36,7 +36,6 @@ Safety checks (--apply):
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 
-
 # Mapping from legacy group name to ONE OR MORE seeded role names.
 LEGACY_MAPPING: dict[str, list[str]] = {
     "ADMIN": ["Administrador del sistema", "Gerencia"],
@@ -210,6 +209,7 @@ class Command(BaseCommand):
         # APPLY — wrapped in atomic so partial migrations never commit         #
         # ------------------------------------------------------------------ #
         from django.db import transaction
+
         from core.models import ActionLog
 
         with transaction.atomic():

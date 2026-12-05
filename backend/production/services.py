@@ -1681,10 +1681,10 @@ class WorkOrderService:
         for (supplier_id, document_type), mats in mats_by_group.items():
             from billing.models import Invoice
             from billing.services import BillingService
-            from core.services import SequenceService
 
             # 1. Create Purchase Order in CONFIRMED status
             from core.models import DocumentSettings
+            from core.services import SequenceService
 
             po = PurchaseOrder.objects.create(
                 number=SequenceService.get_next_number(PurchaseOrder),

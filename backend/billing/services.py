@@ -1612,7 +1612,6 @@ class BillingService:
         from django.utils.dateparse import parse_date
 
         from billing.dte_policy import validate_configured_dte_type
-
         from tax.services import AccountingPeriodService
 
         target_date = date

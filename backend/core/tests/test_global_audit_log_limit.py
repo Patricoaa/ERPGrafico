@@ -11,7 +11,7 @@ URL = "/api/core/audit-log/global/"
 
 @pytest.fixture
 def audit_url():
-    from django.urls import reverse, NoReverseMatch
+    from django.urls import NoReverseMatch, reverse
 
     for name in ("global-audit-log", "core:global-audit-log"):
         try:

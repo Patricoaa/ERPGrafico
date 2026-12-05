@@ -14,10 +14,13 @@ class CoreSelector:
     @staticmethod
     def get_global_audit_log(limit, category=None):
         # --- contacts ---
-        from contacts.models import Contact
-
         # --- accounting ---
         from accounting.models import Account, FiscalYear
+        from contacts.models import Contact
+        from core.serializers import ActionLogSerializer, HistoricalRecordSerializer
+
+        # --- hr ---
+        from hr.models import Absence, Employee, Payroll
 
         # --- inventory ---
         from inventory.models import (
@@ -37,6 +40,9 @@ class CoreSelector:
 
         # --- production ---
         from production.models import WorkOrder
+
+        # --- tax ---
+        from tax.models import F29Declaration
 
         # --- treasury ---
         from treasury.models import (
@@ -59,14 +65,6 @@ class CoreSelector:
             TreasuryAccount,
             TreasuryMovement,
         )
-
-        # --- hr ---
-        from hr.models import Absence, Employee, Payroll
-
-        # --- tax ---
-        from tax.models import F29Declaration
-
-        from core.serializers import ActionLogSerializer, HistoricalRecordSerializer
 
         _SECURITY_TYPES = frozenset({"LOGIN", "LOGOUT", "SECURITY"})
         _TECHNICAL_TYPES = frozenset({"OTHER", "TECHNICAL"})

@@ -273,7 +273,7 @@ class TestDeletionPolicyConsistency:
         en su serializer para poder archivar/restaurar vía API.
         """
         from rest_framework import serializers
-        
+
         failures = []
         for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
             if pattern != "archivo":
@@ -282,17 +282,17 @@ class TestDeletionPolicyConsistency:
                 continue
             if entity_key in ARCHIVO_KNOWN_GAPS:
                 continue
-                
+
             try:
                 model = apps.get_model(app, model_name)
             except LookupError:
                 failures.append(f"{entity_key}: model {app}.{model_name} not found")
                 continue
-                
+
             # Buscar el ViewSet para encontrar el serializer real
             serializer_class = None
             serializer_module = None
-            
+
             # Primero intentar en views.py del app
             try:
                 views_module = importlib.import_module(f"{app}.views")
@@ -311,7 +311,7 @@ class TestDeletionPolicyConsistency:
                                 break
             except ImportError:
                 pass
-                
+
             # Si no se encontró en views, buscar en serializers.py por convención común
             if not serializer_class:
                 try:
@@ -327,11 +327,11 @@ class TestDeletionPolicyConsistency:
                                     break
                 except ImportError:
                     pass
-                    
+
             if not serializer_class:
                 # No hay serializer/API para este modelo - saltar
                 continue
-                
+
             # Verificar que is_active está en los fields
             if hasattr(serializer_class, 'Meta') and hasattr(serializer_class.Meta, 'fields'):
                 fields = serializer_class.Meta.fields
@@ -348,7 +348,7 @@ class TestDeletionPolicyConsistency:
                     f"{entity_key}: serializer {serializer_module}.{serializer_class.__name__} "
                     f"sin Meta.fields definido"
                 )
-                
+
         assert not failures, "Archivo serializers missing is_active:\n" + "\n".join(failures)
 
     def test_archivo_selectors_filter_is_active_by_default(self):
@@ -356,8 +356,7 @@ class TestDeletionPolicyConsistency:
         ViewSets de entidades Archivo deben filtrar is_active=True por defecto
         en su queryset base (listados).
         """
-        import inspect
-        
+
         failures = []
         for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
             if pattern != "archivo":
@@ -366,20 +365,20 @@ class TestDeletionPolicyConsistency:
                 continue
             if entity_key in ARCHIVO_KNOWN_GAPS:
                 continue
-                
+
             try:
                 model = apps.get_model(app, model_name)
             except LookupError:
                 failures.append(f"{entity_key}: model {app}.{model_name} not found")
                 continue
-                
+
             # Buscar el ViewSet y verificar su queryset
             try:
                 views_module = importlib.import_module(f"{app}.views")
             except ImportError:
                 failures.append(f"{entity_key}: no views module {app}.views")
                 continue
-                
+
             viewset = None
             viewset_candidates = [
                 f"{model_name.capitalize()}ViewSet",
@@ -389,7 +388,7 @@ class TestDeletionPolicyConsistency:
                 if hasattr(views_module, vname):
                     viewset = getattr(views_module, vname)
                     break
-                    
+
             if not viewset:
                 # No hay ViewSet para este modelo - saltar
                 continue
@@ -432,9 +431,9 @@ class TestDeletionPolicyConsistency:
         Entidades Archivo deben bloquear DELETE (hard delete) → 405.
         Verifica que el viewset no permite destroy o que devuelve 405.
         """
-        from rest_framework.test import APIClient
         from django.contrib.auth import get_user_model
         from django.db import transaction
+        from rest_framework.test import APIClient
 
         User = get_user_model()
         client = APIClient()
@@ -584,8 +583,9 @@ class TestDeletionPolicyConsistency:
         0056–0058). PATCH/DELETE sobre una cuenta de treasury NO
         system-managed debe devolver 200 (archivo) o 405, nunca 500.
         """
-        from rest_framework.test import APIClient
         from django.contrib.auth import get_user_model
+        from rest_framework.test import APIClient
+
         from treasury.models import TreasuryAccount
 
         User = get_user_model()

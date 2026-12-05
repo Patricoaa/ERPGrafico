@@ -1,7 +1,7 @@
 """Tests for core.rbac.bundles and core.rbac.catalog (Task 4)."""
 import pytest
 
-from core.rbac.bundles import BUNDLES, expand, bundles_of
+from core.rbac.bundles import BUNDLES, expand
 from core.rbac.catalog import curated_catalog
 
 

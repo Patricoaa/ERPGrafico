@@ -126,7 +126,6 @@ def curated_catalog() -> list[CatalogApp]:
     """
     from django.apps import apps
     from django.contrib.auth.models import Permission
-    from django.contrib.contenttypes.models import ContentType
 
     from core.permissions import PermissionRegistry
     from core.rbac.bundles import bundles_of

@@ -220,6 +220,7 @@ def test_parent_broadcasts_targets_exist_in_allowlist():
 @pytest.mark.django_db
 def test_sale_with_pos_session_broadcasts_session_updated_and_own_topic(broadcast_spy, customer):
     from django.contrib.auth import get_user_model
+
     from treasury.models import POSSession, POSTerminal, TreasuryAccount
 
     user = get_user_model().objects.create_user(username="rt-cajero", password="x")
