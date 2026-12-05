@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.61](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.60...v0.4.61) (2026-12-05)
+
+
+### 🚀 Maintenance
+
+* **security:** deja de versionar archivos de entorno y respaldos de BD ([f64e64d](https://github.com/Patricoaa/ERPGrafico/commit/f64e64daf679d65f35fc7e84a60e7aeefb580b37))
+
+
+### 🐛 Bug Fixes
+
+* **security:** el escaneo de secretos no puede salir verde sin escanear ([82733a8](https://github.com/Patricoaa/ERPGrafico/commit/82733a87b2a23c83d4fc5b46b803d79ae2aa4a7c))
+
 ### [0.4.60](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.59...v0.4.60) (2026-12-05)
 
 
