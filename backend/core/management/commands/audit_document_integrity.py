@@ -7,11 +7,14 @@ cualquier carga de datos reales o puesta en marcha.
 
     python manage.py audit_document_integrity           # informe
     python manage.py audit_document_integrity --strict  # exit 1 si algún umbral falla
+
+Incluye las reglas de asientos contables de `accounting/integrity.py` (ASIENTO-R1 a R4).
 """
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Exists, OuterRef, Q
 
+from accounting.integrity import posted_entry_violations
 from billing.models import Invoice
 from billing.sale_documents import FOLIO_EXEMPT_DTE_TYPES
 from inventory.models import StockMove
@@ -20,6 +23,13 @@ from sales.models import SaleDeliveryLine, SaleLine
 from treasury.models import PaymentAllocation, TreasuryMovement
 
 NON_STOCK_TYPES = ("SERVICE", "SUBSCRIPTION")
+LEDGER_RULES = {
+    "R1": "asientos descuadrados",
+    "R2": "asientos con menos de dos apuntes",
+    "R3": "asientos con montos negativos",
+    "R4": "asientos con debe y haber en un mismo apunte",
+}
+MAX_LISTED_VIOLATIONS = 20
 
 
 def _stock_moves_without_document():
@@ -94,6 +104,14 @@ class Command(BaseCommand):
                 ).count(), "= 0", None,
             ),
         ]
+        violations = posted_entry_violations()
+        checks += [
+            (
+                f"ASIENTO-{rule} {label}",
+                len({v.entry_id for v in violations if v.rule == rule}), "= 0", None,
+            )
+            for rule, label in LEDGER_RULES.items()
+        ]
         checks = [(n, v, t, (v == 0) if ok is None else ok) for n, v, t, ok in checks]
 
         info = [
@@ -114,6 +132,11 @@ class Command(BaseCommand):
         for name, value in info:
             self.stdout.write(f"  {name}: {value}")
 
+        if violations:
+            self.stdout.write(f"Asientos con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
+            for v in violations[:MAX_LISTED_VIOLATIONS]:
+                self.stdout.write(f"  asiento {v.entry_id}: {v.rule} {v.detail}")
+
         failed = [c for c in checks if not c[3]]
         if strict and failed:
-            raise CommandError(f"{len(failed)} umbral(es) de integridad documental no se cumplen.")
+            raise CommandError(f"{len(failed)} umbral(es) de integridad no se cumplen.")
