@@ -39,7 +39,7 @@ action_permissions: dict[str, str | tuple[str, ...] | None] = {
 }
 ```
 
-`StandardizedModelPermissions` reads this dict **before** the "no queryset" branch. Any action not declared and not a standard HTTP verb raises `PermissionDenied`. The guarantee is enforced by `core/tests/test_rbac_action_coverage.py` (every write action must declare a permission) and `core/tests/test_permission_references.py` (declared codenames must exist in the DB after `sync_permissions`).
+`StandardizedModelPermissions` reads this dict **before** the "no queryset" branch. An action not declared falls back to the HTTP-method map (see the amendment at the end). The guarantee is enforced by `core/tests/test_rbac_action_coverage.py` (every write action must declare a permission) and `core/tests/test_permission_references.py` (declared codenames must exist in the DB after `sync_permissions`).
 
 ### 2. Closed verb list for custom permissions
 
@@ -189,3 +189,18 @@ El editor se abre desde la vista Ajustes → Usuarios → Puestos con la acción
 - Security contract: [`docs/40-quality/security.md`](../../40-quality/security.md)
 - Guarantee tests: `backend/core/tests/test_rbac_action_coverage.py`, `backend/core/tests/test_permission_references.py`, `backend/core/tests/test_rbac_bundles.py`
 - Service layer ADR: [ADR-0008](0008-drf-viewsets-service-layer.md)
+
+## Amendment 2026-12-05 — the default permission fails closed (issue #474)
+
+The original text said an undeclared custom action raised `PermissionDenied`; the code never did that: it
+applies the HTTP-method map. The coverage test is what forces every write action to be declared.
+
+The code also granted access to any authenticated user when the view had no queryset, or when
+`get_queryset()` raised or returned `None`. From this date:
+
+- A view without a queryset is **denied** unless it declares its own `permission_classes` or lists the
+  action as `None` in `action_permissions`. The DRF router root, which only lists URLs, stays open to
+  authenticated users.
+- A `get_queryset()` that raises or returns `None` is an error and propagates.
+
+Guarantee test: `backend/core/tests/test_permission_fail_closed.py`.

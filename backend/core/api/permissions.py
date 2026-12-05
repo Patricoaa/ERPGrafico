@@ -36,21 +36,18 @@ class StandardizedModelPermissions(permissions.DjangoModelPermissions):
             user = request.user
             return bool(user and user.is_authenticated and user.has_perms(perms))
 
-        # If the view doesn't have a queryset, DjangoModelPermissions will blow up.
-        # This happens in pure viewsets.ViewSet classes used for reports/actions.
+        # Modelless views have no model permission to check, so they are denied
+        # unless the access rule is written down: permission_classes on the view,
+        # or an action listed as None in action_permissions. The DRF router root
+        # only lists URLs. A get_queryset() that fails or returns None is not
+        # caught: it must never turn into access.
         if not hasattr(view, "queryset") and not hasattr(view, "get_queryset"):
-            return request.user and request.user.is_authenticated
+            # Imported here: this class is the default permission and DRF loads it
+            # while rest_framework.views is still being imported.
+            from rest_framework.routers import APIRootView
 
-        # Check if get_queryset is implemented but returns None or raises error
-        try:
-            if hasattr(view, "get_queryset"):
-                queryset = view.get_queryset()
-                if queryset is None:
-                    return request.user and request.user.is_authenticated
-            elif getattr(view, "queryset", None) is None:
-                return request.user and request.user.is_authenticated
-        except Exception:
-            return request.user and request.user.is_authenticated
+            reviewed = action in action_permissions or isinstance(view, APIRootView)
+            return bool(reviewed and request.user and request.user.is_authenticated)
 
         return super().has_permission(request, view)
 

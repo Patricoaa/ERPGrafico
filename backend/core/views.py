@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -430,6 +430,7 @@ class GlobalAuditLogView(APIView):
 
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def logout_view(request):
     """Clear the HttpOnly access_token cookie and register the logout event."""
     if request.user and request.user.is_authenticated:
@@ -448,6 +449,7 @@ def logout_view(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def server_time(request):
     """Return current server date and time"""
     from . import debug_clock
@@ -468,6 +470,7 @@ def server_time(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def system_status(request):
     """Return system information: version, git hash, and environment status"""
     from .services import CoreService
@@ -475,6 +478,7 @@ def system_status(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def entity_prefixes(request):
     """Return the canonical EntityPrefix enum as {name: prefix}."""
     from .prefix_registry import EntityPrefix
@@ -482,6 +486,7 @@ def entity_prefixes(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def entity_config(request):
     """Return all registered SearchableEntity configs with templates and prefixes."""
     from .registry import UniversalRegistry
