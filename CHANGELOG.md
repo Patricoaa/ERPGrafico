@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.68](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.67...v0.4.68) (2026-12-05)
+
+
+### 📚 Documentation
+
+* diseño de integridad de dinero (detectar y congelar) ([ea57328](https://github.com/Patricoaa/ERPGrafico/commit/ea57328da8c4f34f233aba05051df8699bb8e826))
+
+
+### 🧪 Testing
+
+* **accounting:** congela los caminos que publican asientos ([dc42e42](https://github.com/Patricoaa/ERPGrafico/commit/dc42e426c14d2db8e077fdfdf18884749edc2973))
+
 ### [0.4.67](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.66...v0.4.67) (2026-12-05)
 
 ### [0.4.66](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.65...v0.4.66) (2026-12-05)
