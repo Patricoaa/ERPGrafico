@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.75](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.74...v0.4.75) (2026-12-05)
+
+
+### 📚 Documentation
+
+* **adr:** 0177 aceptado por el propietario ([2bf3881](https://github.com/Patricoaa/ERPGrafico/commit/2bf3881c0a1d041cd4525478496650d21777b629))
+* registrar las reglas de integridad de asientos ([#485](https://github.com/Patricoaa/ERPGrafico/issues/485)) ([3a3cbe7](https://github.com/Patricoaa/ERPGrafico/commit/3a3cbe7ad87cfd4638d75554c1eddfc22c0353e6))
+
 ### [0.4.74](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.73...v0.4.74) (2026-12-05)
 
 
