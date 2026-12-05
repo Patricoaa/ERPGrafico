@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
+from simple_history.utils import bulk_create_with_history
 
 from accounting.glosa_builder import GlosaBuilder
 from accounting.models import JournalEntry, JournalItem
@@ -129,6 +130,22 @@ class InventoryService:
         if document.status not in [InventoryDocument.Status.DRAFT, InventoryDocument.Status.APPROVED]:
             raise ValidationError("Solo se pueden confirmar documentos en estado borrador o aprobado.")
 
+        # Antes de cargar los detalles: sus ubicaciones deben leerse ya con la cuenta.
+        if generate_accounting and not journal_entry:
+            from accounting.models import AccountingSettings
+
+            acc_settings = AccountingSettings.get_solo()
+            if acc_settings:
+                for loc_name, acc_field in [
+                    ("Ajuste por Sobrante/Ganancia", acc_settings.adjustment_income_account),
+                    ("Ajuste por Merma/Pérdida", acc_settings.adjustment_expense_account),
+                    ("Capital de Socios", acc_settings.partner_capital_contribution_account),
+                ]:
+                    if acc_field:
+                        Location.objects.filter(
+                            location_type="VIRTUAL", name=loc_name, account__isnull=True
+                        ).update(account=acc_field)
+
         generated_moves = []
         for detail in document.details.select_related('product', 'source_location', 'destination_location'):
 
@@ -192,21 +209,6 @@ class InventoryService:
 
         # Accounting Generation
         if generate_accounting and not journal_entry:
-            from accounting.models import AccountingSettings
-            from inventory.models import Location
-
-            acc_settings = AccountingSettings.get_solo()
-            if acc_settings:
-                for loc_name, acc_field in [
-                    ("Ajuste por Sobrante/Ganancia", acc_settings.adjustment_income_account),
-                    ("Ajuste por Merma/Pérdida", acc_settings.adjustment_expense_account),
-                    ("Capital de Socios", acc_settings.partner_capital_contribution_account),
-                ]:
-                    if acc_field:
-                        Location.objects.filter(
-                            location_type="VIRTUAL", name=loc_name, account__isnull=True
-                        ).update(account=acc_field)
-
             items = []
             total_value = 0
 
@@ -1857,41 +1859,80 @@ class InventoryCountService:
     @staticmethod
     @transaction.atomic
     def create_count(*, warehouse_id: int, user, notes: str = "") -> InventoryCount:
+        """El conteo empieza vacío: las líneas las elige el usuario."""
+        warehouse = Warehouse.objects.get(id=warehouse_id)
+        return InventoryCount.objects.create(
+            warehouse=warehouse, created_by=user, notes=notes, status=InventoryCount.Status.IN_PROGRESS
+        )
+
+    @staticmethod
+    def _lock_editable(count_id: int) -> InventoryCount:
+        # El bloqueo serializa dos altas simultáneas del mismo producto.
+        count = InventoryCount.objects.select_for_update().get(id=count_id)
+        if count.status != InventoryCount.Status.IN_PROGRESS:
+            raise ValidationError("Solo se pueden editar conteos en progreso.")
+        return count
+
+    @staticmethod
+    def _countable_products():
+        return Product.objects.filter(
+            product_type=Product.Type.STORABLE, track_inventory=True, is_active=True, has_variants=False
+        )
+
+    @staticmethod
+    def _create_lines(count: InventoryCount, products) -> int:
         from .models import Stock
 
-        warehouse = Warehouse.objects.get(id=warehouse_id)
-        count = InventoryCount.objects.create(
-            warehouse=warehouse, created_by=user, notes=notes
-        )
-
-        stocks = (
-            Stock.objects.filter(warehouse=warehouse, quantity__gt=0)
-            .select_related("product", "product__uom")
-        )
-
-        lines = []
-        for stock in stocks:
-            lines.append(
-                InventoryCountLine(
-                    count=count,
-                    product=stock.product,
-                    theoretical_qty=stock.quantity,
-                    unit_cost=stock.product.cost_price or 0,
-                    uom_name=stock.product.uom.name if stock.product.uom else "",
-                )
+        products = list(products.select_related("uom").order_by("name", "id"))
+        stock = dict(
+            Stock.objects.filter(warehouse_id=count.warehouse_id, product__in=products).values_list(
+                "product_id", "quantity"
             )
-        InventoryCountLine.objects.bulk_create(lines)
+        )
+        bulk_create_with_history(
+            [InventoryCountLine(
+                count=count,
+                product=product,
+                theoretical_qty=stock.get(product.id, 0),
+                unit_cost=product.cost_price or 0,
+                uom_name=product.uom.name if product.uom else "",
+            )
+            for product in products],
+            InventoryCountLine,
+        )
+        return len(products)
 
-        count.status = InventoryCount.Status.IN_PROGRESS
-        count.save()
-        return count
+    @staticmethod
+    @transaction.atomic
+    def add_line(*, count_id: int, product_id: int) -> None:
+        count = InventoryCountService._lock_editable(count_id)
+        if count.lines.filter(product_id=product_id).exists():
+            raise ValidationError("El producto ya está en el conteo.")
+        products = InventoryCountService._countable_products().filter(id=product_id)
+        if not InventoryCountService._create_lines(count, products):
+            raise ValidationError("Solo se pueden contar productos almacenables activos con control de inventario.")
+
+    @staticmethod
+    @transaction.atomic
+    def add_storable_lines(*, count_id: int) -> int:
+        count = InventoryCountService._lock_editable(count_id)
+        products = InventoryCountService._countable_products().exclude(
+            id__in=count.lines.values("product_id")
+        )
+        return InventoryCountService._create_lines(count, products)
+
+    @staticmethod
+    @transaction.atomic
+    def remove_line(*, count_id: int, line_id: int) -> None:
+        count = InventoryCountService._lock_editable(count_id)
+        deleted, _ = count.lines.filter(id=line_id).delete()
+        if not deleted:
+            raise ValidationError("La línea no pertenece a este conteo.")
 
     @staticmethod
     @transaction.atomic
     def save_lines(*, count_id: int, updates: list) -> InventoryCount:
-        count = InventoryCount.objects.get(id=count_id)
-        if count.status != InventoryCount.Status.IN_PROGRESS:
-            raise ValidationError("Solo se pueden editar conteos en progreso.")
+        count = InventoryCountService._lock_editable(count_id)
 
         for update in updates:
             InventoryCountLine.objects.filter(id=update["line_id"], count=count).update(
@@ -1905,9 +1946,13 @@ class InventoryCountService:
     def apply_count(*, count_id: int, user) -> InventoryDocument:
         from django.db.models import F
 
-        count = InventoryCount.objects.get(id=count_id)
+        # Bloqueado: una edición o un segundo «aplicar» simultáneos esperan a este.
+        count = InventoryCount.objects.select_for_update().get(id=count_id)
         if count.status != InventoryCount.Status.IN_PROGRESS:
             raise ValidationError("Solo se pueden aplicar conteos en progreso.")
+
+        if not count.lines.exists():
+            raise ValidationError("El conteo no tiene líneas.")
 
         lines_with_diff = count.lines.filter(counted_qty__isnull=False).exclude(
             counted_qty=F("theoretical_qty")

@@ -43,14 +43,38 @@ export function useInventoryCountMutations() {
         },
     })
 
+    // Returned so the mutation stays pending until the new lines are on screen.
+    const reloadCount = (id: number) => Promise.all([
+        queryClient.invalidateQueries({ queryKey: INVENTORY_COUNTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: [...INVENTORY_COUNTS_QUERY_KEY, 'detail', id] }),
+    ])
+    // Also after an error: it usually means another tab changed the count.
+    const onLineMutationSettled = (error: unknown, id: number) => {
+        if (!error) markLocalMutation()
+        return reloadCount(id)
+    }
+
+    const addLineMutation = useMutation({
+        mutationFn: ({ id, productId }: { id: number, productId: number }) =>
+            inventoryApi.addInventoryCountLine(id, productId),
+        onSettled: (_data, error, { id }) => onLineMutationSettled(error, id),
+    })
+
+    const addStorablesMutation = useMutation({
+        mutationFn: (id: number) => inventoryApi.addStorableCountLines(id),
+        onSettled: (_data, error, id) => onLineMutationSettled(error, id),
+    })
+
+    const removeLineMutation = useMutation({
+        mutationFn: ({ id, lineId }: { id: number, lineId: number }) =>
+            inventoryApi.removeInventoryCountLine(id, lineId),
+        onSettled: (_data, error, { id }) => onLineMutationSettled(error, id),
+    })
+
     const saveLinesMutation = useMutation({
         mutationFn: ({ id, lines }: { id: number, lines: Array<{ line_id: number, counted_qty: number }> }) =>
             inventoryApi.saveInventoryCountLines(id, lines),
-        onSuccess: (data) => {
-            markLocalMutation()
-            queryClient.invalidateQueries({ queryKey: INVENTORY_COUNTS_QUERY_KEY })
-            queryClient.invalidateQueries({ queryKey: [...INVENTORY_COUNTS_QUERY_KEY, 'detail', data.id] })
-        },
+        onSettled: (_data, error, { id }) => onLineMutationSettled(error, id),
     })
 
     const applyMutation = useMutation({
@@ -70,5 +94,9 @@ export function useInventoryCountMutations() {
         isSaving: saveLinesMutation.isPending,
         applyCount: applyMutation.mutateAsync,
         isApplying: applyMutation.isPending,
+        addLine: addLineMutation.mutateAsync,
+        addStorables: addStorablesMutation.mutateAsync,
+        removeLine: removeLineMutation.mutateAsync,
+        isEditingLines: addLineMutation.isPending || addStorablesMutation.isPending || removeLineMutation.isPending,
     }
 }

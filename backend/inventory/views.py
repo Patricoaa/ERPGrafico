@@ -36,7 +36,9 @@ from .selectors import (
     list_products,
 )
 from .serializers import (
+    InventoryCountAddLineSerializer,
     InventoryCountCreateSerializer,
+    InventoryCountRemoveLineSerializer,
     InventoryCountSerializer,
     InventoryDocumentSerializer,
     PricingRuleSerializer,
@@ -643,6 +645,9 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
         "apply": "inventory.post_inventorycount",
         # Edit via POST → change_*
         "save_lines": "inventory.change_inventorycount",
+        "add_line": "inventory.change_inventorycount",
+        "add_storables": "inventory.change_inventorycount",
+        "remove_line": "inventory.change_inventorycount",
     }
     queryset = (
         InventoryCount.objects.select_related("warehouse", "created_by", "document")
@@ -676,6 +681,31 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
             count_id=pk, updates=request.data.get("lines", [])
         )
         return Response(self.get_serializer(count).data)
+
+    @action(detail=True, methods=["post"])
+    def add_line(self, request, pk=None):
+        from .services import InventoryCountService
+
+        s = InventoryCountAddLineSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        InventoryCountService.add_line(count_id=self.get_object().id, product_id=s.validated_data["product"])
+        return Response(self.get_serializer(self.get_object()).data)
+
+    @action(detail=True, methods=["post"])
+    def add_storables(self, request, pk=None):
+        from .services import InventoryCountService
+
+        InventoryCountService.add_storable_lines(count_id=self.get_object().id)
+        return Response(self.get_serializer(self.get_object()).data)
+
+    @action(detail=True, methods=["post"])
+    def remove_line(self, request, pk=None):
+        from .services import InventoryCountService
+
+        s = InventoryCountRemoveLineSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        InventoryCountService.remove_line(count_id=self.get_object().id, line_id=s.validated_data["line_id"])
+        return Response(self.get_serializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"])
     def apply(self, request, pk=None):

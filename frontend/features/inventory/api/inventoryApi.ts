@@ -9,9 +9,24 @@ import type { SalesImpact, SalesImpactParams } from "../analytics/salesImpact.ty
 import type { ProductCapabilities } from "../analytics/productAnalyticsRegistry"
 import api from '@/lib/api'
 import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
-import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters } from '../types'
+import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
 import { toPage, type Page } from '@/lib/pagination'
+
+/** DRF serializa los decimales como texto; las líneas de conteo se consumen como números. */
+function parseCount(count: InventoryCount): InventoryCount {
+    const optional = (value: number | null) => (value === null ? null : Number(value))
+    return {
+        ...count,
+        lines: (count.lines ?? []).map((line: InventoryCountLine) => ({
+            ...line,
+            theoretical_qty: Number(line.theoretical_qty),
+            counted_qty: optional(line.counted_qty),
+            unit_cost: Number(line.unit_cost),
+            difference: optional(line.difference),
+        })),
+    }
+}
 
 /**
  * Resolves a media URL from the backend.
@@ -293,27 +308,42 @@ export const inventoryApi = {
         if (filters?.status) params.append('status', filters.status)
         if (filters?.warehouse) params.append('warehouse', String(filters.warehouse))
         const { data } = await api.get<{ count: number; results: InventoryCount[] }>('inventory/counts/', { params })
-        return toPage<InventoryCount>(data, filters?.page ?? 1, filters?.page_size ?? 50)
+        return toPage<InventoryCount>({ ...data, results: data.results.map(parseCount) }, filters?.page ?? 1, filters?.page_size ?? 50)
     },
 
     getInventoryCount: async (id: number): Promise<InventoryCount> => {
         const { data } = await api.get<InventoryCount>(`inventory/counts/${id}/`)
-        return data
+        return parseCount(data)
     },
 
     createInventoryCount: async (payload: { warehouse: number, notes?: string }): Promise<InventoryCount> => {
         const { data } = await api.post<InventoryCount>('inventory/counts/', payload)
-        return data
+        return parseCount(data)
     },
 
     saveInventoryCountLines: async (id: number, lines: Array<{ line_id: number, counted_qty: number }>): Promise<InventoryCount> => {
         const { data } = await api.post<InventoryCount>(`inventory/counts/${id}/save_lines/`, { lines })
-        return data
+        return parseCount(data)
     },
 
     applyInventoryCount: async (id: number): Promise<InventoryCount> => {
         const { data } = await api.post<InventoryCount>(`inventory/counts/${id}/apply/`)
-        return data
+        return parseCount(data)
+    },
+
+    addInventoryCountLine: async (id: number, productId: number): Promise<InventoryCount> => {
+        const { data } = await api.post<InventoryCount>(`inventory/counts/${id}/add_line/`, { product: productId })
+        return parseCount(data)
+    },
+
+    addStorableCountLines: async (id: number): Promise<InventoryCount> => {
+        const { data } = await api.post<InventoryCount>(`inventory/counts/${id}/add_storables/`)
+        return parseCount(data)
+    },
+
+    removeInventoryCountLine: async (id: number, lineId: number): Promise<InventoryCount> => {
+        const { data } = await api.post<InventoryCount>(`inventory/counts/${id}/remove_line/`, { line_id: lineId })
+        return parseCount(data)
     },
 
     // ========== Kardex Analytics (server-aggregated hub) ==========

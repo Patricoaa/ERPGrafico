@@ -993,6 +993,14 @@ class InventoryCountSerializer(serializers.ModelSerializer):
         return sum(1 for line in obj.lines.all() if line.has_difference)
 
 
+class InventoryCountAddLineSerializer(serializers.Serializer):
+    product = serializers.IntegerField()
+
+
+class InventoryCountRemoveLineSerializer(serializers.Serializer):
+    line_id = serializers.IntegerField()
+
+
 class InventoryCountCreateSerializer(serializers.Serializer):
     warehouse = serializers.IntegerField()
     notes = serializers.CharField(required=False, allow_blank=True, default="")

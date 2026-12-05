@@ -239,3 +239,35 @@ describe("ProductSelector simple-only predicate (partners)", () => {
         expect(screen.queryByText("Fab Express")).not.toBeInTheDocument()
     })
 })
+
+describe("ProductSelector: alta sobre una lista ya elegida", () => {
+    beforeEach(() => {
+        getMock.mockReset()
+    })
+
+    it("pide al servidor las 200 filas que declara, no la página por defecto", async () => {
+        renderSelector({ onChange: vi.fn() })
+        await openSelector([storable], "Materia Prima")
+        expect(queryOf(listUrl()).get("page_size")).toBe("200")
+    })
+
+    it("el diálogo de variantes no ofrece las excluidas", async () => {
+        const template: Product = {
+            ...storable,
+            id: 10,
+            name: "Papel",
+            has_variants: true,
+            variants: [
+                { id: 11, name: "Papel A4", variant_display_name: "Papel A4" },
+                { id: 12, name: "Papel A3", variant_display_name: "Papel A3" },
+            ] as Product["variants"],
+        }
+        getMock.mockResolvedValue({ data: { results: [template] } })
+        renderSelector({ value: null, onChange: vi.fn(), excludeIds: [11] })
+        fireEvent.click(screen.getByRole("combobox"))
+        fireEvent.click(await screen.findByText("Papel"))
+
+        expect(await screen.findByText("Papel A3")).toBeInTheDocument()
+        expect(screen.queryByText("Papel A4")).toBeNull()
+    })
+})
