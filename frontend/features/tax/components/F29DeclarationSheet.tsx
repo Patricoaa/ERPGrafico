@@ -146,7 +146,7 @@ function getF29Lifecycle(declaration: F29Detail): LifecycleStep[] {
 
     if (declaration.journal_entry) {
         steps.push({ id: "posted", label: "Asiento Generado", icon: FileText, status: "success" })
-    } else if (declaration.is_registered) {
+    } else if (declaration.is_registered && !declaration.no_movement) {
         steps.push({ id: "posted", label: "Generar Asiento", icon: FileText, status: "neutral" })
     } else {
         steps.push({ id: "posted", label: "Generar Asiento", icon: FileText, status: "not_applicable" })

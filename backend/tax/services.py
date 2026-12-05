@@ -404,14 +404,6 @@ class F29CalculationService:
         doc_ref = f"{EntityPrefix.F29_DECLARATION}-{folio_number}" if folio_number else str(EntityPrefix.F29_DECLARATION)
         period_label = f"{declaration.tax_period.get_month_display()} {declaration.tax_period.year}"
 
-        journal_entry = JournalEntry.objects.create(
-            date=accrual_date,
-            description=GlosaBuilder.build(
-                GlosaBuilder.CIERRE_F29, "F29", "", declaration.total_amount_due, extra=[period_label],
-            ),
-            reference=f"{EntityPrefix.F29_DECLARATION}-{folio_number}" if folio_number else "",
-        )
-
         items = []
 
         # Debit: Close IVA Débito Fiscal (sales tax collected)
@@ -598,17 +590,27 @@ class F29CalculationService:
                 }
             )
 
-        # Add journal items
-        for item_data in items:
-            JournalItem.objects.create(entry=journal_entry, **item_data)
+        # Sin montos no hay asiento: la declaración queda registrada sin movimiento (ADR-0178).
+        journal_entry = None
+        if items:
+            journal_entry = JournalEntry.objects.create(
+                date=accrual_date,
+                description=GlosaBuilder.build(
+                    GlosaBuilder.CIERRE_F29, "F29", "", declaration.total_amount_due, extra=[period_label],
+                ),
+                reference=f"{EntityPrefix.F29_DECLARATION}-{folio_number}" if folio_number else "",
+            )
 
-        # Post the entry
-        journal_entry.status = JournalEntry.State.POSTED
-        journal_entry.save()
+            for item_data in items:
+                JournalItem.objects.create(entry=journal_entry, **item_data)
+
+            journal_entry.status = JournalEntry.State.POSTED
+            journal_entry.save()
 
         declaration.declaration_date = declaration_date
         declaration.folio_number = folio_number
         declaration.journal_entry = journal_entry
+        declaration.no_movement = journal_entry is None
         if notes is not None:
             declaration.notes = notes
         declaration.save()

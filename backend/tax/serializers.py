@@ -125,13 +125,14 @@ class F29DeclarationSerializer(serializers.ModelSerializer):
             "vat_to_pay",
             "vat_credit_balance",
             "is_registered",
+            "no_movement",
             # System
             "document",
             "journal_entry",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["journal_entry", "created_at", "updated_at"]
+        read_only_fields = ["journal_entry", "no_movement", "created_at", "updated_at"]
 
 class F29DeclarationWriteSerializer(serializers.ModelSerializer):
     class Meta:
