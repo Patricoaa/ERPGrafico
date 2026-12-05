@@ -114,6 +114,13 @@ Causas históricas de la lista de fallos conocidos (llegó a 0):
 
 Un test que falle ahora se arregla en el mismo PR. Si de verdad necesita cuarentena, se marca con `@pytest.mark.xfail(strict=True, reason="<issue>")` y se registra aquí con su síntoma.
 
+### Integridad de asientos (G59, G60, ADR-0177)
+
+- Al terminar cada test, `core/tests/ledger_guard.py` revisa los asientos que quedaron: debe igual a haber, dos apuntes o más, sin negativos y sin apunte con ambos. Solo ve lo que el test ejercita.
+- Un test que necesita un asiento inválido a propósito lleva `@pytest.mark.invalid_ledger("motivo")`.
+- `core/tests/data/ledger_violations.txt` lista los tests heredados que aún dejan asientos inválidos, y `core/tests/data/posting_paths.txt` los caminos que publican fuera de `post_entry`. **Las dos listas solo disminuyen:** al corregir una entrada, bórrala.
+- En una base real, `python manage.py audit_document_integrity` informa las mismas reglas; no bloquea nada por sí solo.
+
 ### Fixtures — factory_boy
 
 ```python

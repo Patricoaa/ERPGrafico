@@ -113,6 +113,15 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 
 Detail for G43, including the tests that gate the covered endpoints: [zero-n-plus-one-policy.md](zero-n-plus-one-policy.md) (ADR-0118).
 
+## 8.1 Accounting integrity (ADR-0177)
+
+| ID | Inv | Regla | Estado | Control |
+|----|-----|-------|--------|---------|
+| G59 | — | A journal entry is published only through `JournalEntryService.post_entry`. The paths that already publish outside it are frozen in a list that only shrinks. | verificada | `backend/core/tests/test_posting_paths_frozen.py` |
+| G60 | — | An entry that affects balances has equal debit and credit, at least two lines, no negative amount and no line with both. | verificada | `backend/accounting/integrity.py`, `backend/core/tests/ledger_guard.py` |
+
+How the test guard works and its exceptions: [testing.md](../40-quality/testing.md).
+
 ## 9. API contracts
 
 | ID | Inv | Regla | Estado | Control |

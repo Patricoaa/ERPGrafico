@@ -43,7 +43,7 @@ PLACEHOLDER_RE = re.compile(r"\[(?:name|Name|feature|app|entity)\]|\.\.\.|00XX")
 
 STATUSES = {"verificada", "sin-verificar"}
 # Último número asignado. Los números no se reutilizan: súbelo al añadir una regla.
-LAST_RULE = 58
+LAST_RULE = 60
 ROW_RE = re.compile(r"^\|\s*(G\d+)\s*\|")
 
 
