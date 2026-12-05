@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.79](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.78...v0.4.79) (2026-12-05)
+
+
+### 🐛 Bug Fixes
+
+* **core:** la respuesta idempotente es del usuario y del recurso ([#475](https://github.com/Patricoaa/ERPGrafico/issues/475)) ([43d4c5e](https://github.com/Patricoaa/ERPGrafico/commit/43d4c5ed9519aff941b17b34dfba2481098a3484))
+
 ### [0.4.78](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.77...v0.4.78) (2026-12-05)
 
 ### [0.4.77](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.76...v0.4.77) (2026-12-05)
