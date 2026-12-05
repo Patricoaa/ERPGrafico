@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.76](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.75...v0.4.76) (2026-12-05)
+
+
+### 🐛 Bug Fixes
+
+* limitar la recuperación de castigos y crear la ubicación interna de la bodega ([#489](https://github.com/Patricoaa/ERPGrafico/issues/489)) ([1145918](https://github.com/Patricoaa/ERPGrafico/commit/1145918916ad674f891575ece99f870f19b72da8))
+
 ### [0.4.75](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.74...v0.4.75) (2026-12-05)
 
 
