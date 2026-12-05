@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -59,6 +60,7 @@ from .services import (
     PricingService,
     ProductService,
     UoMService,
+    WarehouseService,
 )
 
 
@@ -437,6 +439,11 @@ class WarehouseViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistory)
     queryset = Warehouse.objects.all()
     serializer_class = WarehouseSerializer
     pagination_class = None  # Master data
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        WarehouseService.ensure_internal_location(serializer.instance)
 
     def get_queryset(self):
         queryset = Warehouse.objects.annotate(
