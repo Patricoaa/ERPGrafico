@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.64](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.63...v0.4.64) (2026-12-05)
+
+
+### 📚 Documentation
+
+* entrada común para agentes ([b6015a6](https://github.com/Patricoaa/ERPGrafico/commit/b6015a62cb5cb7bae9f945be5653548abeb79c25))
+
+
+### 🚀 Maintenance
+
+* **docs:** excluye historia de las búsquedas y congela rutas rotas ([6d14629](https://github.com/Patricoaa/ERPGrafico/commit/6d1462944040de974a1463bff1d6c1007e613310))
+
 ### [0.4.63](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.62...v0.4.63) (2026-12-05)
 
 
