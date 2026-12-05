@@ -1,6 +1,6 @@
 # Diseño: fuente única de reglas y entrada común para agentes
 
-Fecha: 2026-12-04. Estado: **pendiente de aprobación**.
+Fecha: 2026-12-04. Estado: **aprobado** por el usuario el 2026-12-04.
 Insumo: [inventario de reglas](../../50-audit/2026-12-04-inventario-reglas.md).
 
 ## Intención
@@ -119,3 +119,11 @@ Un PR por fila, en orden. Ninguna se apila sobre otra sin mergear.
 ## Queda para quien implemente
 
 Redacción de cada regla, formato exacto del parser, lista inicial de rutas heredadas y valor del tope de tamaño.
+
+## Adenda: secretos (pedida el 2026-12-04, va antes que la etapa 2)
+
+- Dejar de versionar archivos de entorno y respaldos de base de datos, con un test `ci_gate` que impida que vuelvan.
+- Detectar secretos en CI dentro de `Security Scan`, solo en commits nuevos y sin imprimir valores.
+- Sin reescribir el historial: las credenciales anteriores se dan por comprometidas y se rotan.
+- Herramienta elegida por mí: `gitleaks` en contenedor, por ser gratuita y funcionar igual en local.
+- Plan: [secretos fuera del repositorio](../plans/2026-12-04-secretos-fuera-del-repo.md).
