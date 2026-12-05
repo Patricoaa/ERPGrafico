@@ -52,17 +52,18 @@ def factory():
 
 
 def _json_hash(body: dict) -> str:
-    """Return the SHA-256 hash of body as Django/DRF would encode it (compact JSON)."""
+    """The fingerprint of a POST of `body` (compact JSON) to the dummy path."""
     from hashlib import sha256
-    return sha256(json.dumps(body, separators=(",", ":")).encode()).hexdigest()
+    encoded = json.dumps(body, separators=(",", ":"))
+    return sha256(f"/dummy/\n{encoded}".encode()).hexdigest()
 
 
-def _post(factory, user, *, key=None, body=None):
+def _post(factory, user, *, key=None, body=None, path="/dummy/"):
     body = body or {"foo": "bar"}
     headers = {}
     if key is not None:
         headers["HTTP_IDEMPOTENCY_KEY"] = key
-    request = factory.post("/dummy/", body, format="json", **headers)
+    request = factory.post(path, body, format="json", **headers)
     if user is not None:
         force_authenticate(request, user=user)
     return _DummyView.as_view()(request)
@@ -113,8 +114,27 @@ class TestIdempotentEndpointDecorator:
 
         second = _post(factory, user, key="key-3", body={"foo": "DIFFERENT"})
         assert second.status_code == http_status.HTTP_409_CONFLICT
-        assert "different body" in second.data["detail"]
+        assert "different request" in second.data["detail"]
         assert CALL_COUNT["n"] == 1  # nunca se re-ejecutó
+
+    def test_another_user_does_not_receive_the_stored_response(self, factory, user):
+        other = User.objects.create_user("idemp_other", "other@test.com", "pass")
+        _post(factory, user, key="shared")
+
+        resp = _post(factory, other, key="shared")
+
+        assert resp.status_code == http_status.HTTP_409_CONFLICT
+        assert "n" not in resp.data
+        assert CALL_COUNT["n"] == 1
+
+    def test_the_same_key_on_another_resource_is_rejected(self, factory, user):
+        _post(factory, user, key="key-res", path="/dummy/1/confirm/")
+
+        resp = _post(factory, user, key="key-res", path="/dummy/2/confirm/")
+
+        assert resp.status_code == http_status.HTTP_409_CONFLICT
+        assert "n" not in resp.data
+        assert CALL_COUNT["n"] == 1
 
     def test_different_key_executes_independently(self, factory, user):
         _post(factory, user, key="key-A")
