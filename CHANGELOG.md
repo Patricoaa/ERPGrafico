@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.74](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.73...v0.4.74) (2026-12-05)
+
+
+### 🚀 Maintenance
+
+* **backend:** arreglos automáticos de Ruff y trinquete a 229 ([0b01545](https://github.com/Patricoaa/ERPGrafico/commit/0b01545e9214f894b7cb7da977a39bc66bb77c7d))
+
 ### [0.4.73](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.72...v0.4.73) (2026-12-05)
 
 ### [0.4.72](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.71...v0.4.72) (2026-12-05)
