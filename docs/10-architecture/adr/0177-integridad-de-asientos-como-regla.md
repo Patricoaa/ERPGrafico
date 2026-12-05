@@ -1,7 +1,7 @@
 ---
 id: 0177
 title: Integridad de asientos como regla verificada
-status: Proposed
+status: Accepted
 date: 2026-12-05
 author: core-team
 ---
