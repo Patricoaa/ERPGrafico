@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountType, JournalEntry
 from treasury.models import BankStatement, BankStatementLine, ReconciliationMatch, TreasuryAccount
@@ -57,8 +58,6 @@ def test_confirming_posts_the_draft_difference():
     assert entry.status == JournalEntry.Status.POSTED
 
 
-@pytest.mark.xfail(strict=True, reason="Pendiente: confirmar publica sin validar el cuadre")
-@pytest.mark.invalid_ledger("hoy publica un asiento descuadrado")
 def test_confirming_rejects_an_unbalanced_difference():
     statement, entry = _statement_with_difference(Decimal("10"), Decimal("7"))
 
@@ -66,4 +65,17 @@ def test_confirming_rejects_an_unbalanced_difference():
         BankStatementService.confirm(statement=statement)
 
     entry.refresh_from_db()
+    statement.refresh_from_db()
     assert entry.status == JournalEntry.Status.DRAFT
+    assert statement.status == "DRAFT"
+
+
+def test_the_api_explains_why_it_cannot_confirm():
+    statement, _entry = _statement_with_difference(Decimal("10"), Decimal("7"))
+    client = APIClient()
+    client.force_authenticate(get_user_model().objects.create_superuser(username="admin", password="x"))
+
+    response = client.post(f"/api/treasury/statements/{statement.id}/confirm/")
+
+    assert response.status_code == 400
+    assert "cuadrado" in response.data["error"]

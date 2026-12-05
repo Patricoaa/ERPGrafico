@@ -66,16 +66,12 @@ def test_recovery_posts_a_balanced_entry(accounts, debtor):
     assert lines(entry) == {(bank.account_id, Decimal("400"), 0), (expense.id, 0, Decimal("400"))}
 
 
-@pytest.mark.xfail(strict=True, reason="Pendiente: la recuperación no valida el monto")
-@pytest.mark.parametrize(
-    "amount",
-    [
-        pytest.param(Decimal("-400"), marks=pytest.mark.invalid_ledger("hoy crea montos negativos")),
-        Decimal("0"),
-    ],
-)
-def test_recovery_rejects_a_non_positive_amount(accounts, debtor, amount):
+@pytest.mark.parametrize("amount", ["-400", "0", "NaN", "Infinity"])
+def test_recovery_rejects_an_amount_that_is_not_positive(accounts, debtor, amount):
     ContactService.write_off_debt(debtor)
+    entries = JournalEntry.objects.count()
 
     with pytest.raises(ValidationError):
-        ContactService.recover_written_off_debt(debtor, amount)
+        ContactService.recover_written_off_debt(debtor, Decimal(amount))
+
+    assert JournalEntry.objects.count() == entries
