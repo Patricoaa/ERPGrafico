@@ -25,14 +25,15 @@ keywords = ["postgres", "redis"]
 [[rules]]
 id = "env-secret-assignment"
 description = "Clave de Django o secreto de S3/R2 asignado en texto"
-regex = '''(?:DJANGO_SECRET_KEY|AWS_SECRET_ACCESS_KEY)[ \t]*=[ \t]*["']?([A-Za-z0-9+/=_\-!@#%^&*().]{16,})'''
+# Django lee `SECRET_KEY`; sus claves generadas pueden contener `$`.
+regex = '''(?:SECRET_KEY|AWS_SECRET_ACCESS_KEY)[ \t]*=[ \t]*["']?([A-Za-z0-9+/=_\-!@#%^&*()][A-Za-z0-9+/=_\-!@#$%^&*().]{15,})'''
 secretGroup = 1
-keywords = ["django_secret_key", "aws_secret_access_key"]
+keywords = ["secret_key", "aws_secret_access_key"]
 
   [[rules.allowlists]]
   description = "Valores desechables de desarrollo y CI"
   regexTarget = "secret"
-  regexes = ['''^(?:ci-|django-insecure-|dev-only|cambia-esto)''', '''(?i)placeholder|not-a-secret|your[_-]''']
+  regexes = ['''^(?:ci-|django-insecure-|dev-only|cambia-esto|TEST[-_])''', '''(?i)placeholder|not-a-secret|your[_-]''']
 
 # Falsos positivos conocidos de las reglas predeterminadas, acotados a regla y archivo.
 [[allowlists]]
