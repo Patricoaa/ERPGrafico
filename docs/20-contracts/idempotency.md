@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: idempotency
 status: active
 owner: backend-team
-last_review: 2026-11-06
+last_review: 2026-12-05
 stability: contract-changes-require-ADR
 ---
 
@@ -34,12 +34,16 @@ Una operación crítica usa **las tres** — no es alternativa, es defensa en pr
 ## Lista cerrada de endpoints HTTP
 
 Estos endpoints **DEBEN** validar `Idempotency-Key`. Agregar uno requiere ADR.
-La tabla refleja los scopes reales decorados con `@idempotent_endpoint` en el código (reconciliado 2026-08-04).
+La tabla refleja los scopes reales decorados con `@idempotent_endpoint` en el código (reconciliado 2026-12-05).
 
 | Scope (`@idempotent_endpoint(scope=...)`) | Endpoint real | Por qué |
 |--------|----------|---------|
 | `billing.invoice.create` | `POST /api/billing/invoices/` | Emitir factura asigna folio fiscal — no reversible |
 | `billing.pos.checkout` | `POST /api/billing/invoices/pos_checkout/` | Checkout POS — crea orden + factura + pago en una transacción |
+| `billing.invoice.from_lines` | `POST /api/billing/invoices/from-lines/` | Factura parcial o de varias órdenes (ADR-0081) |
+| `accounting.rcv_import.manual` | `POST /api/accounting/rcv-imports/start/` | Lanza una importación del RCV |
+| `tax.fiscal_match.create_sale` | `POST /api/tax/fiscal-matches/{id}/create-sale/` | Crea una venta desde el RCV |
+| `treasury.terminal_sync.manual` | `POST /api/treasury/terminal-sync-runs/sync/` | Lanza una sincronización de terminales |
 | `sales.order.create` | `POST /api/sales/orders/` | Creación de orden de venta (desde POS o manual) |
 | `sales.order.confirm` | `POST /api/sales/orders/{id}/confirm/` | Confirmación — dispara flujos aguas abajo |
 | `sales.order.dispatch` | `POST /api/sales/orders/{id}/dispatch/` | Despacho — genera guía/movimientos |
@@ -75,6 +79,8 @@ La tabla refleja los scopes reales decorados con `@idempotent_endpoint` en el c�
 > Nota: `TreasuryMovementViewSet` está registrado bajo dos rutas (`movements` y `payments`, [treasury/urls.py:26-27](../../backend/treasury/urls.py#L26)) — los decorators de ese viewset aplican a ambas.
 >
 > **`billing.invoice.issue`, `billing.creditnote.create`, `treasury.paymentrequest.create`, `{module}.import.commit` y `treasury.reconciliation.run` NO existen en el código** (scopes que versiones previas de este contrato listaban). El flujo de importación bulk NO usa `@idempotent_endpoint` — ver [import-csv-xlsx.md](import-csv-xlsx.md).
+
+**A quién pertenece una clave (ADR-0179):** la respuesta guardada solo se devuelve al mismo usuario, en la misma ruta y con el mismo cuerpo. La misma clave y operación con otro usuario, otro recurso u otro cuerpo responde 409 sin ejecutar nada ni mostrar lo guardado.
 
 **Convención del header:** el cliente genera **UUIDv4** al crear la intención de acción (click del botón). Reenvío del header con el mismo valor en retries. Una nueva acción del usuario genera nuevo UUID.
 
@@ -128,7 +134,7 @@ from core.models import IdempotencyRecord
 def idempotent_endpoint(scope: str):
     """Múltiples llamadas con el mismo Idempotency-Key + scope devuelven
     el resultado de la primera ejecución, sin re-ejecutar el view.
-    - Sin header → 400 · Anónimo → 401 · Mismo key + body distinto → 409
+    - Sin header → 400 · Anónimo → 401 · Otro usuario, ruta o body → 409
     - Mismo key con ejecución en curso (<60s) → 425 Too Early
     """
     def decorator(view_func):
@@ -141,9 +147,11 @@ def idempotent_endpoint(scope: str):
             if not getattr(request.user, "is_authenticated", False):
                 return Response({"detail": "Authentication required"},
                                 status=http_status.HTTP_401_UNAUTHORIZED)
-            body_hash = _compute_body_hash(request)          # sha256(body); multipart hashiza POST+FILES
+            body_hash = _compute_request_hash(request)       # sha256(ruta + body); multipart: ruta+POST+FILES
             record, created = _get_or_create_record(key=key, scope=scope,
                                                     body_hash=body_hash, user=request.user)
+            if record.user_id != request.user.pk:            # ADR-0179
+                return Response(status=http_status.HTTP_409_CONFLICT)
             if record.body_hash != body_hash:
                 return Response({"detail": "Idempotency-Key reused with different body"},
                                 status=http_status.HTTP_409_CONFLICT)
@@ -173,7 +181,7 @@ Detalles de la implementación real:
 
 - `_get_or_create_record`: `INSERT` bajo `unique_together(key, scope)` — race-safe. Si dos requests entran simultáneamente, una crea y la otra encuentra el registro en el segundo intento (catch `IntegrityError`). NO usa `select_for_update`.
 - `_is_concurrent`: heuristic — PENDING creado hace <60s se trata como ejecución en curso (425). Pasado ese margen se asume que la ejecución original murió y se permite reintento (deliberadamente laxo).
-- `_compute_body_hash`: para `multipart/form-data` hashiza el POST parseado + metadatos de archivos (el boundary crudo rompería los retries); para el resto, `sha256(request.body)`.
+- `_compute_request_hash`: la ruta (identifica el recurso) más el cuerpo; se guarda en `body_hash`. Para `multipart/form-data` usa el POST parseado + metadatos de archivos (el boundary crudo rompería los retries).
 - `_coerce_payload`: aplana `response.data` (Decimal, datetime, UUID…) a JSON-serializable.
 
 ```python
@@ -308,42 +316,12 @@ Si dudás de si tu endpoint debe estar en la lista cerrada: pregunta “¿una do
 - [ ] Tests de las 4 condiciones HTTP + (si aplica) re-encolado Celery.
 - [ ] Documentar el `scope` único en este doc.
 
-## Scopes registrados (reconciliado 2026-08-04 — source: `grep -rn "idempotent_endpoint(scope=" backend`)
-
-| Scope | Endpoint |
-|-------|----------|
-| `billing.invoice.create` | `POST /api/billing/invoices/` |
-| `billing.pos.checkout` | `POST /api/billing/invoices/pos_checkout/` |
-| `sales.order.create` | `POST /api/sales/orders/` |
-| `sales.order.confirm` | `POST /api/sales/orders/{id}/confirm/` |
-| `sales.order.dispatch` | `POST /api/sales/orders/{id}/dispatch/` |
-| `purchasing.order.confirm` | `POST /api/purchasing/orders/{id}/confirm/` |
-| `purchasing.order.receive` | `POST /api/purchasing/orders/{id}/partial_receive/` |
-| `purchasing.order.checkout` | `POST /api/purchasing/orders/purchase_checkout/` |
-| `production.order.create` | `POST /api/production/orders/` |
-| `production.order.bulk_transition` | `POST /api/production/orders/bulk_transition/` |
-| `accounting.entry.create` | `POST /api/accounting/entries/` |
-| `hr.payroll.draft` | `POST /api/hr/payrolls/create_draft_payrolls/` |
-| `tax.period.close` (x2) | `POST /api/tax/periods/{id}/close/` + `POST /api/tax/accounting-periods/{id}/close/` |
-| `tax.f29.register` | `POST /api/tax/declarations/{id}/register/` |
-| `tax.fiscal_match.apply` | `POST /api/tax/fiscal-matches/{id}/apply/` |
-| `tax.fiscal_match.release` | `POST /api/tax/fiscal-matches/{id}/release/` |
-| `tax.fiscal_match.retry_issue` | `POST /api/tax/fiscal-matches/{id}/retry-issue/` |
-| `tax.fiscal_match.confirm_draft` | `POST /api/tax/fiscal-matches/{id}/confirm-draft/` |
-| `tax.fiscal_match.create_draft` | `POST /api/tax/fiscal-matches/{id}/create-draft/` |
-| `treasury.movement.create` | `POST /api/treasury/movements/` (y `/payments/`) |
-| `treasury.movement.register` | `POST /api/treasury/movements/register_movement/` (y `/payments/`) |
-| `treasury.card.purchase` | `POST /api/treasury/movements/card-purchase/` (y `/payments/`) |
-| `treasury.allocation.create` | `POST /api/treasury/movements/{id}/allocate/` |
-| `treasury.reconciliation.match` | `POST /api/treasury/statement-lines/match_group/` |
-| `treasury.transfer.register` | `POST /api/treasury/dashboard/register_transfer/` |
-
 ## Referencias
 
 - Patrón usado en imports: [import-csv-xlsx.md](import-csv-xlsx.md)
 - Background tasks: [../30-playbooks/add-background-task.md](../30-playbooks/add-background-task.md)
 
-> **Nota de estado (reconciliada 2026-08-04):** el mecanismo HTTP completo EXISTE y está en producción — decorador en `backend/core/idempotency.py` + `IdempotencyRecord` en `backend/core/models/idempotency.py` + 20 scopes activos (tabla de arriba) + tests en `backend/core/tests/test_idempotency.py`. Huecos reales:
+> **Nota de estado (reconciliada 2026-08-04):** el mecanismo HTTP completo EXISTE y está en producción — decorador en `backend/core/idempotency.py` + `IdempotencyRecord` en `backend/core/models/idempotency.py` + los scopes de la lista cerrada + tests en `backend/core/tests/test_idempotency.py`. Huecos reales:
 >
 > 1. **Ningún modelo de negocio tiene el campo `idempotency_key`** todavía (capa DB inaplicada). El modelo `PaymentRequest` que la migración `0010` iba a introducir fue eliminado en `0017_remove_paymentrequest.py`. Candidatos cuando se implemente: `Invoice`, `TreasuryMovement`, `JournalEntry`.
 > 2. **El patrón Celery del §"Patrón canónico — Celery" es aspiracional**: ninguna tarea Celery usa `IdempotencyRecord` todavía; solo los endpoints HTTP están decorados.

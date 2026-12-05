@@ -35,8 +35,9 @@ def idempotent_endpoint(scope: str):
     devuelvan el resultado de la primera ejecución, sin re-ejecutar el view.
 
     - Sin header → 400.
-    - Mismo key + mismo body → response cacheada (status original).
-    - Mismo key + body distinto → 409 Conflict.
+    - Mismo key + mismo usuario, ruta y body → response cacheada (status original).
+    - Mismo key usado por otro usuario → 409 Conflict.
+    - Mismo key con otra ruta (otro recurso) u otro body → 409 Conflict.
     - Mismo key con ejecución en curso (otra request en flight) → 425 Too Early.
     - Usuario anónimo → 401.
 
@@ -60,15 +61,22 @@ def idempotent_endpoint(scope: str):
                     status=http_status.HTTP_401_UNAUTHORIZED,
                 )
 
-            body_hash = _compute_body_hash(request)
+            body_hash = _compute_request_hash(request)
 
             record, created = _get_or_create_record(
                 key=key, scope=scope, body_hash=body_hash, user=request.user
             )
 
+            # La respuesta guardada es de quien la produjo (ADR-0179).
+            if record.user_id != request.user.pk:
+                return Response(
+                    {"detail": "Idempotency-Key already used by another user"},
+                    status=http_status.HTTP_409_CONFLICT,
+                )
+
             if record.body_hash != body_hash:
                 return Response(
-                    {"detail": "Idempotency-Key reused with different body"},
+                    {"detail": "Idempotency-Key reused with a different request"},
                     status=http_status.HTTP_409_CONFLICT,
                 )
 
@@ -105,9 +113,9 @@ def idempotent_endpoint(scope: str):
     return decorator
 
 
-def _compute_body_hash(request) -> str:
+def _compute_request_hash(request) -> str:
     """
-    Compute deterministic body hash for idempotency.
+    Compute the deterministic request fingerprint: path (it names the resource) plus body.
 
     For multipart/form-data: hash parsed POST data + file metadata
     instead of raw body, because the raw multipart body includes a
@@ -128,12 +136,12 @@ def _compute_body_hash(request) -> str:
                 key=lambda x: x["name"],
             )
         hash_input = json.dumps(
-            {"post": post_data, "files": files_data},
+            {"path": request.path, "post": post_data, "files": files_data},
             sort_keys=True,
             default=str,
         )
         return sha256(hash_input.encode()).hexdigest()
-    return sha256(request.body or b"").hexdigest()
+    return sha256(request.path.encode() + b"\n" + (request.body or b"")).hexdigest()
 
 
 def _get_or_create_record(*, key: str, scope: str, body_hash: str, user) -> tuple[IdempotencyRecord, bool]:
