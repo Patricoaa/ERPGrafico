@@ -239,5 +239,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0174](0174-ajustes-en-section-row.md) | Ajustes con autosave en `Section.Row` (con `stackControl` para controles anchos); formularios de alta o edición con `Section.Header`; enmienda `component-section.md` | Proposed |
 | [0175](0175-autosave-ediciones-en-vuelo-y-datos-del-servidor.md) | `useAutoSaveForm` reenvía lo editado durante un guardado, no trata los datos del servidor como edición y exporta `zodValidate`; enmienda `autosave-contract.md` | Proposed |
 | [0176](0176-fuente-unica-de-reglas.md) | `GOVERNANCE.md` es la fuente única de reglas, cada una con estado (`verificada` / `sin-verificar`) y control; los objetivos van aparte; retira G2, G28, G37, G50 y los controles declarados que no existían | Accepted |
+| [0177](0177-integridad-de-asientos-como-regla.md) | Los controles de asientos contables quedan como reglas verificadas G59 (publicar por `post_entry`) y G60 (asiento cuadrado y completo) | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
