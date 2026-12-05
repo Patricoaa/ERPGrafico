@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react"
 import { Check, ClipboardCheck, Equal, PackagePlus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { ActionConfirmModal, FormFooter, SubmitButton, type DocumentField } from "@/components/shared"
+import { ActionConfirmModal, FormFooter, FormGrid, FormStack, SubmitButton, type DocumentField } from "@/components/shared"
 import {
     Collection, EditableCollection, editableSchema, toEditableErrors, useCollectionQuery, useEntityCollection,
     type EditableRowValue,
@@ -202,7 +202,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
     // Sin título: el encabezado y su separador no aportan sobre la tabla.
     const sections: DocumentSheetSection[] = count ? [{
         content: (
-            <div className="space-y-3">
+            <FormStack>
                 <Collection.Root collection={lineCollection} query={lineQuery} label="Líneas de conteo">
                     <Collection.Toolbar
                         action={isInProgress ? (
@@ -235,26 +235,31 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                     ) : undefined}
                 />
                 {isInProgress && (
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                        {/* La key reinicia el selector tras cada alta: es un «agregar», no un valor. */}
-                        <ProductSelector
-                            key={countedProductIds.length}
-                            className="w-full max-w-md"
-                            label="Agregar producto"
-                            placeholder="Buscar producto almacenable…"
-                            productTypes={["STORABLE"]}
-                            excludeIds={countedProductIds}
-                            customDisabled={hasNothingToAdd}
-                            value={null}
-                            onChange={(id) => void handleAddProduct(id)}
-                            disabled={isBusy}
-                        />
-                        <Button type="button" variant="outline" size="sm" onClick={() => void handleAddStorables()} disabled={isBusy}>
-                            <PackagePlus className="h-4 w-4" /> Añadir todos los almacenables
-                        </Button>
-                    </div>
+                    <FormGrid>
+                        <FormGrid.Item span={2}>
+                            {/* La key reinicia el selector tras cada alta: es un «agregar», no un valor. */}
+                            <ProductSelector
+                                key={countedProductIds.length}
+                                label="Agregar producto"
+                                placeholder="Buscar producto almacenable…"
+                                productTypes={["STORABLE"]}
+                                excludeIds={countedProductIds}
+                                customDisabled={hasNothingToAdd}
+                                value={null}
+                                onChange={(id) => void handleAddProduct(id)}
+                                disabled={isBusy}
+                            />
+                        </FormGrid.Item>
+                        <FormGrid.Item span={2}>
+                            <div className="flex h-full items-end justify-end">
+                                <Button type="button" variant="outline" size="sm" onClick={() => void handleAddStorables()} disabled={isBusy}>
+                                    <PackagePlus className="h-4 w-4" /> Añadir todos los almacenables
+                                </Button>
+                            </div>
+                        </FormGrid.Item>
+                    </FormGrid>
                 )}
-            </div>
+            </FormStack>
         ),
     }] : []
 
