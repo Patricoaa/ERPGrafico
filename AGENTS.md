@@ -8,6 +8,7 @@ Common entry for every coding agent in this repository (Claude Code, OpenCode, C
 2. Before UI work: [DESIGN.md](DESIGN.md), [component-decision-tree.md](docs/20-contracts/component-decision-tree.md) (do not reinvent components) and the semantic tokens in `frontend/app/globals.css`.
 3. If no playbook matches, or the task is ambiguous or has major trade-offs, stop and ask or plan first. Planning changes no code.
 4. If a document contradicts the code, say so; do not invent.
+5. History (`docs/superpowers/`, `docs/50-audit/`, `docs/99-archive/`, `audit/`, `CHANGELOG.md`) is hidden from searches by `.ignore`. It is not current guidance; read it by path, or search with `rg --no-ignore-dot`, only when you need the past.
 
 **Rule precedence:** global invariants and the rest of [GOVERNANCE.md](docs/90-governance/GOVERNANCE.md) → task playbook (`docs/30-playbooks`) → contracts (`docs/20-contracts`) → architecture and style conventions. These override each agent's own style preferences.
 

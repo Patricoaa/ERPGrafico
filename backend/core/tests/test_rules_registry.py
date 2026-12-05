@@ -25,6 +25,22 @@ ADR = REPO_ROOT / "docs" / "10-architecture" / "adr" / "0176-fuente-unica-de-reg
 # Entrada de cada sesión de agente (AGENTS.md + CLAUDE.md). Subirlo es una decisión, no un ajuste.
 MAX_ENTRY_BYTES = 11_100
 
+BASELINE = Path(__file__).parent / "data" / "docs_broken_paths.txt"
+LIVE_DOC_DIRS = (
+    "00-context",
+    "10-architecture",
+    "20-contracts",
+    "30-playbooks",
+    "40-quality",
+    "90-governance",
+)
+CITED_PATH_RE = re.compile(
+    r"`((?:frontend|backend|features|components|lib|hooks|app)/[\w./()\[\]@-]+"
+    r"\.(?:tsx|ts|py|mjs|css))(?::\d+(?:-\d+)?)?`"
+)
+# Rutas de plantilla ("features/[name]/…"): no citan un archivo concreto.
+PLACEHOLDER_RE = re.compile(r"\[(?:name|Name|feature|app|entity)\]|\.\.\.|00XX")
+
 STATUSES = {"verificada", "sin-verificar"}
 # Último número asignado. Los números no se reutilizan: súbelo al añadir una regla.
 LAST_RULE = 58
@@ -55,6 +71,26 @@ def parse_rules(text: str) -> list[Rule]:
 
 def _rules() -> list[Rule]:
     return parse_rules(GOVERNANCE.read_text(encoding="utf-8"))
+
+
+def _live_docs() -> list[Path]:
+    docs = [REPO_ROOT / name for name in ("AGENTS.md", "CLAUDE.md", "DESIGN.md")]
+    for folder in LIVE_DOC_DIRS:
+        docs += (REPO_ROOT / "docs" / folder).rglob("*.md")
+    # Los ADR son historia: pueden citar archivos que ya no existen.
+    return [d for d in docs if "adr" not in d.relative_to(REPO_ROOT).parts]
+
+
+def broken_code_paths() -> set[str]:
+    """Entradas "<doc>::<ruta citada>" cuyo archivo no existe."""
+    broken = set()
+    for doc in _live_docs():
+        for cited in CITED_PATH_RE.findall(doc.read_text(encoding="utf-8")):
+            if PLACEHOLDER_RE.search(cited):
+                continue
+            if not any((REPO_ROOT / p / cited).is_file() for p in ("", "frontend", "backend")):
+                broken.add(f"{doc.relative_to(REPO_ROOT).as_posix()}::{cited}")
+    return broken
 
 
 def test_rule_ids_are_unique_and_status_valid():
@@ -107,3 +143,25 @@ def test_claude_md_imports_the_common_entry():
 def test_entry_files_stay_small():
     size = sum((REPO_ROOT / name).stat().st_size for name in ("AGENTS.md", "CLAUDE.md"))
     assert size <= MAX_ENTRY_BYTES
+
+
+def test_cited_code_paths_do_not_regress():
+    """La lista heredada solo puede disminuir."""
+    known = set(BASELINE.read_text(encoding="utf-8").splitlines())
+    current = broken_code_paths()
+    assert sorted(current - known) == [], "rutas citadas que no existen"
+    assert sorted(known - current) == [], "ya resueltas: quítalas de la lista"
+
+
+@pytest.mark.parametrize(
+    "path, is_template",
+    [
+        ("features/[feature]/api/types.ts", True),
+        ("features/[name]/entity-view/[Name].stories.tsx", True),
+        ("backend/[app]/tasks.py", True),
+        ("frontend/.../Modal.tsx", True),
+        ("frontend/app/(dashboard)/orders/[id]/page.tsx", False),
+    ],
+)
+def test_template_paths_are_not_treated_as_citations(path, is_template):
+    assert bool(PLACEHOLDER_RE.search(path)) is is_template

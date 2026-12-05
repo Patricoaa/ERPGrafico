@@ -1,0 +1,6 @@
+# Historia y registros: fuera de las búsquedas, no del repositorio.
+docs/superpowers/
+docs/50-audit/
+docs/99-archive/
+audit/
+CHANGELOG.md
