@@ -599,7 +599,12 @@ GET/POST/PATCH/DELETE   /api/inventory/attribute-values/  valores de atributo
 GET/POST/PATCH          /api/inventory/pricing-rules/     reglas de precio (ajustes). `layer`=BASE|ADJUSTMENT y `base_mode`=FIXED|OPEN|SURCHARGE se leen; la BASE no se crea ni edita aquí (400): se edita con `Product.pricing`. DELETE → 405: se desactiva con `active=false`
 GET/POST/PATCH/DELETE   /api/inventory/subscriptions/     suscripciones de producto
 GET/POST/PATCH/DELETE   /api/inventory/documents/         documentos de inventario (InventoryDocument)
-GET/POST/PATCH/DELETE   /api/inventory/counts/            conteos (InventoryCount)
+GET/POST/PATCH/DELETE   /api/inventory/counts/            conteos (InventoryCount); un conteo nuevo empieza sin líneas
+POST                    /api/inventory/counts/{id}/add_line/       {product} — almacenable activo con control de inventario
+POST                    /api/inventory/counts/{id}/add_storables/  añade todos los almacenables que faltan
+POST                    /api/inventory/counts/{id}/remove_line/    {line_id}
+POST                    /api/inventory/counts/{id}/save_lines/     {lines: [{line_id, counted_qty}]}
+POST                    /api/inventory/counts/{id}/apply/          genera el ajuste; 400 si no hay líneas
 ```
 
 ---

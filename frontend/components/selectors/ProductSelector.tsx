@@ -440,7 +440,7 @@ export function ProductSelector({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {templateToResolve?.variants?.map((v: ProductVariant) => (
+                                {templateToResolve?.variants?.filter((v) => !excludeIds.some((id) => String(id) === String(v.id))).map((v: ProductVariant) => (
                                     <TableRow
                                         key={v.id}
                                         className="cursor-pointer hover:bg-muted/50 transition-colors"

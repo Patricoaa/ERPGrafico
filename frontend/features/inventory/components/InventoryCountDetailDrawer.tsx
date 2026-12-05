@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo, useCallback } from "react"
-import { Check, ClipboardCheck, Equal, ListOrdered } from "lucide-react"
+import { Check, ClipboardCheck, Equal, PackagePlus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ActionConfirmModal, FormFooter, SubmitButton, type DocumentField } from "@/components/shared"
@@ -9,9 +9,10 @@ import {
     Collection, EditableCollection, editableSchema, toEditableErrors, useCollectionQuery, useEntityCollection,
     type EditableRowValue,
 } from "@/components/entity-view"
+import { ProductSelector } from "@/components/selectors"
 import { DocumentSheet, type DocumentSheetSection } from "@/features/documents"
 import { showApiError } from "@/lib/errors"
-import { inventoryCountLineEntity, inventoryCountLinesEditable, type AugmentedCountLine } from "../entity-view/inventoryCountLine.entity"
+import { inventoryCountLineEntity, inventoryCountLinesEditable, startingQty, type AugmentedCountLine } from "../entity-view/inventoryCountLine.entity"
 import { useInventoryCount, useInventoryCountMutations } from "../hooks/useInventoryCounts"
 import type { InventoryCountLine } from "../types"
 
@@ -32,7 +33,9 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
     const lineQuery = useCollectionQuery(inventoryCountLineEntity, { sorting: "client", urlPrefix: "count_" })
     const lineSearch = lineQuery.search
     const { data: count, isLoading, isError } = useInventoryCount(countId)
-    const { saveLines, applyCount, isSaving, isApplying } = useInventoryCountMutations()
+    const {
+        saveLines, applyCount, addLine, addStorables, removeLine, isSaving, isApplying, isEditingLines,
+    } = useInventoryCountMutations()
 
     // Remounted with a fresh `key` by the parent whenever `countId` changes, so a newly selected count
     // always starts with clean edits.
@@ -64,7 +67,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
 
     // An uncounted line shows the theoretical stock; only touched lines are sent.
     const lineValues = useMemo<EditableRowValue[]>(
-        () => visibleLines.map((l) => ({ key: String(l.id), values: { counted: countedOf(l) ?? l.theoretical_qty } })),
+        () => visibleLines.map((l) => ({ key: String(l.id), values: { counted: countedOf(l) ?? startingQty(l) } })),
         [visibleLines, countedOf],
     )
     const lineErrors = useMemo(() => {
@@ -72,6 +75,9 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
         return parsed.success ? {} : toEditableErrors(parsed.error, lineValues)
     }, [visibleLines, lineValues])
     const hasErrors = Object.keys(lineErrors).length > 0
+    const hasLines = (count?.lines.length ?? 0) > 0
+    const isBusy = isSaving || isApplying || isEditingLines
+    const countedProductIds = useMemo(() => (count?.lines ?? []).map((l) => l.product), [count?.lines])
 
     const handleLinesChange = useCallback((next: EditableRowValue[]) => {
         setEdits((prev) => {
@@ -81,7 +87,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                 const line = byId.get(v.key)
                 if (!line) continue
                 const entered = v.values.counted ?? 0
-                if (entered !== (prev.get(line.id) ?? line.counted_qty ?? line.theoretical_qty)) merged.set(line.id, entered)
+                if (entered !== (prev.get(line.id) ?? line.counted_qty ?? startingQty(line))) merged.set(line.id, entered)
             }
             return merged
         })
@@ -89,9 +95,55 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
 
     const handleSetAllToTheoretical = useCallback(() => {
         if (!count) return
-        setEdits(new Map(count.lines.map((l) => [l.id, l.theoretical_qty])))
-        toast.success("Todas las cantidades ajustadas al stock teórico")
+        // A negative theoretical stock cannot be "counted": those lines keep what they had.
+        const countable = count.lines.filter((l) => l.theoretical_qty >= 0)
+        setEdits((prev) => new Map([...prev, ...countable.map((l) => [l.id, l.theoretical_qty] as const)]))
+        const skipped = count.lines.length - countable.length
+        toast.success(skipped === 0
+            ? "Todas las cantidades ajustadas al stock teórico"
+            : `Cantidades ajustadas. Quedan por contar las líneas con stock negativo: ${skipped}`)
     }, [count])
+
+    const handleAddProduct = useCallback(async (productId: string | null) => {
+        if (!countId || !productId) return
+        try {
+            await addLine({ id: countId, productId: Number(productId) })
+        } catch (error) {
+            showApiError(error, "Error al agregar el producto")
+        }
+    }, [countId, addLine])
+
+    const handleAddStorables = useCallback(async () => {
+        if (!countId || !count) return
+        try {
+            const result = await addStorables(countId)
+            const added = result.total_products - count.total_products
+            toast.success(added > 0 ? `Productos añadidos: ${added}` : "No quedan productos almacenables por añadir")
+        } catch (error) {
+            showApiError(error, "Error al añadir los productos")
+        }
+    }, [countId, count, addStorables])
+
+    const handleRemoveLine = useCallback(async (lineId: number) => {
+        if (!countId) return
+        try {
+            await removeLine({ id: countId, lineId })
+            setEdits((prev) => {
+                const next = new Map(prev)
+                next.delete(lineId)
+                return next
+            })
+        } catch (error) {
+            showApiError(error, "Error al quitar la línea")
+        }
+    }, [countId, removeLine])
+
+    // A template is only worth opening while it has a variant that is not in the count yet.
+    const hasNothingToAdd = useCallback(
+        (product: { has_variants?: boolean; variants?: { id: number }[] }) =>
+            !!product.has_variants && !(product.variants ?? []).some((v) => !countedProductIds.includes(v.id)),
+        [countedProductIds],
+    )
 
     const toPayload = useCallback(
         () => Array.from(edits.entries()).map(([line_id, counted_qty]) => ({ line_id, counted_qty })),
@@ -147,13 +199,18 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
         { label: "Creado por", value: count.created_by_name ?? "—", hidden: !count.created_by_name },
     ] : []
 
+    // Sin título: el encabezado y su separador no aportan sobre la tabla.
     const sections: DocumentSheetSection[] = count ? [{
-        title: "Líneas de conteo",
-        icon: ListOrdered,
         content: (
             <div className="space-y-3">
                 <Collection.Root collection={lineCollection} query={lineQuery} label="Líneas de conteo">
-                    <Collection.Toolbar />
+                    <Collection.Toolbar
+                        action={isInProgress ? (
+                            <Button type="button" variant="outline" size="sm" onClick={handleSetAllToTheoretical} disabled={isBusy || !hasLines}>
+                                <Equal className="h-4 w-4" /> Igualar a stock teórico
+                            </Button>
+                        ) : undefined}
+                    />
                 </Collection.Root>
                 <EditableCollection
                     definition={inventoryCountLinesEditable}
@@ -163,19 +220,46 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                     errors={lineErrors}
                     label="Líneas de conteo"
                     disabled={!isInProgress || isSaving || isApplying}
-                    emptyText={lineSearch.isFiltered ? "Ningún producto coincide con la búsqueda." : "Este conteo no tiene productos registrados."}
+                    emptyText={lineSearch.isFiltered ? "Ningún producto coincide con la búsqueda." : "Agrega los productos que vas a contar."}
+                    rowActions={isInProgress ? (line) => (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Quitar línea — ${line.product_name}`}
+                            disabled={isBusy}
+                            onClick={() => void handleRemoveLine(line.id)}
+                        >
+                            <Trash2 className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                    ) : undefined}
                 />
+                {isInProgress && (
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                        {/* La key reinicia el selector tras cada alta: es un «agregar», no un valor. */}
+                        <ProductSelector
+                            key={countedProductIds.length}
+                            className="w-full max-w-md"
+                            label="Agregar producto"
+                            placeholder="Buscar producto almacenable…"
+                            productTypes={["STORABLE"]}
+                            excludeIds={countedProductIds}
+                            customDisabled={hasNothingToAdd}
+                            value={null}
+                            onChange={(id) => void handleAddProduct(id)}
+                            disabled={isBusy}
+                        />
+                        <Button type="button" variant="outline" size="sm" onClick={() => void handleAddStorables()} disabled={isBusy}>
+                            <PackagePlus className="h-4 w-4" /> Añadir todos los almacenables
+                        </Button>
+                    </div>
+                )}
             </div>
         ),
     }] : []
 
     const footer = count && isInProgress ? (
         <FormFooter
-            leftActions={
-                <Button type="button" variant="ghost" className="text-muted-foreground" onClick={handleSetAllToTheoretical} disabled={isSaving || isApplying}>
-                    <Equal className="h-4 w-4" /> Igual a Stock Teórico
-                </Button>
-            }
             actions={
                 <>
                     <SubmitButton
@@ -188,7 +272,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                     >
                         Guardar ({unsaved})
                     </SubmitButton>
-                    <SubmitButton type="button" icon={ClipboardCheck} loading={isApplying} disabled={hasErrors || isSaving} onClick={() => setConfirmApply(true)}>
+                    <SubmitButton type="button" icon={ClipboardCheck} loading={isApplying} disabled={hasErrors || !hasLines || isSaving || isEditingLines} onClick={() => setConfirmApply(true)}>
                         Aplicar Conteo
                     </SubmitButton>
                 </>

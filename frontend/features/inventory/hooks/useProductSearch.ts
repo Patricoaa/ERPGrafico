@@ -57,6 +57,8 @@ export function useProductSearch(params: ProductSearchParams = {}, enabled: bool
             if (canBeSold) q.append('can_be_sold', 'true')
             if (canBePurchased) q.append('can_be_purchased', 'true')
             if (excludeVariantTemplates) q.append('exclude_variant_templates', 'true')
+            // Solo si el llamador declara un tope; el servidor admite hasta 200 filas por página.
+            if (params.limit) q.append("page_size", String(Math.min(params.limit, 200)))
 
             const res = await api.get<{ results: Product[] }>(`/inventory/products/?${q.toString()}`, { signal })
             const results = res.data.results

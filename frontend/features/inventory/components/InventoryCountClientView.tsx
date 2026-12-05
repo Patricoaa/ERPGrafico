@@ -103,7 +103,7 @@ export function InventoryCountClientView() {
                 open={showNewDialog}
                 onOpenChange={setShowNewDialog}
                 title="Nuevo Conteo de Inventario"
-                description="Selecciona el almacén para cargar el stock teórico y comenzar el conteo."
+                description="Selecciona el almacén; luego agregas los productos que vas a contar."
                 size="xs"
                 onPointerDownOutside={onPointerDownOutside}
                 footer={

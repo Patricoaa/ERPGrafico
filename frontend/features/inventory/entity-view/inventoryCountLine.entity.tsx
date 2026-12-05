@@ -82,9 +82,12 @@ export const inventoryCountLineEntity = defineEntity<AugmentedCountLine>()((f) =
     },
 }))
 
+/** Value an uncounted line starts at: the theoretical stock, never negative (nobody can count less than 0). */
+export const startingQty = (line: InventoryCountLine): number => Math.max(line.theoretical_qty, 0)
+
 /**
  * "Stock real" of each line as an editable cell (ADR-0087 P1, E-series): an uncounted line starts at the
- * theoretical stock, and the drawer only sends the lines the user touched (or filled with the bulk action).
+ * theoretical stock (0 if it is negative), and the drawer only sends the lines the user touched (or filled with the bulk action).
  */
 export const inventoryCountLinesEditable = defineEditable(inventoryCountLineEntity, {
     rowKey: (l) => l.id,
@@ -95,7 +98,7 @@ export const inventoryCountLinesEditable = defineEditable(inventoryCountLineEnti
             header: "Stock real",
             label: (l) => `Stock real — ${l.product_name}`,
             min: 0,
-            initial: (l) => l.counted_qty ?? l.theoretical_qty,
+            initial: (l) => l.counted_qty ?? startingQty(l),
             unit: (l) => l.uom_name,
         },
     },
