@@ -77,35 +77,6 @@
     "escala:gap-2",
     "escala:space-y-5"
   ],
-  "features/production/components/BOMManager.tsx": [
-    "escala:gap-4"
-  ],
-  "features/production/components/StageActivityPanel.tsx": [
-    "escala:space-y-3",
-    "escala:space-y-3"
-  ],
-  "features/production/components/forms/WorkOrderBasicStep/WorkOrderBasicInfo.tsx": [
-    "escala:gap-2",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-1",
-    "escala:md:grid-cols-12",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:md:grid-cols-2",
-    "escala:space-y-4",
-    "escala:space-y-6",
-    "escala:space-y-6"
-  ],
-  "features/production/components/forms/WorkOrderBasicStep/index.tsx": [
-    "escala:space-y-6"
-  ],
   "features/production/components/shared/MaterialLineForm.tsx": [
     "escala:gap-3",
     "escala:space-y-2"
@@ -117,10 +88,6 @@
   ],
   "features/tax/components/FiscalMatchCandidateCard.tsx": [
     "escala:gap-1.5"
-  ],
-  "features/treasury/components/PaymentForm.tsx": [
-    "escala:space-y-6",
-    "escala:space-y-6"
   ],
   "features/treasury/components/PaymentMethodSelector.tsx": [
     "escala:space-y-4"
