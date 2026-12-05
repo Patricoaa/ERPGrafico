@@ -5,6 +5,17 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import pytest
 
+from core.tests import ledger_guard
+
+ledger_guard.install()
+
+
+def pytest_runtest_setup(item):
+    marker = item.get_closest_marker(ledger_guard.MARKER)
+    if marker and not (marker.args and str(marker.args[0]).strip()):
+        pytest.fail(f"{ledger_guard.MARKER} exige un motivo", pytrace=False)
+    ledger_guard.current_item = item
+
 
 @pytest.fixture(autouse=True)
 def _test_env(settings):
