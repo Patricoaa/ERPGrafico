@@ -1683,8 +1683,10 @@ class BankStatementService:
         statement.status = "CONFIRMED"
         statement.save(update_fields=["status"])
 
-        # Publish DRAFT difference adjustments for all groups linked to this statement
+        # Publish DRAFT difference adjustments for all groups linked to this statement.
+        # post_entry valida el cuadre; si uno falla, la transacción deja la cartola como estaba.
         from accounting.models import JournalEntry
+        from accounting.services import JournalEntryService
 
         from .models import ReconciliationMatch
         draft_matches = (
@@ -1696,8 +1698,7 @@ class BankStatementService:
         for match in draft_matches:
             entry = match.difference_journal_entry
             if entry and entry.status == JournalEntry.State.DRAFT:
-                entry.status = JournalEntry.State.POSTED
-                entry.save(update_fields=["status"])
+                JournalEntryService.post_entry(entry)
 
         return statement
 

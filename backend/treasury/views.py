@@ -774,6 +774,8 @@ class BankStatementViewSet(
             return Response(BankStatementSerializer(stmt).data)
         except ValueError as e:
             return Response({'error': str(e)}, status=400)
+        except ValidationError as e:
+            return Response({'error': ' '.join(e.messages)}, status=400)
         except Exception as e:
             return Response({'error': str(e)}, status=500)
 

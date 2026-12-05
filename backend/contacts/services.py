@@ -234,6 +234,10 @@ class ContactService:
         from accounting.models import AccountingSettings, JournalEntry, JournalItem
         from treasury.models import TreasuryMovement
 
+        # is_finite primero: comparar NaN lanza InvalidOperation.
+        if not amount.is_finite() or amount <= 0:
+            raise ValidationError("El monto recuperado debe ser mayor a cero.")
+
         settings = AccountingSettings.get_solo()
 
         recovery_account = (
