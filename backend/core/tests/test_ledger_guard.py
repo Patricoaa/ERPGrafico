@@ -24,6 +24,8 @@ def run_sample(tmp_path: Path, select: str, mode: str = "", baseline: tuple[str,
     listed.write_text("".join(f"{SAMPLE}::{name}\n" for name in baseline), encoding="utf-8")
     env = {
         **os.environ,
+        # Base propia: heredar la del proceso padre haría chocar las dos bases de prueba (CI, Postgres).
+        "DATABASE_URL": "sqlite:///:memory:",
         "LEDGER_GUARD": mode,
         "LEDGER_GUARD_REPORT": str(tmp_path / "report.tsv"),
         "LEDGER_GUARD_BASELINE": str(listed),
