@@ -54,7 +54,24 @@ import type {
     TreasuryMovementAnalyticsResponse,
 } from '@/features/treasury/analyticsTypes'
 
+export interface LoanAccountingFlags {
+    hasCommissionAccount: boolean
+    hasStampTaxAccount: boolean
+}
+
 export const treasuryApi = {
+    /** Si la configuración contable tiene cuentas de comisión e impuesto de timbres para préstamos. */
+    getLoanAccountingFlags: async (): Promise<LoanAccountingFlags> => {
+        const { data } = await api.get<{
+            loan_commission_expense_account?: number | string | null
+            loan_stamp_tax_expense_account?: number | string | null
+        }>('/accounting/settings/current/')
+        return {
+            hasCommissionAccount: !!data.loan_commission_expense_account,
+            hasStampTaxAccount: !!data.loan_stamp_tax_expense_account,
+        }
+    },
+
     // ========== Terminals ==========
 
     /** Management list: every terminal, archived ones included (the POS uses its own endpoint call). */
