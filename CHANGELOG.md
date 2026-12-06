@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.101](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.100...v0.4.101) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** el trinquete de ciclos pasa a una sola aserción de cero ciclos (F6 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([80ec4f6](https://github.com/Patricoaa/ERPGrafico/commit/80ec4f6b7a84a915812d1113d4c55b05b22de3a0))
+
 ### [0.4.100](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.99...v0.4.100) (2026-12-06)
 
 
