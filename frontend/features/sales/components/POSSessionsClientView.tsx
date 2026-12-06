@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, lazy, Suspense } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAuth } from "@/contexts/AuthContext"
 
@@ -8,7 +8,6 @@ import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { posSessionEntity, posSessionViews } from "../entity-view/posSession.entity"
 import { posSessionActions, type POSSessionActionsCtx } from "@/features/sales/posSessionActions"
-import { GatedSessionCloseModal } from "@/features/pos"
 import type { POSSession as POSSessionModal } from "@/features/pos"
 
 export interface POSSession {
@@ -42,8 +41,13 @@ interface POSSessionsClientViewProps {
     hideHeader?: boolean
 }
 
-import { usePOSSessions, POS_SESSIONS_QUERY_KEY } from "@/features/pos"
+import { usePOSSessions, POS_SESSIONS_QUERY_KEY } from "@/hooks/usePOSSessions"
 import { useDocumentDownload } from "@/features/documents"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const GatedSessionCloseModal = lazy(() =>
+    import("@/features/pos").then((m) => ({ default: m.GatedSessionCloseModal })),
+)
 
 
 export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
@@ -111,7 +115,7 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
                 />
             </Collection.Root>
 
-            {selectedSession && <GatedSessionCloseModal open={closeDialogOpen} onOpenChange={setCloseDialogOpen} session={selectedSession as unknown as POSSessionModal} onSuccess={handleCloseSuccess} />}
+            {selectedSession && <Suspense fallback={null}><GatedSessionCloseModal open={closeDialogOpen} onOpenChange={setCloseDialogOpen} session={selectedSession as unknown as POSSessionModal} onSuccess={handleCloseSuccess} /></Suspense>}
         </div>
     )
 }
