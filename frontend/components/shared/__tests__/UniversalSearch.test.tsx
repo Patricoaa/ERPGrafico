@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, replace: vi.fn() }) }))
-vi.mock("@/features/search", () => ({ useUniversalSearch: () => ({ results: mocks.results, isLoading: false }) }))
+vi.mock("@/hooks/useUniversalSearch", () => ({ useUniversalSearch: () => ({ results: mocks.results, isLoading: false }) }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useGlobalModalActions: () => ({ openEntity: mocks.openEntity, runGuarded: (action: () => void) => action() }),
 }))

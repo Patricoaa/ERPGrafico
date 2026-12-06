@@ -14,12 +14,9 @@ import { ProductGridPicker } from "@/components/selectors"
 import { toast } from "sonner"
 import { formatCurrency } from "@/lib/money"
 
-import { useUoMs, type BaseProduct, type ProductCategory } from "@/features/inventory"
-import {
-    POSSearchSkeleton,
-    POSGridSkeleton,
-    POSCartItemsSkeleton
-} from "@/features/pos"
+import { useUoMs } from "../hooks/useUoMs"
+import type { BaseProduct, ProductCategory } from "../types"
+import { POSSearchSkeleton, POSGridSkeleton, POSCartItemsSkeleton } from "@/components/shared"
 
 interface Product {
     id: number
@@ -63,7 +60,7 @@ interface CostCalculatorModalProps {
 
 import { useVatRate } from '@/hooks/useVatRate'
 import { grossFromNet } from '@/lib/vat'
-import { useProducts } from "@/features/inventory/hooks/useProducts"
+import { useProducts } from "../hooks/useProducts"
 import { useCategoryList } from "@/hooks/useCategoryList"
 export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalProps) {
     const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([])

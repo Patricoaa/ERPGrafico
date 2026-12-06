@@ -9,3 +9,10 @@ export const ACCOUNT_KEYS = {
 
 export const USER_KEYS = createQueryKeyFactory('users')
 export const GROUP_KEYS = createQueryKeyFactory('groups')
+
+export const TREASURY_ACCOUNTS_KEYS = {
+    all: ['treasury-accounts'] as const,
+    lists: () => [...TREASURY_ACCOUNTS_KEYS.all, 'list'] as const,
+    details: () => [...TREASURY_ACCOUNTS_KEYS.all, 'detail'] as const,
+    detail: (id: number) => [...TREASURY_ACCOUNTS_KEYS.details(), id] as const,
+}

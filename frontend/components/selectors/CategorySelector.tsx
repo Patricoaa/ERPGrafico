@@ -1,13 +1,16 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { lazy, Suspense, useState, useMemo, useCallback } from "react"
 import { Check, Tag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { DynamicIcon, LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from "@/components/shared"
 import { type ProductCategory } from "@/types/entities"
 import { useCategoryList } from "@/hooks/useCategoryList"
-import { CategoryDrawer } from "@/features/inventory/components/CategoryDrawer"
+
+const CategoryDrawer = lazy(() =>
+    import("@/features/inventory/components/CategoryDrawer").then((m) => ({ default: m.CategoryDrawer })),
+)
 
 interface CategorySelectorProps {
     value?: string | number | null
@@ -138,11 +141,15 @@ export function CategorySelector({
         return (
             <>
                 {popover}
-                <CategoryDrawer
-                    open={isCreateModalOpen}
-                    onOpenChange={setIsCreateModalOpen}
-                    onSuccess={handleCreateSuccess}
-                />
+                {isCreateModalOpen && (
+                    <Suspense fallback={null}>
+                        <CategoryDrawer
+                            open={isCreateModalOpen}
+                            onOpenChange={setIsCreateModalOpen}
+                            onSuccess={handleCreateSuccess}
+                        />
+                    </Suspense>
+                )}
             </>
         )
     }
@@ -156,11 +163,15 @@ export function CategorySelector({
             className={className}
         >
             {popover}
-            <CategoryDrawer
-                open={isCreateModalOpen}
-                onOpenChange={setIsCreateModalOpen}
-                onSuccess={handleCreateSuccess}
-            />
+            {isCreateModalOpen && (
+                <Suspense fallback={null}>
+                    <CategoryDrawer
+                        open={isCreateModalOpen}
+                        onOpenChange={setIsCreateModalOpen}
+                        onSuccess={handleCreateSuccess}
+                    />
+                </Suspense>
+            )}
         </LabeledContainer>
     )
 }
