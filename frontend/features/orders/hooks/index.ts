@@ -1,4 +1,4 @@
-export { useSaleOrderSearch } from './useSaleOrderSearch'
+export { useSaleOrderSearch } from '@/hooks/useSaleOrderSearch'
 export { useCancelOrderFlow } from './useCancelOrderFlow'
 export type { CancelImpact, CancelFlowModalProps } from './useCancelOrderFlow'
 export { useNoteLogisticsData } from './useNoteLogisticsData'

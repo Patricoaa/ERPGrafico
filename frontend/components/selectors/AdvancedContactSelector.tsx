@@ -13,7 +13,7 @@ import {
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { useDebounce } from "@/hooks/useDebounce"
 import { formatRUT } from "@/lib/utils/format"
-import { useContactSearch, useSingleContact } from "@/features/contacts/hooks/useContactSearch"
+import { useContactSearch, useSingleContact } from "@/hooks/useContactSearch"
 
 import { type Contact } from "@/types/entities"
 import { CardSkeleton, EmptyState, LabeledContainer, SelectorTrigger } from '@/components/shared'

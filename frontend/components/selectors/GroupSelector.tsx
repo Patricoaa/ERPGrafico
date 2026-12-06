@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 
 import { useDebounce } from "@/hooks/useDebounce"
 import { LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from '@/components/shared'
-import { useGroupSearch, useSingleGroup } from "@/features/users/hooks/useGroupSearch"
+import { useGroupSearch, useSingleGroup } from "@/hooks/useGroupSearch"
 import { type AppGroup as Group } from "@/types/entities"
 
 interface GroupSelectorProps {
