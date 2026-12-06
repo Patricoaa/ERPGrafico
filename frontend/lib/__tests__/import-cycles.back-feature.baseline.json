@@ -1,7 +1,4 @@
 {
-  "features/documents/components/DocumentSheet.tsx": [
-    "features/_shared/index.ts"
-  ],
   "features/production/components/steps/SaleOrderProductStep.tsx": [
     "features/orders/index.ts"
   ],
