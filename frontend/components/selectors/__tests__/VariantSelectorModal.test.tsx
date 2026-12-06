@@ -4,7 +4,7 @@ import React from "react"
 
 import { VariantSelectorModal } from "../ProductGridPicker/VariantSelectorModal"
 
-vi.mock("@/features/inventory", () => ({
+vi.mock("@/hooks/useVariants", () => ({
     useVariants: () => ({
         isLoading: false,
         variants: [

@@ -2,12 +2,12 @@
 import { useState } from "react"
 import { X } from "lucide-react"
 import { useDebounce } from "@/hooks/useDebounce"
-import { useUniversalSearch } from "@/features/search"
+import { useUniversalSearch } from "@/hooks/useUniversalSearch"
 
 import { DynamicIcon, LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger } from '@/components/shared'
 import { hasEntityDrawer } from "@/lib/entity-drawers"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
-import type { SearchResult } from "@/features/search/api/searchApi"
+import type { SearchResult } from "@/hooks/searchApi"
 
 export interface SourceDocument {
     content_type_id: number
