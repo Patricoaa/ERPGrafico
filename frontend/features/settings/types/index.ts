@@ -208,13 +208,7 @@ export interface DocumentPreviewPayload extends DocumentSettings {
     brand_color?: string
 }
 
-// Public branding (unauthenticated: login, 404, sidebar)
-export interface CompanyBranding {
-    name: string
-    trade_name: string
-    logo: string | null
-    logo_url: string
-}
+export type { CompanyBranding } from '@/types/branding'
 
 // System Status Info
 export interface SystemStatus {

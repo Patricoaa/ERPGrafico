@@ -1,13 +1,16 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { lazy, Suspense, useState, useMemo, useCallback } from "react"
 import { Check, Tag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { DynamicIcon, LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from "@/components/shared"
 import { type ProductCategory } from "@/types/entities"
-import { useCategories } from "@/features/inventory/hooks/useCategories"
-import { CategoryDrawer } from "@/features/inventory/components/CategoryDrawer"
+import { useCategoryList } from "@/hooks/useCategoryList"
+
+const CategoryDrawer = lazy(() =>
+    import("@/features/inventory/components/CategoryDrawer").then((m) => ({ default: m.CategoryDrawer })),
+)
 
 interface CategorySelectorProps {
     value?: string | number | null
@@ -46,7 +49,7 @@ export function CategorySelector({
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
 
-    const { categories = [], isLoading } = useCategories()
+    const { categories = [], isLoading } = useCategoryList()
 
     const selectedCategory = useMemo(() => {
         if (!value || value === "none" || value === "__none__") return null
@@ -138,11 +141,15 @@ export function CategorySelector({
         return (
             <>
                 {popover}
-                <CategoryDrawer
-                    open={isCreateModalOpen}
-                    onOpenChange={setIsCreateModalOpen}
-                    onSuccess={handleCreateSuccess}
-                />
+                {isCreateModalOpen && (
+                    <Suspense fallback={null}>
+                        <CategoryDrawer
+                            open={isCreateModalOpen}
+                            onOpenChange={setIsCreateModalOpen}
+                            onSuccess={handleCreateSuccess}
+                        />
+                    </Suspense>
+                )}
             </>
         )
     }
@@ -156,11 +163,15 @@ export function CategorySelector({
             className={className}
         >
             {popover}
-            <CategoryDrawer
-                open={isCreateModalOpen}
-                onOpenChange={setIsCreateModalOpen}
-                onSuccess={handleCreateSuccess}
-            />
+            {isCreateModalOpen && (
+                <Suspense fallback={null}>
+                    <CategoryDrawer
+                        open={isCreateModalOpen}
+                        onOpenChange={setIsCreateModalOpen}
+                        onSuccess={handleCreateSuccess}
+                    />
+                </Suspense>
+            )}
         </LabeledContainer>
     )
 }

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { useUniversalSearch } from "../useUniversalSearch"
 
-vi.mock("../../api/searchApi", () => ({
+vi.mock("../searchApi", () => ({
     searchApi: { search: vi.fn(async () => [{ label: "sales.saleorder", id: 7, display: "OV-7", title: "Orden", title_plural: "Órdenes", icon: "receipt", content_type_id: 1 }]) },
 }))
 

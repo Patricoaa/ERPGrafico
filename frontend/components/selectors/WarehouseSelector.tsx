@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react"
 import { Check, Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-import { useWarehouses } from "@/features/inventory/hooks/useWarehouses"
+import { useWarehouseList } from "@/hooks/useWarehouseList"
 import { LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from '@/components/shared'
 import { type Warehouse } from "@/types/entities"
 
@@ -40,7 +40,7 @@ export function WarehouseSelector({
     const [open, setOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
 
-    const { warehouses, isLoading } = useWarehouses()
+    const { warehouses, isLoading } = useWarehouseList()
 
     const selectedWarehouse = useMemo(() => {
         if (!value) return null

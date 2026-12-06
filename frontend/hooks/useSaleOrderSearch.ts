@@ -2,7 +2,7 @@
 import { useState, useCallback } from "react"
 import { showApiError } from "@/lib/errors"
 import { type SaleOrder } from "@/types/entities"
-import { ordersApi } from "../api/ordersApi"
+import api from "@/lib/api"
 
 interface UseSaleOrderSearchReturn {
     orders: SaleOrder[]
@@ -21,8 +21,8 @@ export function useSaleOrderSearch(): UseSaleOrderSearchReturn {
 
     const fetchSingleOrder = useCallback(async (id: string | number) => {
         try {
-            const data = await ordersApi.getSaleOrder(id)
-            setSingleOrder(data as SaleOrder)
+            const { data } = await api.get<SaleOrder>(`/sales/orders/${id}/`)
+            setSingleOrder(data)
         } catch (e) {
             console.error("Error fetching single sale order", e)
         }
@@ -41,10 +41,9 @@ export function useSaleOrderSearch(): UseSaleOrderSearchReturn {
             if (search) params.append("search", search)
             params.append("limit", "50")
 
-            const response = await ordersApi.searchSaleOrders({
-                search: search || undefined,
-                page_size: '50',
-            }) as SaleOrder[] | { results?: SaleOrder[] }
+            const { data: response } = await api.get<SaleOrder[] | { results?: SaleOrder[] }>('/sales/orders/', {
+                params: { search: search || undefined, page_size: '50' },
+            })
             // The list endpoint is paginated ({ count, results }); older callers got an array.
             const data = Array.isArray(response) ? response : (response.results ?? [])
 

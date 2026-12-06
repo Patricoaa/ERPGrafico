@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import { getEntityIcon } from "@/lib/entity-registry"
 
 import { useDebounce } from "@/hooks/useDebounce"
-import { useUserSearch, useSingleUser } from "@/features/users/hooks/useUserSearch"
+import { useUserSearch, useSingleUser } from "@/hooks/useUserSearch"
 import { LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from '@/components/shared'
 import type { AppUser } from "@/types/entities"
 

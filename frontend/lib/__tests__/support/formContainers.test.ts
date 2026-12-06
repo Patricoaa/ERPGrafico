@@ -81,6 +81,11 @@ describe("findFieldContainers", () => {
         expect(findFieldContainers(wrap(`<div className="flex gap-4"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-4"])
     })
 
+    it("un control variant=\"inline\" es de celda, no un campo: no hace contenedor de campos", () => {
+        expect(findFieldContainers(wrap(`<div className="flex items-center gap-2"><Icon /><LabeledSelect variant="inline" /></div>`))).toEqual([])
+        expect(findFieldContainers(wrap(`<div className="flex items-center gap-2"><Icon /><LabeledSelect variant="standalone" /></div>`))).toHaveLength(1)
+    })
+
     it("una fila flex con un campo y un botón al lado no es un contenedor de campos (§1: campo + control auxiliar)", () => {
         expect(findFieldContainers(wrap(`<div className="flex items-end gap-2"><LabeledInput /><Button /></div>`))).toEqual([])
         expect(findFieldContainers(wrap(`<div className="flex gap-2"><LabeledInput /><NotchedButton /></div>`))).toEqual([])

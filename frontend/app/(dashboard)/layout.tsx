@@ -1,5 +1,5 @@
 import { AuthGuard } from "@/components/auth"
-import { DashboardShell } from "@/components/layout/DashboardShell"
+import { DashboardChrome } from "./DashboardChrome"
 import { DebugClockBanner, ErrorBoundary } from '@/components/shared'
 
 export default function DashboardLayout({
@@ -12,9 +12,9 @@ export default function DashboardLayout({
             <ErrorBoundary>
                 <div className="flex h-screen flex-col">
                     <DebugClockBanner />
-                    <DashboardShell>
+                    <DashboardChrome>
                         {children}
-                    </DashboardShell>
+                    </DashboardChrome>
                 </div>
             </ErrorBoundary>
         </AuthGuard>
