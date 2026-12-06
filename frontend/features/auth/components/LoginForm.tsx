@@ -12,7 +12,7 @@ import {
     Form,
     FormField,
 } from "@/components/ui/form"
-import { Banner, LabeledInput, SubmitButton, fadeInClass } from '@/components/shared'
+import { Banner, FormStack, LabeledInput, SubmitButton, fadeInClass } from '@/components/shared'
 import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
@@ -67,53 +67,55 @@ export function LoginForm() {
 
             {/* Form */}
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 px-6 pb-6 pt-6">
-                    <FormField
-                        control={form.control}
-                        name="username"
-                        render={({ field, fieldState }) => (
-                            <LabeledInput
-                                label="Usuario"
-                                placeholder="nombre de usuario"
-                                autoComplete="username"
-                                autoFocus
-                                error={fieldState.error?.message}
-                                {...field}
-                            />
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="password"
-                        render={({ field, fieldState }) => (
-                            <LabeledInput
-                                type="password"
-                                label="Contraseña"
-                                placeholder="••••••••"
-                                autoComplete="current-password"
-                                error={fieldState.error?.message}
-                                {...field}
-                            />
-                        )}
-                    />
+                <form onSubmit={form.handleSubmit(onSubmit)} className="px-6 pb-6 pt-6">
+                    <FormStack>
+                        <FormField
+                            control={form.control}
+                            name="username"
+                            render={({ field, fieldState }) => (
+                                <LabeledInput
+                                    label="Usuario"
+                                    placeholder="nombre de usuario"
+                                    autoComplete="username"
+                                    autoFocus
+                                    error={fieldState.error?.message}
+                                    {...field}
+                                />
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="password"
+                            render={({ field, fieldState }) => (
+                                <LabeledInput
+                                    type="password"
+                                    label="Contraseña"
+                                    placeholder="••••••••"
+                                    autoComplete="current-password"
+                                    error={fieldState.error?.message}
+                                    {...field}
+                                />
+                            )}
+                        />
 
-                    {/* Error message */}
-                    {error && (
-                        <Banner tone="destructive" live="alert" className={fadeInClass({ from: "top", distance: 1, duration: 200 })}>
-                            {error}
-                        </Banner>
-                    )}
+                        {/* Error message */}
+                        {error && (
+                            <Banner tone="destructive" live="alert" className={fadeInClass({ from: "top", distance: 1, duration: 200 })}>
+                                {error}
+                            </Banner>
+                        )}
 
-                    {/* Submit */}
-                    <SubmitButton
-                        loading={form.formState.isSubmitting}
-                        size="lg"
-                        className="w-full"
-                        icon={false}
-                    >
-                        Ingresar
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                    </SubmitButton>
+                        {/* Submit */}
+                        <SubmitButton
+                            loading={form.formState.isSubmitting}
+                            size="lg"
+                            className="w-full"
+                            icon={false}
+                        >
+                            Ingresar
+                            <ArrowRight className="ml-2 h-4 w-4" />
+                        </SubmitButton>
+                    </FormStack>
                 </form>
             </Form>
 

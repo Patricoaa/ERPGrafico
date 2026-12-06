@@ -1,85 +1,4 @@
 {
-  "components/selectors/AdvancedContactSelector.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/AdvancedWorkOrderSelector.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/CategorySelector.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/ProductGridPicker/ProductCard.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/ProductGridPicker/ProductGrid.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/ProductGridPicker/ProductGridPicker.tsx": [
-    "en ciclo"
-  ],
-  "components/selectors/ProductGridPicker/index.ts": [
-    "en ciclo"
-  ],
-  "components/selectors/ProductGridPicker/product-card-model.ts": [
-    "en ciclo"
-  ],
-  "components/selectors/index.ts": [
-    "en ciclo"
-  ],
-  "components/shared/manufacturing/ManufacturingConfigFields.tsx": [
-    "en ciclo"
-  ],
-  "components/shared/manufacturing/ManufacturingContactField.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/CategoryClientView.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/CategoryDrawer.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/InventoryCountDetailDrawer.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/ProductAnalyticsModal.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/ProductClientView.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/ProductDrawer.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/ProductDrawerById.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/StockReport.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/index.ts": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/BulkVariantEditForm.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/ProductBasicInfo.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/ProductInventoryTab.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/ProductSubscriptionTab.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/ProductVariantsTab.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/VariantQuickEditForm.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/index.ts": [
-    "en ciclo"
-  ],
   "features/pos/hooks/useDraftSync.ts": [
     "en ciclo"
   ],
@@ -87,30 +6,6 @@
     "en ciclo"
   ],
   "features/pos/operator/index.ts": [
-    "en ciclo"
-  ],
-  "features/production/components/BOMDrawer.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/WorkOrderWizard.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/shared/OutsourcedServiceForm.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/ManufacturingConfigStep.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/ManufacturingConfigSummary.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/OutsourcingAssignmentStep.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/ProductSelectionStep.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/index.ts": [
     "en ciclo"
   ]
 }

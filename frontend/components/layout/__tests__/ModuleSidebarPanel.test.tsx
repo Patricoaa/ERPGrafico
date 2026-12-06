@@ -25,7 +25,7 @@ vi.mock("@/components/providers/GlobalModalProvider", () => ({
 }))
 vi.mock("@/features/notifications/hooks/useNotifications", () => ({ useNotifications: () => {} }))
 vi.mock("@/features/workflow", () => ({ getTasks: () => Promise.resolve([]) }))
-vi.mock("@/features/search", () => ({ useUniversalSearch: () => ({ results: [], isLoading: false }) }))
+vi.mock("@/hooks/useUniversalSearch", () => ({ useUniversalSearch: () => ({ results: [], isLoading: false }) }))
 vi.mock("@/components/shared", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/components/shared")>()
     return {

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 
-vi.mock("@/features/users/hooks/useUserSearch", () => ({
+vi.mock("@/hooks/useUserSearch", () => ({
     useUserSearch: () => ({ users: [], loading: false }),
     useSingleUser: (id: unknown) => ({ user: id ? { id: 1, username: "mgonzalez", email: "maria.gonzalez.perez@graficadelsur.cl" } : null }),
 }))
-vi.mock("@/features/users/hooks/useGroupSearch", () => ({
+vi.mock("@/hooks/useGroupSearch", () => ({
     useGroupSearch: () => ({ groups: [], loading: false }),
     useSingleGroup: () => ({ group: null }),
 }))

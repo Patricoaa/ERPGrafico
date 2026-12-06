@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { BaseModal, Numpad, ChoiceCard, ChoiceGroup, SelectionCheck, cardAnatomy, selectableCardClass, fadeInClass } from '@/components/shared'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { LabeledInput, LabeledSelect, MoneyDisplay, Section } from "@/components/shared"
+import { FormStack, LabeledInput, LabeledSelect, MoneyDisplay, Section } from "@/components/shared"
 import { formatMoney } from "@/lib/money"
 
 export interface PaymentAllocation {
@@ -328,70 +328,72 @@ export function PaymentMethodSelector({
         })
 
         return (
-            <div className={cn("space-y-4", fadeInClass({ from: "top" }))}>
-                <Section.Header spaced title="Datos Adicionales" />
+            <div className={fadeInClass({ from: "top" })}>
+                <FormStack>
+                    <Section.Header title="Datos Adicionales" />
 
-                {method === 'CHECK' && (
-                    <>
+                    {method === 'CHECK' && (
+                        <>
+                            <LabeledInput
+                                label="N° de Cheque"
+                                placeholder="Ej: 000123"
+                                value={currentAlloc.checkNumber || ""}
+                                onChange={(e) => update({ checkNumber: e.target.value })}
+                                required
+                            />
+                            <LabeledSelect
+                                label="Banco Emisor"
+                                value={currentAlloc.checkBankId?.toString() || ""}
+                                onChange={(val) => update({ checkBankId: val ? parseInt(val) : null })}
+                                options={banks.filter(b => b.is_active).map(b => ({ value: b.id.toString(), label: b.name }))}
+                                required
+                            />
+                            <LabeledInput
+                                label="Fecha Vencimiento"
+                                type="date"
+                                value={currentAlloc.checkDueDate || ""}
+                                onChange={(e) => update({ checkDueDate: e.target.value })}
+                            />
+                        </>
+                    )}
+
+                    {method === 'CREDIT_CARD' && (
                         <LabeledInput
-                            label="N° de Cheque"
-                            placeholder="Ej: 000123"
-                            value={currentAlloc.checkNumber || ""}
-                            onChange={(e) => update({ checkNumber: e.target.value })}
-                            required
+                            label="N° de Cuotas"
+                            type="number"
+                            min={1}
+                            max={36}
+                            value={(currentAlloc.installments || 1).toString()}
+                            onChange={(e) => {
+                                const val = parseInt(e.target.value) || 1
+                                update({ installments: Math.max(1, Math.min(36, val)) })
+                            }}
+                            placeholder="1"
                         />
+                    )}
+
+                    {method === 'DEBIT_CARD' && (
+                        <p className="text-xs text-muted-foreground">Débito directo desde la cuenta vinculada.</p>
+                    )}
+
+                    {methodsForType.filter(m => m.treasury_account != null).length > 1 && (
                         <LabeledSelect
-                            label="Banco Emisor"
-                            value={currentAlloc.checkBankId?.toString() || ""}
-                            onChange={(val) => update({ checkBankId: val ? parseInt(val) : null })}
-                            options={banks.filter(b => b.is_active).map(b => ({ value: b.id.toString(), label: b.name }))}
-                            required
+                            label={method === 'TRANSFER' ? 'Banco / Cuenta' : method === 'CREDIT_CARD' ? 'Tarjeta de Crédito' : method === 'DEBIT_CARD' ? 'Tarjeta Débito' : 'Cuenta'}
+                            value={currentAlloc.treasuryAccountId || ""}
+                            onChange={(val) => {
+                                const selectedMethod = methodsForType.find(m => String(m.treasury_account) === val)
+                                update({
+                                    treasuryAccountId: val,
+                                    paymentMethodId: selectedMethod?.id ?? null
+                                })
+                            }}
+                            options={methodsForType.filter(m => m.treasury_account != null).map((m) => ({
+                                value: String(m.treasury_account),
+                                label: `${m.name} (${m.treasury_account_name})`
+                            }))}
                         />
-                        <LabeledInput
-                            label="Fecha Vencimiento"
-                            type="date"
-                            value={currentAlloc.checkDueDate || ""}
-                            onChange={(e) => update({ checkDueDate: e.target.value })}
-                        />
-                    </>
-                )}
-
-                {method === 'CREDIT_CARD' && (
-                    <LabeledInput
-                        label="N° de Cuotas"
-                        type="number"
-                        min={1}
-                        max={36}
-                        value={(currentAlloc.installments || 1).toString()}
-                        onChange={(e) => {
-                            const val = parseInt(e.target.value) || 1
-                            update({ installments: Math.max(1, Math.min(36, val)) })
-                        }}
-                        placeholder="1"
-                    />
-                )}
-
-                {method === 'DEBIT_CARD' && (
-                    <p className="text-xs text-muted-foreground">Débito directo desde la cuenta vinculada.</p>
-                )}
-
-                {methodsForType.filter(m => m.treasury_account != null).length > 1 && (
-                    <LabeledSelect
-                        label={method === 'TRANSFER' ? 'Banco / Cuenta' : method === 'CREDIT_CARD' ? 'Tarjeta de Crédito' : method === 'DEBIT_CARD' ? 'Tarjeta Débito' : 'Cuenta'}
-                        value={currentAlloc.treasuryAccountId || ""}
-                        onChange={(val) => {
-                            const selectedMethod = methodsForType.find(m => String(m.treasury_account) === val)
-                            update({
-                                treasuryAccountId: val,
-                                paymentMethodId: selectedMethod?.id ?? null
-                            })
-                        }}
-                        options={methodsForType.filter(m => m.treasury_account != null).map((m) => ({
-                            value: String(m.treasury_account),
-                            label: `${m.name} (${m.treasury_account_name})`
-                        }))}
-                    />
-                )}
+                    )}
+                </FormStack>
             </div>
         )
     }

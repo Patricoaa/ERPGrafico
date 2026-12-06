@@ -1,6 +1,6 @@
 export { useUsers } from './useUsers'
 export { useGroupMutations } from './useGroupMutations'
-export { useUserSearch, useSingleUser } from './useUserSearch'
-export { useGroupSearch, useSingleGroup } from './useGroupSearch'
+export { useUserSearch, useSingleUser } from '@/hooks/useUserSearch'
+export { useGroupSearch, useSingleGroup } from '@/hooks/useGroupSearch'
 export { USER_KEYS, GROUP_KEYS } from './queryKeys'
 export { useBundles, useComposition, useSaveComposition, rbacKeys } from './useRbac'

@@ -34,12 +34,8 @@ export const MOVEMENTS_KEYS = {
     detail: (id: number) => [...MOVEMENTS_KEYS.details(), id] as const,
 }
 
-export const TREASURY_ACCOUNTS_KEYS = {
-    all: ['treasury-accounts'] as const,
-    lists: () => [...TREASURY_ACCOUNTS_KEYS.all, 'list'] as const,
-    details: () => [...TREASURY_ACCOUNTS_KEYS.all, 'detail'] as const,
-    detail: (id: number) => [...TREASURY_ACCOUNTS_KEYS.details(), id] as const,
-}
+export { TREASURY_ACCOUNTS_KEYS } from '@/lib/lookup-query-keys'
+import { TREASURY_ACCOUNTS_KEYS } from '@/lib/lookup-query-keys'
 
 export const PAYMENT_REFERENCES_KEYS = {
     all: ['payment-references'] as const,
