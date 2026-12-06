@@ -1,9 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useState, lazy, Suspense } from "react"
 import { Settings, Percent, FileText } from "lucide-react"
 import { BaseModal, DrawerLayout, RailNav, SettingsSaveBody, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
-import { VatRatesView, RcvSettingsView } from "@/features/settings"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const VatRatesView = lazy(() =>
+    import("@/features/settings").then((m) => ({ default: m.VatRatesView })),
+)
+const RcvSettingsView = lazy(() =>
+    import("@/features/settings").then((m) => ({ default: m.RcvSettingsView })),
+)
 
 interface AccountingSettingsModalProps {
     open?: boolean
@@ -59,8 +66,8 @@ export function AccountingSettingsModal({
                 >
                     <SettingsSaveBody>
                         <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                            {activeSection === "vat-rates" && <VatRatesView />}
-                            {activeSection === "rcv" && <RcvSettingsView />}
+                            {activeSection === "vat-rates" && <Suspense fallback={null}><VatRatesView /></Suspense>}
+                            {activeSection === "rcv" && <Suspense fallback={null}><RcvSettingsView /></Suspense>}
                         </div>
                     </SettingsSaveBody>
                 </DrawerLayout>
