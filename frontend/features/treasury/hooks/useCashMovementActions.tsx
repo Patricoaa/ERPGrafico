@@ -1,13 +1,18 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { lazy, Suspense, useState, type ReactNode } from "react"
 import { Ban, Trash2, RotateCcw } from "lucide-react"
 import { showApiError } from "@/lib/errors"
 import { ActionConfirmModal, type DocumentActionItem } from "@/components/shared"
 import type { DocumentLink } from "@/features/documents"
-import { AnnulPaymentModal, useCancelPayment, useCancelInvoice } from "@/features/orders"
+import { useCancelPayment, useCancelInvoice } from "@/hooks/useCancelDocuments"
 import { useAuth } from "@/contexts/AuthContext"
 import type { TreasuryMovement } from "../types"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const AnnulPaymentModal = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.AnnulPaymentModal })),
+)
 
 interface UseCashMovementActionsOptions {
     movement: TreasuryMovement | null | undefined
@@ -149,16 +154,18 @@ export function useCashMovementActions({ movement, onSuccess }: UseCashMovementA
                 reasonLabel="Motivo"
             />
             {annulState && (
-                <AnnulPaymentModal
-                    key={`${annulState.id}-${annulState.mode}`}
-                    open
-                    onOpenChange={(open) => { if (!open) setAnnulState(null) }}
-                    paymentId={annulState.id}
-                    paymentAmount={annulState.amount}
-                    isSale={false}
-                    mode={annulState.mode}
-                    onSuccess={() => { setAnnulState(null); onSuccess?.() }}
-                />
+                <Suspense fallback={null}>
+                    <AnnulPaymentModal
+                        key={`${annulState.id}-${annulState.mode}`}
+                        open
+                        onOpenChange={(open) => { if (!open) setAnnulState(null) }}
+                        paymentId={annulState.id}
+                        paymentAmount={annulState.amount}
+                        isSale={false}
+                        mode={annulState.mode}
+                        onSuccess={() => { setAnnulState(null); onSuccess?.() }}
+                    />
+                </Suspense>
             )}
         </>
     )

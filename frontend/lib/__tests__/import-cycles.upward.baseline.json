@@ -1,1 +1,5 @@
-{}
+{
+  "hooks/useCancelDocuments.ts": [
+    "features/realtime/index.ts"
+  ]
+}
