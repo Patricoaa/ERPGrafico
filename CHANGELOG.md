@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.82](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.81...v0.4.82) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **forms:** migra DteFolioFields y ManufacturingSpecsEditor a FormStack/FormGrid (ADR-0172 fase 4d-2) ([2fe1123](https://github.com/Patricoaa/ERPGrafico/commit/2fe1123bd0c6a84c99e4c8505a3f959eecfc34d1)), closes [#453](https://github.com/Patricoaa/ERPGrafico/issues/453)
+* **forms:** migra pestañas de producto, regla de precio y líneas de producción a FormStack/FormGrid (ADR-0172 fase 4d-1) ([dde3e3f](https://github.com/Patricoaa/ERPGrafico/commit/dde3e3f46c141150702c37dc39670e9f9f371d5d)), closes [#453](https://github.com/Patricoaa/ERPGrafico/issues/453)
+
 ### [0.4.81](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.80...v0.4.81) (2026-12-06)
 
 
