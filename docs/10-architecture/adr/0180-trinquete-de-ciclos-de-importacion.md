@@ -1,12 +1,12 @@
 ---
 id: 0180
-title: Trinquete de ciclos de importación del frontend
+title: Ciclos de importación del frontend: trinquete y meta de cero
 status: Accepted
 date: 2026-12-05
 author: core-team
 ---
 
-# 0180 — Trinquete de ciclos de importación del frontend
+# 0180 — Ciclos de importación del frontend: trinquete y meta de cero
 
 ## Contexto
 
@@ -38,12 +38,24 @@ Una feature nueva con dependencias debe añadirse.
 Una definición derivada de una entidad (`views`, columnas recortadas) que se lea a nivel de módulo se
 declara en el archivo de la entidad.
 
+## Estado final (F6, 2026-12-06)
+
+Con las listas vacías (`back-feature`, `own-barrel` y `design-cycle` en 0; `upward` reducida a solo dos
+imports de `features/realtime` desde `/hooks`, que no forman ciclo) el grafo de ejecución no tiene ninguna
+componente cíclica. Las listas y el orden de features eran andamiaje: se retiran y
+`import-cycles.contract.test.ts` queda con una sola comprobación, que **no exista ninguna componente
+cíclica de imports en ejecución**. Si falla, el mensaje nombra los archivos del ciclo. Las técnicas que lo
+vaciaron: mover la pieza genérica a `/hooks` o `lib` con reexporte desde la feature, claves raíz
+compartidas en `lib/query-roots.ts`, y `React.lazy` + `Suspense` para componentes (ADR-0181).
+
+El orden de features deja de ser una regla vigente: ya no se comprueba. Evitar un ciclo no exige respetarlo.
+
 ## Consecuencias
 
 - El acoplamiento deja de crecer sin que nadie lo vea. El test tarda unos 17 s.
 - Mientras `back-feature` tenga entradas, un import a favor del orden todavía puede abrir un recorrido
   circular nuevo combinándose con ellas. La garantía completa llega con la lista vacía.
-- Al llegar a cero, las listas se reemplazan por una sola comprobación: ninguna componente cíclica.
+- Al llegar a cero, las listas se reemplazan por una sola comprobación: ninguna componente cíclica (hecho en F6, ver «Estado final»).
 
 Línea base (2026-12-05): 773 archivos en ciclo; mediana de 1.378 módulos propios alcanzables por página
 (161 páginas); 1.380 desde `app/layout.tsx`; paso `Build` de CI, 1 min 47 s. No se midió la memoria.
