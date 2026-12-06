@@ -38,7 +38,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "components/shared/GenericWizard.tsx": { kind: "primitive" },
     "components/shared/NumpadModal.tsx": { kind: "primitive" },
     "components/shared/UnsavedChangesDialog.tsx": { kind: "primitive" },
-    "components/tools/CostCalculatorModal.tsx": { kind: "viewer" },
+    "features/inventory/components/CostCalculatorModal.tsx": { kind: "viewer" },
     "features/accounting/components/AccountingSettingsModal.tsx": { kind: "workspace" },
     "features/accounting/hooks/useReopenConfirm.tsx": { kind: "host" },
     "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": { kind: "operation", form: "review" },

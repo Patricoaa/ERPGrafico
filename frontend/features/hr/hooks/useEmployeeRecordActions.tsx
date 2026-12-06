@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useGlobalModals } from "@/components/providers"
-import { ActionConfirmModal, DatePicker, LabeledContainer } from "@/components/shared"
+import { ActionConfirmModal, DatePicker, FormStack, LabeledContainer } from "@/components/shared"
 import { parseDateOnly, toDateOnlyISO } from "@/lib/utils"
 import type { EmployeeActionsCtx, EmployeeRecord } from "../employeeActions"
 import { useEmployeeMutations } from "./useEmployeeMutations"
@@ -45,7 +45,7 @@ export function useEmployeeRecordActions(): { ctx: EmployeeActionsCtx; dialogs: 
             confirmText={isArchiving ? "Archivar" : "Restaurar"}
             disabled={isArchiving && !endDate}
             description={isArchiving ? (
-                <div className="space-y-4">
+                <FormStack>
                     <p>
                         ¿Archivar la ficha de <strong>{name}</strong>?
                         Dejará de recibir liquidaciones automáticas y de aparecer al crear anticipos o inasistencias.
@@ -58,7 +58,7 @@ export function useEmployeeRecordActions(): { ctx: EmployeeActionsCtx; dialogs: 
                             className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
                         />
                     </LabeledContainer>
-                </div>
+                </FormStack>
             ) : (
                 <p>
                     ¿Restaurar la ficha de <strong>{name}</strong>?

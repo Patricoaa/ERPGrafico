@@ -14,8 +14,6 @@ import { useHeader } from "@/components/providers/HeaderProvider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { PrepressPanel, UniversalSearch, fadeInClass } from '@/components/shared'
-import { usePendingTasksCount } from "@/features/workflow"
-import { useDocumentScanner } from "@/features/documents"
 import { WorkspaceTools } from "./WorkspaceTools"
 import { useToolPanels } from "./useToolPanels"
 import { Menu } from "lucide-react"
@@ -27,7 +25,7 @@ const TaskInboxModal = dynamic(
 )
 
 const CostCalculatorModal = dynamic(
-    () => import("@/components/tools/CostCalculatorModal").then(m => ({ default: m.CostCalculatorModal })),
+    () => import("@/features/inventory/components/CostCalculatorModal").then(m => ({ default: m.CostCalculatorModal })),
     { ssr: false },
 )
 
@@ -47,7 +45,13 @@ const POSExternalReasonModal = dynamic(
     { ssr: false },
 )
 
-function DashboardShellInner({ children }: { children: React.ReactNode }) {
+interface DashboardShellProps {
+    children: React.ReactNode
+    /** Insignia de la Bandeja; la calcula `app/(dashboard)` porque la capa genérica no importa features. */
+    pendingTasksCount?: number
+}
+
+function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShellProps) {
     const pathname = usePathname()
 
     const {
@@ -55,7 +59,6 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         isCalculatorOpen, openCalculator, closeCalculator, hasOpenedCalculator,
         isInboxOpen, openInbox, closeInbox,
     } = useToolPanels()
-    const pendingTasksCount = usePendingTasksCount()
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
     const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false)
     const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false)
@@ -64,8 +67,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
     const { config, moduleNavigation } = useHeader()
     const { totalSheetsWidth } = useGlobalModals()
-    useDocumentScanner()
-    
+
     // La navegación del módulo sobrevive a PageHeaders anidados sin `navigation` (ADR-0079)
     const nav = config?.navigation
         ?? (moduleNavigation?.moduleId === currentModuleId ? moduleNavigation.navigation : undefined)
@@ -213,8 +215,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     )
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({ children, pendingTasksCount }: DashboardShellProps) {
     return (
-        <DashboardShellInner>{children}</DashboardShellInner>
+        <DashboardShellInner pendingTasksCount={pendingTasksCount}>{children}</DashboardShellInner>
     )
 }

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
 import type { Account } from '@/types/entities'
 
-import { ACCOUNT_KEYS } from './queryKeys'
+import { ACCOUNT_KEYS } from '@/lib/lookup-query-keys'
 import { staleTime } from '@/lib/query-config'
 
 export { ACCOUNT_KEYS }

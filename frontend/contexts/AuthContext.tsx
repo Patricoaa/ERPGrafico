@@ -5,7 +5,7 @@ import {useRouter} from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from "@/lib/api";
-import { authApi } from "@/features/auth/api/authApi";
+import { authApi } from "@/hooks/authApi";
 import { useTheme } from "next-themes";
 import { setClientToken, removeClientTokens, getClientToken } from "@/lib/client-token";
 import type { AppGroup } from "@/types/entities";

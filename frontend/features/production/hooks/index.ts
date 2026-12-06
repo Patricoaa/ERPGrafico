@@ -6,7 +6,7 @@ export { useActiveBom } from './useActiveBom'
 export type { BomSuggestion } from './useActiveBom'
 export { useSaleOrderManufacturableLines } from './useSaleOrderManufacturableLines'
 export { useWorkOrders, useWorkOrder } from './useWorkOrders'
-export { useWorkOrderSearch } from './useWorkOrderSearch'
+export { useWorkOrderSearch } from '@/hooks/useWorkOrderSearch'
 export {
   useWorkOrderMutations,
   WORK_ORDER_QUERY_KEY,

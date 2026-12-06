@@ -7,7 +7,7 @@ import {CheckCircle2, Circle, User, Paperclip, MessageSquare, Download, AlertCir
 import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { LabeledInput, LabeledContainer, Chip, fadeInClass } from "@/components/shared"
+import { FormGrid, FormStack, LabeledInput, LabeledContainer, Chip, fadeInClass } from "@/components/shared"
 
 interface TaskActionCardProps {
     task: Task
@@ -64,7 +64,7 @@ export function TaskActionCard({
                             <span>Sin asignar</span>
                         )}
                     </div>
-                    
+
                     {isPending && canComplete && (
                         <Button 
                             variant="ghost" 
@@ -112,29 +112,33 @@ export function TaskActionCard({
             {isPending && isExpanded && (
                 <div className="mt-2 ml-7">
                     {canComplete ? (
-                        <div className={cn("bg-background p-3 rounded border border-warning/20 space-y-3", fadeInClass({ from: "top", distance: 1 }))}>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <LabeledInput
-                                    label="Comentarios"
-                                    as="textarea"
-                                    rows={3}
-                                    placeholder="Agregar notas u observaciones técnicas..."
-                                    value={notesValue}
-                                    onChange={(e) => onNotesChange?.(e.target.value)}
-                                />
-                                <div className="flex flex-col justify-between gap-3">
-                                    <LabeledContainer label="Adjuntar Evidencia">
-                                        <Input
-                                            type="file"
-                                            className="border-0 shadow-none focus-visible:ring-0 text-xs h-control-sm"
-                                            onChange={(e) => onFileChange?.(e.target.files ? e.target.files[0] : null)}
-                                        />
-                                    </LabeledContainer>
-                                    <p className="text-3xs text-warning-text/80 italic leading-tight">
-                                        * Al avanzar a la siguiente etapa, esta validación se marcará como completada automáticamente.
-                                    </p>
-                                </div>
-                            </div>
+                        <div className={cn("bg-background p-3 rounded border border-warning/20", fadeInClass({ from: "top", distance: 1 }))}>
+                            <FormGrid>
+                                <FormGrid.Item span={2}>
+                                    <LabeledInput
+                                        label="Comentarios"
+                                        as="textarea"
+                                        rows={3}
+                                        placeholder="Agregar notas u observaciones técnicas..."
+                                        value={notesValue}
+                                        onChange={(e) => onNotesChange?.(e.target.value)}
+                                    />
+                                </FormGrid.Item>
+                                <FormGrid.Item span={2}>
+                                    <FormStack>
+                                        <LabeledContainer label="Adjuntar Evidencia">
+                                            <Input
+                                                type="file"
+                                                className="border-0 shadow-none focus-visible:ring-0 text-xs h-control-sm"
+                                                onChange={(e) => onFileChange?.(e.target.files ? e.target.files[0] : null)}
+                                            />
+                                        </LabeledContainer>
+                                        <p className="text-3xs text-warning-text/80 italic leading-tight">
+                                            * Al avanzar a la siguiente etapa, esta validación se marcará como completada automáticamente.
+                                        </p>
+                                    </FormStack>
+                                </FormGrid.Item>
+                            </FormGrid>
                         </div>
                     ) : (
                         <div className="flex items-center gap-1.5 text-3xs bg-destructive/10 px-3 py-2 rounded text-destructive border border-destructive/20">
@@ -144,12 +148,12 @@ export function TaskActionCard({
                     )}
                 </div>
             )}
-            
+
             {/* Show permission warning even if not expanded if user can't complete */}
             {isPending && !canComplete && !isExpanded && (
-               <Chip size="sm" intent="destructive" icon={AlertCircle} className="ml-7 mt-1 w-fit">
-                   Requiere validación por: {task.assigned_to_data?.username || task.assigned_group_name || "responsable asignado"}
-               </Chip>
+                <Chip size="sm" intent="destructive" icon={AlertCircle} className="ml-7 mt-1 w-fit">
+                    Requiere validación por: {task.assigned_to_data?.username || task.assigned_group_name || "responsable asignado"}
+                </Chip>
             )}
         </div>
     )
