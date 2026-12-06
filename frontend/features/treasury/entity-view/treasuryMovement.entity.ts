@@ -100,3 +100,11 @@ export const treasuryMovementViews = treasuryMovementEntity.views({
         },
     },
 })
+
+/**
+ * Lista de movimientos de caja de la ficha de la sesión POS (ADR-0087), tabla compacta. Se declara
+ * junto a la entidad: en otro módulo la leería a medio evaluar si un ciclo de imports entra por aquí (#496).
+ */
+export const posSessionMovementViews = treasuryMovementEntity.views({
+    table: { columns: ["createdAt", "movementType", "reason", "createdBy", "amount"] },
+})

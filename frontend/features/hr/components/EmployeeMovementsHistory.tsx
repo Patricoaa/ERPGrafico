@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import type { EmployeeMovement } from "@/types/hr"
 import { useEmployeeMovementHistory } from "../hooks/useEmployeeMovementHistory"
-import { employeeMovementEntity, employeeMovementViews } from "../entity-view/employeeMovement.entity"
+import { employeeMovementEntity, employeeMovementHistoryColumns } from "../entity-view/employeeMovement.entity"
 import { employeeMovementHistoryActions } from "../employeeMovementActions"
 import { LoanScheduleTable } from "./LoanScheduleTable"
 import { NewEmployeeMovementFlow } from "./NewEmployeeMovementFlow"
@@ -15,8 +15,6 @@ interface EmployeeMovementsHistoryProps {
     employeeId: number
     onOpen: (movement: EmployeeMovement) => void
 }
-
-const HISTORY_COLUMNS = employeeMovementViews.table.without("employee")
 
 /** Historial unificado de pagos, anticipos y préstamos de un empleado, con el estado de cada uno (ADR-0156). */
 export function EmployeeMovementsHistory({ employeeId, onOpen }: EmployeeMovementsHistoryProps) {
@@ -49,7 +47,7 @@ export function EmployeeMovementsHistory({ employeeId, onOpen }: EmployeeMovemen
                 actions={employeeMovementHistoryActions.forCollection({ onViewSchedule: setScheduleOf })}
             >
                 <Collection.View
-                    table={HISTORY_COLUMNS}
+                    table={employeeMovementHistoryColumns}
                     emptyTitle="Sin movimientos"
                     emptyDescription="Los pagos, anticipos y préstamos del empleado aparecerán aquí."
                 />
