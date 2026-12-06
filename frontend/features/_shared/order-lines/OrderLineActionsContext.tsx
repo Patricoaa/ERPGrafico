@@ -1,7 +1,7 @@
 "use client"
 
 import React, { createContext, useContext } from "react"
-import type { OrderLine } from "../../types"
+import type { OrderLine } from "@/features/orders"
 
 interface OrderLineActionsContextValue {
     onCreateWorkOrder?: (line: OrderLine) => void
