@@ -1,8 +1,13 @@
 "use client"
 
-import { AccountDrawer } from "@/features/finance"
+import { lazy, Suspense } from "react"
 import { useAccounts } from "../hooks/useAccounts"
 import type { Account } from "../types"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const AccountDrawer = lazy(() =>
+    import("@/features/finance").then((m) => ({ default: m.AccountDrawer })),
+)
 
 interface AccountRecordDrawerProps {
     account: Account
@@ -21,13 +26,15 @@ interface AccountRecordDrawerProps {
 export function AccountRecordDrawer({ account, recordPending = false, open, onOpenChange, onSuccess }: AccountRecordDrawerProps) {
     const { accounts } = useAccounts()
     return (
-        <AccountDrawer
-            accounts={accounts}
-            account={account}
-            recordPending={recordPending}
-            open={open}
-            onOpenChange={onOpenChange}
-            onSuccess={() => onSuccess?.()}
-        />
+        <Suspense fallback={null}>
+            <AccountDrawer
+                accounts={accounts}
+                account={account}
+                recordPending={recordPending}
+                open={open}
+                onOpenChange={onOpenChange}
+                onSuccess={() => onSuccess?.()}
+            />
+        </Suspense>
     )
 }

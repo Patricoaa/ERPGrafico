@@ -2,15 +2,19 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React from "react"
+import React, { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
-import { AccountDrawer } from "@/features/finance"
 import { useAccounts } from "@/features/accounting/hooks/useAccounts"
 import { useRecordActions } from "@/features/_shared"
 import { useAccountRecordActions } from "../hooks/useAccountRecordActions"
 import { accountActions } from "./accountActions"
 import { buildAccountTree } from "../utils/accountTree"
 import { accountEntity, accountViews } from "../entity-view/account.entity"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const AccountDrawer = lazy(() =>
+    import("@/features/finance").then((m) => ({ default: m.AccountDrawer })),
+)
 
 interface AccountsClientViewProps {
     externalOpen?: boolean
@@ -65,14 +69,16 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
 
             <EntityPanelTab label="accounting.account" {...panel.tab}>
                 {(open) => (
-                    <AccountDrawer
-                        accounts={flatAccounts}
-                        onSuccess={() => {
-                            refetch()
-                        }}
-                        open={open}
-                        onOpenChange={(open) => { if (!open) panel.close() }}
-                    />
+                    <Suspense fallback={null}>
+                        <AccountDrawer
+                            accounts={flatAccounts}
+                            onSuccess={() => {
+                                refetch()
+                            }}
+                            open={open}
+                            onOpenChange={(open) => { if (!open) panel.close() }}
+                        />
+                    </Suspense>
                 )}
             </EntityPanelTab>
 
