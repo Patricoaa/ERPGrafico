@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.80](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.79...v0.4.80) (2026-12-06)
+
+
+### 🐛 Bug Fixes
+
+* **frontend:** dos definiciones de entidad ya no dependen del orden de importación ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([ce04e40](https://github.com/Patricoaa/ERPGrafico/commit/ce04e40c9bebf634a39584c157b0b109396012d1))
+
+
+### 🧪 Testing
+
+* **frontend:** trinquete de ciclos de importación, ADR-0180 y regla G61 ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([2fe9a63](https://github.com/Patricoaa/ERPGrafico/commit/2fe9a63fded5ddc24d79b937cde502c87e8d4fc1))
+
 ### [0.4.79](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.78...v0.4.79) (2026-12-05)
 
 
