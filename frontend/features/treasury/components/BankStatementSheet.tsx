@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, lazy, Suspense } from "react"
 import { Activity, Download, FileText, Link2, ListChecks, Trash2 } from "lucide-react"
 import { useGlobalModalActions, useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -16,14 +16,8 @@ import {
     type LifecycleStep,
 } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import {
-    StatementDetailPanel,
-    canDeleteStatement,
-    canReconcileStatement,
-    deleteBlockedReason,
-    useDeleteStatementMutation,
-    useDownloadStatementFile,
-} from "@/features/finance"
+import { canDeleteStatement, canReconcileStatement, deleteBlockedReason } from "@/lib/statement-rules"
+import { useDeleteStatementMutation, useDownloadStatementFile } from "@/hooks/useStatementFileActions"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
     DocumentPreviewModal,
@@ -37,6 +31,11 @@ import { formatCurrency } from "@/lib/money"
 import { format } from "date-fns"
 import { toDate } from "@/lib/utils"
 import { useBankStatement, type BankStatementData } from "@/features/treasury/hooks/useBankStatement"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const StatementDetailPanel = lazy(() =>
+    import("@/features/finance").then((m) => ({ default: m.StatementDetailPanel })),
+)
 
 const LABEL = "treasury.bankstatement"
 const AUDIT_TYPE = "bankstatement" as const
@@ -122,7 +121,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
         { value: "summary", label: "Resumen", icon: FileText, content: <BankStatementSummaryTab statement={statement} /> },
         {
             value: "lines", label: "Líneas", icon: ListChecks, badge: statement.total_lines,
-            content: <StatementDetailPanel statementId={statement.id} detailOnly />,
+            content: <Suspense fallback={null}><StatementDetailPanel statementId={statement.id} detailOnly /></Suspense>,
         },
         {
             value: "relations", label: "Relaciones", icon: Link2, badge: relationsTotal(relations),

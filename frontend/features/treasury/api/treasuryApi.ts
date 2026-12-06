@@ -329,6 +329,26 @@ export const treasuryApi = {
         return data as Record<string, unknown>
     },
 
+    /** Alta de pago/movimiento desde el formulario (con clave de idempotencia). */
+    registerPayment: async (payload: Record<string, unknown>, idempotencyKey?: string): Promise<unknown> => {
+        const { data } = await api.post<unknown>('/treasury/payments/register_movement/', payload, {
+            headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+        })
+        return data
+    },
+
+    /** Edición de un pago con el payload crudo del formulario. */
+    updatePaymentFromForm: async (id: number, payload: Record<string, unknown>): Promise<unknown> => {
+        const { data } = await api.patch<unknown>(`/treasury/payments/${id}/`, payload)
+        return data
+    },
+
+    /** Facturas para vincular a un pago. */
+    getBillingInvoices: async (): Promise<Record<string, unknown>[]> => {
+        const { data } = await api.get<{ results: Record<string, unknown>[] }>('/billing/invoices/')
+        return data.results
+    },
+
     updatePayment: async (id: number, payload: PaymentUpdatePayload): Promise<Record<string, unknown>> => {
         const { data } = await api.patch(`/treasury/payments/${id}/`, payload)
         return data as Record<string, unknown>

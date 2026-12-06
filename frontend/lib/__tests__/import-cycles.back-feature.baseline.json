@@ -15,14 +15,8 @@
   "features/tax/components/wizard/F29PaymentStep.tsx": [
     "features/treasury/index.ts"
   ],
-  "features/treasury/components/BankStatementSheet.tsx": [
-    "features/finance/index.ts"
-  ],
   "features/treasury/components/POSSessionSheet.tsx": [
     "features/pos/index.ts"
-  ],
-  "features/treasury/components/PaymentFormDrawer.tsx": [
-    "features/finance/index.ts"
   ],
   "features/treasury/components/PaymentSheet.tsx": [
     "features/orders/index.ts"
