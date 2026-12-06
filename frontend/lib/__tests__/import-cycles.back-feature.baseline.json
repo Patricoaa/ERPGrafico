@@ -39,9 +39,6 @@
   "features/inventory/components/product/VariantQuickEditForm.tsx": [
     "features/production/index.ts"
   ],
-  "features/production/components/steps/SaleOrderProductStep.tsx": [
-    "features/orders/index.ts"
-  ],
   "features/purchasing/components/PurchaseOrdersView.tsx": [
     "features/orders/index.ts"
   ],
