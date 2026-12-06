@@ -5,12 +5,6 @@
   "features/treasury/components/PaymentFormDrawer.tsx": [
     "features/finance/index.ts"
   ],
-  "features/treasury/components/PaymentSheet.tsx": [
-    "features/orders/index.ts"
-  ],
-  "features/treasury/hooks/useCashMovementActions.tsx": [
-    "features/orders/index.ts"
-  ],
   "features/treasury/loans/LoanDisburseDrawer.tsx": [
     "features/settings/index.ts"
   ]

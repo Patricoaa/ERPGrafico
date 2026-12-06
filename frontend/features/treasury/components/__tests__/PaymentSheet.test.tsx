@@ -33,11 +33,11 @@ vi.mock("@/features/documents", async (importOriginal) => ({
     useInvalidateDocuments: () => vi.fn(),
 }))
 vi.mock("@/features/finance", () => ({ financeApi: {} }))
-vi.mock("@/features/orders", () => ({
+vi.mock("@/hooks/useCancelDocuments", () => ({
     useCancelPayment: () => ({ cancelPayment: vi.fn() }),
     useCancelInvoice: () => ({ cancelInvoice: vi.fn() }),
-    AnnulPaymentModal: () => null,
 }))
+vi.mock("@/features/orders", () => ({ AnnulPaymentModal: () => null }))
 vi.mock("@/features/treasury/hooks/usePayment", () => ({
     usePayment: () => ({
         data: { id: 9, display_id: "PAG-000009", status: "POSTED", amount: "1000", movement_type: "OUTBOUND" },

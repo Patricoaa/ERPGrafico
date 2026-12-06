@@ -10,9 +10,8 @@ import { AnnulPaymentModal } from "../components/AnnulPaymentModal"
 import {
     useAnnulLogistics,
     useAnnulWorkOrder,
-    useCancelInvoice,
-    useCancelPayment,
 } from "./useOrdersMutations"
+import { useCancelInvoice, useCancelPayment } from "@/hooks/useCancelDocuments"
 import type { Order, WorkOrder } from "../types"
 
 interface ConfirmState {
