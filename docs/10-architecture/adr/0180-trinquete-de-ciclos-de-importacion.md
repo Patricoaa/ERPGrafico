@@ -32,10 +32,7 @@ no cuentan.
 | `back-feature` | Una feature solo importa features situadas después en el orden declarado | 61 |
 | `design-cycle` | Ningún archivo nuevo en un ciclo que no dependa de barrels | 38 |
 
-Orden de features (`FEATURE_ORDER` en el test): credits, partners, treasury, sales, pos, inventory,
-orders, billing, settings, users, hr, profile, contacts, production, purchasing, accounting, finance,
-tax, _shared, documents, notes, workflow, comments, notifications, audit, realtime. Lo calculó una
-heurística que minimiza los imports en contra; cambiarlo es válido si el total de excepciones no sube.
+Orden de features (`FEATURE_ORDER` en el test): profile, credits, partners, contacts, pos, orders, sales, notes, billing, purchasing, settings, users, hr, production, inventory, finance, treasury, accounting, tax, _shared, documents, workflow, comments, notifications, audit, realtime. Lo calculó una búsqueda local que minimiza los imports en contra (2026-12-06: 35 sobre 61 que daba el orden inicial, los 17 pares con dependencia en ambos sentidos); cambiarlo es válido si el total de excepciones no sube.
 Una feature nueva con dependencias debe añadirse.
 
 Una definición derivada de una entidad (`views`, columnas recortadas) que se lea a nivel de módulo se
