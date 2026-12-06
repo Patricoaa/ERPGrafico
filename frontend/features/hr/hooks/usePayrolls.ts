@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getPayrolls, getPayroll, getPayrollConcepts, getPayrollPayments } from '../api/hrApi'
-import { getEmployeePayrollPreview } from '@/features/profile'
+import { getEmployeePayrollPreview } from '../api/hrApi'
 import type {Payroll, PayrollConcept, PayrollPayment} from '@/types/hr'
 import type { FilterState } from '@/components/shared'
 import { staleTime } from '@/lib/query-config'

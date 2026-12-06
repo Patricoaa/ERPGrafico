@@ -1,9 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, lazy, Suspense } from "react"
 import { Settings, Globe, Building2 } from "lucide-react"
 import { BaseModal, DrawerLayout, RailNav, SettingsSaveBody, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
-import { HRSettingsView } from "@/features/settings"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const HRSettingsView = lazy(() =>
+    import("@/features/settings").then((m) => ({ default: m.HRSettingsView })),
+)
 
 interface HRSettingsModalProps {
     open?: boolean
@@ -60,7 +64,9 @@ export function HRSettingsModal({
                 <SettingsSaveBody>
                     <div className="flex-1 min-h-0 min-w-0 flex flex-col">
                         {(activeSection === "global" || activeSection === "previsional") && (
-                            <HRSettingsView activeTab={activeSection} />
+                            <Suspense fallback={null}>
+                                <HRSettingsView activeTab={activeSection} />
+                            </Suspense>
                         )}
                     </div>
                 </SettingsSaveBody>

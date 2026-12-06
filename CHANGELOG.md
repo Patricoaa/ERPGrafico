@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.88](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.87...v0.4.88) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** hr deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([b98b59b](https://github.com/Patricoaa/ERPGrafico/commit/b98b59b4c4504ddc9a9ad1149beacb4be3c11e52))
+
+### [0.4.87](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.86...v0.4.87) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** purchasing deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([40ea1f6](https://github.com/Patricoaa/ERPGrafico/commit/40ea1f68f2888cac1d951d7f4d95c1362d4742a0))
+
+### [0.4.86](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.85...v0.4.86) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** accounting carga bajo demanda lo que va contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([7755190](https://github.com/Patricoaa/ERPGrafico/commit/7755190eac8007cc3e4e917f7704b54646418a58))
+
 ### [0.4.85](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.84...v0.4.85) (2026-12-06)
 
 
