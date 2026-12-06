@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.86](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.85...v0.4.86) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** accounting carga bajo demanda lo que va contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([7755190](https://github.com/Patricoaa/ERPGrafico/commit/7755190eac8007cc3e4e917f7704b54646418a58))
+
 ### [0.4.85](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.84...v0.4.85) (2026-12-06)
 
 
