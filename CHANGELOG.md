@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.89](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.88...v0.4.89) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** shared deja de importar selectors y se cortan cuatro ciclos de ejecución ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([2e2b8a3](https://github.com/Patricoaa/ERPGrafico/commit/2e2b8a32f558373339e133835a21c19f4de772af))
+
+
+### 🧪 Testing
+
+* **frontend:** contratos y listas siguen a los archivos movidos ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([4663c0e](https://github.com/Patricoaa/ERPGrafico/commit/4663c0e4673cbf4a9c6ff2f7844da643c55d3716))
+
+
+### 📚 Documentation
+
+* la ruta citada de AccountingLinesTable sigue al archivo movido ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([0133a20](https://github.com/Patricoaa/ERPGrafico/commit/0133a206dfc31bb4b9b0a325825e804d9b4d7827))
+
 ### [0.4.88](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.87...v0.4.88) (2026-12-06)
 
 
