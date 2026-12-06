@@ -6,7 +6,8 @@ import { Collection, useCollectionQuery, useEntityCollection } from "@/component
 import type { MultiSelectOption } from '@/types/unified-search'
 import { stockReportActions, type StockReportActionsCtx } from './stockReportActions'
 import { useStockReport } from "@/features/inventory/hooks/useStockReport"
-import { useCategories, useWarehouses } from '@/features/inventory'
+import { useCategories } from '../hooks/useCategories'
+import { useWarehouses } from '../hooks/useWarehouses'
 import { stockReportEntity, stockReportViews, type StockReportItem } from "@/features/inventory/entity-view/stockReport.entity"
 import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 

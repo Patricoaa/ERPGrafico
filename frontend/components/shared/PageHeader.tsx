@@ -2,7 +2,8 @@
 
 import React from "react"
 import { Button } from "@/components/ui/button"
-import { ActionFoldButton, DynamicIcon } from '@/components/shared'
+import { ActionFoldButton } from './ActionFoldButton'
+import { DynamicIcon } from './DynamicIcon'
 import { type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 

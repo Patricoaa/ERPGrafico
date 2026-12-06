@@ -18,7 +18,7 @@ import { LedgerSummaryPanel } from "@/features/accounting/components/LedgerSumma
 
 import type { LedgerData, LedgerMovement } from "@/features/accounting/types"
 import { ledgerMovementActions, type LedgerMovementActionsCtx } from './ledgerMovementActions'
-import { ledgerMovementEntity, ledgerMovementDrawerViews } from "@/features/accounting"
+import { ledgerMovementEntity, ledgerMovementDrawerViews } from "../entity-view/ledgerMovement.entity"
 
 const LEDGER_PERIOD_PRESETS = presetsOf(REPORT_PERIOD_PRESETS)
 

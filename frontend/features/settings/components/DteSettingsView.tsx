@@ -3,7 +3,7 @@
 import React from "react"
 import { useForm, type UseFormReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useBillingSettings } from "@/features/settings"
+import { useBillingSettings } from "../hooks/useBillingSettings"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Form, FormField } from "@/components/ui/form"

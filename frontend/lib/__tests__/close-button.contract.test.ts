@@ -76,9 +76,9 @@ describe('close-button contract', () => {
   });
 
   describe('PanelHeader — renders SheetCloseButton when onClose provided', () => {
-    it('imports SheetCloseButton from shared barrel', () => {
+    it('imports the shared SheetCloseButton (sibling file, ADR-0180)', () => {
       const src = shared.panelHeader;
-      expect(/import \{ SheetCloseButton \} from ['"]@\/components\/shared/.test(src)).toBe(true);
+      expect(/import \{ SheetCloseButton \} from ['"]\.\/SheetCloseButton['"]/.test(src)).toBe(true);
     });
 
     it('renders SheetCloseButton in centered layout when onClose provided', () => {
@@ -186,9 +186,9 @@ describe('close-button contract', () => {
   });
 
   describe('UniversalSearch — authorized exception, uses SheetCloseButton inline', () => {
-    it('imports SheetCloseButton from shared barrel', () => {
+    it('imports the shared SheetCloseButton (sibling file, ADR-0180)', () => {
       const src = shared.universalSearch;
-      expect(/import \{.*SheetCloseButton.*\} from ['"]@\/components\/shared/.test(src)).toBe(true);
+      expect(/import \{.*SheetCloseButton.*\} from ['"]\.\/SheetCloseButton['"]/.test(src)).toBe(true);
     });
 
     it('uses SheetCloseButton (not inline X) for close action', () => {

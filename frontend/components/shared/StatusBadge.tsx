@@ -19,7 +19,7 @@
 
 import React from 'react'
 import { resolveStatus } from '@/lib/badge-resolvers'
-import { Badge } from '@/components/shared'
+import { Badge } from './Badge'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 import type { BadgeIntent } from '@/lib/badge-resolvers'

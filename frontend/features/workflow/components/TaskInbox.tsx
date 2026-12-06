@@ -4,13 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from "react"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 import { type Task } from '@/features/workflow/api/workflowApi'
-import {
-    getNotifications,
-    getUnreadNotificationCount,
-    markNotificationRead,
-    markAllNotificationsRead,
-    type Notification,
-} from "@/features/workflow"
+import { getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, type Notification } from "../api/workflowApi"
 import { useNotifications, type NotificationPayload } from "@/features/notifications"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

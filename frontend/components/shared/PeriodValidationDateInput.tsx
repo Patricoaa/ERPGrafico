@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react"
 import { Loader2 } from "lucide-react"
 import { usePeriodValidation } from "@/hooks/usePeriodValidation"
 import { cn } from "@/lib/utils"
-import { DatePicker, LabeledContainer } from '@/components/shared'
+import { DatePicker } from './DatePicker'
+import { LabeledContainer } from './LabeledContainer'
 
 import { format } from "date-fns"
 

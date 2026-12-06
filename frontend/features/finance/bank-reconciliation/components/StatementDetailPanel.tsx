@@ -14,11 +14,12 @@ import { ActionConfirmModal, Metric, MetricStrip, SkeletonShell } from "@/compon
 import { statementLineUnmatchActions, type StatementLineUnmatchActionsCtx } from "@/features/treasury"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
-import { useStatementQuery, useUnmatchMutation } from "@/features/finance"
+import { useStatementQuery } from "../hooks/useReconciliationQueries"
+import { useUnmatchMutation } from "../hooks/useReconciliationMutations"
 import { Progress } from "@/components/ui/progress"
 import { toast } from "sonner"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
-import { statementLineEntity, statementLineViews } from "@/features/finance"
+import { statementLineEntity, statementLineViews } from "../entity-view/statementLine.entity"
 import type { BankStatementLine, BankStatement } from "../types"
 import { parseDateOnly } from '@/lib/utils'
 

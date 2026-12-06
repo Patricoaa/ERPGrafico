@@ -22,7 +22,7 @@ vi.mock("@/hooks/useCreatePanelRoute", () => ({
         return { tab: { id: null, open: false, onClose: vi.fn() }, close: vi.fn() }
     },
 }))
-vi.mock("@/features/contacts", () => ({
+vi.mock("../../hooks/useContacts", () => ({
     useContacts: () => ({ contacts: [ana], isLoading: false, isRefetching: false, isError: false, refetch: vi.fn(), archiveContact: vi.fn() }),
 }))
 vi.mock("../../entity-view/contact.entity", () => ({ contactEntity: { fields: {} }, contactViews: { table: { defaultSort: undefined }, card: {} } }))

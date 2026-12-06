@@ -13,12 +13,8 @@ import { useCreditPortfolio, useCreditHistory } from "../hooks/useCredits"
 import { ShieldAlert } from "lucide-react"
 import { toast } from "sonner"
 import { formatMoney } from "@/lib/money"
-import {
-    creditContactEntity,
-    portfolioViews,
-    creditHistoryEntryEntity,
-    creditHistoryEntryViews,
-} from "@/features/credits"
+import { creditContactEntity, portfolioViews } from "../entity-view/creditContact.entity"
+import { creditHistoryEntryEntity, creditHistoryEntryViews } from "../entity-view/creditHistoryEntry.entity"
 import { CreditContactLedgerDrawer } from "./CreditContactLedgerDrawer"
 
 const EMPTY_HISTORY: CreditHistoryEntry[] = []

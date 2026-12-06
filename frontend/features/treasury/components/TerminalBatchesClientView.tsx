@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { BaseModal, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
 import { Plus } from "lucide-react"
 
-import { useTerminalBatches } from "@/features/treasury"
+import { useTerminalBatches } from "../hooks/useTerminalBatches"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { SkeletonShell } from "@/components/shared"
 import { terminalBatchEntity, terminalBatchViews } from "../entity-view/terminalBatch.entity"

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     onSave: null as null | ((values: Record<string, unknown>) => Promise<void>),
 }))
 
-vi.mock("@/features/settings", () => ({
+vi.mock("../../hooks/useCompanySettings", () => ({
     useCompanySettings: () => ({ settings: mocks.settings, isLoading: false, updateSettings: mocks.updateSettings }),
 }))
 vi.mock("@/features/contacts", () => ({ contactsApi: { getContact: mocks.getContact } }))

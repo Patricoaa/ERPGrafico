@@ -3,7 +3,7 @@
 import { type LucideIcon } from 'lucide-react'
 import * as LucideIcons from 'lucide-react'
 import type { BadgeIntent, CategoryDomain } from '@/lib/badge-resolvers'
-import { Badge } from '@/components/shared'
+import { Badge } from './Badge'
 import { resolveCategory } from '@/lib/badge-resolvers'
 
 export interface ChipProps {

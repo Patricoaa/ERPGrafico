@@ -6,7 +6,7 @@ import type { CreditLine } from "../types"
 const m = vi.hoisted(() => ({ can: vi.fn<(permission: string) => boolean>(() => true) }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => null }))
-vi.mock("@/features/treasury", () => ({ treasuryApi: { getAccounts: vi.fn(async () => []) } }))
+vi.mock("../../api/treasuryApi", () => ({ treasuryApi: { getAccounts: vi.fn(async () => []) } }))
 vi.mock("../../hooks/useCreditLines", () => ({
     useCreditLineMutations: () => ({ create: { mutateAsync: vi.fn(), isPending: false }, update: { mutateAsync: vi.fn(), isPending: false }, remove: { mutateAsync: vi.fn() } }),
 }))

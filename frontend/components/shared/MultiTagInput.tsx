@@ -3,7 +3,8 @@
 import React, { useState, useRef, useCallback, type KeyboardEvent } from "react"
 import { X, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Badge, IconButton } from '@/components/shared'
+import { Badge } from './Badge'
+import { IconButton } from './ActionButtons'
 import { Button } from "@/components/ui/button"
 import { fadeInClass } from "./fade-in-class"
 

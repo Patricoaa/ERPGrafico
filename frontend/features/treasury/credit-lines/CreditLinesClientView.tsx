@@ -11,7 +11,7 @@ import { CreditLineDrawer } from './CreditLineDrawer'
 import { creditLineActions } from './creditLineActions'
 import type { CreditLine } from './types'
 import type { TreasuryAccount } from '../types'
-import { treasuryApi } from '@/features/treasury'
+import { treasuryApi } from '../api/treasuryApi'
 
 interface Props {
     bankId?: number

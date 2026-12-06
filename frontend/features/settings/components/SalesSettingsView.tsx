@@ -5,7 +5,7 @@ import React, { useEffect, useCallback, useState } from "react"
 
 import { useForm, type UseFormReturn, type Path } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useSalesSettings } from "@/features/settings"
+import { useSalesSettings } from "../hooks/useSalesSettings"
 import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"

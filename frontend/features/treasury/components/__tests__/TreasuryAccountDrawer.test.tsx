@@ -14,12 +14,15 @@ vi.mock("@/features/comments", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/comments")>(),
     EntitySidebar: () => <div data-testid="rail" />,
 }))
-vi.mock("@/features/treasury", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/features/treasury")>(),
+vi.mock("../../hooks/useTreasuryAccounts", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../hooks/useTreasuryAccounts")>(),
     useTreasuryAccounts: () => ({ createAccount: vi.fn(), updateAccount: m.updateAccount, isCreating: false, isUpdating: false }),
-    treasuryApi: { getBanks: vi.fn(async () => []) },
-    CreditLineDrawer: () => null,
 }))
+vi.mock("../../api/treasuryApi", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../api/treasuryApi")>(),
+    treasuryApi: { getBanks: vi.fn(async () => []) },
+}))
+vi.mock("../../credit-lines/CreditLineDrawer", () => ({ CreditLineDrawer: () => null }))
 vi.mock("../../hooks/useCreditLineRecordActions", () => ({ useCreditLineRecordActions: () => ({ ctx: { onArchive: vi.fn() }, dialogs: null }) }))
 vi.mock("../../hooks/useTreasuryAccountRecordActions", () => ({ useTreasuryAccountRecordActions: () => ({ ctx: { onEdit: vi.fn(), onArchive: vi.fn() }, dialogs: null }) }))
 vi.mock("@/components/selectors/AccountSelector", () => ({ AccountSelector: ({ disabled }: { disabled?: boolean }) => <button disabled={disabled}>Cuenta contable</button> }))

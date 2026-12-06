@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { Plus, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { DynamicIcon } from '@/components/shared'
+import { DynamicIcon } from './DynamicIcon'
 import { cn } from "@/lib/utils"
 
 interface ToolbarCreateButtonProps extends Omit<React.ComponentProps<typeof Button>, "children"> {

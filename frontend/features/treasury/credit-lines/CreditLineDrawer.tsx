@@ -13,7 +13,7 @@ import { creditLineActions } from './creditLineActions'
 import { creditLineSchema as schema, type CreditLineFormValues as FormValues } from './schema'
 import type { CreditLine, CreditLineCreatePayload } from './types'
 import type { TreasuryAccount } from '../types'
-import { treasuryApi } from '@/features/treasury'
+import { treasuryApi } from '../api/treasuryApi'
 import { FormStack, FormGrid } from "@/components/shared"
 
 const FIELDS = ['treasury_account', 'code', 'currency', 'credit_limit', 'interest_rate', 'rate_basis', 'spread', 'commitment_fee', 'valid_from', 'valid_until', 'auto_renewal', 'renewal_term_months', 'collateral_notes', 'notes', 'status']

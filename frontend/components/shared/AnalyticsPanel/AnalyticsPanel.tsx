@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState } from "react"
-import { RailNav, TabBar } from "@/components/shared"
+import { RailNav } from "../RailNav"
+import { TabBar } from "../TabBar"
 import { AnalyticsLayout } from "./AnalyticsLayout"
 import type { AnalyticsTab, AnalyticsPanelContentProps } from "./types"
 import { cn } from "@/lib/utils"

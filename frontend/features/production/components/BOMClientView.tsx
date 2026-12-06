@@ -5,7 +5,8 @@ import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import React from "react"
 import { ActionConfirmModal } from '@/components/shared'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { BOMDrawer, useAllBOMs, useDeleteBomMutation } from "@/features/production"
+import { BOMDrawer } from "./BOMDrawer"
+import { useAllBOMs, useDeleteBomMutation } from "../hooks/useBOMs"
 import { bomActions, type BOMActionsCtx } from "./bomActions"
 import { bomEntity, bomViews } from "../entity-view/bom.entity"
 

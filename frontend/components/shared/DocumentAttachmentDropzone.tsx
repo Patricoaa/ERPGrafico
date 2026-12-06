@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Upload, X, FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { LabeledContainer } from "@/components/shared"
+import { LabeledContainer } from "./LabeledContainer"
 import { fadeInClass } from "./fade-in-class"
 import { cn } from "@/lib/utils"
 

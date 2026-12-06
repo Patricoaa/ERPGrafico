@@ -4,7 +4,7 @@ import { useState, useMemo } from "react"
 import { type CreditContact } from '@/features/credits/api/creditsApi'
 import { useBlacklistedPortfolio } from "../hooks/useCredits"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
-import { creditContactEntity, blacklistContactViews } from "@/features/credits"
+import { creditContactEntity, blacklistContactViews } from "../entity-view/creditContact.entity"
 import { CreditContactLedgerDrawer } from "./CreditContactLedgerDrawer"
 
 export function BlacklistClientView() {

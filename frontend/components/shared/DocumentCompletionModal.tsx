@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react"
 import { useServerDate } from "@/hooks/useServerDate"
-import { BaseModal, FormFooter, CancelButton } from '@/components/shared'
-import { SubmitButton } from "@/components/shared"
+import { BaseModal } from './BaseModal'
+import { FormFooter } from './FormFooter'
+import { CancelButton, SubmitButton } from './ActionButtons'
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {FileEdit, CheckCircle2} from "lucide-react"

@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Paperclip, FileText, ExternalLink, Trash2, Loader2 } from "lucide-react"
-import { EmptyState } from '@/components/shared'
+import { EmptyState } from './EmptyState'
 import { Button } from "@/components/ui/button"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"

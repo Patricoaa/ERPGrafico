@@ -18,7 +18,10 @@ import { toast } from "sonner"
 import { type DateRange } from "react-day-picker"
 
 import { useVatRate } from '@/hooks/useVatRate'
-import { useTerminalProviders, usePaymentMethods, useTerminalMovements, useTerminalBatchMutations } from "@/features/treasury"
+import { useTerminalProviders } from "../hooks/useTerminalProviders"
+import { usePaymentMethods } from "../hooks/useMasterData"
+import { useTerminalMovements } from "../hooks/useTerminalMovements"
+import { useTerminalBatchMutations } from "../hooks/useTerminalBatchMutations"
 import type { TreasuryMovement } from "@/features/treasury/types"
 
 import { BaseModal, SubmitButton, CancelButton, LabeledContainer, LabeledInput, FormSelectionGroup, FormFooter, SkeletonShell, Section } from "@/components/shared"
