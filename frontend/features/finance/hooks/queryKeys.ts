@@ -1,4 +1,6 @@
-const FINANCE_ROOT = ['finance'] as const
+import { FINANCE_ROOT_KEY } from '@/lib/query-roots'
+
+const FINANCE_ROOT = FINANCE_ROOT_KEY
 
 export const FINANCE_KEYS = {
   all: FINANCE_ROOT,

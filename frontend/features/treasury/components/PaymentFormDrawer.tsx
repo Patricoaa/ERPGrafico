@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { LabeledInput, LabeledSelect, FormStack, Section } from "@/components/shared"
-import { financeApi, useBillingInvoices } from "@/features/finance"
+import { useBillingInvoices } from "../hooks/useBillingInvoices"
+import { treasuryApi } from "../api/treasuryApi"
 import { EntityDrawer } from "@/features/_shared"
 import { PaymentMethodSelector, type PaymentData } from "./PaymentMethodSelector"
 
@@ -140,11 +141,11 @@ export function PaymentFormDrawer({
         }
         try {
             if (initialData?.id) {
-                await financeApi.updatePayment(initialData.id, payload)
+                await treasuryApi.updatePaymentFromForm(initialData.id, payload)
                 toast.success("Pago actualizado")
             } else {
                 const idempotencyKey = generateUuidV4()
-                await financeApi.registerPayment(payload, idempotencyKey)
+                await treasuryApi.registerPayment(payload, idempotencyKey)
                 toast.success("Movimiento registrado")
             }
             form.reset()

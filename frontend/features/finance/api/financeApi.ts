@@ -70,12 +70,6 @@ export const financeApi = {
         const { data } = await api.get<{ results: Record<string, unknown>[]; count: number }>('/treasury/payments/', { params })
         return data
     },
-    registerPayment: (payload: Record<string, unknown>, idempotencyKey?: string) =>
-        api.post<unknown>('/treasury/payments/register_movement/', payload, {
-            headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
-        }).then(r => r.data),
-    updatePayment: (id: number, payload: Record<string, unknown>) =>
-        api.patch<unknown>(`/treasury/payments/${id}/`, payload).then(r => r.data),
     getPaymentMethods: (params?: Record<string, unknown>) =>
         api.get<unknown>('/treasury/payment-methods/', { params }).then(r => r.data),
     getAllocate: (paymentId: number, payload: Record<string, unknown>) =>
@@ -83,10 +77,6 @@ export const financeApi = {
 
     // ── Invoices (billing) ──
     getPendingInvoices: async (params?: Record<string, unknown>): Promise<Record<string, unknown>[]> => {
-        const { data } = await api.get<{ results: Record<string, unknown>[] }>('/billing/invoices/', { params })
-        return data.results
-    },
-    getBillingInvoices: async (params?: Record<string, unknown>): Promise<Record<string, unknown>[]> => {
         const { data } = await api.get<{ results: Record<string, unknown>[] }>('/billing/invoices/', { params })
         return data.results
     },
@@ -120,20 +110,6 @@ export const financeApi = {
     },
     getStatement: (id: number) =>
         api.get<unknown>(`/treasury/statements/${id}/`).then(r => r.data),
-    deleteStatement: (id: number) =>
-        api.delete(`/treasury/statements/${id}/`).then(() => undefined),
-    /** Descarga el archivo original importado (permiso de ver la cartola en backend). */
-    downloadStatementFile: async (id: number, fileName: string) => {
-        const res = await api.get<Blob>(`/treasury/statements/${id}/download/`, { responseType: 'blob' })
-        const url = window.URL.createObjectURL(res.data)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = fileName
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        window.URL.revokeObjectURL(url)
-    },
     getStatementFormats: () =>
         api.get<unknown>('/treasury/statements/formats/').then(r => r.data),
     previewStatement: (formData: FormData) =>

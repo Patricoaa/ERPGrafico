@@ -1,8 +1,1 @@
-{
-  "features/treasury/components/BankStatementSheet.tsx": [
-    "features/finance/index.ts"
-  ],
-  "features/treasury/components/PaymentFormDrawer.tsx": [
-    "features/finance/index.ts"
-  ]
-}
+{}
