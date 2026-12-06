@@ -1,4 +1,4 @@
-import { render, act } from "@testing-library/react"
+import { render, act, waitFor } from "@testing-library/react"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import React from "react"
 
@@ -45,6 +45,7 @@ describe("F29PaymentStep", () => {
         m.createTaxPayment.mockImplementation(() => new Promise<void>(r => { resolve = r }))
         const onChanged = vi.fn()
         render(<F29PaymentStep declaration={declaration} onChanged={onChanged} />)
+        await waitFor(() => expect(m.onConfirm).toBeDefined())
 
         await act(async () => {
             m.onConfirm?.(data)
@@ -59,6 +60,7 @@ describe("F29PaymentStep", () => {
     it("allows retrying after a failed payment", async () => {
         m.createTaxPayment.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(undefined)
         render(<F29PaymentStep declaration={declaration} onChanged={vi.fn()} />)
+        await waitFor(() => expect(m.onConfirm).toBeDefined())
 
         await act(async () => { m.onConfirm?.(data) })
         await act(async () => { m.onConfirm?.(data) })
