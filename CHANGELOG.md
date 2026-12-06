@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.100](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.99...v0.4.100) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** treasury deja de importar finance en ejecución ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([f148aa0](https://github.com/Patricoaa/ERPGrafico/commit/f148aa0bdcad2326b6d4973592b45ca23898bcca))
+
 ### [0.4.99](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.98...v0.4.99) (2026-12-06)
 
 
