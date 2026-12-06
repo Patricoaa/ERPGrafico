@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
-import { LabeledInput, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
+import { FormStack, LabeledInput, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
 import { Factory, Barcode, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
@@ -133,7 +133,7 @@ export function VariantQuickEditForm({
         {/* ── Tab: Precios ─────────────────────────────────── */}
         <TabBarContent value="precios" className="mt-0">
           <Form {...form}>
-            <div className="space-y-5">
+            <FormStack>
 
               <VariantPriceBaseSection control={form.control} name="base" templateBase={templateData?.pricing?.base} />
 
@@ -188,7 +188,7 @@ export function VariantQuickEditForm({
                 />
               </div>
 
-            </div>
+            </FormStack>
           </Form>
         </TabBarContent>
 
