@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import Image from "next/image";
-import { useSaleOrderSearch } from "@/features/orders";
+import { useSaleOrderSearch } from "@/hooks/useSaleOrderSearch";
 import { useSaleOrderManufacturableLines } from "../../hooks/useSaleOrderManufacturableLines";
 import { FileText, Package } from "lucide-react";
 import { Input } from "@/components/ui/input";

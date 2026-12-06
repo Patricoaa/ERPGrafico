@@ -5,3 +5,6 @@
 export const SALES_ROOT_KEY = ['sales'] as const
 export const PURCHASING_ROOT_KEY = ['purchasing'] as const
 export const FINANCE_ROOT_KEY = ['finance'] as const
+export const INVOICES_ROOT_KEY = ['invoices'] as const
+export const PAYMENTS_ROOT_KEY = ['payments'] as const
+export const MOVEMENTS_ROOT_KEY = ['treasury', 'movements'] as const

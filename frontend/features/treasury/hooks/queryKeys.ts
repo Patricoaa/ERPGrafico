@@ -28,7 +28,7 @@ export const BATCHES_KEYS = {
 }
 
 export const MOVEMENTS_KEYS = {
-    all: ['treasury', 'movements'] as const,
+    all: MOVEMENTS_ROOT_KEY,
     lists: () => [...MOVEMENTS_KEYS.all, 'list'] as const,
     details: () => [...MOVEMENTS_KEYS.all, 'detail'] as const,
     detail: (id: number) => [...MOVEMENTS_KEYS.details(), id] as const,
@@ -36,6 +36,7 @@ export const MOVEMENTS_KEYS = {
 
 export { TREASURY_ACCOUNTS_KEYS } from '@/lib/lookup-query-keys'
 import { TREASURY_ACCOUNTS_KEYS } from '@/lib/lookup-query-keys'
+import { MOVEMENTS_ROOT_KEY, PAYMENTS_ROOT_KEY } from '@/lib/query-roots'
 
 export const PAYMENT_REFERENCES_KEYS = {
     all: ['payment-references'] as const,
@@ -72,7 +73,7 @@ export const TERMINAL_DEVICES_KEYS = {
 }
 
 export const PAYMENTS_KEYS = {
-    all: ['payments'] as const,
+    all: PAYMENTS_ROOT_KEY,
     lists: () => [...PAYMENTS_KEYS.all, 'list'] as const,
     detail: (id: number) => [...PAYMENTS_KEYS.all, 'detail', id] as const,
 }

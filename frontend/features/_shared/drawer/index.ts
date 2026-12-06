@@ -1,6 +1,6 @@
 
-export { useDrawerIdentity } from './useDrawerIdentity'
-export type { DrawerIdentityData, DrawerIdentityInput, UseDrawerIdentityOptions } from './useDrawerIdentity'
+export { useDrawerIdentity } from '@/hooks/useDrawerIdentity'
+export type { DrawerIdentityData, DrawerIdentityInput, UseDrawerIdentityOptions } from '@/hooks/useDrawerIdentity'
 
 
 

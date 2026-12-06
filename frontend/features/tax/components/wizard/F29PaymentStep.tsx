@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, lazy, Suspense } from "react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import { Calendar, CreditCard, History, Plus } from "lucide-react"
@@ -8,12 +8,16 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { ActionConfirmModal, Banner, Chip, Metric, MetricStrip } from "@/components/shared"
-import { PaymentModal } from "@/features/treasury"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formatCurrency } from "@/lib/money"
 import { cn, parseDateOnly } from "@/lib/utils"
 import { useAnnulTaxPayment, useCreateTaxPayment } from "../../hooks/useTaxMutations"
 import type { TaxDeclaration, TaxPayment, TaxPaymentData } from "../../types"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const PaymentModal = lazy(() =>
+    import("@/features/treasury").then((m) => ({ default: m.PaymentModal })),
+)
 
 interface F29PaymentStepProps {
     declaration: TaxDeclaration
@@ -115,16 +119,18 @@ export function F29PaymentStep({ declaration, onChanged }: F29PaymentStepProps) 
                 }}
             />
 
-            <PaymentModal
-                open={isRegisteringPayment}
-                onOpenChange={setIsRegisteringPayment}
-                total={Number(declaration.vat_to_pay)}
-                pendingAmount={pendingAmount}
-                onConfirm={(data) => { void handleConfirmPayment(data) }}
-                title={`Registrar Pago - ${declaration.tax_period_display}`}
-                isPurchase={true}
-                hideDteFields={true}
-            />
+            <Suspense fallback={null}>
+                <PaymentModal
+                    open={isRegisteringPayment}
+                    onOpenChange={setIsRegisteringPayment}
+                    total={Number(declaration.vat_to_pay)}
+                    pendingAmount={pendingAmount}
+                    onConfirm={(data) => { void handleConfirmPayment(data) }}
+                    title={`Registrar Pago - ${declaration.tax_period_display}`}
+                    isPurchase={true}
+                    hideDteFields={true}
+                />
+            </Suspense>
         </div>
     )
 }

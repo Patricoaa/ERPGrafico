@@ -16,7 +16,7 @@ import {
     Section,
 } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import { useDrawerIdentity } from "@/features/_shared"
+import { useDrawerIdentity } from "@/hooks/useDrawerIdentity"
 import { useDocumentOutput } from "../hooks/useDocumentOutput"
 import { useDocumentRelations } from "../hooks/useDocumentRelations"
 import { relationsTotal } from "../utils/relationsTotal"
