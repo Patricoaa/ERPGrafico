@@ -1,8 +1,7 @@
 "use client"
 
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { orderLineEntity, orderLineViews } from "../../entity-view/orderLine.entity"
-import { OrderLineActionsProvider } from "./OrderLineActionsContext"
+import { orderLineEntity, orderLineViews, OrderLineActionsProvider } from "@/features/_shared"
 import type { OrderLine } from "../../types"
 
 interface DocumentLinesTableProps {
