@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs"
 import { join } from "node:path"
 import { describe, it, expect } from "vitest"
-import { fadeInClass } from "../../components/shared/fade-in-class"
+import { fadeInClass } from "../fade-in-class"
 
 const FRONTEND_ROOT = process.cwd()
 const SCAN_DIRS = ["app", "components", "features", "hooks", "lib"]
@@ -18,7 +18,7 @@ const ANIMATE_UTILITY = /\banimate-(?:in|out)\b/
  * `components/ui/*` (shadcn primitives) use `data-[state=…]:animate-in` in their own internals
  * and are out of scope. The allowlist ratchet reached 0 in ADR-0157 and was removed.
  */
-const MOTION_SOURCES = new Set(["components/shared/FadeIn.tsx", "components/shared/fade-in-class.ts"])
+const MOTION_SOURCES = new Set(["components/shared/FadeIn.tsx", "lib/fade-in-class.ts"])
 
 function collectSourceFiles(dir: string, out: string[] = []): string[] {
     const abs = join(FRONTEND_ROOT, dir)
@@ -50,7 +50,7 @@ describe("Inline animation usage (FadeIn is the only motion primitive)", () => {
     })
 
     it("the class recipe is callable from Server Components (no \"use client\")", () => {
-        const src = readFileSync(join(FRONTEND_ROOT, "components/shared/fade-in-class.ts"), "utf8")
+        const src = readFileSync(join(FRONTEND_ROOT, "lib/fade-in-class.ts"), "utf8")
         expect(/^\s*["']use client["']/.test(src)).toBe(false)
     })
 

@@ -21,9 +21,8 @@ import { showApiError } from "@/lib/errors"
 import { invalidateCrossFeature } from "@/lib/invalidation"
 import { generateUuidV4 } from "@/lib/uuid"
 import { useServerDate } from "@/hooks/useServerDate"
-import { useConfirmInvoice } from "@/features/orders"
-import { SALES_KEYS } from "@/features/sales"
-import { PURCHASING_KEYS } from "@/features/purchasing"
+import { useConfirmInvoice } from "../hooks/useConfirmInvoice"
+import { PURCHASING_ROOT_KEY, SALES_ROOT_KEY } from "@/lib/query-roots"
 import { DOCUMENTS_KEYS } from "@/features/documents"
 import { fiscalMatchApi } from "@/features/tax"
 import { DteClass, FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
@@ -237,7 +236,7 @@ export function InvoiceRegistrationModal({
                 if (currentAtt) fd.append("document_attachment", currentAtt)
                 await confirmInvoice({ id: invoiceId, formData: fd })
             } else {
-                invalidateCrossFeature(queryClient, [INVOICES_KEYS.all, SALES_KEYS.all, PURCHASING_KEYS.all, DOCUMENTS_KEYS.all])
+                invalidateCrossFeature(queryClient, [INVOICES_KEYS.all, SALES_ROOT_KEY, PURCHASING_ROOT_KEY, DOCUMENTS_KEYS.all])
             }
 
             draftIdRef.current = null

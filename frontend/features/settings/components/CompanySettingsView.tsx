@@ -20,7 +20,6 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 
 import { resolveMediaUrl } from "@/lib/media-url"
 import { type CompanySettings } from "@/features/settings/types"
-import { contactsApi } from "@/features/contacts"
 
 import {companySchema, type CompanyFormValues } from "./CompanySettingsView.schema"
 
@@ -77,7 +76,7 @@ function TextRow({ control, name, title, description, type, placeholder, multili
 }
 
 export function CompanySettingsView({ activeTab }: { activeTab: string }) {
-    const { settings, isLoading, updateSettings } = useCompanySettings()
+    const { settings, isLoading, updateSettings, getLinkedContact } = useCompanySettings()
 
     const [uploadingLogo, setUploadingLogo] = useState(false)
     const fileInputRef = React.useRef<HTMLInputElement>(null)
@@ -126,7 +125,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
     // El servidor copia estos datos al guardar; traerlos aquí evita mostrar los anteriores si se desvincula antes de recargar.
     const fillFromContact = useCallback(async (id: number) => {
         try {
-            const contact = await contactsApi.getContact(id)
+            const contact = await getLinkedContact(id)
 
             form.setValue("name", contact.name || "", { shouldDirty: true, shouldValidate: true })
             form.setValue("tax_id", contact.tax_id || "", { shouldDirty: true, shouldValidate: true })
@@ -136,7 +135,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
         } catch (error) {
             console.error("Error syncing contact:", error)
         }
-    }, [form])
+    }, [form, getLinkedContact])
 
     if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración..." />
 

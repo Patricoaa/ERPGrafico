@@ -2,6 +2,61 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.93](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.92...v0.4.93) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** settings deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([6301c28](https://github.com/Patricoaa/ERPGrafico/commit/6301c28893e141d1a669032c2011fbb8fb91d287))
+
+### [0.4.92](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.91...v0.4.92) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** inventory deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([9638784](https://github.com/Patricoaa/ERPGrafico/commit/9638784783a9fdbdc11e91b0887d7b353068fe6f))
+
+
+### 🐛 Bug Fixes
+
+* **frontend:** tipa la respuesta de useBOMs en inventory ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([ba39c18](https://github.com/Patricoaa/ERPGrafico/commit/ba39c18ed51e57cccfa63a154624cac9bf3f68b7))
+
+
+### 🧪 Testing
+
+* **frontend:** la lista de no-unsafe ya no incluye useBOMs de production ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([75c087b](https://github.com/Patricoaa/ERPGrafico/commit/75c087b4b0500a512cdd38d601de97cd9884d1c2))
+
+### [0.4.91](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.90...v0.4.91) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** billing deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([f84938c](https://github.com/Patricoaa/ERPGrafico/commit/f84938cc4913115dc79b5166becaecdcf4633d21))
+
+### [0.4.90](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.89...v0.4.90) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** treasury deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([9a267b6](https://github.com/Patricoaa/ERPGrafico/commit/9a267b6163cd5934fb7f3031091b74d8013943d2))
+
+### [0.4.89](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.88...v0.4.89) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** shared deja de importar selectors y se cortan cuatro ciclos de ejecución ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([2e2b8a3](https://github.com/Patricoaa/ERPGrafico/commit/2e2b8a32f558373339e133835a21c19f4de772af))
+
+
+### 🧪 Testing
+
+* **frontend:** contratos y listas siguen a los archivos movidos ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([4663c0e](https://github.com/Patricoaa/ERPGrafico/commit/4663c0e4673cbf4a9c6ff2f7844da643c55d3716))
+
+
+### 📚 Documentation
+
+* la ruta citada de AccountingLinesTable sigue al archivo movido ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([0133a20](https://github.com/Patricoaa/ERPGrafico/commit/0133a206dfc31bb4b9b0a325825e804d9b4d7827))
+
 ### [0.4.88](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.87...v0.4.88) (2026-12-06)
 
 

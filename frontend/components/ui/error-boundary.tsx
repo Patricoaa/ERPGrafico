@@ -6,7 +6,7 @@ import { AlertTriangle, RefreshCw, AlertCircle, RefreshCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { getErrorMessage } from "@/lib/errors"
-import { fadeInClass } from "./fade-in-class"
+import { fadeInClass } from "@/lib/fade-in-class"
 import { cn } from "@/lib/utils"
 
 interface Props {
