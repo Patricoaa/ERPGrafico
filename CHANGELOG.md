@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.91](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.90...v0.4.91) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** billing deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([f84938c](https://github.com/Patricoaa/ERPGrafico/commit/f84938cc4913115dc79b5166becaecdcf4633d21))
+
 ### [0.4.90](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.89...v0.4.90) (2026-12-06)
 
 
