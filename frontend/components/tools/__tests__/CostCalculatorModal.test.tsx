@@ -21,9 +21,9 @@ vi.mock("@/features/inventory/hooks/useProducts", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useProducts: () => ({ products: [PRODUCT], isLoading: false }),
 }))
-vi.mock("@/features/inventory/hooks/useCategories", async (importOriginal) => ({
+vi.mock("@/hooks/useCategoryList", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    useCategories: () => ({ categories: [], isLoading: false }),
+    useCategoryList: () => ({ categories: [], isLoading: false }),
 }))
 vi.mock("@/features/inventory/hooks/useUoMs", async (importOriginal) => ({
     ...(await importOriginal<object>()),

@@ -64,7 +64,7 @@ interface CostCalculatorModalProps {
 import { useVatRate } from '@/hooks/useVatRate'
 import { grossFromNet } from '@/lib/vat'
 import { useProducts } from "@/features/inventory/hooks/useProducts"
-import { useCategories } from "@/features/inventory/hooks/useCategories"
+import { useCategoryList } from "@/hooks/useCategoryList"
 export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalProps) {
     const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([])
     const idCounterRef = React.useRef(0)
@@ -82,7 +82,7 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
     })
     const products = rawProducts as unknown as Product[]
 
-    const { categories = [], isLoading: loadingCategories } = useCategories()
+    const { categories = [], isLoading: loadingCategories } = useCategoryList()
 
     // El listado de productos no trae `available_uoms`: las unidades salen del catálogo,
     // filtradas por la categoría de la unidad base del producto (mismo criterio que el POS).

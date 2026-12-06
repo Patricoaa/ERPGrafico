@@ -8,7 +8,7 @@ import { DataCell, SelectorItem, SelectorTrigger } from "@/components/shared"
 import { useDebounce } from "@/hooks/useDebounce"
 import { format } from "date-fns"
 import { WorkOrderWizard } from "@/features/production"
-import { useWorkOrderSearch } from "@/features/production/hooks/useWorkOrderSearch"
+import { useWorkOrderSearch } from "@/hooks/useWorkOrderSearch"
 import { LabeledContainer, SearchablePopover } from '@/components/shared'
 import { type WorkOrder } from "@/types/entities"
 

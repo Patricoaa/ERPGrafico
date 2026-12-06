@@ -4,18 +4,10 @@ import { toast } from 'sonner'
 import { useRealtime } from '@/features/realtime'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { staleTime } from '@/lib/query-config'
+import { WAREHOUSES_KEYS, useWarehouseList, type Warehouse } from '@/hooks/useWarehouseList'
 
-export interface Warehouse {
-    id: number
-    name: string
-    code: string
-    address: string
-    is_active: boolean
-    /** Distinct products with a positive stock row in this warehouse (backend annotation). */
-    stocked_product_count?: number
-    /** Sum of all stock quantities in this warehouse (backend annotation). */
-    stock_units?: number | string
-}
+export { WAREHOUSES_KEYS }
+export type { Warehouse }
 
 export interface WarehousePayload {
     name: string
@@ -26,14 +18,6 @@ export interface WarehousePayload {
 
 // ─── Hierarchical query keys ──────────────────────────────────────────────────
 
-export const WAREHOUSES_KEYS = {
-    all: ['warehouses'] as const,
-    lists: () => [...WAREHOUSES_KEYS.all, 'list'] as const,
-    list: () => [...WAREHOUSES_KEYS.lists()] as const,
-    details: () => [...WAREHOUSES_KEYS.all, 'detail'] as const,
-    detail: (id: number) => [...WAREHOUSES_KEYS.details(), id] as const,
-}
-
 /** @deprecated Use WAREHOUSES_KEYS.* factory instead. */
 export const WAREHOUSES_QUERY_KEY = WAREHOUSES_KEYS.all
 
@@ -43,15 +27,7 @@ export function useWarehouses() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: warehouses, isLoading, isError, refetch } = useQuery({
-        queryKey: WAREHOUSES_KEYS.list(),
-        queryFn: async (): Promise<Warehouse[]> => {
-            const response = await api.get<Warehouse[]>('/inventory/warehouses/')
-            // eslint-disable-next-line pagination/no-raw-response-data -- master data, no pagination
-            return response.data
-        },
-        staleTime: staleTime.reference, // 15 min — datos de configuración
-    })
+    const list = useWarehouseList()
 
     const invalidate = () => {
         invalidateCrossFeature(queryClient, [WAREHOUSES_KEYS.all])
@@ -96,11 +72,7 @@ export function useWarehouses() {
     })
 
     return {
-        warehouses: warehouses ?? [],
-        isLoading,
-        /** The list failed to load (the error itself is reported by the API layer). */
-        isError,
-        refetch,
+        ...list,
         saveWarehouse: saveWarehouseMutation.mutateAsync,
         isSaving: saveWarehouseMutation.isPending,
         deleteWarehouse: deleteWarehouseMutation.mutateAsync,

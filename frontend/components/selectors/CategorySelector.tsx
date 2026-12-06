@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 
 import { DynamicIcon, LabeledContainer, SearchablePopover, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from "@/components/shared"
 import { type ProductCategory } from "@/types/entities"
-import { useCategories } from "@/features/inventory/hooks/useCategories"
+import { useCategoryList } from "@/hooks/useCategoryList"
 import { CategoryDrawer } from "@/features/inventory/components/CategoryDrawer"
 
 interface CategorySelectorProps {
@@ -46,7 +46,7 @@ export function CategorySelector({
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
 
-    const { categories = [], isLoading } = useCategories()
+    const { categories = [], isLoading } = useCategoryList()
 
     const selectedCategory = useMemo(() => {
         if (!value || value === "none" || value === "__none__") return null

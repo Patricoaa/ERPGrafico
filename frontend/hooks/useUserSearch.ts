@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { usersApi } from "../api/usersApi"
+import api from '@/lib/api'
 import type { AppUser } from '@/types/entities'
-import { USER_KEYS } from './queryKeys'
+import { toPage } from '@/lib/pagination'
+import { USER_KEYS } from '@/lib/lookup-query-keys'
 import { staleTime } from '@/lib/query-config'
 
 export function useUserSearch(search: string = "", enabled: boolean = true) {
@@ -12,8 +13,9 @@ export function useUserSearch(search: string = "", enabled: boolean = true) {
             if (search) params.append("search", search)
             params.append("limit", "50")
 
-            const res = await usersApi.getUsers({ params: Object.fromEntries(params) })
-            return (res.results as AppUser[]) ?? []
+            // The filters travel nested under `params`, as `usersApi.getUsers` sent them before (#496).
+            const res = await api.get('/core/users/', { params: { params: Object.fromEntries(params) } })
+            return toPage<AppUser>(res.data, 1, 50).results
         },
         enabled,
         staleTime: staleTime.stable,
@@ -30,8 +32,8 @@ export function useSingleUser(id: string | number | null) {
     const query = useQuery({
         queryKey: USER_KEYS.detail(id as string | number),
         queryFn: async () => {
-            const data = await usersApi.getUser(id as string | number)
-            return data as AppUser
+            const res = await api.get<AppUser>(`/core/users/${id as string | number}/`)
+            return res.data
         },
         enabled: !!id,
         staleTime: staleTime.stable,
