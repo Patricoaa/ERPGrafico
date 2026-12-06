@@ -24,12 +24,6 @@
   "features/documents/components/DocumentSheet.tsx": [
     "features/_shared/index.ts"
   ],
-  "features/hr/components/HRSettingsModal.tsx": [
-    "features/settings/index.ts"
-  ],
-  "features/hr/hooks/usePayrolls.ts": [
-    "features/profile/index.ts"
-  ],
   "features/inventory/components/product/BulkVariantEditForm.tsx": [
     "features/production/index.ts"
   ],

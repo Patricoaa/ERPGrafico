@@ -1,4 +1,7 @@
 {
+  "components/entity-view/surfaces/useCollectionViewMode.ts": [
+    "en ciclo"
+  ],
   "components/selectors/AdvancedContactSelector.tsx": [
     "en ciclo"
   ],
@@ -32,10 +35,40 @@
   "components/shared/manufacturing/ManufacturingContactField.tsx": [
     "en ciclo"
   ],
+  "features/hr/components/AbsenceClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/hr/components/EmployeeClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/hr/components/EmployeeDrawer.tsx": [
+    "en ciclo"
+  ],
+  "features/hr/components/EmployeeMovementClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/hr/components/PayrollClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/hr/components/index.ts": [
+    "en ciclo"
+  ],
+  "features/hr/index.ts": [
+    "en ciclo"
+  ],
+  "features/inventory/components/AttributesClientView.tsx": [
+    "en ciclo"
+  ],
   "features/inventory/components/CategoryClientView.tsx": [
     "en ciclo"
   ],
   "features/inventory/components/CategoryDrawer.tsx": [
+    "en ciclo"
+  ],
+  "features/inventory/components/DocumentsClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/inventory/components/InventoryCountClientView.tsx": [
     "en ciclo"
   ],
   "features/inventory/components/InventoryCountDetailDrawer.tsx": [
@@ -54,6 +87,15 @@
     "en ciclo"
   ],
   "features/inventory/components/StockReport.tsx": [
+    "en ciclo"
+  ],
+  "features/inventory/components/UoMCategoryClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/inventory/components/UoMClientView.tsx": [
+    "en ciclo"
+  ],
+  "features/inventory/components/WarehouseClientView.tsx": [
     "en ciclo"
   ],
   "features/inventory/components/index.ts": [
@@ -111,6 +153,15 @@
     "en ciclo"
   ],
   "features/production/components/steps/index.ts": [
+    "en ciclo"
+  ],
+  "features/profile/api/profileApi.ts": [
+    "en ciclo"
+  ],
+  "hooks/useViewMode.ts": [
+    "en ciclo"
+  ],
+  "hooks/useViewModePreference.ts": [
     "en ciclo"
   ]
 }
