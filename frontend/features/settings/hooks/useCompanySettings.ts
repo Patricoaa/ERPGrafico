@@ -14,6 +14,7 @@ interface UseCompanySettingsReturn {
     saving: boolean
     updateSettings: (payload: CompanySettingsUpdatePayload) => Promise<CompanySettings>
     refetch: () => Promise<unknown>
+    getLinkedContact: typeof settingsApi.getLinkedContact
 }
 
 /**
@@ -51,5 +52,6 @@ export function useCompanySettings(): UseCompanySettingsReturn {
         saving: updateMutation.isPending,
         updateSettings,
         refetch,
+        getLinkedContact: settingsApi.getLinkedContact,
     }
 }
