@@ -4,7 +4,7 @@ import { billingApi } from '../api/billingApi'
 import { toast } from 'sonner'
 import { useRealtime } from '@/features/realtime'
 import type {InvoiceFilters} from '../types'
-import { SALES_KEYS } from '@/features/sales'
+import { SALES_ROOT_KEY } from '@/lib/query-roots'
 
 import { INVOICES_KEYS, INVOICES_QUERY_KEY } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
@@ -35,7 +35,7 @@ export function useInvoices({ filters, enabled = true }: UseInvoicesProps = {}) 
     const refetch = query.refetch
 
     const invalidateBilling = () => {
-        invalidateCrossFeature(queryClient, [INVOICES_KEYS.all, SALES_KEYS.all])
+        invalidateCrossFeature(queryClient, [INVOICES_KEYS.all, SALES_ROOT_KEY])
     }
 
     const annulMutation = useMutation({
