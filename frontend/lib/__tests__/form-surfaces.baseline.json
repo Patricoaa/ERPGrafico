@@ -1,21 +1,4 @@
 {
-  "components/shared/DteFolioFields.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:sm:grid-cols-2",
-    "escala:space-y-4"
-  ],
-  "components/shared/manufacturing/ManufacturingSpecsEditor.tsx": [
-    "escala:gap-4",
-    "escala:grid-cols-1",
-    "escala:md:grid-cols-3",
-    "escala:md:grid-cols-3",
-    "escala:space-y-2",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-4",
-    "escala:space-y-6"
-  ],
   "features/auth/components/LoginForm.tsx": [
     "escala:space-y-6"
   ],
