@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
+import { useState, useSyncExternalStore, lazy, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { type Product } from "@/types/entities"
 import { useForm, type Resolver, type UseFormReturn } from "react-hook-form"
@@ -14,13 +14,17 @@ import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
 import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
-import { BOMDrawer } from "@/features/production"
 import type { ProductMinimal } from "@/features/production"
 import { bulkVariantUpdates } from "./variantPricing"
 import { VariantPriceBaseSection } from "./VariantPriceBaseSection"
 import { variantBulkEditSchema, type VariantBulkEditValues } from "./schema"
 import { useUoMs } from "../../hooks/useUoMs"
 import { useProductMutations } from "../../hooks/useProductMutations"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const BOMDrawer = lazy(() =>
+    import("@/features/production").then((m) => ({ default: m.BOMDrawer })),
+)
 
 const noopSubscribe = () => () => {}
 
@@ -192,12 +196,14 @@ export function BulkVariantEditForm({
         </TabBar>
 
       {/* BOM create modal — anchored to first selected variant */}
-      <BOMDrawer
-        open={bomModalOpen}
-        onOpenChange={(open) => setBomModalOpen(open)}
-        product={anchorVariant}
-        onSuccess={handleNewBOMSuccess}
-      />
+      <Suspense fallback={null}>
+          <BOMDrawer
+            open={bomModalOpen}
+            onOpenChange={(open) => setBomModalOpen(open)}
+            product={anchorVariant}
+            onSuccess={handleNewBOMSuccess}
+          />
+      </Suspense>
     </div>
     </SkeletonShell>
     </>

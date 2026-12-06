@@ -45,7 +45,6 @@ export const NO_UNSAFE_BASELINE = {
     "features/production/components/WorkOrderWizard.tsx": 1,
     "features/production/components/__tests__/WorkOrderWizard.test.tsx": 2,
     "features/production/components/steps/ManufacturingConfigStep.tsx": 1,
-    "features/production/hooks/useBOMs.ts": 2,
     "features/production/hooks/useProductionQueries.ts": 2,
     "features/production/hooks/useSaleOrderManufacturableLines.ts": 2,
     "features/production/hooks/useWorkOrderListActions.ts": 3,

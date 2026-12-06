@@ -2,15 +2,6 @@
   "features/documents/components/DocumentSheet.tsx": [
     "features/_shared/index.ts"
   ],
-  "features/inventory/components/product/BulkVariantEditForm.tsx": [
-    "features/production/index.ts"
-  ],
-  "features/inventory/components/product/ProductManufacturingTab.tsx": [
-    "features/production/index.ts"
-  ],
-  "features/inventory/components/product/VariantQuickEditForm.tsx": [
-    "features/production/index.ts"
-  ],
   "features/production/components/steps/SaleOrderProductStep.tsx": [
     "features/orders/index.ts"
   ],
