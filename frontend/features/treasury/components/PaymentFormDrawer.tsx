@@ -18,7 +18,7 @@ import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactS
 import { LabeledInput, LabeledSelect, FormStack, Section } from "@/components/shared"
 import { financeApi, useBillingInvoices } from "@/features/finance"
 import { EntityDrawer } from "@/features/_shared"
-import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
+import { PaymentMethodSelector, type PaymentData } from "./PaymentMethodSelector"
 
 const paymentSchema = z.object({
     payment_type: z.enum(["INBOUND", "OUTBOUND"]),

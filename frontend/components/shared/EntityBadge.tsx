@@ -18,7 +18,7 @@
 import { Button } from "@/components/ui/button"
 import React from 'react'
 import Link from 'next/link'
-import { Badge } from '@/components/shared'
+import { Badge } from './Badge'
 import { resolveEntity } from '@/lib/badge-resolvers'
 import { hasEntityDrawer } from '@/lib/entity-drawers'
 import { documentHref, isNavigable } from '@/lib/document-navigation'

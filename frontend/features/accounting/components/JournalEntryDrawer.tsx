@@ -31,7 +31,7 @@ import {
     type JournalEntry,
 } from "@/features/accounting/hooks/useJournalEntries"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { journalEntryLineEntity, journalEntryLineSheetViews } from "@/features/accounting"
+import { journalEntryLineEntity, journalEntryLineSheetViews } from "../entity-view/journalEntryLine.entity"
 import { journalEntryActions } from "@/features/accounting/journalEntryActions"
 import { JournalEntryFormDrawer } from "./JournalEntryFormDrawer"
 

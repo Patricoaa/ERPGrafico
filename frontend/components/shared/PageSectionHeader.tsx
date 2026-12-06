@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { TabBar } from "@/components/shared"
+import { TabBar } from "./TabBar"
 
 interface PageSectionTab {
     value: string

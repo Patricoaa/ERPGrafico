@@ -1,7 +1,7 @@
 "use client"
 
 import { PageHeader } from "@/components/shared"
-import { useBanks } from "@/features/treasury"
+import { useBanks } from "../hooks/useMasterData"
 import type { PageHeaderStatus } from "@/components/shared"
 import {
   buildTreasuryTabs,

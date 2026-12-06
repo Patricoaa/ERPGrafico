@@ -8,7 +8,7 @@ import {
     AlertCircle,
 } from "lucide-react"
 import { CardSkeleton, CardSurface, Chip, Skeleton, StatusBadge } from "@/components/shared"
-import { workOrderActions, type WorkOrderActionsCtx } from "@/features/production"
+import { workOrderActions, type WorkOrderActionsCtx } from "../workOrderActions"
 import { type WorkOrder } from "../types"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 import { formatQuantity } from "@/lib/money"

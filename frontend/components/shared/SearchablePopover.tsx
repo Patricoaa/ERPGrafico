@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { CardSkeleton, EmptyState } from '@/components/shared'
+import { CardSkeleton } from './CardSkeleton'
+import { EmptyState } from './EmptyState'
 
 export interface SearchablePopoverProps<TItem> {
     open: boolean

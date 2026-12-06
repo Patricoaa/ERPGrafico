@@ -2,7 +2,7 @@ import React from "react"
 import Link from "next/link"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { DynamicIcon } from '@/components/shared'
+import { DynamicIcon } from './DynamicIcon'
 import {
     DropdownMenu,
     DropdownMenuContent,

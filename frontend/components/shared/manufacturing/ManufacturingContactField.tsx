@@ -3,7 +3,7 @@
 import { User, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { LabeledContainer } from "@/components/shared"
+import { LabeledContainer } from "../LabeledContainer"
 import type { Contact } from "@/types/entities"
 
 export interface ManufacturingContact {

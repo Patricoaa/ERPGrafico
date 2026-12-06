@@ -3,7 +3,7 @@
 import React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useBillingSettings } from "@/features/settings"
+import { useBillingSettings } from "../hooks/useBillingSettings"
 import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Section, SkeletonShell, useSettingsSaveStatus } from "@/components/shared"

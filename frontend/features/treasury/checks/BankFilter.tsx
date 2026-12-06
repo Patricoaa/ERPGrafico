@@ -12,7 +12,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useBanks } from '@/features/treasury'
+import { useBanks } from '../hooks/useMasterData'
 
 export function BankFilter() {
     const [bankParam, setBankParam] = useQueryState('bank', parseAsString)

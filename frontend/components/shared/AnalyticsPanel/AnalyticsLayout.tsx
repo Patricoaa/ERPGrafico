@@ -2,7 +2,8 @@
 
 import React from "react"
 import type { AnalyticsColumn, AnalyticsSection as AnalyticsSectionType, ChartConfig } from "./types"
-import { Metric, ChartCard } from "@/components/shared"
+import { Metric } from "../Metric"
+import { ChartCard } from "../ChartCard"
 import { cn } from "@/lib/utils"
 import { AnalyticsChart } from "./AnalyticsChart"
 import { getCssChartColors } from "./nivo-theme"

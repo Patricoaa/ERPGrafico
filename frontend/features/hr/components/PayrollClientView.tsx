@@ -4,14 +4,16 @@ import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import React, { useState, useMemo, useCallback } from "react"
 import { toast } from "sonner"
-import { CreatePayrollDrawer, deletePayroll, paySalary, payPrevired, triggerDraftPayrolls, usePayrollAnalyticsData } from '@/features/hr'
+import { CreatePayrollDrawer } from './CreatePayrollDrawer'
+import { deletePayroll, paySalary, payPrevired, triggerDraftPayrolls } from '../api/hrApi'
+import { usePayrollAnalyticsData } from '../hooks/usePayrollAnalyticsData'
 import type { Payroll } from "@/types/hr"
 import { ActionConfirmModal, AnalyticsPanelContent, ToolbarCreateButton, type Granularity } from '@/components/shared'
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { FileText } from "lucide-react"
 import { payrollActions, type PayrollActionsCtx } from '@/features/hr/payrollActions'
 import { PaymentModal } from "@/features/treasury"
-import { usePayrolls } from "@/features/hr"
+import { usePayrolls } from "../hooks/usePayrolls"
 import { useServerDate } from "@/hooks/useServerDate"
 import { payrollEntity, payrollViews } from "../entity-view/payroll.entity"
 import { buildPayrollAnalyticsScreen } from "./payrollAnalyticsScreen"

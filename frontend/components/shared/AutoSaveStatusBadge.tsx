@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { AlertCircle, CheckCircle2, CloudOff, Loader2, Pencil, RefreshCcw } from "lucide-react"
-import { Badge } from "@/components/shared"
+import { Badge } from "./Badge"
 import type { BadgeIntent } from "@/lib/badge-resolvers"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"

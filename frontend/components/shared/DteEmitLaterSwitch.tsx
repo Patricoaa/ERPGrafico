@@ -1,7 +1,7 @@
 "use client"
 
 import { FileText } from "lucide-react"
-import { LabeledSwitch } from "@/components/shared"
+import { LabeledSwitch } from "./LabeledSwitch"
 import { cn } from "@/lib/utils"
 import type { DteDirection } from "@/lib/dte"
 

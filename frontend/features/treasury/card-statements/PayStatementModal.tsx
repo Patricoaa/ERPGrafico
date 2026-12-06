@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { CheckCircle } from 'lucide-react'
 import { BaseModal, Metric, MoneyDisplay, FormFooter, CancelButton, SubmitButton } from '@/components/shared'
-import { useTreasuryAccounts } from '@/features/treasury'
+import { useTreasuryAccounts } from '../hooks/useTreasuryAccounts'
 import { useCardStatementMutations } from '../hooks/useCardStatements'
 import type { CreditCardStatement } from './types'
 import type { TreasuryAccount } from '@/features/treasury/types'

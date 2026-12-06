@@ -1,14 +1,16 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { useTreasuryAccounts, treasuryAccountActions } from "@/features/treasury"
+import { useTreasuryAccounts } from "../hooks/useTreasuryAccounts"
+import { treasuryAccountActions } from "../treasuryAccountActions"
 import { useRecordActions } from "@/features/_shared"
 import { useTreasuryAccountRecordActions } from "../hooks/useTreasuryAccountRecordActions"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { treasuryAccountEntity, treasuryAccountViews } from "../entity-view/treasuryAccount.entity"
 
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-import { BankCenterClientView, PaymentMethodClientView } from "@/features/treasury"
+import { BankCenterClientView } from "./BankCenterClientView"
+import { PaymentMethodClientView } from "./PaymentMethodClientView"
 import { TreasuryAccountWizard } from "./TreasuryAccountWizard"
 
 import { FadeIn } from '@/components/shared'

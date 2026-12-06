@@ -1,10 +1,8 @@
 "use client"
 
-import {
-    DocumentAttachmentDropzone,
-    FolioValidationInput,
-    PeriodValidationDateInput,
-} from "@/components/shared"
+import { DocumentAttachmentDropzone } from "./DocumentAttachmentDropzone"
+import { FolioValidationInput } from "./FolioValidationInput"
+import { PeriodValidationDateInput } from "./PeriodValidationDateInput"
 import {
     ATTACHMENT_REQUIRED_DTE,
     type DteClass,

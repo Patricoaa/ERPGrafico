@@ -16,7 +16,7 @@ vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: ne
 vi.mock("@/components/selectors", () => ({ TreasuryAccountSelector: ({ label }: { label: string }) => <div>{label}</div> }))
 vi.mock("@/components/selectors/AdvancedContactSelector", () => ({ AdvancedContactSelector: ({ label }: { label: string }) => <div>{label}</div> }))
 vi.mock("@/features/finance", () => ({ financeApi: {}, useBillingInvoices: () => ({ data: [], isFetching: false }) }))
-vi.mock("@/features/treasury", () => ({ PaymentMethodSelector: () => <div>Selector de medio de pago</div> }))
+vi.mock("../PaymentMethodSelector", () => ({ PaymentMethodSelector: () => <div>Selector de medio de pago</div> }))
 
 const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 

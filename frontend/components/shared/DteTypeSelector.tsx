@@ -2,7 +2,8 @@
 
 import { FileText, Receipt } from "lucide-react"
 import { useMemo } from "react"
-import { ChoiceCard, ChoiceGroup, LabeledSelect } from "@/components/shared"
+import { ChoiceCard, ChoiceGroup } from "./ChoiceCard"
+import { LabeledSelect } from "./LabeledSelect"
 import {
     getDteDescription,
     getDteLabel,

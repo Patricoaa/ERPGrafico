@@ -8,7 +8,7 @@ import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { useChecks, useCheckMutations } from '../hooks/useChecks'
 import { CheckDepositModal } from './CheckDepositModal'
 import { checkActions, type CheckActionsCtx } from './checkActions'
-import { useBanks } from '@/features/treasury'
+import { useBanks } from '../hooks/useMasterData'
 import { checkEntity, checkViews } from '../entity-view/check.entity'
 import type { Check, CheckDirection } from './types'
 
