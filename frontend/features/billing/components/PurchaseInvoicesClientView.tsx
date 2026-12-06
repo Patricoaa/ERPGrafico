@@ -1,13 +1,17 @@
 "use client"
 
-import React from "react"
+import React, { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
-import { DocumentRowActions } from "@/features/orders"
 import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { usePurchaseInvoices } from "@/features/billing/hooks/usePurchaseInvoices"
 import { useInvoiceGroups } from "@/features/billing/hooks/useInvoiceGroups"
 import { type InvoiceFilters } from "@/features/billing/types"
 import { purchaseInvoiceEntity, purchaseInvoiceViews } from "../entity-view/purchaseInvoice.entity"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const DocumentRowActions = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.DocumentRowActions })),
+)
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 20 }
 
@@ -57,7 +61,7 @@ export function PurchaseInvoicesClientView({ createAction }: Props) {
                 onOpen={(doc) => sheet.toggle(doc.id, doc)}
                 view={view}
                 onViewChange={onViewChange}
-                actions={(inv) => <DocumentRowActions id={inv.id} kind="invoice" onOpen={sheet.toggle} />}
+                actions={(inv) => <Suspense fallback={null}><DocumentRowActions id={inv.id} kind="invoice" onOpen={sheet.toggle} /></Suspense>}
             >
                 <Collection.Toolbar action={createAction} />
                 <Collection.View

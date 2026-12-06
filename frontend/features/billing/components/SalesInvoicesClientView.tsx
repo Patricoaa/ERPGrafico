@@ -1,13 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useState, lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { useInvoices } from "@/features/billing/hooks/useInvoices"
 import { useInvoiceGroups } from "@/features/billing/hooks/useInvoiceGroups"
 import { type InvoiceFilters } from "@/features/billing/types"
-import { DocumentRowActions } from "@/features/orders"
 import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { salesInvoiceEntity, salesInvoiceViews } from "../entity-view/salesInvoice.entity"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const DocumentRowActions = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.DocumentRowActions })),
+)
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 20 }
 
@@ -50,7 +54,7 @@ export function SalesInvoicesClientView() {
                 selection="panel"
                 selectedId={sheet.selectedId ?? null}
                 onOpen={(inv) => sheet.toggle(inv.id, inv)}
-                actions={(inv) => <DocumentRowActions id={inv.id} kind="invoice" onOpen={sheet.toggle} />}
+                actions={(inv) => <Suspense fallback={null}><DocumentRowActions id={inv.id} kind="invoice" onOpen={sheet.toggle} /></Suspense>}
                 view={view}
                 onViewChange={onViewChange}
             >

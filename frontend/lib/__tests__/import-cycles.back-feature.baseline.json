@@ -8,19 +8,6 @@
   "features/accounting/components/AccountsClientView.tsx": [
     "features/finance/index.ts"
   ],
-  "features/billing/components/InvoiceRegistrationModal.tsx": [
-    "features/orders/index.ts",
-    "features/sales/index.ts"
-  ],
-  "features/billing/components/PurchaseInvoicesClientView.tsx": [
-    "features/orders/index.ts"
-  ],
-  "features/billing/components/SalesInvoicesClientView.tsx": [
-    "features/orders/index.ts"
-  ],
-  "features/billing/hooks/useInvoices.ts": [
-    "features/sales/index.ts"
-  ],
   "features/documents/components/DocumentSheet.tsx": [
     "features/_shared/index.ts"
   ],

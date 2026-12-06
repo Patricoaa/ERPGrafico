@@ -1,7 +1,8 @@
 import type { OrderFilters } from '../api/purchasingApi'
 import { createQueryKeyFactory } from '@/lib/query-keys'
+import { PURCHASING_ROOT_KEY } from '@/lib/query-roots'
 
-const _purchasing = createQueryKeyFactory('purchasing')
+const _purchasing = createQueryKeyFactory(PURCHASING_ROOT_KEY[0])
 export const PURCHASING_KEYS = {
     ..._purchasing,
     orders: () => [..._purchasing.all, 'orders'] as const,
