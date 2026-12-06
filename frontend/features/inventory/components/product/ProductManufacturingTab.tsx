@@ -14,12 +14,16 @@ import { type ProductInitialData } from "@/types/forms"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 
-import { useBOMs } from "@/features/production"
-import { BOMDrawer } from "@/features/production"
-import { type BOM, type ProductMinimal } from "@/features/production"
-import { useState } from "react"
+import { useBOMs } from "../../hooks/useBOMs"
+import type { BOM, ProductMinimal } from "@/features/production"
+import { useState, lazy, Suspense } from "react"
 import { Edit } from "lucide-react"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const BOMDrawer = lazy(() =>
+    import("@/features/production").then((m) => ({ default: m.BOMDrawer })),
+)
 
 interface ProductManufacturingTabProps {
     form: UseFormReturn<ProductFormValues>
@@ -274,13 +278,15 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                 )}
 
                 {isBomModalOpen && (
-                    <BOMDrawer
-                        open={isBomModalOpen}
-                        onOpenChange={setIsBomModalOpen}
-                        product={initialData as ProductMinimal}
-                        bomToEdit={bomToEdit}
-                        onSuccess={() => refetch()}
-                    />
+                    <Suspense fallback={null}>
+                        <BOMDrawer
+                            open={isBomModalOpen}
+                            onOpenChange={setIsBomModalOpen}
+                            product={initialData as ProductMinimal}
+                            bomToEdit={bomToEdit}
+                            onSuccess={() => refetch()}
+                        />
+                    </Suspense>
                 )}
 
                 <ActionConfirmModal

@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 "use client"
 
-import { useState, useEffect, useSyncExternalStore } from "react"
+import { useState, useEffect, useSyncExternalStore, lazy, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { type Product } from "@/types/entities"
 import { useForm, type UseFormReturn, type Resolver } from "react-hook-form"
@@ -16,15 +16,19 @@ import { cn } from "@/lib/utils"
 import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
 import { BarcodeModal } from "@/features/inventory/components/BarcodeModal"
-import { BOMDrawer } from "@/features/production"
 import type { BOM, ProductMinimal } from "@/features/production"
 import { templateAdjustments, variantPricingFromRead, variantPricingPayload } from './variantPricing'
 import { VariantPriceBaseSection } from './VariantPriceBaseSection'
 import { variantQuickEditSchema, type VariantQuickEditValues } from './schema'
 import { getDomainConceptMessage } from "@/lib/entity-registry"
 import { useUoMs } from "../../hooks/useUoMs"
-import { useBOMs } from "@/features/production"
+import { useBOMs } from "../../hooks/useBOMs"
 import { useProductMutations } from "../../hooks/useProductMutations"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const BOMDrawer = lazy(() =>
+    import("@/features/production").then((m) => ({ default: m.BOMDrawer })),
+)
 
 interface VariantQuickEditFormProps {
   variant: Product
@@ -289,20 +293,22 @@ export function VariantQuickEditForm({
         </TabBar>
 
       {/* BOM create / edit modal */}
-      <BOMDrawer
-        open={bomModalOpen}
-        onOpenChange={(open) => {
-          setBomModalOpen(open)
-          if (!open) setBomToEdit(undefined)
-        }}
-        product={variantAsProductMinimal}
-        bomToEdit={bomToEdit}
-        onSuccess={() => {
-          refetchVariantBOMs()
-          setBomModalOpen(false)
-          setBomToEdit(undefined)
-        }}
-      />
+      <Suspense fallback={null}>
+          <BOMDrawer
+            open={bomModalOpen}
+            onOpenChange={(open) => {
+              setBomModalOpen(open)
+              if (!open) setBomToEdit(undefined)
+            }}
+            product={variantAsProductMinimal}
+            bomToEdit={bomToEdit}
+            onSuccess={() => {
+              refetchVariantBOMs()
+              setBomModalOpen(false)
+              setBomToEdit(undefined)
+            }}
+          />
+      </Suspense>
 
       <ActionConfirmModal
         open={pendingDeleteBomId !== null}

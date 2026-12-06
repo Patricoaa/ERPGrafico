@@ -59,9 +59,6 @@
   "features/inventory/components/index.ts": [
     "en ciclo"
   ],
-  "features/inventory/components/product/BulkVariantEditForm.tsx": [
-    "en ciclo"
-  ],
   "features/inventory/components/product/ProductBasicInfo.tsx": [
     "en ciclo"
   ],
@@ -69,12 +66,6 @@
     "en ciclo"
   ],
   "features/inventory/components/product/ProductSubscriptionTab.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/ProductVariantsTab.tsx": [
-    "en ciclo"
-  ],
-  "features/inventory/components/product/VariantQuickEditForm.tsx": [
     "en ciclo"
   ],
   "features/inventory/index.ts": [
@@ -87,9 +78,6 @@
     "en ciclo"
   ],
   "features/pos/operator/index.ts": [
-    "en ciclo"
-  ],
-  "features/production/components/BOMDrawer.tsx": [
     "en ciclo"
   ],
   "features/production/components/WorkOrderWizard.tsx": [
