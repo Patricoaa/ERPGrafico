@@ -16,8 +16,8 @@ export function useBOMs(params: { product_id?: string | number, parent_id?: stri
     const { data: boms, isLoading: isBOMsLoading, refetch } = useQuery({
         queryKey: [...BOMS_QUERY_KEY, params],
         queryFn: async (): Promise<BOM[]> => {
-            const res = await api.get('/production/boms/', { params })
-            return res.data.results
+            const { data } = await api.get<{ results: BOM[] }>('/production/boms/', { params })
+            return data.results
         },
         staleTime: staleTime.stable, // 5 min
     })
