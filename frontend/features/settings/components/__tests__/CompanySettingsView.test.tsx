@@ -13,9 +13,8 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("../../hooks/useCompanySettings", () => ({
-    useCompanySettings: () => ({ settings: mocks.settings, isLoading: false, updateSettings: mocks.updateSettings }),
+    useCompanySettings: () => ({ settings: mocks.settings, isLoading: false, updateSettings: mocks.updateSettings, getLinkedContact: mocks.getContact }),
 }))
-vi.mock("@/features/contacts", () => ({ contactsApi: { getContact: mocks.getContact } }))
 vi.mock("@/hooks/useAutoSaveForm", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/hooks/useAutoSaveForm")>()),
     useAutoSaveForm: ({ form, onSave }: { form: { getValues: () => Record<string, unknown> }; onSave: (values: Record<string, unknown>) => Promise<void> }) => {
