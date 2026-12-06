@@ -184,7 +184,7 @@ const { fields, append, remove } = useFieldArray({ control, name: "lines" })
 | Componente | Archivo |
 |------------|---------|
 | `FormLineItemsTable` | `components/shared/FormLineItemsTable.tsx` |
-| `AccountingLinesTable` | `components/shared/AccountingLinesTable.tsx` |
+| `AccountingLinesTable` | `features/accounting/components/AccountingLinesTable.tsx` |
 
 Los dos componentes proveen el **shell** (header + footer + botón add). El caller inyecta las celdas con sus inputs vía `children`.
 

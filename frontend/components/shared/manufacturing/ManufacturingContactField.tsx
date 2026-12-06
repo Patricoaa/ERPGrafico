@@ -1,10 +1,15 @@
 "use client"
 
+import { lazy, Suspense } from "react"
 import { User, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { LabeledContainer } from "../LabeledContainer"
 import type { Contact } from "@/types/entities"
+
+// `shared` no importa `selectors` en ejecución: el selector se carga bajo demanda.
+const AdvancedContactSelector = lazy(() =>
+  import("@/components/selectors/AdvancedContactSelector").then((m) => ({ default: m.AdvancedContactSelector })),
+)
 
 export interface ManufacturingContact {
   id: number
@@ -45,14 +50,16 @@ export function ManufacturingContactField({ value, onChange, disabled }: Manufac
           {!disabled && clearButton}
         </div>
       ) : (
-        <AdvancedContactSelector
-          onSelectContact={(c: Contact) => onChange({ id: c.id, name: c.name, tax_id: c.tax_id ?? null })}
-          onChange={() => { }}
-          placeholder="Buscar contacto…"
-          variant="standalone"
-          disabled={disabled}
-          className="h-6 px-0 border-none bg-transparent hover:bg-transparent shadow-none text-sm text-muted-foreground font-normal"
-        />
+        <Suspense fallback={<span className="text-sm text-muted-foreground">Cargando…</span>}>
+          <AdvancedContactSelector
+            onSelectContact={(c: Contact) => onChange({ id: c.id, name: c.name, tax_id: c.tax_id ?? null })}
+            onChange={() => { }}
+            placeholder="Buscar contacto…"
+            variant="standalone"
+            disabled={disabled}
+            className="h-6 px-0 border-none bg-transparent hover:bg-transparent shadow-none text-sm text-muted-foreground font-normal"
+          />
+        </Suspense>
       )}
     </LabeledContainer>
   )
