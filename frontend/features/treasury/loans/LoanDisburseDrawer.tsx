@@ -14,7 +14,7 @@ import { useLoanMutations } from '../hooks/useLoans'
 import { showApiError } from '@/lib/errors'
 import { AccountSelector } from '@/components/selectors/AccountSelector'
 import { useServerDate } from '@/hooks/useServerDate'
-import { useTreasurySettings } from '@/features/settings'
+import { useLoanAccountingFlags } from '../hooks/useLoanAccountingFlags'
 import type { BankLoan } from './types'
 
 const schema = z.object({
@@ -41,7 +41,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
     // Leemos la config de tesorería para saber si los settings de gastos
     // están definidos. Si NO lo están y hay cargos > 0, mostramos los
     // selectores como escape híbrido (Opción C).
-    const { settings: treasurySettings } = useTreasurySettings()
+    const loanFlags = useLoanAccountingFlags()
     const { dateString } = useServerDate()
 
     const defaultValues = useMemo<FormValues>(() => ({
@@ -76,8 +76,8 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
     const stampTax = parseFloat(form.watch('stamp_tax') ?? '0')
     const hasOpeningFee = openingFee > 0
     const hasStampTax = stampTax > 0
-    const settingHasCommission = !!treasurySettings?.loan_commission_expense_account
-    const settingHasStampTax = !!treasurySettings?.loan_stamp_tax_expense_account
+    const settingHasCommission = !!loanFlags?.hasCommissionAccount
+    const settingHasStampTax = !!loanFlags?.hasStampTaxAccount
     const showCommissionSelector = hasOpeningFee && !settingHasCommission
     const showStampTaxSelector = hasStampTax && !settingHasStampTax
     const anySelectorShown = showCommissionSelector || showStampTaxSelector

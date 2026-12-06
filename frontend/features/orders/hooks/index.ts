@@ -12,8 +12,7 @@ export {
     useRegisterPaymentMovement,
     useAnnulPayment,
     useAnnulWorkOrder,
-    useCancelInvoice,
-    useCancelPayment,
     useRegisterPaymentReturn,
     ordersApi,
 } from './useOrdersMutations'
+export { useCancelInvoice, useCancelPayment } from '@/hooks/useCancelDocuments'

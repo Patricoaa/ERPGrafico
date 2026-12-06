@@ -15,7 +15,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 vi.mock("../../hooks/useLoans", () => ({ useLoanMutations: () => ({ disburse: m.disburse, isDisbursing: false, create: m.create, isCreating: false }) }))
 vi.mock("../../hooks/useMasterData", () => ({ useBanks: () => ({ banks: [] }) }))
 vi.mock("../../hooks/useTreasuryAccounts", () => ({ useTreasuryAccounts: () => ({ accounts: [] }) }))
-vi.mock("@/features/settings", () => ({ useTreasurySettings: () => ({ settings: { loan_commission_expense_account: 1, loan_stamp_tax_expense_account: 2 } }) }))
+vi.mock("../../hooks/useLoanAccountingFlags", () => ({ useLoanAccountingFlags: () => ({ hasCommissionAccount: true, hasStampTaxAccount: true }) }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ dateString: "2026-12-01" }) }))
 vi.mock("@/components/selectors/AccountSelector", () => ({ AccountSelector: () => null }))
 
