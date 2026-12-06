@@ -10,7 +10,7 @@ const { fetchOrders, fetchSingleOrder, searchState } = vi.hoisted(() => ({
     searchState: { singleOrder: null as WorkOrder | null },
 }))
 
-vi.mock("@/features/production/hooks/useWorkOrderSearch", () => ({
+vi.mock("@/hooks/useWorkOrderSearch", () => ({
     useWorkOrderSearch: () => ({
         orders: [],
         singleOrder: searchState.singleOrder,

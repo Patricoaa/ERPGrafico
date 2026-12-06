@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { taxApi } from '@/features/tax'
-import { accountingApi } from '@/features/accounting'
+import { checkTaxPeriodClosed, checkAccountingPeriodClosed } from './periodClosedApi'
 
 type ValidationType = 'tax' | 'accounting' | 'both'
 
@@ -32,12 +31,12 @@ export function usePeriodValidation() {
             let accountingClosed = false
 
             if (type === 'tax' || type === 'both') {
-                const result = await taxApi.checkPeriodClosed(date)
+                const result = await checkTaxPeriodClosed(date)
                 taxClosed = result.is_closed
             }
 
             if (type === 'accounting' || type === 'both') {
-                const result = await accountingApi.checkPeriodClosed(date)
+                const result = await checkAccountingPeriodClosed(date)
                 accountingClosed = result.is_closed
             }
 

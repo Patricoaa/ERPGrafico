@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { fetchCompanyBranding } from '@/hooks/useCompanyBranding'
 import type { GlobalAuditLog } from '../hooks/useAuditLogs'
 import type {
     SalesSettings,
@@ -164,10 +165,7 @@ export const settingsApi = {
     /**
      * Fetch public branding (name, trade_name, logo) — no auth required.
      */
-    getCompanyBranding: async (): Promise<CompanyBranding> => {
-        const { data } = await api.get<CompanyBranding>('/core/company/branding/')
-        return data
-    },
+    getCompanyBranding: fetchCompanyBranding,
 
     /**
      * Update company settings

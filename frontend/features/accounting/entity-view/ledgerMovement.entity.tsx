@@ -2,8 +2,9 @@
 
 import { defineEntity } from "@/components/entity-view"
 import type { LedgerMovement } from "../types"
+import "./ledgerDate.kind"
 
-/** Ledger movements (Account ledger / LedgerDrawer). Uses the `ledgerDate` kind registered by this feature barrel. */
+/** Ledger movements (Account ledger / LedgerDrawer). Uses the `ledgerDate` kind registered by `./ledgerDate.kind` (imported here so the entity does not depend on load order). */
 export const ledgerMovementEntity = defineEntity<LedgerMovement>()((f) => ({
     title: "Movimientos Contables",
     fields: {

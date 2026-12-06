@@ -43,7 +43,7 @@ export { useCategories, useCategory } from './hooks/useCategories'
 export { useUoMs, useAllowedUoMs, useAllowedUoMsByProduct, type UoM } from './hooks/useUoMs'
 export { useAttributes, type Attribute } from './hooks/useAttributes'
 export { fetchProductStockLevel } from './hooks/useStockMoves'
-export { useSingleProduct } from './hooks/useProductSearch'
+export { useSingleProduct } from '@/hooks/useProductSearch'
 export { useInventoryDocuments, useInventoryDocument, useInventoryDocumentMutations, INVENTORY_DOCUMENTS_QUERY_KEY } from './hooks/useInventoryDocuments'
 export { useInventoryCounts, useInventoryCount, useInventoryCountMutations, INVENTORY_COUNTS_QUERY_KEY } from './hooks/useInventoryCounts'
 
