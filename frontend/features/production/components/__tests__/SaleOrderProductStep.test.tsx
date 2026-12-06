@@ -10,7 +10,7 @@ import { SaleOrderProductStep } from "../steps/SaleOrderProductStep"
 
 const fetchOrders = vi.fn()
 
-vi.mock("@/features/orders", () => ({
+vi.mock("@/hooks/useSaleOrderSearch", () => ({
     useSaleOrderSearch: () => ({
         orders: [
             {
