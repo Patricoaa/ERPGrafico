@@ -1,7 +1,4 @@
 {
-  "features/production/components/steps/SaleOrderProductStep.tsx": [
-    "features/orders/index.ts"
-  ],
   "features/treasury/components/BankStatementSheet.tsx": [
     "features/finance/index.ts"
   ],
