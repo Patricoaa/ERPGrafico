@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.94](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.93...v0.4.94) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** sales deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([6b4e118](https://github.com/Patricoaa/ERPGrafico/commit/6b4e118cdd4a6b9badfc7034c9a82dc27ac96a76))
+
+### [0.4.93](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.92...v0.4.93) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** settings deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([6301c28](https://github.com/Patricoaa/ERPGrafico/commit/6301c28893e141d1a669032c2011fbb8fb91d287))
+
+### [0.4.92](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.91...v0.4.92) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** inventory deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([9638784](https://github.com/Patricoaa/ERPGrafico/commit/9638784783a9fdbdc11e91b0887d7b353068fe6f))
+
+
+### 🐛 Bug Fixes
+
+* **frontend:** tipa la respuesta de useBOMs en inventory ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([ba39c18](https://github.com/Patricoaa/ERPGrafico/commit/ba39c18ed51e57cccfa63a154624cac9bf3f68b7))
+
+
+### 🧪 Testing
+
+* **frontend:** la lista de no-unsafe ya no incluye useBOMs de production ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([75c087b](https://github.com/Patricoaa/ERPGrafico/commit/75c087b4b0500a512cdd38d601de97cd9884d1c2))
+
 ### [0.4.91](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.90...v0.4.91) (2026-12-06)
 
 

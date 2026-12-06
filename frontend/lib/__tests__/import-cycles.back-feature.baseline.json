@@ -5,33 +5,17 @@
   "features/production/components/steps/SaleOrderProductStep.tsx": [
     "features/orders/index.ts"
   ],
-  "features/sales/components/POSSessionsClientView.tsx": [
-    "features/pos/index.ts"
-  ],
-  "features/sales/components/checkout/SalesCheckoutWizardView.tsx": [
-    "features/contacts/index.ts",
-    "features/pos/index.ts"
-  ],
-  "features/settings/components/CompanySettingsView.tsx": [
-    "features/contacts/index.ts"
-  ],
   "features/tax/components/wizard/F29PaymentStep.tsx": [
     "features/treasury/index.ts"
   ],
   "features/treasury/components/BankStatementSheet.tsx": [
     "features/finance/index.ts"
   ],
-  "features/treasury/components/POSSessionSheet.tsx": [
-    "features/pos/index.ts"
-  ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
     "features/finance/index.ts"
   ],
   "features/treasury/components/PaymentSheet.tsx": [
     "features/orders/index.ts"
-  ],
-  "features/treasury/components/pos-session/CashTab.tsx": [
-    "features/pos/index.ts"
   ],
   "features/treasury/hooks/useCashMovementActions.tsx": [
     "features/orders/index.ts"

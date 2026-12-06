@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { fetchContact, fetchContactCreditLedger } from '@/hooks/useContact'
 import type { Contact, ContactFilters, ContactPayload, InsightsData } from '../types'
 
 /**
@@ -24,10 +25,7 @@ export const contactsApi = {
     /**
      * Fetch a single contact by ID
      */
-    getContact: async (id: number): Promise<Contact> => {
-        const { data } = await api.get<Contact>(`/contacts/${id}/`)
-        return data
-    },
+    getContact: fetchContact,
 
     /**
      * Create a new contact
@@ -63,10 +61,7 @@ export const contactsApi = {
      * tras filtro client-side opcional). Consumido por el wizard de checkout
      * para mostrar saldo a aplicar al pagar.
      */
-    getCreditLedger: async (contactId: number): Promise<Array<{ id: number, balance: string | number, [k: string]: unknown }>> => {
-        const { data } = await api.get<Array<{ id: number, balance: string | number, [k: string]: unknown }>>(`/contacts/${contactId}/credit_ledger/`)
-        return data
-    },
+    getCreditLedger: fetchContactCreditLedger,
 
     /**
      * Fetch insights for a contact
