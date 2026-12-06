@@ -5,9 +5,6 @@
   "features/production/components/steps/SaleOrderProductStep.tsx": [
     "features/orders/index.ts"
   ],
-  "features/tax/components/wizard/F29PaymentStep.tsx": [
-    "features/treasury/index.ts"
-  ],
   "features/treasury/components/BankStatementSheet.tsx": [
     "features/finance/index.ts"
   ],
