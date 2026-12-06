@@ -98,18 +98,18 @@ describe("getOrderLifecycle", () => {
 
 describe("orderLineViews", () => {
     it("keeps the owner-defined column order with Subtotal last", async () => {
-        const { orderLineViews } = await import("../entity-view/orderLine.entity")
+        const { orderLineViews } = await import("@/features/_shared")
         expect(orderLineViews.sale.columns).toEqual(["product", "quantity", "unitPrice", "delivered", "invoiced", "workOrder", "subtotal"])
     })
 
     it("OC shows 'Recibido' and no OT column (TC-012, TC-056)", async () => {
-        const { orderLineEntity, orderLineViews } = await import("../entity-view/orderLine.entity")
+        const { orderLineEntity, orderLineViews } = await import("@/features/_shared")
         expect(orderLineViews.purchase.columns).toEqual(["product", "quantity", "unitPrice", "received", "invoiced", "subtotal"])
         expect(orderLineEntity.field("received").label).toBe("Recibido")
     })
 
     it("invoice: product · quantity · unit price · subtotal · OV/OCS · OT", async () => {
-        const { orderLineViews } = await import("../entity-view/orderLine.entity")
+        const { orderLineViews } = await import("@/features/_shared")
         expect(orderLineViews.invoice.columns).toEqual(["product", "quantity", "unitPrice", "subtotal", "ov", "workOrder"])
         expect(orderLineViews.saleInvoice.columns).toEqual(["product", "quantity", "unitPrice", "subtotal", "ov", "workOrder"])
         expect(orderLineViews.purchaseInvoice.columns).toEqual(["product", "quantity", "unitPrice", "subtotal", "ocs"])
@@ -250,7 +250,7 @@ describe("line editables (lote 3a)", () => {
     const base = { id: 1, product: 10, product_name: "Papel", quantity: 10, quantity_delivered: 4, price_unit: 100, subtotal: 1000 }
 
     it("dispatch: caps at pending and blocks over the warehouse stock", async () => {
-        const { deliveryLinesEditable } = await import("../entity-view/lineEditables")
+        const { deliveryLinesEditable } = await import("@/features/_shared")
         const { editableSchema } = await import("@/components/entity-view")
         const line = { ...base, product_type: "STORABLE" as const, track_inventory: true, available_stock: 3 }
         const messages = (qty: number) => editableSchema(deliveryLinesEditable, [line]).safeParse([{ key: "1", values: { toDeliver: qty } }]).error?.issues.map((i) => i.message) ?? []
@@ -262,7 +262,7 @@ describe("line editables (lote 3a)", () => {
     })
 
     it("dispatch: advanced manufacturing waits for its finished work order", async () => {
-        const { deliveryLinesEditable } = await import("../entity-view/lineEditables")
+        const { deliveryLinesEditable } = await import("@/features/_shared")
         const { eligibilityOf } = await import("@/components/entity-view")
         const line = { ...base, product_type: "MANUFACTURABLE" as const, requires_advanced_manufacturing: true, work_order_summary: { id: 5, status: "IN_PROGRESS" } }
         expect(eligibilityOf(deliveryLinesEditable, line)).toEqual({ ok: false, reason: "Producción pendiente (la OT debe estar terminada)" })
@@ -270,7 +270,7 @@ describe("line editables (lote 3a)", () => {
     })
 
     it("payloads keep only lines with a quantity; an explicit cost of 0 is kept, a missing one falls back", async () => {
-        const { toLineQuantities, toReceiptLineData } = await import("../entity-view/lineEditables")
+        const { toLineQuantities, toReceiptLineData } = await import("@/features/_shared")
         expect(toLineQuantities([{ key: "1", values: { toDeliver: 2 } }, { key: "2", values: { toDeliver: 0 } }])).toEqual({ 1: 2 })
         expect(toReceiptLineData([{ key: "1", values: { quantity: 3, unitCost: 0 } }, { key: "2", values: { quantity: 0, unitCost: 50 } }], [{ ...base, unit_cost: 800 }]))
             .toEqual([{ line_id: 1, quantity: 3, unit_cost: 0 }])

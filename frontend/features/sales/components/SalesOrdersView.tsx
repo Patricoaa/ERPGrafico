@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useMemo, useState, lazy, Suspense } from "react"
 import { AnalyticsPanelContent, EmptyState, SkeletonShell, type Granularity } from '@/components/shared'
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,6 @@ import {
     useServerPage,
     type CollectionViewMode,
 } from "@/components/entity-view"
-import { DocumentRowActions } from "@/features/orders"
 import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { EMPTY_SALES_ANALYTICS, useSaleOrderAnalytics } from "../hooks/useSalesAnalyticsData"
 import { useSaleNoteGroups } from "../hooks/useSaleNoteGroups"
@@ -25,6 +24,11 @@ import type { SaleOrderFilters } from "@/features/sales/types"
 import { saleOrderEntity, saleOrderViews } from "../entity-view/saleOrder.entity"
 import { saleNoteEntity, saleNoteViews } from "../entity-view/saleNote.entity"
 import { buildSalesAnalyticsScreen } from "./saleOrderAnalyticsScreen"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const DocumentRowActions = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.DocumentRowActions })),
+)
 
 interface SalesOrdersViewProps {
     viewMode: 'orders' | 'notes'
@@ -145,7 +149,7 @@ function SaleOrderCollectionBody({ selection, withActions, view, onViewChange }:
                 selection="panel"
                 selectedId={selection.selectedId}
                 onOpen={(order) => selection.toggle(order.id, order)}
-                actions={withActions ? (order) => <DocumentRowActions id={order.id} kind="sale-order" onOpen={selection.toggle} /> : undefined}
+                actions={withActions ? (order) => <Suspense fallback={null}><DocumentRowActions id={order.id} kind="sale-order" onOpen={selection.toggle} /></Suspense> : undefined}
                 view={view}
                 onViewChange={onViewChange}
                 analytics={analyticsUi}
@@ -216,7 +220,7 @@ function SaleNoteCollectionBody({ selection, withActions, view, onViewChange }: 
                 selection="panel"
                 selectedId={selection.selectedId}
                 onOpen={(note) => selection.toggle(note.id, note)}
-                actions={withActions ? (note) => <DocumentRowActions id={note.id} kind="invoice" onOpen={selection.toggle} /> : undefined}
+                actions={withActions ? (note) => <Suspense fallback={null}><DocumentRowActions id={note.id} kind="invoice" onOpen={selection.toggle} /></Suspense> : undefined}
                 view={view}
                 onViewChange={onViewChange}
                 query={query}

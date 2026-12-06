@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useMemo, useState, lazy, Suspense } from "react"
 import { AnalyticsPanelContent, EmptyState, SkeletonShell, type Granularity } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,7 +12,6 @@ import {
     useEntityCollection,
     useServerPage,
 } from "@/components/entity-view"
-import { DocumentRowActions } from "@/features/orders"
 import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { AlertTriangle } from "lucide-react"
 import type { OrderFilters } from "../api/purchasingApi"
@@ -24,6 +23,11 @@ import { usePurchaseNoteGroups } from "../hooks/usePurchaseNoteGroups"
 import { usePurchaseOrderGroups } from "../hooks/usePurchaseOrderGroups"
 import { usePurchaseOrderFacets } from "../hooks/usePurchasingFacets"
 import { buildPurchaseAnalyticsScreen } from "./purchaseOrderAnalyticsScreen"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const DocumentRowActions = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.DocumentRowActions })),
+)
 
 interface PurchaseOrdersViewProps {
     viewMode: "orders" | "notes"
@@ -98,7 +102,7 @@ function PurchaseOrderCollection({ createAction }: { createAction?: React.ReactN
                 selection="panel"
                 selectedId={sheet.selectedId ?? null}
                 onOpen={(order) => sheet.toggle(order.id, order)}
-                actions={(order) => <DocumentRowActions id={order.id} kind="purchase-order" onOpen={sheet.toggle} />}
+                actions={(order) => <Suspense fallback={null}><DocumentRowActions id={order.id} kind="purchase-order" onOpen={sheet.toggle} /></Suspense>}
                 view={view}
                 onViewChange={onViewChange}
                 analytics={analyticsUi}
@@ -174,7 +178,7 @@ function PurchaseNoteCollection() {
                 selection="panel"
                 selectedId={sheet.selectedId ?? null}
                 onOpen={(note) => sheet.toggle(note.id, note)}
-                actions={(note) => <DocumentRowActions id={note.id} kind="invoice" onOpen={sheet.toggle} />}
+                actions={(note) => <Suspense fallback={null}><DocumentRowActions id={note.id} kind="invoice" onOpen={sheet.toggle} /></Suspense>}
                 view={view}
                 onViewChange={onViewChange}
             >

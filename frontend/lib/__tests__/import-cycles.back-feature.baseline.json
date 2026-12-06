@@ -42,30 +42,12 @@
   "features/production/components/steps/SaleOrderProductStep.tsx": [
     "features/orders/index.ts"
   ],
-  "features/purchasing/components/PurchaseOrdersView.tsx": [
-    "features/orders/index.ts"
-  ],
-  "features/purchasing/components/ReceiptModal.tsx": [
-    "features/orders/index.ts"
-  ],
-  "features/purchasing/schema.ts": [
-    "features/orders/index.ts"
-  ],
-  "features/sales/components/DeliveryModal.tsx": [
-    "features/orders/index.ts"
-  ],
   "features/sales/components/POSSessionsClientView.tsx": [
     "features/pos/index.ts"
-  ],
-  "features/sales/components/SalesOrdersView.tsx": [
-    "features/orders/index.ts"
   ],
   "features/sales/components/checkout/SalesCheckoutWizardView.tsx": [
     "features/contacts/index.ts",
     "features/pos/index.ts"
-  ],
-  "features/sales/schema.ts": [
-    "features/orders/index.ts"
   ],
   "features/settings/components/CompanySettingsView.tsx": [
     "features/contacts/index.ts"

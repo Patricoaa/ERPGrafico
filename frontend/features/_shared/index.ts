@@ -5,3 +5,15 @@ export { useDrawerIdentity, drawerFooter, resolveEntityDrawerMode, useEntityDraw
 export type { DrawerIdentityData, DrawerIdentityInput, UseDrawerIdentityOptions, DrawerMode, DrawerBaseProps, EntityDrawerArchetype, EntityDrawerModeInput, EntityDrawerModeResult, EntityDrawerProps, EntityDrawerForm, EntityDrawerContext, EntityDrawerTab, EntityDrawerTabsProps } from './drawer'
 export type { TransactionType } from './transaction-drawer'
 export { TYPE_TO_REGISTRY } from './transaction-drawer'
+
+export { orderLineEntity, orderLineViews, linePending, lineQty, matchesLineType, type LineTypeFilter } from './entity-view/orderLine.entity'
+export {
+  deliveryLinesEditable,
+  serviceDeliveryLinesEditable,
+  receiptLinesEditable,
+  returnLinesEditable,
+  toLineQuantities,
+  toReceiptLineData,
+  hasPartialLines,
+} from './order-lines/lineEditables'
+export { OrderLineActionsProvider, useOrderLineActions } from './order-lines/OrderLineActionsContext'

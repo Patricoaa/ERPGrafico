@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { editableSchema } from "@/components/entity-view"
-import { deliveryLinesEditable, serviceDeliveryLinesEditable, type OrderLine } from "@/features/orders"
+import { deliveryLinesEditable, serviceDeliveryLinesEditable } from "@/features/_shared"
+import type { OrderLine } from "@/features/orders"
 
 /** Dispatch form of `DeliveryModal`: header + line quantities in one resolver (invariant #9). */
 export function deliveryFormSchema(isService: boolean, lines: readonly OrderLine[]) {
