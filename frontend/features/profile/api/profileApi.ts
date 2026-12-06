@@ -13,10 +13,7 @@ export async function updateThemePreference(theme: 'light' | 'dark' | 'system'):
   return res.data
 }
 
-export async function getEmployeePayrollPreview(payrollId: number | string): Promise<Record<string, unknown>> {
-    const res = await api.get<Record<string, unknown>>(`/core/auth/my-profile/payrolls/${payrollId}/preview/`)
-    return res.data
-}
+export { getEmployeePayrollPreview } from '@/features/hr'
 
 export async function changePassword(data: ChangePasswordPayload): Promise<{ detail: string }> {
   const res = await api.post<{ detail: string }>('/core/auth/change-password/', data)
