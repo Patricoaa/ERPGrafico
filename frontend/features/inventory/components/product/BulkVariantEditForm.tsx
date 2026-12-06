@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Form } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
-import { LabeledSwitch, SkeletonShell } from "@/components/shared"
+import { FormStack, LabeledSwitch, SkeletonShell } from "@/components/shared"
 import { Factory, PlusCircle, DollarSign, Users } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
@@ -130,7 +130,7 @@ export function BulkVariantEditForm({
         {/* ── Tab: Precios ─────────────────────────────────── */}
         <TabBarContent value="precios" className="mt-0">
           <Form {...form}>
-            <div className="space-y-5">
+            <FormStack>
 
               <LabeledSwitch
                 label="Cambiar el precio"
@@ -143,7 +143,7 @@ export function BulkVariantEditForm({
                 <VariantPriceBaseSection control={form.control} name="base" templateBase={templateData?.pricing?.base} />
               )}
 
-            </div>
+            </FormStack>
           </Form>
         </TabBarContent>
 

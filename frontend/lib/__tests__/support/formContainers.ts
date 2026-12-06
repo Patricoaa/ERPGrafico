@@ -76,6 +76,19 @@ function offendersOf(tokens: string[]): string[] {
     })
 }
 
+/**
+ * Un campo con un control auxiliar al lado (botón de barras, acción) vive en un solo `FormGrid.Item`
+ * con su propio `flex` interno: el contrato no lo parte en dos celdas (form-layout-architecture §1).
+ * Es una fila `flex` (no `flex-col`, sin grilla ni `space-y`) con un `*Button` como hijo directo.
+ */
+function isFieldWithAction(node: ts.Node): boolean {
+    if (!ts.isJsxElement(node)) return false
+    return node.children.some((child) => {
+        const opening = openingOf(child)
+        return opening !== null && /Button$/.test(tagText(opening))
+    })
+}
+
 export function findFieldContainers(source: string): FieldContainer[] {
     const sf = parseTsx(source)
     const aliases = fieldAliases(sf)
@@ -90,6 +103,7 @@ export function findFieldContainers(source: string): FieldContainer[] {
         const grids = bases.some((t) => /^grid-cols-\d+$/.test(t))
         const gapped = bases.some((t) => /^gap(?:-[xy])?-/.test(t)) && bases.some((t) => t === "grid" || t === "flex" || t === "flex-col")
         if (!(stacks || grids || gapped) || !hasFieldNear(node, aliases)) return
+        if (gapped && !stacks && !grids && !bases.includes("flex-col") && isFieldWithAction(node)) return
         out.push({ line: lineOf(sf, opening), classes: tokens, offenders: offendersOf(tokens) })
     })
     return out

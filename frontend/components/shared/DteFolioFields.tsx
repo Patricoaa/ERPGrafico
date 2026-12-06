@@ -1,6 +1,7 @@
 "use client"
 
 import { DocumentAttachmentDropzone } from "./DocumentAttachmentDropzone"
+import { FormGrid } from "./FormGrid"
 import { FolioValidationInput } from "./FolioValidationInput"
 import { PeriodValidationDateInput } from "./PeriodValidationDateInput"
 import {
@@ -23,7 +24,6 @@ export interface DteFolioFieldsProps {
     contactId?: number | null
     disabled?: boolean
     touchMode?: boolean
-    className?: string
 }
 
 export function DteFolioFields({
@@ -40,14 +40,13 @@ export function DteFolioFields({
     contactId,
     disabled = false,
     touchMode = false,
-    className,
 }: DteFolioFieldsProps) {
     const isPurchase = direction === "purchase"
     const requiresAttachment = ATTACHMENT_REQUIRED_DTE.has(dteClass)
 
     return (
-        <div className={className ?? "space-y-4"}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormGrid>
+            <FormGrid.Item span={2}>
                 <FolioValidationInput
                     value={folio}
                     onChange={onFolioChange}
@@ -58,7 +57,9 @@ export function DteFolioFields({
                     disabled={disabled}
                     enableNumpad={touchMode}
                 />
+            </FormGrid.Item>
 
+            <FormGrid.Item span={2}>
                 <PeriodValidationDateInput
                     label="Fecha de Emisión"
                     date={issueDate ? new Date(`${issueDate}T12:00:00`) : undefined}
@@ -76,18 +77,18 @@ export function DteFolioFields({
                     onValidityChange={onPeriodValidityChange}
                     disabled={disabled}
                 />
+            </FormGrid.Item>
 
-                <div className="col-span-1 sm:col-span-2">
-                    <DocumentAttachmentDropzone
-                        file={attachment}
-                        onFileChange={onAttachmentChange}
-                        dteType={dteClass}
-                        isPending={false}
-                        disabled={disabled}
-                        label={requiresAttachment ? "Adjunto (obligatorio)" : "Adjunto (opcional)"}
-                    />
-                </div>
-            </div>
-        </div>
+            <FormGrid.Item span="full">
+                <DocumentAttachmentDropzone
+                    file={attachment}
+                    onFileChange={onAttachmentChange}
+                    dteType={dteClass}
+                    isPending={false}
+                    disabled={disabled}
+                    label={requiresAttachment ? "Adjunto (obligatorio)" : "Adjunto (opcional)"}
+                />
+            </FormGrid.Item>
+        </FormGrid>
     )
 }

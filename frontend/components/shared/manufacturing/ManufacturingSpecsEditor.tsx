@@ -17,6 +17,8 @@ import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Paintbrush, Printer, FileText, Wrench } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { FormGrid } from "../FormGrid"
+import { FormStack } from "../FormStack"
 import { LabeledInput } from "../LabeledInput"
 import { Section } from "../Section"
 import { DesignFilesField } from "./DesignFilesField"
@@ -114,7 +116,6 @@ export function ManufacturingSpecsEditor({
   onChange,
   showProductDescription = false,
   showInternalNotes = false,
-  variant = 'inline',
   disabled = false,
   lockedPhases,
   existingFileUrls,
@@ -138,7 +139,7 @@ export function ManufacturingSpecsEditor({
 
   // Same quiet border as the notched fields; an off phase only fades.
   const phaseCardClass = (enabled: boolean) => cn(
-    "relative group p-5 rounded-md border border-border transition-colors duration-300",
+    "relative group h-full p-5 rounded-md border border-border transition-colors duration-300",
     enabled ? "bg-card" : "bg-muted/20 opacity-70",
   )
 
@@ -158,7 +159,7 @@ export function ManufacturingSpecsEditor({
   )
 
   return (
-    <div className="space-y-6">
+    <FormStack>
       {/* Optional: Product description for products without BOM */}
       {showProductDescription && (
         <LabeledInput
@@ -170,148 +171,157 @@ export function ManufacturingSpecsEditor({
         />
       )}
 
-      <Section.Header spaced title="Especificaciones Técnicas" icon={Wrench} />
+      <Section.Header title="Especificaciones Técnicas" icon={Wrench} />
 
-      <div className={cn(
-        "grid grid-cols-1 gap-4",
-        variant === 'modal' ? "md:grid-cols-3" : "md:grid-cols-3"
-      )}>
+      <FormGrid columns={12}>
 
         {/* ── Pre-Impresión ─────────────────────────────────────────────── */}
-        <div className={phaseCardClass(value.phases.prepress)}>
-          <Section.Header spaced title="Pre-Impresión" icon={Paintbrush} className="pt-0 pb-4" />
+        <FormGrid.Item span={4}>
+          <div className={phaseCardClass(value.phases.prepress)}>
+            <Section.Header spaced title="Pre-Impresión" icon={Paintbrush} className="pt-0 pb-4" />
 
-          {phaseToggle('prepress')}
+            {phaseToggle('prepress')}
 
-          {value.phases.prepress && (
-            <div className={cn("space-y-4", fadeInClass({ from: "top", duration: 300 }))}>
-              <LabeledInput
-                label="Especificaciones"
-                as="textarea"
-                rows={3}
-                value={value.specifications.prepress}
-                onChange={e => setSpec('prepress', e.target.value)}
-                placeholder="Instrucciones de diseño…"
-                disabled={phaseDisabled('prepress')}
-              />
-
-              <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">
-                <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Diseño requerido</span>
-                <Switch
-                  checked={value.design_needed}
-                  onCheckedChange={v => set({ design_needed: v })}
-                  className="scale-75 data-[state=checked]:bg-primary"
-                  disabled={phaseDisabled('prepress')}
-                />
-              </div>
-
-              {(value.design_needed || value.existing_design_files.length > 0 || value.design_files.length > 0) && (
-                <DesignFilesField
-                  existing={value.existing_design_files}
-                  existingUrls={existingFileUrls}
-                  files={value.design_files}
-                  onAdd={(files) => set({ design_files: [...value.design_files, ...files] })}
-                  onRemoveNew={removeNewFile}
-                  onRemoveExisting={removeExistingFile}
-                  disabled={phaseDisabled('prepress')}
-                />
-              )}
-
-              <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">
-                <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Numeración (folio)</span>
-                <Switch
-                  checked={value.folio_enabled}
-                  onCheckedChange={v => set({ folio_enabled: v })}
-                  className="scale-75 data-[state=checked]:bg-primary"
-                  disabled={phaseDisabled('prepress')}
-                />
-              </div>
-              {value.folio_enabled && (
-                <div className={fadeInClass({ zoom: true, fade: false, duration: 200 })}>
+            {value.phases.prepress && (
+              <div className={fadeInClass({ from: "top", duration: 300 })}>
+                <FormStack>
                   <LabeledInput
-                    label="N° Inicial"
-                    placeholder="Ej: 0001"
-                    value={value.folio_start}
-                    onChange={e => set({ folio_start: e.target.value })}
+                    label="Especificaciones"
+                    as="textarea"
+                    rows={3}
+                    value={value.specifications.prepress}
+                    onChange={e => setSpec('prepress', e.target.value)}
+                    placeholder="Instrucciones de diseño…"
                     disabled={phaseDisabled('prepress')}
                   />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+
+                  <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">
+                    <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Diseño requerido</span>
+                    <Switch
+                      checked={value.design_needed}
+                      onCheckedChange={v => set({ design_needed: v })}
+                      className="scale-75 data-[state=checked]:bg-primary"
+                      disabled={phaseDisabled('prepress')}
+                    />
+                  </div>
+
+                  {(value.design_needed || value.existing_design_files.length > 0 || value.design_files.length > 0) && (
+                    <DesignFilesField
+                      existing={value.existing_design_files}
+                      existingUrls={existingFileUrls}
+                      files={value.design_files}
+                      onAdd={(files) => set({ design_files: [...value.design_files, ...files] })}
+                      onRemoveNew={removeNewFile}
+                      onRemoveExisting={removeExistingFile}
+                      disabled={phaseDisabled('prepress')}
+                    />
+                  )}
+
+                  <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">
+                    <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Numeración (folio)</span>
+                    <Switch
+                      checked={value.folio_enabled}
+                      onCheckedChange={v => set({ folio_enabled: v })}
+                      className="scale-75 data-[state=checked]:bg-primary"
+                      disabled={phaseDisabled('prepress')}
+                    />
+                  </div>
+                  {value.folio_enabled && (
+                    <div className={fadeInClass({ zoom: true, fade: false, duration: 200 })}>
+                      <LabeledInput
+                        label="N° Inicial"
+                        placeholder="Ej: 0001"
+                        value={value.folio_start}
+                        onChange={e => set({ folio_start: e.target.value })}
+                        disabled={phaseDisabled('prepress')}
+                      />
+                    </div>
+                  )}
+                </FormStack>
+              </div>
+            )}
+          </div>
+        </FormGrid.Item>
 
         {/* ── Impresión ─────────────────────────────────────────────────── */}
-        <div className={phaseCardClass(value.phases.press)}>
-          <Section.Header spaced title="Impresión" icon={Printer} className="pt-0 pb-4" />
+        <FormGrid.Item span={4}>
+          <div className={phaseCardClass(value.phases.press)}>
+            <Section.Header spaced title="Impresión" icon={Printer} className="pt-0 pb-4" />
 
-          {phaseToggle('press')}
+            {phaseToggle('press')}
 
-          {value.phases.press && (
-            <div className={cn("space-y-4", fadeInClass({ from: "top", duration: 300 }))}>
-              <LabeledInput
-                label="Especificaciones"
-                as="textarea"
-                rows={3}
-                value={value.specifications.press}
-                onChange={e => setSpec('press', e.target.value)}
-                placeholder="Tintas, papel, terminaciones…"
-                disabled={phaseDisabled('press')}
-              />
+            {value.phases.press && (
+              <div className={fadeInClass({ from: "top", duration: 300 })}>
+                <FormStack>
+                  <LabeledInput
+                    label="Especificaciones"
+                    as="textarea"
+                    rows={3}
+                    value={value.specifications.press}
+                    onChange={e => setSpec('press', e.target.value)}
+                    placeholder="Tintas, papel, terminaciones…"
+                    disabled={phaseDisabled('press')}
+                  />
 
-              <div className="space-y-2">
-                <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Tecnología</span>
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/30 rounded-sm border border-border/40">
-                  {(['offset', 'digital', 'especial'] as const).map(type => (
-                    <Button
-                      key={type}
-                      type="button"
-                      variant={value.print_type === type ? "default" : "ghost"}
-                      size="sm"
-                      disabled={phaseDisabled('press')}
-                      className={cn(
-                        "h-control-xs text-3xs uppercase font-medium tracking-tight transition-all",
-                        value.print_type === type
-                          ? "bg-primary text-primary-foreground shadow-card"
-                          : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                      )}
-                      onClick={() => set({ print_type: type })}
-                    >
-                      {type}
-                    </Button>
-                  ))}
-                </div>
+                  <div>
+                    <span className="mb-2 block text-2xs font-bold uppercase tracking-widest text-muted-foreground">Tecnología</span>
+                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/30 rounded-sm border border-border/40">
+                      {(['offset', 'digital', 'especial'] as const).map(type => (
+                        <Button
+                          key={type}
+                          type="button"
+                          variant={value.print_type === type ? "default" : "ghost"}
+                          size="sm"
+                          disabled={phaseDisabled('press')}
+                          className={cn(
+                            "h-control-xs text-3xs uppercase font-medium tracking-tight transition-all",
+                            value.print_type === type
+                              ? "bg-primary text-primary-foreground shadow-card"
+                              : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                          )}
+                          onClick={() => set({ print_type: type })}
+                        >
+                          {type}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </FormStack>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </FormGrid.Item>
 
         {/* ── Post-Impresión ────────────────────────────────────────────── */}
-        <div className={phaseCardClass(value.phases.postpress)}>
-          <Section.Header spaced title="Post-Impresión" icon={FileText} className="pt-0 pb-4" />
+        <FormGrid.Item span={4}>
+          <div className={phaseCardClass(value.phases.postpress)}>
+            <Section.Header spaced title="Post-Impresión" icon={FileText} className="pt-0 pb-4" />
 
-          {phaseToggle('postpress')}
+            {phaseToggle('postpress')}
 
-          {value.phases.postpress && (
-            <div className={cn("space-y-4", fadeInClass({ from: "top", duration: 300 }))}>
-              <LabeledInput
-                label="Especificaciones"
-                as="textarea"
-                rows={3}
-                value={value.specifications.postpress}
-                onChange={e => setSpec('postpress', e.target.value)}
-                placeholder="Acabados, laminado, troquel…"
-                disabled={phaseDisabled('postpress')}
-              />
-            </div>
-          )}
-        </div>
-      </div>
+            {value.phases.postpress && (
+              <div className={fadeInClass({ from: "top", duration: 300 })}>
+                <FormStack>
+                  <LabeledInput
+                    label="Especificaciones"
+                    as="textarea"
+                    rows={3}
+                    value={value.specifications.postpress}
+                    onChange={e => setSpec('postpress', e.target.value)}
+                    placeholder="Acabados, laminado, troquel…"
+                    disabled={phaseDisabled('postpress')}
+                  />
+                </FormStack>
+              </div>
+            )}
+          </div>
+        </FormGrid.Item>
+      </FormGrid>
 
       {/* Optional: Internal notes (wizard/production context) */}
       {showInternalNotes && (
-        <div className="space-y-2">
-          <Section.Header spaced title="Instrucciones de Taller" icon={FileText} />
+        <FormStack>
+          <Section.Header title="Instrucciones de Taller" icon={FileText} />
           <LabeledInput
             as="textarea"
             label=""
@@ -321,8 +331,8 @@ export function ManufacturingSpecsEditor({
             onChange={e => set({ internal_notes: e.target.value })}
             disabled={disabled}
           />
-        </div>
+        </FormStack>
       )}
-    </div>
+    </FormStack>
   )
 }
