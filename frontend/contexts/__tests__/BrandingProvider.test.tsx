@@ -12,7 +12,7 @@ const mockBranding = {
     logo_url: "https://cdn.example.com/logo.png",
 }
 
-vi.mock("@/features/settings", () => ({
+vi.mock("@/hooks/useCompanyBranding", () => ({
     useCompanyBranding: () => ({ branding: mockBranding, isLoading: false }),
 }))
 

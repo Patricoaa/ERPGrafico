@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useReconciledLinesQuery } from "../hooks/useReconciliationQueries"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-import { ActionConfirmModal, ActionDock, SubmitButton, BaseModal, CancelButton, Chip, Drawer, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SEG_TRIGGER, SEG_WRAPPER, StaleDataBanner, Banner } from "@/components/shared"
+import { ActionConfirmModal, ActionDock, SubmitButton, BaseModal, CancelButton, Chip, Drawer, FormFooter, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SEG_TRIGGER, SEG_WRAPPER, StaleDataBanner, Banner } from "@/components/shared"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { workbenchItemEntity, workbenchItemViews, workbenchLineEntity, workbenchLineViews, type WorkbenchItemRow, type WorkbenchLineRow } from "../entity-view/reconciliationWorkbench.entity"
 
@@ -899,37 +899,39 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, onComplete
                         />
                     }
                 >
-                    <div className="space-y-4 py-4">
-                        <Banner tone="destructive" icon={Ban} title="Acción irreversible" live="none">
-                            Una vez confirmada, esta conciliación y su ajuste contable no podrán ser revertidos desde este workbench.
-                        </Banner>
-                        <LabeledSelect
-                            label="Motivo del Ajuste"
-                            value={diffType}
-                            onChange={setDiffType}
-                            className="font-bold uppercase text-xs"
-                            options={[
-                                { value: "COMMISSION", label: "Comisión Bancaria" },
-                                { value: "TAX", label: "Retención / Impuesto" },
-                                { value: "ROUNDING", label: "Diferencia de Redondeo" },
-                                { value: "OTHER", label: "Otro (Especificar)" },
-                            ]}
-                        />
-                        <PeriodValidationDateInput
-                            label="Fecha Contable"
-                            date={diffDialog.accountingDate}
-                            onDateChange={(date) => setDiffDialog(prev => ({ ...prev, accountingDate: date }))}
-                            onValidityChange={setDiffDateValid}
-                            validationType="accounting"
-                        />
-                        <LabeledInput
-                            label="Notas Adicionales"
-                            as="textarea"
-                            rows={4}
-                            value={diffNotes}
-                            onChange={e => setDiffNotes(e.target.value)}
-                            className="text-xs font-medium"
-                        />
+                    <div className="py-4">
+                        <FormStack>
+                            <Banner tone="destructive" icon={Ban} title="Acción irreversible" live="none">
+                                Una vez confirmada, esta conciliación y su ajuste contable no podrán ser revertidos desde este workbench.
+                            </Banner>
+                            <LabeledSelect
+                                label="Motivo del Ajuste"
+                                value={diffType}
+                                onChange={setDiffType}
+                                className="font-bold uppercase text-xs"
+                                options={[
+                                    { value: "COMMISSION", label: "Comisión Bancaria" },
+                                    { value: "TAX", label: "Retención / Impuesto" },
+                                    { value: "ROUNDING", label: "Diferencia de Redondeo" },
+                                    { value: "OTHER", label: "Otro (Especificar)" },
+                                ]}
+                            />
+                            <PeriodValidationDateInput
+                                label="Fecha Contable"
+                                date={diffDialog.accountingDate}
+                                onDateChange={(date) => setDiffDialog(prev => ({ ...prev, accountingDate: date }))}
+                                onValidityChange={setDiffDateValid}
+                                validationType="accounting"
+                            />
+                            <LabeledInput
+                                label="Notas Adicionales"
+                                as="textarea"
+                                rows={4}
+                                value={diffNotes}
+                                onChange={e => setDiffNotes(e.target.value)}
+                                className="text-xs font-medium"
+                            />
+                        </FormStack>
                     </div>
                 </BaseModal>
 

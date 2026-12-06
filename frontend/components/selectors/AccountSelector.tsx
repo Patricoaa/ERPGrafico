@@ -9,7 +9,7 @@ import { Collection, useEntityCollection } from "@/components/entity-view"
 import { selectorAccountEntity, selectorAccountViews } from "./entity-view/selectorAccount.entity"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { useAccountSearch, useSingleAccount } from "@/features/accounting/hooks/useAccountSearch"
+import { useAccountSearch, useSingleAccount } from "@/hooks/useAccountSearch"
 import { type Account } from "@/types/entities"
 
 const AccountIcon = getEntityIcon('accounting.account')
