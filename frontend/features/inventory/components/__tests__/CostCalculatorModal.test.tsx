@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { describe, it, expect, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { CostCalculatorModal } from "@/components/tools/CostCalculatorModal"
+import { CostCalculatorModal } from "@/features/inventory/components/CostCalculatorModal"
 import { GlobalModalProvider } from "@/components/providers/GlobalModalProvider"
 
 // Como lo entrega el listado (`ProductListSerializer`): sin `available_uoms`.
@@ -21,9 +21,9 @@ vi.mock("@/features/inventory/hooks/useProducts", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useProducts: () => ({ products: [PRODUCT], isLoading: false }),
 }))
-vi.mock("@/features/inventory/hooks/useCategories", async (importOriginal) => ({
+vi.mock("@/hooks/useCategoryList", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    useCategories: () => ({ categories: [], isLoading: false }),
+    useCategoryList: () => ({ categories: [], isLoading: false }),
 }))
 vi.mock("@/features/inventory/hooks/useUoMs", async (importOriginal) => ({
     ...(await importOriginal<object>()),

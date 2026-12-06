@@ -56,7 +56,7 @@ vi.mock("@/hooks/useInitializeDrawerForm", () => ({
     useInitializeDrawerForm: () => undefined,
 }))
 
-vi.mock("@/features/users/hooks/useUserSearch", () => ({
+vi.mock("@/hooks/useUserSearch", () => ({
     useSingleUser: () => ({ user: null, loading: false }),
     useUserSearch: () => ({ users: [], loading: false }),
 }))

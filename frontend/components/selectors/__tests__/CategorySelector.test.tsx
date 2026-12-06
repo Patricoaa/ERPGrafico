@@ -9,8 +9,8 @@ const { useCategoriesMock } = vi.hoisted(() => ({
     useCategoriesMock: vi.fn<() => { categories: ProductCategory[]; isLoading: boolean }>(),
 }))
 
-vi.mock("@/features/inventory/hooks/useCategories", () => ({
-    useCategories: () => useCategoriesMock(),
+vi.mock("@/hooks/useCategoryList", () => ({
+    useCategoryList: () => useCategoriesMock(),
 }))
 
 vi.mock("@/features/inventory/components/CategoryDrawer", () => ({

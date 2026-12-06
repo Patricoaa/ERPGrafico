@@ -14,7 +14,10 @@ const hooks = vi.hoisted(() => ({
     usePartnerStatement: vi.fn(),
     usePartnerStakes: vi.fn(),
 }))
-vi.mock("../../hooks", async (importOriginal) => ({ ...await importOriginal<typeof import("../../hooks")>(), ...hooks }))
+// Se simula cada archivo, no el barrel: así el panel recibe el mock sea cual sea el orden de carga.
+vi.mock("../../hooks/usePartnerOverview", () => ({ usePartnerOverview: hooks.usePartnerOverview }))
+vi.mock("../../hooks/usePartnerStatement", () => ({ usePartnerStatement: hooks.usePartnerStatement }))
+vi.mock("../../hooks/usePartnerStakes", () => ({ usePartnerStakes: hooks.usePartnerStakes }))
 vi.mock("@/features/contacts", () => ({ usePartners: () => ({ partners: [] }), netEquityPercentages: () => ({}) }))
 
 const renderIn = (ui: ReactElement) => render(<NuqsTestingAdapter>{ui}</NuqsTestingAdapter>)

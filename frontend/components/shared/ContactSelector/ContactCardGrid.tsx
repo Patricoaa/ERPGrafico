@@ -4,10 +4,10 @@
 // Searchable grid of contacts for checkout steps (customer / supplier). Each contact is a ChoiceCard:
 // Blobatar on the media strip, kind chip, RUT in mono, name, and the credit position pinned at the bottom.
 
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { formatPlainDate } from "@/lib/utils"
 import { useDebounce } from "@/hooks/useDebounce"
-import { useContactSearch } from "@/features/contacts"
+import { useContactSearch } from "@/hooks/useContactSearch"
 import { useDeviceContext } from "@/hooks/useDeviceContext"
 import { EmptyState } from "../EmptyState"
 import { CardSkeleton } from "../CardSkeleton"
@@ -16,10 +16,11 @@ import { SearchBar } from "@/components/selectors/ProductGridPicker"
 import { Blobatar } from "@/components/ui/blobatar"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { ContactDrawer } from "@/features/contacts"
 import { formatRUT } from "@/lib/utils/format"
 import { formatCurrency } from "@/lib/money"
 import type { Contact } from "@/types/entities"
+
+const ContactDrawer = lazy(() => import("@/features/contacts/components/ContactDrawer"))
 
 type ContactKind = 'CUSTOMER' | 'SUPPLIER' | 'BOTH' | 'NONE'
 
@@ -173,14 +174,16 @@ export function ContactCardGrid({ selectedId, onSelect, placeholder = "Buscar co
             )}
 
             {isCreateOpen && (
-                <ContactDrawer
-                    open={isCreateOpen}
-                    onOpenChange={setIsCreateOpen}
-                    onSuccess={handleCreated}
-                    contact={null}
-                    boundary="screen"
-                    showOverlay
-                />
+                <Suspense fallback={null}>
+                    <ContactDrawer
+                        open={isCreateOpen}
+                        onOpenChange={setIsCreateOpen}
+                        onSuccess={handleCreated}
+                        contact={null}
+                        boundary="screen"
+                        showOverlay
+                    />
+                </Suspense>
             )}
         </div>
     )
