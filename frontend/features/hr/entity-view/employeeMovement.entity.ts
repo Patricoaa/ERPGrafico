@@ -37,3 +37,6 @@ export const employeeMovementViews = employeeMovementEntity.views({
     table: { columns: ["folio", "employee", "kind", "date", "amount", "balance", "status"], defaultSort: "-date" },
     card: { rail: { status: (r) => r.status }, title: "employee", subtitle: ["folio", "kind", "date"], meta: ["balance"], trailing: ["status", "amount"] },
 })
+
+/** Columnas del historial dentro de la ficha del empleado. Aquí y no en la vista que las usa (#496). */
+export const employeeMovementHistoryColumns = employeeMovementViews.table.without("employee")
