@@ -1,13 +1,4 @@
 {
-  "features/accounting/components/AccountRecordDrawer.tsx": [
-    "features/finance/index.ts"
-  ],
-  "features/accounting/components/AccountingSettingsModal.tsx": [
-    "features/settings/index.ts"
-  ],
-  "features/accounting/components/AccountsClientView.tsx": [
-    "features/finance/index.ts"
-  ],
   "features/billing/components/InvoiceRegistrationModal.tsx": [
     "features/orders/index.ts",
     "features/sales/index.ts"
