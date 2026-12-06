@@ -14,9 +14,8 @@ import { buildImportGraph, classifyEdges, stronglyConnected, type ImportGraph } 
 
 /** Una feature solo debería importar features situadas después de ella (ADR-0180). */
 const FEATURE_ORDER = [
-    "credits", "partners", "treasury", "sales", "pos", "inventory", "orders", "billing", "settings", "users", "hr",
-    "profile", "contacts", "production", "purchasing", "accounting", "finance", "tax", "_shared", "documents", "notes",
-    "workflow", "comments", "notifications", "audit", "realtime",
+    "profile", "credits", "partners", "contacts", "pos", "orders", "sales", "notes", "billing", "purchasing", "settings", "users",
+    "hr", "production", "inventory", "finance", "treasury", "accounting", "tax", "_shared", "documents", "workflow", "comments", "notifications", "audit", "realtime",
 ] as const
 
 const ROOT = process.cwd()
