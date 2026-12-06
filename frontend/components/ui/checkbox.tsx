@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Check, Minus } from "lucide-react"
-import { CmykRing } from "@/components/shared"
+import { CmykRing } from "./cmyk-ring"
 import { cn } from "@/lib/utils"
 
 interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "checked"> {

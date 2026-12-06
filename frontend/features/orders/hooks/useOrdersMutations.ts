@@ -43,19 +43,7 @@ export function useCancelInvoice() {
     return { cancelInvoice: cancelInvoiceMutation.mutateAsync, isCancellingInvoice: cancelInvoiceMutation.isPending }
 }
 
-export function useConfirmInvoice() {
-    const queryClient = useQueryClient()
-    const { markLocalMutation } = useRealtime()
-    const confirmInvoiceMutation = useMutation({
-        mutationFn: ({ id, formData }: { id: number; formData: FormData | Record<string, unknown> }) =>
-            ordersApi.confirmInvoice(id, formData),
-        onSuccess: () => {
-            markLocalMutation()
-            invalidateCrossFeature(queryClient, [INVOICES_QUERY_KEY, SALES_KEYS.all, PURCHASING_KEYS.all])
-        },
-    })
-    return { confirmInvoice: confirmInvoiceMutation.mutateAsync, isConfirmingInvoice: confirmInvoiceMutation.isPending }
-}
+export { useConfirmInvoice } from '@/features/billing'
 
 export function useCreateInvoiceFromOrder() {
     const queryClient = useQueryClient()

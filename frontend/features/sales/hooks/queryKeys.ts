@@ -1,4 +1,5 @@
 import { type SaleOrderFilters } from '../types'
+import { SALES_ROOT_KEY } from '@/lib/query-roots'
 
 /**
  * Hierarchical query-key factory para el dominio sales.
@@ -16,7 +17,7 @@ import { type SaleOrderFilters } from '../types'
  * cubrir lista + detalle + notas + despachos + devoluciones del mismo padre.
  */
 export const SALES_KEYS = {
-    all: ['sales'] as const,
+    all: SALES_ROOT_KEY,
     orders: (filters?: SaleOrderFilters) => [...SALES_KEYS.all, 'orders', { filters }] as const,
     /** Analytics over the filtered order list (same filters as `orders`, plus the period granularity). */
     orderAnalytics: (filters: SaleOrderFilters | undefined, granularity: string) => [...SALES_KEYS.all, 'orders', 'analytics', { filters, granularity }] as const,

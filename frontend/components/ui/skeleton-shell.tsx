@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 import { type ReactNode } from "react"
-import { fadeInClass } from "./fade-in-class"
+import { fadeInClass } from "@/lib/fade-in-class"
 
 interface SkeletonShellProps {
     isLoading: boolean

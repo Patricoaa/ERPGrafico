@@ -1,13 +1,19 @@
 "use client"
 
-import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect, Suspense } from "react"
+import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect, Suspense, lazy } from "react"
 import { ArrowLeftRight, FilePlus2, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { ENTITY_DRAWERS, hasEntityDrawer } from "@/lib/entity-drawers"
 import { formatEntityDisplay, getEntityMetadata, type EntityLabel } from "@/lib/entity-registry"
 import { usePathname, useRouter } from "next/navigation"
 import { getModuleIdFromPath, getEntityModule } from "@/lib/module-registry"
-import { ErrorBoundary, PersistentPanelContext, UnsavedChangesDialog } from "@/components/shared"
+import { ErrorBoundary } from "@/components/ui/error-boundary"
+import { PersistentPanelContext } from "@/components/ui/persistent-panel-context"
+
+// El diálogo se monta solo al salir con cambios sin guardar; cargarlo bajo demanda evita el ciclo con `shared`.
+const UnsavedChangesDialog = lazy(() =>
+    import("@/components/shared/UnsavedChangesDialog").then((m) => ({ default: m.UnsavedChangesDialog })),
+)
 import { EntityViewBridge } from "./EntityViewBridge"
 import { EntityViewProvider, type RecentSave, type SavedRecord } from "./EntityOpenerContext"
 import { DirtyRegistry, type DirtyEntry } from "./dirtyGuardRegistry"
@@ -693,14 +699,18 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
                     })}
                 </PersistentPanelContext.Provider>
             </ErrorBoundary>
-            <UnsavedChangesDialog
-                open={pendingLeave !== null}
-                names={pendingLeave?.names ?? []}
-                saving={savingLeave}
-                onSave={() => { void resolveLeave("save") }}
-                onDiscard={() => { void resolveLeave("discard") }}
-                onKeepEditing={keepEditing}
-            />
+            {pendingLeave !== null && (
+                <Suspense fallback={null}>
+                    <UnsavedChangesDialog
+                        open
+                        names={pendingLeave.names}
+                        saving={savingLeave}
+                        onSave={() => { void resolveLeave("save") }}
+                        onDiscard={() => { void resolveLeave("discard") }}
+                        onKeepEditing={keepEditing}
+                    />
+                </Suspense>
+            )}
         </EntityViewBridge>
         </GlobalModalStateContext.Provider>
         </GlobalModalActionsContext.Provider>
