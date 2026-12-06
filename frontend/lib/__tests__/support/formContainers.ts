@@ -1,5 +1,5 @@
 import ts from "typescript"
-import { classTokens, lineOf, openingOf, parseTsx, tagText } from "./tsxAst"
+import { attrOf, classTokens, lineOf, openingOf, parseTsx, tagText, type JsxOpening } from "./tsxAst"
 
 /**
  * Contenedores de campos de formulario y su ritmo (ADR-0172 §1 y §5). Un contenedor es un elemento
@@ -39,6 +39,14 @@ function fieldAliases(sf: ts.SourceFile): Set<string> {
     return out
 }
 
+/**
+ * `variant="inline"` es el control compacto de una celda (sin `fieldset` ni etiqueta): no es un campo de
+ * formulario y no entra en la escala de campos, igual que los controles dentro de `<TableCell>`.
+ */
+function isInlineControl(opening: JsxOpening): boolean {
+    return attrOf(opening, "variant")?.initializer?.getText() === '"inline"'
+}
+
 function hasFieldNear(node: ts.Node, aliases: Set<string>): boolean {
     let found = false
     const visit = (n: ts.Node, depth: number) => {
@@ -48,7 +56,7 @@ function hasFieldNear(node: ts.Node, aliases: Set<string>): boolean {
         if (opening) {
             next = depth + 1
             const tag = tagText(opening)
-            if (next > 1 && next <= MAX_FIELD_DEPTH + 1 && (FIELD_TAG.test(tag) || aliases.has(tag))) { found = true; return }
+            if (next > 1 && next <= MAX_FIELD_DEPTH + 1 && (FIELD_TAG.test(tag) || aliases.has(tag)) && !isInlineControl(opening)) { found = true; return }
             if (next > MAX_FIELD_DEPTH + 1) return
         }
         ts.forEachChild(n, (c) => visit(c, next))
