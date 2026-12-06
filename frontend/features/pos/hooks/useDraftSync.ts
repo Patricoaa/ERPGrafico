@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { POS_KEYS } from './queryKeys'
 import { generateUuidV4 } from '@/lib/uuid'
-import { useOperatorGate } from '../operator'
+import { useOperatorGate } from '../operator/useOperatorGate'
 
 // ── Types ────────────────────────────────────────────────────────
 
