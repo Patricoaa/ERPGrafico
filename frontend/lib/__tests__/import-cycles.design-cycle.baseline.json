@@ -26,12 +26,6 @@
   "components/selectors/index.ts": [
     "en ciclo"
   ],
-  "components/shared/manufacturing/ManufacturingConfigFields.tsx": [
-    "en ciclo"
-  ],
-  "components/shared/manufacturing/ManufacturingContactField.tsx": [
-    "en ciclo"
-  ],
   "features/inventory/components/CategoryClientView.tsx": [
     "en ciclo"
   ],
@@ -80,15 +74,6 @@
   "features/inventory/index.ts": [
     "en ciclo"
   ],
-  "features/pos/hooks/useDraftSync.ts": [
-    "en ciclo"
-  ],
-  "features/pos/operator/OperatorGateProvider.tsx": [
-    "en ciclo"
-  ],
-  "features/pos/operator/index.ts": [
-    "en ciclo"
-  ],
   "features/production/components/BOMDrawer.tsx": [
     "en ciclo"
   ],
@@ -96,12 +81,6 @@
     "en ciclo"
   ],
   "features/production/components/shared/OutsourcedServiceForm.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/ManufacturingConfigStep.tsx": [
-    "en ciclo"
-  ],
-  "features/production/components/steps/ManufacturingConfigSummary.tsx": [
     "en ciclo"
   ],
   "features/production/components/steps/OutsourcingAssignmentStep.tsx": [
