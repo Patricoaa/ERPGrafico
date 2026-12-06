@@ -29,10 +29,7 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "__tests__"])
 const FEATURE_IMPORT = /(?:from\s+['"]|import\(\s*['"])(@\/features\/|(?:\.\.\/)+features\/)/
 
 const RESIDUAL_ALLOWLIST = [
-    // useUniversalSearch is a feature hook (global Ctrl+K search); a shared
-    // component reaching straight for it keeps shared dependant on search.
-    "components/shared/UniversalSearch.tsx",
-    // ContactCardGrid consumes the contacts search hook directly.
+    // ContactCardGrid carga con `lazy` el ContactDrawer de contacts.
     "components/shared/ContactSelector/ContactCardGrid.tsx",
     // DteRegistrationPanel dinamically imports FiscalMatchPickerPanel from tax for RCV matching.
     "components/shared/DteRegistrationPanel.tsx",

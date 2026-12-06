@@ -14,7 +14,7 @@ const { getCurrentUserMock } = vi.hoisted(() => ({
     getCurrentUserMock: vi.fn(),
 }))
 
-vi.mock("@/features/auth/api/authApi", () => ({
+vi.mock("@/hooks/authApi", () => ({
     authApi: {
         getCurrentUser: getCurrentUserMock,
         logout: vi.fn().mockResolvedValue(undefined),
