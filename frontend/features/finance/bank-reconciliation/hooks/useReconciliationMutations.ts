@@ -398,28 +398,7 @@ function invalidateStatementViews(queryClient: ReturnType<typeof useQueryClient>
     invalidateCrossFeature(queryClient, keys)
 }
 
-/** Elimina un borrador sin trabajo de conciliación. */
-export function useDeleteStatementMutation() {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (statementId: number) => financeApi.deleteStatement(statementId),
-        onSuccess: (_data, statementId) => {
-            toast.success('Cartola eliminada')
-            queryClient.removeQueries({ queryKey: reconciliationKeys.statement(statementId) })
-            invalidateStatementViews(queryClient)
-        },
-        onError: (err: Error) => showApiError(err, 'No se pudo eliminar la cartola'),
-    })
-}
-
-/** Descarga el archivo original de la cartola (adjunto importado). */
-export function useDownloadStatementFile() {
-    return useMutation({
-        mutationFn: ({ statementId, fileName }: { statementId: number; fileName: string }) =>
-            financeApi.downloadStatementFile(statementId, fileName),
-        onError: (err: Error) => showApiError(err, 'No se pudo descargar el archivo original'),
-    })
-}
+export { useDeleteStatementMutation, useDownloadStatementFile } from '@/hooks/useStatementFileActions'
 
 /** Vuelve a incluir en la conciliación varias líneas excluidas en una sola operación. */
 export function useBulkRestoreMutation(statementId: number) {

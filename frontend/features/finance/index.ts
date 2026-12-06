@@ -28,7 +28,6 @@ export {
   ReconciliationWorkbenchTab,
 } from './bank-reconciliation/components'
 export { financeApi } from './api/financeApi'
-export { useBillingInvoices } from './hooks'
 export { useStatementQuery } from './bank-reconciliation/hooks/useReconciliationQueries'
 export { useDeleteStatementMutation, useDownloadStatementFile } from './bank-reconciliation/hooks/useReconciliationMutations'
 export { canDeleteStatement, canReconcileStatement, deleteBlockedReason } from './bank-reconciliation/lib/statementRules'
