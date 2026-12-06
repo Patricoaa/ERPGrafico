@@ -21,9 +21,6 @@
   "features/billing/hooks/useInvoices.ts": [
     "features/sales/index.ts"
   ],
-  "features/documents/components/DocumentSheet.tsx": [
-    "features/_shared/index.ts"
-  ],
   "features/hr/components/HRSettingsModal.tsx": [
     "features/settings/index.ts"
   ],
