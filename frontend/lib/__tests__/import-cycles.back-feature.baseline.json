@@ -70,9 +70,6 @@
   "features/settings/components/CompanySettingsView.tsx": [
     "features/contacts/index.ts"
   ],
-  "features/tax/components/wizard/F29PaymentStep.tsx": [
-    "features/treasury/index.ts"
-  ],
   "features/treasury/components/BankCenterDashboard.tsx": [
     "features/finance/index.ts"
   ],
