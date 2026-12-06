@@ -2,8 +2,8 @@ import { defineEntity, formatNumber, registerValueKind, toNumber, type StatusVal
 import { docRef, DocumentRefLink } from "@/features/documents"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
-import { useOrderLineActions } from "../components/sheet/OrderLineActionsContext"
-import type { OrderLine } from "../types"
+import { useOrderLineActions } from "../order-lines/OrderLineActionsContext"
+import type { OrderLine } from "@/features/orders"
 
 export interface OrderLineWorkOrderValue {
     workOrderId?: number | null

@@ -253,3 +253,9 @@ export async function getEmployeeMovementHistory(employeeId: number): Promise<Em
   }
   return res.data?.results ?? []
 }
+
+/** Vista previa de una liquidación propia (endpoint del perfil); la usa `usePayrolls`. */
+export async function getEmployeePayrollPreview(payrollId: number | string): Promise<Record<string, unknown>> {
+    const res = await api.get<Record<string, unknown>>(`/core/auth/my-profile/payrolls/${payrollId}/preview/`)
+    return res.data
+}

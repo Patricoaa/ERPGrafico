@@ -1,6 +1,6 @@
 import { defineEditable, type EditableInput, type EditableRowValue } from "@/components/entity-view"
-import type { OrderLine } from "../types"
-import { amount, lineQty, linePending, nameOf, orderLineEntity, uomOf } from "./orderLine.entity"
+import type { OrderLine } from "@/features/orders"
+import { amount, lineQty, linePending, nameOf, orderLineEntity, uomOf } from "../entity-view/orderLine.entity"
 
 /*
  * P1 "quantity to process per line" over the shared line entity (ADR-0087 lote 3a): dispatch (sales)
