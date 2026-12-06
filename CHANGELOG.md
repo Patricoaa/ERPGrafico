@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.85](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.84...v0.4.85) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** orden de features con 35 imports en contra en vez de 61 (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([93f77a9](https://github.com/Patricoaa/ERPGrafico/commit/93f77a9267a0b8c20ce7c025d14b778a5e751c9c))
+
 ### [0.4.84](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.83...v0.4.84) (2026-12-06)
 
 
