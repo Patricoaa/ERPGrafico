@@ -1,4 +1,7 @@
 {
+  "hooks/useCancelDocuments.ts": [
+    "features/realtime/index.ts"
+  ],
   "hooks/usePOSSessionRealtime.ts": [
     "features/realtime/index.ts"
   ]

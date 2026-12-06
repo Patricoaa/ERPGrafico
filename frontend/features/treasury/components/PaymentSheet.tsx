@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, lazy, Suspense } from "react"
 import { FileText, Link2, type LucideIcon } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -33,12 +33,16 @@ import { toDate } from "@/lib/utils"
 import { financeApi } from "@/features/finance"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
 import { paymentActions } from "@/features/treasury/paymentActions"
-import { useCancelPayment, useCancelInvoice } from "@/features/orders"
-import { AnnulPaymentModal } from "@/features/orders"
+import { useCancelPayment, useCancelInvoice } from "@/hooks/useCancelDocuments"
 import { useAuth } from "@/contexts/AuthContext"
 import type { PaymentDetail } from "../types"
 import { showApiError } from "@/lib/errors"
 import { Ban, Trash2, RotateCcw } from "lucide-react"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const AnnulPaymentModal = lazy(() =>
+    import("@/features/orders").then((m) => ({ default: m.AnnulPaymentModal })),
+)
 
 const LABEL = "finance.payment"
 /** Label que el backend registra para relaciones (core/api/documents.py); LABEL es solo el del drawer/pila. */
@@ -213,16 +217,18 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
             />
 
             {annulState && (
-                <AnnulPaymentModal
-                    key={`${annulState.id}-${annulState.mode}`}
-                    open
-                    onOpenChange={(open) => { if (!open) setAnnulState(null) }}
-                    paymentId={annulState.id}
-                    paymentAmount={annulState.amount}
-                    isSale={false}
-                    mode={annulState.mode}
-                    onSuccess={() => { setAnnulState(null); handleSuccess() }}
-                />
+                <Suspense fallback={null}>
+                    <AnnulPaymentModal
+                        key={`${annulState.id}-${annulState.mode}`}
+                        open
+                        onOpenChange={(open) => { if (!open) setAnnulState(null) }}
+                        paymentId={annulState.id}
+                        paymentAmount={annulState.amount}
+                        isSale={false}
+                        mode={annulState.mode}
+                        onSuccess={() => { setAnnulState(null); handleSuccess() }}
+                    />
+                </Suspense>
             )}
 
             {confirm && (

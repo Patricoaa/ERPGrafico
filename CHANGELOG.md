@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.98](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.97...v0.4.98) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** treasury-resto deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([37a25ea](https://github.com/Patricoaa/ERPGrafico/commit/37a25ea9aa046a532bf38d60920935a6c974ca50))
+
 ### [0.4.97](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.96...v0.4.97) (2026-12-06)
 
 

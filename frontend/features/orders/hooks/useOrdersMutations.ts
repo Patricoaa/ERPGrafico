@@ -28,21 +28,6 @@ export function useAnnulInvoice() {
     return { annulInvoice: annulInvoiceMutation.mutateAsync, isAnnulingInvoice: annulInvoiceMutation.isPending }
 }
 
-export function useCancelInvoice() {
-    const queryClient = useQueryClient()
-    const { markLocalMutation } = useRealtime()
-    const cancelInvoiceMutation = useMutation({
-        mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
-            ordersApi.cancelInvoice(id, reason ?? ''),
-        onSuccess: () => {
-            markLocalMutation()
-            toast.success('Borrador cancelado correctamente')
-            invalidateCrossFeature(queryClient, [INVOICES_QUERY_KEY, SALES_KEYS.all, PURCHASING_KEYS.all])
-        },
-    })
-    return { cancelInvoice: cancelInvoiceMutation.mutateAsync, isCancellingInvoice: cancelInvoiceMutation.isPending }
-}
-
 export { useConfirmInvoice } from '@/features/billing'
 
 export function useCreateInvoiceFromOrder() {
@@ -181,21 +166,6 @@ export function useRegisterPaymentReturn() {
         },
     })
     return { registerPaymentReturn: registerPaymentReturnMutation.mutateAsync, isRegisteringPaymentReturn: registerPaymentReturnMutation.isPending }
-}
-
-export function useCancelPayment() {
-    const queryClient = useQueryClient()
-    const { markLocalMutation } = useRealtime()
-    const cancelPaymentMutation = useMutation({
-        mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
-            ordersApi.cancelPayment(id, reason ?? ''),
-        onSuccess: () => {
-            markLocalMutation()
-            toast.success('Pago cancelado correctamente')
-            invalidateCrossFeature(queryClient, [PAYMENTS_KEYS.all, MOVEMENTS_KEYS.all, SALES_KEYS.all, PURCHASING_KEYS.all])
-        },
-    })
-    return { cancelPayment: cancelPaymentMutation.mutateAsync, isCancellingPayment: cancelPaymentMutation.isPending }
 }
 
 // ─── Production mutations ─────────────────────────────────────────────────────
