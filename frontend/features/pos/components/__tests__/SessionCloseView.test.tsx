@@ -8,7 +8,6 @@ const closeSession = vi.fn<(id: number, payload: Record<string, unknown>) => Pro
 
 vi.mock("../../api/posApi", () => ({
     posApi: {
-        getSessionSummary: vi.fn().mockResolvedValue({ expected_cash: 20000, session_id: 4 }),
         getJustifyOptions: vi.fn().mockResolvedValue({
             reasons: { PARTNER_WITHDRAWAL: true, THEFT: true, ROUNDING: true, OTHER_OUT: false },
             partners: [{ id: 21, name: "Ana Socia" }, { id: 22, name: "Beto Socio" }],
@@ -21,7 +20,11 @@ vi.mock("../../api/posApi", () => ({
         closeSession: (id: number, payload: Record<string, unknown>) => closeSession(id, payload),
     },
 }))
-vi.mock("../../hooks/usePOSSessionRealtime", () => ({ usePOSSessionRealtime: () => undefined }))
+vi.mock("@/hooks/usePOSSessions", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/hooks/usePOSSessions")>(),
+    usePOSSessionSummary: () => ({ data: { expected_cash: 20000, session_id: 4 }, isFetching: false, isLoading: false, refetch: vi.fn() }),
+}))
+vi.mock("@/hooks/usePOSSessionRealtime", () => ({ usePOSSessionRealtime: () => undefined }))
 vi.mock("@/hooks/useTouchMode", () => ({ useTouchMode: () => ({ isTouchMode: false }) }))
 
 const session = {
