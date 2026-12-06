@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.94](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.93...v0.4.94) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** sales deja de importar contra el orden de features (F4 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([6b4e118](https://github.com/Patricoaa/ERPGrafico/commit/6b4e118cdd4a6b9badfc7034c9a82dc27ac96a76))
+
 ### [0.4.93](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.92...v0.4.93) (2026-12-06)
 
 
