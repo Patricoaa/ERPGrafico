@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { usersApi } from "../api/usersApi"
+import api from '@/lib/api'
 import type { AppGroup } from '@/types/entities'
-import { GROUP_KEYS } from './queryKeys'
+import { GROUP_KEYS } from '@/lib/lookup-query-keys'
 import { staleTime } from '@/lib/query-config'
 
 function extractGroups(data: { results?: AppGroup[] } | AppGroup[]): AppGroup[] {
@@ -17,8 +17,8 @@ export function useGroupSearch(search: string = "", enabled: boolean = true, kin
             if (search) params.search = search
             if (kind) params.kind = kind
 
-            const data = await usersApi.getGroups(params as Parameters<typeof usersApi.getGroups>[0])
-            return extractGroups(data)
+            const res = await api.get<{ results?: AppGroup[] } | AppGroup[]>('/core/groups/', { params })
+            return extractGroups(res.data)
         },
         enabled,
         staleTime: staleTime.stable,
@@ -35,8 +35,8 @@ export function useSingleGroup(id: string | number | null) {
     const query = useQuery({
         queryKey: GROUP_KEYS.detail(id as string | number),
         queryFn: async () => {
-            const data = await usersApi.getGroup(id as string | number)
-            return data as AppGroup
+            const res = await api.get<AppGroup>(`/core/groups/${id as string | number}/`)
+            return res.data
         },
         enabled: !!id,
         staleTime: staleTime.stable,

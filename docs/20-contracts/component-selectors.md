@@ -537,7 +537,7 @@ interface SourceDocument {
 | `className` | `string` | ❌ | — | |
 | `allowedLabels` | `string[]` | ❌ | — | Filtrar por tipo de entidad (`'app.model'`) |
 
-Cuando el documento seleccionado tiene drawer registrado, el texto se convierte en link que abre el drawer con `openEntity`. Hook: `useUniversalSearch` de `features/search`.
+Cuando el documento seleccionado tiene drawer registrado, el texto se convierte en link que abre el drawer con `openEntity`. Hook: `useUniversalSearch` de `hooks/useUniversalSearch`.
 
 ---
 

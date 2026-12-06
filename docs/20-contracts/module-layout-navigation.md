@@ -79,7 +79,7 @@ Una vista puede montar su propio `<PageHeader>` (p. ej. para `titleActions`) **s
 
 ### 2.2 Sub-vistas de módulo en el riel (caso Tesorería / Centro de Bancos)
 
-Todo acceso a una sub-vista DEBE quedar declarado en el árbol de navegación del módulo (`navigation.ts`), que es la **fuente única** de la que dependen tanto `[Module]Header` como cualquier header de sección (`BankPageHeader`). Reglas:
+Todo acceso a una sub-vista DEBE quedar declarado en el árbol de navegación del módulo (definido en `lib/navigation/<módulo>.ts` y reexportado por `features/<módulo>/navigation.ts`, [ADR-0181](../10-architecture/adr/0181-navegacion-y-consultas-de-selectores-en-la-capa-generica.md)), que es la **fuente única** de la que dependen tanto `[Module]Header` como cualquier header de sección (`BankPageHeader`). Reglas:
 
 - **Sin nav aplanada por headers de página**: ningún header de página puede publicar `navigation` recortando o reescribiendo `subTabs`; si lo hace, deja sub-vistas fuera del riel. La construcción del árbol vive en un helper compartido (`buildTreasuryTabs`).
 - **Rutas físicas = ítems del riel**: cada sub-vista es una ruta real. Las rutas **agregadas** ("todos los bancos") son segmentos estáticos que preceden al dinámico (`bank-center/<subView>` antes de `bank-center/[bankId]`); no colisionan porque `[bankId]` es numérico.
