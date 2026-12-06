@@ -2,7 +2,7 @@
 
 import { useId } from "react"
 import { CreditCard, FileText, Landmark, type LucideIcon } from "lucide-react"
-import { CardLead, CardSurface, Chip, LabeledSelect, MoneyDisplay, cardAnatomy } from "@/components/shared"
+import { CardLead, CardSurface, Chip, FormStack, LabeledSelect, MoneyDisplay, cardAnatomy } from "@/components/shared"
 import { formatDate, formatTimeOfDay } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
 import { matchScoreIntent } from "@/lib/fiscal-match"
@@ -91,7 +91,7 @@ export function FiscalMatchCandidateCard({
     const showPayment = !readOnly && payment !== undefined && (payment.options.length > 0 || payment.missing === true)
 
     return (
-        <div className="flex flex-col gap-1.5">
+        <FormStack>
         <CardSurface
             kind="item"
             role={single ? "radio" : "checkbox"}
@@ -181,6 +181,6 @@ export function FiscalMatchCandidateCard({
                 options={payment.options.map((m) => ({ value: String(m.id), label: paymentLabel(m) }))}
             />
         )}
-        </div>
+        </FormStack>
     )
 }

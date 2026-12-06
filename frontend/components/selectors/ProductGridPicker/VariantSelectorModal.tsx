@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 import { BaseModal, Chip, DynamicIcon, EmptyState } from '@/components/shared'
 import { resolveMediaUrl } from '@/lib/media-url'
 import type { BaseProduct, ProductCategory } from '@/features/inventory'
-import { useVariants } from '@/features/inventory'
+import { useVariants } from '@/hooks/useVariants'
 
 export interface VariantSelectorModalProps {
     open: boolean

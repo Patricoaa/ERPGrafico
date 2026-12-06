@@ -22,7 +22,7 @@ export function useWorkOrderSearch(): UseWorkOrderSearchReturn {
 
     const fetchSingleOrder = useCallback(async (id: string | number) => {
         try {
-            const res = await api.get(`/production/orders/${id}/`)
+            const res = await api.get<WorkOrder>(`/production/orders/${id}/`)
             setSingleOrder(res.data)
         } catch (e) {
             console.error("Error fetching single work order", e)
@@ -43,7 +43,7 @@ export function useWorkOrderSearch(): UseWorkOrderSearchReturn {
             params.append("status_exclude", "CANCELLED")
             params.append("limit", "50")
 
-            const res = await api.get(`/production/orders/?${params.toString()}`)
+            const res = await api.get<{ results: WorkOrder[] }>(`/production/orders/?${params.toString()}`)
             const data: WorkOrder[] = res.data.results
 
             globalCache[cacheKey] = data

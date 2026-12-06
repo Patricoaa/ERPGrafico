@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.84](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.83...v0.4.84) (2026-12-06)
+
+
+### 🧪 Testing
+
+* **frontend:** la lista de no-unsafe sigue a los hooks movidos ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([dbf156e](https://github.com/Patricoaa/ERPGrafico/commit/dbf156e70f2cf2429327a61c0495a8ea2afd54ed))
+
+
+### ⚙️ Refactors
+
+* **forms:** migra los sueltos restantes a FormStack/FormGrid (ADR-0172 fase 4d-3) ([56065d3](https://github.com/Patricoaa/ERPGrafico/commit/56065d34e81a9052afba9bfbd544133c951a7d8a)), closes [#505](https://github.com/Patricoaa/ERPGrafico/issues/505) [#506](https://github.com/Patricoaa/ERPGrafico/issues/506) [#453](https://github.com/Patricoaa/ERPGrafico/issues/453)
+* **frontend:** la capa genérica deja de importar features, F3 de [#496](https://github.com/Patricoaa/ERPGrafico/issues/496) (ADR-0181) ([c5ac8ee](https://github.com/Patricoaa/ERPGrafico/commit/c5ac8ee9903c3c40d0af62999990c40da240e6cc))
+* **frontend:** navegación y consultas de selectores pasan a la capa genérica ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([62e9c58](https://github.com/Patricoaa/ERPGrafico/commit/62e9c586f2970538c21a2e6f75be5aacce6042ad))
+
+
+### 📚 Documentation
+
+* **adr:** 0181 aceptado por el propietario ([43d29e7](https://github.com/Patricoaa/ERPGrafico/commit/43d29e7e952d7fd57532c1ac6f83fefd83b36367))
+
+
+### 🐛 Bug Fixes
+
+* **frontend:** lint de paginación cubre los hooks movidos y se corrige una ruta citada ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([5150e11](https://github.com/Patricoaa/ERPGrafico/commit/5150e118f4b85c76ab2d8351de0a61147106a11c))
+
 ### [0.4.83](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.82...v0.4.83) (2026-12-06)
 
 ### [0.4.82](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.81...v0.4.82) (2026-12-06)

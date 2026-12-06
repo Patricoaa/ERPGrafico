@@ -49,6 +49,7 @@ export * from './AnalyticsPanel';
 export * from './CardSkeleton';
 export * from './SkeletonShell';
 export * from './LayoutSkeletons';
+export * from './POSSkeletons';
 export { Skeleton } from '@/components/ui/skeleton';
 export * from './ModuleGrid';
 
