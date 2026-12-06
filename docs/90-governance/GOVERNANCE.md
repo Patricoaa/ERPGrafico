@@ -100,7 +100,7 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 |----|-----|-------|--------|---------|
 | G35 | I3 | A feature never imports internals from another feature. Use the barrel `index.ts` or promote to `/shared`. | verificada | `frontend/eslint-rules/fsd-no-cross-feature-internals.mjs` |
 | G36 | — | `app/*` imports only feature barrels, not internals. | verificada | `frontend/eslint.config.mjs` |
-| G61 | — | Frontend import cycles only shrink (ADR-0180): the generic layer does not import features, a file does not import the barrel that contains it, features import along the declared order, and no new file joins a barrel-independent cycle. | verificada | `frontend/lib/__tests__/import-cycles.contract.test.ts` |
+| G61 | — | The frontend runtime import graph has no cyclic component (ADR-0180): type-only imports and dynamic `import()` / `React.lazy` do not count. | verificada | `frontend/lib/__tests__/import-cycles.contract.test.ts` |
 
 ## 8. Backend layering
 

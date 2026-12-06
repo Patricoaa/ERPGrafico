@@ -242,7 +242,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0177](0177-integridad-de-asientos-como-regla.md) | Los controles de asientos contables quedan como reglas verificadas G59 (publicar por `post_entry`) y G60 (asiento cuadrado y completo) | Accepted |
 | [0178](0178-f29-sin-movimiento-sin-asiento.md) | Una declaración F29 sin montos se registra sin asiento, marcada `no_movement`, y queda bloqueada igual | Accepted |
 | [0179](0179-idempotencia-por-usuario-y-recurso.md) | La respuesta idempotente guardada solo se reutiliza para el mismo usuario y la misma ruta; si no, 409 | Accepted |
-| [0180](0180-trinquete-de-ciclos-de-importacion.md) | Trinquete de ciclos de importación del frontend: cuatro listas que solo se encogen, orden de features y meta de cero ciclos en ejecución (G61) | Accepted |
+| [0180](0180-trinquete-de-ciclos-de-importacion.md) | Ciclos de importación del frontend: trinquete por listas (F0-F5) y, al vaciarlas, una sola comprobación de cero componentes cíclicas en ejecución (G61) | Accepted |
 | [0181](0181-navegacion-y-consultas-de-selectores-en-la-capa-generica.md) | F3 de #496: la capa genérica deja de importar features (navegación en `lib/navigation`, consultas y APIs genéricas en `/hooks`, drawers con `lazy`); 732 → 278 archivos en ciclo | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
