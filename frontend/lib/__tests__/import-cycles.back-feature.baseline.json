@@ -4,8 +4,5 @@
   ],
   "features/treasury/components/PaymentFormDrawer.tsx": [
     "features/finance/index.ts"
-  ],
-  "features/treasury/loans/LoanDisburseDrawer.tsx": [
-    "features/settings/index.ts"
   ]
 }
