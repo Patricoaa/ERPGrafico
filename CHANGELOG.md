@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.81](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.80...v0.4.81) (2026-12-06)
+
+
+### ⚙️ Refactors
+
+* **frontend:** dentro de un barrel se importa el archivo, no el barrel ([#496](https://github.com/Patricoaa/ERPGrafico/issues/496)) ([28e34bd](https://github.com/Patricoaa/ERPGrafico/commit/28e34bd184202ebc621a67ade70eb1268098bc7e))
+
 ### [0.4.80](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.79...v0.4.80) (2026-12-06)
 
 
