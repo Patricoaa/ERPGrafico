@@ -81,6 +81,17 @@ describe("findFieldContainers", () => {
         expect(findFieldContainers(wrap(`<div className="flex gap-4"><LabeledInput /></div>`))[0].offenders).toEqual(["gap-4"])
     })
 
+    it("una fila flex con un campo y un botón al lado no es un contenedor de campos (§1: campo + control auxiliar)", () => {
+        expect(findFieldContainers(wrap(`<div className="flex items-end gap-2"><LabeledInput /><Button /></div>`))).toEqual([])
+        expect(findFieldContainers(wrap(`<div className="flex gap-2"><LabeledInput /><NotchedButton /></div>`))).toEqual([])
+    })
+
+    it("la excepción campo + botón no cubre filas de campos ni apilados en columna", () => {
+        expect(findFieldContainers(wrap(`<div className="flex gap-4"><LabeledInput /><LabeledSelect /></div>`))).toHaveLength(1)
+        expect(findFieldContainers(wrap(`<div className="flex flex-col gap-2"><LabeledInput /><Button /></div>`))).toHaveLength(1)
+        expect(findFieldContainers(wrap(`<div className="space-y-2"><LabeledInput /><Button /></div>`))).toHaveLength(1)
+    })
+
     it("un envoltorio de página lejos de los campos no es contenedor de campos", () => {
         const deep = wrap(`<div className="space-y-6"><Card><CardContent><section><div><LabeledInput /></div></section></CardContent></Card></div>`)
         expect(findFieldContainers(deep).filter((c) => c.classes.includes("space-y-6"))).toEqual([])

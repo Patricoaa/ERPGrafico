@@ -7,7 +7,7 @@
 import type React from "react"
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form"
 import { FormField } from "@/components/ui/form"
-import { LabeledInput, LabeledSelect, MoneyDisplay, PeriodValidationDateInput } from "@/components/shared"
+import { FormGrid, FormStack, LabeledInput, LabeledSelect, MoneyDisplay, PeriodValidationDateInput } from "@/components/shared"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
 import { useVatRate } from "@/hooks/useVatRate"
 import { netFromGross } from "@/lib/vat"
@@ -76,59 +76,71 @@ export function PricingRuleFieldsSection<T extends FieldValues>({
         : null
 
     return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-                <FormField control={control} name={path("name")} render={({ field, fieldState }) => (
-                    <LabeledInput label="Nombre de la Regla" required placeholder="Ej: Descuento Mayorista"
-                        disabled={disabled} error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
-                )} />
-                <FormField control={control} name={path("uom")} render={({ field, fieldState }) => (
-                    <UoMSelector
-                        label="Unidad"
-                        required
-                        variant="standalone"
-                        product={product}
-                        categoryId={uomCategoryId}
-                        context="purchase"
-                        uoms={uoms}
-                        disabled={disabled}
-                        error={fieldState.error?.message}
-                        value={inputValue(field.value)}
-                        onChange={(val) => field.onChange(val ? parseInt(val) : null)}
-                    />
-                )} />
-            </div>
+        <FormStack>
+            <FormGrid>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("name")} render={({ field, fieldState }) => (
+                        <LabeledInput label="Nombre de la Regla" required placeholder="Ej: Descuento Mayorista"
+                            disabled={disabled} error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
+                    )} />
+                </FormGrid.Item>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("uom")} render={({ field, fieldState }) => (
+                        <UoMSelector
+                            label="Unidad"
+                            required
+                            variant="standalone"
+                            product={product}
+                            categoryId={uomCategoryId}
+                            context="purchase"
+                            uoms={uoms}
+                            disabled={disabled}
+                            error={fieldState.error?.message}
+                            value={inputValue(field.value)}
+                            onChange={(val) => field.onChange(val ? parseInt(val) : null)}
+                        />
+                    )} />
+                </FormGrid.Item>
+            </FormGrid>
 
-            <div className="grid grid-cols-3 gap-4">
-                <FormField control={control} name={path("operator")} render={({ field }) => (
-                    <LabeledSelect label="Cuando la Cantidad es..." required disabled={disabled}
-                        options={OPERATOR_OPTIONS} value={inputValue(field.value)} onChange={field.onChange} />
-                )} />
-                <FormField control={control} name={path("min_quantity")} render={({ field, fieldState }) => (
-                    <LabeledInput label={operator === "BT" ? "Desde" : "Cantidad"} required type="number"
-                        disabled={disabled} error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
-                )} />
+            <FormGrid>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("operator")} render={({ field }) => (
+                        <LabeledSelect label="Cuando la Cantidad es..." required disabled={disabled}
+                            options={OPERATOR_OPTIONS} value={inputValue(field.value)} onChange={field.onChange} />
+                    )} />
+                </FormGrid.Item>
+                <FormGrid.Item span={1}>
+                    <FormField control={control} name={path("min_quantity")} render={({ field, fieldState }) => (
+                        <LabeledInput label={operator === "BT" ? "Desde" : "Cantidad"} required type="number"
+                            disabled={disabled} error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
+                    )} />
+                </FormGrid.Item>
                 {operator === "BT" && (
-                    <FormField control={control} name={path("max_quantity")} render={({ field, fieldState }) => (
-                        <LabeledInput label="Hasta" type="number" required disabled={disabled}
-                            error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
-                    )} />
+                    <FormGrid.Item span={1}>
+                        <FormField control={control} name={path("max_quantity")} render={({ field, fieldState }) => (
+                            <LabeledInput label="Hasta" type="number" required disabled={disabled}
+                                error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
+                        )} />
+                    </FormGrid.Item>
                 )}
-            </div>
+            </FormGrid>
 
-            <div className="grid grid-cols-3 gap-4">
-                <FormField control={control} name={path("rule_type")} render={({ field }) => (
-                    <LabeledSelect label="Tipo de regla" required disabled={disabled}
-                        options={RULE_TYPE_OPTIONS} value={inputValue(field.value)} onChange={field.onChange} />
-                )} />
-                {ruleType === "DISCOUNT_PERCENTAGE" ? (
-                    <FormField control={control} name={path("discount_percentage")} render={({ field, fieldState }) => (
-                        <LabeledInput label="Descuento (%)" type="number" required disabled={disabled}
-                            error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
+            <FormGrid>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("rule_type")} render={({ field }) => (
+                        <LabeledSelect label="Tipo de regla" required disabled={disabled}
+                            options={RULE_TYPE_OPTIONS} value={inputValue(field.value)} onChange={field.onChange} />
                     )} />
-                ) : (
-                    <FormField control={control} name={path("fixed_price_gross")} render={({ field, fieldState }) => (
-                        <div className="space-y-1">
+                </FormGrid.Item>
+                <FormGrid.Item span={1}>
+                    {ruleType === "DISCOUNT_PERCENTAGE" ? (
+                        <FormField control={control} name={path("discount_percentage")} render={({ field, fieldState }) => (
+                            <LabeledInput label="Descuento (%)" type="number" required disabled={disabled}
+                                error={fieldState.error?.message} {...field} value={inputValue(field.value)} />
+                        )} />
+                    ) : (
+                        <FormField control={control} name={path("fixed_price_gross")} render={({ field, fieldState }) => (
                             <LabeledInput
                                 label="Precio (Bruto)"
                                 type="number"
@@ -136,6 +148,7 @@ export function PricingRuleFieldsSection<T extends FieldValues>({
                                 required
                                 disabled={disabled}
                                 error={fieldState.error?.message}
+                                hint={<span data-testid="pricing-rule-net">Neto <MoneyDisplay amount={net} inline /></span>}
                                 {...field}
                                 value={inputValue(field.value)}
                                 onChange={(e) => {
@@ -143,41 +156,44 @@ export function PricingRuleFieldsSection<T extends FieldValues>({
                                     field.onChange(val ? rulePriceFromGross(val, multiplier).gross : "")
                                 }}
                             />
-                            <p data-testid="pricing-rule-net" className="text-xs text-muted-foreground">
-                                Neto <MoneyDisplay amount={net} inline />
-                            </p>
-                        </div>
+                        )} />
+                    )}
+                </FormGrid.Item>
+                <FormGrid.Item span={1}>
+                    <FormField control={control} name={path("priority")} render={({ field }) => (
+                        <LabeledInput label="Prioridad" required type="number" disabled={disabled}
+                            {...field} value={inputValue(field.value)}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)} />
                     )} />
-                )}
-                <FormField control={control} name={path("priority")} render={({ field }) => (
-                    <LabeledInput label="Prioridad" required type="number" disabled={disabled}
-                        {...field} value={inputValue(field.value)}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)} />
-                )} />
-            </div>
+                </FormGrid.Item>
+            </FormGrid>
 
-            <div className="grid grid-cols-2 gap-4">
-                <FormField control={control} name={path("start_date")} render={({ field }) => (
-                    <PeriodValidationDateInput
-                        date={fromIsoDate(field.value)}
-                        onDateChange={(date) => field.onChange(toIsoDate(date))}
-                        label="Válida Desde (opcional)"
-                        validationType="tax"
-                        required={false}
-                        disabled={disabled}
-                    />
-                )} />
-                <FormField control={control} name={path("end_date")} render={({ field }) => (
-                    <PeriodValidationDateInput
-                        date={fromIsoDate(field.value)}
-                        onDateChange={(date) => field.onChange(toIsoDate(date))}
-                        label="Válida Hasta (opcional)"
-                        validationType="tax"
-                        required={false}
-                        disabled={disabled}
-                    />
-                )} />
-            </div>
-        </div>
+            <FormGrid>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("start_date")} render={({ field }) => (
+                        <PeriodValidationDateInput
+                            date={fromIsoDate(field.value)}
+                            onDateChange={(date) => field.onChange(toIsoDate(date))}
+                            label="Válida Desde (opcional)"
+                            validationType="tax"
+                            required={false}
+                            disabled={disabled}
+                        />
+                    )} />
+                </FormGrid.Item>
+                <FormGrid.Item span={2}>
+                    <FormField control={control} name={path("end_date")} render={({ field }) => (
+                        <PeriodValidationDateInput
+                            date={fromIsoDate(field.value)}
+                            onDateChange={(date) => field.onChange(toIsoDate(date))}
+                            label="Válida Hasta (opcional)"
+                            validationType="tax"
+                            required={false}
+                            disabled={disabled}
+                        />
+                    )} />
+                </FormGrid.Item>
+            </FormGrid>
+        </FormStack>
     )
 }

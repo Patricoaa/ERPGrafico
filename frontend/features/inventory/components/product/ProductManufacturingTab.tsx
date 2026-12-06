@@ -2,12 +2,12 @@
 "use client"
 
 import { type UoM, type Product } from "@/types/entities"
-import { ActionConfirmModal, Banner, FormLineItemsTable, LabeledContainer, LabeledSeparator, LabeledSwitch, FormSelectionGroup, Badge, Section, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, LabeledSeparator, LabeledSwitch, FormSelectionGroup, Badge, Section, fadeInClass } from '@/components/shared'
 import { FormField } from "@/components/ui/form"
 
 import { Button } from "@/components/ui/button"
 import {TableRow, TableBody, TableCell} from "@/components/ui/table"
-import {Package, Layers, Clock, Settings2, Info, Monitor, Printer, Scissors, Trash2, Factory, Warehouse} from "lucide-react"
+import {Package, Layers, Clock, Settings2, Monitor, Printer, Scissors, Trash2, Factory, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { type ProductInitialData } from "@/types/forms"
@@ -43,53 +43,52 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     const productionMode = isExpress ? "express" : "advanced"
 
     return (
-        <div className={cn("space-y-8", fadeInClass({ duration: 500 }))}>
-            <div className="space-y-4">
-                <Section.Header spaced title="Ajustes de Producción" icon={Settings2} />
+        <div className={fadeInClass({ duration: 500 })}>
+            <FormStack level="sections">
+                <FormStack>
+                    <Section.Header title="Ajustes de Producción" icon={Settings2} />
 
-                <div className="space-y-6">
+                    <FormSelectionGroup
+                        mode="single"
+                        label="Modo de Producción"
+                        icon={<Factory className="h-4 w-4" />}
+                        columns={2}
+                        disabled={disabled}
+                        value={productionMode}
+                        onChange={(value) => {
+                            if (value === "express") {
+                                const patch = {
+                                    has_bom: true,
+                                    requires_advanced_manufacturing: false,
+                                    mfg_auto_finalize: true,
+                                    track_inventory: false,
+                                };
+                                Object.entries(patch).forEach(([k, v]) => {
+                                    const key = k as keyof ProductFormValues;
+                                    if (form.getValues(key) !== v) {
+                                        form.setValue(key, v, { shouldDirty: true });
+                                    }
+                                });
+                            } else if (value === "advanced") {
+                                const patch = {
+                                    has_bom: true,
+                                    requires_advanced_manufacturing: true,
+                                    mfg_auto_finalize: false,
+                                };
+                                Object.entries(patch).forEach(([k, v]) => {
+                                    const key = k as keyof ProductFormValues;
+                                    if (form.getValues(key) !== v) {
+                                        form.setValue(key, v, { shouldDirty: true });
+                                    }
+                                });
+                            }
+                        }}
+                        items={[
+                            { value: "express", label: "Express", description: "Auto-cierre", icon: <Clock className="h-5 w-5" aria-hidden /> },
+                            { value: "advanced", label: "Avanzado", description: "Wizard Etapas", icon: <Layers className="h-5 w-5" aria-hidden /> },
+                        ]}
+                    />
 
-                        <FormSelectionGroup
-                            mode="single"
-                            label="Modo de Producción"
-                            icon={<Factory className="h-4 w-4" />}
-                            columns={2}
-                            disabled={disabled}
-                            value={productionMode}
-                            onChange={(value) => {
-                                if (value === "express") {
-                                    const patch = {
-                                        has_bom: true,
-                                        requires_advanced_manufacturing: false,
-                                        mfg_auto_finalize: true,
-                                        track_inventory: false,
-                                    };
-                                    Object.entries(patch).forEach(([k, v]) => {
-                                        const key = k as keyof ProductFormValues;
-                                        if (form.getValues(key) !== v) {
-                                            form.setValue(key, v, { shouldDirty: true });
-                                        }
-                                    });
-                                } else if (value === "advanced") {
-                                    const patch = {
-                                        has_bom: true,
-                                        requires_advanced_manufacturing: true,
-                                        mfg_auto_finalize: false,
-                                    };
-                                    Object.entries(patch).forEach(([k, v]) => {
-                                        const key = k as keyof ProductFormValues;
-                                        if (form.getValues(key) !== v) {
-                                            form.setValue(key, v, { shouldDirty: true });
-                                        }
-                                    });
-                                }
-                            }}
-                            items={[
-                                { value: "express", label: "Express", description: "Auto-cierre", icon: <Clock className="h-5 w-5" aria-hidden /> },
-                                { value: "advanced", label: "Avanzado", description: "Wizard Etapas", icon: <Layers className="h-5 w-5" aria-hidden /> },
-                            ]}
-                        />
-                   
 
                     {!isExpress && (
                         <FormField
@@ -111,194 +110,193 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         />
                     )}
 
-                    <div className="space-y-4">
-                        <FormField
-                            control={form.control}
-                            name="has_bom"
-                            render={({ field }) => (
-                                <LabeledSwitch
-                                    label={getDomainConceptTitle('ldm')}
-                                    description={isExpress && !hasVariants ? "Requerido para modo Express." : "Habilitar LdM de fabricación."}
-                                    checked={field.value}
-                                    onCheckedChange={(val) => {
-                                        form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })
-                                    }}
-                                    disabled={isExpress && !hasVariants}
-                                    color="info"
-                                    icon={<Package className="h-4 w-4" />}
-                                    className="h-full"
-                                />
-                            )}
-                        />
-
-                    </div>
+                    <FormField
+                        control={form.control}
+                        name="has_bom"
+                        render={({ field }) => (
+                            <LabeledSwitch
+                                label={getDomainConceptTitle('ldm')}
+                                description={isExpress && !hasVariants ? "Requerido para modo Express." : "Habilitar LdM de fabricación."}
+                                checked={field.value}
+                                onCheckedChange={(val) => {
+                                    form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })
+                                }}
+                                disabled={isExpress && !hasVariants}
+                                color="info"
+                                icon={<Package className="h-4 w-4" />}
+                                className="h-full"
+                            />
+                        )}
+                    />
 
                     <div
                         className={cn(
-                            cn("space-y-4", fadeInClass({ from: "top", duration: 300 })),
+                            fadeInClass({ from: "top", duration: 300 }),
                             !requiresAdvancedmfg && "hidden"
                         )}
                     >
-                        <LabeledSeparator
-                            label="Etapas de Flujo Requeridas"
-                            icon={<Layers className="h-3 w-3" />}
-                        />
+                        <FormStack>
+                            <LabeledSeparator
+                                label="Etapas de Flujo Requeridas"
+                                icon={<Layers className="h-3 w-3" />}
+                            />
 
-                        <div className="space-y-2">
-                            {([
-                                { name: "mfg_enable_prepress", label: "Pre-Impresión", icon: Monitor },
-                                { name: "mfg_enable_press", label: "Impresión", icon: Printer },
-                                { name: "mfg_enable_postpress", label: "Post-Impresión", icon: Scissors }
-                            ] as const).map((stage) => (
-                                <FormField
-                                    key={stage.name}
-                                    control={form.control}
-                                    name={stage.name}
-                                    render={({ field }) => (
-                                        <LabeledSwitch
-                                            label={stage.label}
-                                            checked={field.value}
-                                            onCheckedChange={(val) => {
-                                                form.setValue(stage.name, val, { shouldDirty: true, shouldValidate: false })
-                                            }}
-                                            icon={<stage.icon className="h-4 w-4" />}
-                                        />
-                                    )}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {hasBom && (
-                <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
-                    <Section.Header spaced title="Lista de materiales (LdM)" icon={Layers} />
-
-                    {/* Contextual note for templates with variants */}
-                    {hasVariants && (
-                        <Banner tone="info" className="mb-4">
-                            Esta LdM aplica al <strong>producto plantilla</strong>.
-                            Para gestionar las LdM de las variantes, use <strong>&quot;Clonar LdM&quot;</strong> en el Tab Variantes.
-                        </Banner>
-                    )}
-
-                    {!initialData?.id ? (
-                        <div className="surface-panel p-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-border/50">
-                            <Package className="h-10 w-10 text-muted-foreground/30 mb-3" />
-                            <h3 className="text-sm font-semibold mb-1">Producto no guardado</h3>
-                            <p className="text-xs text-muted-foreground max-w-sm">
-                                Debe guardar el producto primero antes de poder gestionar las Listas de Materiales.
-                            </p>
-                        </div>
-                    ) : (
-                        <FormLineItemsTable
-
-                            onAdd={() => {
-                                setBomToEdit(undefined)
-                                setIsBomModalOpen(true)
-                            }}
-                            addButtonText={`Nueva ${getDomainConceptTitle('ldm')}`}
-                            columns={[
-                                { header: "Nombre de la LdM", width: "w-1/2", align: "left" },
-                                { header: "Componentes", width: "w-1/4", align: "center" },
-                                { header: "Activa", width: "w-24", align: "center" },
-                                { header: "", width: "w-16" },
-                            ]}
-                        >
-                            <TableBody>
-                                {isBOMsLoading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-xs italic">
-                                            Cargando LdM...
-                                        </TableCell>
-                                    </TableRow>
-                                ) : boms.map((bom) => (
-                                    <TableRow key={bom.id} className="hover:bg-primary/5 transition-colors">
-                                        <TableCell className="p-3 align-middle font-medium text-xs">
-                                            {bom.name}
-                                        </TableCell>
-                                        <TableCell className="p-3 align-middle text-center">
-                                            <Badge intent="neutral" size="sm" className="font-mono">
-                                                {bom.lines?.length || 0} items
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="p-3 align-middle text-center">
-                                            <div className="flex justify-center">
-                                                <Switch
-                                                    checked={bom.active}
-                                                    disabled={bom.active}
-                                                    onCheckedChange={(checked) => {
-                                                        if (checked && bom.id != null) {
-                                                            toggleActive(bom.id)
-                                                        }
-                                                    }}
-                                                />
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="p-3 align-middle text-right">
-                                            <div className="flex items-center justify-end gap-1">
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-control-sm w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
-                                                    onClick={() => {
-                                                        setBomToEdit(bom)
-                                                        setIsBomModalOpen(true)
-                                                    }}
-                                                >
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-control-sm w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                                    onClick={() => bom.id != null && setConfirmDeleteBomId(bom.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
+                            <FormStack>
+                                {([
+                                    { name: "mfg_enable_prepress", label: "Pre-Impresión", icon: Monitor },
+                                    { name: "mfg_enable_press", label: "Impresión", icon: Printer },
+                                    { name: "mfg_enable_postpress", label: "Post-Impresión", icon: Scissors }
+                                ] as const).map((stage) => (
+                                    <FormField
+                                        key={stage.name}
+                                        control={form.control}
+                                        name={stage.name}
+                                        render={({ field }) => (
+                                            <LabeledSwitch
+                                                label={stage.label}
+                                                checked={field.value}
+                                                onCheckedChange={(val) => {
+                                                    form.setValue(stage.name, val, { shouldDirty: true, shouldValidate: false })
+                                                }}
+                                                icon={<stage.icon className="h-4 w-4" />}
+                                            />
+                                        )}
+                                    />
                                 ))}
-                                {!isBOMsLoading && boms.length === 0 && (
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-xs italic">
-                                            No hay LdM configuradas. Haga clic en &quot;Nueva {getDomainConceptTitle('ldm')}&quot;.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </FormLineItemsTable>
-                    )}
-                </div>
-            )}
+                            </FormStack>
+                        </FormStack>
+                    </div>
+                </FormStack>
 
-            {isBomModalOpen && (
-                <BOMDrawer
-                    open={isBomModalOpen}
-                    onOpenChange={setIsBomModalOpen}
-                    product={initialData as ProductMinimal}
-                    bomToEdit={bomToEdit}
-                    onSuccess={() => refetch()}
+                {hasBom && (
+                    <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
+                        <Section.Header spaced title="Lista de materiales (LdM)" icon={Layers} />
+
+                        {/* Contextual note for templates with variants */}
+                        {hasVariants && (
+                            <Banner tone="info" className="mb-4">
+                                Esta LdM aplica al <strong>producto plantilla</strong>.
+                                Para gestionar las LdM de las variantes, use <strong>&quot;Clonar LdM&quot;</strong> en el Tab Variantes.
+                            </Banner>
+                        )}
+
+                        {!initialData?.id ? (
+                            <div className="surface-panel p-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-border/50">
+                                <Package className="h-10 w-10 text-muted-foreground/30 mb-3" />
+                                <h3 className="text-sm font-semibold mb-1">Producto no guardado</h3>
+                                <p className="text-xs text-muted-foreground max-w-sm">
+                                    Debe guardar el producto primero antes de poder gestionar las Listas de Materiales.
+                                </p>
+                            </div>
+                        ) : (
+                            <FormLineItemsTable
+
+                                onAdd={() => {
+                                    setBomToEdit(undefined)
+                                    setIsBomModalOpen(true)
+                                }}
+                                addButtonText={`Nueva ${getDomainConceptTitle('ldm')}`}
+                                columns={[
+                                    { header: "Nombre de la LdM", width: "w-1/2", align: "left" },
+                                    { header: "Componentes", width: "w-1/4", align: "center" },
+                                    { header: "Activa", width: "w-24", align: "center" },
+                                    { header: "", width: "w-16" },
+                                ]}
+                            >
+                                <TableBody>
+                                    {isBOMsLoading ? (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-xs italic">
+                                                Cargando LdM...
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : boms.map((bom) => (
+                                        <TableRow key={bom.id} className="hover:bg-primary/5 transition-colors">
+                                            <TableCell className="p-3 align-middle font-medium text-xs">
+                                                {bom.name}
+                                            </TableCell>
+                                            <TableCell className="p-3 align-middle text-center">
+                                                <Badge intent="neutral" size="sm" className="font-mono">
+                                                    {bom.lines?.length || 0} items
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="p-3 align-middle text-center">
+                                                <div className="flex justify-center">
+                                                    <Switch
+                                                        checked={bom.active}
+                                                        disabled={bom.active}
+                                                        onCheckedChange={(checked) => {
+                                                            if (checked && bom.id != null) {
+                                                                toggleActive(bom.id)
+                                                            }
+                                                        }}
+                                                    />
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="p-3 align-middle text-right">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-control-sm w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                                                        onClick={() => {
+                                                            setBomToEdit(bom)
+                                                            setIsBomModalOpen(true)
+                                                        }}
+                                                    >
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-control-sm w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                                        onClick={() => bom.id != null && setConfirmDeleteBomId(bom.id)}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {!isBOMsLoading && boms.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="text-center py-8 text-muted-foreground text-xs italic">
+                                                No hay LdM configuradas. Haga clic en &quot;Nueva {getDomainConceptTitle('ldm')}&quot;.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </FormLineItemsTable>
+                        )}
+                    </div>
+                )}
+
+                {isBomModalOpen && (
+                    <BOMDrawer
+                        open={isBomModalOpen}
+                        onOpenChange={setIsBomModalOpen}
+                        product={initialData as ProductMinimal}
+                        bomToEdit={bomToEdit}
+                        onSuccess={() => refetch()}
+                    />
+                )}
+
+                <ActionConfirmModal
+                    open={confirmDeleteBomId !== undefined}
+                    onOpenChange={(open) => { if (!open) setConfirmDeleteBomId(undefined) }}
+                    onConfirm={async () => {
+                        if (confirmDeleteBomId !== undefined) {
+                            await deleteBom(confirmDeleteBomId)
+                        }
+                    }}
+                    title="Eliminar LdM"
+                    description="¿Eliminar esta LdM? Esta acción no se puede deshacer."
+                    variant="destructive"
+                    confirmText="Eliminar"
                 />
-            )}
-
-            <ActionConfirmModal
-                open={confirmDeleteBomId !== undefined}
-                onOpenChange={(open) => { if (!open) setConfirmDeleteBomId(undefined) }}
-                onConfirm={async () => {
-                    if (confirmDeleteBomId !== undefined) {
-                        await deleteBom(confirmDeleteBomId)
-                    }
-                }}
-                title="Eliminar LdM"
-                description="¿Eliminar esta LdM? Esta acción no se puede deshacer."
-                variant="destructive"
-                confirmText="Eliminar"
-            />
+            </FormStack>
         </div>
     )
 }

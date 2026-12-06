@@ -5,7 +5,7 @@
 
 import { useController, type Control, type FieldPathByValue, type FieldValues } from "react-hook-form"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { LabeledInput, MoneyDisplay } from "@/components/shared"
+import { FormStack, LabeledInput, MoneyDisplay } from "@/components/shared"
 import type { PricingBaseRead } from "@/types/entities"
 import type { VariantPricingBase } from "./schema"
 
@@ -60,7 +60,7 @@ export function VariantPriceBaseSection<T extends FieldValues>({ control, name, 
     }
 
     return (
-        <div className="space-y-3">
+        <FormStack>
             <ToggleGroup type="single" value={base.mode} onValueChange={changeMode} disabled={disabled}
                 aria-label="Modo de precio de la variante" className="justify-start gap-1">
                 {MODES.map((m) => (
@@ -84,6 +84,6 @@ export function VariantPriceBaseSection<T extends FieldValues>({ control, name, 
                 />
             )}
             <p data-testid="variant-price-summary" className="text-sm text-muted-foreground">{summary}</p>
-        </div>
+        </FormStack>
     )
 }

@@ -9,7 +9,7 @@
  */
 
 import { Button } from '@/components/ui/button'
-import { LabeledInput, LabeledSelect, Skeleton } from '@/components/shared'
+import { FormGrid, FormStack, LabeledInput, LabeledSelect, Skeleton } from '@/components/shared'
 import { ProductSelector } from '@/components/selectors/ProductSelector'
 import { UoMSelector } from '@/components/selectors/UoMSelector'
 import type { Product } from '@/types/entities'
@@ -49,71 +49,74 @@ export function MaterialLineForm({ value, onChange, onSave, onCancel, saving = f
 
   return (
     <div className="p-4 border rounded-md bg-muted/20">
-      <div className="flex flex-col md:flex-row gap-3 md:items-start">
-        <div className="flex-1 min-w-0 space-y-2">
-          <ProductSelector
-            label="Producto / Componente"
-            value={value.productId}
-            // The selector fires onSelect then onChange with the same (stale) `value`: onSelect sets the
-            // whole selection, onChange only handles clearing — otherwise it drops productObj/uomId.
-            onChange={(id: string | null) => { if (!id) set({ productId: null, productObj: null, uomId: '' }) }}
-            onSelect={(p: Product) => {
-              const uomId = p?.uom ? (typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()) : value.uomId
-              set({ productId: p.id.toString(), productObj: p as ProductMinimal, uomId })
-            }}
-            disabled={isEditing}
-            shouldResolveVariants={false}
-            context="purchase"
-            productTypes={['STORABLE', 'MANUFACTURABLE']}
-            customFilter={(p: Product) => {
-              if (excludeProductId && p.id.toString() === excludeProductId.toString()) return false
-              // Allow-list: only stock components (services, subscriptions, consumables are not materials).
-              if (p.product_type !== 'STORABLE' && p.product_type !== 'MANUFACTURABLE') return false
-              if (p.product_type === 'MANUFACTURABLE' && !p.requires_advanced_manufacturing) return false
-              return !(p.requires_advanced_manufacturing && !p.track_inventory)
-            }}
-          />
-          {value.productObj?.has_variants && (
-            isVariantsLoading ? (
-              <Skeleton className="h-notched-field w-full" />
-            ) : (
-              <LabeledSelect
-                label="Variante"
-                placeholder="Seleccione variante requerida..."
-                value={value.productId ?? ''}
-                onChange={(val) => {
-                  const v = variants.find((vr) => vr.id.toString() === val)
-                  set({ productId: val, uomId: v?.uom ? v.uom.toString() : value.uomId })
+      <FormStack>
+        <FormGrid>
+          <FormGrid.Item span="full">
+            <FormStack>
+              <ProductSelector
+                label="Producto / Componente"
+                value={value.productId}
+                // The selector fires onSelect then onChange with the same (stale) `value`: onSelect sets the
+                // whole selection, onChange only handles clearing — otherwise it drops productObj/uomId.
+                onChange={(id: string | null) => { if (!id) set({ productId: null, productObj: null, uomId: '' }) }}
+                onSelect={(p: Product) => {
+                  const uomId = p?.uom ? (typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()) : value.uomId
+                  set({ productId: p.id.toString(), productObj: p as ProductMinimal, uomId })
                 }}
-                options={variants.length > 0
-                  ? variants.map((v) => ({ value: v.id.toString(), label: v.variant_display_name ?? v.name }))
-                  : [{ value: '__none__', label: <span className="italic text-muted-foreground">Sin variantes disponibles</span> }]
-                }
+                disabled={isEditing}
+                shouldResolveVariants={false}
+                context="purchase"
+                productTypes={['STORABLE', 'MANUFACTURABLE']}
+                customFilter={(p: Product) => {
+                  if (excludeProductId && p.id.toString() === excludeProductId.toString()) return false
+                  // Allow-list: only stock components (services, subscriptions, consumables are not materials).
+                  if (p.product_type !== 'STORABLE' && p.product_type !== 'MANUFACTURABLE') return false
+                  if (p.product_type === 'MANUFACTURABLE' && !p.requires_advanced_manufacturing) return false
+                  return !(p.requires_advanced_manufacturing && !p.track_inventory)
+                }}
               />
-            )
-          )}
-        </div>
-        <div className="w-full md:w-32">
-          <LabeledInput label="Cantidad" type="number" value={value.qty} onChange={(e) => set({ qty: e.target.value })} />
-        </div>
-        <div className="w-full md:w-40">
-          <UoMSelector
-            label="Unidad"
-            product={value.productObj as unknown as Parameters<typeof UoMSelector>[0]['product']}
-            context="bom"
-            value={value.uomId}
-            onChange={(id) => set({ uomId: id })}
-            uoms={uoms}
-          />
-        </div>
-        {/* Same height as the notched fields beside them. */}
-        <div className="flex gap-2">
+              {value.productObj?.has_variants && (
+                isVariantsLoading ? (
+                  <Skeleton className="h-notched-field w-full" />
+                ) : (
+                  <LabeledSelect
+                    label="Variante"
+                    placeholder="Seleccione variante requerida..."
+                    value={value.productId ?? ''}
+                    onChange={(val) => {
+                      const v = variants.find((vr) => vr.id.toString() === val)
+                      set({ productId: val, uomId: v?.uom ? v.uom.toString() : value.uomId })
+                    }}
+                    options={variants.length > 0
+                      ? variants.map((v) => ({ value: v.id.toString(), label: v.variant_display_name ?? v.name }))
+                      : [{ value: '__none__', label: <span className="italic text-muted-foreground">Sin variantes disponibles</span> }]
+                    }
+                  />
+                )
+              )}
+            </FormStack>
+          </FormGrid.Item>
+          <FormGrid.Item span={2}>
+            <LabeledInput label="Cantidad" type="number" value={value.qty} onChange={(e) => set({ qty: e.target.value })} />
+          </FormGrid.Item>
+          <FormGrid.Item span={2}>
+            <UoMSelector
+              label="Unidad"
+              product={value.productObj as unknown as Parameters<typeof UoMSelector>[0]['product']}
+              context="bom"
+              value={value.uomId}
+              onChange={(id) => set({ uomId: id })}
+              uoms={uoms}
+            />
+          </FormGrid.Item>
+        </FormGrid>
+        <div className="flex justify-end gap-2">
           <Button variant="outline" type="button" className="h-notched-field" onClick={onCancel}>Cancelar</Button>
           <Button type="button" className="h-notched-field" onClick={onSave} disabled={!canSave || saving}>
             {saving ? (isEditing ? 'Guardando...' : 'Añadiendo...') : (isEditing ? 'Guardar' : 'Añadir')}
           </Button>
         </div>
-      </div>
+      </FormStack>
     </div>
   )
 }

@@ -15,7 +15,7 @@
 
 import { Truck, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LabeledInput, LabeledSelect, fadeInClass } from '@/components/shared'
+import { FormGrid, FormStack, LabeledInput, LabeledSelect, fadeInClass } from '@/components/shared'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ProductSelector } from '@/components/selectors/ProductSelector'
 import { UoMSelector } from '@/components/selectors/UoMSelector'
@@ -107,119 +107,118 @@ export function OutsourcedServiceForm({
     parseFloat(value.grossPrice) > 0
 
   return (
-    <div className={cn("p-4 border rounded-md bg-muted/20 space-y-4", fadeInClass({ from: "top", fade: false, duration: 300 }))}>
-      {/* Info banner (optional) */}
-      {showInfo && (
-        <div className="flex items-start gap-2 text-xs text-primary/80">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Info className="h-3.5 w-3.5 mt-0.5 text-info/60 cursor-help shrink-0" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">
-                <p className="text-xs">
-                  Los servicios tercerizados generarán automáticamente Órdenes de Compra en
-                  estado Confirmado que deberán procesarse desde el Hub de la OC.
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <span>Se generará una Orden de Compra automáticamente al avanzar de etapa.</span>
-        </div>
-      )}
+    <div className={cn("p-4 border rounded-md bg-muted/20", fadeInClass({ from: "top", fade: false, duration: 300 }))}>
+      <FormStack>
+        {/* Info banner (optional) */}
+        {showInfo && (
+          <div className="flex items-start gap-2 text-xs text-primary/80">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 mt-0.5 text-info/60 cursor-help shrink-0" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p className="text-xs">
+                    Los servicios tercerizados generarán automáticamente Órdenes de Compra en
+                    estado Confirmado que deberán procesarse desde el Hub de la OC.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <span>Se generará una Orden de Compra automáticamente al avanzar de etapa.</span>
+          </div>
+        )}
 
-      {/* Row 1: Servicio · Cantidad · Unidad */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-start">
-        <div className="flex-1 min-w-0">
-          <ProductSelector
-            label="Servicio"
-            value={value.productId}
-            // onSelect carries the whole selection; onChange (fired right after, same stale value) only clears.
-            onChange={(id) => { if (!id) set({ productId: null, productObj: null, uomId: '' }) }}
-            onSelect={(p: Product) => {
-              const uomId = p?.uom ? (typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()) : value.uomId
-              set({ productId: p?.id?.toString() ?? null, productObj: p as ProductMinimal, uomId })
-            }}
-            disabled={productLocked}
-            productTypes={['SERVICE']}
-            context="purchase"
-            canBePurchased
-          />
-        </div>
+        {/* Servicio · Cantidad · Unidad · Proveedor · Precio bruto · Documento */}
+        <FormGrid>
+          <FormGrid.Item span="full">
+            <ProductSelector
+              label="Servicio"
+              value={value.productId}
+              // onSelect carries the whole selection; onChange (fired right after, same stale value) only clears.
+              onChange={(id) => { if (!id) set({ productId: null, productObj: null, uomId: '' }) }}
+              onSelect={(p: Product) => {
+                const uomId = p?.uom ? (typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()) : value.uomId
+                set({ productId: p?.id?.toString() ?? null, productObj: p as ProductMinimal, uomId })
+              }}
+              disabled={productLocked}
+              productTypes={['SERVICE']}
+              context="purchase"
+              canBePurchased
+            />
+          </FormGrid.Item>
 
-        <div className="w-full md:w-28">
-          <LabeledInput
-            label="Cantidad"
-            type="number"
-            min="0.0001"
-            step="any"
-            value={value.qty}
-            onChange={(e) => set({ qty: e.target.value })}
-          />
-        </div>
+          <FormGrid.Item span={2}>
+            <LabeledInput
+              label="Cantidad"
+              type="number"
+              min="0.0001"
+              step="any"
+              value={value.qty}
+              onChange={(e) => set({ qty: e.target.value })}
+            />
+          </FormGrid.Item>
 
-        <div className="w-full md:w-40">
-          <UoMSelector
-            label="Unidad"
-            product={value.productObj as unknown as Parameters<typeof UoMSelector>[0]['product']}
-            context="bom"
-            value={value.uomId}
-            onChange={(id) => set({ uomId: id })}
-            uoms={uoms.length > 0 ? uoms : allUoms}
-          />
-        </div>
-      </div>
+          <FormGrid.Item span={2}>
+            <UoMSelector
+              label="Unidad"
+              product={value.productObj as unknown as Parameters<typeof UoMSelector>[0]['product']}
+              context="bom"
+              value={value.uomId}
+              onChange={(id) => set({ uomId: id })}
+              uoms={uoms.length > 0 ? uoms : allUoms}
+            />
+          </FormGrid.Item>
 
-      {/* Row 2: Proveedor · Precio Bruto · Documento */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-start w-full">
-        <div className="flex-1 min-w-0">
-          <AdvancedContactSelector
-            label="Proveedor"
-            value={value.supplierId}
-            onChange={(id) => set({ supplierId: id, ...(id ? {} : { supplierName: null }) })}
-            onSelectContact={(c) => set({ supplierId: String(c.id), supplierName: c.name })}
-            contactType="SUPPLIER"
-          />
-        </div>
+          <FormGrid.Item span="full">
+            <AdvancedContactSelector
+              label="Proveedor"
+              value={value.supplierId}
+              onChange={(id) => set({ supplierId: id, ...(id ? {} : { supplierName: null }) })}
+              onSelectContact={(c) => set({ supplierId: String(c.id), supplierName: c.name })}
+              contactType="SUPPLIER"
+            />
+          </FormGrid.Item>
 
-        <div className="w-full md:w-36">
-          <LabeledInput
-            label="Precio bruto"
-            type="number"
-            min="0"
-            step="any"
-            value={value.grossPrice}
-            onChange={(e) => handleGrossPriceChange(e.target.value)}
-            onFocus={(e) => e.target.select()}
-            hint={parseFloat(value.grossPrice) > 0 ? `Neto: ${formatCurrency(parseFloat(value.netPrice))}` : undefined}
-          />
-        </div>
+          <FormGrid.Item span={2}>
+            <LabeledInput
+              label="Precio bruto"
+              type="number"
+              min="0"
+              step="any"
+              value={value.grossPrice}
+              onChange={(e) => handleGrossPriceChange(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              hint={parseFloat(value.grossPrice) > 0 ? `Neto: ${formatCurrency(parseFloat(value.netPrice))}` : undefined}
+            />
+          </FormGrid.Item>
 
-        <div className="w-full md:w-36">
-          <LabeledSelect
-            label="Documento"
-            value={value.documentType}
-            onChange={(v) => set({ documentType: v as 'FACTURA' | 'BOLETA' })}
-            options={allowedDteTypes.map((t: string) => ({ value: t, label: t }))}
-          />
-        </div>
-      </div>
+          <FormGrid.Item span={2}>
+            <LabeledSelect
+              label="Documento"
+              value={value.documentType}
+              onChange={(v) => set({ documentType: v as 'FACTURA' | 'BOLETA' })}
+              options={allowedDteTypes.map((t: string) => ({ value: t, label: t }))}
+            />
+          </FormGrid.Item>
+        </FormGrid>
 
-      {/* Action buttons */}
-      <div className="flex justify-end gap-2 pt-1">
-        <Button variant="outline" className="h-notched-field" onClick={onCancel} type="button">
-          Cancelar
-        </Button>
-        <Button
-          className="h-notched-field"
-          onClick={onSave}
-          disabled={!canSave || saving}
-          type="button"
-        >
-          <Truck className="mr-1.5 h-3.5 w-3.5" />
-          {saving ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Añadir Servicio'}
-        </Button>
-      </div>
+        {/* Action buttons */}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" className="h-notched-field" onClick={onCancel} type="button">
+            Cancelar
+          </Button>
+          <Button
+            className="h-notched-field"
+            onClick={onSave}
+            disabled={!canSave || saving}
+            type="button"
+          >
+            <Truck className="mr-1.5 h-3.5 w-3.5" />
+            {saving ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Añadir Servicio'}
+          </Button>
+        </div>
+      </FormStack>
     </div>
   )
 }
