@@ -3,7 +3,7 @@
 import React from 'react'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { SearchBar } from './SearchBar'
+import { SearchBar } from '@/components/shared'
 import { CategoryFilter } from './CategoryFilter'
 import { ProductGrid } from './ProductGrid'
 import { CategoryDropdown } from './CategoryDropdown'
