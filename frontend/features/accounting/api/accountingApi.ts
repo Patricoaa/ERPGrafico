@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { checkAccountingPeriodClosed } from '@/hooks/periodClosedApi'
 import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Account, AccountFilters, AccountPayload, AccountingPeriod, FiscalYear, LedgerData } from '../types'
 import { toPage, type Page } from '@/lib/pagination'
@@ -150,8 +151,5 @@ export const accountingApi = {
         return accountingPeriodStatusSchema.parse(data)
     },
 
-    checkPeriodClosed: async (date: string): Promise<{ is_closed: boolean; date: string; period_name?: string }> => {
-        const { data } = await api.get<{ is_closed: boolean; date: string; period_name?: string }>(`tax/accounting-periods/check_closed/?date=${date}`)
-        return data
-    },
+    checkPeriodClosed: checkAccountingPeriodClosed,
 }

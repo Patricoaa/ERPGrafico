@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
-import { TREASURY_ACCOUNTS_KEYS } from '@/features/treasury'
+import { TREASURY_ACCOUNTS_KEYS } from '@/lib/lookup-query-keys'
 
 export interface TreasuryAccount {
     id: number
