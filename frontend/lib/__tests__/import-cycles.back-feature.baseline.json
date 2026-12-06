@@ -1,7 +1,4 @@
 {
-  "features/documents/components/DocumentSheet.tsx": [
-    "features/_shared/index.ts"
-  ],
   "features/treasury/components/BankStatementSheet.tsx": [
     "features/finance/index.ts"
   ],
