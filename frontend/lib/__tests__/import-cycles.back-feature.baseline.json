@@ -2,9 +2,6 @@
   "features/documents/components/DocumentSheet.tsx": [
     "features/_shared/index.ts"
   ],
-  "features/tax/components/wizard/F29PaymentStep.tsx": [
-    "features/treasury/index.ts"
-  ],
   "features/treasury/components/BankStatementSheet.tsx": [
     "features/finance/index.ts"
   ],
