@@ -1,0 +1,177 @@
+{
+  "features/accounting/components/AccountingSettingsModal.tsx": [
+    "features/settings/index.ts"
+  ],
+  "features/billing/components/InvoiceRegistrationModal.tsx": [
+    "features/orders/index.ts",
+    "features/sales/index.ts"
+  ],
+  "features/billing/components/PurchaseInvoicesClientView.tsx": [
+    "features/orders/index.ts"
+  ],
+  "features/billing/components/SalesInvoicesClientView.tsx": [
+    "features/orders/index.ts"
+  ],
+  "features/billing/hooks/useInvoices.ts": [
+    "features/sales/index.ts"
+  ],
+  "features/contacts/components/contact/InsightsTable.tsx": [
+    "features/orders/index.ts",
+    "features/sales/index.ts"
+  ],
+  "features/contacts/hooks/useContacts.ts": [
+    "features/sales/index.ts"
+  ],
+  "features/documents/components/DocumentSheet.tsx": [
+    "features/_shared/index.ts"
+  ],
+  "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/finance/bank-reconciliation/components/ReconciliationWorkbenchTab.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/finance/bank-reconciliation/components/StatementDetailPanel.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/finance/bank-reconciliation/components/StatementsClientView.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/finance/components/AccountDrawer.tsx": [
+    "features/accounting/index.ts"
+  ],
+  "features/finance/components/FinancialStatementsReport.tsx": [
+    "features/accounting/index.ts"
+  ],
+  "features/finance/components/MappingConfigModal.tsx": [
+    "features/accounting/index.ts"
+  ],
+  "features/finance/hooks/useAccountMappings.ts": [
+    "features/accounting/index.ts"
+  ],
+  "features/finance/hooks/useHistoricalToggle.ts": [
+    "features/accounting/index.ts"
+  ],
+  "features/hr/components/EmployeeMovementClientView.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/hr/components/HRSettingsModal.tsx": [
+    "features/settings/index.ts"
+  ],
+  "features/hr/components/NewEmployeeMovementFlow.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/hr/components/PayrollClientView.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/hr/components/payrolls/PayrollDetailDrawer.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/notes/components/steps/NoteLogisticsStep.tsx": [
+    "features/inventory/index.ts"
+  ],
+  "features/notes/components/steps/NoteStep_Payment.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/orders/components/AnnulPaymentModal.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/orders/components/DocumentRowActions.tsx": [
+    "features/sales/index.ts"
+  ],
+  "features/orders/components/sheet/InvoiceSheet.tsx": [
+    "features/sales/index.ts"
+  ],
+  "features/orders/components/sheet/OrderSheet.tsx": [
+    "features/sales/index.ts"
+  ],
+  "features/orders/hooks/useCommercialDocument.ts": [
+    "features/sales/index.ts"
+  ],
+  "features/orders/hooks/useOrdersMutations.ts": [
+    "features/inventory/index.ts",
+    "features/sales/index.ts",
+    "features/treasury/index.ts"
+  ],
+  "features/pos/components/POSClientView.tsx": [
+    "features/sales/index.ts"
+  ],
+  "features/pos/components/SalesOrdersModal.tsx": [
+    "features/sales/index.ts"
+  ],
+  "features/pos/components/SessionControl.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/production/components/steps/ManufacturingConfigStep.tsx": [
+    "features/inventory/index.ts"
+  ],
+  "features/production/components/steps/SaleOrderProductStep.tsx": [
+    "features/orders/index.ts"
+  ],
+  "features/production/hooks/useBOMs.ts": [
+    "features/inventory/index.ts"
+  ],
+  "features/production/hooks/useWorkOrderProducts.ts": [
+    "features/inventory/index.ts"
+  ],
+  "features/profile/components/EmployeePayrollModal.tsx": [
+    "features/hr/index.ts"
+  ],
+  "features/profile/components/PartnerProfileTab.tsx": [
+    "features/partners/index.ts"
+  ],
+  "features/purchasing/components/PurchaseOrdersView.tsx": [
+    "features/orders/index.ts"
+  ],
+  "features/purchasing/components/PurchasingSettingsModal.tsx": [
+    "features/settings/index.ts"
+  ],
+  "features/purchasing/components/ReceiptModal.tsx": [
+    "features/orders/index.ts"
+  ],
+  "features/purchasing/components/SubscriptionRecordDrawer.tsx": [
+    "features/inventory/index.ts"
+  ],
+  "features/purchasing/components/SubscriptionsClientView.tsx": [
+    "features/inventory/index.ts"
+  ],
+  "features/purchasing/components/checkout/Step1_ProductSelection.tsx": [
+    "features/inventory/index.ts"
+  ],
+  "features/purchasing/components/checkout/Step2_PurchaseDTE.tsx": [
+    "features/settings/index.ts"
+  ],
+  "features/purchasing/components/checkout/Step3_PurchasePayment.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/purchasing/hooks/useReceiptData.ts": [
+    "features/inventory/index.ts"
+  ],
+  "features/purchasing/hooks/useSubscriptions.ts": [
+    "features/inventory/index.ts"
+  ],
+  "features/purchasing/schema.ts": [
+    "features/orders/index.ts"
+  ],
+  "features/sales/components/PosTerminalDrawer.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/sales/components/checkout/SalesCheckoutWizardView.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/sales/components/checkout/Step2_Payment.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/sales/hooks/usePosTerminals.ts": [
+    "features/treasury/index.ts"
+  ],
+  "features/settings/components/TreasurySettingsView.tsx": [
+    "features/treasury/index.ts"
+  ],
+  "features/settings/hooks/useTreasuryAccounts.ts": [
+    "features/treasury/index.ts"
+  ],
+  "features/tax/components/wizard/F29PaymentStep.tsx": [
+    "features/treasury/index.ts"
+  ]
+}
