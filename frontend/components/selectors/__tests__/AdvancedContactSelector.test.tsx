@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 
 const contact = vi.hoisted(() => ({ id: 7, name: "Gráfica SpA", tax_id: "76.543.210-8", contact_type: "COMPANY" }))
 
-vi.mock("@/features/contacts/hooks/useContactSearch", () => ({
+vi.mock("@/hooks/useContactSearch", () => ({
     useContactSearch: () => ({ contacts: [], loading: false }),
     useSingleContact: (id: unknown) => ({ contact: id ? contact : null }),
 }))

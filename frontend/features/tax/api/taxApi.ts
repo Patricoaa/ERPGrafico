@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { checkTaxPeriodClosed } from '@/hooks/periodClosedApi'
 import { toPage, type Page } from '@/lib/pagination'
 import type { F29Detail, TaxCalculationData, TaxDeclaration, TaxPayment, TaxPeriod, TaxPeriodCheck, TaxPeriodDetail } from '../types'
 
@@ -16,8 +17,7 @@ export const taxApi = {
         }).then(r => r.data),
     reopenPeriod: (params: { id: number; reason?: string }) =>
         api.post<TaxPeriod>(`/tax/periods/${params.id}/reopen/`, { reason: params.reason }).then(r => r.data),
-    checkPeriodClosed: (date: string) =>
-        api.get<TaxPeriodCheck>(`tax/periods/check_closed/?date=${date}`).then(r => r.data),
+    checkPeriodClosed: (date: string): Promise<TaxPeriodCheck> => checkTaxPeriodClosed(date),
 
     /* F29 Declarations */
     getDeclarations: async (params: Record<string, unknown>): Promise<Page<unknown>> => {

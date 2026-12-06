@@ -17,7 +17,7 @@ export { journalEntryLineEntity, journalEntryLineSheetViews } from './entity-vie
 // entity-view extension (ADR-0087 C3): registers the `ledgerDate` kind, shared with settings' partner ledger.
 import './entity-view/ledgerDate.kind'
 export { useAccountingAccounts } from './hooks/useAccounts'
-export { useAccountSearch } from './hooks/useAccountSearch'
+export { useAccountSearch } from '@/hooks/useAccountSearch'
 export { useLedger, LEDGER_QUERY_KEY } from './hooks/useLedger'
 export { accountingApi } from './api/accountingApi'
 export { rcvApi } from './api/rcvApi'

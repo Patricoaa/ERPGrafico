@@ -1,13 +1,13 @@
 import type { NavigationConfig, NavigationTabConfig } from "@/components/providers/HeaderProvider"
 import type { NavTabConfig } from "@/lib/navigation-types"
-import { ACCOUNTING_TABS } from "@/features/accounting/navigation"
-import { FINANCES_TABS } from "@/features/finances/navigation"
-import { HR_TABS } from "@/features/hr/navigation"
-import { INVENTORY_TABS } from "@/features/inventory/navigation"
-import { PURCHASING_TABS } from "@/features/purchasing/navigation"
-import { SALES_TABS } from "@/features/sales/navigation"
-import { SECURITY_TABS } from "@/features/security/navigation"
-import { TREASURY_TABS } from "@/features/treasury/navigation"
+import { ACCOUNTING_TABS } from "@/lib/navigation/accounting"
+import { FINANCES_TABS } from "@/lib/navigation/finances"
+import { HR_TABS } from "@/lib/navigation/hr"
+import { INVENTORY_TABS } from "@/lib/navigation/inventory"
+import { PURCHASING_TABS } from "@/lib/navigation/purchasing"
+import { SALES_TABS } from "@/lib/navigation/sales"
+import { SECURITY_TABS } from "@/lib/navigation/security"
+import { TREASURY_TABS } from "@/lib/navigation/treasury"
 
 /**
  * Árbol de vistas para los módulos que no son el activo. El shell sólo recibe

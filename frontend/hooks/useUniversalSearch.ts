@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { searchApi, type SearchResult } from '../api/searchApi'
+import { searchApi, type SearchResult } from './searchApi'
 import { staleTime } from '@/lib/query-config'
 
 const SEARCH_KEYS = {

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/popover"
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useProductSearch, useSingleProduct } from "@/features/inventory/hooks/useProductSearch"
+import { useProductSearch, useSingleProduct } from "@/hooks/useProductSearch"
 
 import { type Product, type ProductType, type ProductVariant, type ProductAttributeValue } from "@/types/entities"
 import type { ProductInitialData } from "@/types/forms"

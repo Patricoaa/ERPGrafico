@@ -1,16 +1,19 @@
 "use client"
 import { formatEntityDisplay, getEntityIcon, getDomainConceptTitle } from "@/lib/entity-registry"
 
-import { useState, useEffect } from "react"
+import { lazy, Suspense, useState, useEffect } from "react"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { DataCell, SelectorItem, SelectorTrigger } from "@/components/shared"
 import { useDebounce } from "@/hooks/useDebounce"
 import { format } from "date-fns"
-import { WorkOrderWizard } from "@/features/production"
-import { useWorkOrderSearch } from "@/features/production/hooks/useWorkOrderSearch"
+import { useWorkOrderSearch } from "@/hooks/useWorkOrderSearch"
 import { LabeledContainer, SearchablePopover } from '@/components/shared'
 import { type WorkOrder } from "@/types/entities"
+
+const WorkOrderWizard = lazy(() =>
+    import("@/features/production").then((m) => ({ default: m.WorkOrderWizard })),
+)
 
 const WorkOrderIcon = getEntityIcon('production.workorder')
 
@@ -147,11 +150,13 @@ export function AdvancedWorkOrderSelector({
     )
 
     const wizard = previewId ? (
-        <WorkOrderWizard
-            mode={{ kind: 'manage', orderId: previewId }}
-            open={previewOpen}
-            onOpenChange={setPreviewOpen}
-        />
+        <Suspense fallback={null}>
+            <WorkOrderWizard
+                mode={{ kind: 'manage', orderId: previewId }}
+                open={previewOpen}
+                onOpenChange={setPreviewOpen}
+            />
+        </Suspense>
     ) : null
 
     if (variant === 'inline') {
