@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, lazy, Suspense } from "react"
 import { Activity, Banknote, ClipboardCheck, FileText, Link2, Lock, Monitor, ShoppingCart } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAuth } from "@/contexts/AuthContext"
@@ -15,7 +15,9 @@ import {
 } from "@/components/shared"
 import { useDrawerIdentity } from "@/features/_shared"
 import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
-import { GatedSessionCloseModal, usePOSSessionRealtime, POS_SESSIONS_QUERY_KEY, type POSSession as POSSessionModal } from "@/features/pos"
+import { usePOSSessionRealtime } from "@/hooks/usePOSSessionRealtime"
+import { POS_SESSIONS_QUERY_KEY } from "@/hooks/usePOSSessions"
+import type { POSSession as POSSessionModal } from "@/features/pos"
 import { usePOSSession } from "../hooks/usePOSSession"
 import { usePOSSessionOverview } from "../hooks/usePOSSessionDetail"
 import { ActivityTab } from "./pos-session/ActivityTab"
@@ -24,6 +26,11 @@ import { ClosingTab } from "./pos-session/ClosingTab"
 import { SalesTab } from "./pos-session/SalesTab"
 import type { SessionTab } from "./pos-session/shared"
 import { SummaryTab } from "./pos-session/SummaryTab"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const GatedSessionCloseModal = lazy(() =>
+    import("@/features/pos").then((m) => ({ default: m.GatedSessionCloseModal })),
+)
 
 const LABEL = "treasury.possession"
 
@@ -151,12 +158,14 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
                 onTabChange={(value) => setTab(value as SessionTab)}
             />
             {session && (
-                <GatedSessionCloseModal
-                    open={closeDialogOpen}
-                    onOpenChange={setCloseDialogOpen}
-                    session={session as unknown as POSSessionModal}
-                    onSuccess={handleCloseSuccess}
-                />
+                <Suspense fallback={null}>
+                    <GatedSessionCloseModal
+                        open={closeDialogOpen}
+                        onOpenChange={setCloseDialogOpen}
+                        session={session as unknown as POSSessionModal}
+                        onSuccess={handleCloseSuccess}
+                    />
+                </Suspense>
             )}
             {outputRef && <DocumentPreviewModal {...output.previewState} title={`Informe ${reportKind} · ${displayId}`} />}
         </>

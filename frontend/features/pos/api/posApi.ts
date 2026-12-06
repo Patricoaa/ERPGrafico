@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { fetchPOSSessions } from '@/hooks/usePOSSessions'
 import type { IdentifyOperatorPayload, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
 
 export const posApi = {
@@ -67,10 +68,7 @@ export const posApi = {
         api.get('/inventory/uoms/', { params }).then(r => r.data),
 
     // ── POS Sessions ──
-    getSessions: async (params?: Record<string, unknown>) => {
-        const { data } = await api.get<{ results: Record<string, unknown>[] }>('/treasury/pos-sessions/', { params })
-        return data.results
-    },
+    getSessions: (params?: Record<string, unknown>) => fetchPOSSessions(params),
     getCurrentSession: () =>
         api.get('/treasury/pos-sessions/current/').then(r => r.data),
     getSession: (id: number) =>

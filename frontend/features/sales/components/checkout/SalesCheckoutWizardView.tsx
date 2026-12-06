@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError, getErrorMessage } from "@/lib/errors"
-import {useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle} from "react"
+import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { Step1_Customer } from "./Step1_Customer"
 import { Step2_DTE } from "./Step2_DTE"
@@ -13,7 +13,7 @@ import { OrderSummaryCard } from "./OrderSummaryCard"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { ProcessSummarySidebar } from "./ProcessSummarySidebar"
 import { toast } from "sonner"
-import { useContact, useContactCreditLedger } from "@/features/contacts"
+import { useContact, useContactCreditLedger } from "@/hooks/useContact"
 import { useInvoices } from "@/features/billing"
 import { getTask } from "@/features/workflow"
 import { formatMoney } from "@/lib/money"
@@ -25,11 +25,15 @@ import { useAuth } from "@/contexts/AuthContext"
 import { useServerDate } from "@/hooks/useServerDate"
 import { generateUuidV4 } from "@/lib/uuid"
 
-import { POSApprovalCard } from "@/features/pos"
 import {type SaleOrder, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutResponse} from "../../types"
 import { canEditManufacturing, cleanManufacturingData, designFilesOf, existingOrderPayload } from "./checkoutPayload"
-import { type Contact } from "@/features/contacts"
+import type { Contact } from "@/features/contacts"
 import { ManualTerminalNotice, type ManualTerminalReason } from "@/features/treasury"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const POSApprovalCard = lazy(() =>
+    import("@/features/pos").then((m) => ({ default: m.POSApprovalCard })),
+)
 
 export interface CheckoutWizardState {
     step: number
@@ -844,17 +848,19 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                         {/* Pending Debts Banner rendered inside Step2_DTE */}
 
                         {creditApprovalRequired && (
-                            <POSApprovalCard
-                                state={isApproved ? 'approved' : isWaitingApproval ? 'waiting' : 'required'}
-                                reason={creditApprovalReason}
-                                canDirectApprove={canDirectApprove}
-                                approvalTaskId={approvalTaskId}
-                                onAdjust={cancelApprovalRequest}
-                                onDirectApprove={handleDirectApproval}
-                                onRequest={handleRequestApproval}
-                                onCancel={cancelApprovalRequest}
-                                onVerify={(taskId) => checkApprovalStatus(taskId, false)}
-                            />
+                            <Suspense fallback={null}>
+                                <POSApprovalCard
+                                    state={isApproved ? 'approved' : isWaitingApproval ? 'waiting' : 'required'}
+                                    reason={creditApprovalReason}
+                                    canDirectApprove={canDirectApprove}
+                                    approvalTaskId={approvalTaskId}
+                                    onAdjust={cancelApprovalRequest}
+                                    onDirectApprove={handleDirectApproval}
+                                    onRequest={handleRequestApproval}
+                                    onCancel={cancelApprovalRequest}
+                                    onVerify={(taskId) => checkApprovalStatus(taskId, false)}
+                                />
+                            </Suspense>
                         )}
 
                         {securityErrorMessage && (
