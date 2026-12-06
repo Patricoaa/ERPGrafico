@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
-import type { BaseProduct } from '@/features/inventory/types'
+import type { BaseProduct } from '@/features/inventory'
 import { staleTime } from '@/lib/query-config'
 
 export interface UseVariantsOptions {

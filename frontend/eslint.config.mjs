@@ -247,7 +247,8 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
 {
   files: ["features/*/api/**/*.ts", "features/*/hooks/**/*.ts",
     // Lookup hooks moved out of features (ADR-0181); the rest of hooks/ is not covered yet.
-    "hooks/use{AccountSearch,CategoryList,ContactSearch,GroupSearch,ProductSearch,SaleOrderSearch,UserSearch,WarehouseList,WorkOrderSearch}.ts"],
+    "hooks/use{AccountSearch,CategoryList,ContactSearch,GroupSearch,ProductSearch,SaleOrderSearch,UserSearch,Variants,WarehouseList,WorkOrderSearch}.ts",
+    "hooks/userPreferencesApi.ts"],
   plugins: {
     pagination: {
       rules: {
