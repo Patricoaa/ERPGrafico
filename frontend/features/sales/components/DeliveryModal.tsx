@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 
 import { SubmitButton, Banner, CancelButton, BaseModal, FormFooter, LabeledSelect, PeriodValidationDateInput, StatusBadge, Section, FormStack, FormGrid } from "@/components/shared"
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
-import { deliveryLinesEditable, hasPartialLines, matchesLineType, serviceDeliveryLinesEditable, toLineQuantities, type LineTypeFilter } from "@/features/orders"
+import { deliveryLinesEditable, hasPartialLines, matchesLineType, serviceDeliveryLinesEditable, toLineQuantities, type LineTypeFilter } from "@/features/_shared"
 import type { Warehouse } from "@/features/inventory"
 import { useSalesOrders } from "../hooks/useSalesOrders"
 import { useDeliveryData, useDeliveryStock, type DeliveryOrder } from "../hooks/useDeliveryData"
