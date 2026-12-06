@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 
 const ACCOUNT = { id: 1, code: "1.1.01", name: "Documentos y cuentas por cobrar a clientes nacionales", account_type: "ASSET" }
-vi.mock("@/features/accounting/hooks/useAccountSearch", () => ({
+vi.mock("@/hooks/useAccountSearch", () => ({
     useAccountSearch: () => ({ accounts: [ACCOUNT], loading: false }),
     useSingleAccount: () => ({ account: ACCOUNT }),
 }))
