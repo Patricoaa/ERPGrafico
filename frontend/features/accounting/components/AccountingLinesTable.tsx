@@ -10,10 +10,7 @@ import {
     FormMessage,
 } from "@/components/ui/form"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
-import { FormLineItemsTable } from './FormLineItemsTable'
-import { IconButton } from './ActionButtons'
-import { LabeledInput } from './LabeledInput'
-import { MoneyDisplay } from './MoneyDisplay'
+import { FormLineItemsTable, IconButton, LabeledInput, MoneyDisplay } from '@/components/shared'
 
 import { cn } from "@/lib/utils"
 

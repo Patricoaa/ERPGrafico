@@ -1,11 +1,1 @@
-{
-  "features/pos/hooks/useDraftSync.ts": [
-    "en ciclo"
-  ],
-  "features/pos/operator/OperatorGateProvider.tsx": [
-    "en ciclo"
-  ],
-  "features/pos/operator/index.ts": [
-    "en ciclo"
-  ]
-}
+{}

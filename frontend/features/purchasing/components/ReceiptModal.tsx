@@ -7,7 +7,8 @@ import { showApiError } from "@/lib/errors"
 
 import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormStack, FormGrid } from '@/components/shared'
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
-import { hasPartialLines, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter, type OrderLine } from "@/features/orders"
+import { hasPartialLines, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter } from "@/features/_shared"
+import type { OrderLine } from "@/features/orders"
 import type { Warehouse } from "@/features/inventory"
 import { purchasingApi } from "../api/purchasingApi"
 import { useReceiptData } from "../hooks/useReceiptData"

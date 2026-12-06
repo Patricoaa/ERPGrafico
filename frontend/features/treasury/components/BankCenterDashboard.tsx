@@ -1,5 +1,6 @@
 "use client"
 
+import { lazy, Suspense } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { EntityCard, StaleDataBanner, TabBar } from "@/components/shared"
 import { useBankOverview, type BankOverviewData } from "../hooks/useBankOverview"
@@ -10,7 +11,11 @@ import { ChecksClientView } from "../checks/ChecksClientView"
 import { LoansClientView } from "../loans/LoansClientView"
 import { CardChargesView } from "../card-statements/CardChargesView"
 import { BankMovementsClientView } from "./BankMovementsClientView"
-import { StatementsClientView } from "@/features/finance"
+
+// Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
+const StatementsClientView = lazy(() =>
+    import("@/features/finance").then((m) => ({ default: m.StatementsClientView })),
+)
 
 export function BankCenterDashboard({ bankId, subtab }: { bankId: number; subtab?: string }) {
     const pathname = usePathname()
@@ -85,7 +90,9 @@ export function BankCenterDashboard({ bankId, subtab }: { bankId: number; subtab
             )}
             {activeTab === "reconciliation" && (
                 <div className="flex-1 min-h-0 flex flex-col">
-                    <StatementsClientView bankId={bankId} />
+                    <Suspense fallback={null}>
+                        <StatementsClientView bankId={bankId} />
+                    </Suspense>
                 </div>
             )}
         </div>

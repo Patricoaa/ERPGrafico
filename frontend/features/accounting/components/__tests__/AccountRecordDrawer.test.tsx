@@ -18,13 +18,13 @@ const account = { id: 7, code: "1.1" } as Account
 describe("AccountRecordDrawer (ADR-0152, ADR-0170)", () => {
     beforeEach(() => m.drawer.mockReset())
 
-    it("monta la cuenta con el plan de cuentas completo", () => {
+    it("monta la cuenta con el plan de cuentas completo", async () => {
         render(<AccountRecordDrawer account={account} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("drawer:7:2:false")).toBeInTheDocument()
+        expect(await screen.findByText("drawer:7:2:false")).toBeInTheDocument()
     })
 
-    it("pasa recordPending mientras llega el detalle", () => {
+    it("pasa recordPending mientras llega el detalle", async () => {
         render(<AccountRecordDrawer account={account} recordPending open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("drawer:7:2:true")).toBeInTheDocument()
+        expect(await screen.findByText("drawer:7:2:true")).toBeInTheDocument()
     })
 })

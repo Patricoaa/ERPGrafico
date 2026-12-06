@@ -25,6 +25,12 @@ import type { TreasuryAccount, PosTerminal, Warehouse, UoM, Group, ProductMinima
  * Handles all HTTP requests related to sales, billing, and inventory settings
  */
 export const settingsApi = {
+    /** Datos del contacto vinculado a la empresa; el servidor los copia al guardar. */
+    getLinkedContact: async (id: number): Promise<{ name?: string; tax_id?: string; email?: string; phone?: string; address?: string }> => {
+        const { data } = await api.get<{ name?: string; tax_id?: string; email?: string; phone?: string; address?: string }>(`/contacts/${id}/`)
+        return data
+    },
+
     // ========== Current Settings (All) ==========
 
     /**

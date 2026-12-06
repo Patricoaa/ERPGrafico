@@ -17,7 +17,7 @@ vi.mock("@/features/accounting/api/accountingApi", () => ({
 }))
 vi.mock("@/features/accounting/hooks/useAccounts", () => ({ useAccounts: () => ({ isLoading: false, accounts: [] }) }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: new Date(2026, 10, 15), isLoading: false }) }))
-vi.mock("@/components/shared/AccountingLinesTable", () => ({ AccountingLinesTable: () => <div data-testid="lines" /> }))
+vi.mock("../AccountingLinesTable", () => ({ AccountingLinesTable: () => <div data-testid="lines" /> }))
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
     DocumentPreviewModal: () => null,
