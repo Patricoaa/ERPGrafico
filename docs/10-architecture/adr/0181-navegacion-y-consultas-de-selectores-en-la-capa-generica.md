@@ -1,7 +1,7 @@
 ---
 id: 0181
 title: La capa genérica deja de importar features (F3 de #496)
-status: Proposed
+status: Accepted
 date: 2026-12-05
 author: core-team
 ---
