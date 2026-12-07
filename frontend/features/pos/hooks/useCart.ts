@@ -178,7 +178,7 @@ export function useCart() {
                 toast.success(`Agregado al carrito: ${product.name}`)
             }
         }
-    }, [items, products, fetchBOM, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
+    }, [items, products, fetchBOM, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate, updateBomCache, updateComponentCache])
 
     // Update quantity
     const updateQuantity = useCallback(async (cartItemId: string, qty: number | string) => {
