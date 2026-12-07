@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.115](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.114...v0.4.115) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **lint:** exhaustive-deps en efectos fuera del POS ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 3b) ([1e34036](https://github.com/Patricoaa/ERPGrafico/commit/1e34036bea780740c2f3748e5e9777bc3c207410))
+
 ### [0.4.114](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.113...v0.4.114) (2026-12-07)
 
 
