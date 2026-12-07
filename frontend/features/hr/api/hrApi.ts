@@ -17,12 +17,12 @@ import type {
 
 // ---- Global HR Settings (Singleton) ----
 export async function getGlobalHRSettings(): Promise<GlobalHRSettings> {
-  const res = await api.get('/hr/global-settings/current/')
+  const res = await api.get<GlobalHRSettings>('/hr/global-settings/current/')
   return res.data
 }
 
 export async function updateGlobalHRSettings(data: Partial<GlobalHRSettings>): Promise<GlobalHRSettings> {
-  const res = await api.patch('/hr/global-settings/current/', data)
+  const res = await api.patch<GlobalHRSettings>('/hr/global-settings/current/', data)
   return res.data
 }
 
@@ -34,12 +34,12 @@ export async function getAFPs(): Promise<AFP[]> {
 }
 
 export async function createAFP(data: Partial<AFP>): Promise<AFP> {
-  const res = await api.post('/hr/afps/', data)
+  const res = await api.post<AFP>('/hr/afps/', data)
   return res.data
 }
 
 export async function updateAFP(id: number, data: Partial<AFP>): Promise<AFP> {
-  const res = await api.patch(`/hr/afps/${id}/`, data)
+  const res = await api.patch<AFP>(`/hr/afps/${id}/`, data)
   return res.data
 }
 
@@ -55,12 +55,12 @@ export async function getPayrollConcepts(params?: Record<string, string>): Promi
 }
 
 export async function createPayrollConcept(data: Partial<PayrollConcept>): Promise<PayrollConcept> {
-  const res = await api.post('/hr/concepts/', data)
+  const res = await api.post<PayrollConcept>('/hr/concepts/', data)
   return res.data
 }
 
 export async function updatePayrollConcept(id: number, data: Partial<PayrollConcept>): Promise<PayrollConcept> {
-  const res = await api.patch(`/hr/concepts/${id}/`, data)
+  const res = await api.patch<PayrollConcept>(`/hr/concepts/${id}/`, data)
   return res.data
 }
 
@@ -74,23 +74,23 @@ export async function getEmployees(params?: Record<string, string>): Promise<Emp
 }
 
 export async function getEmployee(id: number): Promise<Employee> {
-  const res = await api.get(`/hr/employees/${id}/`)
+  const res = await api.get<Employee>(`/hr/employees/${id}/`)
   return res.data
 }
 
 export async function createEmployee(data: Partial<Employee>): Promise<Employee> {
-  const res = await api.post('/hr/employees/', data)
+  const res = await api.post<Employee>('/hr/employees/', data)
   return res.data
 }
 
 export async function updateEmployee(id: number, data: Partial<Employee>): Promise<Employee> {
-  const res = await api.patch(`/hr/employees/${id}/`, data)
+  const res = await api.patch<Employee>(`/hr/employees/${id}/`, data)
   return res.data
 }
 
 /** Archivo pattern: `is_active=false` (hard DELETE is blocked server-side with 405). */
 export async function archiveEmployee(id: number, is_active: boolean, end_date?: string): Promise<Employee> {
-  const res = await api.patch(`/hr/employees/${id}/`, end_date ? { is_active, end_date } : { is_active })
+  const res = await api.patch<Employee>(`/hr/employees/${id}/`, end_date ? { is_active, end_date } : { is_active })
   return res.data
 }
 
@@ -101,12 +101,12 @@ export async function getAbsences(params?: Record<string, string>): Promise<Abse
 }
 
 export async function createAbsence(data: Partial<Absence>): Promise<Absence> {
-  const res = await api.post('/hr/absences/', data)
+  const res = await api.post<Absence>('/hr/absences/', data)
   return res.data
 }
 
 export async function updateAbsence(id: number, data: Partial<Absence>): Promise<Absence> {
-  const res = await api.patch(`/hr/absences/${id}/`, data)
+  const res = await api.patch<Absence>(`/hr/absences/${id}/`, data)
   return res.data
 }
 
@@ -121,17 +121,17 @@ export async function getPayrolls(params?: Record<string, string>): Promise<Payr
 }
 
 export async function getPayroll(id: number): Promise<Payroll> {
-  const res = await api.get(`/hr/payrolls/${id}/`)
+  const res = await api.get<Payroll>(`/hr/payrolls/${id}/`)
   return res.data
 }
 
 export async function createPayroll(data: Partial<Payroll>): Promise<Payroll> {
-  const res = await api.post('/hr/payrolls/', data)
+  const res = await api.post<Payroll>('/hr/payrolls/', data)
   return res.data
 }
 
 export async function updatePayroll(id: number, data: Partial<Payroll>): Promise<Payroll> {
-  const res = await api.patch(`/hr/payrolls/${id}/`, data)
+  const res = await api.patch<Payroll>(`/hr/payrolls/${id}/`, data)
   return res.data
 }
 
@@ -140,23 +140,23 @@ export async function deletePayroll(id: number): Promise<void> {
 }
 
 export async function postPayroll(id: number): Promise<Payroll> {
-  const res = await api.post(`/hr/payrolls/${id}/post_payroll/`)
+  const res = await api.post<Payroll>(`/hr/payrolls/${id}/post_payroll/`)
   return res.data
 }
 
 export async function recalculatePayroll(id: number): Promise<Payroll> {
-  const res = await api.post(`/hr/payrolls/${id}/recalculate/`)
+  const res = await api.post<Payroll>(`/hr/payrolls/${id}/recalculate/`)
   return res.data
 }
 
 export async function generateProformaPayroll(data: { employee: number; period_year: number; period_month: number }): Promise<Payroll> {
-  const res = await api.post('/hr/payrolls/generate_proforma/', data)
+  const res = await api.post<Payroll>('/hr/payrolls/generate_proforma/', data)
   return res.data
 }
 
 export async function triggerDraftPayrolls(): Promise<{ detail: string; task_id: string }> {
   const idempotencyKey = generateUuidV4()
-  const res = await api.post('/hr/payrolls/create_draft_payrolls/', undefined, {
+  const res = await api.post<{ detail: string; task_id: string }>('/hr/payrolls/create_draft_payrolls/', undefined, {
     headers: { 'Idempotency-Key': idempotencyKey },
   })
   return res.data
@@ -164,12 +164,12 @@ export async function triggerDraftPayrolls(): Promise<{ detail: string; task_id:
 
 // ---- Payroll Items ----
 export async function createPayrollItem(payrollId: number, data: Partial<PayrollItem>): Promise<PayrollItem> {
-  const res = await api.post(`/hr/payrolls/${payrollId}/items/`, data)
+  const res = await api.post<PayrollItem>(`/hr/payrolls/${payrollId}/items/`, data)
   return res.data
 }
 
 export async function updatePayrollItem(payrollId: number, itemId: number, data: Partial<PayrollItem>): Promise<PayrollItem> {
-  const res = await api.patch(`/hr/payrolls/${payrollId}/items/${itemId}/`, data)
+  const res = await api.patch<PayrollItem>(`/hr/payrolls/${payrollId}/items/${itemId}/`, data)
   return res.data
 }
 
@@ -179,12 +179,12 @@ export async function deletePayrollItem(payrollId: number, itemId: number): Prom
 
 // ---- Payroll Actions ----
 export async function payPrevired(payrollId: number, data: Record<string, unknown>): Promise<PayrollPayment> {
-  const res = await api.post(`/hr/payrolls/${payrollId}/pay_previred/`, data)
+  const res = await api.post<PayrollPayment>(`/hr/payrolls/${payrollId}/pay_previred/`, data)
   return res.data
 }
 
 export async function paySalary(payrollId: number, data: Record<string, unknown>): Promise<PayrollPayment> {
-  const res = await api.post(`/hr/payrolls/${payrollId}/pay_salary/`, data)
+  const res = await api.post<PayrollPayment>(`/hr/payrolls/${payrollId}/pay_salary/`, data)
   return res.data
 }
 

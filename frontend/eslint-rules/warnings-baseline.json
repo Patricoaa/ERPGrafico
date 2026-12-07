@@ -37,9 +37,6 @@
   "features/finance": {
     "react-hooks/exhaustive-deps": 2
   },
-  "features/hr": {
-    "@typescript-eslint/no-unsafe-return": 23
-  },
   "features/inventory": {
     "@typescript-eslint/no-unsafe-assignment": 5,
     "@typescript-eslint/no-unsafe-return": 6,
