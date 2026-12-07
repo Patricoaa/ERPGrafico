@@ -44,7 +44,11 @@ export function DocumentsClientView({ documentTypeFilter, createAction }: Docume
 
     // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
     const { openEntity } = useGlobalModals()
-    const sheet = { selectedId: useActiveEntityId("inventory.inventorydocument"), toggle: (id: number, data?: unknown) => openEntity("inventory.inventorydocument", id, data) }
+    const selectedDocumentId = useActiveEntityId("inventory.inventorydocument")
+    const sheet = React.useMemo(
+        () => ({ selectedId: selectedDocumentId, toggle: (id: number, data?: unknown) => openEntity("inventory.inventorydocument", id, data) }),
+        [selectedDocumentId, openEntity],
+    )
 
     const { annulDocument } = useInventoryDocumentMutations()
 

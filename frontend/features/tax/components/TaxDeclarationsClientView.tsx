@@ -35,7 +35,7 @@ export function TaxDeclarationsClientView({ externalOpen, onExternalOpenChange, 
     const declarationPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { taxPeriods: periodsData, isLoading: isLoadingPeriods, isError: isPeriodsError, refetch: refetchPeriods } = useTaxPeriods()
 
-    const periods = ((periodsData as { results?: TaxPeriod[] })?.results ?? []) as TaxPeriod[]
+    const periods = useMemo(() => ((periodsData as { results?: TaxPeriod[] })?.results ?? []) as TaxPeriod[], [periodsData])
     const isLoading = isLoadingPeriods
 
     const handleCloseModal = () => {
@@ -48,7 +48,8 @@ export function TaxDeclarationsClientView({ externalOpen, onExternalOpenChange, 
 
     const query = useCollectionQuery(taxPeriodEntity, { sorting: "client" })
     const { search } = query
-    const filteredPeriods = useMemo(() => search.filterFn(periods), [search.filterFn, periods])
+    const { filterFn } = search
+    const filteredPeriods = useMemo(() => filterFn(periods), [filterFn, periods])
 
     const latestPeriod = periods.length > 0 ? periods[0] : null
     const currentPeriodDisplay = latestPeriod

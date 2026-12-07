@@ -23,7 +23,7 @@ export function useAccountingSettings() {
         staleTime: staleTime.slow,
     })
 
-    const rawSettings = rawUntyped ?? ({} as Record<string, unknown>)
+    const rawSettings = useMemo(() => rawUntyped ?? ({} as Record<string, unknown>), [rawUntyped])
     const hasData = rawUntyped !== undefined && Object.keys(rawUntyped).length > 0
 
     const structure = useMemo(() => {

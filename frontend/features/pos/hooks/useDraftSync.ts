@@ -299,7 +299,7 @@ export function useDraftSync({
             await unlockDraftMutation.mutateAsync(targetId)
         } catch {}
         if (targetId === activeLockDraftId) setActiveLockDraftId(null)
-    }, [activeLockDraftId, posSessionId, browserSessionKey, unlockDraftMutation])
+    }, [activeLockDraftId, posSessionId, unlockDraftMutation])
 
     const getLockInfo = useCallback((draftId: number) => {
         const draft = syncDrafts.find(d => d.id === draftId)

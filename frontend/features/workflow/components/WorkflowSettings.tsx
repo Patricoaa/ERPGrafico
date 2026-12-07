@@ -160,7 +160,7 @@ const AssignmentRuleRow = React.memo(function AssignmentRuleRow({ taskType, rule
         } else {
             createdIdRef.current = createdRuleId(await createAssignmentRule(payload))
         }
-    }, [taskType.id])
+    }, [taskType.id, updateAssignmentRule, createAssignmentRule])
 
     const { status } = useAutoSaveForm({ form, onSave, debounceMs: 400 })
     const mode = form.watch("mode")
@@ -235,7 +235,7 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
         } else {
             createdIdRef.current = createdRuleId(await createAssignmentRule(payload))
         }
-    }, [taskType.id])
+    }, [taskType.id, updateAssignmentRule, createAssignmentRule])
 
     const { status: assignmentStatus } = useAutoSaveForm({ form: assignmentForm, onSave: onSaveAssignment, debounceMs: 400 })
 
@@ -256,7 +256,7 @@ const RecurrentRuleRow = React.memo(function RecurrentRuleRow({ taskType, rule, 
     const onSaveDay = useCallback(async (data: DayValues) => {
         await updateWorkflowSettings({ [taskType.dayField]: data.value })
         invalidateCrossFeature(queryClient, [workflowKeys.recurrentSettings()])
-    }, [taskType.dayField])
+    }, [taskType.dayField, updateWorkflowSettings, queryClient])
 
     const { status: dayStatus } = useAutoSaveForm({
         form: dayForm,
@@ -339,7 +339,7 @@ const MarginThresholdInput = React.memo(function MarginThresholdInput({ initialV
     
     const onSave = useCallback(async (data: ThresholdValues) => {
         await updateWorkflowSettings({ low_margin_threshold_percent: data.value })
-    }, [])
+    }, [updateWorkflowSettings])
 
     const { status } = useAutoSaveForm({ form, onSave, debounceMs: 400 })
 
@@ -417,7 +417,7 @@ const NotificationRuleRow = React.memo(function NotificationRuleRow({ type, rule
         } else {
             createdIdRef.current = createdRuleId(await createNotificationRule(payload))
         }
-    }, [type.id])
+    }, [type.id, updateNotificationRule, createNotificationRule])
 
     const { status } = useAutoSaveForm({ form, onSave, debounceMs: 400 })
     const mode = form.watch("mode")

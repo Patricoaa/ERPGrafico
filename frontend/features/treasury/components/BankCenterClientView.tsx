@@ -66,7 +66,7 @@ export function BankCenterClientView({ externalOpen, onOpenChange, createAction 
         if (search.filters.is_active === 'true') result = result.filter(b => b.is_active)
         else if (search.filters.is_active === 'false') result = result.filter(b => !b.is_active)
         return search.filterFn(result)
-    }, [banks, search.filters.is_active, search.filterFn, search])
+    }, [banks, search])
     // Bank + its overview figures, so the card metrics are typed fields (no children escape).
     const rows = React.useMemo<BankRow[]>(
         () => {
