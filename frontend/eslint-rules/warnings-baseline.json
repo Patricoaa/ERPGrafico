@@ -39,7 +39,6 @@
     "react-hooks/exhaustive-deps": 2
   },
   "features/hr": {
-    "@typescript-eslint/no-unsafe-return": 23,
     "naming/component-suffix": 1
   },
   "features/inventory": {
