@@ -308,3 +308,114 @@ export interface POSJustifyOptions {
     /** Socios activos: quién retira cuando el motivo es «Retiro de socio». */
     partners: POSJustifyPartner[]
 }
+
+// ── Reporte de caja (movido desde components/POSReport) ──
+export interface POSReportData {
+    session_id: number
+    treasury_account_id?: number
+    opening_balance: number
+    total_cash_sales: number
+    total_card_sales: number
+    total_transfer_sales: number
+    total_credit_sales: number
+    total_check_sales: number
+    total_sales: number
+    expected_cash: number
+    total_manual_inflow?: number
+    total_manual_outflow?: number
+    manual_movements?: Array<{
+        id: number
+        amount: string | number
+        movement_type: string
+        movement_type_display: string
+        notes: string
+        created_at: string
+        justify_reason?: string
+        to_account?: number
+        from_account?: number
+    }>
+    /** ADR-0109: true si el efectivo esperado sale del libro de caja (movimientos de la cuenta). */
+    cash_ledger_mode?: boolean
+    cash_breakdown?: POSCashBreakdown | null
+    out_of_session_movements?: POSOutOfSessionMovement[]
+    total_card_terminal_sales?: number
+    sales_by_category?: Array<{ name: string, value: number }>
+    sale_order_count?: number
+    dte_breakdown?: Array<{ dte_type: string, count: number }>
+    generated_at?: string
+    user_name?: string
+    terminal_name?: string
+    opened_at?: string
+    closed_at?: string
+}
+
+type Amount = number | string
+
+export interface POSCashBreakdown {
+    cash_sales: Amount
+    cash_refunds: Amount
+    manual_inflow: Amount
+    manual_outflow: Amount
+    external_inflow: Amount
+    external_outflow: Amount
+    /** Neto con signo de las anulaciones hechas durante la sesión. */
+    annulments: Amount
+    net: Amount
+}
+
+export interface POSOutOfSessionMovement {
+    id: number
+    display_id: string
+    event: "EXTERNAL" | "ANNULMENT"
+    direction: "IN" | "OUT"
+    amount: Amount
+    at: string
+    document: string
+    contact_name: string
+    notes: string
+    reason: string
+    created_by_name: string
+}
+
+// ── Sincronización de borradores (movido desde hooks/useDraftSync) ──
+export interface SyncDraftWizardState {
+    step?: number
+    isWaitingPayment?: boolean
+    isWaitingApproval?: boolean
+    isApproved?: boolean
+    phaseId?: string
+}
+
+export interface SyncDraft {
+    id: number
+    session_local_id: number
+    name: string
+    customer_name: string | null
+    item_count: number
+    total_gross: number
+    is_locked: boolean
+    locked_by_name: string | null
+    locked_by_id: number | null
+    lock_session_key: string
+    locked_at: string | null
+    created_by_full_name: string | null
+    last_modified_by_full_name: string | null
+    wizard_state: SyncDraftWizardState | null
+    updated_at: string
+    created_at: string
+}
+
+export interface SyncResponse {
+    drafts: SyncDraft[]
+    session_status: 'OPEN' | 'CLOSED'
+    closed_by_name: string | null
+    server_time: string
+}
+
+/** Producto tal como lo lee el POS desde /inventory/products/:id/ (solo los campos usados). */
+export interface PosProductDetail {
+    name: string
+    current_stock?: number
+    uom?: number
+    [key: string]: unknown
+}
