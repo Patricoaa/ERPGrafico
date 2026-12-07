@@ -32,20 +32,17 @@
   },
   "features/documents": {
     "forms/must-use-hook": 1,
-    "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
   "features/finance": {
     "react-hooks/exhaustive-deps": 2
   },
   "features/hr": {
-    "@typescript-eslint/no-unsafe-return": 23,
-    "naming/component-suffix": 1
+    "@typescript-eslint/no-unsafe-return": 23
   },
   "features/inventory": {
     "@typescript-eslint/no-unsafe-assignment": 5,
     "@typescript-eslint/no-unsafe-return": 6,
-    "naming/component-suffix": 1,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 3
   },
@@ -58,12 +55,10 @@
     "@typescript-eslint/no-unsafe-call": 1,
     "@typescript-eslint/no-unsafe-member-access": 11,
     "@typescript-eslint/no-unsafe-return": 25,
-    "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
   "features/partners": {
     "mutation/must-mark-local": 7,
-    "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
   "features/pos": {
@@ -71,7 +66,6 @@
     "@typescript-eslint/no-unsafe-assignment": 15,
     "@typescript-eslint/no-unsafe-member-access": 8,
     "@typescript-eslint/no-unsafe-return": 22,
-    "naming/component-suffix": 8,
     "no-restricted-syntax": 3,
     "react-hooks/exhaustive-deps": 16
   },
@@ -81,7 +75,6 @@
     "@typescript-eslint/no-unsafe-member-access": 2,
     "@typescript-eslint/no-unsafe-return": 42,
     "fsd/no-api-in-component": 1,
-    "naming/component-suffix": 1,
     "no-restricted-syntax": 6,
     "react-hooks/exhaustive-deps": 3,
     "status/must-use-statusbadge": 2
@@ -104,13 +97,11 @@
     "@typescript-eslint/no-unsafe-assignment": 2,
     "@typescript-eslint/no-unsafe-member-access": 1,
     "@typescript-eslint/no-unsafe-return": 1,
-    "naming/component-suffix": 1,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 5
   },
   "features/tax": {
     "forms/must-use-hook": 1,
-    "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
   "features/treasury": {
@@ -118,7 +109,6 @@
     "@typescript-eslint/no-unsafe-assignment": 10,
     "@typescript-eslint/no-unsafe-member-access": 1,
     "@typescript-eslint/no-unsafe-return": 9,
-    "naming/component-suffix": 3,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 17
   },

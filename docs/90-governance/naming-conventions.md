@@ -40,6 +40,17 @@ Este documento es la fuente de verdad sobre **cómo nombrar** todos los artefact
 | `Selector` | Input de selección de entidad | Input especializado | `AccountSelector`, `ProductSelector` |
 | `Provider` | React Context Provider | Infraestructura de estado | `RealtimeProvider`, `GlobalModalProvider` |
 | `PageClient` | Sin surface — ocupa su contenedor padre | Componente `"use client"` de página que orquesta URL state (modals, hub panel, legacy redirects) y server hydration, delegando a `*ClientView` o `*View` de features. Siempre en `app/(dashboard)/**/`. | `ContactsPageClient`, `SalesOrdersPageClient` |
+| `Choice` | Sin surface — opción seleccionable dentro de un formulario o paso | Presentacional con estado local | `PartnerChoice`, `CashModeChoice` |
+| `Cell` | Sin surface — celda de tabla o fila de datos | Presentacional | `AmountCell`, `MilestoneCell` |
+| `Row` | Sin surface — fila de una lista | Presentacional | `AccountRow` |
+| `List` | Sin surface — lista simple de elementos | Presentacional | `CheckoutDocumentsList` |
+| `Toolbar` | Sin surface — barra de acciones o búsqueda de una vista | Presentacional | `FiscalMatchSearchToolbar` |
+| `EmptyState` | Sin surface — estado vacío específico de un módulo | Presentacional (envuelve `EmptyState` compartido) | `PlanningEmptyState` |
+| `Badge` | Sin surface — indicador compacto que no es un estado (los estados usan `StatusBadge`, I7) | Presentacional | `DateBadge` |
+| `Link` | Sin surface — enlace a otra entidad | Presentacional | `DocumentRefLink` |
+| `History` | Sin surface — historial o serie temporal de una entidad | Presentacional con datos | `EmployeeMovementsHistory` |
+| `Screen` | Sin surface — pantalla completa de un flujo de terminal (POS) | Stateful | `POSIdleScreen` |
+| `Stepper` | Sin surface — indicador de pasos | Presentacional | `POSStepper` |
 
 ### 1.2 Reglas de derivación
 
