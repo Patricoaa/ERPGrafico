@@ -24,7 +24,7 @@ const ALLOWED: Record<string, string> = {
     // Small auxiliary drawers that are not entity records.
     "features/documents/components/DocumentRelationsButton.tsx": "relations list opened from a document",
     "features/users/hooks/useGroupRecordActions.tsx": "group composition viewer opened from the row menu",
-    "features/inventory/components/ProductDrawerById.tsx": "skeleton while the product detail loads",
+    "features/inventory/components/ProductByIdDrawer.tsx": "skeleton while the product detail loads",
 }
 
 const ROOT = process.cwd()

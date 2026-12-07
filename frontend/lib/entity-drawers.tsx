@@ -174,8 +174,8 @@ const BudgetRecordEditor = dynamic(
     { ssr: false, loading: () => skeleton("presupuesto") }
 )
 
-const ProductDrawerById = dynamic(
-    () => import("@/features/inventory").then((m) => m.ProductDrawerById),
+const ProductByIdDrawer = dynamic(
+    () => import("@/features/inventory").then((m) => m.ProductByIdDrawer),
     { ssr: false, loading: () => skeleton("producto") }
 )
 
@@ -442,7 +442,7 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     // vería como Fijo 0). Sin id → creación.
     "inventory.product": ({ id, open, onOpenChange, data, onSuccess }) => (
         id ? (
-            <ProductDrawerById id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
+            <ProductByIdDrawer id={id} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
         ) : (
             <ProductDrawer
                 open={open}
@@ -511,7 +511,7 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             {(record) => {
                 const productId = typeof record.product === "object" && record.product ? record.product.id : Number(record.product)
                 return productId
-                    ? <ProductDrawerById id={productId} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
+                    ? <ProductByIdDrawer id={productId} open={open} onOpenChange={onOpenChange} onSuccess={() => onSuccess?.()} />
                     : null
             }}
         </RecordDrawer>

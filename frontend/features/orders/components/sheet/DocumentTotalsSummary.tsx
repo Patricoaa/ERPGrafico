@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * Subtotal (Σ subtotales netos de la tabla), IVA, Total · Pagado, Saldo pendiente.
  * Alineado a la derecha; mismo bloque en OV, OC y facturas.
  */
-export function DocumentTotalsBox({ subtotal, tax, total, paid, pending, className }: {
+export function DocumentTotalsSummary({ subtotal, tax, total, paid, pending, className }: {
     subtotal: number
     tax: number
     total: number
