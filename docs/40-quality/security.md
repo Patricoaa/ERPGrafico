@@ -3,7 +3,7 @@ layer: 40-quality
 doc: security
 status: active
 owner: security-team
-last_review: 2026-10-30
+last_review: 2026-12-07
 ---
 
 # Security
@@ -90,7 +90,23 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
 
 ## Secrets
 
-- `.env` never committed. `.env.example` has keys with dummy values.
+- `.env` never committed. `.env.example` has keys with dummy values. A `ci_gate` test
+  (`backend/core/tests/test_no_tracked_secrets.py`) rejects tracked env files, keys, certificates,
+  database dumps and SQL dumps; `.gitignore` keeps the same names out of the index.
+- Every new commit is scanned by `gitleaks` in the required `Security Scan` check
+  (`.gitleaks.toml`): any scheme with embedded credentials, `DJANGO_SECRET_KEY`,
+  `AWS_SECRET_ACCESS_KEY` and the default provider rules. Merge commits are included
+  (`--diff-merges=first-parent`), because `git log` hides their diff by default. The scan self-tests
+  with invented values (`.github/scripts/secret-scan-selftest.sh`) so a weakened rule fails the build.
+- A finding is a secret already pushed: **rotate first**, then remove it from the new commits. Never
+  rewrite history as the first step. A false positive is fixed with a narrow allowlist (rule + path or
+  value), never by disabling the rule.
+- Accepted risk: the pull request supplies its own workflow and `.gitleaks.toml`, so anyone with write
+  access can weaken the scan. The ruleset requires zero approvals and the repository has a single
+  maintainer, so the mitigation is reviewing `.github/` and `.gitleaks.toml` in each PR — not an
+  approval requirement. An actor who can push can already edit any other job.
+- Raw `@` inside a URL password is not covered on purpose: it is not a valid URI. Percent-encode it
+  (`%40`), which is covered.
 - Prod secrets: vault / CI secret store. Never in code, never in logs.
 - Django `SECRET_KEY`, JWT signing key: rotated yearly + on compromise.
 - Celery task args: no tokens or passwords (broker logs them).

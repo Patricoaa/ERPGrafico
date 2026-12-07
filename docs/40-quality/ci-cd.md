@@ -3,12 +3,12 @@ layer: 40-quality
 doc: ci-cd
 status: active
 owner: platform-team
-last_review: 2026-11-24
+last_review: 2026-12-07
 ---
 
 # CI / CD
 
-> **Estado actual (2026-11-24):** `CI Pipeline` corre en cada PR y en cada push a `master`, y **todo su resultado bloquea**. `master` está protegida por un ruleset: solo se cambia por PR con los checks **Frontend** y **Backend** en verde.
+> **Estado actual (2026-12-07):** `CI Pipeline` corre en cada PR y en cada push a `master`, y **todo su resultado bloquea**. `master` está protegida por un ruleset: solo se cambia por PR con los checks **Frontend**, **Backend** y **Security Scan** en verde.
 > **No existe entorno de producción ni staging.** El único entorno activo es el dev server (`pato@192.168.1.86`).
 
 ## Pipeline (`.github/workflows/pipeline.yml`)
@@ -52,11 +52,19 @@ con éxito (#483). Cada uno hace su `npm ci --legacy-peer-deps`.
 ### Security job
 
 ```yaml
+- gitleaks git . -v --redact --log-opts="--diff-merges=first-parent <rango>"  # hard gate: secretos en commits nuevos
+- ./.github/scripts/secret-scan-selftest.sh .gitleaks.toml "$LOG_OPTS_EXTRA" # hard gate: las reglas siguen detectando
 - bandit -r ./backend -ll   -x ./backend/tmp   # informa medium/low
 - bandit -r ./backend -lll  -x ./backend/tmp   # hard gate: severidad high
 ```
 
-Un falso positivo se anota en la línea con `# nosec <ID>: <motivo>`; nunca se silencia el paso.
+El escaneo de secretos cubre solo commits nuevos (`origin/<base>..HEAD` en PR, `before..sha` en push)
+y usa `--diff-merges=first-parent` para ver también lo resuelto en un merge, que `git log` oculta por
+defecto. Reglas, `keywords` y allowlists viven en `.gitleaks.toml`; el script de self-test demuestra
+que los formatos cubiertos y el caso de merge siguen fallando si alguien debilita la configuración.
+
+Un falso positivo de Bandit se anota en la línea con `# nosec <ID>: <motivo>`; nunca se silencia el
+paso. Un secreto real detectado ya está en el remoto: primero se rota, después se quita.
 
 ## Dependencias
 
@@ -66,7 +74,7 @@ Un falso positivo se anota en la línea con `# nosec <ID>: <motivo>`; nunca se s
 
 ## Branch strategy
 
-- `master` — ruleset «master: PR + CI verde»: PR obligatorio (0 aprobaciones), checks **Frontend** y **Backend**, sin force-push ni borrado. **Sin bypass para administradores.**
+- `master` — ruleset «master: PR + CI verde»: PR obligatorio (0 aprobaciones), checks **Frontend**, **Backend** y **Security Scan**, sin force-push ni borrado. **Sin bypass para administradores.**
 - Feature branches: `feat/…`, `fix/…`, `refactor/…`, `chore/…`, `ci/…`.
 - Un commit de un PR **no** debe contener el literal de salto de CI de GitHub en su mensaje: GitHub no correría los checks y el PR no se podría mergear.
 
