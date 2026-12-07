@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.102](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.101...v0.4.102) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **lint:** trinquete global de advertencias por regla y carpeta ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495)) ([998c21b](https://github.com/Patricoaa/ERPGrafico/commit/998c21b6a6c9ff420f03f581f1c576998a8ecd50))
+
 ### [0.4.101](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.100...v0.4.101) (2026-12-06)
 
 
