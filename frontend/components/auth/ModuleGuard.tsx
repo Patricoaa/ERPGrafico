@@ -2,7 +2,7 @@
 import { useAuth } from "@/contexts/AuthContext"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import React from "react"
+import type React from "react"
 
 interface ModuleGuardProps {
     permission: string | null

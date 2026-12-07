@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import type React from "react"
 import { Switch } from "@/components/ui/switch"
 import { LabeledContainer } from "./LabeledContainer"
 import { cn } from "@/lib/utils"

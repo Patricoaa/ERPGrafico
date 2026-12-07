@@ -1,6 +1,6 @@
 "use client"
 
-import * as React from "react"
+import type * as React from "react"
 import Link from "next/link"
 import { Plus, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"

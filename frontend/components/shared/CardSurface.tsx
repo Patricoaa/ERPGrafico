@@ -1,6 +1,6 @@
 "use client"
 
-import * as React from "react"
+import type * as React from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { selectableCardClass } from "./SelectableCard"

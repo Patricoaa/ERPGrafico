@@ -5,7 +5,7 @@ import { useBillingSettingsQuery } from "@/features/settings"
 import { useServerDate } from "@/hooks/useServerDate"
 import { Banner, FormStack, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
 import { FileText } from "lucide-react"
-import { DteClass, FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
+import { type DteClass, type FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
 import type { CheckoutDTEData } from "../../types"
 
 interface Step2_DTEProps {

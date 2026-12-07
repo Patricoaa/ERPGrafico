@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import type React from "react"
 import { getEntityMetadata, getEntityIcon, renderEntitySubtitle, renderEntitySubtitleSuffix, formatEntityDisplay } from "@/lib/entity-registry"
 import type { DrawerMode } from '@/features/_shared'
 import type { ReactNode } from "react"

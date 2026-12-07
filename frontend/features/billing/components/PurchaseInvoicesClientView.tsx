@@ -1,6 +1,7 @@
 "use client"
 
-import React, { lazy, Suspense } from "react"
+import type React from "react";
+import { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { useActiveEntityId, useGlobalModals } from "@/components/providers"
 import { usePurchaseInvoices } from "@/features/billing/hooks/usePurchaseInvoices"

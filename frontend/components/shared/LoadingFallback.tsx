@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { SkeletonShell } from './SkeletonShell'
 import { CardSkeleton } from './CardSkeleton'
 

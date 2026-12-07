@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useCallback, useMemo } from "react"
+import type React from "react";
+import { useState, useCallback, useMemo } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 
 import { profitDistributionActions, type ProfitDistributionActionsCtx } from './profitDistributionActions'

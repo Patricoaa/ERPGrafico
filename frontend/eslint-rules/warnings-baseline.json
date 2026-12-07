@@ -1,10 +1,6 @@
 {
   "app": {
-    "@typescript-eslint/consistent-type-imports": 7,
     "@typescript-eslint/no-non-null-assertion": 1
-  },
-  "components/auth": {
-    "@typescript-eslint/consistent-type-imports": 3
   },
   "components/entity-view": {
     "@typescript-eslint/no-unused-vars": 2,
@@ -13,15 +9,10 @@
   "components/layout": {
     "no-restricted-syntax": 1
   },
-  "components/providers": {
-    "@typescript-eslint/consistent-type-imports": 1
-  },
   "components/selectors": {
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-unused-vars": 3
   },
   "components/shared": {
-    "@typescript-eslint/consistent-type-imports": 33,
     "@typescript-eslint/no-explicit-any": 1,
     "@typescript-eslint/no-unsafe-assignment": 1,
     "@typescript-eslint/no-unused-vars": 8,
@@ -29,17 +20,8 @@
     "react-hooks/exhaustive-deps": 2,
     "status/must-use-statusbadge": 1
   },
-  "components/ui": {
-    "@typescript-eslint/consistent-type-imports": 14
-  },
-  "contexts": {
-    "@typescript-eslint/consistent-type-imports": 2
-  },
   "eslint-rules": {
     "import/no-anonymous-default-export": 1
-  },
-  "features/_shared": {
-    "@typescript-eslint/consistent-type-imports": 1
   },
   "features/accounting": {
     "@next/next/no-location-assign-relative-destination": 1,
@@ -48,12 +30,10 @@
     "react-hooks/exhaustive-deps": 2
   },
   "features/billing": {
-    "@typescript-eslint/consistent-type-imports": 2,
     "@typescript-eslint/no-unsafe-return": 1,
     "@typescript-eslint/no-unused-vars": 1
   },
   "features/contacts": {
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-unsafe-return": 11,
     "@typescript-eslint/no-unused-vars": 1
   },
@@ -67,7 +47,6 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/finance": {
-    "@typescript-eslint/consistent-type-imports": 4,
     "@typescript-eslint/no-unused-vars": 3,
     "react-hooks/exhaustive-deps": 2
   },
@@ -77,7 +56,6 @@
     "naming/component-suffix": 1
   },
   "features/inventory": {
-    "@typescript-eslint/consistent-type-imports": 8,
     "@typescript-eslint/no-unsafe-assignment": 5,
     "@typescript-eslint/no-unsafe-return": 6,
     "@typescript-eslint/no-unused-vars": 3,
@@ -99,13 +77,11 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/partners": {
-    "@typescript-eslint/consistent-type-imports": 2,
     "mutation/must-mark-local": 7,
     "naming/component-suffix": 3,
     "react-hooks/exhaustive-deps": 1
   },
   "features/pos": {
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-non-null-assertion": 2,
     "@typescript-eslint/no-unsafe-assignment": 15,
     "@typescript-eslint/no-unsafe-member-access": 8,
@@ -131,13 +107,11 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/purchasing": {
-    "@typescript-eslint/consistent-type-imports": 2,
     "@typescript-eslint/no-unsafe-member-access": 2,
     "@typescript-eslint/no-unsafe-return": 5,
     "react-hooks/exhaustive-deps": 3
   },
   "features/sales": {
-    "@typescript-eslint/consistent-type-imports": 2,
     "@typescript-eslint/no-unsafe-assignment": 1,
     "@typescript-eslint/no-unsafe-call": 5,
     "@typescript-eslint/no-unsafe-member-access": 5,
@@ -153,14 +127,12 @@
     "react-hooks/exhaustive-deps": 5
   },
   "features/tax": {
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-unused-vars": 10,
     "forms/must-use-hook": 1,
     "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
   "features/treasury": {
-    "@typescript-eslint/consistent-type-imports": 4,
     "@typescript-eslint/no-non-null-assertion": 5,
     "@typescript-eslint/no-unsafe-assignment": 10,
     "@typescript-eslint/no-unsafe-member-access": 1,
@@ -182,7 +154,6 @@
   },
   "hooks": {
     "(no-rule)": 1,
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-unsafe-assignment": 5,
     "@typescript-eslint/no-unsafe-call": 1,
     "@typescript-eslint/no-unsafe-member-access": 3,
@@ -191,7 +162,6 @@
     "react-hooks/exhaustive-deps": 1
   },
   "lib": {
-    "@typescript-eslint/consistent-type-imports": 1,
     "@typescript-eslint/no-non-null-assertion": 5,
     "@typescript-eslint/no-unsafe-assignment": 1,
     "@typescript-eslint/no-unsafe-return": 1,

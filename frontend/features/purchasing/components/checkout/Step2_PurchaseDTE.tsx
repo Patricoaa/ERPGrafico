@@ -4,7 +4,7 @@ import { useMemo, useEffect } from "react"
 import { useBillingSettingsQuery } from "@/features/settings"
 import { Banner, FormStack, StepHeader, DteRegistrationPanel, DteTypeSelector, DteEmitLaterSwitch } from "@/components/shared"
 import { FileText } from "lucide-react"
-import { DteClass, FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
+import { type DteClass, type FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
 import { type DTEData } from "../../types"
 
 interface Step2_PurchaseDTEProps {
