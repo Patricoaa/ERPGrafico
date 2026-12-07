@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.114](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.113...v0.4.114) (2026-12-07)
+
+
+### ⚙️ Refactors
+
+* **ui:** unify module layouts and outer page padding (ADR-0183) ([9141a65](https://github.com/Patricoaa/ERPGrafico/commit/9141a6573db1a17d76f1e3618da4eb2f57c22ae3))
+
 ### [0.4.113](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.112...v0.4.113) (2026-12-07)
 
 
