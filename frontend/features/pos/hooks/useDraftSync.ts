@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { posApi } from '../api/posApi'
+import type { SyncDraft, SyncDraftWizardState, SyncResponse } from '../types'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { getClientToken } from '@/lib/client-token'
@@ -13,39 +14,7 @@ import { useOperatorGate } from '../operator/useOperatorGate'
 
 // ── Types ────────────────────────────────────────────────────────
 
-export interface SyncDraftWizardState {
-    step?: number
-    isWaitingPayment?: boolean
-    isWaitingApproval?: boolean
-    isApproved?: boolean
-    phaseId?: string
-}
-
-export interface SyncDraft {
-    id: number
-    session_local_id: number
-    name: string
-    customer_name: string | null
-    item_count: number
-    total_gross: number
-    is_locked: boolean
-    locked_by_name: string | null
-    locked_by_id: number | null
-    lock_session_key: string
-    locked_at: string | null
-    created_by_full_name: string | null
-    last_modified_by_full_name: string | null
-    wizard_state: SyncDraftWizardState | null
-    updated_at: string
-    created_at: string
-}
-
-interface SyncResponse {
-    drafts: SyncDraft[]
-    session_status: 'OPEN' | 'CLOSED'
-    closed_by_name: string | null
-    server_time: string
-}
+export type { SyncDraftWizardState, SyncDraft }
 
 interface UseDraftSyncOptions {
     posSessionId: number | null
@@ -232,7 +201,7 @@ export function useDraftSync({
 
             socket.onmessage = (event) => {
                 try {
-                    const data = JSON.parse(event.data)
+                    const data = JSON.parse(event.data) as Record<string, unknown>
                     handleSocketEvent(data)
                 } catch (e) {
                     console.error('[DraftSync] Error parsing WS message', e)

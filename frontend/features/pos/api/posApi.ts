@@ -1,6 +1,13 @@
 import api from '@/lib/api'
 import { fetchPOSSessions } from '@/hooks/usePOSSessions'
-import type { IdentifyOperatorPayload, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
+import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
+
+/** Cliente por defecto del POS: solo se leen estos campos; el resto se conserva tal cual. */
+interface DefaultCustomer {
+    id: number
+    is_default_customer: boolean
+    [key: string]: unknown
+}
 
 export const posApi = {
     // ── Escaneo de documentos (QR internos) ──
@@ -17,19 +24,19 @@ export const posApi = {
         return data.results
     },
     getDraft: (id: number, params?: Record<string, unknown>) =>
-        api.get(`/sales/pos-drafts/${id}/`, { params }).then(r => r.data),
+        api.get<unknown>(`/sales/pos-drafts/${id}/`, { params }).then(r => r.data),
     createDraft: (payload: Record<string, unknown>) =>
-        api.post('/sales/pos-drafts/', payload).then(r => r.data),
+        api.post<unknown>('/sales/pos-drafts/', payload).then(r => r.data),
     updateDraft: (id: number, payload: Record<string, unknown>) =>
-        api.put(`/sales/pos-drafts/${id}/`, payload).then(r => r.data),
+        api.put<unknown>(`/sales/pos-drafts/${id}/`, payload).then(r => r.data),
     deleteDraft: (id: number, params?: Record<string, unknown>) =>
-        api.delete(`/sales/pos-drafts/${id}/`, { params }).then(r => r.data),
+        api.delete<unknown>(`/sales/pos-drafts/${id}/`, { params }).then(r => r.data),
     syncDrafts: (params?: Record<string, unknown>) =>
-        api.get('/sales/pos-drafts/sync/', { params }).then(r => r.data),
+        api.get<SyncResponse>('/sales/pos-drafts/sync/', { params }).then(r => r.data),
     lockDraft: (id: number, payload?: Record<string, unknown>) =>
-        api.post(`/sales/pos-drafts/${id}/lock/`, payload).then(r => r.data),
+        api.post<unknown>(`/sales/pos-drafts/${id}/lock/`, payload).then(r => r.data),
     unlockDraft: (id: number, payload?: Record<string, unknown>) =>
-        api.post(`/sales/pos-drafts/${id}/unlock/`, payload).then(r => r.data),
+        api.post<unknown>(`/sales/pos-drafts/${id}/unlock/`, payload).then(r => r.data),
     /**
      * Libera el bloqueo al cerrar la pestaña. `navigator.sendBeacon` no puede enviar
      * `Authorization` (la API usa Bearer), así que siempre recibía 401; `fetch` con
@@ -51,36 +58,36 @@ export const posApi = {
         }).catch(() => undefined)
     },
     withdrawDraft: (id: number, payload?: Record<string, unknown>) =>
-        api.post(`/sales/pos-drafts/${id}/withdraw/`, payload).then(r => r.data),
+        api.post<unknown>(`/sales/pos-drafts/${id}/withdraw/`, payload).then(r => r.data),
 
     // ── Pricing ──
     getEffectiveSalePrice: (params?: Record<string, unknown>) =>
-        api.get('/sales/pricing/effective-sale-price/', { params }).then(r => r.data),
+        api.get<unknown>('/sales/pricing/effective-sale-price/', { params }).then(r => r.data),
 
     // ── Inventory ──
     getProduct: (id: number) =>
-        api.get(`/inventory/products/${id}/`).then(r => r.data),
+        api.get<PosProductDetail>(`/inventory/products/${id}/`).then(r => r.data),
     toggleFavorite: (productId: number) =>
-        api.post(`/inventory/products/${productId}/toggle_favorite/`).then(r => r.data),
+        api.post<unknown>(`/inventory/products/${productId}/toggle_favorite/`).then(r => r.data),
 
     // ── UoMs ──
     getUoms: (params?: Record<string, unknown>) =>
-        api.get('/inventory/uoms/', { params }).then(r => r.data),
+        api.get<unknown[] | { results?: unknown[] }>('/inventory/uoms/', { params }).then(r => r.data),
 
     // ── POS Sessions ──
     getSessions: (params?: Record<string, unknown>) => fetchPOSSessions(params),
     getCurrentSession: () =>
-        api.get('/treasury/pos-sessions/current/').then(r => r.data),
+        api.get<POSSession | { session: null }>('/treasury/pos-sessions/current/').then(r => r.data),
     getSession: (id: number) =>
-        api.get(`/treasury/pos-sessions/${id}/`).then(r => r.data),
+        api.get<POSSession>(`/treasury/pos-sessions/${id}/`).then(r => r.data),
     getSessionSummary: (id: number) =>
-        api.get(`/treasury/pos-sessions/${id}/summary/`).then(r => r.data),
+        api.get<POSReportData>(`/treasury/pos-sessions/${id}/summary/`).then(r => r.data),
     openSession: (payload: Record<string, unknown>) =>
-        api.post('/treasury/pos-sessions/open_session/', payload).then(r => r.data),
+        api.post<POSSession>('/treasury/pos-sessions/open_session/', payload).then(r => r.data),
     closeSession: (id: number, payload: Record<string, unknown>) =>
-        api.post(`/treasury/pos-sessions/${id}/close_session/`, payload).then(r => r.data),
+        api.post<unknown>(`/treasury/pos-sessions/${id}/close_session/`, payload).then(r => r.data),
     registerManualMovement: (id: number, payload: Record<string, unknown>) =>
-        api.post(`/treasury/pos-sessions/${id}/register_manual_movement/`, payload).then(r => r.data),
+        api.post<unknown>(`/treasury/pos-sessions/${id}/register_manual_movement/`, payload).then(r => r.data),
 
     /** El dispositivo se une a una sesión abierta con su propio modo de caja. */
     joinSession: (sessionId: number, mode: POSSessionMode) =>
@@ -92,11 +99,11 @@ export const posApi = {
     identifyOperator: (sessionId: number, payload: IdentifyOperatorPayload) =>
         api.post<OperatorPassResponse>(`/treasury/pos-sessions/${sessionId}/identify_operator/`, payload).then(r => r.data),
     releaseOperator: (sessionId: number) =>
-        api.post(`/treasury/pos-sessions/${sessionId}/release_operator/`).then(() => undefined),
+        api.post<unknown>(`/treasury/pos-sessions/${sessionId}/release_operator/`).then(() => undefined),
 
     // ── Terminals ──
     getTerminals: () =>
-        api.get('/treasury/pos-terminals/').then(r => r.data),
+        api.get<unknown>('/treasury/pos-terminals/').then(r => r.data),
 
     // ── Justificación de diferencias de efectivo ──
     /** ADR-0128: motivos disponibles y cuentas de traspaso para justificar diferencias de efectivo. */
@@ -105,13 +112,13 @@ export const posApi = {
 
     // ── Contacts ──
     getDefaultCustomer: () =>
-        api.get<{ results: Array<{ is_default_customer: boolean }> }>('/contacts/?is_default_customer=true').then(r => {
+        api.get<DefaultCustomer[] | { results?: DefaultCustomer[] }>('/contacts/?is_default_customer=true').then(r => {
             const data = r.data
-            const results = Array.isArray(data) ? data : (data?.results ?? [])
+            const results = Array.isArray(data) ? data : (data.results ?? [])
             return results.find((c) => c.is_default_customer) ?? null
         }),
     getContact: (id: number) =>
-        api.get(`/contacts/${id}/`).then(r => r.data),
+        api.get<unknown>(`/contacts/${id}/`).then(r => r.data),
 
     // ── BOM ──
     getActiveBOM: (productId: number) =>
@@ -121,5 +128,5 @@ export const posApi = {
 
     // ── Inventory ──
     getProductName: (productId: number) =>
-        api.get(`/inventory/products/${productId}/`).then(r => r.data.name as string),
+        api.get<PosProductDetail>(`/inventory/products/${productId}/`).then(r => r.data.name),
 }
