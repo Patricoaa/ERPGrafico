@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.113](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.112...v0.4.113) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **lint:** fusiona master; no-unsafe a 0 y retira su allowlist ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495)) ([af548de](https://github.com/Patricoaa/ERPGrafico/commit/af548de3142043c9781f1d35032ea2863c396024)), closes [#543](https://github.com/Patricoaa/ERPGrafico/issues/543) [#544](https://github.com/Patricoaa/ERPGrafico/issues/544)
+* **lint:** no-unsafe del resto de carpetas a 0 ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 4) ([bfbf247](https://github.com/Patricoaa/ERPGrafico/commit/bfbf247a83821d65e1171442a2edeac7a32f99c6))
+
 ### [0.4.112](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.111...v0.4.112) (2026-12-07)
 
 
