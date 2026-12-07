@@ -40,16 +40,16 @@ export function useTreasuryAccounts(options: UseTreasuryAccountsOptions) {
                 const params: Record<string, unknown> = paymentMethod ? { payment_method: paymentMethod } : {}
                 if (excludeId) params.exclude_id = excludeId
 
-                const res = await api.get(endpoint, { params, signal })
+                const res = await api.get<TreasuryAccount[]>(endpoint, { params, signal })
                 fetchedAccounts = res.data
             } else {
                 const params: Record<string, unknown> = {}
                 if (excludeId) params.exclude_id = excludeId
 
-                const res = await api.get('/treasury/accounts/', { params, signal })
-                const allAccounts = res.data.results || res.data
+                const res = await api.get<TreasuryAccount[] | { results?: TreasuryAccount[] }>('/treasury/accounts/', { params, signal })
+                const allAccounts = Array.isArray(res.data) ? res.data : (res.data.results ?? [])
 
-                fetchedAccounts = allAccounts.filter((acc: TreasuryAccount & { allows_check: boolean }) =>
+                fetchedAccounts = allAccounts.filter((acc) =>
                     acc.allows_cash || acc.allows_card || acc.allows_transfer || acc.allows_check
                 )
 

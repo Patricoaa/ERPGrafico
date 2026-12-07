@@ -29,12 +29,10 @@ export const NO_UNSAFE_BASELINE = {
     "features/purchasing/api/purchasingApi.ts": 7,
     "features/sales/components/checkout/SalesCheckoutWizardView.tsx": 11,
     "features/settings/api/settingsApi.ts": 4,
-    "features/treasury/api/treasuryApi.ts": 20,
     "features/users/api/usersApi.ts": 3,
     "features/workflow/api/workflowApi.ts": 10,
     "hooks/useAllowedPaymentMethods.ts": 3,
     "hooks/useStockValidation.ts": 1,
-    "hooks/useTreasuryAccounts.ts": 6,
     "lib/server-fetch.ts": 2,
     "scripts/clean_detail_clients.ts": 19,
 }
