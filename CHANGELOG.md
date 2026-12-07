@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.117](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.116...v0.4.117) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** cierra residuos de cuerpo, grilla y doble padding ([#441](https://github.com/Patricoaa/ERPGrafico/issues/441)) ([d1b9cef](https://github.com/Patricoaa/ERPGrafico/commit/d1b9cef34f4f3c91e435dfd8d1dc83697f5e7c7b))
+
+
+### ⚙️ Refactors
+
+* **hr:** unifica ficha y switches semanticos en EmployeeDrawer ([#441](https://github.com/Patricoaa/ERPGrafico/issues/441)) ([bf27939](https://github.com/Patricoaa/ERPGrafico/commit/bf279395c23d9c2f590fc27af209678a7865f181))
+
 ### [0.4.116](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.115...v0.4.116) (2026-12-07)
 
 
