@@ -192,6 +192,8 @@ class EmployeeWriteSerializer(serializers.ModelSerializer):
             "concept_amounts",
         ]
         read_only_fields = ["id", "code"]
+        # Obligatoria al escribir; la columna admite nulos por los registros anteriores.
+        extra_kwargs = {"start_date": {"required": True, "allow_null": False}}
 
     def validate(self, attrs):
         """`end_date` e `is_active` van juntos: archivar fija el egreso, restaurar lo limpia."""

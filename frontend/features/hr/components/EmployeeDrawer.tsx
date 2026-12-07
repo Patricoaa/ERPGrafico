@@ -32,7 +32,7 @@ export const employeeSchema = z.object({
     contact: z.string().min(1, "Contacto requerido"),
     position: z.string().optional(),
     department: z.string().optional(),
-    start_date: z.string().optional(),
+    start_date: z.string().min(1, "Fecha de ingreso requerida"),
     base_salary: z.string().min(1, "Sueldo base requerido"),
     contract_type: z.enum(["INDEFINIDO", "PLAZO_FIJO"]).or(z.literal("")).refine((v): boolean => v !== "", "Selecciona un tipo de contrato"),
     afp: z.string().min(1, "Institución Previsional requerida"),
@@ -106,7 +106,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
             contact: "",
             position: "",
             department: "",
-            start_date: "",
+            start_date: dateString,
             base_salary: "0",
             contract_type: "",
             afp: "",
@@ -287,7 +287,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                             <FormGrid.Item span={2}>
                                 <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
                                     <LabeledContainer
-                                        label="Fecha Ingreso (opcional)"
+                                        label="Fecha Ingreso"
+                                        required
                                         error={fieldState.error?.message}
                                     >
                                         <DatePicker
