@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useEffectEvent } from 'react'
 import { Button } from "@/components/ui/button"
 import { Banknote, LogOut, ArrowRightLeft, AlertTriangle, Info, ShieldAlert, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -543,10 +543,12 @@ export function MovementWizard({
         return idx !== -1 ? idx : 0
     }
 
+    const goToAmountStep = useEffectEvent(() => setStepIndex(findStepIndex('amount')))
+
     useEffect(() => {
         if (fixedMoveType && open) {
             requestAnimationFrame(() => {
-                setStepIndex(findStepIndex('amount'))
+                goToAmountStep()
             })
         }
     }, [fixedMoveType, open, steps.length])

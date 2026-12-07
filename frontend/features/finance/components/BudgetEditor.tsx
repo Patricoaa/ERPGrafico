@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useEffectEvent } from 'react';
 import { BaseModal, DataCell, MoneyDisplay, SkeletonShell, FormFooter, CancelButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,10 +136,12 @@ export function BudgetEditor({ open, onOpenChange, budget, onSave }: BudgetEdito
         }
     };
 
+    const loadLatest = useEffectEvent(() => loadData());
+
     useEffect(() => {
         if (open && budget) {
             requestAnimationFrame(() => {
-                loadData();
+                loadLatest();
             })
         }
     }, [open, budget]);

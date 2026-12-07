@@ -46,8 +46,8 @@ export function DocumentCompletionModal({
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
-        if (dateString && !date) {
-            requestAnimationFrame(() => setDate(dateString))
+        if (dateString) {
+            requestAnimationFrame(() => setDate((current) => current || dateString))
         }
     }, [dateString])
 

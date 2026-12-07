@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError, getErrorMessage } from "@/lib/errors"
-import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense } from "react"
+import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Step1_Customer } from "./Step1_Customer"
 import { Step2_DTE } from "./Step2_DTE"
@@ -190,7 +190,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 }
             })
         }
-    }, [initialStep, quickSale, totalSteps, currentOrderLines.length])
+    }, [initialStep, quickSale, totalSteps, currentOrderLines.length, initialCustomerId, initialOrderLines])
 
     useEffect(() => {
         if (dateString && !initialDteData) {
@@ -788,10 +788,12 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         }, 5000)
     }
 
+    const resumePolling = useEffectEvent((taskId: number) => pollApprovalStatus(taskId))
+
     // Auto-resume polling if loaded from draft in waiting state
     useEffect(() => {
         if (isWaitingApproval && approvalTaskId && !pollingIntervalRef.current) {
-            pollApprovalStatus(approvalTaskId)
+            resumePolling(approvalTaskId)
         }
     }, [isWaitingApproval, approvalTaskId])
 

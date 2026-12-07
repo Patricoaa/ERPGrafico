@@ -117,8 +117,9 @@ export function ManufacturingConfigStep({
         mfg_press_digital: selectedProduct.mfg_press_digital,
         mfg_press_special: selectedProduct.mfg_press_special,
       }));
-      if (selectedProduct.uom && !uomId) {
-        setUomId(String(selectedProduct.uom));
+      if (selectedProduct.uom) {
+        const productUom = String(selectedProduct.uom);
+        setUomId((current) => current || productUom);
       }
     })
   }, [selectedProduct]);
@@ -209,7 +210,7 @@ export function ManufacturingConfigStep({
         setUomId(isLinked ? "" : (initialData.stage_data?.uom_id?.toString() ?? ""));
       })
     }
-  }, [initialData]);
+  }, [initialData, form, setSelectedContact]);
 
   const contactValue: ManufacturingContact | null = selectedContact
     ? { id: Number(selectedContact.id), name: selectedContact.name, tax_id: selectedContact.tax_id ?? null }

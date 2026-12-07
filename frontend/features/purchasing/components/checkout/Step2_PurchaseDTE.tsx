@@ -40,7 +40,7 @@ export function Step2_PurchaseDTE({
         if (!allowedDteTypes.includes(dteData.type as DteClass)) {
             setDteData({ ...dteData, type: allowedDteTypes[0], pickedFiscalMatchId: null })
         }
-    }, [dteData.type, allowedDteTypes, setDteData])
+    }, [dteData, allowedDteTypes, setDteData])
 
     const fiscalContext = useMemo<FiscalMatchContext>(() => {
         const code = getDteSiiCode(dteData.type as DteClass)

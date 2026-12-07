@@ -29,9 +29,9 @@ export function MonthlyInvoiceModal({ open, onOpenChange }: MonthlyInvoiceModalP
     useEffect(() => {
         if (serverYear && serverMonth && dateString) {
             requestAnimationFrame(() => {
-                if (!year) setYear(serverYear.toString())
-                if (!month) setMonth(serverMonth.toString())
-                if (!date) setDate(dateString)
+                setYear((current) => current || serverYear.toString())
+                setMonth((current) => current || serverMonth.toString())
+                setDate((current) => current || dateString)
             })
         }
     }, [serverYear, serverMonth, dateString])

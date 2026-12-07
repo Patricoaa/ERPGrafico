@@ -594,7 +594,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, viewingStepIndex, isViewingCurrentStage, order, pendingTasks, toggleRail, toggleRightRail])
+  }, [open, viewingStepIndex, isViewingCurrentStage, order, pendingTasks, toggleRail, toggleRightRail, setViewingStepIndex])
 
   const handleRectifyAndFinish = async () => {
     if (!order || transitioning) return
