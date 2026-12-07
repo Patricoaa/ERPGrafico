@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.111](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.110...v0.4.111) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **lint:** no-unsafe de workflow y credits a 0; borra script sin uso ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 4) ([daa10a1](https://github.com/Patricoaa/ERPGrafico/commit/daa10a1df2d9771a281641e736a7a0a786b20409))
+
 ### [0.4.110](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.109...v0.4.110) (2026-12-07)
 
 
