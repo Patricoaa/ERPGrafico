@@ -16,5 +16,4 @@ hr/services.py::post_payroll
 inventory/services.py::InventoryService.confirmar_documento
 inventory/services.py::StockService.process_partner_capital
 sales/services.py::SalesService.write_off
-tax/services.py::F29CalculationService.register_declaration
 tax/signals.py::mark_journal_entries_as_closed
