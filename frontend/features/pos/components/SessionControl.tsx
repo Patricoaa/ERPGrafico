@@ -90,7 +90,7 @@ export const SessionControl = forwardRef<SessionControlHandle, SessionControlPro
     const fetchSharedSession = async (id: number) => {
         try {
             const sessionData = await posApi.getSession(id)
-            if (sessionData && (sessionData as POSSession).status === 'OPEN') {
+            if (sessionData.status === 'OPEN') {
                 onSessionChange?.(sessionData)
                 setIsSharedSession(true)
             } else {
@@ -109,7 +109,7 @@ export const SessionControl = forwardRef<SessionControlHandle, SessionControlPro
     const fetchCurrentSession = async () => {
         try {
             const sessionData = await posApi.getCurrentSession()
-            if (sessionData && (sessionData as POSSession).id) {
+            if ('id' in sessionData) {
                 onSessionChange?.(sessionData)
                 setIsSharedSession(false)
             } else {

@@ -9,73 +9,9 @@ import { Button } from "@/components/ui/button"
 import { useBranding } from "@/contexts/BrandingProvider"
 import { DataCell, SheetCloseButton, fadeInClass } from "@/components/shared"
 import { useDocumentDownload } from "@/features/documents"
+import type { POSReportData, POSCashBreakdown, POSOutOfSessionMovement } from "../types"
 
-export interface POSReportData {
-    session_id: number
-    treasury_account_id?: number
-    opening_balance: number
-    total_cash_sales: number
-    total_card_sales: number
-    total_transfer_sales: number
-    total_credit_sales: number
-    total_check_sales: number
-    total_sales: number
-    expected_cash: number
-    total_manual_inflow?: number
-    total_manual_outflow?: number
-    manual_movements?: Array<{
-        id: number
-        amount: string | number
-        movement_type: string
-        movement_type_display: string
-        notes: string
-        created_at: string
-        justify_reason?: string
-        to_account?: number
-        from_account?: number
-    }>
-    /** ADR-0109: true si el efectivo esperado sale del libro de caja (movimientos de la cuenta). */
-    cash_ledger_mode?: boolean
-    cash_breakdown?: POSCashBreakdown | null
-    out_of_session_movements?: POSOutOfSessionMovement[]
-    total_card_terminal_sales?: number
-    sales_by_category?: Array<{ name: string, value: number }>
-    sale_order_count?: number
-    dte_breakdown?: Array<{ dte_type: string, count: number }>
-    generated_at?: string
-    user_name?: string
-    terminal_name?: string
-    opened_at?: string
-    closed_at?: string
-}
-
-type Amount = number | string
-
-export interface POSCashBreakdown {
-    cash_sales: Amount
-    cash_refunds: Amount
-    manual_inflow: Amount
-    manual_outflow: Amount
-    external_inflow: Amount
-    external_outflow: Amount
-    /** Neto con signo de las anulaciones hechas durante la sesión. */
-    annulments: Amount
-    net: Amount
-}
-
-export interface POSOutOfSessionMovement {
-    id: number
-    display_id: string
-    event: "EXTERNAL" | "ANNULMENT"
-    direction: "IN" | "OUT"
-    amount: Amount
-    at: string
-    document: string
-    contact_name: string
-    notes: string
-    reason: string
-    created_by_name: string
-}
+export type { POSReportData, POSCashBreakdown, POSOutOfSessionMovement }
 
 interface POSReportProps {
     data: POSReportData
