@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react"
 
 import { FadeIn, SkeletonShell, ReportToolbar, StaleDataBanner } from '@/components/shared'
 import { FinancialStatementTable } from './FinancialStatementTable'
-import { PageContainer } from "@/components/shared"
 import { LedgerDrawer } from "@/features/accounting"
 import { CashFlowTable, type CashFlowData } from "@/features/finance/components/CashFlowTable"
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
@@ -167,7 +166,7 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
     }, [periodLabel, onPeriodLabelChange])
 
     return (
-        <PageContainer className="px-0 pt-2 flex flex-col gap-0 space-y-0">
+        <div className="flex-1 min-h-0 flex flex-col">
             {isError && <StaleDataBanner onRetry={() => refetch()} className="mx-4 mb-2" />}
             {!hideToolbar && (
                 <div className="shrink-0">
@@ -290,6 +289,6 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
                     onOpenChange={(open) => { if (!open) setDrillDown(null) }}
                 />
             )}
-        </PageContainer>
+        </div>
     )
 }

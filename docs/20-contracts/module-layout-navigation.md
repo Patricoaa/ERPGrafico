@@ -4,7 +4,7 @@ doc: module-layout-navigation
 status: active
 owner: frontend-team
 stability: stable
-last_review: 2026-10-19
+last_review: 2026-12-07
 ---
 
 # Contrato: Layout y Navegación Dinámica por Módulo
@@ -90,12 +90,27 @@ Caso de referencia: `/treasury/bank-center` expone `overview`, `movements`, `che
 
 ## 3. El Layout del Módulo (`layout.tsx`)
 
-Debe ser un **Server Component** para asegurar la eficiencia del renderizado y el SEO.
+Debe ser un **Server Component** para asegurar la eficiencia del renderizado y el SEO (ADR-0183).
 
 ### Reglas:
-- Debe envolver a los `children` en el componente técnico `<PageContainer />` (reemplaza al antiguo `LAYOUT_TOKENS.view`).
-- Debe inyectar el componente `[Module]Header` en la parte superior.
-- No debe manejar lógica de negocio, solo estructura visual.
+- Debe envolver el contenido en `<PageContainer className="flex flex-col">` (única fuente de verdad del margen exterior `p-8 pt-6`: 24 px arriba y 32 px lados/abajo a `--k = 1`, reemplaza al antiguo `LAYOUT_TOKENS.view`).
+- Debe inyectar el componente `[Module]Header` en la parte superior (excepto módulos sin barra de módulo propia en el registro, como `profile`).
+- Debe envolver `{children}` en `<div className="flex-1 min-h-0 flex flex-col">{children}</div>` para propagar altura acotada y scroll interno a tablas/colecciones sin desbordar el viewport.
+- No debe manejar lógica de negocio, solo estructura visual (y `<ModuleGuard>` cuando el módulo declara permiso).
+- Sub-layouts internos (p. ej. `finances/partners/layout.tsx`) pueden actuar como pass-through, nunca re-envolver en `<PageContainer>`.
+
+```tsx
+export default function ModuleLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <PageContainer className="flex flex-col">
+            <ModuleHeader />
+            <div className="flex-1 min-h-0 flex flex-col">
+                {children}
+            </div>
+        </PageContainer>
+    )
+}
+```
 
 ## 4. El Redireccionador de Raíz (`page.tsx`)
 
@@ -112,11 +127,14 @@ export default async function ModulePage({ searchParams }) {
 
 ## 5. Contrato de las Vistas Hijas (`[view]/page.tsx`)
 
-Las páginas dentro de los directorios de vista (sub-carpetas) tienen un contrato simplificado:
+Las páginas dentro de los directorios de vista (sub-carpetas) y sus componentes cliente (`*ClientView`, `*Report`, `*Dashboard`) tienen un contrato simplificado (ADR-0183):
 
-1. **Sin Chrome Propio**: NO deben renderizar título/descripción (`PageSectionHeader` solo admite pestañas), `Breadcrumbs` ni el wrapper de `LAYOUT_TOKENS.view` (ya provistos por el layout). Un `PageHeader` anidado solo se justifica para publicar `titleActions` / un título dinámico.
-2. **Acciones de Toolbar**: Si la vista requiere un botón de creación (ej. "Nuevo Cliente"), debe renderizar el componente `<ToolbarCreateButton />` y, si es necesario, pasarlo como prop `createAction` al componente de feature.
-3. **Independencia**: La página es responsable de cargar sus propios datos (o usar Suspense) y manejar sus propios modales mediante `searchParams` (ej. `?modal=new`).
+1. **Sin Chrome ni `<PageContainer>` Propio**: NO deben renderizar título/descripción (`PageSectionHeader` solo admite pestañas), `Breadcrumbs` ni `<PageContainer>` anidado (ya provistos por el `layout.tsx` del módulo). Un `PageHeader` anidado solo se justifica para publicar `titleActions` / un título dinámico, y nunca debe envolverse en un `<div>` dentro de un contenedor con `gap-*`/`space-y-*` porque `PageHeader` retorna `null` y produciría un salto vertical vacío.
+2. **Sin paddings ni márgenes exteriores propios**: las vistas hijas NO añaden `p-*`, `pt-*`, `px-*`, `py-*` ni `mt-*` en su contenedor raíz para separar la vista del borde (el margen exterior pertenece exclusivamente al `<PageContainer>` del módulo). Si usan `<Tabs>` como conmutador de ruta/sección, todo `<TabsContent>` DEBE declarar `mt-0` para anular el `mt-2` por defecto de `components/ui/tabs.tsx`.
+3. **Acciones de Toolbar**: Si la vista requiere un botón de creación (ej. "Nuevo Cliente"), debe renderizar el componente `<ToolbarCreateButton />` y, si es necesario, pasarlo como prop `createAction` al componente de feature.
+4. **Independencia**: La página es responsable de cargar sus propios datos (o usar Suspense) y manejar sus propios modales mediante `searchParams` (ej. `?modal=new`).
+
+> **Verificación automática:** `frontend/lib/__tests__/page-layout.contract.test.ts` verifica que los layouts de módulo usen `<PageContainer className="flex flex-col">` + wrapper flex y que ninguna vista hija vuelva a anidar `<PageContainer>`.
 
 ---
 

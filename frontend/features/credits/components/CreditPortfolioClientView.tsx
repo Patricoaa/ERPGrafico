@@ -158,7 +158,7 @@ export function CreditPortfolioClientView({
                     </Collection.Root>
                 </div>
             ) : (
-                <div className="mt-2 flex-1 flex flex-col min-h-0">
+                <div className="flex-1 flex flex-col min-h-0">
                     <Collection.Root collection={historyCollection} query={historyQuery}>
                         <Collection.Toolbar />
                         <Collection.View

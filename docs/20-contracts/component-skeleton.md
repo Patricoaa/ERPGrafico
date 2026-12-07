@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-skeleton
 status: active
 owner: frontend-team
-last_review: 2026-05-07
+last_review: 2026-12-07
 stability: contract-changes-require-ADR
 ---
 
@@ -56,6 +56,9 @@ export default function Loading() {
 ### Regla para `loading.tsx` de ruta
 
 Las rutas usan `PageLayoutSkeleton` en sus archivos `loading.tsx`. `AppShellSkeleton` (sidebar + topbar completo) está disponible como fallback de último recurso para un `loading.tsx` de raíz absoluta — actualmente no hay ninguno en uso.
+
+- **Sin padding exterior duplicado (ADR-0183):** dentro de un módulo, `loading.tsx` se renderiza dentro del `<PageContainer>` del `layout.tsx`, por lo que `PageLayoutSkeleton` (y cualquier fallback de `<Suspense>` dentro del layout) **no** añade `p-4` exterior ni modifica los márgenes de `PageContainer` (`p-8 pt-6`).
+- En rutas raíz fuera de un layout de módulo (`frontend/app/(dashboard)/loading.tsx`), el propio `loading.tsx` envuelve a `PageLayoutSkeleton` en `<PageContainer>` para igualar la geometría de `DashboardPageClient`.
 
 ---
 

@@ -93,7 +93,7 @@ export function PageLayoutSkeleton({
         >
             {hasTabs && <PageTabsSkeleton count={tabsCount} />}
 
-            <div className="p-4 space-y-4">
+            <div className="space-y-4">
                 {hasToolbar && <ToolbarSkeleton />}
 
                 <div className="mt-4">

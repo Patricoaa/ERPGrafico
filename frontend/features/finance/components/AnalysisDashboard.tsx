@@ -8,7 +8,7 @@ import { useServerDate } from "@/hooks/useServerDate"
 import { CardSkeleton } from "@/components/shared"
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
 import { useMappingDrawer } from "@/features/finance/hooks/useMappingDrawer"
-import { PageContainer, FadeIn, ReportToolbar } from "@/components/shared"
+import { FadeIn, ReportToolbar } from '@/components/shared'
 
 const RatiosDashboard = dynamic(() => import("@/features/finance/components/RatiosDashboard").then(mod => mod.RatiosDashboard), {
     ssr: false,
@@ -57,7 +57,7 @@ export function AnalysisDashboard({ activeTab }: AnalysisDashboardProps) {
     }
 
     return (
-        <PageContainer scrollable className="px-0">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-6">
             <ReportToolbar
                 headerFormat={headerFormat}
                 onHeaderFormatChange={setHeaderFormat}
@@ -72,7 +72,7 @@ export function AnalysisDashboard({ activeTab }: AnalysisDashboardProps) {
                 showHeaderFormat={false}
             />
 
-            <div className="w-full pt-4">
+            <div className="w-full">
                 <FadeIn key={activeTab}>
                     {activeTab === "ratios" && (
                         <RatiosDashboard date={date} showComparison={showComparison} compDate={compDate} />
@@ -91,6 +91,6 @@ export function AnalysisDashboard({ activeTab }: AnalysisDashboardProps) {
                 // since RatiosView does its own fetch on mount/date change. 
                 // But saving mappings will take effect on next refresh.
             />
-        </PageContainer>
+        </div>
     )
 }

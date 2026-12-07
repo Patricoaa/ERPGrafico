@@ -36,7 +36,7 @@ export function BankCenterDashboard({ bankId, subtab }: { bankId: number; subtab
     return (
         <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar">
             {activeTab === "cards" && cardSubTabs && (
-                <div className="flex justify-start pt-2">
+                <div className="flex justify-start">
                     <TabBar
                         items={cardSubTabs.map(t => ({ value: t.value, label: t.label }))}
                         value={activeCardSubTab ?? "unbilled"}
@@ -55,7 +55,7 @@ export function BankCenterDashboard({ bankId, subtab }: { bankId: number; subtab
             )}
             {activeTab === "overview" && isLoading && <OverviewSkeleton />}
             {activeTab === "overview" && !isLoading && overviewData && (
-                <div className="p-4 space-y-5">
+                <div className="space-y-5">
                     {isError && <StaleDataBanner />}
                     <BankPositionSection data={overviewData} bankId={bankId} />
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -101,7 +101,7 @@ export function BankCenterDashboard({ bankId, subtab }: { bankId: number; subtab
 
 function OverviewSkeleton() {
     return (
-        <div className="p-4 space-y-5">
+        <div className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[0, 1, 2].map((i) => (
                     <EntityCard.Skeleton key={i} variant="compact" showBody />
