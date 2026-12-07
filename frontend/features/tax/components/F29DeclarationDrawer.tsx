@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import { F29DeclarationSheet } from "./F29DeclarationSheet"
 import { useF29Detail } from "../hooks/useTaxQueries"
 
@@ -16,7 +15,7 @@ export interface F29DeclarationDrawerProps {
 }
 
 export function F29DeclarationDrawer({ declarationId, open, onOpenChange, onSuccess }: F29DeclarationDrawerProps) {
-    const { f29Detail: declaration, isLoading, isError } = useF29Detail(declarationId ?? undefined)
+    const { isLoading } = useF29Detail(declarationId ?? undefined)
 
     // Show skeleton while fetching
     if (declarationId && isLoading) {

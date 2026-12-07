@@ -4,7 +4,6 @@ import { formatCurrency } from "@/lib/money"
 
 import { useState } from "react"
 import { Loader2, Banknote, CreditCard, Wallet, Landmark } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { useTreasuryAccounts, type PaymentContext, type TreasuryAccount } from "@/hooks/useTreasuryAccounts"
 import { LabeledContainer, SearchablePopover, MoneyDisplay, SelectorItem, SelectorTrigger, SELECTOR_VALUE_CLASS } from '@/components/shared'
 import type { TreasuryAccountType } from "@/features/treasury/types"

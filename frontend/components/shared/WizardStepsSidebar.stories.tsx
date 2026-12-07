@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { WizardStepsSidebar, type WizardSidebarStep } from "./WizardStepsSidebar"
+import { WizardStepsSidebar } from "./WizardStepsSidebar"
 import { Package, Truck, CreditCard, User, FileText, Hammer, Building2, ShoppingCart, Warehouse, CheckCircle2, Eye, Pencil, RotateCcw } from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 
 const meta: Meta<typeof WizardStepsSidebar> = {
     title: "Shared/WizardStepsSidebar",

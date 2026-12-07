@@ -2,7 +2,6 @@
 
 import { defineEntity, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
 import { cn } from "@/lib/utils"
-import type { JournalEntry } from "../hooks/useJournalEntries"
 
 // ─── ledgerAccount: «código · nombre», a la izquierda en el Debe y a la derecha en el Haber ──────────
 

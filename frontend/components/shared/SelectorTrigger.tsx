@@ -3,7 +3,7 @@
 import { forwardRef, type ComponentPropsWithoutRef } from "react"
 import type { VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button, type buttonVariants } from "@/components/ui/button"
 import { ChevronDown } from "lucide-react"
 
 export const SELECTOR_TRIGGER_BASE = "w-full cursor-pointer justify-between overflow-hidden shadow-none focus-visible:ring-0 transition-all font-normal"

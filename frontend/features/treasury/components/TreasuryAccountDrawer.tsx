@@ -21,9 +21,8 @@ import { CreditLineDrawer } from "../credit-lines/CreditLineDrawer"
 import type { Bank, TreasuryAccount, TreasuryAccountCreatePayload, TreasuryAccountUpdatePayload } from "../types"
 import type { CreditLine } from "../credit-lines/types"
 
-import { LabeledInput, LabeledSelect, Chip, StatusBadge, MoneyDisplay, Section, fadeInClass, FormStack } from "@/components/shared"
+import { LabeledInput, LabeledSelect, StatusBadge, MoneyDisplay, Section, fadeInClass, FormStack } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
-import { cn } from "@/lib/utils"
 
 const treasuryAccountSchema = z.object({
     name: z.string().min(1, "El nombre es requerido"),
@@ -182,7 +181,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
     const recordActions = useTreasuryAccountRecordActions()
     const { forDrawer } = useRecordActions(treasuryAccountActions, recordActions.ctx, "treasury.treasuryaccount")
 
-    const renderForm = (locked: boolean) => (
+    const renderForm = () => (
                         <Form {...form}>
                             <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                                                                     {isSystemManaged && (
@@ -434,7 +433,7 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                             : "Complete la información para registrar una nueva cuenta.",
                 }}
             >
-                {(ctx) => renderForm(ctx.readOnly || recordPending)}
+                {() => renderForm()}
             </EntityDrawer>
 
             {recordActions.dialogs}

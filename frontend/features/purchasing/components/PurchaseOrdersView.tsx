@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useMemo, useState, lazy, Suspense } from "react"
+import type React from "react";
+import { useMemo, useState, lazy, Suspense } from "react"
 import { AnalyticsPanelContent, EmptyState, SkeletonShell, type Granularity } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import {

@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import type React from "react";
+import { useState, useEffect } from "react"
 import { useTreasuryAccounts } from "../hooks/useTreasuryAccounts"
 import { treasuryAccountActions } from "../treasuryAccountActions"
 import { useRecordActions } from "@/features/_shared"

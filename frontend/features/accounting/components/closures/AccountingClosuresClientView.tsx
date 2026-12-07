@@ -27,7 +27,6 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
 
     const {
         fiscalYears,
-        isLoading: isLoadingYr,
         isActionLoading: actionLoadingYr,
         refetch: fetchFiscalYears,
         closeFiscalYear,
@@ -40,7 +39,6 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
 
     const {
         periods,
-        isLoading: isLoadingPeriods,
         isActionLoading: actionLoadingPeriod,
         refetch: fetchPeriods,
         closePeriod,
@@ -48,7 +46,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
         createPeriod
     } = useAccountingPeriods();
 
-    const { taxPeriods: taxPeriodsRaw, isLoading: isLoadingTax, refetch: refetchTaxPeriods } = useTaxPeriods();
+    const { taxPeriods: taxPeriodsRaw, refetch: refetchTaxPeriods } = useTaxPeriods();
     const taxPeriods: TaxPeriod[] = useMemo(
         () => ((taxPeriodsRaw as { results?: TaxPeriod[] })?.results ?? []) as TaxPeriod[],
         [taxPeriodsRaw]
@@ -65,7 +63,6 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
     const [checklistOpen, setChecklistOpen] = useState(false);
     const [isClosingPeriod, setIsClosingPeriod] = useState(false);
 
-    const isLoading = isLoadingYr || isLoadingPeriods || isLoadingTax;
 
     // Nuevo año fiscal: ?modal=new o externalOpen.
     const newFYPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } });

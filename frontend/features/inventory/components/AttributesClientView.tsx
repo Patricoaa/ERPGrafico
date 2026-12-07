@@ -3,7 +3,8 @@
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
-import React, { useCallback, useMemo } from "react"
+import type React from "react";
+import { useCallback, useMemo } from "react"
 import { Archive, ArchiveRestore } from "lucide-react"
 
 import { toast } from "sonner"

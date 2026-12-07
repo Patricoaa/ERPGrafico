@@ -1,7 +1,8 @@
 "use client"
 import { formatCurrency } from "@/lib/money"
 
-import React, { useMemo } from "react"
+import type React from "react";
+import { useMemo } from "react"
 import {
     CheckCircle2,
     AlertCircle,

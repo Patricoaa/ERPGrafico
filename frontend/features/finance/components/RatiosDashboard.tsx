@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react';
+import type React from 'react';
 import { EmptyState, PieChart, BarChart, RadarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
 import { formatMoney } from "@/lib/money"
 import { useAnalysis } from "../hooks/useAnalysis";

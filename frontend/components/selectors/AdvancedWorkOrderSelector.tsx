@@ -1,5 +1,5 @@
 "use client"
-import { formatEntityDisplay, getEntityIcon, getDomainConceptTitle } from "@/lib/entity-registry"
+import { formatEntityDisplay, getEntityIcon } from "@/lib/entity-registry"
 
 import { lazy, Suspense, useState, useEffect } from "react"
 import { X } from "lucide-react"

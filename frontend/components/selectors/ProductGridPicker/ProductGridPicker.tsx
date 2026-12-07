@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import type React from 'react'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { SearchBar } from '@/components/shared'

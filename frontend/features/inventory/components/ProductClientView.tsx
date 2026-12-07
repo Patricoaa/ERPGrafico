@@ -3,7 +3,8 @@
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
 
-import React, { useState, useMemo } from "react"
+import type React from "react";
+import { useState, useMemo } from "react"
 import { ActionConfirmModal, AnalyticsPanelContent, type BulkAction } from '@/components/shared'
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { toPage } from '@/lib/pagination'

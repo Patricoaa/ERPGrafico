@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, Fragment, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronRight, Scale } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 import { Can } from "@/components/auth"
 import {

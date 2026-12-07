@@ -1,7 +1,8 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import React, {useState, useMemo} from "react"
+import type React from "react";
+import {useState, useMemo} from "react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { Button } from "@/components/ui/button"

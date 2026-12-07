@@ -16,7 +16,7 @@ import { format } from "date-fns"
 import { useLedger } from "@/features/accounting/hooks/useLedger"
 import { LedgerSummaryPanel } from "@/features/accounting/components/LedgerSummaryPanel"
 
-import type { LedgerData, LedgerMovement } from "@/features/accounting/types"
+import type { LedgerData } from "@/features/accounting/types"
 import { ledgerMovementActions, type LedgerMovementActionsCtx } from './ledgerMovementActions'
 import { ledgerMovementEntity, ledgerMovementDrawerViews } from "../entity-view/ledgerMovement.entity"
 

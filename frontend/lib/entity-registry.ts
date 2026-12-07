@@ -1,15 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  ReceiptText, Truck, Undo2, FileText,
-  Wrench, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen,
-  Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt,
-  List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck,
-  Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat,
-  Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck,
-  BarChart3, Scale,
-  ScrollText, RefreshCw, FileSpreadsheet, Download,
-  type LucideIcon 
-} from 'lucide-react';
+import { ReceiptText, Truck, Undo2, FileText, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen, Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt, List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck, Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat, Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck, BarChart3, Scale, ScrollText, RefreshCw, FileSpreadsheet, Download, type LucideIcon } from 'lucide-react';
 
 /**
  * EntityRegistry — Central source of truth for ERP entity identity.

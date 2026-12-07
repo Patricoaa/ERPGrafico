@@ -2,7 +2,8 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { showApiError } from "@/lib/errors"
-import React, { useMemo } from "react"
+import type React from "react";
+import { useMemo } from "react"
 
 import { Archive, ArchiveRestore } from "lucide-react"
 import { toast } from "sonner"

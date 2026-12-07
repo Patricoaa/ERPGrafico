@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import { AccountingPeriodSheet } from "./AccountingPeriodSheet"
 import { useTaxPeriod } from "../hooks/useTaxQueries"
 
@@ -16,7 +15,7 @@ export interface AccountingPeriodDrawerProps {
 }
 
 export function AccountingPeriodDrawer({ periodId, open, onOpenChange, onSuccess }: AccountingPeriodDrawerProps) {
-    const { taxPeriod: period, isLoading, isError } = useTaxPeriod(periodId ?? undefined)
+    const { isLoading } = useTaxPeriod(periodId ?? undefined)
 
     // Show skeleton while fetching
     if (periodId && isLoading) {

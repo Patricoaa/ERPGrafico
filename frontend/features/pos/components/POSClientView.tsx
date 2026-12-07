@@ -9,13 +9,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { ActionConfirmModal, PrintableReceipt, BaseModal, Chip, StepHeader, SummaryPanelLayout, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, PrintableReceipt, BaseModal, StepHeader, SummaryPanelLayout, fadeInClass } from '@/components/shared'
 import type { ProductCategory } from '@/features/inventory'
 import { useVatRate } from '@/hooks/useVatRate'
 import { netFromGross } from '@/lib/vat'
 import { useDeviceContext } from '@/hooks/useDeviceContext'
-import { Loader2, FileText, BarChart3, Save, Lock, ArrowRightLeft, Wallet, Check, Printer, Package, Percent, Tag, ShoppingBasket } from 'lucide-react'
+import { Loader2, FileText, BarChart3, Save, Lock, ArrowRightLeft, Check, Printer, Package, Percent, Tag, ShoppingBasket } from 'lucide-react'
 
 import {
     DropdownMenu,

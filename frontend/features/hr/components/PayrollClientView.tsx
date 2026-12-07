@@ -14,7 +14,6 @@ import { FileText } from "lucide-react"
 import { payrollActions, type PayrollActionsCtx } from '@/features/hr/payrollActions'
 import { PaymentModal } from "@/features/treasury"
 import { usePayrolls } from "../hooks/usePayrolls"
-import { useServerDate } from "@/hooks/useServerDate"
 import { payrollEntity, payrollViews } from "../entity-view/payroll.entity"
 import { buildPayrollAnalyticsScreen } from "./payrollAnalyticsScreen"
 
@@ -24,7 +23,6 @@ interface PayrollClientViewProps {
 }
 
 export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
-    const { dateString } = useServerDate()
 
     const createAction = <ToolbarCreateButton label="Generar Liquidaciones" href="/hr/payrolls?modal=new" />
 
