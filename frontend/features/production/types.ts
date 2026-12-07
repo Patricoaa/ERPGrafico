@@ -308,3 +308,10 @@ export interface WorkOrderSideEffects {
     /** Blockers per reopenable stage: purchase orders only block reopening outsourcing. */
     rewind_blockers_by_stage?: Record<string, string[]>
 }
+
+export interface ProductionMetrics {
+    avg_time_by_stage: Record<string, number>
+    ots_by_stage: Record<string, number>
+    overdue_ots: number
+    throughput_last_30d: number
+}

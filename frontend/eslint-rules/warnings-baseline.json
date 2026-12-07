@@ -76,10 +76,6 @@
     "react-hooks/exhaustive-deps": 16
   },
   "features/production": {
-    "@typescript-eslint/no-unsafe-assignment": 6,
-    "@typescript-eslint/no-unsafe-call": 1,
-    "@typescript-eslint/no-unsafe-member-access": 2,
-    "@typescript-eslint/no-unsafe-return": 42,
     "fsd/no-api-in-component": 1,
     "naming/component-suffix": 1,
     "no-restricted-syntax": 6,
