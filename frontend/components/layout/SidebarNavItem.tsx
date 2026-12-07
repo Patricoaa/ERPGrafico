@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { DynamicIcon } from "@/components/shared"
+import { Button } from "@/components/ui/button"
 
 /**
  * Fila base del panel de módulo (patrón ERPNext v16, ADR-0079).
@@ -77,7 +78,7 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
     }
 
     return (
-        <button
+        <Button variant="unstyled"
             ref={ref as React.Ref<HTMLButtonElement>}
             type="button"
             onClick={onClick}
@@ -86,6 +87,6 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
             {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
         >
             {content}
-        </button>
+        </Button>
     )
 })
