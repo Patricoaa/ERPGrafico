@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useEffectEvent } from 'react'
 import { posApi } from '../api/posApi'
 import type { SyncDraft, SyncDraftWizardState, SyncResponse } from '../types'
 import { toast } from 'sonner'
@@ -178,6 +178,10 @@ export function useDraftSync({
 
     // ── WebSocket Logic ──────────────────────────────────────────
 
+    // El socket vive mientras dure la sesión: sus callbacks leen el estado vigente.
+    const onSocketOpen = useEffectEvent(() => { initialFetch() })
+    const onSocketData = useEffectEvent((data: Record<string, unknown>) => handleSocketEvent(data))
+
     useEffect(() => {
         if (!enabled || !posSessionId) return
 
@@ -196,13 +200,13 @@ export function useDraftSync({
                 console.log('[DraftSync] WebSocket Connected')
                 setIsSocketConnected(true)
                 // Fetch initial state once connected
-                initialFetch()
+                onSocketOpen()
             }
 
             socket.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data) as Record<string, unknown>
-                    handleSocketEvent(data)
+                    onSocketData(data)
                 } catch (e) {
                     console.error('[DraftSync] Error parsing WS message', e)
                 }

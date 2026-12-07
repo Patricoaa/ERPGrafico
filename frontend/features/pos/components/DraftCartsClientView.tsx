@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -131,14 +131,16 @@ export function DraftCartsClientView({
         }
     }
 
+    const reloadDrafts = useEffectEvent(() => fetchDrafts())
+
     useEffect(() => {
         if (open && posSessionId) {
-            requestAnimationFrame(() => fetchDrafts())
+            requestAnimationFrame(() => reloadDrafts())
         }
     }, [open, posSessionId])
 
     // Auto-refresh drafts when syncDrafts changes (new/deleted drafts)
-    useEffect(() => {
+    const reloadIfOutOfSync = useEffectEvent(() => {
         if (!open || !syncDrafts) return
         const syncIds = new Set(syncDrafts.map(d => d.id))
         const localIds = new Set(drafts.map(d => d.id))
@@ -152,8 +154,12 @@ export function DraftCartsClientView({
         }
 
         if (hasDiff) {
-            requestAnimationFrame(() => fetchDrafts())
+            requestAnimationFrame(() => reloadDrafts())
         }
+    })
+
+    useEffect(() => {
+        reloadIfOutOfSync()
     }, [syncDrafts, open])
 
     const handleLoadDraft = async (draft: DraftCart) => {

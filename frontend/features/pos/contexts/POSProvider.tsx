@@ -3,7 +3,7 @@
 // POS Context
 // Centralized state management for the POS system
 
-import { createContext, useContext, useState, useCallback, type ReactNode, useEffect, useMemo } from 'react'
+import { createContext, useContext, useState, useCallback, type ReactNode, useEffect, useMemo, useEffectEvent } from 'react'
 import type { Product, CartItem, Category, UoM, POSSession, BOMCache, ComponentCache, BOM, WizardState, Customer } from '../types'
 import * as CartUtils from '../utils/cart-utils'
 import { posApi } from '../api/posApi'
@@ -92,18 +92,23 @@ export function POSProvider({ children }: { children: ReactNode }) {
     const [wizardState, setWizardState] = useState<WizardState | null>(null)
     const [posMode, setPosMode] = useState<'SHOPPING' | 'CHECKOUT'>('SHOPPING')
 
+    // Se llama tras el await: lee el cliente vigente, no el del montaje.
+    const applyDefaultCustomer = useEffectEvent((customer: Customer) => {
+        setDefaultCustomerId(customer.id)
+        // Only set as selected if none is already selected (prevents overwriting draft loads)
+        if (!selectedCustomerId) {
+            setSelectedCustomerId(customer.id)
+            setSelectedCustomer(customer)
+        }
+    })
+
     // Fetch default customer on mount
     useEffect(() => {
         const fetchDefaultCustomer = async () => {
             try {
                 const defaultCustomer = await posApi.getDefaultCustomer()
                 if (defaultCustomer) {
-                    setDefaultCustomerId(defaultCustomer.id)
-                    // Only set as selected if none is already selected (prevents overwriting draft loads)
-                    if (!selectedCustomerId) {
-                        setSelectedCustomerId(defaultCustomer.id)
-                        setSelectedCustomer(defaultCustomer as unknown as Customer)
-                    }
+                    applyDefaultCustomer(defaultCustomer as unknown as Customer)
                 }
             } catch (error) {
                 console.error("Error fetching default customer:", error)
@@ -120,7 +125,7 @@ export function POSProvider({ children }: { children: ReactNode }) {
     }, [currentSession, defaultCustomerId, selectedCustomerId])
 
     // Fetch full customer details when ID changes
-    useEffect(() => {
+    const syncSelectedCustomer = useEffectEvent(() => {
         if (selectedCustomerId && (!selectedCustomer || selectedCustomer.id !== selectedCustomerId)) {
             posApi.getContact(selectedCustomerId)
                 .then(data => requestAnimationFrame(() => setSelectedCustomer(data as unknown as Customer)))
@@ -128,6 +133,10 @@ export function POSProvider({ children }: { children: ReactNode }) {
         } else if (!selectedCustomerId) {
             requestAnimationFrame(() => setSelectedCustomer(null))
         }
+    })
+
+    useEffect(() => {
+        syncSelectedCustomer()
     }, [selectedCustomerId])
 
     // Reset draft state when session changes

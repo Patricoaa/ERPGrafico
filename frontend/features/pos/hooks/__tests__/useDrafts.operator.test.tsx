@@ -43,6 +43,7 @@ vi.mock("../../api/posApi", () => ({
         getDraft: (...a: unknown[]): unknown => getDraft(...a),
         getDrafts: (...a: unknown[]): unknown => getDrafts(...a),
         getProduct: vi.fn(),
+        deleteDraft: async () => ({}),
     },
 }))
 
@@ -97,6 +98,23 @@ describe("useDrafts + operador de caja", () => {
         expect(loaded).toBe(false)
         expect(acquireLock).not.toHaveBeenCalled()
         expect(getDraft).not.toHaveBeenCalled()
+    })
+
+    it("al eliminar el borrador abierto suelta su bloqueo (sin heartbeat huérfano)", async () => {
+        currentDraftId = 9
+        const releaseLock = vi.fn(async () => {})
+        const { result } = renderHook(() => useDrafts({ releaseLock }), { wrapper })
+        await act(async () => { await result.current.deleteDraft(9) })
+        expect(releaseLock).toHaveBeenCalledWith(9)
+        expect(release).toHaveBeenCalledWith("DRAFT")
+    })
+
+    it("al eliminar otro borrador conserva el bloqueo del abierto", async () => {
+        currentDraftId = 9
+        const releaseLock = vi.fn(async () => {})
+        const { result } = renderHook(() => useDrafts({ releaseLock }), { wrapper })
+        await act(async () => { await result.current.deleteDraft(8) })
+        expect(releaseLock).not.toHaveBeenCalled()
     })
 
     it("en SINGLE crea y carga borradores sin interfaz (ensureOperator resuelve true sin identificar)", async () => {

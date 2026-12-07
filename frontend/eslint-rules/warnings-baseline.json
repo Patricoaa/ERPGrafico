@@ -20,8 +20,7 @@
   },
   "features/pos": {
     "@typescript-eslint/no-non-null-assertion": 2,
-    "no-restricted-syntax": 1,
-    "react-hooks/exhaustive-deps": 14
+    "no-restricted-syntax": 1
   },
   "features/production": {
     "fsd/no-api-in-component": 1,

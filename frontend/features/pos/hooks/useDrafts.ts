@@ -4,7 +4,7 @@ import { showApiError } from "@/lib/errors"
 // useDrafts Hook
 // Manages draft carts (save/load/delete) with lock integration
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useEffectEvent } from 'react'
 import { usePOS } from '../contexts/POSProvider'
 import { useRealtime } from '@/features/realtime'
 import type { CartItem, DraftCart, WizardState } from '../types'
@@ -53,6 +53,7 @@ function withoutFiles(mfgData: unknown): unknown {
 }
 
 export function useDrafts(options: UseDraftsOptions = {}) {
+    const { browserSessionKey, acquireLock, releaseLock, forceSync } = options
     const {
         items,
         setItems,
@@ -71,12 +72,14 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     const [isSaving, setIsSaving] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
 
+    const sessionId = currentSession?.id
+
     // Fetch all drafts
-    const fetchDrafts = async () => {
-        if (!currentSession?.id) return
+    const fetchDrafts = useCallback(async () => {
+        if (!sessionId) return
         setIsLoading(true)
         try {
-            const data = await posApi.getDrafts({ pos_session_id: currentSession.id })
+            const data = await posApi.getDrafts({ pos_session_id: sessionId })
             const raw = data as { results?: DraftCart[] } | DraftCart[]
             const list = Array.isArray(raw) ? raw : (raw?.results ?? [])
             setDrafts(list)
@@ -93,7 +96,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [sessionId, currentDraftId, setCurrentDraftId, setWizardState])
 
     // Mutation hooks for draft operations
     const queryClient = useQueryClient()
@@ -164,7 +167,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                 })),
                 customer_id: selectedCustomerId,
                 wizard_state: manualWizardState || wizardState,
-                session_key: options.browserSessionKey || '',
+                session_key: browserSessionKey || '',
             }
 
             if (currentDraftId) {
@@ -181,7 +184,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                 const res = await createDraftMutation.mutateAsync(draftData) as Record<string, unknown>;
                 setCurrentDraftId(res.id as number)
                 bindTarget(res.id as number)
-                if (options.acquireLock) await options.acquireLock(res.id as number)
+                if (acquireLock) await acquireLock(res.id as number)
                 if (!silent) {
                     toast.success("Borrador guardado")
                 }
@@ -190,7 +193,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             setLastSaved(new Date())
 
             // Notify sync to pick up changes
-            options.forceSync?.()
+            forceSync?.()
         } catch (error: unknown) {
             console.error("Error saving draft:", error)
             if (!silent) {
@@ -199,7 +202,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         } finally {
             setIsSaving(false)
         }
-    }, [items, selectedCustomerId, wizardState, currentSession, currentDraftId, setCurrentDraftId, isLoading, ensureOperator, bindTarget, options.browserSessionKey, options.forceSync, updateDraftMutation, createDraftMutation, options.acquireLock])
+    }, [items, selectedCustomerId, wizardState, currentSession, currentDraftId, setCurrentDraftId, isLoading, isSaving, ensureOperator, bindTarget, browserSessionKey, forceSync, updateDraftMutation, createDraftMutation, acquireLock])
 
     // Load a draft into cart (with lock acquisition)
     const loadDraft = useCallback(async (draftId: number): Promise<boolean> => {
@@ -209,8 +212,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         if (!(await ensureOperator('DRAFT', { type: DRAFT_TARGET_TYPE, id: draftId }))) return false
 
         // Try to acquire lock before loading
-        if (options.acquireLock) {
-            const lockResult = await options.acquireLock(draftId)
+        if (acquireLock) {
+            const lockResult = await acquireLock(draftId)
             if (!lockResult.acquired) {
                 const errorMsg = lockResult.locked_by_name 
                     ? `Este borrador está siendo editado por ${lockResult.locked_by_name}`
@@ -226,8 +229,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         setIsLoading(true)
         try {
             // Release lock on previous draft if any
-            if (currentDraftId && currentDraftId !== draftId && options.releaseLock) {
-                await options.releaseLock(currentDraftId)
+            if (currentDraftId && currentDraftId !== draftId && releaseLock) {
+                await releaseLock(currentDraftId)
             }
 
             const draft = await posApi.getDraft(draftId, { pos_session_id: currentSession?.id }) as unknown as DraftResponse
@@ -281,36 +284,41 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                 toast.error("Error al cargar borrador")
             }
             // Release the lock we acquired if loading failed
-            if (options.releaseLock) {
-                await options.releaseLock(draftId)
+            if (releaseLock) {
+                await releaseLock(draftId)
             }
             throw error
         } finally {
             setIsLoading(false)
         }
-    }, [setItems, setSelectedCustomerId, setCurrentDraftId, setWizardState, currentSession, currentDraftId, fetchDrafts, ensureOperator, options.acquireLock, options.releaseLock])
+    }, [setItems, setSelectedCustomerId, setCurrentDraftId, setWizardState, currentSession, currentDraftId, fetchDrafts, ensureOperator, acquireLock, releaseLock])
 
     // Delete a draft
     const deleteDraft = useCallback(async (draftId: number) => {
-        if (!currentSession?.id) return
+        if (!sessionId) return
         try {
-            await deleteDraftMutation.mutateAsync({ draftId, posSessionId: currentSession.id })
+            await deleteDraftMutation.mutateAsync({ draftId, posSessionId: sessionId })
+            // Sin soltarlo, el heartbeat seguiría pidiendo un borrador que ya no existe.
+            if (draftId === currentDraftId) {
+                await releaseLock?.(draftId)
+                await release('DRAFT')
+            }
             toast.success("Borrador eliminado")
             await fetchDrafts()
-            options.forceSync?.()
+            forceSync?.()
         } catch (error) {
             console.error("Error deleting draft:", error)
             toast.error("Error al eliminar borrador")
         }
-    }, [fetchDrafts, currentSession?.id, options.forceSync, deleteDraftMutation])
+    }, [fetchDrafts, sessionId, forceSync, deleteDraftMutation, currentDraftId, releaseLock, release])
 
     // Release lock on current draft (used when clearing cart or completing sale)
     const releaseCurrentLock = useCallback(async () => {
-        if (currentDraftId && options.releaseLock) {
-            await options.releaseLock(currentDraftId)
+        if (currentDraftId && releaseLock) {
+            await releaseLock(currentDraftId)
         }
         await release('DRAFT')
-    }, [currentDraftId, options.releaseLock, release])
+    }, [currentDraftId, releaseLock, release])
 
     // Auto-save (optional, can be triggered manually)
     const autoSave = useCallback(async () => {
@@ -319,10 +327,12 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     }, [items, saveDraft])
 
     // Fetch drafts when session becomes available (and on mount)
+    const loadSessionDrafts = useEffectEvent(() => fetchDrafts())
+
     useEffect(() => {
-        const timer = setTimeout(() => fetchDrafts(), 0)
+        const timer = setTimeout(() => loadSessionDrafts(), 0)
         return () => clearTimeout(timer)
-    }, [currentSession?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [sessionId])
 
     return {
         drafts,
