@@ -32,9 +32,9 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Lint
-        # Errors block. Warnings are tracked by ratchets (no-unsafe.contract.test.ts) and GitHub would
-        # only show the first 10 of ~600 as annotations.
-        run: npm run lint -- --quiet
+        # One ESLint pass: errors block, and the warning census (rule x folder) must match
+        # eslint-rules/warnings-baseline.json exactly. It can only go down (issue #495).
+        run: npm run lint:ratchet
 
       - name: Type Check
         run: npm run type-check

@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:ratchet": "node --max-old-space-size=6144 scripts/lint-ratchet.mjs",
     "test": "vitest",
     "type-check": "tsc --noEmit",
     "vercel-ignore": "git diff --quiet HEAD^ HEAD ./",
