@@ -86,7 +86,7 @@ export function StatusBadge({
 
     if (variant === 'dot') {
         return (
-            <Badge.Dot intent={intent} size={size as any} className={className}>
+            <Badge.Dot intent={intent} size={size} className={className}>
                 {displayLabel}
             </Badge.Dot>
         )

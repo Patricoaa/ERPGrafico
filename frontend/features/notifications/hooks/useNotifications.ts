@@ -150,7 +150,7 @@ export function useNotifications(onNotification?: (notification: NotificationPay
 
             socket.onmessage = (event) => {
                 try {
-                    const data = JSON.parse(event.data);
+                    const data = JSON.parse(event.data) as { type?: string; notification: NotificationPayload };
                     if (data.type === 'notification') {
                         handleIncomingNotification(data.notification);
                     }

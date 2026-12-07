@@ -275,27 +275,27 @@ export const inventoryApi = {
     },
 
     createAdjustment: async (payload: { adjustment_type: string, warehouse: number, notes?: string }) => {
-        const { data } = await api.post('inventory/adjustments/', payload)
+        const { data } = await api.post<unknown>('inventory/adjustments/', payload)
         return data
     },
 
     startCount: async (id: number | string) => {
-        const { data } = await api.post(`inventory/adjustments/${id}/start_count/`)
+        const { data } = await api.post<unknown>(`inventory/adjustments/${id}/start_count/`)
         return data
     },
 
     applyAdjustment: async (id: number | string) => {
-        const { data } = await api.post(`inventory/adjustments/${id}/apply/`)
+        const { data } = await api.post<unknown>(`inventory/adjustments/${id}/apply/`)
         return data
     },
 
     getPickingTypes: async () => {
-        const { data } = await api.get('inventory/picking-types/')
+        const { data } = await api.get<unknown>('inventory/picking-types/')
         return data
     },
 
     createPicking: async (payload: { picking_type: number, warehouse: number, partner?: number, origin?: string }) => {
-        const { data } = await api.post('inventory/pickings/', payload)
+        const { data } = await api.post<unknown>('inventory/pickings/', payload)
         return data
     },
 

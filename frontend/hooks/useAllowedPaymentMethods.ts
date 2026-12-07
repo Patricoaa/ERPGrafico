@@ -33,17 +33,17 @@ export function useAllowedPaymentMethods({ terminalId, operation = 'sales', enab
             let fetchedMethods: PaymentMethod[] = []
 
             if (terminalId) {
-                const response = await api.get(`/treasury/pos-terminals/${terminalId}/allowed_payment_methods/`, {
+                const response = await api.get<PaymentMethod[]>(`/treasury/pos-terminals/${terminalId}/allowed_payment_methods/`, {
                     params: { operation },
                     signal
                 })
                 fetchedMethods = response.data
             } else {
-                const response = await api.get('/treasury/payment-methods/', {
+                const response = await api.get<PaymentMethod[] | { results?: PaymentMethod[] }>('/treasury/payment-methods/', {
                     params: { is_active: true },
                     signal
                 })
-                fetchedMethods = response.data.results || response.data
+                fetchedMethods = Array.isArray(response.data) ? response.data : (response.data.results ?? [])
 
                 if (operation === 'sales') {
                     fetchedMethods = fetchedMethods.filter((m: PaymentMethod) => m.allow_for_sales)
