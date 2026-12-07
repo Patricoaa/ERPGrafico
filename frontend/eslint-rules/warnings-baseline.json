@@ -26,10 +26,6 @@
   "features/contacts": {
     "@typescript-eslint/no-unsafe-return": 11
   },
-  "features/credits": {
-    "@typescript-eslint/no-unsafe-member-access": 1,
-    "@typescript-eslint/no-unsafe-return": 9
-  },
   "features/documents": {
     "forms/must-use-hook": 1,
     "react-hooks/exhaustive-deps": 1
@@ -104,7 +100,6 @@
     "no-restricted-syntax": 3
   },
   "features/workflow": {
-    "@typescript-eslint/no-unsafe-return": 10,
     "react-hooks/exhaustive-deps": 5
   },
   "hooks": {
@@ -119,10 +114,5 @@
     "@typescript-eslint/no-non-null-assertion": 5,
     "@typescript-eslint/no-unsafe-assignment": 1,
     "@typescript-eslint/no-unsafe-return": 1
-  },
-  "scripts": {
-    "@typescript-eslint/no-unsafe-assignment": 6,
-    "@typescript-eslint/no-unsafe-call": 5,
-    "@typescript-eslint/no-unsafe-member-access": 8
   }
 }

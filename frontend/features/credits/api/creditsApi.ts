@@ -104,48 +104,48 @@ export interface CreditHistoryEntry {
 }
 
 export async function getCreditPortfolio(): Promise<CreditPortfolioResponse> {
-    const res = await api.get("/contacts/credit_portfolio/")
+    const res = await api.get<CreditPortfolioResponse>("/contacts/credit_portfolio/")
     // eslint-disable-next-line pagination/no-raw-response-data
     return res.data
 }
 
 export async function getBlacklistedPortfolio(): Promise<CreditPortfolioResponse> {
-    const res = await api.get("/contacts/credit_portfolio/?blacklist=true")
+    const res = await api.get<CreditPortfolioResponse>("/contacts/credit_portfolio/?blacklist=true")
     // eslint-disable-next-line pagination/no-raw-response-data
     return res.data
 }
 
 export async function getContactCreditLedger(contactId: number, includeAll = false): Promise<CreditLedgerEntry[]> {
-    const res = await api.get(`/contacts/${contactId}/credit_ledger/${includeAll ? '?include_all=true' : ''}`)
+    const res = await api.get<CreditLedgerEntry[]>(`/contacts/${contactId}/credit_ledger/${includeAll ? '?include_all=true' : ''}`)
     return res.data
 }
 
 export async function getContactCreditHistory(contactId: number): Promise<CreditHistoryEntry[]> {
-    const res = await api.get(`/contacts/${contactId}/credit_history/`)
+    const res = await api.get<CreditHistoryEntry[]>(`/contacts/${contactId}/credit_history/`)
     return res.data
 }
 
 export async function getGlobalCreditHistory(): Promise<CreditHistoryEntry[]> {
-    const res = await api.get("/sales/credit_history/")
+    const res = await api.get<{ results: CreditHistoryEntry[] }>("/sales/credit_history/")
     return res.data.results
 }
 
 export async function writeOffDebt(contactId: number): Promise<{ message: string, journal_entry: string, amount: string }> {
-    const res = await api.post(`/contacts/${contactId}/write_off_debt/`)
+    const res = await api.post<{ message: string, journal_entry: string, amount: string }>(`/contacts/${contactId}/write_off_debt/`)
     return res.data
 }
 
 export async function writeOffSaleOrder(orderId: number): Promise<{ message: string, journal_entry: string, amount: string }> {
-    const res = await api.post(`/sales/orders/${orderId}/write_off/`)
+    const res = await api.post<{ message: string, journal_entry: string, amount: string }>(`/sales/orders/${orderId}/write_off/`)
     return res.data
 }
 
 export async function unblockContact(contactId: number): Promise<{ message: string }> {
-    const res = await api.post(`/contacts/${contactId}/unblock_credit/`)
+    const res = await api.post<{ message: string }>(`/contacts/${contactId}/unblock_credit/`)
     return res.data
 }
 
 export async function recoverDebt(contactId: number, amount: string): Promise<{ message: string, journal_entry: string }> {
-    const res = await api.post(`/contacts/${contactId}/recover_written_off_debt/`, { amount })
+    const res = await api.post<{ message: string, journal_entry: string }>(`/contacts/${contactId}/recover_written_off_debt/`, { amount })
     return res.data
 }
