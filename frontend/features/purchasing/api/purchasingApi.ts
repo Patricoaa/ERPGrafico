@@ -256,7 +256,7 @@ export const purchasingApi = {
     },
 
     getWarehouse: async (id: string): Promise<Record<string, unknown>> => {
-        const res = await api.get(`/inventory/warehouses/${id}/`)
+        const res = await api.get<Record<string, unknown>>(`/inventory/warehouses/${id}/`)
         return res.data
     },
 
@@ -271,7 +271,7 @@ export const purchasingApi = {
 
     getReceipts: async (orderId?: number): Promise<Record<string, unknown>[]> => {
         const params = orderId ? { purchase_order: orderId } : {}
-        const res = await api.get('/purchasing/receipts/', { params })
+        const res = await api.get<{ results: Record<string, unknown>[] }>('/purchasing/receipts/', { params })
         return res.data.results
     },
 
@@ -312,7 +312,7 @@ export const purchasingApi = {
     },
 
     getReceipt: async (id: number): Promise<Record<string, unknown>> => {
-        const res = await api.get(`/purchasing/receipts/${id}/`)
+        const res = await api.get<Record<string, unknown>>(`/purchasing/receipts/${id}/`)
         return res.data
     },
 
@@ -320,12 +320,12 @@ export const purchasingApi = {
 
     getReturns: async (orderId?: number): Promise<Record<string, unknown>[]> => {
         const params = orderId ? { purchase_order: orderId } : {}
-        const res = await api.get('/purchasing/returns/', { params })
+        const res = await api.get<{ results: Record<string, unknown>[] }>('/purchasing/returns/', { params })
         return res.data.results
     },
 
     getReturn: async (id: number): Promise<Record<string, unknown>> => {
-        const res = await api.get(`/purchasing/returns/${id}/`)
+        const res = await api.get<Record<string, unknown>>(`/purchasing/returns/${id}/`)
         return res.data
     },
 

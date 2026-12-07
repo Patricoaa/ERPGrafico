@@ -138,7 +138,7 @@ export const billingApi = {
     },
 
     getAllowedUoms: async (productId: string | number, context: string): Promise<Record<string, unknown>[]> => {
-        const res = await api.get(`/inventory/uoms/allowed/?product_id=${productId}&context=${context}`)
+        const res = await api.get<Record<string, unknown>[]>(`/inventory/uoms/allowed/?product_id=${productId}&context=${context}`)
         // eslint-disable-next-line pagination/no-raw-response-data -- custom @action, not paginated
         return res.data
     },

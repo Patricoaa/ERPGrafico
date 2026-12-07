@@ -307,7 +307,7 @@ export const settingsApi = {
          }
 
          const docRes = await api.post<{id: number}>('/inventory/documents/', docPayload)
-         const { data } = await api.post(`/inventory/documents/${docRes.data.id}/confirm/`)
+         const { data } = await api.post<unknown>(`/inventory/documents/${docRes.data.id}/confirm/`)
          return data
      },
 
@@ -328,7 +328,7 @@ export const settingsApi = {
      // ========== Background Jobs ==========
 
      getBackgroundJobs: async (): Promise<Record<string, unknown>[]> => {
-         const { data } = await api.get('/core/jobs/')
-         return Array.isArray(data) ? data : (data?.results ?? [])
+         const { data } = await api.get<Record<string, unknown>[] | { results?: Record<string, unknown>[] }>('/core/jobs/')
+         return Array.isArray(data) ? data : (data.results ?? [])
      },
  }

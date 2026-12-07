@@ -6,8 +6,6 @@
     "no-restricted-syntax": 1
   },
   "components/shared": {
-    "@typescript-eslint/no-explicit-any": 1,
-    "@typescript-eslint/no-unsafe-assignment": 1,
     "no-restricted-syntax": 7,
     "react-hooks/exhaustive-deps": 2,
     "status/must-use-statusbadge": 1
@@ -19,12 +17,6 @@
     "@next/next/no-location-assign-relative-destination": 1,
     "@typescript-eslint/no-non-null-assertion": 3,
     "react-hooks/exhaustive-deps": 2
-  },
-  "features/billing": {
-    "@typescript-eslint/no-unsafe-return": 1
-  },
-  "features/contacts": {
-    "@typescript-eslint/no-unsafe-return": 11
   },
   "features/credits": {
     "@typescript-eslint/no-unsafe-member-access": 1,
@@ -38,14 +30,8 @@
     "react-hooks/exhaustive-deps": 2
   },
   "features/inventory": {
-    "@typescript-eslint/no-unsafe-assignment": 5,
-    "@typescript-eslint/no-unsafe-return": 6,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 3
-  },
-  "features/notifications": {
-    "@typescript-eslint/no-unsafe-assignment": 1,
-    "@typescript-eslint/no-unsafe-member-access": 2
   },
   "features/orders": {
     "react-hooks/exhaustive-deps": 1
@@ -69,20 +55,12 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/purchasing": {
-    "@typescript-eslint/no-unsafe-member-access": 2,
-    "@typescript-eslint/no-unsafe-return": 5,
     "react-hooks/exhaustive-deps": 3
   },
   "features/sales": {
-    "@typescript-eslint/no-unsafe-assignment": 1,
-    "@typescript-eslint/no-unsafe-call": 5,
-    "@typescript-eslint/no-unsafe-member-access": 5,
     "react-hooks/exhaustive-deps": 3
   },
   "features/settings": {
-    "@typescript-eslint/no-unsafe-assignment": 2,
-    "@typescript-eslint/no-unsafe-member-access": 1,
-    "@typescript-eslint/no-unsafe-return": 1,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 5
   },
@@ -99,7 +77,6 @@
     "react-hooks/exhaustive-deps": 17
   },
   "features/users": {
-    "@typescript-eslint/no-unsafe-return": 3,
     "mutation/must-mark-local": 1,
     "no-restricted-syntax": 3
   },
@@ -109,16 +86,13 @@
   },
   "hooks": {
     "(no-rule)": 1,
-    "@typescript-eslint/no-unsafe-assignment": 5,
+    "@typescript-eslint/no-unsafe-assignment": 3,
     "@typescript-eslint/no-unsafe-call": 1,
-    "@typescript-eslint/no-unsafe-member-access": 3,
-    "@typescript-eslint/no-unsafe-return": 1,
+    "@typescript-eslint/no-unsafe-member-access": 2,
     "react-hooks/exhaustive-deps": 1
   },
   "lib": {
-    "@typescript-eslint/no-non-null-assertion": 5,
-    "@typescript-eslint/no-unsafe-assignment": 1,
-    "@typescript-eslint/no-unsafe-return": 1
+    "@typescript-eslint/no-non-null-assertion": 5
   },
   "scripts": {
     "@typescript-eslint/no-unsafe-assignment": 6,

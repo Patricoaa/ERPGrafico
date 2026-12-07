@@ -16,19 +16,19 @@ export const usersApi = {
         return toPage(res.data, (params?.page as number) ?? 1, (params?.page_size as number) ?? 50)
     },
     getUser: (id: number | string) =>
-        api.get(`/core/users/${id}/`).then(r => r.data),
+        api.get<unknown>(`/core/users/${id}/`).then(r => r.data),
     createUser: (payload: Record<string, unknown>) =>
-        api.post('/core/users/', payload).then(r => r.data as AppUser & { sod_warnings?: SodWarning[] }),
+        api.post<unknown>('/core/users/', payload).then(r => r.data as AppUser & { sod_warnings?: SodWarning[] }),
     updateUser: (id: number, payload: Record<string, unknown>) =>
-        api.patch(`/core/users/${id}/`, payload).then(r => r.data as AppUser & { sod_warnings?: SodWarning[] }),
+        api.patch<unknown>(`/core/users/${id}/`, payload).then(r => r.data as AppUser & { sod_warnings?: SodWarning[] }),
     getGroups: (params?: GetGroupsParams) =>
-        api.get('/core/groups/', { params: params as Record<string, unknown> }).then(r => r.data as { results?: AppGroup[] } | AppGroup[]),
+        api.get<unknown>('/core/groups/', { params: params as Record<string, unknown> }).then(r => r.data as { results?: AppGroup[] } | AppGroup[]),
     getGroup: (id: number | string) =>
-        api.get(`/core/groups/${id}/`).then(r => r.data as AppGroup),
+        api.get<unknown>(`/core/groups/${id}/`).then(r => r.data as AppGroup),
     createGroup: (payload: Record<string, unknown>) =>
-        api.post('/core/groups/', payload).then(r => r.data),
+        api.post<AppGroup>('/core/groups/', payload).then(r => r.data),
     updateGroup: (id: number, payload: Record<string, unknown>) =>
-        api.patch(`/core/groups/${id}/`, payload).then(r => r.data),
+        api.patch<AppGroup>(`/core/groups/${id}/`, payload).then(r => r.data),
     deleteGroup: (id: number) =>
-        api.delete(`/core/groups/${id}/`).then(() => undefined),
+        api.delete<unknown>(`/core/groups/${id}/`).then(() => undefined),
 }
