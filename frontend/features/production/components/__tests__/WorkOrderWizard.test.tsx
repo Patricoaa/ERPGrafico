@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 // Mock API
 vi.mock("@/lib/api", () => ({
     default: {
-        get: vi.fn().mockImplementation((url) => {
+        get: vi.fn().mockImplementation((url: string) => {
             if (url.includes("/production/orders/")) {
                 return Promise.resolve({
                     data: {
