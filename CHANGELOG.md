@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.121](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.120...v0.4.121) (2026-12-07)
+
+
+### ✨ Features
+
+* make employee start_date mandatory and format salary with MoneyDisplay ([8d0f5db](https://github.com/Patricoaa/ERPGrafico/commit/8d0f5dbbb9feef8138cad16bfa4092b29d16e857))
+
+
+### 🐛 Bug Fixes
+
+* **hr:** fecha de ingreso obligatoria sin romper el sueldo ni las ordenes de trabajo ([c7c7965](https://github.com/Patricoaa/ERPGrafico/commit/c7c796523939b07305e60af4fc9b483bf9c0516e))
+
 ### [0.4.120](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.119...v0.4.120) (2026-12-07)
 
 
