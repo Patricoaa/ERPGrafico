@@ -71,9 +71,10 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
     const registerPanel = useCreatePanelRoute()
     const [disburseLoan, setDisburseLoan] = useState<BankLoan | null>(null)
 
+    const { clearAll } = search
     const handleReset = useCallback(() => {
-        search.clearAll()
-    }, [search.clearAll])
+        clearAll()
+    }, [clearAll])
 
     const openLoan = useCallback((id: number) => openEntity("treasury.bankloan", id), [openEntity])
 

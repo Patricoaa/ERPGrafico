@@ -95,12 +95,12 @@ export function UnbilledChargesClientView({
         enabled: creditCardAccounts.length > 0,
     })
 
-    const charges: PendingChargeRow[] = result?.charges ?? []
+    const charges = useMemo<PendingChargeRow[]>(() => result?.charges ?? [], [result?.charges])
     const chargeToEdit = useMemo(
         () => editChargeId !== null ? charges.find(c => c.id === editChargeId) ?? null : null,
         [editChargeId, charges],
     )
-    const upcomingInstallments: UpcomingInstallment[] = result?.upcoming_installments ?? []
+    const upcomingInstallments = useMemo<UpcomingInstallment[]>(() => result?.upcoming_installments ?? [], [result?.upcoming_installments])
     const summary: UnbilledSummary | undefined = result?.summary
     const forecast = result?.forecast
 

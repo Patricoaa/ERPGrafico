@@ -64,9 +64,10 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
         [checks, openEntity],
     )
 
+    const { clearAll } = search
     const handleReset = useCallback(() => {
-        search.clearAll()
-    }, [search.clearAll])
+        clearAll()
+    }, [clearAll])
 
     const canDo = (action: string, check: Check) =>
         ACTIONABLE_FROM[action]?.includes(check.status) ?? false

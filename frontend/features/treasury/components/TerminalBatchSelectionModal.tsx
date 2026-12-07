@@ -377,7 +377,7 @@ function SaleSelectionModal({ open, onOpenChange, providerId, dateRange, onConfi
     initialSelectedIds: Set<number>
 }) {
     const { data: page, isLoading: loading } = useTerminalMovements(providerId, dateRange, open)
-    const rawMovements = page?.results ?? []
+    const rawMovements = useMemo(() => page?.results ?? [], [page?.results])
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
 
     // Sort: Prioritize selected dates, then by date descending

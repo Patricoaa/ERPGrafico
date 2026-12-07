@@ -192,7 +192,7 @@ export function DocumentRelationsTab({
         [data?.relations, sectionActions],
     )
     // Self-link: el propio documento aparece primero en su sección, sin opción de abrirse.
-    const selfLink = data ? ({
+    const selfLink = useMemo(() => data ? ({
         semantic: "association",
         direction: "outgoing",
         role: "self",
@@ -200,7 +200,7 @@ export function DocumentRelationsTab({
         amount: null,
         quantity: null,
         is_dependency: false,
-    } as const) : null
+    } as const) : null, [data])
 
     const baseShown = activeDomain ? groups.filter((g) => g.domain === activeDomain) : groups
     // Garantizar que la sección del propio documento siempre aparece (aunque no tenga relaciones)

@@ -175,7 +175,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
         let result = groupedData
         if (search.filters.status) result = result.filter(g => (g.fiscalYear?.status || 'OPEN') === search.filters.status)
         return search.filterFn(result.map(r => ({ ...r, status: r.fiscalYear?.status ?? 'OPEN' })))
-    }, [groupedData, search.filters.status, search.filterFn, search])
+    }, [groupedData, search])
 
     // Fiscal year → its 12 months (tree, §6.19). Pages of 10 years, each with all its months.
     const closureRows = useMemo(() => buildClosureTree(filteredGrouped), [filteredGrouped])

@@ -231,7 +231,7 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
                 ),
             },
         ),
-        [analyticsUi.tab, analyticsUi.onTabChange, resumenData, ventasData, comprasData, scoped],
+        [analyticsUi.tab, analyticsUi.onTabChange, resumenData, ventasData, comprasData, scoped, selectedStockProduct],
     )
 
     const collection = useEntityCollection(

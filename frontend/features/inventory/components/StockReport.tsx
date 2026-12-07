@@ -78,9 +78,12 @@ export function StockReport({ externalFilters, onSelectProduct, selectedProduct 
         onHistory: (product) => handleSelectProduct(product),
     }
 
-    const activeFilters = embedded
-        ? { search: externalFilters?.search, category: externalFilters?.category }
-        : search.filters
+    const activeFilters = useMemo(
+        () => embedded
+            ? { search: externalFilters?.search, category: externalFilters?.category }
+            : search.filters,
+        [embedded, externalFilters?.search, externalFilters?.category, search.filters],
+    )
 
     const isFiltered = embedded
         ? Boolean(externalFilters?.search || externalFilters?.category)

@@ -258,7 +258,7 @@ export function POSClientView() {
         manufacturable_quantity: item.manufacturable_quantity,
         code: item.code,
         internal_code: item.internal_code,
-    })), [items])
+    })), [items, rate])
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
