@@ -94,5 +94,5 @@ export function useStatementsAnalyticsData(
             paymentEvolutionChart,
             costBreakdownDonut,
         }
-    }, [analytics, analyticsLoading, granularity])
+    }, [analytics, analyticsLoading])
 }

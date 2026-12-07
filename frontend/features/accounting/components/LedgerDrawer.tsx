@@ -173,9 +173,10 @@ function LedgerContent({
         onViewEntry: (entryId) => openEntry(entryId),
     }
 
+    const { filterFn } = search
     const filteredMovements = useMemo(
-        () => search.filterFn(data?.movements ?? []),
-        [search.filterFn, data?.movements],
+        () => filterFn(data?.movements ?? []),
+        [filterFn, data?.movements],
     )
 
     const collection = useEntityCollection(

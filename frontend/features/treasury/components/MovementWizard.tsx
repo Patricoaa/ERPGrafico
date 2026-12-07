@@ -109,7 +109,6 @@ export function MovementWizard({
     const [fromAccountName, setFromAccountName] = useState("")
     const [toAccountName, setToAccountName] = useState("")
     const [fromAccountBalance, setFromAccountBalance] = useState<number | null>(null)
-    const [toAccountBalance, setToAccountBalance] = useState<number | null>(null)
 
     const [amount, setAmount] = useState('0')
     const [notes, setNotes] = useState('')
@@ -133,7 +132,6 @@ export function MovementWizard({
                 setFromAccountName(fixedAccountName || "")
                 setToAccountName("")
                 setFromAccountBalance(null)
-                setToAccountBalance(null)
                 setAmount('0')
                 setNotes('')
                 setPartnerCapitalInfo(null)
@@ -307,7 +305,6 @@ export function MovementWizard({
                                             onChange={(val) => setToAccountId(val || "")}
                                             onSelect={(acc) => {
                                                 setToAccountName(acc.name)
-                                                setToAccountBalance(acc.current_balance ?? null)
                                             }}
                                             label="Destino (Deposita)"
                                             error={fromAccountId && toAccountId && fromAccountId === toAccountId ? "La cuenta de destino debe ser diferente al origen" : undefined}
@@ -320,7 +317,6 @@ export function MovementWizard({
                                         onSelect={(acc) => {
                                             if (impact === 'IN') {
                                                 setToAccountName(acc.name)
-                                                setToAccountBalance(acc.current_balance ?? null)
                                             } else {
                                                 setFromAccountName(acc.name)
                                                 setFromAccountBalance(acc.current_balance ?? null)
@@ -540,7 +536,7 @@ export function MovementWizard({
             }
         ]
         return list.filter((s): s is WizardStep => s !== null)
-    }, [impact, moveType, contactId, contactName, transferDirection, transferTargetId, fromAccountId, toAccountId, fromAccountName, toAccountName, amount, notes, submitting, partnerCapitalInfo, variant, context, fixedAccountId, fixedAccountName, maxOutboundAmount, showReasonStep, fromAccountBalance, toAccountBalance])
+    }, [impact, moveType, contactId, contactName, transferDirection, transferTargetId, fromAccountId, toAccountId, fromAccountName, toAccountName, amount, notes, submitting, partnerCapitalInfo, variant, context, fixedAccountId, fixedAccountName, maxOutboundAmount, showReasonStep, fromAccountBalance, initialContactId])
 
     const findStepIndex = (id: string) => {
         const idx = steps.findIndex(s => s.id === id)

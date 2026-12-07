@@ -222,7 +222,8 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     const ledgerQuery = useCollectionQuery(ledgerMovementEntity, { sorting: "client", urlPrefix: "ledger_" })
     const ledgerSearch = ledgerQuery.search
 
-    const filteredMovements = useMemo(() => ledgerSearch.filterFn(ledgerData?.movements ?? []), [ledgerSearch.filterFn, ledgerData?.movements])
+    const { filterFn: filterLedger } = ledgerSearch
+    const filteredMovements = useMemo(() => filterLedger(ledgerData?.movements ?? []), [filterLedger, ledgerData?.movements])
 
     const [viewingEntry, setViewingEntry] = useState<{ id: number | string } | null>(null)
 

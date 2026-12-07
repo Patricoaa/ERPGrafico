@@ -4,7 +4,7 @@ import { Banknote, CreditCard, Building2, ClipboardList, Wallet, Trash2, Pencil,
 import { cn } from "@/lib/utils"
 import { useAllowedPaymentMethods, type PaymentMethod } from "@/hooks/useAllowedPaymentMethods"
 import { useBanks } from '../hooks/useMasterData'
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { BaseModal, Numpad, ChoiceCard, ChoiceGroup, SelectionCheck, cardAnatomy, selectableCardClass, fadeInClass } from '@/components/shared'
 
@@ -97,7 +97,7 @@ export function PaymentMethodSelector({
     const remaining = Math.max(0, total - totalPaid)
     const isFullyPaid = remaining <= 0
 
-    const isMethodAllowed = (methodId: string) => {
+    const isMethodAllowed = useCallback((methodId: string) => {
         if (loadingMethods) return true
         if (!allowedMethods.length) return false
         switch (methodId) {
@@ -111,7 +111,7 @@ export function PaymentMethodSelector({
             case 'CREDIT_BALANCE': return operation === 'sales' ? customerCreditBalance > 0 : allowCreditBalanceAccumulation
             default: return false
         }
-    }
+    }, [loadingMethods, allowedMethods, operation, customerCreditBalance, allowCreditBalanceAccumulation])
 
     const [pendingMethod, setPendingMethod] = useState<string | null>(null)
     const [pendingPaymentMethodId, setPendingPaymentMethodId] = useState<number | null>(null)

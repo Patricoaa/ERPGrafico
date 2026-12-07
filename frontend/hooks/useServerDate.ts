@@ -43,9 +43,12 @@ export function useServerDate() {
         refetchOnWindowFocus: false,
     })
 
+    const year = data?.year
+    const month = data?.month
+    const day = data?.day
     const serverDate = useMemo(
-        () => (data ? new Date(data.year, data.month - 1, data.day) : null),
-        [data?.year, data?.month, data?.day]
+        () => (year !== undefined && month !== undefined && day !== undefined ? new Date(year, month - 1, day) : null),
+        [year, month, day]
     )
 
     return {

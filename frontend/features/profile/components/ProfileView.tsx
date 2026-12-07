@@ -336,7 +336,7 @@ function PersonalTab({
             payroll_display_id: p.payroll_display_id || null,
             statusKey: p.status === 'CANCELLED' ? 'CANCELLED' : 'PAID'
         }))
-    ].sort((a, b) => b.date.localeCompare(a.date)), [advances, payments])
+    ].sort((a, b) => b.date.localeCompare(a.date)), [advances, payments, payrolls])
 
     const payrollCollection = useEntityCollection(payrollEntity, { rows: payrolls }, { pagination: { mode: "client", pageSize: 10 } })
 
