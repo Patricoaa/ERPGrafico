@@ -1,6 +1,7 @@
 "use client"
 
-import React, { createContext, useContext, useMemo } from 'react'
+import type React from 'react';
+import { createContext, useContext, useMemo } from 'react'
 import { useCompanyBranding } from '@/hooks/useCompanyBranding'
 import type { CompanyBranding } from '@/types/branding'
 import { resolveMediaUrl } from '@/lib/media-url'

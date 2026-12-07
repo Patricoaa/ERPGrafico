@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react';
+import type React from 'react';
 import { useBIAnalytics } from "../hooks/useBIAnalytics";
 import { Factory, Package, ShoppingCart, TrendingUp, Users, Truck } from 'lucide-react';
 import { EmptyState, MoneyDisplay, PieChart, BarChart, LineChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared';

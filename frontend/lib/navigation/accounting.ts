@@ -104,7 +104,7 @@ export const ACCOUNTING_TABS: NavTabConfig[] = [
 // HELPERS LOCALES
 // ============================================
 
-import { findTabConfig, findSubTabConfig } from "@/lib/navigation-helpers"
+import { findTabConfig } from "@/lib/navigation-helpers"
 
 /** Busca tab principal de contabilidad */
 export function getAccountingTab(value: string): NavTabConfig | undefined {

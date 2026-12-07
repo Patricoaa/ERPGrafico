@@ -134,7 +134,7 @@ export const INVENTORY_TABS: NavTabConfig[] = [
 // HELPERS LOCALES
 // ============================================
 
-import { findTabConfig, findSubTabConfig } from "@/lib/navigation-helpers"
+import { findTabConfig } from "@/lib/navigation-helpers"
 
 /** Busca tab principal de inventario */
 export function getInventoryTab(value: string): NavTabConfig | undefined {

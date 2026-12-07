@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import {CheckCircle2, Copy} from 'lucide-react'
-import { SubmitButton, StepHeader, CardSurface, Banner, fadeInClass } from "@/components/shared"
+import { SubmitButton, CardSurface, Banner, fadeInClass } from "@/components/shared"
 import type { WorkOrder } from '../../types'
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,7 @@ interface FinishedStepProps {
   headerActions?: ReactNode
 }
 
-export function FinishedStep({ order, onPrintCopy, isDuplicating, headerActions }: FinishedStepProps) {
+export function FinishedStep({ order, onPrintCopy, isDuplicating }: FinishedStepProps) {
   const discrepancy = order.production_discrepancy
 
   return (

@@ -36,7 +36,6 @@ export function isPOSProductDisabled(product: Product): boolean {
         }
 
         const isExpress = Boolean(!product.requires_advanced_manufacturing && product.mfg_auto_finalize)
-        const isAdvanced = Boolean(product.requires_advanced_manufacturing)
 
         if (isExpress) {
             // Express products require a BOM and available components.

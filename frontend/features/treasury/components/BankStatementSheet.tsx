@@ -24,7 +24,6 @@ import {
     useDocumentOutput,
     DocumentRelationsTab,
     useDocumentRelations, relationsTotal,
-    useInvalidateDocuments,
     type DocumentDomain,
 } from "@/features/documents"
 import { formatCurrency } from "@/lib/money"
@@ -55,9 +54,8 @@ export interface BankStatementSheetProps {
 }
 
 export function BankStatementSheet({ id, open, onOpenChange, embedded = false, onActionSuccess }: BankStatementSheetProps) {
-    const { statement, isLoading: loading, isError, refetch } = useBankStatement(id ?? null)
+    const { statement, isLoading: loading, isError } = useBankStatement(id ?? null)
     const { data: relations } = useDocumentRelations(LABEL, id ?? null)
-    const invalidateDocuments = useInvalidateDocuments()
     const { openWorkbench } = useGlobalModalActions()
     const deleteMutation = useDeleteStatementMutation()
     const { mutate: downloadFile } = useDownloadStatementFile()

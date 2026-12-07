@@ -1,4 +1,4 @@
-import React from "react"
+import type React from "react"
 import { cn, EMPTY_VALUE, isMissing } from "@/lib/utils"
 
 export type DataCellWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'black'

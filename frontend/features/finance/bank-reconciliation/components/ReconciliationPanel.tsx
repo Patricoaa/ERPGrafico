@@ -164,8 +164,6 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, onComplete
     const { restore } = useRestoreMutation(statementId)
     const { unmatch: unmatchGroup, isUnmatching: isUnmatchingGroup } = useUnmatchMutation(statementId, treasuryAccountId)
     const [unmatchGroupDialog, setUnmatchGroupDialog] = useState<{ open: boolean; lineId: number | null }>({ open: false, lineId: null })
-    // El dock de acciones flota solo con selección: el espacio inferior se reserva únicamente entonces.
-    const dockVisible = selectedLines.length > 0 || selectedPayments.length > 0
     const { mutateAsync: bulkRestore, isPending: restoringLines } = useBulkRestoreMutation(statementId)
     // Solo las líneas excluidas de la selección se pueden volver a incluir.
     const excludedSelected = useMemo(

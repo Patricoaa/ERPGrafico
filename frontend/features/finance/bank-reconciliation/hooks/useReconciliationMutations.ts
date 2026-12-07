@@ -392,12 +392,6 @@ export function useCreateMovementMutation(treasuryAccountId: number) {
     return { createMovement: createMovementMutation.mutateAsync, isCreatingMovement: createMovementMutation.isPending }
 }
 
-function invalidateStatementViews(queryClient: ReturnType<typeof useQueryClient>, statementId?: number) {
-    const keys: (readonly unknown[])[] = [reconciliationKeys.statements()]
-    if (statementId) keys.push(reconciliationKeys.statement(statementId))
-    invalidateCrossFeature(queryClient, keys)
-}
-
 export { useDeleteStatementMutation, useDownloadStatementFile } from '@/hooks/useStatementFileActions'
 
 /** Vuelve a incluir en la conciliación varias líneas excluidas en una sola operación. */

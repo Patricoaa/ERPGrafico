@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useMemo } from "react"
+import type React from "react";
+import { useMemo } from "react"
 import dynamic from "next/dynamic"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { MayHaveLabel } from "@nivo/pie"

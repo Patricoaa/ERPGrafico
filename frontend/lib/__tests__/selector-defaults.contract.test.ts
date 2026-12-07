@@ -154,10 +154,6 @@ function getAttribute(node: ts.JsxElement | ts.JsxSelfClosingElement, name: stri
   return getJsxAttributes(node).find(a => a.name.getText() === name);
 }
 
-function isEmptyStringLiteral(text: string | null): boolean {
-  return text === '""' || text === "''";
-}
-
 /** Collects the text of a string-literal-ish expression node. */
 function literalValue(node: ts.Node | undefined, sourceFile: ts.SourceFile): { value: string; nonEmpty: boolean } | null {
   if (!node) return null;
@@ -240,7 +236,6 @@ function collectSelectorBoundFields(sourceFile: ts.SourceFile): Map<string, numb
 
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxElement(node)) {
-      const tag = (ts.isJsxElement(node) ? node.openingElement.tagName : node.tagName).getText(sourceFile);
       const nameAttr = getAttribute(node, 'name');
       const renderAttr = getAttribute(node, 'render');
 

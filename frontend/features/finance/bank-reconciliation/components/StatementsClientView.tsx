@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect, useMemo, useCallback } from "react"
+import type React from "react";
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Upload } from "lucide-react"
 import { useStatementsQuery } from "../hooks/useReconciliationQueries"

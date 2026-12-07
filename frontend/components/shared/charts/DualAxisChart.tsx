@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useId, useMemo, useRef, useState, useEffect } from "react"
+import type React from "react";
+import { useId, useMemo, useRef, useState, useEffect } from "react"
 import { formatMoney, formatQuantity } from "@/lib/money"
 import { getChartPalette } from "@/lib/chart-colors"
 import { cn } from "@/lib/utils"

@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { BankPageHeader, BankCenterDashboard } from "@/features/treasury"
 import { buildBankPageMetadata } from "@/features/treasury/navigation.server"
 
@@ -5,7 +6,7 @@ interface PageProps {
   params: Promise<{ bankId: string }>
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<import("next").Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { bankId } = await params
   return buildBankPageMetadata(Number(bankId), "overview")
 }

@@ -2,7 +2,8 @@
 
 import { EntityPanelTab } from "@/components/providers"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React, { useState, lazy, Suspense, useCallback } from "react"
+import type React from "react";
+import { useState, lazy, Suspense, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { BaseModal, FormFooter, CancelButton, SubmitButton } from "@/components/shared"
 import { Plus } from "lucide-react"

@@ -1,6 +1,6 @@
 "use client"
 
-import * as React from "react"
+import type * as React from "react"
 import Link from "next/link"
 import { Plus, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -20,7 +20,6 @@ export function ToolbarCreateButton({
     iconName,
     href,
     className,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- size is intentionally omitted from Button props
     size: _,
     ...props
 }: ToolbarCreateButtonProps) {

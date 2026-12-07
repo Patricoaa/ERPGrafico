@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import type React from "react";
 import { Can } from "./Can";
 
 interface PermissionGuardProps extends React.HTMLAttributes<HTMLDivElement> {

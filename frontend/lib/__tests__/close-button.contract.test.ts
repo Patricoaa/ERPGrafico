@@ -32,11 +32,6 @@ const shared = {
   index: read('../../components/shared/index.ts'),
 };
 
-const ui = {
-  dialog: read('../../components/ui/dialog.tsx'),
-  sheet: read('../../components/ui/sheet.tsx'),
-};
-
 describe('close-button contract', () => {
   describe('SheetCloseButton — canonical close button', () => {
     it('exists and exports from @/components/shared barrel', () => {

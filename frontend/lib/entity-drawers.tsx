@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import type React from "react"
 import dynamic from "next/dynamic"
 import { SkeletonShell } from "@/components/ui/skeleton-shell"
 import { useQueryClient } from "@tanstack/react-query"

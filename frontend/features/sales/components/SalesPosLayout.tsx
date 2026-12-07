@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect, lazy, Suspense } from "react"
+import type React from "react";
+import { useState, useEffect, lazy, Suspense } from "react"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { CardSkeleton, SkeletonShell, FadeIn } from "@/components/shared"
 

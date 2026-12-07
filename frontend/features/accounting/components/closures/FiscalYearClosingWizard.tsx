@@ -6,17 +6,8 @@ import { SkeletonShell, CancelButton, SubmitButton, BaseModal, GenericWizard, Se
 import { Button } from '@/components/ui/button';
 
 
-import {
-    ShieldCheck,
-    CheckCircle2,
-    AlertTriangle,
-    Scale,
-    Settings2,
-    PieChart,
-    Wallet,
-} from 'lucide-react';
+import { ShieldCheck, CheckCircle2, Scale, Settings2, PieChart, Wallet } from 'lucide-react';
 import { type FiscalYearPreviewResult } from '../../types';
-import { cn } from '@/lib/utils';
 
 // Lazy load FinancialStatementsReport
 const FinancialStatementsReport = lazy(() => import('@/features/finance/components/FinancialStatementsReport').then(m => ({ default: m.FinancialStatementsReport })));

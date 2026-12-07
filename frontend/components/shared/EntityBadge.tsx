@@ -16,7 +16,7 @@
  */
 
 import { Button } from "@/components/ui/button"
-import React from 'react'
+import type React from 'react'
 import Link from 'next/link'
 import { Badge } from './Badge'
 import { resolveEntity } from '@/lib/badge-resolvers'

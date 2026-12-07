@@ -36,7 +36,6 @@ export function FieldLegend({
     required,
     hasError,
     isFocused,
-    disabled,
     className,
     tooltip
 }: FieldLegendProps) {

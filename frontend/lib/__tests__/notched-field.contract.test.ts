@@ -368,7 +368,6 @@ function checkNode(
   if (newInsideNotched && ts.isJsxElement(node)) {
     const tagName = node.openingElement.tagName.getText(sourceFile);
     const fileName = relative(ROOT, sourceFile.fileName);
-    const isDatePicker = tagName === 'DatePicker';
     const isSelectorTrigger = tagName === 'Button' && fileName.includes('components/selectors/');
     const isDatePickerTrigger = tagName === 'Button' && fileName === 'components/shared/DatePicker.tsx';
     

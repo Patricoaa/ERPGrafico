@@ -2,7 +2,8 @@
 
 import { EntityPanelTab } from "@/components/providers"
 
-import React, { lazy, Suspense } from "react"
+import type React from "react";
+import { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { contactActions } from "@/features/contacts/contactActions"
 import { useContacts } from "../hooks/useContacts"

@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import type React from "react"
 import { formatCurrency } from "@/lib/money"
 import { CheckCircle2, Calendar, FileText, DollarSign, Wallet } from "lucide-react"
 import { Banner, Section, fadeInClass } from "@/components/shared"

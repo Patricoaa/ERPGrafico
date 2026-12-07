@@ -9,8 +9,6 @@ import * as z from 'zod'
 import { Form, FormField } from '@/components/ui/form'
 import { LabeledInput, LabeledSelect, Section, FormGrid, FormStack } from "@/components/shared"
 import { EntityDrawer } from "@/features/_shared"
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import { Banknote, Calculator } from 'lucide-react'
 import { parseDateOnly, toDateOnlyISO } from '@/lib/utils'
 import { useBanks } from '../hooks/useMasterData'

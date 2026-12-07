@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useMemo, useRef } from "react"
+import type React from "react";
+import { useState, useMemo, useRef } from "react"
 import { Check, ChevronDown, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Badge } from "./Badge"

@@ -167,7 +167,7 @@ export const FINANCES_TABS: NavTabConfig[] = [
 // HELPERS LOCALES
 // ============================================
 
-import { findTabConfig, findSubTabConfig } from "@/lib/navigation-helpers"
+import { findTabConfig } from "@/lib/navigation-helpers"
 
 /** Busca tab principal de finanzas */
 export function getFinancesTab(value: string): NavTabConfig | undefined {
