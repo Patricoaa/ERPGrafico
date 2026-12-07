@@ -6,6 +6,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import { getDomainConceptTitle } from '@/lib/entity-registry'
 import { useRealtime } from '@/features/realtime'
 import type { WorkOrderStageData } from '../schemas'
+import type { WorkOrder } from '../types'
 
 export const WORK_ORDER_QUERY_KEY = 'work-order'
 export const WORK_ORDERS_LIST_KEY = 'work-orders'
@@ -80,7 +81,7 @@ export function useWorkOrderMutations(
       if (designFile) {
         formData.append('design_attachment', designFile)
       }
-      const res = await api.post(
+      const res = await api.post<WorkOrder>(
         `/production/orders/${orderId}/transition/`,
         formData
       )
@@ -97,7 +98,7 @@ export function useWorkOrderMutations(
   // ── rectify ────────────────────────────────────────────────────────────────
   const rectifyMutation = useMutation({
     mutationFn: async ({ materialAdjustments = [], outsourcedAdjustments = [], producedQuantity, notes = '' }: RectifyPayload) => {
-      const res = await api.post(`/production/orders/${orderId}/rectify/`, {
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/rectify/`, {
         material_adjustments: materialAdjustments,
         outsourced_adjustments: outsourcedAdjustments,
         produced_quantity: producedQuantity ?? undefined,
@@ -119,7 +120,7 @@ export function useWorkOrderMutations(
       productId, quantity, uomId,
       isOutsourced = false, supplierId = null, unitPrice = 0, documentType = 'FACTURA',
     }: AddMaterialPayload) => {
-      const res = await api.post(`/production/orders/${orderId}/add_material/`, {
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/add_material/`, {
         product_id: productId,
         quantity,
         uom_id: uomId,
@@ -144,7 +145,7 @@ export function useWorkOrderMutations(
       materialId, quantity, uomId,
       isOutsourced, supplierId, unitPrice, documentType,
     }: UpdateMaterialPayload) => {
-      const res = await api.post(`/production/orders/${orderId}/update_material/`, {
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/update_material/`, {
         material_id: materialId,
         quantity,
         uom_id: uomId,
@@ -166,7 +167,7 @@ export function useWorkOrderMutations(
   // ── removeMaterial ─────────────────────────────────────────────────────────
   const removeMaterialMutation = useMutation({
     mutationFn: async (materialId: number) => {
-      const res = await api.post(`/production/orders/${orderId}/remove_material/`, {
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/remove_material/`, {
         material_id: materialId,
       })
       return res.data
@@ -182,7 +183,7 @@ export function useWorkOrderMutations(
   // ── annul ──────────────────────────────────────────────────────────────────
   const annulMutation = useMutation({
     mutationFn: async (notes: string = '') => {
-      const res = await api.post(`/production/orders/${orderId}/annul/`, { notes })
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/annul/`, { notes })
       return res.data
     },
     onSuccess: () => {
@@ -196,7 +197,7 @@ export function useWorkOrderMutations(
   // ── duplicateOrder ─────────────────────────────────────────────────────────
   const duplicateOrderMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.post(`/production/orders/${orderId}/duplicate/`)
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/duplicate/`)
       return res.data
     },
     onSuccess: () => {
@@ -212,7 +213,7 @@ export function useWorkOrderMutations(
     mutationFn: async (file: File) => {
       const formData = new FormData()
       formData.append('final_photo', file)
-      const res = await api.patch(`/production/orders/${orderId}/`, formData, {
+      const res = await api.patch<WorkOrder>(`/production/orders/${orderId}/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       return res.data

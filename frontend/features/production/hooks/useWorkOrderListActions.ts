@@ -10,6 +10,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { WorkOrder } from '../types'
 import api from '@/lib/api'
 import { showApiError } from '@/lib/errors'
 import { invalidateCrossFeature } from '@/lib/invalidation'
@@ -42,7 +43,7 @@ export function useWorkOrderListActions(
   // ── annul ──────────────────────────────────────────────────────────────────
   const annulMutation = useMutation({
     mutationFn: async ({ id, notes = '' }: AnnulPayload) => {
-      const res = await api.post(`/production/orders/${id}/annul/`, { notes })
+      const res = await api.post<WorkOrder>(`/production/orders/${id}/annul/`, { notes })
       return res.data
     },
     onSuccess: (_, { id }) => {
@@ -56,7 +57,7 @@ export function useWorkOrderListActions(
   // ── duplicate ──────────────────────────────────────────────────────────────
   const duplicateMutation = useMutation({
     mutationFn: async ({ id }: { id: number | string }) => {
-      const res = await api.post(`/production/orders/${id}/duplicate/`)
+      const res = await api.post<WorkOrder>(`/production/orders/${id}/duplicate/`)
       return res.data
     },
     onSuccess: () => {
@@ -71,7 +72,7 @@ export function useWorkOrderListActions(
   // ── transition (list-level, e.g. kanban drag or quick action) ──────────────
   const transitionMutation = useMutation({
     mutationFn: async ({ id, nextStage }: TransitionListPayload) => {
-      const res = await api.post(`/production/orders/${id}/transition/`, {
+      const res = await api.post<WorkOrder>(`/production/orders/${id}/transition/`, {
         next_stage: nextStage,
       })
       return res.data

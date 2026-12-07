@@ -12,7 +12,7 @@ export function useSaleOrderManufacturableLines(
     queryKey: ['saleOrderLines', saleOrderId],
     queryFn: async () => {
       if (!saleOrderId) return []
-      const res = await api.get(`/sales/orders/${saleOrderId}/`)
+      const res = await api.get<{ lines?: SaleOrderLine[] }>(`/sales/orders/${saleOrderId}/`)
       const lines: SaleOrderLine[] = res.data.lines ?? []
       return lines.filter(
         (l) =>

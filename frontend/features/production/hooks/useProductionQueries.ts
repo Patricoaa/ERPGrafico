@@ -2,16 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { productionApi } from '../api/productionApi'
+import type { ProductionMetrics } from '../types'
 import { PRODUCTION_METRICS_KEY } from './queryKeys'
 import { ACCOUNTING_SETTINGS_KEY } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
 
-export interface ProductionMetrics {
-    avg_time_by_stage: Record<string, number>
-    ots_by_stage: Record<string, number>
-    overdue_ots: number
-    throughput_last_30d: number
-}
+export type { ProductionMetrics }
 
 export function useProductionMetrics() {
     return useQuery<ProductionMetrics>({

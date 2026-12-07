@@ -956,7 +956,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
                   {currentStageId === 'FINISHED' && (
                     <FinishedStep
                       order={order as WorkOrder}
-                      onUploadPhoto={mutations.uploadFinalPhoto}
+                      onUploadPhoto={async (file) => { await mutations.uploadFinalPhoto(file) }}
                       isUploadingPhoto={mutations.isUploadingPhoto}
                       onPrintCopy={async () => setIsDuplicateModalOpen(true)}
                       isDuplicating={mutations.isDuplicating}
