@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.125](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.124...v0.4.125) (2026-12-07)
+
+
+### ⚙️ Refactors
+
+* **accounting:** publica con post_entry los castigos, la recuperación y los ajustes de stock ([e083450](https://github.com/Patricoaa/ERPGrafico/commit/e0834505fb719eb4d05856cccbf694cedcbea3c3)), closes [#487](https://github.com/Patricoaa/ERPGrafico/issues/487)
+
 ### [0.4.124](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.123...v0.4.124) (2026-12-07)
 
 ### [0.4.123](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.122...v0.4.123) (2026-12-07)
