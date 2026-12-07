@@ -34,6 +34,9 @@ const ALLOWED_SUFFIXES = [
   'Timeline', 'Kanban', 'Banner', 'Footer', 'Notice',
   'Item', 'Category', 'Control', 'Toggle', 'Summary', 'Button', 'Feedback',
   'Skeleton', 'Results', 'Detail', 'Activity',
+  // Surface-less semantic parts (ADR-0182, naming-conventions.md §1.1)
+  'Choice', 'Cell', 'Row', 'List', 'Toolbar', 'EmptyState', 'Badge', 'Link',
+  'History', 'Screen', 'Stepper',
 ];
 
 /** Only PascalCase names are components; `formatDuration`, `touchRow`... are helpers. */

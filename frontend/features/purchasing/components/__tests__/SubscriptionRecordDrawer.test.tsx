@@ -8,7 +8,7 @@ vi.mock("@/hooks/useRecordById", () => ({
     useRecordById: (endpoint: string, id: number | null) => { m.byId(endpoint, id); return { record: m.record, isLoading: false, isError: m.isError } },
 }))
 vi.mock("@/components/shared", () => ({ SkeletonShell: ({ ariaLabel }: { ariaLabel: string }) => <div aria-label={ariaLabel} /> }))
-vi.mock("@/features/inventory", () => ({ ProductDrawerById: ({ id }: { id: number }) => <div>producto:{id}</div> }))
+vi.mock("@/features/inventory", () => ({ ProductByIdDrawer: ({ id }: { id: number }) => <div>producto:{id}</div> }))
 
 describe("SubscriptionRecordDrawer (ADR-0152)", () => {
     beforeEach(() => { m.record = null; m.isError = false; m.byId.mockReset() })

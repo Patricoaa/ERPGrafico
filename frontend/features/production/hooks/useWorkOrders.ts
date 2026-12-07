@@ -74,7 +74,7 @@ export function useWorkOrder(id: string | number) {
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['workOrder', String(id)],
         queryFn: async (): Promise<WorkOrder> => {
-            const res = await api.get(`/production/orders/${id}/`)
+            const res = await api.get<WorkOrder>(`/production/orders/${id}/`)
             return res.data
         },
         staleTime: staleTime.standard,

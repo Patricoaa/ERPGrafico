@@ -3,7 +3,7 @@
 import { DataCell, DocumentFieldGrid } from "@/components/shared"
 import { DocumentRefLink } from "@/features/documents"
 import type { Order, OrderLine } from "../../types"
-import { toNumber } from "./DocumentTotalsBox"
+import { toNumber } from "./DocumentTotalsSummary"
 import { DocumentProductsSection } from "./DocumentProductsSection"
 import { localDayOf } from '@/lib/utils'
 

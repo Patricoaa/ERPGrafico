@@ -259,7 +259,7 @@ const purchaseInvoiceTable = orderLineEntity.views({
     table: { columns: ["product", "quantity", "unitPrice", "subtotal", "ocs"] },
 }).table
 
-/** Read-only line tables of the document sheets. The totals live in `DocumentTotalsBox`, so no footer. */
+/** Read-only line tables of the document sheets. The totals live in `DocumentTotalsSummary`, so no footer. */
 export const orderLineViews = {
     sale: saleTable,
     // OC: "Recibido" and no OT column. `without("work_order_summary")` would not compile (TC-012).
