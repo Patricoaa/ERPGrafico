@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { Banner, Section, StatusBadge } from "@/components/shared"
+import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useTerminalSyncRun } from "../hooks/useTerminalSync"
@@ -52,7 +52,7 @@ function TerminalSyncRunDetailBody({ run }: { run: TerminalSyncRun }) {
     const status = terminalSyncRunStatus(run.status)
 
     return (
-        <div className="space-y-6">
+        <FormStack level="sections">
             <Section title="Importación">
                 <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
                 <Stat title="Proveedor" value={run.provider_name} plain />
@@ -85,7 +85,7 @@ function TerminalSyncRunDetailBody({ run }: { run: TerminalSyncRun }) {
                 <Stat title="Nuevas" value={run.created_count} />
                 <Stat title="Actualizadas" value={run.updated_count} />
             </Section>
-        </div>
+        </FormStack>
     )
 }
 

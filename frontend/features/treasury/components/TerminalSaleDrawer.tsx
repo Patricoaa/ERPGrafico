@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { MoneyDisplay, Section, StatusBadge } from "@/components/shared"
+import { FormStack, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
@@ -71,7 +71,7 @@ function TerminalSaleDetailBody({ sale }: { sale: TerminalSaleDetail }) {
     const status = terminalSaleStatus(sale.status)
 
     return (
-        <div className="space-y-6">
+        <FormStack level="sections">
             <Section title="Venta">
                 <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
                 <Stat title="Fecha y hora" value={formatDate(sale.transaction_at, true)} plain />
@@ -135,7 +135,7 @@ function TerminalSaleDetailBody({ sale }: { sale: TerminalSaleDetail }) {
                     }}
                 />
             </Section>
-        </div>
+        </FormStack>
     )
 }
 
