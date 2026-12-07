@@ -13,6 +13,7 @@ import {
     type FiscalMatchContext,
 } from "@/lib/dte"
 import type { FiscalMatchPickerPanelProps } from "@/features/tax"
+import { Button } from "@/components/ui/button"
 
 const FiscalMatchPickerPanel = dynamic<FiscalMatchPickerPanelProps>(
     () => import("@/features/tax").then((m) => m.FiscalMatchPickerPanel),
@@ -88,7 +89,7 @@ export function DteRegistrationPanel({
                     {data.pickedFiscalMatchFolio || data.folio})
                 </span>
             </div>
-            <button
+            <Button variant="unstyled"
                 type="button"
                 onClick={() => {
                     onChange({
@@ -100,7 +101,7 @@ export function DteRegistrationPanel({
                 className="text-muted-foreground hover:text-foreground underline underline-offset-2"
             >
                 Desvincular
-            </button>
+            </Button>
         </div>
     )
 

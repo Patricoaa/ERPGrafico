@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { memo, useState, useRef, useEffect, useCallback } from 'react'
 import { Input } from '@/components/ui/input'
-import { BaseModal, SummaryLine } from "@/components/shared"
+import { BaseModal, SummaryLine, IconButton } from "@/components/shared"
 import { cn } from '@/lib/utils'
 import { formatCurrency } from "@/lib/money"
 import { useTouchMode } from '@/hooks/useTouchMode'
@@ -141,14 +141,14 @@ function CartItemComponent({
             </Button>
 
             {isTouchMode ? (
-                <button
+                <Button variant="unstyled"
                     type="button"
                     className={cn("h-full w-14 select-none border-x border-border text-center font-mono text-base font-bold tabular-nums", isOverLimit && "text-destructive")}
                     onClick={() => onOpenNumpad(item.cartItemId, 'qty', item.qty)}
                     aria-label={`Cantidad ${item.qty}. Tocar para editar`}
                 >
                     {item.qty}
-                </button>
+                </Button>
             ) : (
                 <Input
                     type="number"
@@ -237,16 +237,15 @@ function CartItemComponent({
                 </Button>
             )}
             {posMode === 'SHOPPING' && (
-                <Button
+                <IconButton
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="size-control-lg rounded-sm text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                    className="size-control-lg rounded-sm text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive transition-all hover:scale-100"
                     onClick={() => onRemove(item.cartItemId)}
                     aria-label={`Eliminar ${item.name}`}
                 >
                     <Trash2 className="size-4" aria-hidden />
-                </Button>
+                </IconButton>
             )}
         </>
     )

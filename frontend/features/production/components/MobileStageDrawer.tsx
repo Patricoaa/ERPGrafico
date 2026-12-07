@@ -137,7 +137,7 @@ export function MobileStageDrawer({
                                         </span>
                                     </div>
                                 )}
-                                <button
+                                <Button variant="unstyled"
                                     type="button"
                                     disabled={disabled}
                                     aria-current={isViewing ? "step" : undefined}
@@ -207,7 +207,7 @@ export function MobileStageDrawer({
                                     </span>
 
                                     <Icon className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-                                </button>
+                                </Button>
                             </div>
                         )
                     })}

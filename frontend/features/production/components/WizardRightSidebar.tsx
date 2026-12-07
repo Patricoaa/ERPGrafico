@@ -31,6 +31,7 @@ import {
     HISTORY_KIND,
     type HistoryItem,
 } from "../lib/stageHistory"
+import { Button } from "@/components/ui/button"
 
 // ── Specs helpers (unchanged from before) ────────────────────────────────────
 
@@ -211,7 +212,7 @@ function HistoryContent({ history, currentStageId, stageFilter, onStageFilter }:
             {/* Stage filter chips — compact */}
             {stageGroups.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1 px-4 pt-2 pb-1.5 border-b border-border/50 shrink-0">
-                    <button
+                    <Button variant="unstyled"
                         type="button"
                         onClick={() => onStageFilter("ALL")}
                         className={cn(
@@ -222,11 +223,11 @@ function HistoryContent({ history, currentStageId, stageFilter, onStageFilter }:
                         )}
                     >
                         Todas
-                    </button>
+                    </Button>
                     {stageGroups.map((grp) => {
                         const isSelected = stageFilter === grp.stageId
                         return (
-                            <button
+                            <Button variant="unstyled"
                                 key={grp.stageId}
                                 type="button"
                                 onClick={() => onStageFilter(grp.stageId)}
@@ -238,7 +239,7 @@ function HistoryContent({ history, currentStageId, stageFilter, onStageFilter }:
                                 )}
                             >
                                 {grp.stageLabel}
-                            </button>
+                            </Button>
                         )
                     })}
                 </div>
@@ -384,7 +385,7 @@ export function WizardRightSidebar({
 
     const collapsedIconBar = (
         <div className="w-10 flex flex-col items-center gap-2 pt-3 bg-card h-full">
-            <button
+            <Button variant="unstyled"
                 type="button"
                 title="Especificaciones"
                 aria-label="Especificaciones"
@@ -392,9 +393,9 @@ export function WizardRightSidebar({
                 className="flex h-control-xs w-7 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
             >
                 <Settings2 className="h-3.5 w-3.5" />
-            </button>
+            </Button>
             {requiresApproval && isPending && (
-                <button
+                <Button variant="unstyled"
                     type="button"
                     title="Aprobación pendiente"
                     aria-label="Aprobación"
@@ -402,9 +403,9 @@ export function WizardRightSidebar({
                     className="flex h-control-xs w-7 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
                 >
                     <ClipboardCheck className="h-3.5 w-3.5" />
-                </button>
+                </Button>
             )}
-            <button
+            <Button variant="unstyled"
                 type="button"
                 title="Historial"
                 aria-label="Historial"
@@ -412,7 +413,7 @@ export function WizardRightSidebar({
                 className="flex h-control-xs w-7 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
             >
                 <History className="h-3.5 w-3.5" />
-            </button>
+            </Button>
         </div>
     )
 

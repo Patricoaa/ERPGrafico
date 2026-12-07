@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { MoneyDisplay, Section, StatusBadge } from "@/components/shared"
+import { FormStack, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { Button } from "@/components/ui/button"
@@ -65,7 +65,7 @@ function RcvDocumentDetailBody({ doc }: { doc: RcvDocumentDetail }) {
     const money = (amount: string) => <MoneyDisplay amount={amount} currency="CLP" />
 
     return (
-        <div className="space-y-6">
+        <FormStack level="sections">
             <Section title="Identificación">
                 <Stat title="Tipo de documento" value={formatRcvDteType(doc.dte_type, doc.dte_type_label)} plain />
                 <Stat title="Folio" value={doc.folio} />
@@ -123,7 +123,7 @@ function RcvDocumentDetailBody({ doc }: { doc: RcvDocumentDetail }) {
                     }}
                 />
             </Section>
-        </div>
+        </FormStack>
     )
 }
 

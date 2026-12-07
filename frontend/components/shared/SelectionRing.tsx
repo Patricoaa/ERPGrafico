@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Check, Minus } from "lucide-react"
 import { fadeInClass } from "./fade-in-class"
+import { Button } from "@/components/ui/button"
 
 type SelectionRingSize = "2xs" | "xs" | "sm" | "md" | "lg"
 
@@ -83,7 +84,7 @@ export function SelectionRing({
   }
 
   return (
-    <button
+    <Button variant="unstyled"
       ref={ref}
       type="button"
       role="checkbox"
@@ -135,6 +136,6 @@ export function SelectionRing({
           <Minus className={CHECK_SIZE[size]} strokeWidth={3} />
         </span>
       )}
-    </button>
+    </Button>
   )
 }

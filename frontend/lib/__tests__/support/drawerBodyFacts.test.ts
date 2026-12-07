@@ -217,6 +217,14 @@ describe("parseDrawerBody", () => {
         expect(f.rootPadding.map((p) => p.value)).toEqual(["px-4"])
     })
 
+    it("sigue un componente hijo local del mismo archivo: el padding de su raíz cuenta", () => {
+        const f = parseDrawerBody(wrap(
+            `<EntityDrawer archetype="ledger"><LedgerBody /></EntityDrawer>`,
+            `function LedgerBody() { return <div className="flex-1 p-6"><div className="p-2" /></div> }`,
+        ))
+        expect(f.rootPadding.map((p) => p.value)).toEqual(["p-6"])
+    })
+
     it("sin resolvedor o con import no relativo, el hijo se ignora", () => {
         const f = parseDrawerBody(wrap(`<EntityDrawer archetype="catalog"><Foo /></EntityDrawer>`, `import { Foo } from "lib-externa"`), () => null)
         expect(f.rootPadding).toEqual([])

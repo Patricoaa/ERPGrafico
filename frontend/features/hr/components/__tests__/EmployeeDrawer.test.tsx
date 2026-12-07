@@ -46,14 +46,21 @@ const openMenu = () => fireEvent.pointerDown(screen.getByRole("button", { name: 
 describe("EmployeeDrawer sobre EntityDrawer master (ADR-0170)", () => {
     beforeEach(() => { m.can.mockReset(); m.can.mockReturnValue(true); m.saveEmployee.mockClear() })
 
-    it("creación: pie «Confirmar Contratación» y sin pestañas de movimientos", () => {
+    it("creación: pie «Confirmar Contratación» y formulario plano sin pestañas", () => {
         setup({ employee: null })
         expect(screen.getByRole("button", { name: "Confirmar Contratación" })).toBeInTheDocument()
-        expect(screen.queryByRole("tab", { name: /Movimientos/ })).toBeNull()
+        expect(screen.queryByRole("tab")).toBeNull()
+        expect(screen.getByText("Contratación")).toBeInTheDocument()
+        expect(screen.getByText("Haberes Específicos")).toBeInTheDocument()
     })
 
-    it("con registro: «Actualizar Registro», riel y ⋮ con Archivar", () => {
+    it("con registro: pestaña Ficha con las 4 secciones, «Actualizar Registro», riel y ⋮ con Archivar", () => {
         setup()
+        expect(screen.getByRole("tab", { name: /Ficha/ })).toBeInTheDocument()
+        expect(screen.getByText("Contratación")).toBeInTheDocument()
+        expect(screen.getByText("Detalles de Jornada")).toBeInTheDocument()
+        expect(screen.getByText("Previsión y Salud")).toBeInTheDocument()
+        expect(screen.getByText("Haberes Específicos")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Actualizar Registro" })).toBeInTheDocument()
         expect(screen.getAllByTestId("rail")[0]).toHaveTextContent("employee")
         openMenu()

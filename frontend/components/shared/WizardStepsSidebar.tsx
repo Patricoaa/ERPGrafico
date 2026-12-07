@@ -303,7 +303,7 @@ export function WizardStepsSidebar({
                                     className={cn(rowBase, rowStatus)}
                                 >
                                     {/* Stretched link pattern: the whole row is a button */}
-                                    <button
+                                    <Button variant="unstyled"
                                         type="button"
                                         onClick={isClickable ? () => onStepClick(index) : undefined}
                                         disabled={!isClickable}

@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.117](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.116...v0.4.117) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **drawers:** cierra residuos de cuerpo, grilla y doble padding ([#441](https://github.com/Patricoaa/ERPGrafico/issues/441)) ([d1b9cef](https://github.com/Patricoaa/ERPGrafico/commit/d1b9cef34f4f3c91e435dfd8d1dc83697f5e7c7b))
+
+
+### ⚙️ Refactors
+
+* **hr:** unifica ficha y switches semanticos en EmployeeDrawer ([#441](https://github.com/Patricoaa/ERPGrafico/issues/441)) ([bf27939](https://github.com/Patricoaa/ERPGrafico/commit/bf279395c23d9c2f590fc27af209678a7865f181))
+
+### [0.4.116](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.115...v0.4.116) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **orders:** disable view tab counts on sales and purchasing orders ([a117c75](https://github.com/Patricoaa/ERPGrafico/commit/a117c757ecf6106781ad7a19d411baf1e6ea7ed3))
+
+
+### 🐛 Bug Fixes
+
+* **pos:** exhaustive-deps del POS a cero, con dos fallos reales ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 3c) ([5a739ef](https://github.com/Patricoaa/ERPGrafico/commit/5a739ef02a206585c6d3a633ab7299acfe44a4a0))
+
+
+### ⚙️ Refactors
+
+* **ui:** variante unstyled de Button y retiro de <button> nativos (ADR-0184, [#495](https://github.com/Patricoaa/ERPGrafico/issues/495)) ([bdf9368](https://github.com/Patricoaa/ERPGrafico/commit/bdf936828616818d4b5e8359dc45a67b49101aaf))
+
 ### [0.4.115](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.114...v0.4.115) (2026-12-07)
 
 

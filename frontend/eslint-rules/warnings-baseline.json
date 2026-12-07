@@ -1,26 +1,5 @@
 {
-  "components/layout": {
-    "no-restricted-syntax": 1
-  },
-  "components/shared": {
-    "no-restricted-syntax": 7
-  },
-  "features/inventory": {
-    "no-restricted-syntax": 1
-  },
   "features/pos": {
-    "no-restricted-syntax": 3
-  },
-  "features/production": {
-    "no-restricted-syntax": 6
-  },
-  "features/settings": {
     "no-restricted-syntax": 1
-  },
-  "features/treasury": {
-    "no-restricted-syntax": 1
-  },
-  "features/users": {
-    "no-restricted-syntax": 3
   }
 }

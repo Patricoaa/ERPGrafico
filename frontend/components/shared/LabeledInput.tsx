@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { FieldLegend } from "./FieldLegend"
 import { Eye, EyeOff } from "lucide-react"
 import { fadeInClass } from "./fade-in-class"
+import { Button } from "@/components/ui/button"
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -216,7 +217,7 @@ export const LabeledInput = forwardRef<
 
                     {/* Eye icon toggle for password fields - right side, only when has content */}
                     {isPassword && !disabled && hasContent && (
-                        <button
+                        <Button variant="unstyled"
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
                             onMouseDown={(e) => e.preventDefault()}
@@ -225,7 +226,7 @@ export const LabeledInput = forwardRef<
                             aria-pressed={showPassword}
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </fieldset>

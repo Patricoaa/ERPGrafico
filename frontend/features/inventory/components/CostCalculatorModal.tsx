@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card"
 import { Trash2, Calculator, Info, Minus, Plus, Package } from "lucide-react"
 import {
     BaseModal, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
-    SummaryPanel, SummaryPanelHeader, SummaryPanelLayout, SummaryTotal,
+    SummaryPanel, SummaryPanelHeader, SummaryPanelLayout, SummaryTotal, IconButton
 } from '@/components/shared'
 import { ProductGridPicker } from "@/components/selectors"
 import { toast } from "sonner"
@@ -331,16 +331,15 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
                                         </Select>
                                     }
                                     actions={
-                                        <Button
+                                        <IconButton
                                             type="button"
                                             variant="outline"
-                                            size="icon"
-                                            className="size-control-lg rounded-sm text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                                            className="size-control-lg rounded-sm text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive transition-all hover:scale-100"
                                             onClick={() => removeItem(item.id)}
                                             aria-label={`Quitar ${item.product.name}`}
                                         >
                                             <Trash2 className="size-4" aria-hidden />
-                                        </Button>
+                                        </IconButton>
                                     }
                                 />
                             ))}

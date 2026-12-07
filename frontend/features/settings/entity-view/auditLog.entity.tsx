@@ -12,6 +12,7 @@ import { Chip } from "@/components/shared"
 import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { hasEntityDrawer } from "@/lib/entity-drawers"
 import type { AuditCategory } from "../hooks/useAuditLogs"
+import { Button } from "@/components/ui/button"
 
 // ─── Slug → ENTITY_DRAWERS key map ───────────────────────────────────────────
 // Maps the backend entity_type slug to the ENTITY_DRAWERS key ("app.model" format)
@@ -133,7 +134,7 @@ function AuditEntityLinkCell({ value }: ValueRenderProps<"auditEntityLink">) {
 
     if (canOpen && drawerKey && entityId) {
         return (
-            <button
+            <Button variant="unstyled"
                 type="button"
                 className="flex items-center gap-1.5 text-left group"
                 onClick={(e) => {
@@ -145,7 +146,7 @@ function AuditEntityLinkCell({ value }: ValueRenderProps<"auditEntityLink">) {
                     {entityLabel}
                 </DataCell.Text>
                 <ExternalLink className="size-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-            </button>
+            </Button>
         )
     }
 

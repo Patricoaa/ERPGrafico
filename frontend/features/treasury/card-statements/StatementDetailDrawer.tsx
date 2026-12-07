@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { CheckCircle, FileText, XCircle } from "lucide-react"
 import { ActionConfirmModal, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
-import { EntityDrawer } from "@/features/_shared"
+import { EntityDrawer, relationsTab } from "@/features/_shared"
 import { useCardStatement, useStatementCharges, useCardStatementMutations } from "../hooks/useCardStatements"
 import { PayStatementModal } from "./PayStatementModal"
 import { mapToStatementChargeRows } from "./utils"
@@ -58,12 +58,15 @@ export function StatementDetailDrawer({ statementId, open, onOpenChange }: State
                 actions={canAct ? [{ id: "cancel", label: "Anular", icon: XCircle, destructive: true, disabled: isCanceling, onClick: () => setCancelOpen(true) }] : []}
             >
                 <EntityDrawer.Tabs
-                    tabs={[{
-                        value: "detail",
-                        label: "Detalle",
-                        icon: FileText,
-                        content: stmt ? <StatementBody stmt={stmt} rows={mergedRows} isLoading={chargesLoading} /> : null,
-                    }]}
+                    tabs={[
+                        {
+                            value: "detail",
+                            label: "Detalle",
+                            icon: FileText,
+                            content: stmt ? <StatementBody stmt={stmt} rows={mergedRows} isLoading={chargesLoading} /> : null,
+                        },
+                        relationsTab("treasury.creditcardstatement", stmt?.id),
+                    ]}
                 />
             </EntityDrawer>
 

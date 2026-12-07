@@ -30,6 +30,7 @@ import { useUnbilledCharges } from '../hooks/useUnbilledCharges'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { useUnbilledAnalyticsData } from "@/features/treasury/hooks/useUnbilledAnalyticsData"
 import type { Granularity } from "@/lib/analytics-helpers"
+import { Button } from "@/components/ui/button"
 
 interface UnbilledChargesClientViewProps {
     /** Banco específico. Si se omite, agrega las tarjetas de todos los bancos. */
@@ -232,7 +233,7 @@ export function UnbilledChargesClientView({
                         <div className="flex items-center gap-2">
                             <ToolbarCreateButton label="Agregar Cargo" onClick={handleAddChargeClick} />
                             {toolbarActions.map(a => (
-                                <button
+                                <Button variant="unstyled"
                                     key={a.key}
                                     type="button"
                                     onClick={a.onClick}
@@ -240,7 +241,7 @@ export function UnbilledChargesClientView({
                                 >
                                     {a.icon && <a.icon className="h-3.5 w-3.5" />}
                                     {a.label}
-                                </button>
+                                </Button>
                             ))}
                         </div>
                     )}

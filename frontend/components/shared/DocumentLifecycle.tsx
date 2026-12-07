@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { stageIntent } from "@/lib/workflow-status"
 import { StatusBadge } from "./StatusBadge"
+import { Button } from "@/components/ui/button"
 
 /**
  * Franja de ciclo de la ficha documental (ADR-0083, contrato component-document-sheet.md §3).
@@ -80,7 +81,7 @@ export function DocumentLifecycle({ steps, onStepClick, activeStepId, className 
                             return (
                                 <li key={step.id} className="flex min-w-0 flex-1 items-center">
                                     {onStepClick ? (
-                                        <button
+                                        <Button variant="unstyled"
                                             type="button"
                                             onClick={() => onStepClick(step.id)}
                                             aria-pressed={isActive}
@@ -91,7 +92,7 @@ export function DocumentLifecycle({ steps, onStepClick, activeStepId, className 
                                             )}
                                         >
                                             {content}
-                                        </button>
+                                        </Button>
                                     ) : (
                                         <div className="flex min-w-0 items-center gap-2 px-1.5 py-1">{content}</div>
                                     )}

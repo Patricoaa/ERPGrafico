@@ -19,6 +19,8 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Adds nothing: see the early return in <Button> (ADR-0184).
+        unstyled: "",
       },
       size: {
         default: "h-control-lg px-4 py-2 has-[>svg]:px-3",
@@ -47,6 +49,9 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot : "button"
+
+  // Rows, selection controls and disclosure headers bring their whole look: same DOM as <button>.
+  if (variant === "unstyled") return <Comp className={className} {...props} />
 
   return (
     <Comp

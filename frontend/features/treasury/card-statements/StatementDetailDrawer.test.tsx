@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { StatementDetailDrawer } from "./StatementDetailDrawer"
@@ -12,6 +13,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("@/features/comments", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/comments")>(),
     EntitySidebar: () => null,
+}))
+vi.mock("@/features/documents", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/documents")>(),
+    DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div data-testid="relations-tab">{label}#{id}</div>,
 }))
 vi.mock("../hooks/useCardStatements", () => ({
     useCardStatement: () => ({ data: m.statement.current, isLoading: false, isError: false }),
@@ -55,5 +60,13 @@ describe("StatementDetailDrawer sobre EntityDrawer record (ADR-0170)", () => {
         setup()
         await screen.findByText("11/2026")
         expect(screen.queryByRole("button", { name: "Acciones" })).toBeNull()
+    })
+
+    it("muestra la pestaña Relaciones cuando el estado de cuenta está cargado", async () => {
+        m.statement.current = stmt("OPEN")
+        setup()
+        const relTab = await screen.findByRole("tab", { name: /Relaciones/ })
+        await userEvent.click(relTab)
+        expect(screen.getByTestId("relations-tab")).toHaveTextContent("treasury.creditcardstatement#9")
     })
 })

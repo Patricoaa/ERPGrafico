@@ -8,6 +8,7 @@ import { useBundles, useComposition, useSaveComposition } from "../hooks/useRbac
 import type { AppGroup } from "@/types/entities"
 import type { RbacBundle } from "../api/rbacApi"
 import { compositionSchema, type CompositionFormValues } from "./RoleCompositionEditor.schema"
+import { Button } from "@/components/ui/button"
 
 interface RoleCompositionEditorProps {
     group: AppGroup
@@ -173,13 +174,13 @@ export function RoleCompositionEditor({ group, onSuccess, readOnly }: RoleCompos
             )}
 
             {!isDisabled && (
-                <button
+                <Button variant="unstyled"
                     type="submit"
                     disabled={saveComposition.isPending}
                     className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                     {saveComposition.isPending ? "Guardando..." : "Guardar"}
-                </button>
+                </Button>
             )}
         </form>
     )
