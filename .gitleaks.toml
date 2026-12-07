@@ -1,16 +1,22 @@
 # Detección de secretos en CI (job `Security Scan`). Solo se escanean los commits nuevos.
 # Las reglas predeterminadas cubren claves de proveedor; las de abajo cubren lo que se les escapa.
 # Un falso positivo se resuelve con una allowlist estrecha, nunca desactivando la regla.
+#
+# `keywords` es un prefiltro: si ninguna aparece en el archivo, la regex no se evalúa. Una regla
+# nueva sin su keyword queda muda; `.github/scripts/secret-scan-selftest.sh` lo detecta.
 
 [extend]
 useDefault = true
 
 [[rules]]
 id = "url-with-password"
-description = "URL de Postgres o Redis con contraseña"
-regex = '''(?:postgres(?:ql)?|rediss?)://[^:/\s"'@]*:([^@/\s"'$\{<]{3,})@[^\s"'/]+'''
+description = "URL con credenciales en el esquema"
+# Cualquier esquema (`postgresql+psycopg://`, `smtp://`, `amqp://`, `https://user:pass@`, no solo
+# Postgres/Redis). `$`, `{` y `<` quedan fuera para no marcar plantillas ni f-strings.
+# Una contraseña con `@` crudo no se cubre: no es una URI válida; se escribe como `%40`.
+regex = '''[a-zA-Z][a-zA-Z0-9+.\-]*://[^:/\s"'@${]*:([^@\s"'/$\{<]{3,})@[^\s"'/]+'''
 secretGroup = 1
-keywords = ["postgres", "redis"]
+keywords = ["postgres", "redis", "smtp", "amqp", "mysql", "mongodb", "ftp", "https", "http"]
 
   [[rules.allowlists]]
   description = "Hosts locales de desarrollo y CI"
@@ -37,12 +43,12 @@ keywords = ["secret_key", "aws_secret_access_key"]
 
 # Falsos positivos conocidos de las reglas predeterminadas, acotados a regla y archivo.
 [[allowlists]]
-description = "Ejemplo de curl en la documentación de una skill"
+description = "Tokens de ejemplo en la documentación de una skill; un token real ahí sigue fallando"
 targetRules = ["curl-auth-header"]
 condition = "AND"
 paths = ['''\.agents/.*/doc-generator/SKILL\.md$''']
-regexTarget = "line"
-regexes = ['''api\.example\.com|Authorization''']
+regexTarget = "secret"
+regexes = ['''(?i)^(?:your_token|token)$''']
 
 [[allowlists]]
 description = "Filtro ORM que menciona tab_key, no es una clave"

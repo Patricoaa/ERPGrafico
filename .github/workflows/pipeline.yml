@@ -244,6 +244,10 @@ jobs:
   security:
     name: Security Scan
     runs-on: ubuntu-24.04
+    env:
+      # `git log` hides merge diffs, so a secret pasted while resolving a conflict would only
+      # exist in the merge commit and never be scanned. The self-test depends on this flag.
+      LOG_OPTS_EXTRA: "--diff-merges=first-parent"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -270,7 +274,7 @@ jobs:
           status=0
           out=$(docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner --no-color \
-            --log-opts="$range" 2>&1) || status=$?
+            --log-opts="$LOG_OPTS_EXTRA $range" 2>&1) || status=$?
           echo "$out"
           if [ "$status" -ne 0 ]; then
             echo "::error::Secret scan failed. A real secret in a pushed commit is already public: rotate it first, then remove it."
@@ -280,6 +284,10 @@ jobs:
             echo "::error::Secret scan could not read the commits; nothing was verified."
             exit 1
           fi
+
+      - name: Secret scan self-test (blocking)
+        # Proves the rules and the merge handling still detect; see the script for the cases.
+        run: ./.github/scripts/secret-scan-selftest.sh .gitleaks.toml "$LOG_OPTS_EXTRA"
 
       - name: Setup Python
         uses: actions/setup-python@v7
