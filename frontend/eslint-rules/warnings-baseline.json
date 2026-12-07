@@ -91,10 +91,6 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/treasury": {
-    "@typescript-eslint/no-non-null-assertion": 5,
-    "@typescript-eslint/no-unsafe-assignment": 10,
-    "@typescript-eslint/no-unsafe-member-access": 1,
-    "@typescript-eslint/no-unsafe-return": 9,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 17
   },
@@ -109,9 +105,8 @@
   },
   "hooks": {
     "(no-rule)": 1,
-    "@typescript-eslint/no-unsafe-assignment": 5,
-    "@typescript-eslint/no-unsafe-call": 1,
-    "@typescript-eslint/no-unsafe-member-access": 3,
+    "@typescript-eslint/no-unsafe-assignment": 2,
+    "@typescript-eslint/no-unsafe-member-access": 1,
     "@typescript-eslint/no-unsafe-return": 1,
     "react-hooks/exhaustive-deps": 1
   },

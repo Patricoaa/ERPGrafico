@@ -16,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const baselinePath = path.join(root, "eslint-rules", "warnings-baseline.json")
 const update = process.argv.includes("--update")
 
-const eslint = new ESLint({ cwd: root, cache: true, cacheLocation: ".eslintcache-ratchet" })
+const eslint = new ESLint({ cwd: root })
 const results = await eslint.lintFiles(["."])
 const { errors, cells } = census(results, root)
 
