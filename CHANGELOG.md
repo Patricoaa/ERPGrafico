@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.123](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.122...v0.4.123) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **tax:** el asiento del F29 cuadra y se publica con post_entry ([f41ea89](https://github.com/Patricoaa/ERPGrafico/commit/f41ea8989698637482febe11f5cb872d0e1b4132)), closes [#487](https://github.com/Patricoaa/ERPGrafico/issues/487)
+
 ### [0.4.122](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.121...v0.4.122) (2026-12-07)
 
 
