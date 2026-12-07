@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi } from "vitest"
 import { CardSurface, CardRail } from "./CardSurface"
+import { Button } from "@/components/ui/button"
 
 describe("CardSurface selection semantics", () => {
     it("does not announce a navigable card as a toggle when `selected` is omitted", () => {
@@ -60,7 +61,7 @@ describe("CardSurface keyboard", () => {
         render(
             <CardSurface onClick={onOpen}>
                 Tarea
-                <button type="button" onClick={(e) => { e.stopPropagation(); onApprove() }}>Aprobar</button>
+                <Button type="button" onClick={(e) => { e.stopPropagation(); onApprove() }}>Aprobar</Button>
             </CardSurface>
         )
         await userEvent.tab()

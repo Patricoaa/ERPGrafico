@@ -9,6 +9,7 @@ import {
     useEntityCollection,
     type CollectionSource,
 } from "@/components/entity-view"
+import { Button } from "@/components/ui/button"
 
 interface Doc {
     id: number
@@ -52,7 +53,7 @@ function Harness({ source, onOpen, withRail = true, railSide = "left", withFoote
     })
     return (
         <EntityViewProvider opener={{ open: vi.fn(), labelOf: () => undefined }}>
-            <Collection.Root collection={collection} onOpen={onOpen} label="Documentos" defaultView="card" selection={bulk ? "bulk" : "none"} actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} onOpen={onOpen} label="Documentos" defaultView="card" selection={bulk ? "bulk" : "none"} actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={views.card} />
             </Collection.Root>
         </EntityViewProvider>

@@ -39,6 +39,7 @@ const ALLOWED_SUFFIXES = [
 /** Only PascalCase names are components; `formatDuration`, `touchRow`... are helpers. */
 const isComponentName = (name) => /^[A-Z]/.test(name);
 
+/** @type {import('eslint').Rule.RuleModule} */
 const rule = {
   meta: {
     type: 'suggestion',

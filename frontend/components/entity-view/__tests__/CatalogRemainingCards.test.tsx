@@ -13,6 +13,7 @@ import type { Attribute } from "@/features/inventory/hooks/useAttributes"
 import type { BankOverviewData } from "@/features/treasury/hooks/useBankOverview"
 import type { PaymentMethod, PaymentTerminalProvider, Terminal } from "@/features/treasury/types"
 import type { Partner } from "@/features/contacts"
+import { Button } from "@/components/ui/button"
 
 function Provider({ children }: { children: React.ReactNode }) {
     return <EntityViewProvider opener={{ open: vi.fn(), labelOf: () => undefined }}>{children}</EntityViewProvider>
@@ -211,7 +212,7 @@ function AttributeHarness() {
     const collection = useEntityCollection(attributeEntity, { rows: ATTRIBUTES })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Atributos" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Atributos" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={attributeViews.card} />
             </Collection.Root>
         </Provider>
@@ -222,7 +223,7 @@ function PaymentMethodHarness() {
     const collection = useEntityCollection(paymentMethodEntity, { rows: PAYMENT_METHODS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Medios de pago" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Medios de pago" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={paymentMethodViews.card} />
             </Collection.Root>
         </Provider>
@@ -233,7 +234,7 @@ function BankHarness() {
     const collection = useEntityCollection(bankEntity, { rows: BANK_ROWS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Bancos" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Bancos" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={bankViews.card} />
             </Collection.Root>
         </Provider>
@@ -244,7 +245,7 @@ function BankCheckingHarness() {
     const collection = useEntityCollection(bankCheckingAccountEntity, { rows: CHECKING_ACCOUNTS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Cuentas corrientes" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Cuentas corrientes" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={bankCheckingAccountViews.card} />
             </Collection.Root>
         </Provider>
@@ -255,7 +256,7 @@ function BankCreditHarness() {
     const collection = useEntityCollection(bankCreditCardEntity, { rows: CREDIT_CARDS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Tarjetas de crédito" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Tarjetas de crédito" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={bankCreditCardViews.card} />
             </Collection.Root>
         </Provider>
@@ -266,7 +267,7 @@ function PosTerminalHarness() {
     const collection = useEntityCollection(posTerminalEntity, { rows: TERMINALS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Terminales POS" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Terminales POS" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={posTerminalViews.card} />
             </Collection.Root>
         </Provider>
@@ -277,7 +278,7 @@ function TerminalProviderHarness() {
     const collection = useEntityCollection(terminalProviderEntity, { rows: TERMINAL_PROVIDERS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Proveedores de terminal" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Proveedores de terminal" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={terminalProviderViews.card} />
             </Collection.Root>
         </Provider>
@@ -288,7 +289,7 @@ function PartnerHarness() {
     const collection = useEntityCollection(partnerEntity, { rows: PARTNERS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Socios" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Socios" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={partnerViews.card} />
             </Collection.Root>
         </Provider>

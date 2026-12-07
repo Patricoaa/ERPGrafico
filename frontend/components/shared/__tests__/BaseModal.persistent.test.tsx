@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest"
 
 import { BaseModal } from "../BaseModal"
 import { PersistentPanelContext } from "../PersistentPanelContext"
+import { Button } from "@/components/ui/button"
 
 /** ADR-0101 §10: dentro de una pestaña un modal es un panel a tamaño completo, no un diálogo centrado. */
 beforeAll(() => {
@@ -13,7 +14,7 @@ describe("BaseModal inside a workspace tab", () => {
     it("renders as a full-size panel (no centred dialog) with title, body and footer", () => {
         render(
             <PersistentPanelContext.Provider value={true}>
-                <BaseModal open onOpenChange={() => {}} title="Nuevo presupuesto" footer={<button>Guardar</button>}>
+                <BaseModal open onOpenChange={() => {}} title="Nuevo presupuesto" footer={<Button>Guardar</Button>}>
                     <p>contenido</p>
                 </BaseModal>
             </PersistentPanelContext.Provider>,

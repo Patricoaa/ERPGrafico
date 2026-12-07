@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { vi, describe, it, expect } from "vitest"
 import { Package, Truck, CreditCard } from "lucide-react"
 import { WizardStepsSidebar } from "@/components/shared"
+import { Button } from "@/components/ui/button"
 
 describe("WizardStepsSidebar — status board rail", () => {
     const baseSteps = [
@@ -134,9 +135,9 @@ describe("WizardStepsSidebar — status board rail", () => {
                 currentStep={1}
                 steps={baseSteps}
                 renderStepActions={(step, index) => (
-                    <button aria-label={`action-${index}`} data-testid={`action-${index}`}>
+                    <Button aria-label={`action-${index}`} data-testid={`action-${index}`}>
                         x
-                    </button>
+                    </Button>
                 )}
             />,
         )
@@ -154,7 +155,7 @@ describe("WizardStepsSidebar — status board rail", () => {
                 currentStep={1}
                 steps={baseSteps}
                 renderStepActions={(step, index) => (
-                    <button aria-label={`action-${index}`}>x</button>
+                    <Button aria-label={`action-${index}`}>x</Button>
                 )}
             />,
         )
@@ -333,7 +334,7 @@ describe("WizardStepsSidebar — status board rail", () => {
                 steps={baseSteps}
                 collapsed
                 onToggleCollapsed={vi.fn()}
-                renderStepActions={() => <button aria-label="action">x</button>}
+                renderStepActions={() => <Button aria-label="action">x</Button>}
             />,
         )
         expect(screen.queryByRole("button", { name: "action" })).not.toBeInTheDocument()
