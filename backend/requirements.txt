@@ -24,7 +24,7 @@ pyxlsb==1.0.10
 whitenoise==6.12.0
 django-storages[boto3]==1.14.6
 django-imagekit==6.1.1
-cryptography==50.0.2
+cryptography==51.0.1
 requests==2.34.2
 rapidfuzz==3.14.6
 daphne==4.2.3
