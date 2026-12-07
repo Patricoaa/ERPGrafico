@@ -22,7 +22,6 @@ export const NO_UNSAFE_BASELINE = {
     "components/shared/StatusBadge.tsx": 1,
     "features/billing/api/billingApi.ts": 1,
     "features/contacts/api/partnersApi.ts": 11,
-    "features/credits/api/creditsApi.ts": 10,
     "features/inventory/api/inventoryApi.ts": 10,
     "features/inventory/hooks/useStockMoves.ts": 1,
     "features/notifications/hooks/useNotifications.ts": 3,
@@ -30,11 +29,9 @@ export const NO_UNSAFE_BASELINE = {
     "features/sales/components/checkout/SalesCheckoutWizardView.tsx": 11,
     "features/settings/api/settingsApi.ts": 4,
     "features/users/api/usersApi.ts": 3,
-    "features/workflow/api/workflowApi.ts": 10,
     "hooks/useAllowedPaymentMethods.ts": 3,
     "hooks/useStockValidation.ts": 1,
     "lib/server-fetch.ts": 2,
-    "scripts/clean_detail_clients.ts": 19,
 }
 
 export const NO_UNSAFE_ALLOWLIST_FILES = Object.keys(NO_UNSAFE_BASELINE)
