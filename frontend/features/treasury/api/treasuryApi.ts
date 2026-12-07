@@ -196,7 +196,7 @@ export const treasuryApi = {
     },
 
     createTerminalBatch: async (payload: TerminalBatchCreatePayload): Promise<TerminalBatch> => {
-        const { data } = await api.post('/treasury/terminal-batches/', payload)
+        const { data } = await api.post<TerminalBatch>('/treasury/terminal-batches/', payload)
         return data
     },
 
@@ -282,8 +282,8 @@ export const treasuryApi = {
     },
 
     getBankOverview: async (id: number): Promise<Record<string, unknown>> => {
-        const { data } = await api.get(`/treasury/banks/${id}/overview/`)
-        return data as Record<string, unknown>
+        const { data } = await api.get<Record<string, unknown>>(`/treasury/banks/${id}/overview/`)
+        return data
     },
 
     // ========== Movements ==========
@@ -323,10 +323,10 @@ export const treasuryApi = {
     // ========== Payments ==========
 
     createPayment: async (payload: FormData): Promise<Record<string, unknown>> => {
-        const { data } = await api.post('/treasury/payments/', payload, {
+        const { data } = await api.post<Record<string, unknown>>('/treasury/payments/', payload, {
             headers: { 'Content-Type': 'multipart/form-data' },
         })
-        return data as Record<string, unknown>
+        return data
     },
 
     createCardPurchase: async (payload: {
@@ -342,8 +342,8 @@ export const treasuryApi = {
         client_reference?: string
         notes?: string
     }): Promise<Record<string, unknown>> => {
-        const { data } = await api.post('/treasury/movements/card-purchase/', payload)
-        return data as Record<string, unknown>
+        const { data } = await api.post<Record<string, unknown>>('/treasury/movements/card-purchase/', payload)
+        return data
     },
 
     /** Alta de pago/movimiento desde el formulario (con clave de idempotencia). */
@@ -367,8 +367,8 @@ export const treasuryApi = {
     },
 
     updatePayment: async (id: number, payload: PaymentUpdatePayload): Promise<Record<string, unknown>> => {
-        const { data } = await api.patch(`/treasury/payments/${id}/`, payload)
-        return data as Record<string, unknown>
+        const { data } = await api.patch<Record<string, unknown>>(`/treasury/payments/${id}/`, payload)
+        return data
     },
 
     // ========== POS Sessions ==========
@@ -391,16 +391,16 @@ export const treasuryApi = {
     // ========== Monthly Invoices ==========
 
     generateInvoice: async (formData: FormData): Promise<Record<string, unknown>> => {
-        const { data } = await api.post('/treasury/terminal-batches/generate_invoice/', formData, {
+        const { data } = await api.post<Record<string, unknown>>('/treasury/terminal-batches/generate_invoice/', formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
         })
-        return data as Record<string, unknown>
+        return data
     },
 
     // ========== Contacts (cross-feature) ==========
 
     getContact: async (id: number): Promise<ContactBrief & Partial<PartnerCapitalInfo>> => {
-        const response = await api.get(`/contacts/${id}/`)
+        const response = await api.get<ContactBrief & Partial<PartnerCapitalInfo>>(`/contacts/${id}/`)
         return response.data
     },
 
@@ -412,12 +412,12 @@ export const treasuryApi = {
     // ========== Bank Statements ==========
 
     getStatements: async (filters?: Record<string, unknown>): Promise<Record<string, unknown>[]> => {
-        const response = await api.get('/treasury/statements/', { params: filters })
+        const response = await api.get<{ results: Record<string, unknown>[] }>('/treasury/statements/', { params: filters })
         return response.data.results
     },
 
     getStatement: async (id: number): Promise<Record<string, unknown>> => {
-        const response = await api.get(`/treasury/statements/${id}/`)
+        const response = await api.get<Record<string, unknown>>(`/treasury/statements/${id}/`)
         return response.data
     },
 
@@ -452,7 +452,17 @@ export const treasuryApi = {
         if (cutOffDate) {
             params.cut_off_date = cutOffDate
         }
-        const response = await api.get('/treasury/card-statements/unbilled-charges/', { params })
+        const response = await api.get<{
+        charges: PendingChargeRow[]
+        upcoming_installments: UpcomingInstallment[]
+        summary: {
+            total: number
+            count: number
+            charges: number
+            installments: number
+        }
+        forecast: UnbilledForecast
+    }>('/treasury/card-statements/unbilled-charges/', { params })
         // eslint-disable-next-line pagination/no-raw-response-data -- custom @action, not paginated
         return response.data
     },
@@ -464,7 +474,7 @@ export const treasuryApi = {
         description?: string
         date?: string
     }): Promise<PendingChargeRow> => {
-        const { data } = await api.post('/treasury/card-statements/add-charge/', payload)
+        const { data } = await api.post<PendingChargeRow>('/treasury/card-statements/add-charge/', payload)
         return data
     },
 
@@ -475,7 +485,7 @@ export const treasuryApi = {
         description?: string
         date?: string
     }): Promise<PendingChargeRow> => {
-        const { data } = await api.post('/treasury/card-statements/update-charge/', payload)
+        const { data } = await api.post<PendingChargeRow>('/treasury/card-statements/update-charge/', payload)
         return data
     },
 
@@ -492,7 +502,7 @@ export const treasuryApi = {
         minimum_payment?: number | string
         notes?: string
     }): Promise<BillChargesResponse> => {
-        const { data } = await api.post('/treasury/card-statements/bill-charges/', payload)
+        const { data } = await api.post<BillChargesResponse>('/treasury/card-statements/bill-charges/', payload)
         return data
     },
 
@@ -501,7 +511,7 @@ export const treasuryApi = {
     getCardAnalytics: async (
         params?: { card_account?: number; months?: number; granularity?: string },
     ): Promise<TcHubAnalyticsResponse> => {
-        const { data } = await api.get('/treasury/card-statements/analytics/', { params })
+        const { data } = await api.get<TcHubAnalyticsResponse>('/treasury/card-statements/analytics/', { params })
         return data
     },
 

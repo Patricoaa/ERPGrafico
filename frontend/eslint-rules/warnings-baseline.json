@@ -18,10 +18,6 @@
     "@typescript-eslint/no-non-null-assertion": 3,
     "react-hooks/exhaustive-deps": 2
   },
-  "features/credits": {
-    "@typescript-eslint/no-unsafe-member-access": 1,
-    "@typescript-eslint/no-unsafe-return": 9
-  },
   "features/documents": {
     "forms/must-use-hook": 1,
     "react-hooks/exhaustive-deps": 1
@@ -69,10 +65,6 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/treasury": {
-    "@typescript-eslint/no-non-null-assertion": 5,
-    "@typescript-eslint/no-unsafe-assignment": 10,
-    "@typescript-eslint/no-unsafe-member-access": 1,
-    "@typescript-eslint/no-unsafe-return": 9,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 17
   },
@@ -81,22 +73,13 @@
     "no-restricted-syntax": 3
   },
   "features/workflow": {
-    "@typescript-eslint/no-unsafe-return": 10,
     "react-hooks/exhaustive-deps": 5
   },
   "hooks": {
     "(no-rule)": 1,
-    "@typescript-eslint/no-unsafe-assignment": 3,
-    "@typescript-eslint/no-unsafe-call": 1,
-    "@typescript-eslint/no-unsafe-member-access": 2,
     "react-hooks/exhaustive-deps": 1
   },
   "lib": {
     "@typescript-eslint/no-non-null-assertion": 5
-  },
-  "scripts": {
-    "@typescript-eslint/no-unsafe-assignment": 6,
-    "@typescript-eslint/no-unsafe-call": 5,
-    "@typescript-eslint/no-unsafe-member-access": 8
   }
 }

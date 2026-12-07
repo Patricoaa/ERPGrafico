@@ -20,7 +20,6 @@ import noDirectDialogUsage from "./eslint-rules/no-direct-dialog-usage.mjs";
 import entityViewGuards from "./eslint-rules/entity-view-guards.mjs";
 import dateHandling from "./eslint-rules/date-handling.mjs";
 import fsdNoCrossFeatureInternals from "./eslint-rules/fsd-no-cross-feature-internals.mjs";
-import { NO_UNSAFE_ALLOWLIST_FILES } from "./eslint-rules/no-unsafe-allowlist.mjs";
 
 const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
   ".next/**",
@@ -114,20 +113,6 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
       "fixStyle": "inline-type-imports",
       "disallowTypeAnnotations": true,
     }],
-  },
-}, // Ratchet P1.6 — the no-unsafe-* rules above run at `error` globally; the
-// files listed in the allowlist carry the legacy debt and are pinned back to `warn`. The
-// guard test (lib/__tests__/no-unsafe.contract.test.ts) enforces that no file
-// outside this list carries a violation and that counts never grow. Migrating
-// a file = fixing its warnings and removing its entry from
-// eslint-rules/no-unsafe-allowlist.mjs in the same change.
-{
-  files: NO_UNSAFE_ALLOWLIST_FILES,
-  rules: {
-    "@typescript-eslint/no-unsafe-assignment": "warn",
-    "@typescript-eslint/no-unsafe-call": "warn",
-    "@typescript-eslint/no-unsafe-member-access": "warn",
-    "@typescript-eslint/no-unsafe-return": "warn",
   },
 }, // Feature zero-any enforcement (error for clean features, warn for pending migration)
 {

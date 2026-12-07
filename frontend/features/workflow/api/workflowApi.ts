@@ -201,8 +201,8 @@ export const rejectTask = async (id: number, notes?: string): Promise<TaskDecisi
     return response.data
 }
 
-export const updateTask = async (id: number, payload: Record<string, unknown>) => {
-    const response = await api.patch(`/workflow/tasks/${id}/`, payload)
+export const updateTask = async (id: number, payload: Record<string, unknown>): Promise<Task> => {
+    const response = await api.patch<Task>(`/workflow/tasks/${id}/`, payload)
     return response.data
 }
 
@@ -217,13 +217,13 @@ export const getUnreadNotificationCount = async (): Promise<number> => {
     return response.data.count
 }
 
-export const markNotificationRead = async (id: number) => {
-    const response = await api.post(`workflow/notifications/${id}/mark_read/`)
+export const markNotificationRead = async (id: number): Promise<{ status: string }> => {
+    const response = await api.post<{ status: string }>(`workflow/notifications/${id}/mark_read/`)
     return response.data
 }
 
-export const markAllNotificationsRead = async () => {
-    const response = await api.post(`workflow/notifications/mark_all_read/`)
+export const markAllNotificationsRead = async (): Promise<{ status: string }> => {
+    const response = await api.post<{ status: string }>(`workflow/notifications/mark_all_read/`)
     return response.data
 }
 
@@ -234,13 +234,13 @@ export const getNotificationRules = async (): Promise<NotificationRule[]> => {
     return response.data
 }
 
-export const updateNotificationRule = async (id: number, data: NotificationRulePayload) => {
-    const response = await api.patch(`workflow/notification-rules/${id}/`, data)
+export const updateNotificationRule = async (id: number, data: NotificationRulePayload): Promise<NotificationRule> => {
+    const response = await api.patch<NotificationRule>(`workflow/notification-rules/${id}/`, data)
     return response.data
 }
 
-export const createNotificationRule = async (data: NotificationRulePayload) => {
-    const response = await api.post(`workflow/notification-rules/`, data)
+export const createNotificationRule = async (data: NotificationRulePayload): Promise<NotificationRule> => {
+    const response = await api.post<NotificationRule>(`workflow/notification-rules/`, data)
     return response.data
 }
 
@@ -251,19 +251,19 @@ export const getAssignmentRules = async (): Promise<WorkflowRule[]> => {
     return response.data
 }
 
-export const updateAssignmentRule = async (id: number, data: AssignmentRulePayload) => {
-    const response = await api.patch(`workflow/assignment-rules/${id}/`, data)
+export const updateAssignmentRule = async (id: number, data: AssignmentRulePayload): Promise<WorkflowRule> => {
+    const response = await api.patch<WorkflowRule>(`workflow/assignment-rules/${id}/`, data)
     return response.data
 }
 
-export const createAssignmentRule = async (data: AssignmentRulePayload) => {
-    const response = await api.post(`workflow/assignment-rules/`, data)
+export const createAssignmentRule = async (data: AssignmentRulePayload): Promise<WorkflowRule> => {
+    const response = await api.post<WorkflowRule>(`workflow/assignment-rules/`, data)
     return response.data
 }
 
 // Workflow Settings
-export const updateWorkflowSettings = async (data: Record<string, unknown>) => {
-    const response = await api.patch("/workflow/settings/current/", data)
+export const updateWorkflowSettings = async (data: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const response = await api.patch<Record<string, unknown>>("/workflow/settings/current/", data)
     return response.data
 }
 
@@ -298,10 +298,10 @@ export const saveApprovalPolicy = async (
     payload: ApprovalPolicyPayload & { id?: number }
 ): Promise<ApprovalPolicy> => {
     if (payload.id) {
-        const response = await api.patch(`/workflow/approval-policies/${payload.id}/`, payload)
+        const response = await api.patch<ApprovalPolicy>(`/workflow/approval-policies/${payload.id}/`, payload)
         return response.data
     }
-    const response = await api.post("/workflow/approval-policies/", payload)
+    const response = await api.post<ApprovalPolicy>("/workflow/approval-policies/", payload)
     return response.data
 }
 

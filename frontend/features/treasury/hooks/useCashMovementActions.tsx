@@ -76,16 +76,16 @@ export function useCashMovementActions({ movement, onSuccess }: UseCashMovementA
     const status = movement?.status ?? ''
 
     // Movement statuses from serializer: POSTED, PENDING, RECONCILED (no DRAFT)
-    if (status === 'POSTED' && can('treasury.annul_treasurymovement')) {
+    if (movement && status === 'POSTED' && can('treasury.annul_treasurymovement')) {
         actions.push({
             id: 'annul-payment',
             label: 'Anular pago',
             icon: Ban,
             destructive: true,
-            onClick: () => setAnnulState({ id: movement!.id, amount: Number(movement!.amount), mode: 'annul' }),
+            onClick: () => setAnnulState({ id: movement.id, amount: Number(movement.amount), mode: 'annul' }),
         })
     }
-    if (status !== 'RECONCILED' && can('treasury.cancel_treasurymovement')) {
+    if (movement && status !== 'RECONCILED' && can('treasury.cancel_treasurymovement')) {
         actions.push({
             id: 'cancel-payment',
             label: 'Cancelar pago',
@@ -98,7 +98,7 @@ export function useCashMovementActions({ movement, onSuccess }: UseCashMovementA
                     confirmText: "Cancelar",
                     description: "¿Está seguro de que desea cancelar este pago? Esta acción elimina el registro sin crear un asiento de reversión.",
                 },
-                (reason) => cancelPayment({ id: movement!.id, reason }),
+                (reason) => cancelPayment({ id: movement.id, reason }),
                 "Error al cancelar el pago",
             ),
         })
@@ -109,7 +109,7 @@ export function useCashMovementActions({ movement, onSuccess }: UseCashMovementA
             id: 'return-payment',
             label: 'Devolver pago',
             icon: RotateCcw,
-            onClick: () => setAnnulState({ id: movement!.id, amount: Number(movement!.amount), mode: 'return' }),
+            onClick: () => setAnnulState({ id: movement.id, amount: Number(movement.amount), mode: 'return' }),
         })
     }
 
