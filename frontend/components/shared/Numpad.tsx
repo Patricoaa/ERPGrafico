@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, type ReactNode, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -93,43 +93,44 @@ export function Numpad({
 
     const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            // Ignore keystrokes aimed at form fields/contenteditable so typing elsewhere
-            // does not leak digits or clear the Numpad's amount.
-            const target = e.target as HTMLElement | null
-            if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
-                return
-            }
-            // Numbers 0-9
-            if (/^[0-9]$/.test(e.key)) {
-                handleNumber(e.key)
-            }
-            // Dot/Comma if decimal allowed
-            else if ((e.key === "." || e.key === ",") && allowDecimal) {
-                handleNumber(".")
-            }
-            // Backspace
-            else if (e.key === "Backspace") {
-                handleDelete()
-            }
-            // Enter -> Confirm
-            else if (e.key === "Enter" && onConfirm) {
-                onConfirm()
-            }
-            // Escape -> Close
-            else if (e.key === "Escape" && onClose) {
-                onClose()
-            }
-            // 'c' or 'C' -> Clear
-            else if (e.key.toLowerCase() === "c") {
-                handleClear()
-            }
+    const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
+        // Ignore keystrokes aimed at form fields/contenteditable so typing elsewhere
+        // does not leak digits or clear the Numpad's amount.
+        const target = e.target as HTMLElement | null
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+            return
         }
+        // Numbers 0-9
+        if (/^[0-9]$/.test(e.key)) {
+            handleNumber(e.key)
+        }
+        // Dot/Comma if decimal allowed
+        else if ((e.key === "." || e.key === ",") && allowDecimal) {
+            handleNumber(".")
+        }
+        // Backspace
+        else if (e.key === "Backspace") {
+            handleDelete()
+        }
+        // Enter -> Confirm
+        else if (e.key === "Enter" && onConfirm) {
+            onConfirm()
+        }
+        // Escape -> Close
+        else if (e.key === "Escape" && onClose) {
+            onClose()
+        }
+        // 'c' or 'C' -> Clear
+        else if (e.key.toLowerCase() === "c") {
+            handleClear()
+        }
+    })
 
-        window.addEventListener("keydown", handleKeyDown)
-        return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [value, allowDecimal, onConfirm, onClose])
+    useEffect(() => {
+        const listener = (e: KeyboardEvent) => handleKeyDown(e)
+        window.addEventListener("keydown", listener)
+        return () => window.removeEventListener("keydown", listener)
+    }, [])
 
     return (
         <div className={cn("flex flex-col gap-2 p-3 bg-background rounded-md shadow-[var(--shadow-overlay)] w-full", className)}>

@@ -286,7 +286,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
         [lines],
     )
 
-    const steps: WizardStep[] = useMemo(() => [
+    const steps: WizardStep[] = [
         {
             id: 1,
             title: "Parámetros del Ejercicio",
@@ -460,7 +460,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
                 </FormStack>
             )
         }
-    ], [fiscalYears, formData, lines, lineDestinations, draftResolution, totals, offsetTotal, allocationRows, allocationValue, handleAllocationChange, handleAssignFirstAvailable, lossCollection])
+    ]
 
     // Tras ejecutar, el éxito es un paso más del mismo wizard (mismo modal, altura y footer).
     const doneStep: WizardStep = {

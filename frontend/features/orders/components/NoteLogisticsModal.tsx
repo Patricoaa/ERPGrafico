@@ -35,8 +35,8 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
 
     // Sync date with server date
     useEffect(() => {
-        if (dateString && !date) {
-            requestAnimationFrame(() => setDate(dateString))
+        if (dateString) {
+            requestAnimationFrame(() => setDate((current) => current || dateString))
         }
     }, [dateString])
 

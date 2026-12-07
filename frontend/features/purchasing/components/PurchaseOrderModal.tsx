@@ -175,7 +175,7 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
             lastResetId.current = currentId
             wasOpen.current = true
         }
-    }, [open, initialData, form])
+    }, [open, initialData, form, rate])
 
     async function onSubmit(data: PurchaseOrderModalValues) {
         if (!initialData) {

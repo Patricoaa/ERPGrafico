@@ -3,7 +3,7 @@
 import { CreditCard } from "lucide-react"
 import { PaymentMethodSelector, type PaymentData } from "@/features/treasury"
 import { FormStack, StepHeader } from "@/components/shared"
-import { useEffect } from "react"
+import { useEffect, useEffectEvent } from "react"
 
 interface Step3_PurchasePaymentProps {
     paymentData: PaymentData
@@ -13,10 +13,14 @@ interface Step3_PurchasePaymentProps {
 
 export function Step3_PurchasePayment({ paymentData, setPaymentData, total }: Step3_PurchasePaymentProps) {
     // Initialize amount to total on mount if not set
-    useEffect(() => {
+    const initAmount = useEffectEvent(() => {
         if (paymentData.amount === undefined || paymentData.amount === null) {
             setPaymentData({ ...paymentData, amount: total })
         }
+    })
+
+    useEffect(() => {
+        initAmount()
     }, [])
 
     return (

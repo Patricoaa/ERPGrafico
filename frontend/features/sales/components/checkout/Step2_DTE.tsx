@@ -50,7 +50,7 @@ export function Step2_DTE({
         } else if (!allowedDteTypes.includes(dteData.type as DteClass)) {
             setDteData({ ...dteData, type: allowedDteTypes[0], pickedFiscalMatchId: null })
         }
-    }, [isDefaultCustomer, dteData.type, allowedDteTypes, setDteData])
+    }, [isDefaultCustomer, dteData, allowedDteTypes, setDteData])
 
     // Default date if needed
     useEffect(() => {

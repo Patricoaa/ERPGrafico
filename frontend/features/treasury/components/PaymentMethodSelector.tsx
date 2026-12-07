@@ -4,7 +4,7 @@ import { Banknote, CreditCard, Building2, ClipboardList, Wallet, Trash2, Pencil,
 import { cn } from "@/lib/utils"
 import { useAllowedPaymentMethods, type PaymentMethod } from "@/hooks/useAllowedPaymentMethods"
 import { useBanks } from '../hooks/useMasterData'
-import { useState, useMemo, useEffect, useCallback } from "react"
+import { useState, useMemo, useEffect, useCallback, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { BaseModal, Numpad, ChoiceCard, ChoiceGroup, SelectionCheck, cardAnatomy, selectableCardClass, fadeInClass } from '@/components/shared'
 
@@ -277,7 +277,7 @@ export function PaymentMethodSelector({
         return filterMethodsByType(allowedMethods, method)
     }, [allowedMethods, paymentData.method, pendingMethod, isMultiPayment])
 
-    useEffect(() => {
+    const syncAccountWithMethods = useEffectEvent(() => {
         if (!isMultiPayment && methodsForType.length >= 1) {
             const currentAccountId = paymentData.treasuryAccountId?.toString();
             const isValid = methodsForType.some(m => m.treasury_account?.toString() === currentAccountId);
@@ -296,6 +296,10 @@ export function PaymentMethodSelector({
                 onPaymentDataChange({ ...paymentData, treasuryAccountId: null, paymentMethodId: null });
             })
         }
+    })
+
+    useEffect(() => {
+        syncAccountWithMethods()
     }, [methodsForType, paymentData.method, isMultiPayment])
 
     const availableMethods = useMemo(() => {

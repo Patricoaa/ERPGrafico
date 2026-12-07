@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react";
-import { useState, useEffect } from "react"
+import { useState, useEffect, useEffectEvent } from "react"
 import { useTreasuryAccounts } from "../hooks/useTreasuryAccounts"
 import { treasuryAccountActions } from "../treasuryAccountActions"
 import { useRecordActions } from "@/features/_shared"
@@ -68,10 +68,12 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
         }
     }
 
+    const onExternalOpen = useEffectEvent(() => handleExternalAction())
+
     // T-105: cancelAnimationFrame cleanup prevents setState on unmounted component
     useEffect(() => {
         if (externalOpen) {
-            const handle = requestAnimationFrame(() => handleExternalAction())
+            const handle = requestAnimationFrame(() => onExternalOpen())
             return () => cancelAnimationFrame(handle)
         }
     }, [externalOpen])
