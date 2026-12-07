@@ -12,6 +12,18 @@ updates:
       # One PR for all minor/patch bumps; majors arrive one by one to review their changelog.
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Majors del núcleo del frontend: se suben a mano, con su migración y ADR si aplica.
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "zod"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /backend
@@ -25,6 +37,9 @@ updates:
     ignore:
       # Django 5.2 es LTS (soporte hasta 2028-04); DRF, allauth y otras aún no soportan 6.x.
       - dependency-name: "django"
+        update-types: ["version-update:semver-major"]
+      # DRF: los majors rompen serializers/filtros; se suben a mano.
+      - dependency-name: "djangorestframework"
         update-types: ["version-update:semver-major"]
       # pandas 3 exige numpy 2 (y pandas 2 exige numpy < 2): por separado nunca instalan.
       # Se suben juntos a mano, probados contra los parsers bancarios de tesorería.
