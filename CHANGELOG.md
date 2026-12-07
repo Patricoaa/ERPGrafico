@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.104](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.103...v0.4.104) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **lint:** naming/component-suffix ignora exports en lowerCamelCase ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 2a) ([e7e5fb7](https://github.com/Patricoaa/ERPGrafico/commit/e7e5fb7ba2003cd66a5674a70e15d69a5f0a271f))
+
+
+### 🚀 Maintenance
+
+* **lint:** regenerar baseline tras fusionar [#527](https://github.com/Patricoaa/ERPGrafico/issues/527) (430) ([ce737e2](https://github.com/Patricoaa/ERPGrafico/commit/ce737e292225c2dbeac9f18aaf3d841ff98725ee))
+* **lint:** sin <button> nativos en tests; regla tipada ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 2b) ([d887d91](https://github.com/Patricoaa/ERPGrafico/commit/d887d91e494696325b2d93a6ba2aca6b31332f08))
+
 ### [0.4.103](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.102...v0.4.103) (2026-12-07)
 
 
