@@ -47,6 +47,7 @@ import {
     useStockValidation,
     useDrafts,
     useDraftSync,
+    useDraftAutosave,
     usePosDocumentScan,
     type SyncDraft
 } from '@/features/pos/hooks'
@@ -274,13 +275,16 @@ export function POSClientView() {
                 setTimeout(() => loadDraft(dId).then((loaded) => { if (loaded) setPosMode('CHECKOUT') }), 500)
             }
         }
-    }, [searchParams, currentSession?.id, loading, loadDraft])
+    }, [searchParams, currentSession?.id, loading, loadDraft, setPosMode])
 
-    useEffect(() => {
-        if (!currentSession?.id || items.length === 0 || loading || wizardState?.isLoading) return
-        const timer = setTimeout(() => saveDraft(undefined, true), 2000)
-        return () => clearTimeout(timer)
-    }, [items, selectedCustomerId, wizardState, currentSession, loading])
+    useDraftAutosave({
+        session: currentSession,
+        items,
+        customerId: selectedCustomerId,
+        wizardState,
+        loading,
+        save: () => saveDraft(undefined, true),
+    })
 
     // 5. Sync selected customer FROM wizard state TO POS context
     useEffect(() => {
