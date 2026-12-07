@@ -72,7 +72,9 @@ const rule = {
       },
 
       JSXOpeningElement(node) {
-        if (node.name?.type === 'JSXIdentifier' && node.name.name === 'form') {
+        // A self-closing <form id onSubmit /> holds no fields: it is only the submit
+        // target of a drawer footer button.
+        if (node.name?.type === 'JSXIdentifier' && node.name.name === 'form' && !node.selfClosing) {
           hasFormElement = true;
           if (!firstFormNode) firstFormNode = node;
         }

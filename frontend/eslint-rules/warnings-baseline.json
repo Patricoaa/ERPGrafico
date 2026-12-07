@@ -1,41 +1,5 @@
 {
-  "app": {
-    "@typescript-eslint/no-non-null-assertion": 1
-  },
-  "components/shared": {
-    "status/must-use-statusbadge": 1
-  },
-  "eslint-rules": {
-    "import/no-anonymous-default-export": 1
-  },
-  "features/accounting": {
-    "@next/next/no-location-assign-relative-destination": 1,
-    "@typescript-eslint/no-non-null-assertion": 3
-  },
-  "features/documents": {
-    "forms/must-use-hook": 1
-  },
-  "features/partners": {
-    "mutation/must-mark-local": 7
-  },
   "features/pos": {
-    "@typescript-eslint/no-non-null-assertion": 2,
     "no-restricted-syntax": 1
-  },
-  "features/production": {
-    "fsd/no-api-in-component": 1,
-    "status/must-use-statusbadge": 2
-  },
-  "features/tax": {
-    "forms/must-use-hook": 1
-  },
-  "features/users": {
-    "mutation/must-mark-local": 1
-  },
-  "hooks": {
-    "(no-rule)": 1
-  },
-  "lib": {
-    "@typescript-eslint/no-non-null-assertion": 5
   }
 }

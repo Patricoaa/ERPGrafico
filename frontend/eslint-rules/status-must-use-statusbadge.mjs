@@ -56,18 +56,12 @@ const rule = {
         const expr = node.expression;
         if (!expr || expr.type !== 'MemberExpression' && expr.type !== 'ConditionalExpression') return;
 
-        // Skip when the value is passed as the `label` prop of <DataCell.Status>,
-        // which is itself an authorized StatusBadge renderer (GOVERNANCE.md §4 rule 19).
-        const attr = node.parent;
+        // Handing the value to an authorized renderer (<StatusBadge>, <*StatusBadge>,
+        // <DataCell.Status>) is not rendering it raw.
+        const owner = node.parent?.type === 'JSXAttribute' ? node.parent.parent?.name : null;
         if (
-          attr &&
-          attr.type === 'JSXAttribute' &&
-          attr.name?.type === 'JSXIdentifier' &&
-          attr.name.name === 'label' &&
-          attr.parent?.type === 'JSXOpeningElement' &&
-          attr.parent.name?.type === 'JSXMemberExpression' &&
-          attr.parent.name.object?.name === 'DataCell' &&
-          attr.parent.name.property?.name === 'Status'
+          (owner?.type === 'JSXIdentifier' && owner.name.endsWith('StatusBadge')) ||
+          (owner?.type === 'JSXMemberExpression' && owner.object?.name === 'DataCell' && owner.property?.name === 'Status')
         ) return;
 
         // Direct: {entity.status}

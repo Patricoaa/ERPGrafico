@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { formatCurrency } from "@/lib/money"
 import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
 import { SkeletonShell, CancelButton, SubmitButton, BaseModal, GenericWizard, Section, type SectionChecklistItem, type WizardStep } from '@/components/shared';
@@ -29,6 +30,7 @@ export function FiscalYearClosingWizard({
     preview,
     isLoading
 }: FiscalYearClosingWizardProps) {
+    const router = useRouter()
     const [showTrialBalance, setShowTrialBalance] = useState(false);
     const [showIncomeStatement, setShowIncomeStatement] = useState(false);
     const [isClosed, setIsClosed] = useState(false);
@@ -149,7 +151,7 @@ export function FiscalYearClosingWizard({
                         <SubmitButton
                             onClick={() => {
                                 onClose();
-                                window.location.href = `/finances/partners/distributions?modal=new-distribution&yearId=${year}`;
+                                router.push(`/finances/partners/distributions?modal=new-distribution&yearId=${year}`);
                             }}
                             icon={<PieChart className="mr-2 h-4 w-4" />}
                         >

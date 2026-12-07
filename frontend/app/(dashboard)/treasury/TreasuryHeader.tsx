@@ -110,7 +110,7 @@ export function TreasuryHeader() {
       const allTab = bankSubTabs.find((t) => t.value === "all")
       const subTab = allTab?.subTabs?.find((st) => st.value === subViewValue)
       if (subTab) return buildHeaderConfigFromTab(subTab)
-      return buildHeaderConfigFromTab(allTab!)
+      return buildHeaderConfigFromTab(allTab ?? mainTab)
     }
 
     return buildHeaderConfigFromTab(mainTab)
