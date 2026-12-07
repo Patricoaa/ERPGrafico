@@ -139,6 +139,11 @@ export function useDraftSync({
         }
     })
 
+    // Al cambiar de borrador se bloquea el nuevo antes de liberar el anterior.
+    const forgetLock = useCallback((draftId: number) => {
+        setActiveLockDraftId(current => current === draftId ? null : current)
+    }, [])
+
     const lockDraftMutation = useMutation({
         mutationFn: ({ draftId, sessionKey }: { draftId: number; sessionKey: string }) =>
             posApi.lockDraft(draftId, { pos_session_id: posSessionId, session_key: sessionKey }),
@@ -153,7 +158,7 @@ export function useDraftSync({
     const unlockDraftMutation = useMutation({
         mutationFn: (draftId: number) => posApi.unlockDraft(draftId, { pos_session_id: posSessionId, session_key: browserSessionKey }),
         onSuccess: (_data, unlockDraftId) => {
-            setActiveLockDraftId(null)
+            forgetLock(unlockDraftId)
             invalidateCrossFeature(queryClient, [POS_KEYS.drafts.detailById(unlockDraftId)])
             markLocalMutation()
         },
@@ -192,6 +197,10 @@ export function useDraftSync({
 
         console.log('[DraftSync] Connecting to WebSocket:', wsUrl)
         
+        // Cerrar el socket dispara onclose: sin esta marca se reconectaría tras desmontar.
+        let disposed = false
+        let retry: ReturnType<typeof setTimeout> | undefined
+
         const connect = () => {
             const socket = new WebSocket(wsUrl)
             socketRef.current = socket
@@ -216,9 +225,7 @@ export function useDraftSync({
                 console.log('[DraftSync] WebSocket Disconnected')
                 setIsSocketConnected(false)
                 // Attempt to reconnect after 3 seconds
-                setTimeout(() => {
-                    if (enabled && posSessionId) connect()
-                }, 3000)
+                if (!disposed) retry = setTimeout(connect, 3000)
             }
 
             socket.onerror = (err) => {
@@ -230,6 +237,8 @@ export function useDraftSync({
         connect()
 
         return () => {
+            disposed = true
+            clearTimeout(retry)
             if (socketRef.current) {
                 socketRef.current.close()
             }
@@ -302,8 +311,8 @@ export function useDraftSync({
         try {
             await unlockDraftMutation.mutateAsync(targetId)
         } catch {}
-        if (targetId === activeLockDraftId) setActiveLockDraftId(null)
-    }, [activeLockDraftId, posSessionId, unlockDraftMutation])
+        forgetLock(targetId)
+    }, [activeLockDraftId, posSessionId, unlockDraftMutation, forgetLock])
 
     const getLockInfo = useCallback((draftId: number) => {
         const draft = syncDrafts.find(d => d.id === draftId)
