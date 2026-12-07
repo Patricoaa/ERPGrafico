@@ -54,10 +54,6 @@
     "@typescript-eslint/no-unsafe-member-access": 2
   },
   "features/orders": {
-    "@typescript-eslint/no-unsafe-assignment": 8,
-    "@typescript-eslint/no-unsafe-call": 1,
-    "@typescript-eslint/no-unsafe-member-access": 11,
-    "@typescript-eslint/no-unsafe-return": 25,
     "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
