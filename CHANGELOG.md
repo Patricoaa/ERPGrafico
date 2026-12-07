@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.122](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.121...v0.4.122) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** bloqueo y reconexion de la sincronizacion de borradores ([#553](https://github.com/Patricoaa/ERPGrafico/issues/553)) ([408dd80](https://github.com/Patricoaa/ERPGrafico/commit/408dd8078b671f9bd1c13cdb9e17eaf850fd5c6f))
+
 ### [0.4.121](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.120...v0.4.121) (2026-12-07)
 
 
