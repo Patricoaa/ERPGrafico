@@ -89,4 +89,6 @@ const noAdhocDateFormat = {
   },
 }
 
-export default { rules: { 'no-date-only-ctor': noDateOnlyCtor, 'no-adhoc-date-format': noAdhocDateFormat } }
+const dateHandling = { rules: { 'no-date-only-ctor': noDateOnlyCtor, 'no-adhoc-date-format': noAdhocDateFormat } };
+
+export default dateHandling;

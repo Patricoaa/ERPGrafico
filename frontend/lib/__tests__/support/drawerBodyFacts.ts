@@ -123,10 +123,11 @@ function readTabs(arr: ts.ArrayLiteralExpression): { count: number; objects: ts.
             if (!nested.length) return null
             // Una rama condicional puede no existir: se cuentan las pestañas de la rama que más tiene.
             const reads = nested.map(readTabs)
-            if (reads.some((r) => r === null)) return null
-            const best = reads.reduce((a, b) => (b!.count > a!.count ? b : a))!
+            const found = reads.filter((r): r is NonNullable<typeof r> => r !== null)
+            if (found.length !== reads.length) return null
+            const best = found.reduce((a, b) => (b.count > a.count ? b : a))
             count += best.count
-            objects.push(...reads.flatMap((r) => r!.objects))
+            objects.push(...found.flatMap((r) => r.objects))
             continue
         }
         count++

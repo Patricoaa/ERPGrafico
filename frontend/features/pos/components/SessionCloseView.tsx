@@ -118,7 +118,7 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
     const withdrawReasonLabel = withdrawReasons.find(r => r.value === withdrawReason)?.label
     // Con un solo socio no hay nada que elegir: se toma ese.
     const partners = justifyQuery.data?.partners ?? []
-    const soleId = partners.length === 1 ? partners[0]!.id.toString() : null
+    const soleId = partners.length === 1 ? partners[0].id.toString() : null
     const differencePartner = partners.find(p => p.id.toString() === (partnerId ?? soleId))
     const withdrawPartner = partners.find(p => p.id.toString() === (withdrawPartnerId ?? soleId))
     const movesCash = cashOut === "transfer" || cashOut === "withdraw"

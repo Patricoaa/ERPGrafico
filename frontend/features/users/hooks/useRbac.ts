@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { rbacApi, type Composition } from "../api/rbacApi"
+import { useRealtime } from "@/features/realtime"
 
 export const rbacKeys = {
     bundles: () => ["rbac", "bundles"] as const,
@@ -24,6 +25,7 @@ export function useComposition(groupId: number) {
 
 export function useSaveComposition() {
     const qc = useQueryClient()
+    const { markLocalMutation } = useRealtime()
     return useMutation({
         mutationFn: ({
             groupId,
@@ -33,6 +35,7 @@ export function useSaveComposition() {
             data: Omit<Composition, "effective_permissions">
         }) => rbacApi.setComposition(groupId, data),
         onSuccess: (_result, { groupId }) => {
+            markLocalMutation()
             void qc.invalidateQueries({ queryKey: rbacKeys.composition(groupId) })
         },
     })

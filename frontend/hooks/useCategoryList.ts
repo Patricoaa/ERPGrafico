@@ -33,7 +33,6 @@ export function useCategoryList(initialData?: Category[]) {
         queryFn: async (): Promise<Category[]> => {
             const response = await api.get<Category[] | { results?: Category[] }>('/inventory/categories/')
             const data = response.data
-            // eslint-disable-next-line pagination/no-raw-response-data -- master data, no pagination
             return Array.isArray(data) ? data : (data?.results ?? [])
         },
         staleTime: staleTime.reference, // 15 min — datos quasi-estáticos

@@ -228,6 +228,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
 },
 {
   files: ["features/*/components/**/*.ts", "features/*/components/**/*.tsx"],
+  ignores: ["**/__tests__/**", "**/*.test.*"], // tests import @/lib/api to mock it
   rules: {
     "fsd/no-api-in-component": "warn",
   },
@@ -393,6 +394,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
 }, // Forms must use react-hook-form + zodResolver — GOVERNANCE.md §6 rule 29
 {
   files: ["features/**/*.tsx", "features/**/*.ts", "components/**/*.tsx", "components/**/*.ts", "app/**/*.tsx"],
+  ignores: ["**/__tests__/**", "**/*.test.*"], // bare <form> wrappers in tests are fixtures
   plugins: {
     forms: { rules: { "must-use-hook": formsMustUseHook } },
   },

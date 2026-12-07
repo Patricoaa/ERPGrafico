@@ -123,9 +123,10 @@ function JournalEntryViewContent({
         disabled,
         disabledReason,
         onClick: () => {
-            if (action.id === "post-entry") postEntry(journalEntry!.id)
-            else if (action.id === "reverse-entry") reverseEntry(journalEntry!.id)
-            else if (action.id === "delete-entry") deleteEntry(journalEntry!.id)
+            if (!journalEntry) return
+            if (action.id === "post-entry") postEntry(journalEntry.id)
+            else if (action.id === "reverse-entry") reverseEntry(journalEntry.id)
+            else if (action.id === "delete-entry") deleteEntry(journalEntry.id)
         },
     })
 

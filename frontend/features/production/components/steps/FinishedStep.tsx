@@ -19,6 +19,8 @@ interface FinishedStepProps {
 export function FinishedStep({ order, onPrintCopy, isDuplicating }: FinishedStepProps) {
   const discrepancy = order.production_discrepancy
 
+  const isDelivered = order.production_outcome?.delivery?.status === "DELIVERED"
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       
@@ -52,9 +54,7 @@ export function FinishedStep({ order, onPrintCopy, isDuplicating }: FinishedStep
           {order.production_outcome.delivery && (
             <div className="space-y-1.5">
               <p className="text-muted-foreground leading-relaxed">
-                {order.production_outcome.delivery.status === "DELIVERED"
-                  ? "Entregado al cliente"
-                  : "Esperando entrega al cliente"}
+                {isDelivered ? "Entregado al cliente" : "Esperando entrega al cliente"}
               </p>
               <div
                 role="progressbar"

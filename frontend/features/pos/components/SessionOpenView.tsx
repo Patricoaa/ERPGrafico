@@ -84,7 +84,7 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
     const reasonLabel = reasons.find(r => r.value === justifyReason)?.label
     // Con un solo socio no hay nada que elegir: se toma ese.
     const partners = justifyQuery.data?.partners ?? []
-    const soleId = partners.length === 1 ? partners[0]!.id.toString() : null
+    const soleId = partners.length === 1 ? partners[0].id.toString() : null
     const partner = partners.find(p => p.id.toString() === (partnerId ?? soleId))
     const targetAccount = transferAccounts.find(a => a.id.toString() === justifyTargetId)
 

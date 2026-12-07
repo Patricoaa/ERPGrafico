@@ -1,57 +1,27 @@
 {
-  "app": {
-    "@typescript-eslint/no-non-null-assertion": 1
-  },
   "components/layout": {
     "no-restricted-syntax": 1
   },
   "components/shared": {
-    "no-restricted-syntax": 7,
-    "status/must-use-statusbadge": 1
-  },
-  "eslint-rules": {
-    "import/no-anonymous-default-export": 1
-  },
-  "features/accounting": {
-    "@next/next/no-location-assign-relative-destination": 1,
-    "@typescript-eslint/no-non-null-assertion": 3
-  },
-  "features/documents": {
-    "forms/must-use-hook": 1
+    "no-restricted-syntax": 7
   },
   "features/inventory": {
     "no-restricted-syntax": 1
   },
-  "features/partners": {
-    "mutation/must-mark-local": 7
-  },
   "features/pos": {
-    "@typescript-eslint/no-non-null-assertion": 2,
     "no-restricted-syntax": 3,
     "react-hooks/exhaustive-deps": 14
   },
   "features/production": {
-    "fsd/no-api-in-component": 1,
-    "no-restricted-syntax": 6,
-    "status/must-use-statusbadge": 2
+    "no-restricted-syntax": 6
   },
   "features/settings": {
     "no-restricted-syntax": 1
-  },
-  "features/tax": {
-    "forms/must-use-hook": 1
   },
   "features/treasury": {
     "no-restricted-syntax": 1
   },
   "features/users": {
-    "mutation/must-mark-local": 1,
     "no-restricted-syntax": 3
-  },
-  "hooks": {
-    "(no-rule)": 1
-  },
-  "lib": {
-    "@typescript-eslint/no-non-null-assertion": 5
   }
 }

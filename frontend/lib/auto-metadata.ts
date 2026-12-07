@@ -17,8 +17,9 @@ import type { NavTabConfig } from "@/lib/navigation-types"
 const navigationCache = new Map<string, { TABS: NavTabConfig[] }>()
 
 async function loadModuleNavigation(moduleKey: string): Promise<NavTabConfig[] | null> {
-  if (navigationCache.has(moduleKey)) {
-    return navigationCache.get(moduleKey)!.TABS
+  const cached = navigationCache.get(moduleKey)
+  if (cached) {
+    return cached.TABS
   }
 
   try {

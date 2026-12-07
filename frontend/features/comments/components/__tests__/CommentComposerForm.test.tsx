@@ -12,7 +12,6 @@ const target = { label: "contacts.contact", id: 1 }
 function renderInsideParentForm(onSubmit: (text: string, files: File[]) => Promise<unknown>) {
     const parentSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
     const { container } = render(
-        // eslint-disable-next-line forms/must-use-hook -- simula el <form> del drawer que envuelve el rail
         <form onSubmit={parentSubmit}>
             <CommentComposerForm target={target} onSubmit={onSubmit} />
         </form>,

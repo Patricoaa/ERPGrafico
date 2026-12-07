@@ -20,18 +20,44 @@ const rule = {
             return callee.type === 'Identifier' && callee.name === 'markLocalMutation';
         }
 
-        function checkOnSuccessBody(body) {
-            if (!body || !body.body) return;
-            const hasMark = body.body.some(
-                (stmt) => isMarkLocalMutationCall(stmt) ||
-                    (stmt.type === 'TryStatement' &&
-                     stmt.block.body.some((s) => isMarkLocalMutationCall(s))),
-            );
-            return hasMark;
+        // Helpers of the same file (`const invalidate = () => { markLocalMutation(); ... }`)
+        // count as marking when `onSuccess` is, or calls, one of them.
+        const markingHelpers = new Set();
+        const mutations = [];
+
+        function calledName(stmt) {
+            if (stmt.type !== 'ExpressionStatement' || stmt.expression.type !== 'CallExpression') return null;
+            const callee = stmt.expression.callee;
+            return callee.type === 'Identifier' ? callee.name : null;
+        }
+
+        function marks(stmt) {
+            if (stmt.type === 'TryStatement') return stmt.block.body.some(marks);
+            return isMarkLocalMutationCall(stmt) || markingHelpers.has(calledName(stmt));
+        }
+
+        function registerHelper(name, fn) {
+            if (fn?.body?.type === 'BlockStatement' && fn.body.body.some(isMarkLocalMutationCall)) {
+                markingHelpers.add(name);
+            }
         }
 
         return {
+            FunctionDeclaration(node) {
+                if (node.id) registerHelper(node.id.name, node);
+            },
+            VariableDeclarator(node) {
+                if (node.id.type === 'Identifier') registerHelper(node.id.name, node.init);
+            },
+            'Program:exit'() {
+                mutations.forEach(check);
+            },
             CallExpression(node) {
+                mutations.push(node);
+            },
+        };
+
+        function check(node) {
                 if (node.callee.type !== 'Identifier' || node.callee.name !== 'useMutation') {
                     return;
                 }
@@ -55,7 +81,7 @@ const rule = {
                 if (body.type === 'CallExpression') {
                     if (
                         body.callee.type === 'Identifier' &&
-                        body.callee.name === 'markLocalMutation'
+                        (body.callee.name === 'markLocalMutation' || markingHelpers.has(body.callee.name))
                     ) {
                         return;
                     }
@@ -63,11 +89,10 @@ const rule = {
                     return;
                 }
 
-                if (body.type === 'BlockStatement' && !checkOnSuccessBody(body)) {
+                if (body.type === 'BlockStatement' && !body.body.some(marks)) {
                     context.report({ node: onSuccessProp, messageId: 'missing' });
                 }
-            },
-        };
+        }
     },
 };
 
