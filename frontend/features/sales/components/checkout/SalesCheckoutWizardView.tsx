@@ -642,7 +642,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         } catch (error: unknown) {
             console.error("Checkout error:", error)
             const rawError = getErrorMessage(error) || "Error al procesar la venta"
-            const errorMessage = Array.isArray(rawError) ? rawError[0] : String(rawError)
+            const errorMessage = String(rawError)
 
             if (errorMessage.includes("Intento de aumento de crédito") ||
                 errorMessage.includes("Aprobación de crédito fue emitida para otro cliente") ||

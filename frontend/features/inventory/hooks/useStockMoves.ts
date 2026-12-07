@@ -127,7 +127,7 @@ export function useStockAdjustment() {
             const docRes = await api.post<{id: number}>('/inventory/documents/', docPayload)
             
             // Confirm Document
-            const confirmRes = await api.post(`/inventory/documents/${docRes.data.id}/confirm/`)
+            const confirmRes = await api.post<unknown>(`/inventory/documents/${docRes.data.id}/confirm/`)
             
             return confirmRes.data
         },

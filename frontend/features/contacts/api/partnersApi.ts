@@ -40,7 +40,7 @@ export const partnersApi = {
      * Register a new transaction (contribution/withdrawal) for a partner
      */
     createTransaction: async (contactId: number, data: PartnerTransactionPayload, idempotencyKey: string) => {
-        const response = await api.post(`/contacts/${contactId}/partner_transactions/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>(`/contacts/${contactId}/partner_transactions/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
@@ -65,7 +65,7 @@ export const partnersApi = {
      * Record a formal capital subscription or reduction
      */
     recordSubscription: async (data: { contact_id: number, amount: number, type: 'SUBSCRIPTION' | 'REDUCTION', date?: string, description?: string }, idempotencyKey: string) => {
-        const response = await api.post('/contacts/equity_subscription/', data, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>('/contacts/equity_subscription/', data, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
@@ -73,12 +73,12 @@ export const partnersApi = {
      * Record a transfer of equity between two partners
      */
     recordTransfer: async (data: { from_contact_id: number, to_contact_id: number, amount: number, date?: string, description?: string }, idempotencyKey: string) => {
-        const response = await api.post('/contacts/equity_transfer/', data, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>('/contacts/equity_transfer/', data, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
     recordDividendPayment: async (contactId: number, data: { amount: number, date: string, treasury_account_id?: number, description?: string }, idempotencyKey: string) => {
-        const response = await api.post(`/contacts/${contactId}/individual_dividend_payment/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>(`/contacts/${contactId}/individual_dividend_payment/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
@@ -107,22 +107,22 @@ export const partnersApi = {
     },
 
     updateProfitDistribution: async (id: number, data: Record<string, unknown>) => {
-        const response = await api.patch(`/contacts/profit-distributions/${id}/`, data)
+        const response = await api.patch<unknown>(`/contacts/profit-distributions/${id}/`, data)
         return response.data
     },
 
     updateProfitDistributionLines: async (id: number, lines: { line_id: number, destinations: { destination: string, amount: number }[] }[]) => {
-        const response = await api.patch(`/contacts/profit-distributions/${id}/update_destinations/`, { lines })
+        const response = await api.patch<unknown>(`/contacts/profit-distributions/${id}/update_destinations/`, { lines })
         return response.data
     },
 
     approveProfitDistribution: async (id: number, idempotencyKey: string) => {
-        const response = await api.post(`/contacts/profit-distributions/${id}/approve/`, undefined, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>(`/contacts/profit-distributions/${id}/approve/`, undefined, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
     executeProfitDistribution: async (id: number, idempotencyKey: string) => {
-        const response = await api.post(`/contacts/profit-distributions/${id}/execute/`, undefined, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>(`/contacts/profit-distributions/${id}/execute/`, undefined, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 
@@ -132,7 +132,7 @@ export const partnersApi = {
     },
 
     deleteProfitDistribution: async (id: number) => {
-        const response = await api.delete(`/contacts/profit-distributions/${id}/`)
+        const response = await api.delete<unknown>(`/contacts/profit-distributions/${id}/`)
         return response.data
     },
 
@@ -142,7 +142,7 @@ export const partnersApi = {
         paymentsData: { partner_id: number, amount: number }[],
         idempotencyKey: string,
     ) => {
-        const response = await api.post(
+        const response = await api.post<unknown>(
             `/contacts/profit-distributions/${id}/mass_payment/`,
             { treasury_account_id: treasuryAccountId, payments_data: paymentsData },
             { headers: { 'Idempotency-Key': idempotencyKey } },
@@ -151,7 +151,7 @@ export const partnersApi = {
     },
 
     massMobilizeRetainedEarnings: async (payload: { mobilizations: { partner_id: number, dividend_amount: number, reinvest_amount: number }[], date: string, description: string }, idempotencyKey: string) => {
-        const response = await api.post(`/contacts/mass_mobilize_retained_earnings/`, payload, { headers: { 'Idempotency-Key': idempotencyKey } })
+        const response = await api.post<unknown>(`/contacts/mass_mobilize_retained_earnings/`, payload, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 

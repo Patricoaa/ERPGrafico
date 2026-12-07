@@ -38,7 +38,7 @@ export function useStockValidation() {
     const checkAvailability = async (lines: LineItem[]): Promise<StockValidationResult> => {
         setIsValidating(true)
         try {
-            const response = await api.post('/inventory/products/check_availability/', { lines })
+            const response = await api.post<StockValidationResult>('/inventory/products/check_availability/', { lines })
             return response.data
         } catch (error) {
             console.error('Error checking stock availability:', error)

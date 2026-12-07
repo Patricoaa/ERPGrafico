@@ -53,9 +53,9 @@ export async function serverFetch<T>(
     })
 
     if (!res.ok) {
-        const body = await res.json().catch(() => null)
+        const body = await (res.json() as Promise<unknown>).catch(() => null)
         throw new ServerFetchError(res.status, res.statusText, body)
     }
 
-    return res.json()
+    return res.json() as Promise<T>
 }
