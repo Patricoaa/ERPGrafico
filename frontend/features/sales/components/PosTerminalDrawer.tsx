@@ -181,7 +181,8 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
 
     const renderForm = (locked: boolean) => (
         <Form {...form}>
-            <form id="terminal-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form id="terminal-form" onSubmit={form.handleSubmit(onSubmit)}>
+                <FormStack level="sections">
                 {/* Custom radio groups sit in a div: the fieldset does not lock them, `locked` does. */}
                 {sessionLocked && (
                     <Banner tone="warning" icon={Lock} bleed="lg" title="Sesión POS abierta">
@@ -299,6 +300,7 @@ export function PosTerminalDrawer({ open, onOpenChange, terminal, recordPending 
                                         })}
                                     </FormStack>
                                 </FormStack>
+                </FormStack>
             </form>
         </Form>
     )

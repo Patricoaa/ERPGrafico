@@ -151,24 +151,36 @@ function localImports(sf: ts.SourceFile): Map<string, string> {
     return out
 }
 
-/** Raíces JSX de un componente hijo importado, hasta 2 niveles, con el resolvedor de archivos del llamador. */
+function expandFunctionRoots(
+    fn: ts.FunctionLikeDeclaration,
+    targetSf: ts.SourceFile,
+    resolve: ImportResolver | undefined,
+    depth: number,
+    selfTag: string,
+): JsxOpening[] {
+    const roots: JsxOpening[] = []
+    for (const r of returnedExpressions(fn)) rootsOf(r, targetSf, roots)
+    const out: JsxOpening[] = []
+    for (const root of roots) {
+        const nextTag = tagText(root)
+        const nested = nextTag === selfTag ? [] : childRoots(nextTag, targetSf, resolve, depth + 1)
+        out.push(...(nested.length ? nested : [root]))
+    }
+    return out
+}
+
+/** Raíces JSX de un componente hijo (local en el mismo archivo o importado, hasta 2 niveles). */
 function childRoots(tag: string, sf: ts.SourceFile, resolve: ImportResolver | undefined, depth: number): JsxOpening[] {
-    if (!resolve || depth > 2 || !/^[A-Z]/.test(tag) || tag.includes(".")) return []
+    if (depth > 2 || !/^[A-Z]/.test(tag) || tag.includes(".")) return []
+    const localFn = findLocalFunction(sf, tag)
+    if (localFn) return expandFunctionRoots(localFn, sf, resolve, depth, tag)
+    if (!resolve) return []
     const spec = localImports(sf).get(tag)
     const text = spec ? resolve(spec) : null
     if (!text) return []
     const csf = parseTsx(text)
     const fn = findLocalFunction(csf, tag)
-    if (!fn) return []
-    const roots: JsxOpening[] = []
-    for (const r of returnedExpressions(fn)) rootsOf(r, csf, roots)
-    const out: JsxOpening[] = []
-    for (const root of roots) {
-        const nested = childRoots(tagText(root), csf, resolve, depth + 1)
-        if (nested.length) out.push(...nested)
-        else out.push(root)
-    }
-    return out
+    return fn ? expandFunctionRoots(fn, csf, resolve, depth, tag) : []
 }
 
 /** Primeros elementos JSX alcanzables desde una expresión de cuerpo (ramas de `?:`/`&&`, `return`, paréntesis). */

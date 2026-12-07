@@ -145,9 +145,9 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                     const locked = ctx.readOnly
                     return (
                         <Form {...form}>
-                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
                             <FormGrid>
-                            <FormGrid.Item span={1}><div className="col-span-4">
+                            <FormGrid.Item span={4}>
                                 <FormField
                                     control={form.control}
                                     name="name"
@@ -161,8 +161,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div></FormGrid.Item>
-                            <FormGrid.Item span={1}><div className="col-span-2">
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
                                 <FormField
                                     control={form.control}
                                     name="method_type"
@@ -184,8 +184,8 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div></FormGrid.Item>
-                            <FormGrid.Item span={1}><div className="col-span-2">
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
                                 <FormField
                                     control={form.control}
                                     name="treasury_account"
@@ -199,9 +199,9 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     )}
                                 />
-                            </div></FormGrid.Item>
-                            <FormGrid.Item span={1}>{watchedType === "CARD_TERMINAL" && (
-                                <div className="col-span-2">
+                            </FormGrid.Item>
+                            {watchedType === "CARD_TERMINAL" && (
+                                <FormGrid.Item span={2}>
                                     <FormField
                                         control={form.control}
                                         name="settlement_account"
@@ -216,10 +216,10 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         )}
                                     />
                                     <p className="text-4xs text-muted-foreground italic mt-1">Gestionado automáticamente por el proveedor de terminal de cobro.</p>
-                                </div>
-                            )}</FormGrid.Item>
+                                </FormGrid.Item>
+                            )}
 
-                            <FormGrid.Item span={1}><div className="col-span-4">
+                            <FormGrid.Item span={4}>
                                 <Button
                                     variant="ghost"
                                     type="button"
@@ -264,7 +264,7 @@ export function PaymentMethodDrawer({ open, onOpenChange, method, recordPending 
                                         />
                                     </div>
                                 )}
-                            </div></FormGrid.Item>
+                            </FormGrid.Item>
                             </FormGrid>
                             </form>
                         </Form>

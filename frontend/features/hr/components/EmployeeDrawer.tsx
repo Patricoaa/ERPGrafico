@@ -350,9 +350,9 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                             label: "Jornada y Previsión",
                                             icon: CalendarCheck2,
                                             hasErrors: !!tabErrors['jornada'],
-                                                                                        content: (
+                                            content: (
                                                 <FormStack level="sections">
-                                                    <FormStack level="sections">
+                                                    <FormStack>
                                                         <Section.Header title="Detalles de Jornada" icon={CalendarCheck2} />
                                                         <FormGrid>
                                                             <FormGrid.Item span={2}>
@@ -401,7 +401,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                 )} />
                                                             </FormGrid.Item>
 
-                                                            <FormGrid.Item><div className="col-span-4 grid grid-cols-3 gap-4">
+                                                            <FormGrid.Item><div className="grid grid-cols-1 @sm:grid-cols-3 gap-form-field">
                                                                 {[
                                                                     { name: "gratificacion", label: "Gratificación Legal" },
                                                                     { name: "trabajo_pesado", label: "Trabajo Pesado" },
@@ -421,7 +421,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                         </FormGrid>
                                                     </FormStack>
 
-                                                    <div className="space-y-8 pt-6 border-t border-dashed">
+                                                    <div className="pt-6 border-t border-dashed">
+                                                        <FormStack>
                                                         <Section.Header title="Previsión y Salud" icon={ShieldCheck} />
                                                         <FormGrid>
                                                             <FormGrid.Item span={2}>
@@ -456,7 +457,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                             </FormGrid.Item>
 
                                                             <FormGrid.Item>{watchSalud === "ISAPRE" && (
-                                                                <div className={cn("col-span-4", fadeInClass({ from: "top", fade: false, duration: 300 }))}>
+                                                                <div className={fadeInClass({ from: "top", fade: false, duration: 300 })}>
                                                                     <FormField control={form.control} name="isapre_amount_uf" render={({ field, fieldState }) => (
                                                                         <LabeledInput
                                                                             label="Monto Pactado (UF)"
@@ -504,6 +505,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                 )} />
                                                             </FormGrid.Item>
                                                         </FormGrid>
+                                                        </FormStack>
                                                     </div>
                                                 </FormStack>
                                             ),
@@ -519,8 +521,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                 <FormStack level="sections">
                                                     {availableConcepts.length > 0 ? (
                                                         <FormGrid>
-                                                            <FormGrid.Item>{availableConcepts.map(concept => (
-                                                                <div key={concept.id} className="col-span-1">
+                                                            {availableConcepts.map(concept => (
+                                                                <FormGrid.Item key={concept.id} span={1}>
                                                                     <LabeledInput
                                                                         label={concept.name}
                                                                         type="number"
@@ -533,8 +535,8 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                                                         }}
                                                                         className="font-mono h-6"
                                                                     />
-                                                                </div>
-                                                            ))}</FormGrid.Item>
+                                                                </FormGrid.Item>
+                                                            ))}
                                                         </FormGrid>
                                                     ) : (
                                                         <div className="py-20 border-4 border-dashed rounded-md flex flex-col items-center justify-center text-center px-10 bg-muted/5">

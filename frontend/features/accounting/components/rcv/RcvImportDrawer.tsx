@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { Banner, Section, StatusBadge } from "@/components/shared"
+import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useRcvImport } from "../../hooks/useRcvImports"
@@ -64,7 +64,7 @@ function RcvImportDetailBody({ rcvImport }: { rcvImport: RcvImportDetail }) {
     const status = rcvImportStatus(rcvImport)
 
     return (
-        <div className="space-y-6">
+        <FormStack level="sections">
             <Section title="Importación">
                 <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
                 <Stat title="Período" value={formatRcvPeriod(rcvImport.year, rcvImport.month)} plain />
@@ -119,7 +119,7 @@ function RcvImportDetailBody({ rcvImport }: { rcvImport: RcvImportDetail }) {
                     }}
                 />
             </Section>
-        </div>
+        </FormStack>
     )
 }
 

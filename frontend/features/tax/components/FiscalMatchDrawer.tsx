@@ -7,6 +7,7 @@ import { Can } from "@/components/auth"
 import {
     Banner,
     EmptyState,
+    FormStack,
     Section,
     SkeletonShell,
     StatusBadge,
@@ -270,7 +271,7 @@ function FiscalMatchBody({ group, draft, readOnly, saving }: { group: FiscalMatc
     const columns = group.direction === "sale" ? SALE_COLUMNS : PURCHASE_COLUMNS
 
     return (
-        <div className="space-y-6">
+        <FormStack level="sections">
             <FiscalMatchBanners group={group} locked={draft.isDirty} />
 
             <Section
@@ -300,7 +301,7 @@ function FiscalMatchBody({ group, draft, readOnly, saving }: { group: FiscalMatc
                     ))}
                 </div>
             </div>
-        </div>
+        </FormStack>
     )
 }
 

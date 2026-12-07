@@ -186,7 +186,7 @@ function LedgerContent({
     )
 
     return (
-        <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4 p-6">
+        <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-4">
             <LedgerSummaryPanel
                 openingBalance={data?.opening_balance}
                 periodDebit={data?.period_debit}

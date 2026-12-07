@@ -66,7 +66,7 @@ function movementToFormValues(data: EmployeeMovement): EmployeeMovementFormValue
 /** La tasa se captura en porcentaje (1 = 1 %); el backend recibe el decimal. */
 const percentToDecimal = (percent: string) => String(Number((parseFloat(percent) / 100).toFixed(6)))
 
-/** Anticipo o préstamo a un empleado: formulario editable mientras es borrador — arquetipo catálogo (ADR-0170). */
+/** Anticipo o préstamo a un empleado: formulario editable mientras es borrador — arquetipo maestro (Datos + Relaciones al editar, ADR-0170). */
 export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees: employeesProp, onSaved, recordPending = false, fixedEmployeeId, initialKind }: EmployeeMovementDrawerProps) {
     const { employees: fetchedEmployees } = useEmployees()
     const employees = employeesProp ?? fetchedEmployees
