@@ -94,7 +94,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
     },
   },
   rules: {
-    "@typescript-eslint/no-explicit-any": "warn",
+    "@typescript-eslint/no-explicit-any": "error",
     "@typescript-eslint/no-unsafe-assignment": "error",
     "@typescript-eslint/no-unsafe-call": "error",
     "@typescript-eslint/no-unsafe-member-access": "error",
@@ -113,23 +113,6 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
       "fixStyle": "inline-type-imports",
       "disallowTypeAnnotations": true,
     }],
-  },
-}, // Feature zero-any enforcement (error for clean features, warn for pending migration)
-{
-  files: ["features/**/*.ts", "features/**/*.tsx"],
-  rules: {
-    "@typescript-eslint/no-explicit-any": "error",
-  },
-},
-{
-  files: [
-    "features/inventory/**/*.ts", "features/inventory/**/*.tsx",
-    "features/contacts/**/*.ts", "features/contacts/**/*.tsx",
-    "features/orders/**/*.ts", "features/orders/**/*.tsx",
-    "features/_shared/transaction-drawer/drawerRegistry.tsx",
-  ],
-  rules: {
-    "@typescript-eslint/no-explicit-any": "warn",
   },
 }, // Test exceptions — override rules that would be too strict in test files
 {

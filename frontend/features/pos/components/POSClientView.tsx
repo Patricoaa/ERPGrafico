@@ -14,7 +14,7 @@ import type { ProductCategory } from '@/features/inventory'
 import { useVatRate } from '@/hooks/useVatRate'
 import { netFromGross } from '@/lib/vat'
 import { useDeviceContext } from '@/hooks/useDeviceContext'
-import { Loader2, FileText, BarChart3, Save, Lock, ArrowRightLeft, Check, Printer, Package, Percent, Tag, ShoppingBasket } from 'lucide-react'
+import { FileText, BarChart3, Save, Lock, ArrowRightLeft, Check, Printer, Package, Percent, Tag, ShoppingBasket } from 'lucide-react'
 
 import {
     DropdownMenu,
@@ -626,7 +626,6 @@ export function POSClientView() {
                                                                 aria-hidden="true"
                                                             />
                                                         )}
-                                                        {isSaving && isCurrent && <Loader2 className="ml-1 h-2 w-2 animate-spin motion-reduce:animate-none" />}
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent side="top" className="max-w-[300px] text-xs">

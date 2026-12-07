@@ -3,7 +3,7 @@ layer: 90-governance
 doc: governance
 status: active
 owner: core-team
-last_review: 2026-12-05
+last_review: 2026-12-07
 ---
 
 # GOVERNANCE — Project constitution
@@ -23,9 +23,9 @@ This file is the **single source** of project rules ([ADR-0176](../10-architectu
 
 | ID | Inv | Regla | Estado | Control |
 |----|-----|-------|--------|---------|
-| G1 | I1 | **Zero `any`** in TypeScript. Use Zod-derived types or `unknown` + type guard. | sin-verificar | — |
+| G1 | I1 | **Zero `any`** in TypeScript. Use Zod-derived types or `unknown` + type guard. | verificada | `frontend/eslint.config.mjs` |
 | G3 | — | No `@ts-ignore` / `@ts-expect-error` without an inline comment citing the root cause. | verificada | `frontend/eslint.config.mjs` |
-| G4 | — | No `non-null-assertion!` except in tests. | sin-verificar | — |
+| G4 | — | No `non-null-assertion!` except in tests. | verificada | `frontend/eslint.config.mjs` |
 
 Detail for G1: [zero-any-policy.md](zero-any-policy.md).
 
@@ -61,7 +61,7 @@ Contracts: [color-system.md](../20-contracts/color-system.md), [geometry-surface
 
 | ID | Inv | Regla | Estado | Control |
 |----|-----|-------|--------|---------|
-| G19 | I7 | `StatusBadge` is the ONLY authorized status renderer. | sin-verificar | — |
+| G19 | I7 | `StatusBadge` is the ONLY authorized status renderer. | verificada | `frontend/eslint-rules/status-must-use-statusbadge.mjs` |
 | G20 | I8 | All shared components handle `loading` (Skeleton), `empty` (EmptyState) and `error` (toast). | sin-verificar | — |
 | G21 | — | Shared components are documented in `20-contracts/component-*.md` with a full prop table. | sin-verificar | — |
 | G22 | — | `components/ui/` is the Shadcn base: change it only for cross-cutting reasons (theme, accessibility, upgrades). Product-specific behavior extends it in `components/shared/`. | sin-verificar | — |
@@ -91,7 +91,7 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 
 | ID | Inv | Regla | Estado | Control |
 |----|-----|-------|--------|---------|
-| G32 | I9 | All forms use `react-hook-form` + `zodResolver`; the TS type is `z.infer` of the schema. | sin-verificar | — |
+| G32 | I9 | All forms use `react-hook-form` + `zodResolver`; the TS type is `z.infer` of the schema. | verificada | `frontend/eslint-rules/forms-must-use-hook.mjs` |
 | G34 | — | The backend serializer is authoritative; the frontend Zod schema mirrors it. | sin-verificar | — |
 
 ## 7. FSD boundaries
