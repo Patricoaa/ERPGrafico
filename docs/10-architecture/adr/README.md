@@ -244,5 +244,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0179](0179-idempotencia-por-usuario-y-recurso.md) | La respuesta idempotente guardada solo se reutiliza para el mismo usuario y la misma ruta; si no, 409 | Accepted |
 | [0180](0180-trinquete-de-ciclos-de-importacion.md) | Ciclos de importación del frontend: trinquete por listas (F0-F5) y, al vaciarlas, una sola comprobación de cero componentes cíclicas en ejecución (G61) | Accepted |
 | [0181](0181-navegacion-y-consultas-de-selectores-en-la-capa-generica.md) | F3 de #496: la capa genérica deja de importar features (navegación en `lib/navigation`, consultas y APIs genéricas en `/hooks`, drawers con `lazy`); 732 → 278 archivos en ciclo | Accepted |
+| [0182](0182-sufijos-semanticos-sin-surface.md) | Se amplía la lista de sufijos de G11 con 11 sufijos semánticos de componentes sin surface (`Choice`, `Cell`, `Row`…); la regla `naming/component-suffix` y `naming-conventions.md` quedan alineadas | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

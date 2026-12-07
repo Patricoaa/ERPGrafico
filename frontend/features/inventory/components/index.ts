@@ -10,7 +10,7 @@ export * from './UoMCategoryClientView';
 export * from './UoMClientView';
 export * from './WarehouseClientView';
 export * from './ProductDrawer';
-export * from './ProductDrawerById';
+export * from './ProductByIdDrawer';
 export * from './CategoryDrawer';
 export * from './UoMDrawer';
 export * from './UoMCategoryDrawer';

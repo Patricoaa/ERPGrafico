@@ -21,12 +21,18 @@ function lint(code: string, filename = "features/x/components/Thing.tsx") {
 
 describe("naming/component-suffix", () => {
     it("flags an exported PascalCase component without a surface suffix", () => {
-        const [msg] = lint("export function PartnerChoice() { return null }")
-        expect(msg?.message).toContain("PartnerChoice")
+        const [msg] = lint("export function PartnerThing() { return null }")
+        expect(msg?.message).toContain("PartnerThing")
     })
 
     it("accepts an allowed suffix", () => {
         expect(lint("export function PartnerStep() { return null }")).toEqual([])
+    })
+
+    it("accepts the surface-less semantic suffixes (ADR-0182)", () => {
+        for (const name of ["PartnerChoice", "AmountCell", "AccountRow", "CheckoutDocumentsList", "FiscalMatchSearchToolbar", "PlanningEmptyState", "DateBadge", "DocumentRefLink", "EmployeeMovementsHistory", "POSIdleScreen", "POSStepper"]) {
+            expect(lint(`export function ${name}() { return null }`)).toEqual([])
+        }
     })
 
     it("ignores lowerCamelCase exports: they are helpers, not components", () => {
@@ -35,6 +41,6 @@ describe("naming/component-suffix", () => {
     })
 
     it("does not look at files outside components/", () => {
-        expect(lint("export function PartnerChoice() { return null }", "features/x/lib/Thing.tsx")).toEqual([])
+        expect(lint("export function PartnerThing() { return null }", "features/x/lib/Thing.tsx")).toEqual([])
     })
 })

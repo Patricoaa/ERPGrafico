@@ -67,7 +67,7 @@ import { POSLayoutSkeleton } from './skeletons/POSLayoutSkeleton'
 import { SessionControl, type SessionControlHandle } from '@/features/pos/components/SessionControl'
 import { SessionOpenView } from '@/features/pos/components/SessionOpenView'
 import { POSTopBar } from '@/features/pos/components/flow/POSTopBar'
-import { POSIdleScreen, POSLiveTime } from '@/features/pos/components/flow/POSIdleScreen'
+import { POSIdleScreen, POSLiveTimeInfo } from '@/features/pos/components/flow/POSIdleScreen'
 import { useIdle } from '@/features/pos/hooks/useIdle'
 import { ticketScanOrderId } from '@/features/pos/utils/ticketScanOrderId'
 import { findProductByCode } from '@/features/pos/utils/findProductByCode'
@@ -538,7 +538,7 @@ export function POSClientView() {
     const sessionSubtitle = (
         <>
             {operatorName && <>{operatorName} · </>}
-            <span className="font-mono tabular-nums">Sesión #{currentSession?.id}</span> · <POSLiveTime />
+            <span className="font-mono tabular-nums">Sesión #{currentSession?.id}</span> · <POSLiveTimeInfo />
         </>
     )
 

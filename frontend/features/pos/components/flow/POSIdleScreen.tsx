@@ -12,7 +12,7 @@ const WAKE_GRACE_MS = 1000
 const pad = (n: number) => String(n).padStart(2, "0")
 
 /** Hora "HH:mm" en vivo, para subtítulos (se refresca cada 15 s). */
-export function POSLiveTime({ className }: { className?: string }) {
+export function POSLiveTimeInfo({ className }: { className?: string }) {
     const now = useNow(15_000)
     return (
         <time dateTime={now.toISOString()} className={cn("font-mono tabular-nums", className)}>
