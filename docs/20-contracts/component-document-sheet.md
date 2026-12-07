@@ -71,7 +71,7 @@ Props: `label`, `id`, `sectionActions?: Partial<Record<DocumentDomain, DocumentA
 
 > **ADR-0152:** each document opens in **its own tab** (several per list; equal titles get ` (2)`); the only deep link is `?open=label:id` (ADR-0168), read by `GlobalModalProvider`. The "Volver a …" wording below predates the tab model.
 
-The list row opens the sheet **through the `openEntity` stack** (not a page-local drawer), so everything opened from it (product, OT, related documents) shows "Volver a {display}". Closing the stack clears `?selected`. Sheets call `setEntityDisplay(label, id, display_id)` once loaded so the back label shows the real number. Entity drawers that need full data (e.g. product) accept an `id`-only open via a loader (`ProductDrawerById`).
+The list row opens the sheet **through the `openEntity` stack** (not a page-local drawer), so everything opened from it (product, OT, related documents) shows "Volver a {display}". Closing the stack clears `?selected`. Sheets call `setEntityDisplay(label, id, display_id)` once loaded so the back label shows the real number. Entity drawers that need full data (e.g. product) accept an `id`-only open via a loader (`ProductByIdDrawer`).
 
 ### Lists
 
