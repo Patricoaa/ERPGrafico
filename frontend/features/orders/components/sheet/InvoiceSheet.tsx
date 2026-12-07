@@ -12,7 +12,6 @@ import {
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
-import { formatCurrency } from "@/lib/money"
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
@@ -118,7 +117,6 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
     }, [resolved])
 
     const lifecycleSteps = invoice ? getInvoiceLifecycle(invoice) : null
-    const lines: OrderLine[] = invoice?.lines ?? invoice?.items ?? []
 
     const openRelationsAt = (stepId: string) => {
         setDomain(["origin", "billing", "logistics", "treasury"].includes(stepId) ? (stepId as DocumentDomain) : null)

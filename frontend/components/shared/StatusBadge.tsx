@@ -20,7 +20,6 @@
 import React from 'react'
 import { resolveStatus } from '@/lib/badge-resolvers'
 import { Badge } from './Badge'
-import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 import type { BadgeIntent } from '@/lib/badge-resolvers'
 
@@ -45,31 +44,6 @@ export interface StatusBadgeProps {
     className?: string
     /** Badge appearance — solid (default) or ghost (transparent background). Only applies to variant="badge". */
     appearance?: 'solid' | 'ghost'
-}
-
-const DOT_COLORS: Record<string, string> = {
-    neutral:     'bg-muted-foreground',
-    info:        'bg-info',
-    success:     'bg-success',
-    warning:     'bg-warning',
-    destructive: 'bg-destructive',
-    primary:     'bg-primary',
-}
-
-const DOT_SIZES: Record<string, string> = {
-    xs: 'h-1.5 w-1.5',
-    sm: 'h-2 w-2',
-    md: 'h-2.5 w-2.5',
-    lg: 'h-3 w-3',
-    xl: 'h-3.5 w-3.5',
-}
-
-const TEXT_SIZES: Record<string, string> = {
-    xs: 'text-xs',
-    sm: 'text-xs',
-    md: 'text-sm',
-    lg: 'text-base',
-    xl: 'text-lg',
 }
 
 export function StatusBadge({

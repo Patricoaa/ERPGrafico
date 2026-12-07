@@ -8,7 +8,7 @@ import { BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY } from '@/features/inventory'
 import { useRealtime } from '@/features/realtime'
 import type { FilterState } from '@/components/shared'
 import { staleTime } from '@/lib/query-config'
-import { getDomainConcept, getDomainConceptMessage } from '@/lib/entity-registry'
+import { getDomainConceptMessage } from '@/lib/entity-registry'
 
 export const ALL_BOMS_QUERY_KEY = ['all-boms']
 

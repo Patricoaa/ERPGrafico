@@ -14,7 +14,6 @@ import {
     type DocumentActionItem,
     type DocumentSheetTab,
 } from "@/components/shared"
-import { formatCurrency } from "@/lib/money"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
@@ -172,7 +171,6 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
     }, [plan])
 
     const lifecycleSteps = order ? getOrderLifecycle(order, kind) : null
-    const lines: OrderLine[] = order?.lines ?? order?.items ?? []
 
     const openRelationsAt = (stepId: string) => {
         setDomain(LIFECYCLE_DOMAINS.has(stepId) ? (stepId as DocumentDomain) : null)

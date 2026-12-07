@@ -56,7 +56,7 @@ export function SplitAllocationModal({ open, onOpenChange, payment, treasuryAcco
         name: "allocations"
     })
 
-    const { data: invoices = [], isLoading: loadingInvoices } = usePendingInvoices(open && !!payment)
+    const { data: invoices = [] } = usePendingInvoices(open && !!payment)
 
     useEffect(() => {
         if (open && payment && fields.length === 0) {

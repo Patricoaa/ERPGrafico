@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getPosOperatorHeaders, runPosOperatorChallenge, setPosOperatorChallengeHandler, setPosOperatorHeaders } from "@/lib/pos-operator"

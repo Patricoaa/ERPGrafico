@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo, lazy, Suspense } from "react"
-import { FileText, Link2, type LucideIcon } from "lucide-react"
+import { FileText, Link2 } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
     DocumentDrawerShell,
@@ -30,14 +30,13 @@ import {
 } from "@/features/documents"
 import { format } from "date-fns"
 import { toDate } from "@/lib/utils"
-import { financeApi } from "@/features/finance"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
 import { paymentActions } from "@/features/treasury/paymentActions"
 import { useCancelPayment, useCancelInvoice } from "@/hooks/useCancelDocuments"
 import { useAuth } from "@/contexts/AuthContext"
 import type { PaymentDetail } from "../types"
 import { showApiError } from "@/lib/errors"
-import { Ban, Trash2, RotateCcw } from "lucide-react"
+import { Trash2 } from "lucide-react"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
 const AnnulPaymentModal = lazy(() =>

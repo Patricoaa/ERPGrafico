@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { EmployeeMovement } from "@/types/hr"
 import { EmployeeMovementsHistory } from "../EmployeeMovementsHistory"
 
 const m = vi.hoisted(() => ({ state: { movements: [] as unknown[], isLoading: false, isError: false } }))

@@ -1,5 +1,4 @@
 import { type Contact, type ProductType } from "@/types/entities"
-import { type LucideIcon } from 'lucide-react'
 
 export interface WorkOrderSummary {
     id: number | string

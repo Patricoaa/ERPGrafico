@@ -30,7 +30,7 @@ function findCostRise(data: ProductPricing): PricingFinding | null {
 }
 
 /** Decides hero metric, findings, section order and default breakdown for the pricing tab. Pure. */
-export function composePricing(data: ProductPricing, capabilities: { has_variants: boolean }): PricingComposition {
+export function composePricing(data: ProductPricing, _capabilities: { has_variants: boolean }): PricingComposition {
     const findings: PricingFinding[] = []
     if (data.has_cost) {
         const rise = findCostRise(data)

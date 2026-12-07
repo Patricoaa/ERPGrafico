@@ -45,7 +45,6 @@ export function WizardProcessSidebar({
 
     const isCancelled = order?.status === "CANCELLED"
     const isFinished = order?.status === "FINISHED"
-    const isTerminal = isCancelled || isFinished
 
     const headerNote = isCancelled ? (
         <Banner tone="destructive" live="none">Orden cancelada · solo lectura</Banner>

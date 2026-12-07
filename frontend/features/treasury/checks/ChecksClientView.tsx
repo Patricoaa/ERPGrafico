@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useMemo, useCallback, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import type { MultiSelectOption } from '@/types/unified-search'
 import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
@@ -28,7 +27,6 @@ interface ChecksClientViewProps {
 }
 
 export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = {}) {
-    const searchParams = useSearchParams()
 
     const { openEntity } = useGlobalModals()
 

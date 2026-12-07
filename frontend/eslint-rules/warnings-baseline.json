@@ -3,19 +3,14 @@
     "@typescript-eslint/no-non-null-assertion": 1
   },
   "components/entity-view": {
-    "@typescript-eslint/no-unused-vars": 2,
     "no-restricted-syntax": 16
   },
   "components/layout": {
     "no-restricted-syntax": 1
   },
-  "components/selectors": {
-    "@typescript-eslint/no-unused-vars": 3
-  },
   "components/shared": {
     "@typescript-eslint/no-explicit-any": 1,
     "@typescript-eslint/no-unsafe-assignment": 1,
-    "@typescript-eslint/no-unused-vars": 8,
     "no-restricted-syntax": 12,
     "react-hooks/exhaustive-deps": 2,
     "status/must-use-statusbadge": 1
@@ -26,16 +21,13 @@
   "features/accounting": {
     "@next/next/no-location-assign-relative-destination": 1,
     "@typescript-eslint/no-non-null-assertion": 3,
-    "@typescript-eslint/no-unused-vars": 5,
     "react-hooks/exhaustive-deps": 2
   },
   "features/billing": {
-    "@typescript-eslint/no-unsafe-return": 1,
-    "@typescript-eslint/no-unused-vars": 1
+    "@typescript-eslint/no-unsafe-return": 1
   },
   "features/contacts": {
-    "@typescript-eslint/no-unsafe-return": 11,
-    "@typescript-eslint/no-unused-vars": 1
+    "@typescript-eslint/no-unsafe-return": 11
   },
   "features/credits": {
     "@typescript-eslint/no-unsafe-member-access": 1,
@@ -47,18 +39,15 @@
     "react-hooks/exhaustive-deps": 1
   },
   "features/finance": {
-    "@typescript-eslint/no-unused-vars": 3,
     "react-hooks/exhaustive-deps": 2
   },
   "features/hr": {
     "@typescript-eslint/no-unsafe-return": 23,
-    "@typescript-eslint/no-unused-vars": 2,
     "naming/component-suffix": 1
   },
   "features/inventory": {
     "@typescript-eslint/no-unsafe-assignment": 5,
     "@typescript-eslint/no-unsafe-return": 6,
-    "@typescript-eslint/no-unused-vars": 3,
     "naming/component-suffix": 1,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 3
@@ -72,7 +61,6 @@
     "@typescript-eslint/no-unsafe-call": 1,
     "@typescript-eslint/no-unsafe-member-access": 11,
     "@typescript-eslint/no-unsafe-return": 25,
-    "@typescript-eslint/no-unused-vars": 5,
     "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
   },
@@ -86,7 +74,6 @@
     "@typescript-eslint/no-unsafe-assignment": 15,
     "@typescript-eslint/no-unsafe-member-access": 8,
     "@typescript-eslint/no-unsafe-return": 22,
-    "@typescript-eslint/no-unused-vars": 7,
     "naming/component-suffix": 11,
     "no-restricted-syntax": 3,
     "react-hooks/exhaustive-deps": 16
@@ -96,7 +83,6 @@
     "@typescript-eslint/no-unsafe-call": 1,
     "@typescript-eslint/no-unsafe-member-access": 2,
     "@typescript-eslint/no-unsafe-return": 42,
-    "@typescript-eslint/no-unused-vars": 9,
     "fsd/no-api-in-component": 1,
     "naming/component-suffix": 1,
     "no-restricted-syntax": 6,
@@ -121,13 +107,11 @@
     "@typescript-eslint/no-unsafe-assignment": 2,
     "@typescript-eslint/no-unsafe-member-access": 1,
     "@typescript-eslint/no-unsafe-return": 1,
-    "@typescript-eslint/no-unused-vars": 2,
     "naming/component-suffix": 1,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 5
   },
   "features/tax": {
-    "@typescript-eslint/no-unused-vars": 10,
     "forms/must-use-hook": 1,
     "naming/component-suffix": 1,
     "react-hooks/exhaustive-deps": 1
@@ -137,14 +121,12 @@
     "@typescript-eslint/no-unsafe-assignment": 10,
     "@typescript-eslint/no-unsafe-member-access": 1,
     "@typescript-eslint/no-unsafe-return": 9,
-    "@typescript-eslint/no-unused-vars": 17,
     "naming/component-suffix": 5,
     "no-restricted-syntax": 1,
     "react-hooks/exhaustive-deps": 17
   },
   "features/users": {
     "@typescript-eslint/no-unsafe-return": 3,
-    "@typescript-eslint/no-unused-vars": 3,
     "mutation/must-mark-local": 1,
     "no-restricted-syntax": 3
   },
@@ -158,14 +140,12 @@
     "@typescript-eslint/no-unsafe-call": 1,
     "@typescript-eslint/no-unsafe-member-access": 3,
     "@typescript-eslint/no-unsafe-return": 1,
-    "@typescript-eslint/no-unused-vars": 2,
     "react-hooks/exhaustive-deps": 1
   },
   "lib": {
     "@typescript-eslint/no-non-null-assertion": 5,
     "@typescript-eslint/no-unsafe-assignment": 1,
-    "@typescript-eslint/no-unsafe-return": 1,
-    "@typescript-eslint/no-unused-vars": 11
+    "@typescript-eslint/no-unsafe-return": 1
   },
   "scripts": {
     "@typescript-eslint/no-unsafe-assignment": 6,

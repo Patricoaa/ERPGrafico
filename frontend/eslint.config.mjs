@@ -101,6 +101,14 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
     "@typescript-eslint/no-unsafe-member-access": "error",
     "@typescript-eslint/no-unsafe-return": "error",
     "@typescript-eslint/no-non-null-assertion": "warn",
+    // `_name` marks an intentionally unused binding (rest-omit destructuring, mock signatures).
+    "@typescript-eslint/no-unused-vars": ["warn", {
+      "argsIgnorePattern": "^_",
+      "varsIgnorePattern": "^_",
+      "destructuredArrayIgnorePattern": "^_",
+      "caughtErrorsIgnorePattern": "^_",
+      "ignoreRestSiblings": true,
+    }],
     "@typescript-eslint/consistent-type-imports": ["warn", {
       "prefer": "type-imports",
       "fixStyle": "inline-type-imports",

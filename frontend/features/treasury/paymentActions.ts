@@ -1,5 +1,5 @@
 import type { ActionRegistry } from "@/types/actions"
-import { FileText, RotateCcw, Trash2, Eye, FileEdit, Ban, CreditCard, Landmark } from "lucide-react"
+import { RotateCcw, Trash2, Eye, Ban, Landmark } from "lucide-react"
 
 /**
  * Payment Action Registry

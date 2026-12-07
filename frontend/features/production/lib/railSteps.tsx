@@ -37,7 +37,6 @@ export function buildWorkOrderRailSteps({
     stages,
     viewingStepIndex,
     actualStepIndex,
-    stepMode,
     order,
 }: BuildWorkOrderRailStepsArgs): WizardSidebarStep[] {
     const evidence = deriveStageEvidence(order)

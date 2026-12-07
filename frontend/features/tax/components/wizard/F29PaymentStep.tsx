@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { ActionConfirmModal, Banner, Chip, Metric, MetricStrip } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formatCurrency } from "@/lib/money"
-import { cn, parseDateOnly } from "@/lib/utils"
+import { parseDateOnly } from "@/lib/utils"
 import { useAnnulTaxPayment, useCreateTaxPayment } from "../../hooks/useTaxMutations"
 import type { TaxDeclaration, TaxPayment, TaxPaymentData } from "../../types"
 

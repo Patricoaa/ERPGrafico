@@ -10,7 +10,7 @@
  */
 
 import type { Metadata } from "next"
-import { findTabConfig, findSubTabConfig, buildMetadataFromTab } from "@/lib/navigation-helpers"
+import { findTabConfig, buildMetadataFromTab } from "@/lib/navigation-helpers"
 import type { NavTabConfig } from "@/lib/navigation-types"
 
 // Cache de módulos cargados (evita re-imports)

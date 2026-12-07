@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-    ATTACHMENT_REQUIRED_DTE,
-    AUTO_ISSUED_DTE_SALE,
-    emptyDteRegistration,
-    getDteDescription,
-    getDteLabel,
-    getDteSiiCode,
-    isDteClassAutoIssued,
-} from '../dte'
+import { ATTACHMENT_REQUIRED_DTE, emptyDteRegistration, getDteDescription, getDteLabel, getDteSiiCode, isDteClassAutoIssued } from '../dte'
 
 describe('dte helpers and constants', () => {
     it('returns labels for all classes', () => {

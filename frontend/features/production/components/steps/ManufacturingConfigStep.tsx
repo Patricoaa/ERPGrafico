@@ -3,15 +3,14 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useProduct } from "@/features/inventory";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type SubmitHandler, type Resolver, type Control } from "react-hook-form";
+import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Cog } from "lucide-react";
 import { getErrorMessage } from "@/lib/errors"
 import { toDate } from "@/lib/utils";
 import { getDomainConceptTitle, getDomainConceptMessage } from "@/lib/entity-registry";
-import { Form, FormField } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import type { WorkOrderFormValues, WorkOrderInitialData } from "@/types/forms";
 import type { Contact } from "@/features/contacts";
 import { useWizardStore } from "../WorkOrderWizardStore";

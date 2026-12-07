@@ -365,7 +365,7 @@ export function buildTreasuryTabs(
 // HELPERS LOCALES (wrappers tipados)
 // ============================================
 
-import { findTabConfig, findSubTabConfig } from "@/lib/navigation-helpers"
+import { findTabConfig } from "@/lib/navigation-helpers"
 
 /** Busca tab principal de tesorería */
 export function getTreasuryTab(value: string): NavTabConfig | undefined {
