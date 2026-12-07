@@ -34,6 +34,11 @@ describe("saleOrderEntity.query", () => {
             for (const key of Object.keys(view.filters ?? {})) expect(compiled.filterParams).toHaveProperty(key)
         }
     })
+
+    it("keeps view tabs without counts while retaining filter option counts", () => {
+        expect(compiled.views.every((v) => !v.count)).toBe(true)
+        expect(compiled.facetParams).toEqual(["origin_status", "delivery_status", "production_status", "billing_status"])
+    })
 })
 
 describe("sales entity queries (ADR-0158 wave 3d-1)", () => {
