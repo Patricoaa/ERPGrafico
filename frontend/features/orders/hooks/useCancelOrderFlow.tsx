@@ -16,24 +16,11 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/errors'
 import { formatEntityDisplay } from '@/lib/entity-registry'
 import { ordersApi } from '../api/ordersApi'
+import type { CancelImpact } from '../types'
 import { useCancelOrder } from './useOrdersMutations'
 import { staleTime } from '@/lib/query-config'
 
-export interface CancelImpact {
-    order_status: string
-    invoices: { id: number; display_id: string; status: string }[]
-    deliveries?: { id: number; status: string }[]
-    receipts?: { id: number; status: string }[]
-    payments: { id: number; amount: string; status: string }[]
-    work_orders?: { id: number; number: string; status: string; stage: string }[]
-    has_confirmed_deliveries?: boolean
-    has_confirmed_receipts?: boolean
-    has_posted_payments: boolean
-    has_folio_invoices?: boolean
-    period_open?: boolean
-    requires_reason?: boolean
-    action: string
-}
+export type { CancelImpact }
 
 export interface CancelFlowModalProps {
     open: boolean

@@ -152,3 +152,19 @@ export interface Order {
     warehouse_name?: string
     [key: string]: unknown
 }
+
+export interface CancelImpact {
+    order_status: string
+    invoices: { id: number; display_id: string; status: string }[]
+    deliveries?: { id: number; status: string }[]
+    receipts?: { id: number; status: string }[]
+    payments: { id: number; amount: string; status: string }[]
+    work_orders?: { id: number; number: string; status: string; stage: string }[]
+    has_confirmed_deliveries?: boolean
+    has_confirmed_receipts?: boolean
+    has_posted_payments: boolean
+    has_folio_invoices?: boolean
+    period_open?: boolean
+    requires_reason?: boolean
+    action: string
+}
