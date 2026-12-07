@@ -265,7 +265,7 @@ export function RelatedDocumentRow({ item, onOpen, actions, hidePartner, isSelf 
     return (
         <li className={cn("group flex items-stretch", target.status === "CANCELLED" && "opacity-60")}>
             {target.accessible ? (
-                <button
+                <Button variant="unstyled"
                     type="button"
                     onClick={() => onOpen(item)}
                     title={title}
@@ -276,7 +276,7 @@ export function RelatedDocumentRow({ item, onOpen, actions, hidePartner, isSelf 
                         {target.status && <StatusBadge status={target.status} label={target.status_display ?? undefined} variant="badge" />}
                         {!hasActions && <ChevronRight className="h-4 w-4 text-muted-foreground/30" />}
                     </div>
-                </button>
+                </Button>
             ) : (
                 <div className="flex flex-1 min-w-0 items-center gap-3 px-3 py-2.5" title="Sin permiso para ver este documento">
                     {rowContent}

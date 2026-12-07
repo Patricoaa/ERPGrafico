@@ -3,6 +3,7 @@
 import { type ReactNode } from "react"
 import { type LucideIcon, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 
 export interface CollapsibleSectionProps {
   title: string
@@ -25,7 +26,7 @@ export function CollapsibleSection({
 }: CollapsibleSectionProps) {
   return (
     <div className={cn("flex flex-col min-h-0", open ? "flex-1" : "shrink-0")}>
-      <button
+      <Button variant="unstyled"
         type="button"
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
@@ -43,7 +44,7 @@ export function CollapsibleSection({
           )}
           aria-hidden
         />
-      </button>
+      </Button>
 
       {open && (
         <div className={cn("flex flex-1 flex-col min-h-0 overflow-hidden", className)}>

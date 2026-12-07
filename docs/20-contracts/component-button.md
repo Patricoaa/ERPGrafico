@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-button
 status: active
 owner: frontend-team
-last_review: 2026-10-19
+last_review: 2026-12-07
 stability: contract-changes-require-ADR
 ---
 
@@ -38,6 +38,13 @@ Variantes disponibles (definidas por CVA):
 | `secondary`    | Fondo `secondary`                     | Acción alternativa de menor jerarquía (ej. "Vista previa") |
 | `ghost`        | Sin fondo, hover suave                | Acciones terciarias en tablas, íconos de contexto |
 | `link`         | Solo texto subrayado                  | Navegación en línea dentro de texto corrido |
+| `unstyled`     | Ninguno: el DOM es el de `<button>`   | Controles que no son botones de acción (ADR-0184), ver abajo |
+
+### `variant="unstyled"` (ADR-0184)
+
+Para elementos pulsables que traen todo su aspecto: filas seleccionables, cabeceras plegables, anillos de selección, entradas de navegación o controles incrustados en un campo. No añade clases, atributos ni `type`, y `size` no se aplica: hay que pasar `type="button"`.
+
+**No** sirve para acciones (guardar, crear, eliminar, cancelar): esas usan la Capa 2 o una variante con estilo.
 
 Tamaños disponibles:
 

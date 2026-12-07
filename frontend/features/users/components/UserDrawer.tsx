@@ -524,14 +524,14 @@ function RolesTab({ form, availableRoles, bundleMeta, isLoading, disabled, isSup
                             title="¿Confirmar acceso total?"
                             actions={
                                 <>
-                                    <button type="button" onClick={onConfirmSuperuser}
+                                    <Button variant="unstyled" type="button" onClick={onConfirmSuperuser}
                                         className="rounded-sm bg-warning px-3 py-1 text-xs font-semibold text-warning-foreground hover:bg-warning/90">
                                         Confirmar
-                                    </button>
-                                    <button type="button" onClick={onCancelSuperuser}
+                                    </Button>
+                                    <Button variant="unstyled" type="button" onClick={onCancelSuperuser}
                                         className="rounded-sm px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">
                                         Cancelar
-                                    </button>
+                                    </Button>
                                 </>
                             }
                         >

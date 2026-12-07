@@ -167,14 +167,19 @@ const rule = {
       }
     }
 
+    // <Button variant="unstyled"> is a row or control, not an action button (ADR-0184).
+    const isActionButton = (opening) =>
+      isButtonElement(opening.name) &&
+      !opening.attributes.some((a) => a.name?.name === 'variant' && a.value?.value === 'unstyled');
+
     return {
       JSXOpeningElement(node) {
-        if (!isButtonElement(node.name)) return;
+        if (!isActionButton(node)) return;
         buttonDepth += 1;
         if (node.selfClosing) buttonDepth -= 1;
       },
       JSXClosingElement(node) {
-        if (isButtonElement(node.name)) buttonDepth -= 1;
+        if (isActionButton(node.parent.openingElement)) buttonDepth -= 1;
       },
       JSXAttribute: handleAttribute,
       CallExpression: handleCall,
