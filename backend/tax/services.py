@@ -9,12 +9,38 @@ from django.utils.dateparse import parse_date
 
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from billing.fiscal_key import fiscal_direction_expression
 from billing.models import Invoice
 from core.edit_policy import assert_editable, changed_fields
 from workflow.services import WorkflowService
 
 from .models import AccountingPeriod, F29Declaration, F29Payment, TaxPeriod
+
+# Un negativo aquí deja el asiento del F29 descuadrado o con apuntes negativos (#487).
+_F29_NON_NEGATIVE_FIELDS = (
+    "ppm_amount",
+    "withholding_tax",
+    "second_category_tax",
+    "loan_retention",
+    "ila_tax",
+    "vat_withholding",
+    "vat_credit_carryforward",
+    "vat_correction_amount",
+    "tax_rate",
+)
+
+
+def _check_non_negative_amounts(values: dict) -> None:
+    """Rechaza montos negativos nombrando el campo; acepta el texto que llega del request."""
+    negative = []
+    for name in _F29_NON_NEGATIVE_FIELDS:
+        field = F29Declaration._meta.get_field(name)
+        value = field.to_python(values.get(name))
+        if value is not None and value < 0:
+            negative.append(str(field.verbose_name))
+    if negative:
+        raise ValidationError(f"Estos montos del F29 no pueden ser negativos: {', '.join(negative)}.")
 
 
 def _check_period_closed(period_model, document_date) -> bool:
@@ -335,6 +361,8 @@ class F29CalculationService:
             except F29Declaration.DoesNotExist:
                 pass
 
+        _check_non_negative_amounts(declaration_data)
+
         existing = F29Declaration.objects.filter(tax_period=tax_period).first()
         if existing is not None:
             assert_editable(existing, changed_fields(existing, declaration_data))
@@ -365,6 +393,10 @@ class F29CalculationService:
 
         if declaration.is_registered:
             raise ValidationError("Esta declaración ya fue registrada.")
+
+        _check_non_negative_amounts(
+            {name: getattr(declaration, name) for name in _F29_NON_NEGATIVE_FIELDS}
+        )
 
         ensure_no_draft_invoices(
             declaration.tax_period.year, declaration.tax_period.month, "registrar el F29"
@@ -407,23 +439,24 @@ class F29CalculationService:
         items = []
 
         # Debit: Close IVA Débito Fiscal (sales tax collected)
-        if declaration.vat_debit > 0:
+        # Con más notas de crédito que ventas el IVA es negativo y se cierra por el lado contrario.
+        if declaration.vat_debit != 0:
             items.append(
                 {
                     "account": settings.default_tax_payable_account,
-                    "debit": declaration.vat_debit,
-                    "credit": Decimal("0"),
+                    "debit": max(declaration.vat_debit, Decimal("0")),
+                    "credit": max(-declaration.vat_debit, Decimal("0")),
                     "label": GlosaBuilder.item(Roles.CIERRE_IVA, "Debito", doc_ref),
                 }
             )
 
         # Credit: Close IVA Crédito Fiscal (purchase tax paid)
-        if declaration.vat_credit > 0:
+        if declaration.vat_credit != 0:
             items.append(
                 {
                     "account": settings.default_tax_receivable_account,
-                    "debit": Decimal("0"),
-                    "credit": declaration.vat_credit,
+                    "debit": max(-declaration.vat_credit, Decimal("0")),
+                    "credit": max(declaration.vat_credit, Decimal("0")),
                     "label": GlosaBuilder.item(Roles.CIERRE_IVA, "Credito", doc_ref),
                 }
             )
@@ -604,8 +637,7 @@ class F29CalculationService:
             for item_data in items:
                 JournalItem.objects.create(entry=journal_entry, **item_data)
 
-            journal_entry.status = JournalEntry.State.POSTED
-            journal_entry.save()
+            JournalEntryService.post_entry(journal_entry)
 
         declaration.declaration_date = declaration_date
         declaration.folio_number = folio_number
