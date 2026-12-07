@@ -36,6 +36,9 @@ const ALLOWED_SUFFIXES = [
   'Skeleton', 'Results', 'Detail', 'Activity',
 ];
 
+/** Only PascalCase names are components; `formatDuration`, `touchRow`... are helpers. */
+const isComponentName = (name) => /^[A-Z]/.test(name);
+
 const rule = {
   meta: {
     type: 'suggestion',
@@ -88,7 +91,7 @@ const rule = {
           name = node.declaration.declarations[0].id.name;
         }
 
-        if (name && !ALLOWED_SUFFIXES.some(s => name.endsWith(s))) {
+        if (name && isComponentName(name) && !ALLOWED_SUFFIXES.some(s => name.endsWith(s))) {
           context.report({
             node,
             messageId: 'missingSuffix',
@@ -103,7 +106,7 @@ const rule = {
 
         if (node.declaration?.type === 'FunctionDeclaration' && node.declaration.id?.name) {
           const name = node.declaration.id.name;
-          if (!ALLOWED_SUFFIXES.some(s => name.endsWith(s)) && !name.startsWith('use')) {
+          if (isComponentName(name) && !ALLOWED_SUFFIXES.some(s => name.endsWith(s))) {
             context.report({
               node,
               messageId: 'missingSuffix',

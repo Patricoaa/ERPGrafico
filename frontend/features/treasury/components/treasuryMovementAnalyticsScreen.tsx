@@ -12,7 +12,6 @@ export interface TreasuryMovementAnalyticsUi {
 }
 
 /** Analytics tabs of the treasury movements screen (ADR-0087 oleada C1, extracted from TreasuryMovementsClientView). */
-// eslint-disable-next-line naming/component-suffix -- a data builder (AnalyticsPanelContentProps), not a component; some of its "custom" sections embed JSX, which is why this file is .tsx.
 export function buildTreasuryMovementAnalyticsScreen(analyticsData: TreasuryMovementAnalyticsData, ui: TreasuryMovementAnalyticsUi): AnalyticsPanelContentProps {
     const hasFlowData = analyticsData.flowLineChart.some(series => series.data.some(d => d.y > 0))
     const directions = analyticsData.analytics?.direction_distribution ?? []
