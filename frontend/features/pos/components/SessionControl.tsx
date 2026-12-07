@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useEffectEvent } from "react"
 
 import { MovementWizard, type MovementData } from "@/features/treasury"
 import { toast } from "sonner"
@@ -73,7 +73,7 @@ export const SessionControl = forwardRef<SessionControlHandle, SessionControlPro
         acceptOpenedSession: (sessionData, mode) => handleOpenSuccess(sessionData, mode)
     }))
     // Fetch current session on mount (uncontrolled mode fallback)
-    useEffect(() => {
+    const loadStoredSession = useEffectEvent(() => {
         if (session !== undefined) {
             setLoading(false)
             return
@@ -85,6 +85,10 @@ export const SessionControl = forwardRef<SessionControlHandle, SessionControlPro
         } else {
             fetchCurrentSession()
         }
+    })
+
+    useEffect(() => {
+        loadStoredSession()
     }, [session])
 
     const fetchSharedSession = async (id: number) => {

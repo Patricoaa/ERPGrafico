@@ -1,6 +1,7 @@
 export { useCart } from './useCart'
 export { useDrafts } from './useDrafts'
 export { useDraftSync } from './useDraftSync'
+export { useDraftAutosave } from './useDraftAutosave'
 export type { SyncDraft } from './useDraftSync'
 export { useProducts } from './useProducts'
 export { useStockValidation } from './useStockValidation'

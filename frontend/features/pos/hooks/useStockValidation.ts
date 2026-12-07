@@ -3,7 +3,7 @@
 // useStockValidation Hook
 // Real-time stock limit calculation and validation
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useEffectEvent } from 'react'
 import { usePOS } from '../contexts/POSProvider'
 import type { StockLimits, Product, CartItem } from '../types'
 import * as StockCalculator from '../utils/stock-calculator'
@@ -88,9 +88,11 @@ export function useStockValidation() {
     }, [items, calculateMaxQty])
 
     // Update limits when cart changes (debounced)
+    const refreshLimits = useEffectEvent(() => updateLimits())
+
     useEffect(() => {
         const timer = setTimeout(() => {
-            updateLimits()
+            refreshLimits()
         }, 300)
 
         return () => clearTimeout(timer)

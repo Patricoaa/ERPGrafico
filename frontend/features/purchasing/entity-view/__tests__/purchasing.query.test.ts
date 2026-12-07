@@ -31,4 +31,8 @@ describe("purchasing entity queries", () => {
         expect(compileQuery(purchaseFulfillmentEntity).sortFields).toEqual([])
         expect(orderingFor(compileQuery(purchaseReceiptEntity), ["supplier"])).toBe("purchase_order__supplier__name,id")
     })
+
+    it("keeps purchase order view tabs without counts", () => {
+        expect(compileQuery(purchaseOrderEntity).views.every((v) => !v.count)).toBe(true)
+    })
 })
