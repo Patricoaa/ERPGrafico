@@ -32,9 +32,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Lint
-        # One ESLint pass: errors block, and the warning census (rule x folder) must match
-        # eslint-rules/warnings-baseline.json exactly. It can only go down (issue #495).
-        run: npm run lint:ratchet
+        # Zero tolerance: a single warning fails the job (--max-warnings 0, ADR-0185).
+        run: npm run lint
 
       - name: Type Check
         run: npm run type-check

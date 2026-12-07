@@ -68,7 +68,7 @@ type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]:
 
 - ESLint: `@typescript-eslint/no-explicit-any: error`.
 - ESLint: `@typescript-eslint/no-unsafe-*` errors.
-- CI fails on violation.
+- CI fails on violation: `npm run lint` allows zero warnings (ADR-0185). Test files are exempt from `no-explicit-any`.
 - `// eslint-disable-next-line` for `any` → requires linked ADR in comment.
 
 ## Review checklist

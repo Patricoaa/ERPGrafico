@@ -10,8 +10,7 @@
  * `useState` for form state — which means no Zod validation, inconsistent
  * error handling, and a governance violation.
  *
- * Severity is `warn` during the migration window; bump to `error` when
- * the global violation count reaches 0.
+ * Severity is `warn`; `npm run lint` allows zero warnings, so it blocks (ADR-0185).
  */
 const rule = {
   meta: {

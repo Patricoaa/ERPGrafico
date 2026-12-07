@@ -11,8 +11,7 @@
  *   - Expressions inside a StatusBadge JSX element
  *   - test files
  *
- * Severity is `warn` during the migration window; bump to `error` when
- * the known violation count reaches 0.
+ * Severity is `warn`; `npm run lint` allows zero warnings, so it blocks (ADR-0185).
  */
 const rule = {
   meta: {
