@@ -15,6 +15,7 @@ import type { Contact } from "@/features/contacts/types"
 import type { Category } from "@/features/inventory/hooks/useCategories"
 import type { Warehouse } from "@/features/inventory/hooks/useWarehouses"
 import type { Group } from "@/features/settings/api/types"
+import { Button } from "@/components/ui/button"
 
 function Provider({ children }: { children: React.ReactNode }) {
     return <EntityViewProvider opener={{ open: vi.fn(), labelOf: () => undefined }}>{children}</EntityViewProvider>
@@ -192,7 +193,7 @@ function WorkOrderHarness() {
     const collection = useEntityCollection(workOrderEntity, { rows: WORK_ORDERS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Órdenes de trabajo" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Órdenes de trabajo" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={workOrderViews.card} />
             </Collection.Root>
         </Provider>
@@ -203,7 +204,7 @@ function TreasuryHarness() {
     const collection = useEntityCollection(treasuryAccountEntity, { rows: TREASURY_ACCOUNTS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Cuentas de tesorería" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Cuentas de tesorería" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={treasuryAccountViews.card} />
             </Collection.Root>
         </Provider>
@@ -214,7 +215,7 @@ function ContactHarness() {
     const collection = useEntityCollection(contactEntity, { rows: CONTACTS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Contactos" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Contactos" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={contactViews.card} />
             </Collection.Root>
         </Provider>
@@ -225,7 +226,7 @@ function BomHarness() {
     const collection = useEntityCollection(bomEntity, { rows: BOMS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Listas de materiales" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Listas de materiales" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={bomViews.card} />
             </Collection.Root>
         </Provider>
@@ -236,7 +237,7 @@ function CategoryHarness() {
     const collection = useEntityCollection(categoryEntity, { rows: CATEGORIES })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Categorías" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Categorías" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={categoryViews.card} />
             </Collection.Root>
         </Provider>
@@ -247,7 +248,7 @@ function WarehouseHarness() {
     const collection = useEntityCollection(warehouseEntity, { rows: WAREHOUSES })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Bodegas" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Bodegas" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={warehouseViews.card} />
             </Collection.Root>
         </Provider>
@@ -258,7 +259,7 @@ function GroupHarness() {
     const collection = useEntityCollection(groupEntity, { rows: GROUPS })
     return (
         <Provider>
-            <Collection.Root collection={collection} label="Grupos" defaultView="card" actions={() => <button type="button">Acciones</button>}>
+            <Collection.Root collection={collection} label="Grupos" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={groupViews.card} />
             </Collection.Root>
         </Provider>
