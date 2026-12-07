@@ -18,7 +18,7 @@ interface ProductDrawerByIdProps {
  * detalle (con `edit_lock`, ADR-0170) y abre `ProductDrawer`. `useProduct` usa `PRODUCTS_KEYS.detail`,
  * que se invalida con cualquier escritura de productos, movimientos o pedidos.
  */
-export function ProductDrawerById({ id, open, onOpenChange, onSuccess }: ProductDrawerByIdProps) {
+export function ProductByIdDrawer({ id, open, onOpenChange, onSuccess }: ProductDrawerByIdProps) {
     const { product, isError } = useProduct(id)
     if (product) {
         return (

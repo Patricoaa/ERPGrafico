@@ -4,14 +4,14 @@ import { Package } from "lucide-react"
 import { Section } from "@/components/shared"
 import type { OrderLine } from "../../types"
 import { DocumentLinesTable } from "./DocumentLinesTable"
-import { DocumentTotalsBox } from "./DocumentTotalsBox"
+import { DocumentTotalsSummary } from "./DocumentTotalsSummary"
 import type { ComponentProps } from "react"
 
 interface DocumentProductsSectionProps {
     lines: OrderLine[]
     kind: ComponentProps<typeof DocumentLinesTable>["kind"]
     onCreateWorkOrder?: (line: OrderLine) => void
-    totals: Omit<ComponentProps<typeof DocumentTotalsBox>, "className">
+    totals: Omit<ComponentProps<typeof DocumentTotalsSummary>, "className">
 }
 
 /**
@@ -26,7 +26,7 @@ export function DocumentProductsSection({ lines, kind, onCreateWorkOrder, totals
             <div className="flex flex-1 flex-col">
                 <DocumentLinesTable lines={lines} kind={kind} onCreateWorkOrder={onCreateWorkOrder} />
             </div>
-            <DocumentTotalsBox {...totals} className="mt-auto" />
+            <DocumentTotalsSummary {...totals} className="mt-auto" />
         </section>
     )
 }
