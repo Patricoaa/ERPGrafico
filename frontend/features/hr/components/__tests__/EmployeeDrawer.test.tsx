@@ -32,7 +32,7 @@ vi.mock("@/components/selectors/AdvancedContactSelector", () => ({ AdvancedConta
 
 const employee = {
     id: 5, display_id: "EMP-1", contact: 1, contact_detail: { name: "Ana Pérez" },
-    position: "Cajera", department: "", start_date: null, end_date: null, is_active: true,
+    position: "Cajera", department: "", start_date: "2024-03-01", end_date: null, is_active: true,
     contract_type: "INDEFINIDO", base_salary: "500000", afp: 3, salud_type: "FONASA",
     isapre_amount_uf: "0", jornada_type: "ORDINARIA_22", jornada_hours: "44", trabajo_pesado: false,
     trabajo_agricola: false, gratificacion: true, dias_pactados: 30, asignacion_familiar: "D",
@@ -88,6 +88,21 @@ describe("EmployeeDrawer sobre EntityDrawer master (ADR-0170)", () => {
         fireEvent.click(screen.getByRole("button", { name: "Actualizar Registro" }))
         await waitFor(() => expect(m.saveEmployee).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })))
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    })
+
+    it("el sueldo base se puede editar y se envía", async () => {
+        setup()
+        fireEvent.change(screen.getByDisplayValue("500000"), { target: { value: "650000" } })
+        fireEvent.click(screen.getByRole("button", { name: "Actualizar Registro" }))
+        await waitFor(() => expect(m.saveEmployee).toHaveBeenCalled())
+        expect(m.saveEmployee.mock.calls[0]).toMatchObject([{ payload: { base_salary: 650000 } }])
+    })
+
+    it("sin fecha de ingreso no guarda y lo dice", async () => {
+        setup({ employee: { ...employee, start_date: null } })
+        fireEvent.click(screen.getByRole("button", { name: "Actualizar Registro" }))
+        expect(await screen.findByText("Fecha de ingreso requerida")).toBeInTheDocument()
+        expect(m.saveEmployee).not.toHaveBeenCalled()
     })
 
     it("con un drawer de creación cerrado montado, guardar un registro usa el formulario del registro", async () => {

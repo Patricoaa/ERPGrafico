@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/form"
 import { toDateOnlyISO } from "@/lib/utils"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { LabeledInput, LabeledSelect, LabeledSwitch, DatePicker, LabeledContainer, Section, MoneyDisplay } from "@/components/shared"
+import { LabeledInput, LabeledSelect, LabeledSwitch, DatePicker, LabeledContainer, Section } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { EntityDrawer, relationsTab, useRecordActions, type EntityDrawerContext } from "@/features/_shared"
 import { employeeActions } from "../employeeActions"
@@ -259,11 +259,13 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                             </FormGrid.Item>
                             <FormGrid.Item span={2}>
                                 <FormField control={form.control} name="base_salary" render={({ field, fieldState }) => (
-                                    <MoneyDisplay
-                                        amount={field.value || "0"}
-                                        currency="CLP"
-                                        showColor={false}
-                                        className="w-full p-2 text-sm"
+                                    <LabeledInput
+                                        label="Sueldo Base ($)"
+                                        required
+                                        type="number"
+                                        min="0"
+                                        error={fieldState.error?.message}
+                                        {...field}
                                     />
                                 )} />
                             </FormGrid.Item>
@@ -286,6 +288,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                                 <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
                                     <LabeledContainer
                                         label="Fecha Ingreso"
+                                        required
                                         error={fieldState.error?.message}
                                     >
                                         <DatePicker
