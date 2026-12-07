@@ -11,7 +11,7 @@ import * as z from "zod"
 import { useEmployeeMutations } from '../hooks/useEmployeeMutations'
 import type { Employee, EmployeeConceptAmount } from "@/types/hr"
 import { fadeInClass, FormStack, FormGrid } from "@/components/shared"
-import { UserCog, CalendarCheck2, Plus, ShieldCheck, HandCoins } from "lucide-react"
+import { UserCog, CalendarCheck2, Plus, ShieldCheck, HandCoins, BadgePercent, HardHat, Sprout } from "lucide-react"
 import { useGlobalModals } from "@/components/providers"
 import { useEmployeeMovementHistory } from "../hooks/useEmployeeMovementHistory"
 import { EmployeeMovementsHistory } from "./EmployeeMovementsHistory"
@@ -20,12 +20,11 @@ import { useDocumentRelations, relationsTotal } from "@/features/documents"
 import {
     Form, FormField
 } from "@/components/ui/form"
-import { Switch } from "@/components/ui/switch"
-import { cn, toDateOnlyISO } from "@/lib/utils"
+import { toDateOnlyISO } from "@/lib/utils"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { LabeledInput, LabeledSelect, DatePicker, LabeledContainer, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, LabeledSwitch, DatePicker, LabeledContainer, Section } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
-import { EntityDrawer, relationsTab, useRecordActions } from "@/features/_shared"
+import { EntityDrawer, relationsTab, useRecordActions, type EntityDrawerContext } from "@/features/_shared"
 import { employeeActions } from "../employeeActions"
 import { useEmployeeRecordActions } from "../hooks/useEmployeeRecordActions"
 
@@ -83,7 +82,7 @@ const parseLocalDate = (dateStr?: string) => {
 
 const EMPLOYEE_FORM_FIELDS = ["contact", "position", "department", "start_date", "base_salary", "contract_type", "afp", "salud_type", "jornada_type", "asignacion_familiar"]
 
-/** Ficha de personal: contratación, jornada, haberes, movimientos y relaciones — arquetipo maestro (ADR-0170). */
+/** Ficha de personal: ficha laboral (contratación, jornada, previsión y haberes), movimientos y relaciones — arquetipo maestro (ADR-0170). */
 export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = false, onSaved }: EmployeeDrawerProps) {
     const { saveEmployee, isSaving: saving } = useEmployeeMutations()
     // Unique per instance: the page keeps a closed creation drawer mounted next to the record's one.
@@ -91,7 +90,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
 
     const { dateString } = useServerDate()
 
-    const [activeTab, setActiveTab] = useState("contratacion")
+    const [activeTab, setActiveTab] = useState("ficha")
     // Misma ventana que pide la pestaña → una sola petición compartida (ADR-0155).
     const { data: relations } = useDocumentRelations("hr.employee", employee?.id ?? null, { window: "recent" })
     const { movements } = useEmployeeMovementHistory(employee?.id ?? null)
@@ -210,359 +209,299 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
         }
     }
 
-    const getTabsWithErrors = () => {
-        const errors = form.formState.errors
-        const tabErrors: { [key: string]: boolean } = {}
-
-        const contratacionFields: (keyof EmployeeFormValues)[] = ['contact', 'position', 'department', 'start_date', 'base_salary', 'contract_type']
-        contratacionFields.forEach(field => {
-            if (errors[field]) tabErrors['contratacion'] = true
-        })
-
-        const jornadaFields: (keyof EmployeeFormValues)[] = ['afp', 'salud_type', 'isapre_amount_uf', 'jornada_type', 'jornada_hours', 'trabajo_pesado', 'trabajo_agricola', 'gratificacion', 'dias_pactados', 'asignacion_familiar', 'cargas_familiares']
-        jornadaFields.forEach(field => {
-            if (errors[field]) tabErrors['jornada'] = true
-        })
-
-        if (errors['concept_amounts']) tabErrors['haberes'] = true
-
-        return tabErrors
-    }
-
-    const tabErrors = getTabsWithErrors()
+    const hasFormErrors = Object.keys(form.formState.errors).length > 0
 
     const onSubmitError = () => {
-        const tabsWithErrors = getTabsWithErrors()
-        const firstErrorTab = Object.keys(tabsWithErrors).find(k => tabsWithErrors[k])
-        if (firstErrorTab) {
-            setActiveTab(firstErrorTab)
-            toast.error("Por favor, revise los campos marcados con error")
-        }
+        setActiveTab("ficha")
+        toast.error("Por favor, revise los campos marcados con error")
     }
-
-
 
     const watchSalud = form.watch("salud_type")
 
-    const renderTabs = () => (
-                <EntityDrawer.Tabs
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={[
+    const renderForm = (ctx: EntityDrawerContext) => (
+        <Form {...form}>
+            <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)}>
+                <FormStack level="sections">
+                    <FormStack>
+                        <Section.Header title="Contratación" icon={UserCog} />
+                        <FormGrid>
+                            <FormGrid.Item span={4}>
+                                <FormField
+                                    control={form.control} name="contact"
+                                    render={({ field, fieldState }) => (
+                                        <AdvancedContactSelector
+                                            label="Contacto"
+                                            required
+                                            value={field.value || null}
+                                            onChange={(val) => field.onChange(val || "")}
+                                            error={fieldState.error?.message}
+                                        />
+                                    )}
+                                />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="position" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Cargo (opcional)"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="department" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Departamento (opcional)"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="base_salary" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Sueldo Base ($)"
+                                        required
+                                        type="number"
+                                        min="0"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="contract_type" render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Tipo de Contrato"
+                                        required
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={[
+                                            { value: "INDEFINIDO", label: "Indefinido" },
+                                            { value: "PLAZO_FIJO", label: "Plazo Fijo / Obra" }
+                                        ]}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
+                                    <LabeledContainer
+                                        label="Fecha Ingreso (opcional)"
+                                        error={fieldState.error?.message}
+                                    >
+                                        <DatePicker
+                                            date={field.value ? parseLocalDate(field.value) : undefined}
+                                            onDateChange={(d: Date | undefined) => {
+                                                if (!d) {
+                                                    field.onChange("")
+                                                    return
+                                                }
+                                                field.onChange(toDateOnlyISO(d))
+                                            }}
+                                            className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
+                                        />
+                                    </LabeledContainer>
+                                )} />
+                            </FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
 
-                                        {
-                                            value: "contratacion",
-                                            form: true,
-                                            forceMount: true,
-                                            label: "Contratación",
-                                            icon: UserCog,
-                                            hasErrors: !!tabErrors['contratacion'],
-                                                                                        content: (
-                                                <FormStack level="sections">
-                                                    <FormGrid>
-                                                        <FormGrid.Item span={4}>
-                                                            <FormField
-                                                                control={form.control} name="contact"
-                                                                render={({ field, fieldState }) => (
-                                                                    <AdvancedContactSelector
-                                                                        label="Contacto"
-                                                                        required
-                                                                        value={field.value || null}
-                                                                        onChange={(val) => field.onChange(val || "")}
-                                                                        error={fieldState.error?.message}
-                                                                    />
-                                                                )}
-                                                            />
-                                                        </FormGrid.Item>
-                                                        <FormGrid.Item span={2}>
-                                                            <FormField control={form.control} name="position" render={({ field, fieldState }) => (
-                                                                <LabeledInput
-                                                                    label="Cargo (opcional)"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            )} />
-                                                        </FormGrid.Item>
-                                                        <FormGrid.Item span={2}>
-                                                            <FormField control={form.control} name="department" render={({ field, fieldState }) => (
-                                                                <LabeledInput
-                                                                    label="Departamento (opcional)"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            )} />
-                                                        </FormGrid.Item>
-                                                        <FormGrid.Item span={2}>
-                                                            <FormField control={form.control} name="base_salary" render={({ field, fieldState }) => (
-                                                                <LabeledInput
-                                                                    label="Sueldo Base ($)"
-                                                                    required
-                                                                    type="number"
-                                                                    min="0"
-                                                                    error={fieldState.error?.message}
-                                                                    {...field}
-                                                                />
-                                                            )} />
-                                                        </FormGrid.Item>
-                                                        <FormGrid.Item span={2}>
-                                                            <FormField control={form.control} name="contract_type" render={({ field, fieldState }) => (
-                                                                <LabeledSelect
-                                                                    label="Tipo de Contrato"
-                                                                    required
-                                                                    value={field.value}
-                                                                    onChange={field.onChange}
-                                                                    error={fieldState.error?.message}
-                                                                    options={[
-                                                                        { value: "INDEFINIDO", label: "Indefinido" },
-                                                                        { value: "PLAZO_FIJO", label: "Plazo Fijo / Obra" }
-                                                                    ]}
-                                                                />
-                                                            )} />
-                                                        </FormGrid.Item>
-                                                        <FormGrid.Item span={2}>
-                                                            <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
-                                                                <LabeledContainer
-                                                                    label="Fecha Ingreso (opcional)"
-                                                                    error={fieldState.error?.message}
-                                                                >
-                                                                    <DatePicker
-                                                                        date={field.value ? parseLocalDate(field.value) : undefined}
-                                                                        onDateChange={(d: Date | undefined) => {
-                                                                            if (!d) {
-                                                                                field.onChange("")
-                                                                                return
-                                                                            }
-                                                                            field.onChange(toDateOnlyISO(d))
-                                                                        }}
-                                                                        className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
-                                                                    />
-                                                                </LabeledContainer>
-                                                            )} />
-                                                        </FormGrid.Item>
-                                                    </FormGrid>
-                                                </FormStack>
-                                            ),
-                                        },
-                                        {
-                                            value: "jornada",
-                                            form: true,
-                                            forceMount: true,
-                                            label: "Jornada y Previsión",
-                                            icon: CalendarCheck2,
-                                            hasErrors: !!tabErrors['jornada'],
-                                            content: (
-                                                <FormStack level="sections">
-                                                    <FormStack>
-                                                        <Section.Header title="Detalles de Jornada" icon={CalendarCheck2} />
-                                                        <FormGrid>
-                                                            <FormGrid.Item span={2}>
-                                                                <FormField control={form.control} name="jornada_type" render={({ field, fieldState }) => (
-                                                                    <LabeledSelect
-                                                                        label="Régimen de Trabajo"
-                                                                        required
-                                                                        value={field.value}
-                                                                        onChange={field.onChange}
-                                                                        error={fieldState.error?.message}
-                                                                        options={[
-                                                                            { value: "ORDINARIA_22", label: "Ordinaria Art. 22" },
-                                                                            { value: "PARCIAL_40BIS", label: "Parcial Art 40 BIS" },
-                                                                            { value: "EXENTA_22", label: "Exenta Art. 22" },
-                                                                            { value: "EXTRAORDINARIA_30", label: "Extraordinaria Art. 30" }
-                                                                        ]}
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
-                                                            <FormGrid.Item span={1}>
-                                                                <FormField control={form.control} name="dias_pactados" render={({ field, fieldState }) => (
-                                                                    <LabeledInput
-                                                                        label="Días Mensuales"
-                                                                        required
-                                                                        type="number"
-                                                                        min="1"
-                                                                        max="31"
-                                                                        error={fieldState.error?.message}
-                                                                        {...field}
-                                                                        onChange={e => field.onChange(parseInt(e.target.value) || 0)}
-                                                                        className="h-6"
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
-                                                            <FormGrid.Item span={1}>
-                                                                <FormField control={form.control} name="jornada_hours" render={({ field, fieldState }) => (
-                                                                    <LabeledInput
-                                                                        label="Horas / Sem"
-                                                                        required
-                                                                        type="number"
-                                                                        step="0.5"
-                                                                        error={fieldState.error?.message}
-                                                                        {...field}
-                                                                        className="h-6"
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
+                    <FormStack>
+                        <Section.Header title="Detalles de Jornada" icon={CalendarCheck2} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="jornada_type" render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Régimen de Trabajo"
+                                        required
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={[
+                                            { value: "ORDINARIA_22", label: "Ordinaria Art. 22" },
+                                            { value: "PARCIAL_40BIS", label: "Parcial Art 40 BIS" },
+                                            { value: "EXENTA_22", label: "Exenta Art. 22" },
+                                            { value: "EXTRAORDINARIA_30", label: "Extraordinaria Art. 30" }
+                                        ]}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={1}>
+                                <FormField control={form.control} name="dias_pactados" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Días Mensuales"
+                                        required
+                                        type="number"
+                                        min="1"
+                                        max="31"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                        onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                                        className="h-6"
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={1}>
+                                <FormField control={form.control} name="jornada_hours" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Horas / Sem"
+                                        required
+                                        type="number"
+                                        step="0.5"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                        className="h-6"
+                                    />
+                                )} />
+                            </FormGrid.Item>
 
-                                                            <FormGrid.Item><div className="grid grid-cols-1 @sm:grid-cols-3 gap-form-field">
-                                                                {[
-                                                                    { name: "gratificacion", label: "Gratificación Legal" },
-                                                                    { name: "trabajo_pesado", label: "Trabajo Pesado" },
-                                                                    { name: "trabajo_agricola", label: "Trabajo Agrícola" }
-                                                                ].map((sw) => (
-                                                                    <FormField key={sw.name} control={form.control} name={sw.name as 'gratificacion' | 'trabajo_pesado' | 'trabajo_agricola'} render={({ field }) => (
-                                                                        <div className={cn(
-                                                                            "flex items-center justify-between p-3.5 rounded-md border transition-all",
-                                                                            field.value ? "bg-primary/5 border-primary/20" : "bg-background border-dashed"
-                                                                        )}>
-                                                                            <label className="text-xs font-medium text-muted-foreground">{sw.label}</label>
-                                                                            <Switch checked={field.value} onCheckedChange={field.onChange} />
-                                                                        </div>
-                                                                    )} />
-                                                                ))}
-                                                            </div></FormGrid.Item>
-                                                        </FormGrid>
-                                                    </FormStack>
+                            <FormGrid.Item span="full">
+                                <FormGrid columns={12}>
+                                    {([
+                                        { name: "gratificacion", label: "Gratificación Legal", onText: "Incluida", offText: "No incluida", icon: <BadgePercent className="h-4 w-4" /> },
+                                        { name: "trabajo_pesado", label: "Trabajo Pesado", onText: "Aplica", offText: "No aplica", icon: <HardHat className="h-4 w-4" /> },
+                                        { name: "trabajo_agricola", label: "Trabajo Agrícola", onText: "Aplica", offText: "No aplica", icon: <Sprout className="h-4 w-4" /> },
+                                    ] as const).map((sw) => (
+                                        <FormGrid.Item key={sw.name} span={4}>
+                                            <FormField control={form.control} name={sw.name} render={({ field }) => (
+                                                <LabeledSwitch
+                                                    label={sw.label}
+                                                    description={field.value ? sw.onText : sw.offText}
+                                                    checked={field.value}
+                                                    onCheckedChange={field.onChange}
+                                                    disabled={!ctx.isFieldEditable(sw.name)}
+                                                    icon={sw.icon}
+                                                    color="info"
+                                                    className="h-full"
+                                                />
+                                            )} />
+                                        </FormGrid.Item>
+                                    ))}
+                                </FormGrid>
+                            </FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
 
-                                                    <div className="pt-6 border-t border-dashed">
-                                                        <FormStack>
-                                                        <Section.Header title="Previsión y Salud" icon={ShieldCheck} />
-                                                        <FormGrid>
-                                                            <FormGrid.Item span={2}>
-                                                                <FormField control={form.control} name="afp" render={({ field, fieldState }) => (
-                                                                    <LabeledSelect
-                                                                        label="Institución Previsional (AFP)"
-                                                                        required
-                                                                        value={field.value || ""}
-                                                                        onChange={field.onChange}
-                                                                        error={fieldState.error?.message}
-                                                                        options={afps.map(afp => ({
-                                                                            value: afp.id.toString(),
-                                                                            label: `${afp.name} (${afp.percentage}%)`
-                                                                        }))}
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
-                                                            <FormGrid.Item span={2}>
-                                                                <FormField control={form.control} name="salud_type" render={({ field, fieldState }) => (
-                                                                    <LabeledSelect
-                                                                        label="Sistema de Salud"
-                                                                        required
-                                                                        value={field.value}
-                                                                        onChange={field.onChange}
-                                                                        error={fieldState.error?.message}
-                                                                        options={[
-                                                                            { value: "FONASA", label: "Fonasa (7%)" },
-                                                                            { value: "ISAPRE", label: "Isapre (Pactado)" }
-                                                                        ]}
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
+                    <FormStack>
+                        <Section.Header title="Previsión y Salud" icon={ShieldCheck} />
+                        <FormGrid>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="afp" render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Institución Previsional (AFP)"
+                                        required
+                                        value={field.value || ""}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={afps.map(afp => ({
+                                            value: afp.id.toString(),
+                                            label: `${afp.name} (${afp.percentage}%)`
+                                        }))}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="salud_type" render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Sistema de Salud"
+                                        required
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={[
+                                            { value: "FONASA", label: "Fonasa (7%)" },
+                                            { value: "ISAPRE", label: "Isapre (Pactado)" }
+                                        ]}
+                                    />
+                                )} />
+                            </FormGrid.Item>
 
-                                                            <FormGrid.Item>{watchSalud === "ISAPRE" && (
-                                                                <div className={fadeInClass({ from: "top", fade: false, duration: 300 })}>
-                                                                    <FormField control={form.control} name="isapre_amount_uf" render={({ field, fieldState }) => (
-                                                                        <LabeledInput
-                                                                            label="Monto Pactado (UF)"
-                                                                            required
-                                                                            type="number"
-                                                                            step="0.0001"
-                                                                            hint="Se descontará el mayor entre el 7% y este monto."
-                                                                            error={fieldState.error?.message}
-                                                                            {...field}
-                                                                            className="font-mono h-6"
-                                                                        />
-                                                                    )} />
-                                                                </div>
-                                                            )}</FormGrid.Item>
+                            <FormGrid.Item>{watchSalud === "ISAPRE" && (
+                                <div className={fadeInClass({ from: "top", fade: false, duration: 300 })}>
+                                    <FormField control={form.control} name="isapre_amount_uf" render={({ field, fieldState }) => (
+                                        <LabeledInput
+                                            label="Monto Pactado (UF)"
+                                            required
+                                            type="number"
+                                            step="0.0001"
+                                            hint="Se descontará el mayor entre el 7% y este monto."
+                                            error={fieldState.error?.message}
+                                            {...field}
+                                            className="font-mono h-6"
+                                        />
+                                    )} />
+                                </div>
+                            )}</FormGrid.Item>
 
-                                                            <FormGrid.Item span={2}>
-                                                                <FormField control={form.control} name="asignacion_familiar" render={({ field, fieldState }) => (
-                                                                    <LabeledSelect
-                                                                        label="Tramo Asignación Familiar"
-                                                                        required
-                                                                        value={field.value}
-                                                                        onChange={field.onChange}
-                                                                        error={fieldState.error?.message}
-                                                                        options={[
-                                                                            { value: "A", label: "Tramo A" },
-                                                                            { value: "B", label: "Tramo B" },
-                                                                            { value: "C", label: "Tramo C" },
-                                                                            { value: "D", label: "Tramo D" }
-                                                                        ]}
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
-                                                            <FormGrid.Item span={2}>
-                                                                <FormField control={form.control} name="cargas_familiares" render={({ field, fieldState }) => (
-                                                                    <LabeledInput
-                                                                        label="Número de Cargas"
-                                                                        required
-                                                                        type="number"
-                                                                        min="0"
-                                                                        error={fieldState.error?.message}
-                                                                        {...field}
-                                                                        onChange={e => field.onChange(parseInt(e.target.value) || 0)}
-                                                                        className="h-6"
-                                                                    />
-                                                                )} />
-                                                            </FormGrid.Item>
-                                                        </FormGrid>
-                                                        </FormStack>
-                                                    </div>
-                                                </FormStack>
-                                            ),
-                                        },
-                                        {
-                                            value: "haberes",
-                                            form: true,
-                                            forceMount: true,
-                                            label: "Haberes Específicos",
-                                            icon: Plus,
-                                            hasErrors: !!tabErrors['haberes'],
-                                                                                        content: (
-                                                <FormStack level="sections">
-                                                    {availableConcepts.length > 0 ? (
-                                                        <FormGrid>
-                                                            {availableConcepts.map(concept => (
-                                                                <FormGrid.Item key={concept.id} span={1}>
-                                                                    <LabeledInput
-                                                                        label={concept.name}
-                                                                        type="number"
-                                                                        step="1"
-                                                                        placeholder="0"
-                                                                        value={(form.watch("concept_amounts")?.[concept.id]) || ""}
-                                                                        onChange={(e) => {
-                                                                            const current = form.getValues("concept_amounts") || {}
-                                                                            form.setValue("concept_amounts", { ...current, [concept.id]: e.target.value }, { shouldDirty: true })
-                                                                        }}
-                                                                        className="font-mono h-6"
-                                                                    />
-                                                                </FormGrid.Item>
-                                                            ))}
-                                                        </FormGrid>
-                                                    ) : (
-                                                        <div className="py-20 border-4 border-dashed rounded-md flex flex-col items-center justify-center text-center px-10 bg-muted/5">
-                                                            <Plus className="h-10 w-10 text-muted-foreground/20 mb-4" />
-                                                            <h4 className="font-black uppercase tracking-widest text-muted-foreground/80 text-xs">Sin Conceptos Definidos</h4>
-                                                            <p className="text-3xs text-muted-foreground/50 max-w-xs mt-2 font-medium leading-relaxed italic">
-                                                                No existen haberes específicos pactados para este perfil de empleado.
-                                                            </p>
-                                                        </div>
-                                                    )}
-                                                </FormStack>
-                                            ),
-                                        },
-                        ...(employee?.id ? [{
-                            value: "movements",
-                            label: "Movimientos",
-                            icon: HandCoins,
-                            badge: pendingMovements || undefined,
-                            content: <EmployeeMovementsHistory employeeId={employee.id} onOpen={(mv) => openEntity("hr.employeemovement", mv.id, mv)} />,
-                        }, { ...relationsTab("hr.employee", employee.id), badge: relationsTotal(relations) }] : []),
-                    ]}
-                />
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="asignacion_familiar" render={({ field, fieldState }) => (
+                                    <LabeledSelect
+                                        label="Tramo Asignación Familiar"
+                                        required
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={fieldState.error?.message}
+                                        options={[
+                                            { value: "A", label: "Tramo A" },
+                                            { value: "B", label: "Tramo B" },
+                                            { value: "C", label: "Tramo C" },
+                                            { value: "D", label: "Tramo D" }
+                                        ]}
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                            <FormGrid.Item span={2}>
+                                <FormField control={form.control} name="cargas_familiares" render={({ field, fieldState }) => (
+                                    <LabeledInput
+                                        label="Número de Cargas"
+                                        required
+                                        type="number"
+                                        min="0"
+                                        error={fieldState.error?.message}
+                                        {...field}
+                                        onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                                        className="h-6"
+                                    />
+                                )} />
+                            </FormGrid.Item>
+                        </FormGrid>
+                    </FormStack>
+
+                    <FormStack>
+                        <Section.Header title="Haberes Específicos" icon={Plus} />
+                        {availableConcepts.length > 0 ? (
+                            <FormGrid>
+                                {availableConcepts.map(concept => (
+                                    <FormGrid.Item key={concept.id} span={1}>
+                                        <LabeledInput
+                                            label={concept.name}
+                                            type="number"
+                                            step="1"
+                                            placeholder="0"
+                                            value={(form.watch("concept_amounts")?.[concept.id]) || ""}
+                                            onChange={(e) => {
+                                                const current = form.getValues("concept_amounts") || {}
+                                                form.setValue("concept_amounts", { ...current, [concept.id]: e.target.value }, { shouldDirty: true })
+                                            }}
+                                            className="font-mono h-6"
+                                        />
+                                    </FormGrid.Item>
+                                ))}
+                            </FormGrid>
+                        ) : (
+                            <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+                                No existen haberes específicos pactados para este perfil de empleado.
+                            </p>
+                        )}
+                    </FormStack>
+                </FormStack>
+            </form>
+        </Form>
     )
 
     return (
-        <Form {...form}>
+        <>
             <EntityDrawer
                 archetype="master"
                 label="hr.employee"
@@ -578,11 +517,34 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                     overrideSubtitle: employee ? `Ficha de Personal • ${employee.display_id} • ${employee.contact_detail?.name}` : "Ficha de Personal • Recursos Humanos",
                 }}
             >
-                {renderTabs()}
+                {(ctx) => employee?.id ? (
+                    <EntityDrawer.Tabs
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            // forceMount: el pie envía `formId` aunque el usuario esté en Movimientos o Relaciones.
+                            {
+                                value: "ficha",
+                                form: true,
+                                forceMount: true,
+                                label: "Ficha",
+                                icon: UserCog,
+                                hasErrors: hasFormErrors,
+                                content: renderForm(ctx),
+                            },
+                            {
+                                value: "movements",
+                                label: "Movimientos",
+                                icon: HandCoins,
+                                badge: pendingMovements || undefined,
+                                content: <EmployeeMovementsHistory employeeId={employee.id} onOpen={(mv) => openEntity("hr.employeemovement", mv.id, mv)} />,
+                            },
+                            { ...relationsTab("hr.employee", employee.id), badge: relationsTotal(relations) },
+                        ]}
+                    />
+                ) : renderForm(ctx)}
             </EntityDrawer>
-            {/* The footer submits this form by id; the fields live in several tabs, so it holds none. */}
-            {open && <form id={formId} onSubmit={form.handleSubmit(onSubmit, onSubmitError)} />}
             {recordActions.dialogs}
-        </Form>
+        </>
     )
 }
