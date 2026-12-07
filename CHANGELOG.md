@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.119](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.118...v0.4.119) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **lint:** cierre en cero advertencias (ADR-0185, [#495](https://github.com/Patricoaa/ERPGrafico/issues/495)) ([8997a85](https://github.com/Patricoaa/ERPGrafico/commit/8997a85f64e2e4f6ba5c8909b24c046120a94619)), closes [#556](https://github.com/Patricoaa/ERPGrafico/issues/556)
+
 ### [0.4.118](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.117...v0.4.118) (2026-12-07)
 
 
