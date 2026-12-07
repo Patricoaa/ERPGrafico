@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.110](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.109...v0.4.110) (2026-12-07)
+
+
+### 🚀 Maintenance
+
+* **deps:** Dependabot ignora mayores de next, react, tailwind, zod y DRF ([a659b32](https://github.com/Patricoaa/ERPGrafico/commit/a659b32f1e78632e7d350e2868233d3f66017e40))
+* **lint:** no-unsafe y non-null de treasury a 0 ([#495](https://github.com/Patricoaa/ERPGrafico/issues/495), fase 4) ([fde9b71](https://github.com/Patricoaa/ERPGrafico/commit/fde9b71a7ef99b25d54c5271c5c73bc6684041cc))
+
 ### [0.4.109](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.108...v0.4.109) (2026-12-07)
 
 
