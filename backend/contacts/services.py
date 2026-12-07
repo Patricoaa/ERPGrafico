@@ -144,6 +144,7 @@ class ContactService:
         from django.contrib.contenttypes.models import ContentType
 
         from accounting.models import AccountingSettings, JournalEntry, JournalItem
+        from accounting.services import JournalEntryService
         from treasury.models import TreasuryMovement
 
         orders_with_balance = []
@@ -179,7 +180,6 @@ class ContactService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.CASTIGO, contact.display_id, contact.name, total_balance, extra=[contact.tax_id]),
             reference=f"CASTIGO-{contact.code}",
-            status="POSTED",
             source_content_type=ContentType.objects.get_for_model(Contact),
             source_object_id=contact.id,
         )
@@ -201,6 +201,8 @@ class ContactService:
             debit=0,
             credit=total_balance,
         )
+
+        JournalEntryService.post_entry(entry)
 
         for order, amount in orders_with_balance:
             TreasuryMovement.objects.create(
@@ -245,6 +247,7 @@ class ContactService:
         from django.contrib.contenttypes.models import ContentType
 
         from accounting.models import AccountingSettings, JournalEntry, JournalItem
+        from accounting.services import JournalEntryService
         from treasury.models import TreasuryMovement
 
         # is_finite primero: comparar NaN lanza InvalidOperation.
@@ -280,7 +283,6 @@ class ContactService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.RECUPERACION_CASTIGO, contact.display_id, contact.name, amount),
             reference=f"RECUP-{contact.code}",
-            status="POSTED",
             source_content_type=ContentType.objects.get_for_model(Contact),
             source_object_id=contact.id,
         )
@@ -300,6 +302,8 @@ class ContactService:
             debit=0,
             credit=amount,
         )
+
+        JournalEntryService.post_entry(entry)
 
         TreasuryMovement.objects.create(
             movement_type="INBOUND",

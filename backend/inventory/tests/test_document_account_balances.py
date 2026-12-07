@@ -4,7 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from accounting.models import Account, AccountType
+from accounting.models import Account, AccountType, JournalEntry
+from core.tests.posting_spy import posted_by_service  # noqa: F401
 from inventory.models import (
     InventoryDocument,
     InventoryDocumentDetail,
@@ -19,7 +20,7 @@ from inventory.services import InventoryService
 
 
 @pytest.mark.django_db
-def test_confirmed_document_updates_account_balances():
+def test_confirmed_document_updates_account_balances(posted_by_service):  # noqa: F811
     inventory_account = Account.objects.create(name="Inventario", code="1.1.05.900", account_type=AccountType.ASSET)
     supplier_account = Account.objects.create(name="Recepciones", code="2.1.09.900", account_type=AccountType.LIABILITY)
     uom = UoM.objects.create(name="unidad", ratio=Decimal("1"), category=UoMCategory.objects.create(name="Unidades"))
@@ -47,6 +48,13 @@ def test_confirmed_document_updates_account_balances():
 
     InventoryService.confirmar_documento(document, generate_accounting=True)
 
+    entry = JournalEntry.objects.get()
+    assert posted_by_service == [entry.pk]
+    assert entry.status == JournalEntry.Status.POSTED
+    assert {(i.account_id, i.debit, i.credit) for i in entry.items.all()} == {
+        (inventory_account.id, Decimal("500"), 0),
+        (supplier_account.id, 0, Decimal("500")),
+    }
     inventory_account.refresh_from_db()
     supplier_account.refresh_from_db()
     assert inventory_account.balance == Decimal("500")

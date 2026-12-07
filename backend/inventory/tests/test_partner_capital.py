@@ -7,13 +7,14 @@ import pytest
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
 from contacts.models import Contact
 from contacts.partner_models import PartnerTransaction
+from core.tests.posting_spy import posted_by_service  # noqa: F401
 from inventory.models import Location, Product, ProductCategory, Stock, Warehouse
 from inventory.services import StockService
 
 pytestmark = pytest.mark.django_db
 
 
-def test_a_contribution_in_kind_posts_a_balanced_entry():
+def test_a_contribution_in_kind_posts_a_balanced_entry(posted_by_service):  # noqa: F811
     inventory = Account.objects.create(name="Existencias", code="1.1.03.903", account_type=AccountType.ASSET)
     capital = Account.objects.create(name="Aportes", code="3.1.903", account_type=AccountType.EQUITY)
     settings = AccountingSettings.get_solo()
@@ -36,6 +37,7 @@ def test_a_contribution_in_kind_posts_a_balanced_entry():
 
     movement = PartnerTransaction.objects.get(partner=partner)
     entry = movement.journal_entry
+    assert posted_by_service == [entry.pk]
     assert entry.status == JournalEntry.Status.POSTED
     items = list(entry.items.all())
     assert sorted((i.debit, i.credit) for i in items) == [(0, Decimal("1000")), (Decimal("1000"), 0)]

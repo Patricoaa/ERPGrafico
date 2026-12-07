@@ -240,7 +240,6 @@ class SalesService:
             entry = JournalEntry.objects.create(
                 description=GlosaBuilder.build(GlosaBuilder.CASTIGO, doc_id, contact.name, balance),
                 reference=f"CASTIGO-{order.number}",
-                status="POSTED",
                 source_content_type=ContentType.objects.get_for_model(order.__class__),
                 source_object_id=order.id,
             )
@@ -260,6 +259,7 @@ class SalesService:
                 debit=0,
                 credit=balance,
             )
+            JournalEntryService.post_entry(entry)
             TreasuryMovement.objects.create(
                 movement_type="ADJUSTMENT",
                 payment_method="WRITE_OFF",

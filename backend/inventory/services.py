@@ -123,7 +123,6 @@ class InventoryService:
     @transaction.atomic
     def confirmar_documento(document, user=None, journal_entry=None, generate_accounting=False):
         from accounting.glosa_builder import GlosaBuilder
-        from accounting.models import JournalEntry
 
         from .models import InventoryDocument, InventoryDocumentDetail, Location
 
@@ -262,16 +261,13 @@ class InventoryService:
                     description=GlosaBuilder.build(
                         GlosaBuilder.AJUSTE_STOCK, document.reference or str(document.id), document.notes, total_value
                     ),
-                    status=JournalEntry.State.POSTED,
                     is_manual=False
                 )
                 for item in items:
                     item.entry = entry
                 JournalItem.objects.bulk_create(items)
-                # bulk_create fires no signals and the entry is already POSTED (ADR-0115).
-                from accounting.balances import refresh_accounts_of_entry
-
-                refresh_accounts_of_entry(entry.pk)
+                # Publicar después de las líneas: el cambio de estado recalcula los saldos (ADR-0115).
+                JournalEntryService.post_entry(entry)
 
                 # Update moves with the generated entry
                 for move in generated_moves:
@@ -683,7 +679,6 @@ class StockService:
                 "description": GlosaBuilder.build(
                     GlosaBuilder.AJUSTE_STOCK, str(doc.id), doc.notes, total_value
                 ),
-                "status": JournalEntry.State.POSTED,
                 "is_manual": False,
                 "source_content_type": ContentType.objects.get_for_model(InventoryDocument),
                 "source_object_id": doc.id,
@@ -703,6 +698,7 @@ class StockService:
                 }
             ]
             entry = JournalEntryService.create_entry(entry_data, items_data)
+            JournalEntryService.post_entry(entry)
 
         # 4. Confirm Document
         doc, generated_moves = InventoryService.confirmar_documento(

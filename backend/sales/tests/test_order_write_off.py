@@ -6,6 +6,7 @@ import pytest
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
 from contacts.models import Contact
+from core.tests.posting_spy import posted_by_service  # noqa: F401
 from sales.models import SaleOrder
 from sales.services import SalesService
 from treasury.models import TreasuryMovement
@@ -13,7 +14,7 @@ from treasury.models import TreasuryMovement
 pytestmark = pytest.mark.django_db
 
 
-def test_write_off_posts_a_balanced_entry():
+def test_write_off_posts_a_balanced_entry(posted_by_service):  # noqa: F811
     settings = AccountingSettings.get_solo()
     receivable = Account.objects.create(name="Clientes", code="1.1.02.902", account_type=AccountType.ASSET)
     expense = Account.objects.create(name="Incobrables", code="5.2.902", account_type=AccountType.EXPENSE)
@@ -26,6 +27,7 @@ def test_write_off_posts_a_balanced_entry():
     entry, balance = SalesService.write_off(order)
 
     assert balance == Decimal("700")
+    assert posted_by_service == [entry.pk]
     assert entry.status == JournalEntry.Status.POSTED
     assert {(i.account_id, i.debit, i.credit) for i in entry.items.all()} == {
         (expense.id, Decimal("700"), 0),

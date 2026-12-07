@@ -8,12 +8,7 @@ contacts/partner_service.py::PartnerService.record_equity_subscription
 contacts/partner_service.py::PartnerService.record_equity_transfer
 contacts/profit_distribution_service.py::ProfitDistributionService.execute_mass_payment
 contacts/profit_distribution_service.py::ProfitDistributionService.execute_resolution
-contacts/services.py::ContactService.recover_written_off_debt
-contacts/services.py::ContactService.write_off_debt
 core/management/commands/setup_demo_data.py::Command._add_initial_stock
 core/management/commands/setup_demo_data.py::Command._create_opening_balance
 hr/services.py::post_payroll
-inventory/services.py::InventoryService.confirmar_documento
-inventory/services.py::StockService.process_partner_capital
-sales/services.py::SalesService.write_off
 tax/signals.py::mark_journal_entries_as_closed
