@@ -131,7 +131,7 @@ class WorkOrder(models.Model):
     estimated_completion_date = models.DateField(
         _("Fecha Estimada de Finalización"), null=True, blank=True
     )
-    start_date = models.DateField(_("Fecha de Inicio"), null=True, blank=True)
+    start_date = models.DateField(_("Fecha de Inicio"))
 
     # Rectification fields
     actual_quantity_produced = models.DecimalField(

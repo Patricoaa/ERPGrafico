@@ -75,7 +75,7 @@ export interface Employee {
   contact_detail: ContactMini
   position: string
   department: string
-  start_date: string | null
+  start_date: string
   end_date: string | null
   is_active: boolean
   contract_type: ContractType

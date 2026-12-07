@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/form"
 import { toDateOnlyISO } from "@/lib/utils"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
-import { LabeledInput, LabeledSelect, LabeledSwitch, DatePicker, LabeledContainer, Section } from "@/components/shared"
+import { LabeledInput, LabeledSelect, LabeledSwitch, DatePicker, LabeledContainer, Section, MoneyDisplay } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { EntityDrawer, relationsTab, useRecordActions, type EntityDrawerContext } from "@/features/_shared"
 import { employeeActions } from "../employeeActions"
@@ -32,7 +32,7 @@ export const employeeSchema = z.object({
     contact: z.string().min(1, "Contacto requerido"),
     position: z.string().optional(),
     department: z.string().optional(),
-    start_date: z.string().optional(),
+    start_date: z.string().min(1, "Fecha de ingreso requerida"),
     base_salary: z.string().min(1, "Sueldo base requerido"),
     contract_type: z.enum(["INDEFINIDO", "PLAZO_FIJO"]).or(z.literal("")).refine((v): boolean => v !== "", "Selecciona un tipo de contrato"),
     afp: z.string().min(1, "Institución Previsional requerida"),
@@ -106,7 +106,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
             contact: "",
             position: "",
             department: "",
-            start_date: "",
+            start_date: dateString,
             base_salary: "0",
             contract_type: "",
             afp: "",
@@ -259,13 +259,11 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                             </FormGrid.Item>
                             <FormGrid.Item span={2}>
                                 <FormField control={form.control} name="base_salary" render={({ field, fieldState }) => (
-                                    <LabeledInput
-                                        label="Sueldo Base ($)"
-                                        required
-                                        type="number"
-                                        min="0"
-                                        error={fieldState.error?.message}
-                                        {...field}
+                                    <MoneyDisplay
+                                        amount={field.value || "0"}
+                                        currency="CLP"
+                                        showColor={false}
+                                        className="w-full p-2 text-sm"
                                     />
                                 )} />
                             </FormGrid.Item>
@@ -287,7 +285,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
                             <FormGrid.Item span={2}>
                                 <FormField control={form.control} name="start_date" render={({ field, fieldState }) => (
                                     <LabeledContainer
-                                        label="Fecha Ingreso (opcional)"
+                                        label="Fecha Ingreso"
                                         error={fieldState.error?.message}
                                     >
                                         <DatePicker
