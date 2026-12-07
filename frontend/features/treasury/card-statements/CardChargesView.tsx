@@ -33,7 +33,7 @@ export function CardChargesView({ bankId, subtab }: CardChargesViewProps) {
     return (
         <div className="h-full flex flex-col">
             {!bankId && (
-                <div className="flex justify-start pt-2">
+                <div className="flex justify-start">
                     <TabBar
                         items={CARD_SUB_TABS.map((tab) => ({ value: tab.value, label: tab.label }))}
                         value={activeSubTab}

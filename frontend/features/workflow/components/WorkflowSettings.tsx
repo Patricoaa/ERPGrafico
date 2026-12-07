@@ -500,10 +500,10 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
     const notifByType = Object.fromEntries(notifRules.map((r) => [r.notification_type, r]))
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 space-y-4">
-            <Tabs value={activeTab} className="flex-1 min-h-0 flex flex-col space-y-4">
+        <div className="flex flex-col flex-1 min-h-0">
+            <Tabs value={activeTab} className="flex-1 min-h-0 flex flex-col">
                 <FadeIn key={activeTab}>
-                    <TabsContent value="approvals" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                    <TabsContent value="approvals" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                         <Section title="Reglas de asignación" description="Un usuario recibe la tarea directamente; un grupo la deja disponible para cualquiera de sus miembros.">
                             {TASK_TYPES.map((type) => (
                                 <AssignmentRuleRow key={type.id} taskType={type} rule={ruleByType[type.id]} />
@@ -511,7 +511,7 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                         </Section>
                     </TabsContent>
 
-                    <TabsContent value="tasks" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
+                    <TabsContent value="tasks" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
                         <Section title="Tareas por etapa (HUB)" description="Se generan y completan automáticamente según el flujo del sistema.">
                             {HUB_TASK_TYPES.map((type) => (
                                 <AssignmentRuleRow key={type.id} taskType={type} rule={ruleByType[type.id]} />
@@ -530,7 +530,7 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                         </Section>
                     </TabsContent>
 
-                    <TabsContent value="notifications" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                    <TabsContent value="notifications" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                         <Section title="Reglas de notificación" description="Quién recibe las alertas de campana. «Notificar al creador» avisa a quien inició el proceso; los grupos permiten sumar equipos completos.">
                             {NOTIFICATION_TYPES.map((type) => (
                                 <NotificationRuleRow
@@ -543,7 +543,7 @@ export function WorkflowSettings({ activeTab }: WorkflowSettingsProps) {
                         </Section>
                     </TabsContent>
 
-                    <TabsContent value="policies" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                    <TabsContent value="policies" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                         <ApprovalPoliciesView />
                     </TabsContent>
                 </FadeIn>

@@ -58,10 +58,10 @@ export function UsersSettingsClientView({ activeTab }: UsersSettingsClientViewPr
     ), [])
 
     return (
-        <div className="pt-4 flex-1 min-h-0 flex flex-col">
+        <div className="flex-1 min-h-0 flex flex-col">
             <Tabs value={activeTab} className="h-full flex flex-col">
                 <FadeIn key={activeTab} className="flex-1 min-h-0">
-                    <TabsContent value="users" className="mt-0 outline-none space-y-4 h-full flex flex-col">
+                    <TabsContent value="users" className="mt-0 outline-none h-full flex flex-col">
                         <Collection.Root
                             collection={collection}
                             query={query}

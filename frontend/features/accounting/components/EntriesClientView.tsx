@@ -116,7 +116,7 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
                 confirmText="Reversar"
                 onConfirm={() => (pendingConfirm ? handleReverse(pendingConfirm.id) : undefined)}
             />
-            <div className="pt-2 flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col">
                 <Collection.Root
                     collection={collection}
                     query={query}

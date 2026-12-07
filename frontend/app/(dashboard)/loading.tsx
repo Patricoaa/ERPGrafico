@@ -1,10 +1,12 @@
-import { PageLayoutSkeleton } from "@/components/shared"
+import { PageContainer, PageLayoutSkeleton } from "@/components/shared"
 
 export default function DashboardLoading() {
     return (
-        <PageLayoutSkeleton
-            hasToolbar
-            contentType="card"
-        />
+        <PageContainer>
+            <PageLayoutSkeleton
+                hasToolbar
+                contentType="card"
+            />
+        </PageContainer>
     )
 }

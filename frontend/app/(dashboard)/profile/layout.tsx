@@ -1,3 +1,11 @@
+import { PageContainer } from "@/components/shared"
+
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
-    return children
+    return (
+        <PageContainer className="flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col">
+                {children}
+            </div>
+        </PageContainer>
+    )
 }

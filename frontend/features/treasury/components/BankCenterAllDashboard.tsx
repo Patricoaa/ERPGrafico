@@ -87,7 +87,7 @@ export function BankCenterAllDashboard() {
 
     if (activeBanks.length === 0) {
         return (
-            <div className="flex-1 flex items-center justify-center p-6">
+            <div className="flex-1 flex items-center justify-center">
                 <EmptyState
                     context="treasury"
                     title="Sin bancos activos"
@@ -99,7 +99,7 @@ export function BankCenterAllDashboard() {
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <div className="p-4 space-y-5">
+            <div className="space-y-5">
                 {/* Summary pill */}
                 <p className="text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">{activeBanks.length}</span>{" "}
@@ -177,7 +177,7 @@ export function BankCenterAllDashboard() {
 
 function OverviewSkeleton() {
     return (
-        <div className="p-4 space-y-5" role="status" aria-label="Cargando resumen de bancos">
+        <div className="space-y-5" role="status" aria-label="Cargando resumen de bancos">
             <Skeleton className="h-4 w-56" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[0, 1, 2].map((i) => (

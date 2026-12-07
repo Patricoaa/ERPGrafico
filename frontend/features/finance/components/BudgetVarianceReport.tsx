@@ -56,13 +56,11 @@ export function BudgetVarianceReport() {
     )
 
     return (
-        <div className="flex flex-1 min-h-0 flex-col gap-6">
-            <div className="shrink-0">
-                <PageHeader
-                    title="Versus Presupuestario"
-                    description="Análisis de ejecución mensual y acumulada contra el presupuesto."
-                />
-            </div>
+        <div className="flex flex-1 min-h-0 flex-col">
+            <PageHeader
+                title="Versus Presupuestario"
+                description="Análisis de ejecución mensual y acumulada contra el presupuesto."
+            />
 
             <div className="flex min-h-0 flex-1 flex-col">
                 <BudgetVarianceTable

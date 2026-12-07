@@ -89,7 +89,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     return (
         <>
         <Tabs value={activeTab} className="flex-1 min-h-0 flex flex-col">
-            <TabsContent value="accounts" className="flex-1 min-h-0 flex flex-col">
+            <TabsContent value="accounts" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
                 <Collection.Root
                     collection={collection}
                     query={query}
@@ -109,7 +109,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
                 </Collection.Root>
             </TabsContent>
 
-            <TabsContent value="banks" className="flex-1 min-h-0 flex flex-col">
+            <TabsContent value="banks" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
                 <FadeIn className="h-full">
                     <BankCenterClientView
                         externalOpen={isBankModalOpen || (activeTab === "banks" && !!externalOpen)}
@@ -125,7 +125,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
                 </FadeIn>
             </TabsContent>
 
-            <TabsContent value="methods" className="flex-1 min-h-0 flex flex-col">
+            <TabsContent value="methods" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
                 <FadeIn className="h-full">
                     <PaymentMethodClientView
                         externalOpen={isMethodModalOpen || (activeTab === "methods" && !!externalOpen)}

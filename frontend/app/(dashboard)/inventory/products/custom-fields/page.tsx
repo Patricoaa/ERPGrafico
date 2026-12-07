@@ -1,7 +1,7 @@
-
 export default async function ProductsCustomFieldsPage() {
     return (
-        <>
-            <div className="p-8 text-center text-muted-foreground">Campos Personalizados — próximamente</div>
-        </>)
+        <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            Campos Personalizados — próximamente
+        </div>
+    )
 }

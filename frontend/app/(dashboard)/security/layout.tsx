@@ -3,9 +3,11 @@ import { SecurityHeader } from "./SecurityHeader"
 
 export default function SecurityLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PageContainer>
+    <PageContainer className="flex flex-col">
       <SecurityHeader />
-      {children}
+      <div className="flex-1 min-h-0 flex flex-col">
+        {children}
+      </div>
     </PageContainer>
   )
 }

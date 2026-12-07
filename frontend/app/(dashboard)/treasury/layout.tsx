@@ -8,7 +8,7 @@ export const generateMetadata = createAutoMetadata("treasury")
 
 function TreasuryFallback() {
     return (
-        <div className="space-y-4 p-4">
+        <div className="space-y-4">
             <div className="grid grid-cols-4 gap-4">
                 {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24" />)}
             </div>

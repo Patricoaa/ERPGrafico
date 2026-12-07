@@ -177,7 +177,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                 <form className="space-y-6">
                 <Tabs value={activeTab} className="w-full flex-1 min-h-0 flex flex-col m-0 p-0 border-0 outline-none">
                     <FadeIn key={activeTab}>
-                        <TabsContent value="general" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
+                        <TabsContent value="general" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
                             <Section title="Datos de la empresa" description="Identidad legal y contacto. Un contacto vinculado completa estos datos.">
                                 <FormField
                                     control={control}
@@ -237,7 +237,7 @@ export function CompanySettingsView({ activeTab }: { activeTab: string }) {
                             </Section>
                         </TabsContent>
 
-                        <TabsContent value="branding" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
+                        <TabsContent value="branding" className="mt-0 outline-none flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
                             <Section title="Logo" description="Imagen de la empresa en la aplicación y los documentos.">
                                 <Section.Row
                                     title="Logo de la empresa"

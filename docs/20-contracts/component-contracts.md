@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-contracts
 status: active
 owner: frontend-team
-last_review: 2026-10-14
+last_review: 2026-12-07
 stability: contract-changes-require-ADR
 ---
 
@@ -310,6 +310,18 @@ Props: `title?`, `options: Array<{label, value, icon?}>` (✅), `selectedValues:
 ## Navigation & Layout
 
 > 📄 **Section headers** → [component-section-header.md](./component-section-header.md)
+> 📄 **Layout de módulo y margen exterior** → [module-layout-navigation.md](./module-layout-navigation.md) · [density-system.md](./density-system.md)
+
+### PageContainer 🟢
+
+Contenedor estándar del área de página de cada módulo (ADR-0183). Aplica `flex-1 min-h-0 space-y-6 p-8 pt-6` (24 px arriba, 32 px lados/abajo a `--k = 1`). Solo se instancia en `app/(dashboard)/.../layout.tsx` (con `className="flex flex-col"`) y en vistas raíz sin layout de módulo propio (`DashboardPageClient`, `(dashboard)/loading.tsx`). Prohibido anidarlo dentro de vistas hijas o modales.
+
+| prop | type | required | default | notes |
+|------|------|----------|---------|-------|
+| `children` | `ReactNode` | ✅ | — | |
+| `className` | `string` | ❌ | — | En layouts de módulo pasar `"flex flex-col"` |
+| `animate` | `boolean` | ❌ | `true` | Usa `fadeInClass({ duration: 500 })` |
+| `scrollable` | `boolean` | ❌ | `false` | `overflow-y-auto h-full` para páginas de flujo documental |
 
 ### PageHeader 🟢
 

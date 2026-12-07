@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: density-system
 status: active
 owner: frontend-team
-last_review: 2026-11-24
+last_review: 2026-12-07
 stability: stable
 ---
 
@@ -68,6 +68,19 @@ Definidos en `:root` de `globals.css`. Son la única fuente de verdad para el pa
 | `.table-comfortable` | Scope que afloja: `--table-cell-py: 0.75rem`, `--table-header-h: 2.75rem` |
 
 **Regla invariante (PR Reject):** toda variante de tabla (Collection de entity-view, FormLineItemsTable, `variant="minimal"`) debe consumir `.table-cell`/`.table-header` en vez de clases de padding sueltas.
+
+### 2.1 Margen exterior de página (`PageContainer`, ADR-0183)
+
+Todas las páginas del dashboard comparten un único margen exterior propiedad de `PageContainer` (`components/shared/PageContainer.tsx`), expresado sobre la escala dinámica `--spacing` (`--u`):
+
+| Superficie | Clases canónicas | Valor (`--k = 1`) | Propietario |
+|---|---|---|---|
+| Página de módulo (`layout.tsx`) | `p-8 pt-6 space-y-6` | 24 px arriba · 32 px izq./der./abajo | `PageContainer` en `app/(dashboard)/.../layout.tsx` |
+| Cuerpo de drawer | `p-drawer-body` (`p-6`) | 24 px | `EntityDrawer` / `DrawerLayout` (ADR-0172) |
+| Modal de configuración (`GlobalSettingsModal`, `ProfileSettingsModal`) | `p-4 sm:p-8` | 16 px / 32 px | `SettingsSaveBody` / `DrawerLayout` |
+
+- Las vistas hijas (`page.tsx`, `*ClientView`, `*Report`, `*Dashboard`) **no** anidan `<PageContainer>` ni añaden `p-*`/`pt-*`/`mt-*` en su contenedor raíz.
+- Todo `<TabsContent>` de conmutación de vistas declara `mt-0` para neutralizar el `mt-2` (8 px) predeterminado de `components/ui/tabs.tsx`.
 
 ---
 

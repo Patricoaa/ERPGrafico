@@ -192,7 +192,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
 
     if (groupedData.length === 0) {
         return (
-            <div className="pt-8">
+            <div className="flex-1 flex items-center justify-center">
                 <EmptyState
                     context="finance"
                     title="Aún no hay periodos contables"
