@@ -59,3 +59,4 @@ frontend/AGENTS.md
 # Respaldos de base de datos
 *.sqlite3
 *.sqlite3.bak
+frontend/.eslintcache-ratchet

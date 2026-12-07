@@ -108,7 +108,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
     }],
   },
 }, // Ratchet P1.6 — the no-unsafe-* rules above run at `error` globally; the
-// 92 files below carry the legacy debt and are pinned back to `warn`. The
+// files listed in the allowlist carry the legacy debt and are pinned back to `warn`. The
 // guard test (lib/__tests__/no-unsafe.contract.test.ts) enforces that no file
 // outside this list carries a violation and that counts never grow. Migrating
 // a file = fixing its warnings and removing its entry from
