@@ -147,6 +147,9 @@ class ContactService:
         from accounting.services import JournalEntryService
         from treasury.models import TreasuryMovement
 
+        # Antes de calcular el saldo: todos los castigos del cliente pasan por esta fila.
+        Contact.objects.select_for_update().get(pk=contact.pk)
+
         orders_with_balance = []
         total_balance = Decimal("0")
 
