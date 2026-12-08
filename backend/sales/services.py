@@ -214,9 +214,14 @@ class SalesService:
         return rekeyed
 
     @staticmethod
+    @transaction.atomic
     def write_off(order):
         from accounting.models import AccountingSettings, JournalEntry, JournalItem
+        from contacts.models import Contact
         from treasury.models import TreasuryMovement
+
+        # Antes de calcular el saldo: todos los castigos del cliente pasan por esta fila.
+        Contact.objects.select_for_update().get(pk=order.customer_id)
 
         payments = order.payments.filter(is_pending_registration=False)
         paid_in = sum((p.amount for p in payments if p.movement_type in ["INBOUND", "ADJUSTMENT"]), Decimal("0"))
@@ -235,49 +240,48 @@ class SalesService:
         if not receivable_account:
             raise ValidationError("No se encontró una cuenta por cobrar configurada.")
 
-        with transaction.atomic():
-            doc_id = order.display_id
-            entry = JournalEntry.objects.create(
-                description=GlosaBuilder.build(GlosaBuilder.CASTIGO, doc_id, contact.name, balance),
-                reference=f"CASTIGO-{order.number}",
-                source_content_type=ContentType.objects.get_for_model(order.__class__),
-                source_object_id=order.id,
-            )
-            JournalItem.objects.create(
-                entry=entry,
-                account=settings.default_uncollectible_expense_account,
-                label=GlosaBuilder.item(Roles.PERDIDA_INCOBRABLE, doc_id),
-                debit=balance,
-                credit=0,
-            )
-            JournalItem.objects.create(
-                entry=entry,
-                account=receivable_account,
-                partner=contact,
-                partner_name=contact.name,
-                label=GlosaBuilder.item(Roles.CXC, contact.name, doc_id),
-                debit=0,
-                credit=balance,
-            )
-            JournalEntryService.post_entry(entry)
-            TreasuryMovement.objects.create(
-                movement_type="ADJUSTMENT",
-                payment_method="WRITE_OFF",
-                amount=balance,
-                contact=contact,
-                sale_order=order,
-                journal_entry=entry,
-                reference="CASTIGO-DOC",
-                notes=f"Castigo individual de documento (Asiento {entry.display_id})",
-                is_pending_registration=False,
-            )
+        doc_id = order.display_id
+        entry = JournalEntry.objects.create(
+            description=GlosaBuilder.build(GlosaBuilder.CASTIGO, doc_id, contact.name, balance),
+            reference=f"CASTIGO-{order.number}",
+            source_content_type=ContentType.objects.get_for_model(order.__class__),
+            source_object_id=order.id,
+        )
+        JournalItem.objects.create(
+            entry=entry,
+            account=settings.default_uncollectible_expense_account,
+            label=GlosaBuilder.item(Roles.PERDIDA_INCOBRABLE, doc_id),
+            debit=balance,
+            credit=0,
+        )
+        JournalItem.objects.create(
+            entry=entry,
+            account=receivable_account,
+            partner=contact,
+            partner_name=contact.name,
+            label=GlosaBuilder.item(Roles.CXC, contact.name, doc_id),
+            debit=0,
+            credit=balance,
+        )
+        JournalEntryService.post_entry(entry)
+        TreasuryMovement.objects.create(
+            movement_type="ADJUSTMENT",
+            payment_method="WRITE_OFF",
+            amount=balance,
+            contact=contact,
+            sale_order=order,
+            journal_entry=entry,
+            reference="CASTIGO-DOC",
+            notes=f"Castigo individual de documento (Asiento {entry.display_id})",
+            is_pending_registration=False,
+        )
 
-            if not contact.is_default_customer:
-                contact.credit_blocked = True
-                contact.credit_auto_blocked = False
-                contact.credit_risk_level = "CRITICAL"
-                contact.save()
-            return entry, balance
+        if not contact.is_default_customer:
+            contact.credit_blocked = True
+            contact.credit_auto_blocked = False
+            contact.credit_risk_level = "CRITICAL"
+            contact.save()
+        return entry, balance
 
     @staticmethod
     def confirm_sale(order: SaleOrder, line_files=None):
