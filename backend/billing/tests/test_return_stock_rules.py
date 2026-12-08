@@ -185,7 +185,7 @@ def _make_posted_invoice(env, product_quantities, number="F-423"):
 @pytest.mark.parametrize("product_key", ["mfg_express", "mfg_on_demand", "mfg_advanced_no_stock"])
 def test_full_checkout_credit_note_skips_return_for_non_stock_manufacturable(env, product_key):
     product = env[product_key]
-    order, invoice = _make_posted_invoice(env, [(product, 3)], number=f"F-{product_key}")
+    order, invoice = _make_posted_invoice(env, [(product, 3)], number=f"F-{product.internal_code}")
     sale_line = order.lines.get()
 
     workflow = NoteCheckoutService._process_full_checkout_internal(
@@ -205,7 +205,7 @@ def test_full_checkout_credit_note_skips_return_for_non_stock_manufacturable(env
             "line_data": [],
             "notes": "",
         },
-        registration_data={"document_number": f"NC-{product_key}", "is_pending": True},
+        registration_data={"document_number": f"NC-{product.internal_code}", "is_pending": True},
         reason="Anulación parcial",
     )
 
@@ -219,7 +219,7 @@ def test_full_checkout_credit_note_skips_return_for_non_stock_manufacturable(env
 @pytest.mark.parametrize("product_key", ["mfg_express", "mfg_on_demand", "mfg_advanced_no_stock"])
 def test_select_items_excludes_non_stock_manufacturable_for_credit_note(env, product_key):
     product = env[product_key]
-    order, invoice = _make_posted_invoice(env, [(product, 3)], number=f"FS-{product_key}")
+    order, invoice = _make_posted_invoice(env, [(product, 3)], number=f"FS-{product.internal_code}")
     sale_line = order.lines.get()
 
     workflow = NoteCheckoutService.init_note_workflow(
@@ -246,7 +246,7 @@ def test_select_items_excludes_non_stock_manufacturable_for_credit_note(env, pro
 @pytest.mark.parametrize("product_key", ["mfg_stocked", "mfg_advanced_stocked"])
 def test_credit_note_allows_return_and_stock_move_for_stocked_manufacturable(env, product_key):
     product = env[product_key]
-    order, invoice = _make_posted_invoice(env, [(product, 4)], number=f"F-{product_key}")
+    order, invoice = _make_posted_invoice(env, [(product, 4)], number=f"F-{product.internal_code}")
     sale_line = order.lines.get()
 
     workflow = NoteCheckoutService._process_full_checkout_internal(
@@ -266,7 +266,7 @@ def test_credit_note_allows_return_and_stock_move_for_stocked_manufacturable(env
             "line_data": [],
             "notes": "",
         },
-        registration_data={"document_number": f"NC-{product_key}", "is_pending": True},
+        registration_data={"document_number": f"NC-{product.internal_code}", "is_pending": True},
         reason="Devolución producto fabricado con stock",
     )
 
@@ -283,7 +283,7 @@ def test_credit_note_allows_return_and_stock_move_for_stocked_manufacturable(env
 @pytest.mark.parametrize("product_key", ["mfg_express", "mfg_on_demand", "service", "consumable"])
 def test_return_service_rejects_non_stock_products(env, product_key):
     product = env[product_key]
-    order, _ = _make_posted_invoice(env, [(product, 2)], number=f"FR-{product_key}")
+    order, _ = _make_posted_invoice(env, [(product, 2)], number=f"FR-{product.internal_code}")
 
     with pytest.raises(ValidationError, match="no controla stock"):
         ReturnService.create_return_from_note_request(
