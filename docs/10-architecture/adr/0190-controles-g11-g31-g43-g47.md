@@ -31,9 +31,15 @@ sigue en revisión humana.
 `verificada` no significa cubierta por completo:
 
 - G11 no comprueba que el sufijo coincida con la superficie real.
-- G43 no obliga a cubrir un listado pendiente que se modifica, no juzga los datos de la prueba y no mira
-  las consultas dentro de serializadores.
-- G47 solo ve el código que las pruebas ejecutan; el formato ISO de la respuesta no se comprueba.
+- G31 no ve `require()` ni archivos `.js`.
+- G43 no obliga a cubrir un listado pendiente que se modifica, no juzga los datos de la prueba, no mira
+  las consultas dentro de serializadores ni las acciones propias que devuelven filas, y el tope no impide
+  cambiar un pendiente por otro en la misma PR.
+- G47 solo ve el código que las pruebas ejecutan (un `except Exception` amplio puede tragarse el error);
+  el formato ISO de la respuesta no se comprueba.
+
+Al llevar los accesos de `TreasuryAccountDrawer` a la capa de datos se corrigió un error previo: leía la
+respuesta paginada como lista y nunca mostraba la línea de crédito existente.
 
 ## Alternativas
 

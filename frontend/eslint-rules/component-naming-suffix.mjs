@@ -65,26 +65,30 @@ const rule = {
   create(context) {
     const filename = context.filename;
 
-    // Skip non-component files
-    if (
-      filename.includes('.test.') ||
-      filename.includes('.spec.') ||
-      filename.endsWith('/index.ts') ||
-      filename.endsWith('/index.tsx') ||
-      !filename.includes('/components/') ||
-      !filename.endsWith('.tsx')
-    ) return {};
+    if (filename.includes('.test.') || filename.includes('.spec.') || !filename.endsWith('.tsx')) return {};
 
-    // Banned suffixes apply everywhere under components/, surface-less folders included.
+    // Banned suffixes apply to every .tsx file, however the component is exported.
+    const reportBanned = (node, names) => {
+      const name = names.find((n) => n && isBanned(n));
+      if (name) context.report({ node, messageId: 'bannedSuffix', data: { name } });
+      return Boolean(name);
+    };
     const banned = (node) => {
-      const name = node.declaration?.id?.name ?? node.declaration?.declarations?.[0]?.id?.name;
-      if (name && isBanned(name)) {
-        context.report({ node, messageId: 'bannedSuffix', data: { name } });
-        return true;
-      }
-      return false;
+      const declaration = node.declaration;
+      return reportBanned(node, [
+        declaration?.id?.name,
+        ...(declaration?.declarations?.map((d) => d.id?.name) ?? []),
+        ...(node.specifiers?.map((s) => s.exported?.name) ?? []),
+        declaration?.type === 'Identifier' ? declaration.name : null,
+        ...(declaration?.type === 'CallExpression' ? declaration.arguments.map((a) => a.name) : []),
+      ]);
     };
     const bannedOnly = { ExportDefaultDeclaration: banned, ExportNamedDeclaration: banned };
+
+    // The surface suffix is only required under features/<feature>/components/.
+    if (filename.endsWith('/index.tsx') || !/(^|\/)features\/[^/]+\/components\//.test(filename)) {
+      return bannedOnly;
+    }
 
     // Skip known surface-less directories
     if (

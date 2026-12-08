@@ -486,7 +486,7 @@ Este contrato se respalda con barreras automáticas en ESLint y `tsc`. No es opt
 Métrica de progreso (correr antes de cualquier PR que toque la capa de datos):
 
 ```bash
-cd frontend && npm run lint 2>&1 | grep -c "fsd/no-api-in-component"
+cd frontend && npm run lint 2>&1 | grep -c "data-layer/no-api-outside"
 # Debe ser ≤ al snapshot anterior. Aumentos requieren justificación en la PR.
 ```
 
@@ -679,7 +679,7 @@ Una feature está conforme con este contrato cuando cumple **todos** estos check
 - [ ] `grep -r "from '@/lib/api'" features/<feature>/components/` → **0 resultados**.
 - [ ] `grep -rE "useQuery\(|useMutation\(" features/<feature>/components/` → **0 resultados** (`useQueryClient` puntual permitido).
 - [ ] `cd frontend && npm run type-check` → 0 errores.
-- [ ] `cd frontend && npm run lint` → 0 nuevas violaciones de `fsd/no-api-in-component`.
+- [ ] `cd frontend && npm run lint` → 0 nuevas violaciones de `data-layer/no-api-outside`.
 - [ ] Tests existentes pasan (`npm run test -- features/<feature>`).
 - [ ] Smoke manual: crear/editar/eliminar una entidad y verificar que la lista y cualquier panel de detalle abierto reflejan el cambio sin recargar.
 
@@ -702,7 +702,7 @@ cd frontend && npm run type-check                   # bloquea `any` escapados
 
 ```bash
 # 1. Violaciones de invariante #5 (api directo en componentes)
-cd frontend && npm run lint 2>&1 | grep -c "fsd/no-api-in-component"
+cd frontend && npm run lint 2>&1 | grep -c "data-layer/no-api-outside"
 
 # 2. Violaciones de invariante #4 (useQuery/useMutation en componentes)
 grep -rE "useQuery\(|useMutation\(" frontend/features/*/components/ | wc -l
@@ -761,14 +761,10 @@ Cualquier número distinto del baseline anterior es una desviación. Si subió, 
 
 6. **Después de cualquier cambio**: actualizar [§Status per domain](#status-per-domain) en el mismo PR para reflejar el nuevo estado.
 
-### Cuándo escalar la severidad mecánica
+### Severidad mecánica
 
-`fsd/no-api-in-component` está en `warn` mientras quedan violaciones. Reglas para subir a `error`:
+`data-layer/no-api-outside` es `error` en todo el frontend, salvo tests (G31, ADR-0190). No se baja a
+`warn` para desbloquear un merge. Una excepción legítima usa
+`// eslint-disable-next-line data-layer/no-api-outside -- <razón + link a este contrato>` y la revisa una persona.
 
-| Condición | Acción |
-|---|---|
-| Métrica `grep -c "fsd/no-api-in-component"` == 0 durante 2 semanas | Cambiar `"warn"` → `"error"` en [frontend/eslint.config.mjs](../../frontend/eslint.config.mjs). |
-| Re-aparece una violación después del cambio | Aplicar el procedimiento (probablemente tipo A). NO bajar a `warn` para desbloquear el merge. |
-| Excepción legítima requiere bypass | Usar `// eslint-disable-next-line fsd/no-api-in-component -- <razón + link a este contrato>` con justificación inline. Reviewer obligatorio. |
-
-El mismo principio aplica a cualquier futura regla añadida bajo el patrón "warn durante migración → error tras compliance": empezar permisiva, escalar cuando el contador llega a 0.
+Una regla nueva puede empezar en `warn` durante una migración y subir a `error` al llegar a cero.

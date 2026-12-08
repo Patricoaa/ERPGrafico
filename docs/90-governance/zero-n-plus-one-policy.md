@@ -228,7 +228,8 @@ def status_groups(qs):
 | Revisión (checklist del PR) | Lo que el control no ve. |
 
 Límites del control: no obliga a cubrir un listado pendiente que se modifica, ni comprueba que la prueba
-pueble las relaciones que lee el serializador.
+pueble las relaciones que lee el serializador. No ve las acciones propias que devuelven filas
+(`@action(detail=False)`), y el tope no impide cambiar un pendiente por otro dentro de una misma PR.
 
 ---
 

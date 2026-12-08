@@ -6,12 +6,15 @@ consultas de ese listado con 1 fila y con N) o en ``PENDING``, que solo se achic
 no entra a ``PENDING``: se escribe su prueba (zero-n-plus-one-policy.md, regla 5).
 
 Un máximo absoluto de consultas o un test de ``groups/`` / ``facets/`` no cubren el listado.
+No ve las acciones propias que devuelven filas (``@action(detail=False)``), y el tope de pendientes
+no impide cambiar un pendiente por otro en la misma PR: eso lo ve la revisión.
 """
 
 from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.urls import resolve
 
 from core.tests.test_rbac_action_coverage import _viewset_classes
 
@@ -19,12 +22,13 @@ pytestmark = pytest.mark.ci_gate
 
 BACKEND = Path(settings.BASE_DIR)
 
-COVERED: dict[str, str] = {
-    "inventory.views.ProductViewSet": "inventory/tests/test_product_list_joins.py",
-    "purchasing.views.PurchaseOrderViewSet": "purchasing/tests/test_order_list_queries.py",
-    "sales.views.SaleFulfillmentViewSet": "sales/tests/test_fulfillment_list.py",
-    "sales.views.SaleOrderViewSet": "sales/tests/test_order_list_queries.py",
-    "workflow.views.TaskViewSet": "workflow/tests/test_task_list_queries.py",
+# vista → (test, URL del listado)
+COVERED: dict[str, tuple[str, str]] = {
+    "inventory.views.ProductViewSet": ("inventory/tests/test_product_list_joins.py", "/api/inventory/products/"),
+    "purchasing.views.PurchaseOrderViewSet": ("purchasing/tests/test_order_list_queries.py", "/api/purchasing/orders/"),
+    "sales.views.SaleFulfillmentViewSet": ("sales/tests/test_fulfillment_list.py", "/api/sales/fulfillment/"),
+    "sales.views.SaleOrderViewSet": ("sales/tests/test_order_list_queries.py", "/api/sales/orders/"),
+    "workflow.views.TaskViewSet": ("workflow/tests/test_task_list_queries.py", "/api/workflow/tasks/"),
 }
 
 PENDING: frozenset[str] = frozenset({
@@ -135,7 +139,25 @@ def test_pending_only_shrinks():
     assert len(PENDING) == MAX_PENDING, "PENDING solo se achica: ajusta MAX_PENDING únicamente a la baja."
 
 
-def test_covered_points_to_a_ci_gate_test():
-    for view, path in COVERED.items():
-        source = (BACKEND / path).read_text()
-        assert "ci_gate" in source and "CaptureQueriesContext" in source, f"{view} → {path}"
+def _covers(view: str, url: str, source: str) -> bool:
+    """The URL is that view's list, and the file is a ci_gate query test that requests it."""
+    cls = getattr(resolve(url).func, "cls", None)
+    return (
+        cls is not None
+        and f"{cls.__module__}.{cls.__name__}" == view
+        and "pytest.mark.ci_gate" in source
+        and "CaptureQueriesContext" in source
+        and f'"{url}' in source
+    )
+
+
+def test_covered_check_rejects_a_borrowed_test():
+    source = (BACKEND / "sales/tests/test_order_list_queries.py").read_text()
+    assert _covers("sales.views.SaleOrderViewSet", "/api/sales/orders/", source)
+    assert not _covers("sales.views.SaleDeliveryViewSet", "/api/sales/orders/", source)
+    assert not _covers("sales.views.SaleDeliveryViewSet", "/api/sales/deliveries/", source)
+
+
+def test_covered_points_to_a_test_of_that_list():
+    for view, (path, url) in COVERED.items():
+        assert _covers(view, url, (BACKEND / path).read_text()), f"{view} → {path} ({url})"

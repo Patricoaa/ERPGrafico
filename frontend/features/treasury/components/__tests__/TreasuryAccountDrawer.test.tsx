@@ -7,6 +7,11 @@ import { TreasuryAccountDrawer } from "../TreasuryAccountDrawer"
 const m = vi.hoisted(() => ({
     can: vi.fn<(permission: string) => boolean>(() => true),
     updateAccount: vi.fn(async () => ({})),
+    get: vi.fn(),
+}))
+vi.mock("@/lib/api", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/lib/api")>(),
+    default: { get: m.get },
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
@@ -72,5 +77,17 @@ describe("TreasuryAccountDrawer sobre EntityDrawer master (ADR-0170)", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Guardar Cambios" }))
         await waitFor(() => expect(m.updateAccount).toHaveBeenCalledWith(expect.objectContaining({ id: 4 })))
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    })
+})
+
+describe("TreasuryAccountDrawer: línea de crédito de una cuenta corriente", () => {
+    it("muestra la línea existente que llega en la respuesta paginada", async () => {
+        const line = { id: 9, credit_limit: "500000", used_amount: "0", available_amount: "500000", status: "ACTIVE", interest_rate: "1.5" }
+        m.get.mockResolvedValue({ data: { count: 1, results: [line] } })
+        setup({ account: { ...caja, account_type: "CHECKING" } })
+
+        await waitFor(() => expect(m.get).toHaveBeenCalledWith("/treasury/credit-lines/", { params: { treasury_account_id: 4 } }))
+        expect(await screen.findByText("Línea de Crédito (Sobregiro)")).toBeTruthy()
+        await waitFor(() => expect(screen.queryByText("Agregar Línea de Crédito")).toBeNull())
     })
 })

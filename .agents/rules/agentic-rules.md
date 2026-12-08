@@ -61,7 +61,7 @@ Before writing any code, verify:
 2. **No raw Tailwind colors** (`bg-red-500`, `text-blue-600`) — semantic tokens only (`bg-primary`, `text-muted-foreground`).
 3. **No cross-feature internal imports** — import from feature barrel `index.ts` only.
 4. **No `useQuery`/`useMutation` directly in components** — wrap in a feature hook under `features/*/hooks/`.
-5. **No direct `@/lib/api` in components or pages** — only importable from `features/*/api/`, `features/*/hooks/`, and `/hooks/`.
+5. **No direct `@/lib/api` in components or pages** — only importable from the data layer (`features/**/api.ts`, `features/**/api/`, `features/**/hooks/`, `/hooks/`, `lib/`); see GOVERNANCE G31.
 6. **Shared components imported via barrel only** — `import { X } from '@/components/shared'`, never the file path directly.
 7. **`StatusBadge` is the only authorized status renderer.**
 8. **All forms** use `react-hook-form` + `zodResolver` with schema in `components/forms/schema.ts`.

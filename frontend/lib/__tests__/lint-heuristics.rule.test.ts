@@ -56,7 +56,7 @@ describe("forms/must-use-hook", () => {
     })
 })
 
-describe("fsd/no-api-in-component (G31)", () => {
+describe("data-layer/no-api-outside (G31)", () => {
     function lintAt(filename: string, code = 'import api from "@/lib/api"') {
         const plugins = { local: { rules: { rule: noApi } } } as unknown as Record<string, ESLint.Plugin>
         return new Linter().verify(
@@ -91,5 +91,19 @@ describe("fsd/no-api-in-component (G31)", () => {
         ]) {
             expect(lintAt("contexts/C.tsx", code), code).toBe(1)
         }
+    })
+
+    it("flags the lazy, relative and default-import ways of reaching the client", () => {
+        for (const code of [
+            'import("@/lib/api").then((m) => m.default)',
+            'import api from "../lib/api"',
+            'import api from "@/lib/api/index"',
+            'import AUTH_X_EVENT from "@/lib/api"',
+            'import * as AUTH_X_EVENT from "@/lib/api"',
+        ]) {
+            expect(lintAt("contexts/C.tsx", code), code).toBe(1)
+        }
+        expect(lintAt("contexts/C.tsx", 'import { x } from "@/lib/api/entity-prefixes"')).toBe(0)
+        expect(lintAt("contexts/C.tsx", 'import("@/lib/utils")')).toBe(0)
     })
 })

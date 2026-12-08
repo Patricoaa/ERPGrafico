@@ -373,7 +373,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
   },
 }, // Component naming suffix — naming-conventions.md §1.1
 {
-  files: ["features/*/components/**/*.tsx"],
+  files: ["**/*.tsx"],
   plugins: {
     naming: { rules: { "component-suffix": componentNamingSuffix } },
   },

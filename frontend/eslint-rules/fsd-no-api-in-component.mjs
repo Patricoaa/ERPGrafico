@@ -17,9 +17,17 @@ const DATA_LAYER = [
 ];
 const EVENT_NAME = /^AUTH_[A-Z_]+_EVENT$/;
 
+// The client module itself, by alias or relative path. Siblings such as lib/api/entity-prefixes are not it.
+const CLIENT = /^(@|\.{1,2}(\/\.\.)*)\/lib\/api(\/index)?(\.ts)?$/;
+
+// Only named specifiers qualify: a default or namespace import is the client whatever it is called.
 const onlyEventNames = (specifiers) =>
     specifiers?.length > 0 &&
-    specifiers.every((s) => EVENT_NAME.test((s.imported ?? s.local)?.name ?? ''));
+    specifiers.every(
+        (s) =>
+            (s.type === 'ImportSpecifier' || s.type === 'ExportSpecifier') &&
+            EVENT_NAME.test((s.imported ?? s.local)?.name ?? ''),
+    );
 
 const rule = {
     meta: {
@@ -37,10 +45,15 @@ const rule = {
         if (DATA_LAYER.some((pattern) => pattern.test(file))) return {};
 
         const check = (node) => {
-            if (node.source?.value !== '@/lib/api' || onlyEventNames(node.specifiers)) return;
+            if (!CLIENT.test(node.source?.value ?? '') || onlyEventNames(node.specifiers)) return;
             context.report({ node, messageId: 'noApi' });
         };
-        return { ImportDeclaration: check, ExportNamedDeclaration: check, ExportAllDeclaration: check };
+        return {
+            ImportDeclaration: check,
+            ImportExpression: check,
+            ExportNamedDeclaration: check,
+            ExportAllDeclaration: check,
+        };
     },
 };
 
