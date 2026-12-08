@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.127](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.126...v0.4.127) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** dos castigos simultáneos no duplican la misma deuda ([0bde66d](https://github.com/Patricoaa/ERPGrafico/commit/0bde66dfe53767565ffe38c0cabb7c7c01e8bf09)), closes [#561](https://github.com/Patricoaa/ERPGrafico/issues/561)
+* **accounting:** envía la Idempotency-Key al crear un asiento manual ([477f02e](https://github.com/Patricoaa/ERPGrafico/commit/477f02ebc25a3d7c988a4966f279263a8f43dd2c))
+* **accounting:** valida en el servidor el alta y la edición manual de asientos ([0f6df59](https://github.com/Patricoaa/ERPGrafico/commit/0f6df59e7d2a7f75691d66484a073b7125bc62f0)), closes [#561](https://github.com/Patricoaa/ERPGrafico/issues/561)
+
 ### [0.4.126](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.125...v0.4.126) (2026-12-08)
 
 
