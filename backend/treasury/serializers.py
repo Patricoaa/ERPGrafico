@@ -623,6 +623,19 @@ class CardPendingChargeSerializer(serializers.ModelSerializer):
         ]
 
 
+class POSSessionTerminalSerializer(serializers.ModelSerializer):
+    """La caja dentro de una sesión: solo lo que se muestra o usa el cobro (ADR-0196)."""
+
+    payment_terminal_device_name = serializers.CharField(
+        source="payment_terminal_device.name", read_only=True, allow_null=True
+    )
+
+    class Meta:
+        model = POSTerminal
+        fields = ["id", "name", "code", "location", "is_active", "payment_terminal_device", "payment_terminal_device_name"]
+        read_only_fields = fields
+
+
 class POSSessionSerializer(serializers.ModelSerializer):
     """Serializer for POS Sessions"""
 
@@ -630,7 +643,7 @@ class POSSessionSerializer(serializers.ModelSerializer):
 
     user_name = serializers.SerializerMethodField()
     terminal_name = serializers.CharField(source="terminal.name", read_only=True, allow_null=True)
-    terminal_details = POSTerminalSerializer(source="terminal", read_only=True)
+    terminal_details = POSSessionTerminalSerializer(source="terminal", read_only=True)
     treasury_account_name = serializers.SerializerMethodField()
     treasury_account = serializers.PrimaryKeyRelatedField(read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
@@ -675,6 +688,12 @@ class POSSessionSerializer(serializers.ModelSerializer):
 
         treasury = _get_session_treasury(obj)
         return treasury.name if treasury else None
+
+
+class POSSessionListSerializer(POSSessionSerializer):
+    """Fila del listado: sin los movimientos, que solo muestra la ficha (ADR-0196)."""
+
+    cash_movements = None
 
 
 def _operator_full_name(user) -> str:

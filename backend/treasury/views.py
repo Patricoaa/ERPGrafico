@@ -75,6 +75,7 @@ from .serializers import (
     PaymentTerminalDeviceSerializer,
     PaymentTerminalProviderSerializer,
     POSSessionAuditSerializer,
+    POSSessionListSerializer,
     POSSessionSerializer,
     POSTerminalSerializer,
     PrepayLoanActionSerializer,
@@ -986,28 +987,22 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
             permissions.append(IsPOSSessionActive())
         return permissions
 
-    from django.db.models import Prefetch
-    queryset = POSSession.objects.all().select_related("treasury_account", "user", "closed_by", "terminal").prefetch_related(
-        Prefetch("movements", queryset=TreasuryMovement.objects.select_related(
-            "account", "payment_method_new", "contact", "sale_order__customer", "invoice__contact",
-            "invoice__sale_order__customer", "purchase_order__supplier", "invoice__purchase_order__supplier",
-            "terminal_batch", "journal_entry", "card_purchase_group__partner", "bank_statement_line__statement",
-            "reconciled_by", "created_by"
-        ))
-    )
+    queryset = POSSession.objects.all()
     serializer_class = POSSessionSerializer
     filterset_fields = ["status", "treasury_account", "user"]
 
+    def get_serializer_class(self):
+        # ADR-0196: el listado no lleva los movimientos de cada sesión.
+        return POSSessionListSerializer if self.action == "list" else POSSessionSerializer
+
     def get_queryset(self):
-        from .pos_cash_ledger import annotate_ledger_cash_net
-
-        # ADR-0109: expected_cash sin consultas por fila (arqueo o neto anotado)
-        qs = annotate_ledger_cash_net(super().get_queryset().select_related("audit"))
-        if self.request.user.is_authenticated:
-            from .selectors import POSSelector
-
-            qs = POSSelector.with_device_modes(qs, self.request.user)
         from django.utils.dateparse import parse_date
+
+        from .selectors import POSSelector
+
+        qs = POSSelector.with_session_relations(super().get_queryset(), self.request.user)
+        if self.action != "list":
+            qs = POSSelector.with_movements(qs)
         if raw := self.request.query_params.get("date_from"):
             if d := parse_date(raw):
                 qs = qs.filter(opened_at__date__gte=d)
