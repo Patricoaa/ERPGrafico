@@ -8,6 +8,9 @@ La usan `manage.py audit_document_integrity` y los tests. No sustituye a la vali
     R2 líneas   al menos dos apuntes
     R3 signo    ningún apunte con debe o haber negativo
     R4 lado     ningún apunte con debe y haber a la vez
+
+R3 y R4 los garantiza además la base (`JournalItem.Meta.constraints`); aquí sirven para revisar una
+base antes de migrarla.
 """
 
 from decimal import Decimal
