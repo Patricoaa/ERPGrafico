@@ -4,7 +4,7 @@ doc: zero-n-plus-one-policy
 status: active
 owner: backend-team
 created: 2026-06-25
-last_review: 2026-11-06
+last_review: 2026-12-08
 stability: contract-changes-require-ADR
 ---
 
@@ -221,10 +221,14 @@ def status_groups(qs):
 
 ## Enforcement mecánico
 
-| Mecanismo | Estado | Severidad |
-|-----------|--------|-----------|
-| Tests con marca `ci_gate` (`pytest -m ci_gate`) | ⚠️ Listos; sin efecto mientras `CI Pipeline` siga deshabilitado (ver [ci-cd.md](../40-quality/ci-cd.md)) | Bloqueante una vez activo |
-| Review manual (checklist del PR) | ✅ Activo desde 2026-06-25 | Bloqueante para merge |
+| Mecanismo | Qué comprueba |
+|-----------|---------------|
+| `backend/core/tests/test_list_query_coverage.py` (`ci_gate`) | Cada vista con listado apunta a su prueba de 1 contra N filas o figura como pendiente. La lista de pendientes solo se achica. |
+| Pruebas con marca `ci_gate` | El número de consultas de los listados cubiertos no crece con las filas. |
+| Revisión (checklist del PR) | Lo que el control no ve. |
+
+Límites del control: no obliga a cubrir un listado pendiente que se modifica, ni comprueba que la prueba
+pueble las relaciones que lee el serializador.
 
 ---
 
