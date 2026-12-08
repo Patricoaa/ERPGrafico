@@ -859,6 +859,7 @@ GET/POST/PATCH/DELETE   /api/treasury/credit-lines/             líneas de créd
 GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
 GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal
+DELETE                  /api/treasury/terminal-providers/{id}/api-key/   quita la API key (exige `change_paymentterminalprovider`; el tipo no cambia, ADR-0198)
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal
 GET                     /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta y `opener_mode`: el de quien abrió, ambos de solo lectura; `open_session` acepta `mode`; `terminal_details` es `{id, name, code, location, is_active, payment_terminal_device, payment_terminal_device_name}` y el listado no lleva `cash_movements`, ADR-0196). Listado, detalle, `summary`, `overview`, `activity` y `operators` exigen `treasury.view_possession` o `treasury.add_treasurymovement`; `current` y `justify_options` solo autenticación (ADR-0191)
 POST                    /api/treasury/pos-sessions/open_session/           abre la caja. Abrir, unirse, mover efectivo e identificar/liberar operador exigen `treasury.add_treasurymovement`; no hay escritura genérica (ADR-0189)

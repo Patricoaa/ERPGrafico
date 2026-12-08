@@ -341,6 +341,18 @@ class PaymentTerminalProviderViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     queryset = PaymentTerminalProvider.objects.all().order_by("name")
     serializer_class = PaymentTerminalProviderSerializer
     pagination_class = None  # Master data
+    action_permissions = {
+        # Edit via DELETE → change_*, not delete_*
+        "remove_api_key": "treasury.change_paymentterminalprovider",
+    }
+
+    @action(detail=True, methods=["delete"], url_path="api-key")
+    def remove_api_key(self, request, pk=None):
+        """Borra la API key cifrada. El tipo no cambia: sin key no se sincroniza (ADR-0198)."""
+        provider = self.get_object()
+        provider.set_api_key("")
+        provider.save(update_fields=["gateway_config", "updated_at"])
+        return Response(self.get_serializer(provider).data)
 
     def get_queryset(self):
         qs = super().get_queryset()

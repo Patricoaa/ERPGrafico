@@ -4,8 +4,10 @@ import json
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from rest_framework.test import APIClient
 
+from treasury.terminal_sync_service import eligible_providers
 from treasury.tests.helpers import make_terminal_provider
 
 URL = "/api/treasury/terminal-providers/"
@@ -93,3 +95,35 @@ def test_reactivating_inactive_provider_with_duplicate_stored_key_rejected(clien
     resp = client.patch(f"{URL}{dormant.pk}/", {"is_active": True}, format="json")
     assert resp.status_code == 400
     assert resp.json()["error"]["details"]["api_key"] == [f"Esta API key ya está asignada al proveedor {other.name}."]
+
+
+def test_remove_api_key_keeps_type_and_stops_sync(client):
+    mine = _tuu(KEY)
+    resp = client.delete(f"{URL}{mine.pk}/api-key/")
+    assert resp.status_code == 200
+    assert resp.json()["has_api_key"] is False
+    mine.refresh_from_db()
+    assert mine.get_api_key() == ""
+    assert mine.provider_type == "TUU"
+    assert mine not in eligible_providers()
+
+
+def test_remove_api_key_without_key_is_ok(client):
+    mine = _tuu()
+    assert client.delete(f"{URL}{mine.pk}/api-key/").status_code == 200
+
+
+def test_remove_api_key_requires_change_permission(db):
+    mine = _tuu(KEY)
+    user = get_user_model().objects.create_user(username="pkplain", password="x")
+    plain = APIClient()
+    plain.force_authenticate(user=user)
+    assert plain.delete(f"{URL}{mine.pk}/api-key/").status_code == 403
+    mine.refresh_from_db()
+    assert mine.get_api_key() == KEY
+
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="treasury", codename="change_paymentterminalprovider")
+    )
+    plain.force_authenticate(user=get_user_model().objects.get(pk=user.pk))
+    assert plain.delete(f"{URL}{mine.pk}/api-key/").status_code == 200
