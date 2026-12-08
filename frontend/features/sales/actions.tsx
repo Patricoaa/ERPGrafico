@@ -26,6 +26,16 @@ const isAutoIssuedSaleDte = (inv: Record<string, unknown>) => isDteClassAutoIssu
 
 const isCorrectableDte = (inv: Record<string, unknown>) => CORRECTABLE_DTE_TYPES.includes(inv.dte_type as string)
 const isPostedCorrectableDte = (inv: Record<string, unknown>) => isCorrectableDte(inv) && inv.status === 'POSTED'
+const NON_STOCK_PRODUCT_TYPES = new Set(['SERVICE', 'SUBSCRIPTION', 'CONSUMABLE'])
+
+const isStockReturnableLine = (line: Record<string, unknown>): boolean => {
+    const productObj = typeof line.product === 'object' && line.product !== null
+        ? (line.product as Record<string, unknown>)
+        : undefined
+    const trackInventory = line.track_inventory ?? productObj?.track_inventory
+    const productType = String(line.product_type ?? productObj?.product_type ?? '')
+    return Boolean(trackInventory) && !NON_STOCK_PRODUCT_TYPES.has(productType)
+}
 
 /**
  * Sale Order Action Registry
@@ -185,41 +195,6 @@ export const saleOrderActions: ActionRegistry<ActionDoc> = {
                 badge: { type: 'pending' }
             },
             {
-                id: 'register-merchandise-return',
-                label: 'Devolver Mercadería',
-                icon: PackageMinus,
-                requiredPermissions: ['inventory.add_stockmove'],
-                checkAvailability: (activeDoc) => {
-                    if (!activeDoc) return false
-                    const isInvoiced = !!activeDoc.dte_type
-
-                    if (isInvoiced) {
-                        // For Credit Note, "Deolver Mercadería" is a primary action if pending
-                        if (activeDoc.dte_type === 'NOTA_CREDITO') {
-                            const lines = activeDoc.lines || []
-                            const totalOrdered = lines.reduce((acc: number, line) => acc + (Number(line.quantity ?? 0) || 0), 0)
-                            const totalDelivered = lines.reduce((acc: number, line) => acc + (Number(line.quantity_delivered ?? 0) || 0), 0)
-                            return totalDelivered < totalOrdered
-                        }
-                        return false
-                    }
-
-                    // Only if invoice is DRAFT
-                    const hasDraftInvoice = activeDoc.invoices?.some(
-                        (inv: Record<string, unknown>) => inv.status === 'DRAFT'
-                    ) ?? false
-
-                    // Only if has delivered stockable products
-                    const lines = activeDoc.lines || activeDoc.items || []
-                    const hasStockableDelivered = lines.some((line: Record<string, unknown>) =>
-                        (Number(line.quantity_delivered ?? 0) || 0) > 0 && (line.product as Record<string, unknown> | undefined)?.track_inventory
-                    )
-
-                    return hasDraftInvoice && hasStockableDelivered
-                },
-                badge: { type: 'info', label: 'Solo DRAFT' }
-            },
-            {
                 id: 'view-deliveries',
                 label: 'Ver Despachos',
                 icon: Eye,
@@ -355,20 +330,15 @@ export const saleOrderActions: ActionRegistry<ActionDoc> = {
                 label: 'Devolver Mercadería',
                 icon: PackageMinus,
                 requiredPermissions: ['inventory.add_stockmove'],
-                checkAvailability: (order) => {
-                    // Only if invoice is DRAFT
-                    const hasDraftInvoice = order.invoices?.some(
-                        (inv: Record<string, unknown>) => inv.status === 'DRAFT'
-                    ) ?? false
-
-                    // Only if has delivered stockable products
-                    const hasStockableDelivered = order.lines?.some((line: Record<string, unknown>) =>
-                        (Number(line.quantity_delivered ?? 0) || 0) > 0 && (line.product as Record<string, unknown> | undefined)?.track_inventory
-                    ) ?? false
-
-                    return hasDraftInvoice && hasStockableDelivered
+                checkAvailability: (activeDoc) => {
+                    if (!activeDoc || activeDoc.dte_type !== 'NOTA_CREDITO') return false
+                    const lines = activeDoc.lines || []
+                    const returnableLines = lines.filter(isStockReturnableLine)
+                    if (returnableLines.length === 0) return false
+                    const totalOrdered = returnableLines.reduce((acc: number, line) => acc + (Number(line.quantity ?? 0) || 0), 0)
+                    const totalDelivered = returnableLines.reduce((acc: number, line) => acc + (Number(line.quantity_delivered ?? 0) || 0), 0)
+                    return totalDelivered < totalOrdered
                 },
-                badge: { type: 'info', label: 'Solo DRAFT' }
             }
         ]
     },

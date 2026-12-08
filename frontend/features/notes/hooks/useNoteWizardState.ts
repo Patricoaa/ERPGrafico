@@ -162,17 +162,23 @@ function buildStepsSequence(
 
     steps.push('items')
 
+    const selectedLines = lines.filter(l => l.noteQuantity > 0)
+
     if (
         features.manufacturing &&
         noteType === 'NOTA_DEBITO' &&
-        lines.some(l => l.requiresAdvancedManufacturing || (l.productType === 'MANUFACTURABLE' && !l.hasBom))
+        selectedLines.some(l => l.requiresAdvancedManufacturing || (l.productType === 'MANUFACTURABLE' && !l.hasBom))
     ) {
         steps.push('manufacturing')
     }
 
     if (
         features.logistics &&
-        lines.some(l => l.createsStockMove || l.productType === 'MANUFACTURABLE' || l.hasBom)
+        selectedLines.some(l =>
+            noteType === 'NOTA_CREDITO'
+                ? Boolean(l.createsStockMove)
+                : Boolean(l.createsStockMove) || l.productType === 'MANUFACTURABLE' || Boolean(l.hasBom),
+        )
     ) {
         steps.push('logistics')
     }

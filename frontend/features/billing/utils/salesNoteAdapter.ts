@@ -55,6 +55,7 @@ const sourceInvoiceSchema = z.object({
 })
 
 const EXEMPT_DTE_TYPES = new Set(['FACTURA_EXENTA', 'BOLETA_EXENTA'])
+const NON_STOCK_PRODUCT_TYPES = new Set(['SERVICE', 'SUBSCRIPTION', 'CONSUMABLE'])
 
 /** Parsea la factura origen (respuesta cruda de la API) al documento canónico del wizard. */
 export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
@@ -63,6 +64,7 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
     const lines = inv.lines.map((l) => {
         const unitPrice = l.unit_price ?? l.unit_cost ?? l.unit_price_net ?? l.unit_price_gross ?? 0
         const trackInventory = l.track_inventory ?? undefined
+        const allowsStockMoves = !NON_STOCK_PRODUCT_TYPES.has(l.product_type ?? '')
         const lineId = l.id ?? l.invoice_line_id ?? 0
         const productId = l.product ?? l.product_id ?? 0
         return {
@@ -75,7 +77,7 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
             hasBom: l.has_bom ?? undefined,
             requiresAdvancedManufacturing: l.requires_advanced_manufacturing ?? undefined,
             mfgAutoFinalize: l.mfg_auto_finalize ?? undefined,
-            createsStockMove: Boolean(trackInventory) && l.product_type !== 'MANUFACTURABLE',
+            createsStockMove: Boolean(trackInventory) && allowsStockMoves,
             uomName: l.uom_name ?? undefined,
             originalQuantity: l.quantity_delivered || l.quantity || 0,
             noteQuantity: 0,

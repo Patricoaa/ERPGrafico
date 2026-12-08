@@ -110,7 +110,7 @@ class InvoiceSelectorExt:
         from purchasing.serializers import PurchaseLineSerializer
         from sales.serializers import SaleLineSerializer
 
-        invoice_lines = list(invoice.lines.select_related("sale_line__order", "purchase_line__order"))
+        invoice_lines = list(invoice.lines.select_related("sale_line__order", "purchase_line__order", "product"))
         if invoice_lines:
             data = []
             for il in invoice_lines:
@@ -132,8 +132,11 @@ class InvoiceSelectorExt:
                         order_display = order.display_id
                         order_ref = {"label": "purchasing.purchaseorder", "id": order.id, "display": order.display_id}
                 else:
+                    prod = il.product
                     item = {"id": il.id, "product": il.product_id, "product_id": il.product_id,
                             "product_name": il.description, "description": il.description,
+                            "product_type": prod.product_type if prod else None,
+                            "track_inventory": bool(prod and prod.track_inventory and prod.strategy.allows_stock_moves),
                             "unit_price": il.unit_price, "tax_rate": il.tax_rate}
                     if invoice.sale_order_id:
                         order_id = invoice.sale_order_id

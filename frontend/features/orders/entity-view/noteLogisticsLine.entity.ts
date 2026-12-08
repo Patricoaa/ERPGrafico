@@ -7,12 +7,16 @@ import { defineEditable, defineEntity } from "@/components/entity-view"
 export interface NoteInvoiceLine {
     product_id: number
     product_name: string
+    product_type?: string
+    track_inventory?: boolean
     quantity: number
     quantity_delivered?: number
     quantity_received?: number
     uom_id?: number
     uom_name?: string
 }
+
+const NON_STOCK_PRODUCT_TYPES = new Set(["SERVICE", "SUBSCRIPTION", "CONSUMABLE"])
 
 /** A note line with what was already moved: delivered on sales, received on purchases. */
 export interface NoteLogisticsLine extends NoteInvoiceLine {
@@ -37,20 +41,30 @@ export const noteLogisticsLineEntity = defineEntity<NoteLogisticsLine>()((f) => 
     },
 }))
 
-export const noteLogisticsLinesEditable = defineEditable(noteLogisticsLineEntity, {
-    rowKey: (l) => l.product_id,
-    context: ["product", "quantity", "processed", "pending"],
-    inputs: {
-        toProcess: {
-            kind: "quantity",
-            header: "A procesar",
-            label: (l) => `Cantidad a procesar — ${l.product_name}`,
-            max: (l) => l.pending,
-            initial: (l) => l.pending,
-            unit: (l) => l.uom_name,
+export function noteLogisticsLinesEditableFor(isCredit: boolean) {
+    return defineEditable(noteLogisticsLineEntity, {
+        rowKey: (l) => l.product_id,
+        context: ["product", "quantity", "processed", "pending"],
+        inputs: {
+            toProcess: {
+                kind: "quantity",
+                header: "A procesar",
+                label: (l) => `Cantidad a procesar — ${l.product_name}`,
+                max: (l) => l.pending,
+                initial: (l) => l.pending,
+                unit: (l) => l.uom_name,
+            },
         },
-    },
-    footer: { sum: ["toProcess"] },
-    bulk: ["fillToMax", "clear"],
-    bulkLabels: { fillToMax: "Procesar todo lo pendiente" },
-})
+        eligible: isCredit
+            ? (l) =>
+                  l.track_inventory === false || NON_STOCK_PRODUCT_TYPES.has(String(l.product_type ?? ""))
+                      ? { ok: false, reason: "Sin control de stock" }
+                      : { ok: true }
+            : undefined,
+        footer: { sum: ["toProcess"] },
+        bulk: ["fillToMax", "clear"],
+        bulkLabels: { fillToMax: "Procesar todo lo pendiente" },
+    })
+}
+
+export const noteLogisticsLinesEditable = noteLogisticsLinesEditableFor(false)

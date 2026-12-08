@@ -31,3 +31,37 @@ describe("sale order credit/debit note availability", () => {
         expect(noteState([{ dte_type: "FACTURA", status: "DRAFT" }, { dte_type: "NOTA_CREDITO", status: "POSTED", number: "9" }]).disabled).toBe(true)
     })
 })
+
+describe("register-merchandise-return availability on credit notes", () => {
+    const RETURN_PERMS = ["inventory.add_stockmove"]
+    const hasReturnAction = (doc: Record<string, unknown>) =>
+        resolveRegistryActions(saleOrderActions, doc as never, RETURN_PERMS)
+            .some((r) => r.action.id === "register-merchandise-return")
+
+    it("hides return action when credit note only has non-stockable manufacturables", () => {
+        expect(hasReturnAction({
+            dte_type: "NOTA_CREDITO",
+            status: "POSTED",
+            lines: [{ product_type: "MANUFACTURABLE", track_inventory: false, quantity: 3, quantity_delivered: 0 }],
+        })).toBe(false)
+    })
+
+    it("hides return action in mixed note when only non-stockable lines remain pending", () => {
+        expect(hasReturnAction({
+            dte_type: "NOTA_CREDITO",
+            status: "POSTED",
+            lines: [
+                { product_type: "STORABLE", track_inventory: true, quantity: 2, quantity_delivered: 2 },
+                { product_type: "MANUFACTURABLE", track_inventory: false, quantity: 1, quantity_delivered: 0 },
+            ],
+        })).toBe(false)
+    })
+
+    it("enables return action when a stocked manufacturable has pending quantity", () => {
+        expect(hasReturnAction({
+            dte_type: "NOTA_CREDITO",
+            status: "POSTED",
+            lines: [{ product_type: "MANUFACTURABLE", track_inventory: true, quantity: 3, quantity_delivered: 1 }],
+        })).toBe(true)
+    })
+})
