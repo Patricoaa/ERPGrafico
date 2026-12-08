@@ -249,13 +249,20 @@ Nota de red: `.env.dev` del servidor usa `ALLOWED_HOSTS=...,192.168.1.86` y
 
 ## 9. Reloj de depuración
 
-Permite probar el cuadre fiscal y otros procesos por fecha moviendo la hora del servidor de desarrollo (ADR-0139 D4). Solo actúa con `DEBUG=True` **y** `DEBUG_CLOCK_ENABLED=1`; en cualquier otro caso es un no-op.
+Permite probar el cuadre fiscal y otros procesos por fecha moviendo la hora del servidor de desarrollo (ADR-0139 D4, enmendado por ADR-0192). Se activa solo con tres llaves:
+
+1. Backend: `DEBUG=True` **y** `DEBUG_CLOCK_ENABLED=1`.
+2. Usuario: `is_superuser` (cualquier otro autenticado recibe 404).
+3. Frontend: build de desarrollo/pruebas (`NODE_ENV != production`) o `NEXT_PUBLIC_DEBUG_TOOLS=true` explícito.
+
+Fuera de eso el endpoint responde 404, la pestaña no aparece y el middleware es un no-op. Si `DEBUG_CLOCK_ENABLED=1` queda con `DEBUG=False`, `manage.py check` falla con `core.E001`.
 
 **Activar**
 
 1. Agregar `DEBUG_CLOCK_ENABLED=1` a `.env.dev` del servidor de desarrollo (`env_file` de `backend`, `celery-worker` y `beat`).
 2. `time-machine==3.6.0` es un requisito nuevo: instalarlo con `docker compose exec backend pip install -r requirements.txt` (y lo mismo en `celery-worker`) o reconstruir la imagen.
 3. Reiniciar `backend` y `celery-worker`.
+4. La UI no necesita configuración extra en dev o e2e. Solo un build de producción de pruebas requiere `NEXT_PUBLIC_DEBUG_TOOLS=true` en el build (o `--build-arg NEXT_PUBLIC_DEBUG_TOOLS=true` en Docker). No basta reiniciar: `NEXT_PUBLIC_*` se inlinea.
 
 **Usar**
 

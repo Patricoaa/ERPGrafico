@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.135](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.134...v0.4.135) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **core:** cierra el reloj de depuración a dev, superusuario y build de pruebas ([017e9dd](https://github.com/Patricoaa/ERPGrafico/commit/017e9dd1b847520f86e2ccc928c39859fd49212b))
+
 ### [0.4.134](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.133...v0.4.134) (2026-12-08)
 
 

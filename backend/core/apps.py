@@ -8,6 +8,7 @@ class CoreConfig(AppConfig):
     def ready(self):
         from django.utils.module_loading import autodiscover_modules
 
+        import core.checks  # noqa: F401  (registra core.E001; ADR-0192)
         import core.signals  # noqa: F401
         from core.entity_bus import register_receivers
 

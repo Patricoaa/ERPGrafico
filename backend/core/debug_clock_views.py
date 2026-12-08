@@ -10,13 +10,25 @@ from . import debug_clock
 
 
 class DebugClockPermission(BasePermission):
-    """404 si el reloj está deshabilitado; si no, exige superusuario."""
+    """404 si el reloj está deshabilitado o el usuario no es superusuario.
+
+    Un usuario autenticado sin superusuario recibe 404 (no 403) para que la ruta
+    se comporte como inexistente. Los anónimos conservan el 401/403 del flujo de
+    autenticación para no romper el refresco de sesión del frontend.
+    """
 
     def has_permission(self, request, view):
         if not debug_clock.is_enabled():
             raise NotFound()
+
         user = request.user
-        return bool(user and user.is_authenticated and user.is_superuser)
+        if not (user and user.is_authenticated):
+            return False
+
+        if not user.is_superuser:
+            raise NotFound()
+
+        return True
 
 
 class DebugClockView(APIView):

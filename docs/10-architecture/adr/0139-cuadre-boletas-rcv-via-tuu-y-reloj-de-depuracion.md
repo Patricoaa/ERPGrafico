@@ -9,6 +9,8 @@ author: backend-team
 # 0139 — Cuadre de boletas RCV vía TUU y reloj de depuración
 
 > **Enmendado por ADR-0141:** D1–D3 (vínculos por pares y estados `MatchStatus`) pasan a la parte TUU/RCV de un grupo de cuadre.
+>
+> **Enmendado por ADR-0192:** D4 (reloj de depuración) cierra el acceso a superusuario con 404 uniforme, mueve el flag a settings, añade el system check `core.E001` y una tercera llave de build en el frontend.
 
 **Relacionado:** ADR-0138 (lo enmienda en D5), ADR-0091, ADR-0118.
 
@@ -67,7 +69,7 @@ Solo existe con `DEBUG=True` y `DEBUG_CLOCK_ENABLED=1`. En cualquier otro caso, 
 - Se controla con `manage.py debug_clock set "AAAA-MM-DD HH:MM"`, `manage.py debug_clock reset` y `manage.py debug_clock show`.
 - **Pantalla `Configuración → Depuración` (`/settings/debug`)** con el endpoint `GET|POST|DELETE /api/core/debug/clock/` (POST con `datetime` local `AAAA-MM-DDTHH:MM`) para ver, fijar y restablecer la hora. El endpoint:
   - responde **404** si `is_enabled()` es falso, de modo que en producción no existe;
-  - exige `is_superuser`;
+  - exige `is_superuser`; un autenticado sin superusuario también recibe **404** (ADR-0192);
   - registra cada cambio en la auditoría (`SecurityAuditMiddleware` o el log de auditoría existente).
 - `/api/core/server-time/` informa `debug_clock` (activo) y `debug_tools` (disponible). La pestaña y la tarjeta «Depuración» solo aparecen con `debug_tools` verdadero y para superusuarios.
 - El frontend muestra un **banner fijo** mientras el reloj está alterado. La interfaz ya toma la fecha del servidor (`useServerDate`), así que sigue al reloj.
