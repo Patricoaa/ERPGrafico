@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.131](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.130...v0.4.131) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **core:** numera los documentos con un contador bloqueado ([9db8360](https://github.com/Patricoaa/ERPGrafico/commit/9db8360296c0e6f29a7c9d099165d01aff830b68)), closes [#573](https://github.com/Patricoaa/ERPGrafico/issues/573)
+
 ### [0.4.130](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.129...v0.4.130) (2026-12-08)
 
 
