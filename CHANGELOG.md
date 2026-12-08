@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.130](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.129...v0.4.130) (2026-12-08)
+
+
+### ⚙️ Refactors
+
+* **accounting:** quita el código muerto de cancelación con asiento ([a7b0b0e](https://github.com/Patricoaa/ERPGrafico/commit/a7b0b0e15b05ee04c0007689d0acaab43b0d6640)), closes [#571](https://github.com/Patricoaa/ERPGrafico/issues/571)
+
 ### [0.4.129](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.128...v0.4.129) (2026-12-08)
 
 
