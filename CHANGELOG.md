@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.134](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.133...v0.4.134) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** leer sesiones de caja exige permiso ([#575](https://github.com/Patricoaa/ERPGrafico/issues/575)) ([0207fac](https://github.com/Patricoaa/ERPGrafico/commit/0207facd1ff0a6ea3f5f184b7527aece9a0f0e31))
+
 ### [0.4.133](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.132...v0.4.133) (2026-12-08)
 
 
