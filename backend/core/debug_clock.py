@@ -2,14 +2,13 @@
 
 Un desfase en segundos, guardado en la caché por defecto, mueve ``timezone.now()``
 mediante ``time_machine.travel(tick=True)`` en cada proceso (web y Celery) que
-llama a :func:`apply_debug_clock`. Actúa únicamente si ``settings.DEBUG`` y la
-variable de entorno ``DEBUG_CLOCK_ENABLED == "1"``; en otro caso es un no-op y
+llama a :func:`apply_debug_clock`. Actúa únicamente si ``settings.DEBUG`` y
+``settings.DEBUG_CLOCK_ENABLED`` son verdaderos; en otro caso es un no-op y
 ``time_machine`` nunca se importa.
 """
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from datetime import datetime
@@ -32,7 +31,7 @@ _applied_offset: float | None = None
 
 
 def is_enabled() -> bool:
-    return bool(settings.DEBUG) and os.environ.get("DEBUG_CLOCK_ENABLED") == "1"
+    return bool(settings.DEBUG) and bool(getattr(settings, "DEBUG_CLOCK_ENABLED", False))
 
 
 def _real_timestamp() -> float:

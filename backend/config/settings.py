@@ -69,6 +69,10 @@ GIT_HASH = get_git_hash()
 # Default DEBUG=1 for local dev convenience; production deployments MUST set DEBUG=0.
 DEBUG = os.environ.get("DEBUG", "0") == "1"
 
+# Reloj de depuración (ADR-0139 D4): segunda llave, solo dev/pruebas. Se combina con
+# DEBUG en core.debug_clock.is_enabled(); nunca habilita nada por sí sola.
+DEBUG_CLOCK_ENABLED = os.environ.get("DEBUG_CLOCK_ENABLED") == "1"
+
 # Simbología de los códigos impresos de documentos (ADR-0167): "code128" (lectores 1D, por defecto) o "qr" (2D).
 # Debe coincidir con NEXT_PUBLIC_DOCUMENT_CODE_SYMBOLOGY del frontend.
 DOCUMENT_CODE_SYMBOLOGY = os.environ.get("DOCUMENT_CODE_SYMBOLOGY", "code128")
@@ -318,12 +322,12 @@ SIMPLE_JWT = {
 }
 
 
-def _jwt_leeway(debug: bool, env: str | None) -> timedelta | None:
+def _jwt_leeway(debug: bool, clock_enabled: bool) -> timedelta | None:
     """Con el reloj de depuración activo, el ``iat`` de los tokens puede quedar en el futuro."""
-    return timedelta(days=366) if debug and env == "1" else None
+    return timedelta(days=366) if debug and clock_enabled else None
 
 
-_leeway = _jwt_leeway(DEBUG, os.environ.get("DEBUG_CLOCK_ENABLED"))
+_leeway = _jwt_leeway(DEBUG, DEBUG_CLOCK_ENABLED)
 if _leeway is not None:
     SIMPLE_JWT["LEEWAY"] = _leeway
 

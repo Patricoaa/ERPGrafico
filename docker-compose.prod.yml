@@ -159,6 +159,8 @@ services:
       network: host
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
+        # Apagado por defecto; solo un build de pruebas debe pasar `true` (ADR-0192).
+        NEXT_PUBLIC_DEBUG_TOOLS: ${NEXT_PUBLIC_DEBUG_TOOLS:-false}
     restart: unless-stopped
     env_file: .env.prod
     environment:
