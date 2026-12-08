@@ -1,6 +1,7 @@
 export * from './DteSettingsView';
 export * from './CompanySettingsView';
 export * from './DebugSettingsView';
+export * from './FiscalMatchSettingsView';
 export * from './GroupsClientView';
 export * from './HRSettingsView';
 export * from './PayrollConceptClientView';

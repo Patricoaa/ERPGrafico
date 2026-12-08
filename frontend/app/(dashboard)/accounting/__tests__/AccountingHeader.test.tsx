@@ -1,13 +1,20 @@
 import { describe, expect, it, vi, beforeEach } from "vitest"
-import { render } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 
 let pathname = "/accounting/ledger"
-const searchParamsString = ""
+let searchParamsString = ""
+const replace = vi.fn()
 const pageHeader = vi.fn()
 
 vi.mock("next/navigation", () => ({
     usePathname: () => pathname,
     useSearchParams: () => new URLSearchParams(searchParamsString),
+    useRouter: () => ({ replace }),
+}))
+vi.mock("next/dynamic", () => ({
+    default: () => function SettingsModalStub({ onOpenChange, initialSection }: { onOpenChange: (open: boolean) => void; initialSection?: string }) {
+        return <button type="button" onClick={() => onOpenChange(false)}>cerrar {initialSection}</button>
+    },
 }))
 vi.mock("@/hooks/useViewModePreference", () => ({
     useViewModePreference: () => ({ getViewModeUrl: (_label: string, url: string) => url }),
@@ -30,7 +37,32 @@ function lastProps() {
 }
 
 describe("AccountingHeader", () => {
-    beforeEach(() => pageHeader.mockClear())
+    beforeEach(() => {
+        pageHeader.mockClear()
+        replace.mockClear()
+        pathname = "/accounting/ledger"
+        searchParamsString = ""
+    })
+
+    it("abre la configuración cuando un enlace agrega modal=settings, y vuelve a abrirla tras cerrarla", () => {
+        pathname = "/accounting/rcv/cuadre"
+        const view = render(<AccountingHeader />)
+        expect(screen.queryByRole("button")).toBeNull()
+
+        const open = () => {
+            searchParamsString = "status=all&modal=settings&tab=cuadre"
+            view.rerender(<AccountingHeader />)
+        }
+        open()
+        fireEvent.click(screen.getByRole("button", { name: "cerrar cuadre" }))
+        expect(screen.queryByRole("button")).toBeNull()
+        expect(replace).toHaveBeenCalledWith("/accounting/rcv/cuadre?status=all", { scroll: false })
+
+        searchParamsString = "status=all"
+        view.rerender(<AccountingHeader />)
+        open()
+        expect(screen.getByRole("button", { name: "cerrar cuadre" })).toBeTruthy()
+    })
 
     it("includes the RCV tab in the module rail", () => {
         render(<AccountingHeader />)

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import dynamic from "next/dynamic"
 import { PageHeader } from "@/components/shared"
 import { useViewModePreference } from "@/hooks/useViewModePreference"
@@ -23,7 +23,25 @@ export function AccountingHeader() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { getViewModeUrl } = useViewModePreference()
-  const [isSettingsOpen, setIsSettingsOpen] = useState(searchParams.get("modal") === "settings")
+  const router = useRouter()
+  const wantsSettings = searchParams.get("modal") === "settings"
+  const [isSettingsOpen, setIsSettingsOpen] = useState(wantsSettings)
+  // El encabezado no se remonta al navegar dentro del módulo: un enlace con `modal=settings` lo abre igual.
+  const [seenWantsSettings, setSeenWantsSettings] = useState(wantsSettings)
+  if (wantsSettings !== seenWantsSettings) {
+    setSeenWantsSettings(wantsSettings)
+    if (wantsSettings) setIsSettingsOpen(true)
+  }
+  const handleSettingsOpenChange = (open: boolean) => {
+    setIsSettingsOpen(open)
+    if (open || !wantsSettings) return
+    // Sin estos parámetros, el mismo enlace puede volver a abrirlo.
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("modal")
+    params.delete("tab")
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
   const settingsAction = useMemo(() => ({ label: "Configuración de Contabilidad", open: () => setIsSettingsOpen(true) }), [])
   const initialSection = searchParams.get("tab") || undefined
 
@@ -79,7 +97,7 @@ export function AccountingHeader() {
         settings={settingsAction}
       />
       {isSettingsOpen && (
-        <AccountingSettingsModal onOpenChange={setIsSettingsOpen} initialSection={initialSection} />
+        <AccountingSettingsModal onOpenChange={handleSettingsOpenChange} initialSection={initialSection} />
       )}
     </>
   )

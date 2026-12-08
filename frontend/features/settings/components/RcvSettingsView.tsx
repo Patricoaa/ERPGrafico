@@ -8,15 +8,13 @@ import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { Banner, DatePicker, FadeIn, Section, SkeletonShell, SubmitButton, useSettingsSaveStatus } from "@/components/shared"
+import { Banner, FadeIn, Section, SkeletonShell, SubmitButton, useSettingsSaveStatus } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { useAuth } from "@/contexts/AuthContext"
 import { useAutoSaveForm } from "@/hooks/useAutoSaveForm"
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard"
 import { formatRUT } from "@/lib/utils/format"
-import { toDateOnlyISO } from "@/lib/utils"
-import { parseISO } from "date-fns"
 import {
     formatRcvPeriod,
     rcvApiKeyEntity,
@@ -46,8 +44,6 @@ function toFormValues(settings: RcvSettings): RcvSettingsFormValues {
         run_hour: settings.run_hour,
         include_purchases: settings.include_purchases,
         include_sales: settings.include_sales,
-        fiscal_match_start_date: settings.fiscal_match_start_date,
-        terminal_match_window_minutes: settings.terminal_match_window_minutes,
     }
 }
 
@@ -369,57 +365,6 @@ function RcvSettingsPanel({ settings }: { settings: RcvSettings }) {
                                     <Section.Row variant="stat" plain title="Consumo estimado" value={`${settings.estimated_monthly_queries} consultas/mes`} />
                             </Section>
 
-                            <Section title="Cuadre" description="Compara los documentos del ERP con las ventas TUU y el RCV del SII. Los documentos anteriores a la fecha de inicio no se evalúan.">
-                                    <FormField
-                                        control={form.control}
-                                        name="fiscal_match_start_date"
-                                        render={({ field, fieldState }) => (
-                                            <Section.Row
-                                                title="Fecha de inicio"
-                                                description="Los documentos anteriores a esta fecha no se evalúan."
-                                                control={(
-                                                    <label className="block w-48">
-                                                        <span className="sr-only">Fecha de inicio del cuadre</span>
-                                                        <DatePicker
-                                                            date={field.value ? parseISO(field.value) : undefined}
-                                                            onDateChange={(date) => field.onChange(date ? toDateOnlyISO(date) : null)}
-                                                            placeholder="Sin fecha de inicio"
-                                                            disabled={!canChange}
-                                                            className="w-full justify-between rounded-sm border border-input px-2 hover:bg-accent/40"
-                                                        />
-                                                    </label>
-                                                )}
-                                                meta={fieldState.error?.message && <span className="text-destructive">{fieldState.error.message}</span>}
-                                            />
-                                        )}
-                                    />
-                                    <FormField
-                                        control={form.control}
-                                        name="terminal_match_window_minutes"
-                                        render={({ field, fieldState }) => (
-                                            <Section.Row
-                                                title="Ventana del cuadre TUU"
-                                                description="Diferencia máxima entre la venta TUU y el documento (1–240 minutos)."
-                                                control={(
-                                                    <div className="w-28">
-                                                        <Input
-                                                            aria-label="Ventana del cuadre TUU en minutos"
-                                                            type="number"
-                                                            value={numberValue(field.value)}
-                                                            onChange={(event) => field.onChange(parseNumber(event.target.value))}
-                                                            min={1}
-                                                            max={240}
-                                                            step={1}
-                                                            aria-invalid={!!fieldState.error}
-                                                            className="h-control-md"
-                                                        />
-                                                        {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
-                                                    </div>
-                                                )}
-                                            />
-                                        )}
-                                    />
-                            </Section>
                         </fieldset>
                     </Form>
 
@@ -437,7 +382,7 @@ export function RcvSettingsView() {
             <Banner
                 tone="destructive"
                 className="w-full mt-6"
-                title="No se pudo cargar la configuración RCV / SII"
+                title="No se pudo cargar la configuración de SimpleAPI"
                 actions={
                     <Button type="button" variant="outline" onClick={() => void refetch()}>
                         Reintentar
@@ -449,7 +394,7 @@ export function RcvSettingsView() {
         )
     }
     return (
-        <SkeletonShell isLoading={isLoading || !settings} ariaLabel="Cargando configuración RCV / SII">
+        <SkeletonShell isLoading={isLoading || !settings} ariaLabel="Cargando configuración de SimpleAPI">
             {settings && <RcvSettingsPanel settings={settings} />}
         </SkeletonShell>
     )
