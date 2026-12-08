@@ -11,10 +11,12 @@ from core.documents.output import PrintableParamsError, PrintableRegistry, rende
 from core.documents.relations import WINDOWS
 
 
-def _denied(label: str, user) -> Response | None:
+def _denied(label: str, user, permissions: tuple[str, ...] | None = None) -> Response | None:
+    """403/404 de un documento. Sin `permissions` exige el permiso de lectura del tipo."""
     if DocumentTypeRegistry.model_for(label) is None:
         return Response({"detail": f"Tipo documental desconocido: {label}"}, status=404)
-    if not user.has_perm(DocumentTypeRegistry.view_permission(label)):
+    required = permissions or (DocumentTypeRegistry.view_permission(label),)
+    if not any(user.has_perm(perm) for perm in required):
         return Response({"detail": "Sin permiso para ver este documento."}, status=403)
     return None
 
@@ -50,7 +52,8 @@ def document_relations(request: Request, label: str, pk: int) -> Response:
 @permission_classes([IsAuthenticated])
 def document_pdf(request: Request, label: str, pk: int) -> HttpResponse | Response:
     """PDF del documento (ADR-0169 §7). `?download=1` lo entrega como adjunto en vez de en línea."""
-    if denied := _denied(label, request.user):
+    allowed = DocumentTypeRegistry.output_permissions(label) if DocumentTypeRegistry.model_for(label) else None
+    if denied := _denied(label, request.user, allowed):
         return denied
     if PrintableRegistry.get(label) is None:
         return Response({"detail": f"El tipo {label} no es imprimible."}, status=404)

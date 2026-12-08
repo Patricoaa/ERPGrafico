@@ -863,7 +863,7 @@ GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
 GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal
-GET                     /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta, solo lectura; `open_session` acepta `mode`)
+GET                     /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta, solo lectura; `open_session` acepta `mode`). Listado, detalle, `summary`, `overview`, `activity` y `operators` exigen `treasury.view_possession` o `treasury.add_treasurymovement`; `current` y `justify_options` solo autenticación (ADR-0191)
 POST                    /api/treasury/pos-sessions/open_session/           abre la caja. Abrir, unirse, mover efectivo e identificar/liberar operador exigen `treasury.add_treasurymovement`; no hay escritura genérica (ADR-0189)
 POST                    /api/treasury/pos-sessions/{id}/join_session/       el dispositivo se une con su modo {mode}
 GET                     /api/treasury/pos-sessions/{id}/operators/          operadores elegibles (ADR-0125)

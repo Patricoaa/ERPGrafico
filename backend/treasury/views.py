@@ -964,16 +964,19 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
         "join_session": "treasury.add_treasurymovement",
         "identify_operator": "treasury.add_treasurymovement",
         "release_operator": "treasury.add_treasurymovement",
-        # Solo autenticación: lectura de los operadores disponibles.
+        # Lectura de los operadores disponibles: ver CanReadPOSSessions en get_permissions.
         "operators": None,
         # ADR-0128: motivos y cuentas para justificar diferencias de efectivo (apertura y cierre)
         "justify_options": None,
     }
 
     def get_permissions(self):
-        from treasury.api.permissions import IsPOSSessionActive
+        from treasury.api.permissions import CanReadPOSSessions, IsPOSSessionActive
 
         permissions = [IsAuthenticated()]
+        # ADR-0191: `current` (solo la propia) y `justify_options` (ADR-0128) quedan abiertas.
+        if self.action in ("list", "retrieve", "summary", "overview", "activity", "operators"):
+            permissions.append(CanReadPOSSessions())
         required = self.action_permissions.get(self.action)
         # close_session queda fuera: la regla vigente es la autoría, en el servicio (#576).
         if required and self.action != "close_session":
