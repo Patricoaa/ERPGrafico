@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.139](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.138...v0.4.139) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** quien se une a una caja hereda el modo de quien la abrió ([#590](https://github.com/Patricoaa/ERPGrafico/issues/590)) ([aa16f81](https://github.com/Patricoaa/ERPGrafico/commit/aa16f81e14acbfccf4c7df36f2d3000a23a6def5))
+
 ### [0.4.138](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.137...v0.4.138) (2026-12-08)
 
 
