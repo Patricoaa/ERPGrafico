@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.129](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.128...v0.4.129) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** numera los asientos con bloqueo y sin huecos ([1f04309](https://github.com/Patricoaa/ERPGrafico/commit/1f04309669a12209b06203699614d32406b7c708)), closes [#566](https://github.com/Patricoaa/ERPGrafico/issues/566)
+
 ### [0.4.128](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.127...v0.4.128) (2026-12-08)
 
 
