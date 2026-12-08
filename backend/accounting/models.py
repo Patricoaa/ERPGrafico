@@ -654,6 +654,14 @@ class JournalItem(TimeStampedModel):
     class Meta:
         verbose_name = _("Apunte Contable")
         verbose_name_plural = _("Apuntes Contables")
+        # MinValueValidator y clean() no corren en bulk_create ni en update: la base es la garantía.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(debit__gte=0), name="journalitem_debit_non_negative"),
+            models.CheckConstraint(condition=models.Q(credit__gte=0), name="journalitem_credit_non_negative"),
+            models.CheckConstraint(
+                condition=models.Q(debit=0) | models.Q(credit=0), name="journalitem_single_side"
+            ),
+        ]
 
     def clean(self):
         if self.debit > 0 and self.credit > 0:

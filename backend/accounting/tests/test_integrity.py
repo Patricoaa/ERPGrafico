@@ -5,6 +5,7 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 
 from accounting.integrity import posted_entry_violations
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
@@ -33,6 +34,26 @@ def make_entry(account):
     return make
 
 
+@pytest.fixture
+def without_line_constraints():
+    """
+    La base ya no admite estos apuntes, pero la auditoría sigue sirviendo para revisar una base
+    antes de migrarla. Se desactivan las restricciones solo dentro de la transacción del test.
+    """
+    if connection.vendor == "sqlite":
+        with connection.cursor() as cursor:
+            cursor.execute("PRAGMA ignore_check_constraints = ON")
+        yield
+        with connection.cursor() as cursor:
+            cursor.execute("PRAGMA ignore_check_constraints = OFF")
+        return
+    table = connection.ops.quote_name(JournalItem._meta.db_table)
+    with connection.cursor() as cursor:
+        for constraint in JournalItem._meta.constraints:
+            cursor.execute(f"ALTER TABLE {table} DROP CONSTRAINT {connection.ops.quote_name(constraint.name)}")
+    yield
+
+
 def rules(violations):
     return [(v.entry_id, v.rule) for v in violations]
 
@@ -52,7 +73,9 @@ def test_a_balanced_entry_has_no_violations(make_entry):
         ([(50, 50), (10, 0), (0, 10)], ["R4"]),
     ],
 )
-def test_each_rule(make_entry, lines, expected):
+def test_each_rule(request, make_entry, lines, expected):
+    if expected in (["R3"], ["R4"]):
+        request.getfixturevalue("without_line_constraints")
     entry = make_entry(*lines)
     assert rules(posted_entry_violations()) == [(entry.id, rule) for rule in expected]
 
