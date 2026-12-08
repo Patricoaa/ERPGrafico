@@ -36,3 +36,13 @@ def make_terminal_provider(name: str | None = None, provider_type: str = "TUU"):
         commission_expense_account=acct(f"5.1.8{n:03d}.01", AccountType.EXPENSE),
         commission_iva_account=acct(f"1.1.8{n:03d}.02", AccountType.ASSET),
     )
+
+
+def grant_pos_operation(user):
+    """Permiso para operar la caja por la API (ADR-0189). Devuelve el mismo usuario."""
+    from django.contrib.auth.models import Permission
+
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="treasury", codename="add_treasurymovement")
+    )
+    return user

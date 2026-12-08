@@ -107,7 +107,7 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 | ID | Inv | Regla | Estado | Control |
 |----|-----|-------|--------|---------|
 | G38 | I10 | Views ≤20 lines per action. Business logic goes in `services.py`. | verificada | `backend/core/tests/test_architectural_invariants.py` |
-| G40 | — | Every viewset is protected by the default permission class (`StandardizedModelPermissions`). Declare `permission_classes` only to depart from it, and say why. | sin-verificar | — |
+| G40 | — | Every viewset is protected by the default permission class (`StandardizedModelPermissions`). Declare `permission_classes` only to depart from it, and say why. | verificada | `backend/core/tests/test_rbac_action_coverage.py` |
 | G41 | — | Multi-table writes are wrapped in `transaction.atomic()`. | sin-verificar | — |
 | G42 | — | Async side effects go through Celery — never synchronous in the request path when >300ms. | sin-verificar | — |
 | G43 | I14 | **Zero N+1**: a list endpoint's query count does not grow with its rows, whatever the path (serializer, model property, manager chain). No ORM queries inside any `Serializer` or `SerializerMethodField`. A selector preloads only what the response reads, and write actions do not use its computed values. Object graphs are created in `services.py` under `@transaction.atomic`. | verificada | `backend/core/tests/test_list_query_coverage.py` |

@@ -952,20 +952,20 @@ class ReconciliationSettingsViewSet(viewsets.ModelViewSet):
         return Response(ReconciliationSettingsSerializer(settings).data)
 
 
-class POSSessionViewSet(viewsets.ModelViewSet):
+class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = StandardResultsSetPagination
     """ViewSet for POS Session Management (apertura/cierre de sesión de POS)"""
     action_permissions = {
         "close_session": "treasury.close_possession",
-        # Creation → None (add_* by method is correct)
-        "open_session": None,
-        "register_manual_movement": None,
-        # Solo autenticación: identificar al operador no es una operación de tesorería.
+        # ADR-0189: operar la caja exige poder registrar movimientos de tesorería.
+        "open_session": "treasury.add_treasurymovement",
+        "register_manual_movement": "treasury.add_treasurymovement",
+        "join_session": "treasury.add_treasurymovement",
+        "identify_operator": "treasury.add_treasurymovement",
+        "release_operator": "treasury.add_treasurymovement",
+        # Solo autenticación: lectura de los operadores disponibles.
         "operators": None,
-        "join_session": None,
-        "identify_operator": None,
-        "release_operator": None,
         # ADR-0128: motivos y cuentas para justificar diferencias de efectivo (apertura y cierre)
         "justify_options": None,
     }
@@ -974,6 +974,10 @@ class POSSessionViewSet(viewsets.ModelViewSet):
         from treasury.api.permissions import IsPOSSessionActive
 
         permissions = [IsAuthenticated()]
+        required = self.action_permissions.get(self.action)
+        # close_session queda fuera: la regla vigente es la autoría, en el servicio (#576).
+        if required and self.action != "close_session":
+            permissions.append(require_perms(required)())
         # current(), open_session() y justify_options() no requieren sesión activa
         if self.action not in ("current", "open_session", "justify_options"):
             permissions.append(IsPOSSessionActive())

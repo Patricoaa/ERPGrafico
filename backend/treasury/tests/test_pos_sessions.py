@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from treasury.models import POSSession, POSTerminal, TreasuryAccount
 from treasury.pos_service import POSService
 from treasury.serializers import POSSessionSerializer
+from treasury.tests.helpers import grant_pos_operation
 
 User = get_user_model()
 
@@ -112,7 +113,7 @@ def test_open_session_endpoint_rejects_treasury_account_id(cashier, cash_account
     from rest_framework.test import APIClient
 
     client = APIClient()
-    client.force_authenticate(user=cashier)
+    client.force_authenticate(user=grant_pos_operation(cashier))
     response = client.post(
         "/api/treasury/pos-sessions/open_session/",
         {"treasury_account_id": cash_account_fixture.id, "opening_balance": "0"},
@@ -230,3 +231,62 @@ def test_close_session_endpoint_returns_403_for_joiner_with_permission(open_sess
     assert response.status_code == 403
     open_session.refresh_from_db()
     assert open_session.status == "OPEN"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method,detail", [("post", False), ("put", True), ("patch", True), ("delete", True)])
+def test_pos_session_has_no_generic_writes(open_session, method, detail):
+    """Una sesión de caja solo cambia por sus acciones propias: ni un superusuario la edita a mano."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(user=User.objects.create_superuser(username="root_w", password="x"))
+    url = "/api/treasury/pos-sessions/" + (f"{open_session.id}/" if detail else "")
+    before = POSSession.objects.values().get(pk=open_session.pk)
+
+    # pos_session_id: pasa IsPOSSessionActive, así se prueba que la operación no existe.
+    body = {"opening_balance": "999999", "pos_session_id": open_session.id}
+    response = getattr(client, method)(url, body, format="json")
+
+    assert response.status_code == 405
+    assert POSSession.objects.values().get(pk=open_session.pk) == before
+    assert POSSession.objects.count() == 1
+
+
+POS_OPERATIONS = [
+    "open_session", "join_session", "register_manual_movement", "identify_operator", "release_operator",
+]
+
+
+def _post_operation(user, session, action_name):
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+    detail = "" if action_name == "open_session" else f"{session.id}/"
+    return client.post(f"/api/treasury/pos-sessions/{detail}{action_name}/", {"mode": "SINGLE"}, format="json")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action_name", POS_OPERATIONS)
+def test_pos_operation_requires_treasury_movement_permission(open_session, action_name):
+    nobody = User.objects.create_user(username="sin_permiso", password="x")
+
+    assert _post_operation(nobody, open_session, action_name).status_code == 403
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action_name", POS_OPERATIONS)
+def test_pos_operation_allowed_with_treasury_movement_permission(open_session, action_name):
+    operator = grant_pos_operation(User.objects.create_user(username="con_permiso", password="x"))
+
+    # Puede fallar por datos incompletos, nunca por permisos.
+    assert _post_operation(operator, open_session, action_name).status_code != 403
+
+
+@pytest.mark.django_db
+def test_seeded_sales_role_can_operate_the_cash_register():
+    from core.rbac.bundles import expand
+    from core.rbac.seed import SEEDED_ROLES
+
+    assert "treasury.add_treasurymovement" in expand(SEEDED_ROLES["ventas"]["bundles"])
