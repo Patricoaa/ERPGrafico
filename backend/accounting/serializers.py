@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from billing.dte_policy import CONFIGURABLE_DTE_TYPES
@@ -193,6 +195,47 @@ class JournalEntrySerializer(EditLockDetailMixin, serializers.ModelSerializer):
                 "display_id": obj.reversal_of.display_id,
             }
         return None
+
+
+class JournalItemWriteSerializer(serializers.ModelSerializer):
+    """Una línea de un asiento manual."""
+
+    debit = serializers.DecimalField(max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False)
+    credit = serializers.DecimalField(max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False)
+
+    class Meta:
+        model = JournalItem
+        fields = ["account", "partner", "label", "debit", "credit"]
+
+    def validate_account(self, account):
+        if not account.is_selectable:
+            raise serializers.ValidationError(
+                f"La cuenta {account} tiene subcuentas y no es seleccionable para asientos contables."
+            )
+        return account
+
+    def validate(self, attrs):
+        # En un PATCH, DRF no exige los campos obligatorios de los serializers anidados.
+        if "account" not in attrs:
+            raise serializers.ValidationError({"account": "Este campo es requerido."})
+        if attrs.get("debit") and attrs.get("credit"):
+            raise serializers.ValidationError(
+                "Un apunte no puede tener montos en Debe y Haber simultáneamente."
+            )
+        return attrs
+
+
+class JournalEntryWriteSerializer(serializers.ModelSerializer):
+    """
+    Lo que un cliente puede escribir de un asiento manual. El estado, el origen y el documento
+    de origen los fija el servidor: un asiento se publica solo con `post_entry`.
+    """
+
+    items = JournalItemWriteSerializer(many=True, required=False)
+
+    class Meta:
+        model = JournalEntry
+        fields = ["date", "description", "reference", "items"]
 
 
 # --- Budgeting Serializers ---

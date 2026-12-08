@@ -61,6 +61,7 @@ from .serializers import (
     FiscalYearPreviewSerializer,
     FiscalYearSerializer,
     JournalEntrySerializer,
+    JournalEntryWriteSerializer,
 )
 from .services import AccountingService, BudgetService, JournalEntryService
 
@@ -210,16 +211,12 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
 
     @idempotent_endpoint(scope="accounting.entry.create")
     def create(self, request, *args, **kwargs):
-        print("DEBUG: CUSTOM CREATE CALLED")
-        data = request.data.copy()
-        items_data = data.pop("items", [])
-
-        try:
-            entry = JournalEntryService.create_entry(data, items_data)
-            serializer = self.get_serializer(entry)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        write = JournalEntryWriteSerializer(data=request.data)
+        write.is_valid(raise_exception=True)
+        data = dict(write.validated_data)
+        items = data.pop("items", [])
+        entry = JournalEntryService.create_entry({**data, "is_manual": True}, items)
+        return Response(self.get_serializer(entry).data, status=status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
         inst = self.get_object()
@@ -227,14 +224,13 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
             JournalEntryService.validate_editable(inst)
         except ValidationError as e:
             return Response({'error': str(e)}, status=400)
-        data = request.data.copy()
-        items = data.pop('items', None)
-        try:
-            ser = self.get_serializer(inst, data=data, partial=kwargs.get('partial', False))
-            ser.is_valid(raise_exception=True)
-            JournalEntryService.update_entry(inst, ser.validated_data, items)
-            return Response(self.get_serializer(inst).data)
-        except Exception as e: return Response({'error': str(e)}, status=400)
+        write = JournalEntryWriteSerializer(inst, data=request.data, partial=kwargs.get('partial', False))
+        write.is_valid(raise_exception=True)
+        data = dict(write.validated_data)
+        items = data.pop("items", None)
+        JournalEntryService.update_entry(inst, data, items)
+        # Releer: las líneas precargadas por el queryset ya no son las guardadas.
+        return Response(self.get_serializer(self.get_object()).data)
 
     def destroy(self, request, *args, **kwargs):
         entry = self.get_object()

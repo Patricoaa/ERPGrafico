@@ -206,6 +206,11 @@ GET    /api/accounting/entries/{id}/          detail
 PATCH  /api/accounting/entries/{id}/          update
 ```
 
+`POST` (exige `Idempotency-Key`) y `PATCH` (solo borradores) aceptan `date`, `description`, `reference` e
+`items[]` (`account`, `partner`, `label`, `debit`, `credit`). Cada línea: cuenta seleccionable, montos enteros
+no negativos y un solo lado. El estado y el origen los fija el servidor; se publica con `post_entry`
+([ADR-0186](../10-architecture/adr/0186-alta-manual-de-asientos-validada.md)).
+
 Response key fields:
 
 ```json
