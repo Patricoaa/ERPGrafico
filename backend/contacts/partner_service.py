@@ -22,6 +22,7 @@ from accounting.models import (
     JournalEntry,
     JournalItem,
 )
+from accounting.services import JournalEntryService
 from contacts.models import Contact
 from contacts.partner_models import (
     PartnerEquityStake,
@@ -218,7 +219,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.APORTE_CAPITAL, partner.display_id, partner.name, amount, extra=[description] if description else None),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
 
         # Dr: Cash
@@ -255,7 +255,7 @@ class PartnerService:
                 debit=0,
                 credit=amount_to_equity_surplus,
             )
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         # 2. Treasury Movement (if treasury account provided)
         movement = None
@@ -388,7 +388,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.PAGO_DIVIDENDOS, partner.display_id, partner.name, amount),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
 
         # Debits
@@ -419,7 +418,7 @@ class PartnerService:
             debit=0,
             credit=amount,
         )
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         # 2. Treasury Movement
         movement = None
@@ -511,7 +510,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.SUSCRIPCION_CAPITAL, partner.display_id, partner.name, amount),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
         # Dr: Receivable Account (the partner now "owes" this to the company)
         JournalItem.objects.create(
@@ -531,7 +529,7 @@ class PartnerService:
             debit=0,
             credit=amount,
         )
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         # Partner Transaction
         ptx = PartnerTransaction.objects.create(
@@ -594,7 +592,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.REDUCCION_CAPITAL, partner.display_id, partner.name, amount),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
 
         # Dr: Capital Social (Equity reduction)
@@ -615,7 +612,7 @@ class PartnerService:
             debit=0,
             credit=amount,
         )
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         ptx = PartnerTransaction.objects.create(
             partner=partner,
@@ -783,7 +780,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.TRANSFERENCIA_CAPITAL, seller.display_id, f"{seller.name} → {buyer.name}", amount),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
         JournalItem.objects.create(
             entry=entry,
@@ -801,7 +797,7 @@ class PartnerService:
             debit=0,
             credit=amount,
         )
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         # Transfer paid-in capital proportionally. The ratio must be computed
         # against the seller's PRE-transfer state: partner_total_contributions
@@ -913,7 +909,6 @@ class PartnerService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.MOVILIZACION_RETENIDAS, partner.display_id, partner.name, total_amount),
             date=date,
-            status=JournalEntry.Status.POSTED,
         )
 
         # Dr: Retained Earnings (Equity decrease)
@@ -948,7 +943,7 @@ class PartnerService:
                 credit=amount_reinvest,
             )
 
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         ptx_list = []
 

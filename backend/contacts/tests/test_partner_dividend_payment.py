@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
 from contacts.models import Contact
 from contacts.partner_service import PartnerService
+from core.tests.posting_spy import posted_by_service  # noqa: F401
 from treasury.models import Bank, TreasuryAccount
 
 pytestmark = pytest.mark.django_db
@@ -60,6 +61,16 @@ def test_cash_payment_is_labelled_as_cash():
 def test_bank_payment_is_labelled_as_bank():
     bank = Bank.objects.create(name="Banco", code="BCO")
     assert "Banco" in _pay(TreasuryAccount.Type.CHECKING, "1.1.01.972", account_number="1", bank=bank)
+
+
+def test_the_payment_entry_is_posted_through_post_entry(posted_by_service):  # noqa: F811
+    account = _account(TreasuryAccount.Type.CASH, "1.1.01.975", funds=Decimal("100"))
+
+    entry = _record(account).journal_entry
+
+    assert posted_by_service == [entry.pk]
+    assert entry.status == JournalEntry.Status.POSTED
+    assert sorted((i.debit, i.credit) for i in entry.items.all()) == [(0, Decimal("100")), (Decimal("100"), 0)]
 
 
 def test_rejects_payment_above_the_account_balance():

@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalItem
 from contacts.models import Contact
+from core.tests.posting_spy import posted_by_service  # noqa: F401
 from hr.models import (
     Employee,
     EmployeeMovement,
@@ -73,7 +74,7 @@ def _credit(entry, account):
     return sum((i.credit for i in JournalItem.objects.filter(entry=entry, account=account)), Decimal("0"))
 
 
-def test_post_payroll_with_advance_and_loan_balances_entry(world):
+def test_post_payroll_with_advance_and_loan_balances_entry(world, posted_by_service):  # noqa: F811
     payroll = _payroll(world)
     advance = _movement(world, "ADVANCE", 100000)
     EmployeeMovementService.allocate(advance, payroll, 100000)
@@ -83,6 +84,8 @@ def test_post_payroll_with_advance_and_loan_balances_entry(world):
     post_payroll(payroll)
     payroll.refresh_from_db()
     entry, s = payroll.journal_entry, world["settings"]
+    assert posted_by_service == [entry.pk]
+    assert entry.status == "POSTED"
     assert _credit(entry, s.account_anticipos) == 100000
     assert _credit(entry, s.account_prestamos_trabajadores) == 97529
     assert _credit(entry, s.account_intereses_prestamos) == 6000

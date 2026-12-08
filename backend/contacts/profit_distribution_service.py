@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from contacts.models import Contact
 
 from .partner_models import (
@@ -401,7 +402,6 @@ class ProfitDistributionService:
                 extra=[f"Acta: {resolution.acta_number}"] if resolution.acta_number else None,
             ),
             date=resolution.resolution_date,
-            status=JournalEntry.Status.POSTED,
         )
         # Bypasses closure validation for closed periods as this is a system closing logic
         entry._is_system_closing_entry = True
@@ -581,7 +581,7 @@ class ProfitDistributionService:
                     dest.partner_transaction = ptx
                     dest.save(update_fields=["partner_transaction"])
 
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         resolution.status = ProfitDistributionResolution.Status.EXECUTED
         resolution.executed_by = executed_by
@@ -681,7 +681,6 @@ class ProfitDistributionService:
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(GlosaBuilder.PAGO_DIVIDENDOS, resolution.display_id, "", total_payment, extra=[f"Acta: {resolution.acta_number}"]),
             date=payment_date,
-            status=JournalEntry.Status.POSTED,
             source_content_type=ContentType.objects.get_for_model(ProfitDistributionResolution),
             source_object_id=resolution.id,
         )
@@ -720,7 +719,7 @@ class ProfitDistributionService:
                 credit=0,
             )
 
-        entry.check_balance()
+        JournalEntryService.post_entry(entry)
 
         # 3. Create Treasury Movement
         movement = TreasuryMovement.objects.create(

@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from accounting.glosa_builder import GlosaBuilder, Roles
+from accounting.services import JournalEntryService
 
 from .models import Employee, EmployeeConceptAmount, LoanInstallment, Payroll
 from .movement_services import EmployeeMovementService, payroll_balance  # noqa: F401  (ADR-0156)
@@ -808,9 +809,7 @@ def post_payroll(payroll):
             credit=rem_por_pagar,
         )
 
-        entry.check_balance()
-        entry.status = JournalEntry.State.POSTED
-        entry.save()
+        JournalEntryService.post_entry(entry)
 
         payroll.journal_entry = entry
         payroll.status = Payroll.Status.POSTED
