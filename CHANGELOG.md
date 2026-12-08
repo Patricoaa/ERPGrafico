@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.140](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.139...v0.4.140) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** el listado de sesiones de caja no hace consultas por fila ([#592](https://github.com/Patricoaa/ERPGrafico/issues/592)) ([d3d6c61](https://github.com/Patricoaa/ERPGrafico/commit/d3d6c6162d0568d7be507f48ebafeb0fd0772484))
+
 ### [0.4.139](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.138...v0.4.139) (2026-12-08)
 
 
