@@ -15,7 +15,7 @@ Cómo se "elimina" una entidad en ERPGrafico depende de qué tipo de entidad sea
 
 | Patrón | Mecanismo | Reversible | Compliance fiscal | Acción de UI |
 |--------|-----------|-----------|-------------------|--------------|
-| **Cancelación** | `status = CANCELLED`. Sin reversos ni asientos de contra-partida. El JE se elimina si es DRAFT. | No — `CANCELLED` es terminal; si fue un error, crear un documento nuevo ([ADR-0048](../10-architecture/adr/0048-cancelled-terminal-no-reset-to-draft.md)) | No — el documento nunca salió de borrador | `cancel` ([row-actions](component-row-actions.md)) |
+| **Cancelación** | `status = CANCELLED`. Sin reversos ni asientos de contra-partida. El JE en DRAFT se anula, no se borra ([ADR-0187](../10-architecture/adr/0187-numeracion-de-asientos-sin-huecos.md)). | No — `CANCELLED` es terminal; si fue un error, crear un documento nuevo ([ADR-0048](../10-architecture/adr/0048-cancelled-terminal-no-reset-to-draft.md)) | No — el documento nunca salió de borrador | `cancel` ([row-actions](component-row-actions.md)) |
 | **Anulación** | `status = CANCELLED`. Reversos contables / de stock según corresponda. | Solo vía nuevo documento (nota de crédito, contramovimiento) | Sí — el registro queda visible en libros con marca de anulado | `annul` ([row-actions](component-row-actions.md)) |
 | **Archivo** | `is_active = False` | Sí — pareja `archive` / `restore` | No aplica | `archive` ↔ `restore` ([row-actions](component-row-actions.md)) |
 | **Borrado** | `obj.delete()` (hard) | No | No aplica (no son fiscales) | `delete` ([row-actions](component-row-actions.md)) |
@@ -25,7 +25,7 @@ Cómo se "elimina" una entidad en ERPGrafico depende de qué tipo de entidad sea
 ```
 1. ¿La entidad aparece en libros contables, fiscales o tiene FK desde JournalEntry / Invoice / Payment / StockMove?
    SÍ  → 1a. ¿Todo el árbol está en DRAFT (sin hijos CONFIRMED/POSTED/PAID)?
-         SÍ  → Cancelación (status=CANCELLED). Sin reversos. JE se elimina.
+         SÍ  → Cancelación (status=CANCELLED). Sin reversos. JE se anula.
          NO  → Anulación (status=CANCELLED). Reversos contables/de stock.
    NO  → 2.
 
@@ -93,7 +93,7 @@ Cómo se "elimina" una entidad en ERPGrafico depende de qué tipo de entidad sea
 - El servicio:
   1. Valida que todo el árbol del documento está en DRAFT.
   2. Marca `status=CANCELLED` sin generar reversos contables ni de stock.
-  3. Elimina el Journal Entry si está en DRAFT (no deja basura).
+  3. Anula el Journal Entry en DRAFT con `JournalEntryService.void`: nunca se borra, para no dejar huecos en la numeración (ADR-0187).
   4. Propaga la cancelación en cadena a hijos (Invoice → TreasuryMovement).
   5. Es idempotente: `CANCELLED → CANCELLED` retorna el mismo objeto.
 - `cancel_impact`: endpoint de solo lectura que devuelve el sub-árbol de documentos que serán cancelados.

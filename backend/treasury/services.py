@@ -638,7 +638,7 @@ class TreasuryService:
             movement.status = TreasuryMovement.MovementStatus.POSTED
             movement.save()
         else:
-            entry.delete()
+            JournalEntryService.discard(entry)
 
     # ── Compras en tarjeta en cuotas (Onda 2, ADR-0043) ─────────────
 
@@ -981,7 +981,7 @@ class TreasuryService:
         movement: TreasuryMovement, user=None, reason: str = "", from_owner: bool = False
     ):
         """
-        Cancels a DRAFT movement: deletes the unposted journal entry and marks
+        Cancels a DRAFT movement: voids the unposted journal entry and marks
         the movement as CANCELLED. No reversals — a movement with a POSTED
         journal entry must be annulled (see annul_movement) per deletion-policy.
         Never hard-deletes the movement record.
@@ -1013,7 +1013,7 @@ class TreasuryService:
             movement.journal_entry = None
             movement.save(update_fields=["journal_entry"])
             try:
-                je.delete()
+                JournalEntryService.void(je)
             except ProtectedError:
                 pass
 
@@ -1073,7 +1073,7 @@ class TreasuryService:
             movement.journal_entry = None
             movement.save(update_fields=["journal_entry"])
             try:
-                je.delete()
+                JournalEntryService.void(je)
             except ProtectedError:
                 pass
 

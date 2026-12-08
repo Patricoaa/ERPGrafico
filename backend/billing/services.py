@@ -1753,19 +1753,20 @@ class BillingService:
             if movement.status != TreasuryMovement.MovementStatus.CANCELLED:
                 TreasuryService.cancel_movement(movement, user=user, reason=reason)
 
-        # 2. Delete invoice's own draft Journal Entry
+        # 2. Void invoice's own draft Journal Entry
         if invoice.journal_entry:
             from tax.services import validate_period_open
 
             validate_period_open(invoice.journal_entry.date, action="cancelar la factura")
-            # Desvincular antes de borrar: Invoice.journal_entry es PROTECT
+            # Desvincular antes de anular: Invoice.journal_entry es PROTECT
             draft_entry = invoice.journal_entry
             invoice.journal_entry = None
             invoice.save(update_fields=["journal_entry"])
-            draft_entry.delete()
+            JournalEntryService.void(draft_entry)
 
-        # 3. Delete reconciliation journal entries (RECO-...)
-        JournalEntry.objects.filter(reference=f"RECO-{invoice.id}").delete()
+        # 3. Void reconciliation journal entries (RECO-...)
+        for reconciliation in JournalEntry.objects.filter(reference=f"RECO-{invoice.id}"):
+            JournalEntryService.void(reconciliation)
 
         # 4. Mark as CANCELLED
         invoice.status = Invoice.Status.CANCELLED

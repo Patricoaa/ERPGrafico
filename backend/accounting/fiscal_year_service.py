@@ -259,8 +259,8 @@ class FiscalYearClosingService:
             JournalItem.objects.bulk_create(items)
             JournalEntryService.post_entry(closing_entry)
         else:
-            # No P&L movements to close — delete the empty draft and proceed without a closing entry
-            closing_entry.delete()
+            # No P&L movements to close — discard the empty draft and proceed without a closing entry
+            JournalEntryService.discard(closing_entry)
             closing_entry = None
 
         # Snapshot account→report category mappings for historical reports
@@ -534,7 +534,6 @@ class FiscalYearClosingService:
                     )
 
         if not items:
-            opening_entry.delete()
             raise ValidationError(
                 "No hay saldos de cuentas de balance para generar asiento de apertura."
             )

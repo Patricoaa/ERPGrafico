@@ -704,9 +704,10 @@ class MatchingService:
             p.bank_statement_line = None
             p.save()
 
-        # 2. Delete DRAFT difference journal entry at group level; block on POSTED
+        # 2. Void DRAFT difference journal entry at group level; block on POSTED
         if group.difference_journal_entry_id:
             from accounting.models import JournalEntry
+            from accounting.services import JournalEntryService
             entry = group.difference_journal_entry
             if entry:
                 if entry.status != JournalEntry.State.DRAFT:
@@ -714,7 +715,8 @@ class MatchingService:
                         f"No se puede revertir esta conciliación porque el asiento de ajuste "
                         f"'{entry.reference}' ya fue publicado. Revierta el asiento primero."
                     )
-                entry.delete()  # JournalItems cascade
+                group.difference_journal_entry = None
+                JournalEntryService.void(entry)
 
         # 3. Lines — S2.2: bulk_update, S2.3 Fase 1: sin escribir reconciled_lines
         lines_to_reset = list(group.lines.all())

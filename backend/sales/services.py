@@ -935,7 +935,7 @@ class SalesService:
                 from tax.services import validate_period_open
 
                 validate_period_open(order.journal_entry.date, action="cancelar la orden")
-                order.journal_entry.delete()
+                JournalEntryService.void(order.journal_entry)
 
             order.status = SaleOrder.Status.CANCELLED
             order.save()

@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 
 from core.prefix_registry import EntityPrefix
@@ -12,6 +12,7 @@ from .models import (
     Budget,
     BudgetItem,
     JournalEntry,
+    JournalEntrySequence,
     JournalItem,
 )
 
@@ -55,6 +56,49 @@ class JournalEntryService:
 
         # Here we could update denormalized balances if we had them.
         return entry
+
+    @staticmethod
+    @transaction.atomic
+    def void(entry: JournalEntry):
+        """
+        Anula un asiento conservando su fila, su número y sus líneas; deja de afectar saldos.
+
+        Con las referencias hace lo mismo que hacía borrarlo: si un documento lo protege no se anula
+        (ProtectedError) y las referencias opcionales quedan vacías.
+        """
+        relations = [
+            rel for rel in JournalEntry._meta.related_objects
+            if rel.related_model not in (JournalEntry, JournalItem)
+        ]
+        references = [(rel, rel.related_model._base_manager.filter(**{rel.field.name: entry})) for rel in relations]
+        for rel, referencing in references:
+            if rel.on_delete is models.PROTECT and referencing.exists():
+                raise models.ProtectedError(
+                    f"No se puede anular el asiento {entry.display_id}: otro documento lo usa.",
+                    set(referencing),
+                )
+        for rel, referencing in references:
+            if rel.on_delete is models.SET_NULL:
+                referencing.update(**{rel.field.name: None})
+
+        if entry.status != JournalEntry.State.CANCELLED:
+            entry.status = JournalEntry.State.CANCELLED
+            entry.save()
+        return entry
+
+    @staticmethod
+    @transaction.atomic
+    def discard(entry: JournalEntry):
+        """
+        Descarta un asiento recién creado que no llegó a usarse y devuelve su número. Solo para la
+        misma transacción que lo creó; cualquier otro asiento se anula con `void`.
+        """
+        sequence = JournalEntrySequence.lock()
+        if entry.number != str(sequence.last_number):
+            raise ValidationError("Solo se puede descartar el último asiento numerado.")
+        JournalEntry.objects.filter(pk=entry.pk).delete()
+        sequence.last_number -= 1
+        sequence.save(update_fields=["last_number", "updated_at"])
 
     @staticmethod
     @transaction.atomic
