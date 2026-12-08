@@ -20,6 +20,8 @@ from contacts.partner_models import (
     ProfitDistributionResolution,
 )
 from contacts.profit_distribution_service import ProfitDistributionService
+from core.tests.posting_spy import posted_by_service  # noqa: F401
+from tax.models import AccountingPeriod
 from treasury.models import Bank, TreasuryAccount, TreasuryMovement
 
 pytestmark = pytest.mark.django_db
@@ -131,7 +133,9 @@ def test_pays_several_partners_with_one_movement_and_entry(client, resolution, b
     assert sum(child.balance for child in dividends_account.children.all()) == Decimal("-750")
 
 
-def test_entry_labels_and_partners_match_each_side(client, resolution, bank_account, dividends_account):
+def test_entry_labels_and_partners_match_each_side(
+    client, resolution, bank_account, dividends_account, posted_by_service  # noqa: F811
+):
     ana = _partner(resolution, "Ana", "11111111-1", Decimal("600"))
 
     _pay(client, resolution, bank_account, (ana, 600))
@@ -139,6 +143,7 @@ def test_entry_labels_and_partners_match_each_side(client, resolution, bank_acco
     entry = ProfitDistributionPayment.objects.get(resolution=resolution).treasury_movement.journal_entry
     credit = entry.items.get(account=bank_account.account)
     debit = entry.items.get(account__parent=dividends_account)
+    assert posted_by_service == [entry.pk]
     assert (credit.credit, credit.debit) == (Decimal("600"), Decimal("0"))
     assert "Banco" in credit.label
     assert (debit.debit, debit.credit) == (Decimal("600"), Decimal("0"))
@@ -198,7 +203,9 @@ def test_service_rejects_empty_payment(resolution, bank_account):
         ProfitDistributionService.execute_mass_payment(resolution, bank_account.pk, [], None)
 
 
-def test_full_flow_from_draft_to_payment(client, bank_account, dividends_account):
+def test_full_flow_from_draft_to_payment(
+    client, bank_account, dividends_account, posted_by_service  # noqa: F811
+):
     """Create, approve and execute through the services: the wizard only ever sees executed resolutions."""
     settings = AccountingSettings.get_solo()
     settings.partner_current_year_earnings_account = Account.objects.create(
@@ -224,7 +231,18 @@ def test_full_flow_from_draft_to_payment(client, bank_account, dividends_account
         [{"line_id": line.pk, "destinations": [{"destination": "DIVIDEND", "amount": "1000"}]}],
     )
     ProfitDistributionService.approve_resolution(resolution, user)
+    # El acta se contabiliza aunque su período esté cerrado: es un asiento de cierre del sistema.
+    AccountingPeriod.objects.update_or_create(
+        year=2026, month=4, defaults={"status": AccountingPeriod.Status.CLOSED}
+    )
     ProfitDistributionService.execute_resolution(resolution, user)
+    resolution.refresh_from_db()
+    assert posted_by_service == [resolution.journal_entry_id]
+    # Publicado dentro de un período cerrado, con las dos líneas del acta cuadradas.
+    entry = resolution.journal_entry
+    assert entry.status == JournalEntry.Status.POSTED
+    assert sum(i.debit for i in entry.items.all()) == Decimal("1000")
+    assert sum(i.credit for i in entry.items.all()) == Decimal("1000")
     partner.refresh_from_db()
     assert partner.partner_dividends_payable_balance == Decimal("1000")
 
