@@ -16,11 +16,15 @@ const releaseOperator = vi.fn()
 vi.mock("../../contexts/POSProvider", () => ({ usePOS: () => ({ currentSession: session, currentDraftId }) }))
 vi.mock("../../hooks/useDraftSync", () => ({ getBrowserSessionKey: () => "tab-1" }))
 vi.mock("../../api/posApi", () => ({ posApi: { releaseOperator: (...a: unknown[]): unknown => releaseOperator(...a) } }))
+const useOperatorsSpy = vi.fn()
 vi.mock("../useOperators", () => ({
-    useOperators: () => ({
-        data: [{ id: 1, username: "ana", full_name: "Ana Pérez", initials: "AP" }, { id: 2, username: "beto", full_name: "Beto Soto", initials: "BS" }],
-        isLoading: false, isError: false, refetch: vi.fn(),
-    }),
+    useOperators: (...a: unknown[]) => {
+        useOperatorsSpy(...a)
+        return {
+            data: [{ id: 1, username: "ana", full_name: "Ana Pérez", initials: "AP" }, { id: 2, username: "beto", full_name: "Beto Soto", initials: "BS" }],
+            isLoading: false, isError: false, refetch: vi.fn(),
+        }
+    },
     useIdentifyOperator: () => ({ mutateAsync: (...a: unknown[]): unknown => identify(...a), isPending: false }),
 }))
 
@@ -71,6 +75,13 @@ describe("useOperatorGate", () => {
         const { result } = renderHook(() => useOperatorGate())
         expect(result.current.isMultiUser).toBe(false)
         expect(await result.current.ensureOperator("CASH_MOVEMENT")).toBe(true)
+    })
+
+    it("pide los operadores elegibles para el propósito en curso", async () => {
+        const { result } = renderHook(() => useOperatorGate(), { wrapper })
+        expect(useOperatorsSpy).toHaveBeenLastCalledWith(5, null)
+        act(() => { void result.current.ensureOperator("SESSION_CLOSE") })
+        expect(useOperatorsSpy).toHaveBeenLastCalledWith(5, "SESSION_CLOSE")
     })
 
     it("en MULTI abre el selector, identifica y deja el pase en los encabezados", async () => {

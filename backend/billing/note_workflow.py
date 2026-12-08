@@ -206,11 +206,7 @@ class NoteWorkflow(models.Model):
 
         for item in self.selected_items:
             product = Product.objects.filter(id=item.get("product_id")).first()
-            if product and product.track_inventory:
-                # Exclude manufacturable without BOM or advanced
-                if product.strategy.can_have_bom:
-                    if product.requires_advanced_manufacturing or not product.has_bom:
-                        continue
+            if product and product.track_inventory and product.strategy.allows_stock_moves:
                 return True
 
         return False

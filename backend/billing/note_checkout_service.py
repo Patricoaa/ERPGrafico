@@ -20,6 +20,22 @@ from tax.services import TaxPeriodService
 from treasury.models import TreasuryAccount
 
 
+def _creates_stock_move_for_note(
+    product: Product, *, is_credit_note: bool, include_advanced: bool = False
+) -> bool:
+    """Credit notes only move stock for tracked items; debit notes also explode manufacturables."""
+    if is_credit_note:
+        return bool(product.track_inventory) and product.strategy.allows_stock_moves
+    if include_advanced:
+        return bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
+    is_advanced_mfg = product.product_type == "MANUFACTURABLE" and getattr(
+        product, "requires_advanced_manufacturing", False
+    )
+    return (
+        bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
+    ) and not is_advanced_mfg
+
+
 class NoteCheckoutService:
     @staticmethod
     def parse_formdata_json(data):
@@ -89,6 +105,10 @@ class NoteCheckoutService:
                 continue
 
             product = Product.objects.get(id=product_id)
+            if is_credit and is_sale and not (product.track_inventory and product.strategy.allows_stock_moves):
+                raise ValidationError(
+                    f"El producto '{product.name}' no controla stock y no puede devolverse físicamente."
+                )
 
             # Use price/line from note if available
             mapping = price_map.get(product.id)
@@ -110,6 +130,9 @@ class NoteCheckoutService:
                     "unit_cost": Decimal(str(unit_val)),
                 }
             )
+
+        if not items_for_logistics:
+            raise ValidationError("Debe especificar al menos una línea válida para procesar logística.")
 
         if is_credit:
             if is_sale:
@@ -286,10 +309,9 @@ class NoteCheckoutService:
                         f"({sale_line.quantity_delivered}) para {product.name}"
                     )
 
-            # Stock movement needed: tracked inventory OR simple manufacturable (non-advanced with BOM)
-            # Advanced manufacturables have their own production flow, not direct returns
-            is_advanced_mfg = product.product_type == "MANUFACTURABLE" and getattr(product, "requires_advanced_manufacturing", False)
-            creates_stock_move = (bool(product.track_inventory) or product.strategy.requires_manufacturing_profile) and not is_advanced_mfg
+            creates_stock_move = _creates_stock_move_for_note(
+                product, is_credit_note=workflow.is_credit_note, include_advanced=False
+            )
 
             if creates_stock_move:
                 has_stockable = True
@@ -342,6 +364,7 @@ class NoteCheckoutService:
         # Update workflow
         workflow.selected_items = validated_items
         workflow.requires_logistics = has_stockable
+        workflow.save(update_fields=["selected_items", "requires_logistics"])
 
         if has_stockable:
             workflow.current_stage = NoteWorkflow.Stage.ITEMS_SELECTED
@@ -425,6 +448,10 @@ class NoteCheckoutService:
 
                 # Find matching item in selected_items
                 item = next((i for i in workflow.selected_items if i["line_id"] == line_id), None)
+                if item and workflow.is_credit_note and not item.get("creates_stock_move", False):
+                    raise ValidationError(
+                        f"El producto '{item['product_name']}' no controla stock y no puede devolverse físicamente."
+                    )
                 if item and item.get("creates_stock_move", False):
                     items_for_return.append(
                         {
@@ -455,55 +482,56 @@ class NoteCheckoutService:
         logistics_doc = None
         is_credit_note = workflow.is_credit_note
 
-        if is_credit_note:
-            # CREDIT NOTE -> RETURNS (Decoupled Documents)
-            if is_sale:
-                logistics_doc = SalesReturnService.create_return_from_note_request(
-                    order=workflow.sale_order,
-                    items=items_for_return,
-                    warehouse_id=warehouse_id,
-                    date=date,
-                    notes=notes,
-                    credit_note=workflow.invoice,
-                )
-                # Confirm if IMMEDIATE or PARTIAL (since PARTIAL here means "Process this partial amount NOW")
-                if delivery_type in ["IMMEDIATE", "PARTIAL"]:
-                    SalesReturnService.confirm_return(logistics_doc)
-            else:
-                if workflow.purchase_order:
-                    logistics_doc = PurchaseReturnService.create_return_from_note_request(
-                        order=workflow.purchase_order,
+        if items_for_return:
+            if is_credit_note:
+                # CREDIT NOTE -> RETURNS (Decoupled Documents)
+                if is_sale:
+                    logistics_doc = SalesReturnService.create_return_from_note_request(
+                        order=workflow.sale_order,
                         items=items_for_return,
                         warehouse_id=warehouse_id,
                         date=date,
                         notes=notes,
                         credit_note=workflow.invoice,
                     )
+                    # Confirm if IMMEDIATE or PARTIAL (since PARTIAL here means "Process this partial amount NOW")
                     if delivery_type in ["IMMEDIATE", "PARTIAL"]:
-                        PurchaseReturnService.confirm_return(logistics_doc)
-        else:
-            # DEBIT NOTE -> SUPPLEMENTAL LOGISTICS (Reuse standard Delivery/Receipt)
-            if is_sale:
-                # Supplemental Dispatch
-                logistics_doc = SalesService.create_delivery_from_note(
-                    order=workflow.sale_order,
-                    warehouse=warehouse,
-                    line_data=items_for_return,  # Note: ReturnService format is same as create_delivery_from_note format
-                    delivery_date=date,
-                    notes=f"Nota Débito: {notes or ''}",
-                    related_note=workflow.invoice,
-                )
+                        SalesReturnService.confirm_return(logistics_doc)
+                else:
+                    if workflow.purchase_order:
+                        logistics_doc = PurchaseReturnService.create_return_from_note_request(
+                            order=workflow.purchase_order,
+                            items=items_for_return,
+                            warehouse_id=warehouse_id,
+                            date=date,
+                            notes=notes,
+                            credit_note=workflow.invoice,
+                        )
+                        if delivery_type in ["IMMEDIATE", "PARTIAL"]:
+                            PurchaseReturnService.confirm_return(logistics_doc)
             else:
-                # Supplemental Reception
-                if workflow.purchase_order:
-                    logistics_doc = PurchasingService.create_receipt_from_note(
-                        order=workflow.purchase_order,
+                # DEBIT NOTE -> SUPPLEMENTAL LOGISTICS (Reuse standard Delivery/Receipt)
+                if is_sale:
+                    # Supplemental Dispatch
+                    logistics_doc = SalesService.create_delivery_from_note(
+                        order=workflow.sale_order,
                         warehouse=warehouse,
-                        line_data=items_for_return,
-                        receipt_date=date,
+                        line_data=items_for_return,  # Note: ReturnService format is same as create_delivery_from_note format
+                        delivery_date=date,
                         notes=f"Nota Débito: {notes or ''}",
                         related_note=workflow.invoice,
                     )
+                else:
+                    # Supplemental Reception
+                    if workflow.purchase_order:
+                        logistics_doc = PurchasingService.create_receipt_from_note(
+                            order=workflow.purchase_order,
+                            warehouse=warehouse,
+                            line_data=items_for_return,
+                            receipt_date=date,
+                            notes=f"Nota Débito: {notes or ''}",
+                            related_note=workflow.invoice,
+                        )
 
         # Advance workflow logic
         workflow.current_stage = NoteWorkflow.Stage.LOGISTICS_COMPLETED
@@ -1069,7 +1097,9 @@ class NoteCheckoutService:
                 continue
 
             # Determine stockable / logistics-required
-            creates_stock_move = bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
+            creates_stock_move = _creates_stock_move_for_note(
+                product, is_credit_note=workflow.is_credit_note, include_advanced=True
+            )
 
             # Devolución física: no más de lo entregado. Servicios: el límite es lo facturado
             # (D1.3, validado en InvoicingService.build_note_lines).
@@ -1136,6 +1166,7 @@ class NoteCheckoutService:
 
         workflow.selected_items = validated_items
         workflow.requires_logistics = has_stockable
+        workflow.save(update_fields=["selected_items", "requires_logistics"])
 
         # ADR-0081 / D1.3 (GAP-14): líneas propias de la nota sobre las líneas de la factura
         from .invoicing import InvoicingService
@@ -1201,18 +1232,23 @@ class NoteCheckoutService:
                             break
 
                     if match:
-                        items_to_move.append(
-                            {
-                                "product_id": match["product_id"],
-                                "quantity": qty_to_move,
-                                "makes_move": match.get("creates_stock_move", False),
-                                "line_id": match.get("line_id"),  # Real persistent ID
-                                "unit_price": Decimal(str(match.get("unit_price", 0))),
-                                "unit_cost": Decimal(
-                                    str(match.get("unit_price", 0))
-                                ),  # Supplemental items use it for purchase cost
-                            }
-                        )
+                        if is_credit_note and not match.get("creates_stock_move", False):
+                            raise ValidationError(
+                                f"El producto '{match['product_name']}' no controla stock y no puede devolverse físicamente."
+                            )
+                        if match.get("creates_stock_move", False):
+                            items_to_move.append(
+                                {
+                                    "product_id": match["product_id"],
+                                    "quantity": qty_to_move,
+                                    "makes_move": True,
+                                    "line_id": match.get("line_id"),  # Real persistent ID
+                                    "unit_price": Decimal(str(match.get("unit_price", 0))),
+                                    "unit_cost": Decimal(
+                                        str(match.get("unit_price", 0))
+                                    ),  # Supplemental items use it for purchase cost
+                                }
+                            )
 
             elif delivery_type == "SCHEDULED":
                 # No movements now
@@ -1234,47 +1270,48 @@ class NoteCheckoutService:
                         )
 
             # Create Logistics via Services for consistency and document tracking
-            if is_credit_note:
-                if is_sale:
-                    logistics_doc = SalesReturnService.create_return_from_note_request(
-                        order=workflow.sale_order,
-                        items=items_to_move,
-                        warehouse_id=warehouse_id,
-                        date=move_date,
-                        notes=logistics_data.get("notes", ""),
-                        credit_note=workflow.invoice,
-                    )
-                    SalesReturnService.confirm_return(logistics_doc)
+            if items_to_move:
+                if is_credit_note:
+                    if is_sale:
+                        logistics_doc = SalesReturnService.create_return_from_note_request(
+                            order=workflow.sale_order,
+                            items=items_to_move,
+                            warehouse_id=warehouse_id,
+                            date=move_date,
+                            notes=logistics_data.get("notes", ""),
+                            credit_note=workflow.invoice,
+                        )
+                        SalesReturnService.confirm_return(logistics_doc)
+                    else:
+                        logistics_doc = PurchaseReturnService.create_return_from_note_request(
+                            order=workflow.purchase_order,
+                            items=items_to_move,
+                            warehouse_id=warehouse_id,
+                            date=move_date,
+                            notes=logistics_data.get("notes", ""),
+                            credit_note=workflow.invoice,
+                        )
+                        PurchaseReturnService.confirm_return(logistics_doc)
                 else:
-                    logistics_doc = PurchaseReturnService.create_return_from_note_request(
-                        order=workflow.purchase_order,
-                        items=items_to_move,
-                        warehouse_id=warehouse_id,
-                        date=move_date,
-                        notes=logistics_data.get("notes", ""),
-                        credit_note=workflow.invoice,
-                    )
-                    PurchaseReturnService.confirm_return(logistics_doc)
-            else:
-                # Debit Note logic
-                if is_sale:
-                    logistics_doc = SalesService.create_delivery_from_note(
-                        order=workflow.sale_order,
-                        warehouse=warehouse,
-                        line_data=items_to_move,
-                        delivery_date=move_date,
-                        notes=logistics_data.get("notes", ""),
-                        related_note=workflow.invoice,
-                    )
-                else:
-                    logistics_doc = PurchasingService.create_receipt_from_note(
-                        order=workflow.purchase_order,
-                        warehouse=warehouse,
-                        line_data=items_to_move,
-                        receipt_date=move_date,
-                        notes=logistics_data.get("notes", ""),
-                        related_note=workflow.invoice,
-                    )
+                    # Debit Note logic
+                    if is_sale:
+                        logistics_doc = SalesService.create_delivery_from_note(
+                            order=workflow.sale_order,
+                            warehouse=warehouse,
+                            line_data=items_to_move,
+                            delivery_date=move_date,
+                            notes=logistics_data.get("notes", ""),
+                            related_note=workflow.invoice,
+                        )
+                    else:
+                        logistics_doc = PurchasingService.create_receipt_from_note(
+                            order=workflow.purchase_order,
+                            warehouse=warehouse,
+                            line_data=items_to_move,
+                            receipt_date=move_date,
+                            notes=logistics_data.get("notes", ""),
+                            related_note=workflow.invoice,
+                        )
 
         # 6. document Registration (DTE & Accounting)
         doc_number = registration_data.get("document_number")

@@ -89,7 +89,7 @@ function OperatorGate({ sessionId, isMultiUser, currentDraftId, children }: Oper
 
     const [pending, setPending] = useState<PendingRequest | null>(null)
     const pendingRef = useRef<PendingRequest | null>(null)
-    const operators = useOperators(sessionId, pending !== null)
+    const operators = useOperators(sessionId, pending?.purpose ?? null)
     const identify = useIdentifyOperator()
 
     // El pase pertenece a una sesión MULTI: al cambiar o cerrarse, se descarta.

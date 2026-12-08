@@ -1052,8 +1052,10 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
         from .selectors import POSSelector
         from .serializers import POSOperatorSerializer
 
-        self.get_object()
-        return Response(POSOperatorSerializer(POSSelector.list_operators(), many=True).data)
+        operators = POSSelector.list_operators(
+            session=self.get_object(), purpose=request.query_params.get("purpose", "")
+        )
+        return Response(POSOperatorSerializer(operators, many=True).data)
 
     @action(detail=True, methods=["post"])
     def identify_operator(self, request, pk=None):

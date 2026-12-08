@@ -14,7 +14,9 @@ const rawInvoice = {
             id: 1, product: 10, product_name: 'Tarjetas', product_type: 'STORABLE',
             track_inventory: true, quantity: '5', quantity_delivered: '3', unit_price: '1000', tax_rate: null,
         },
-        { id: 2, product: 11, product_name: 'Diseño', product_type: 'MANUFACTURABLE', track_inventory: true, quantity: 1, unit_price: 500, tax_rate: 0 },
+        { id: 2, product: 11, product_name: 'Volante Express', product_type: 'MANUFACTURABLE', track_inventory: false, quantity: 1, unit_price: 500, tax_rate: 0 },
+        { id: 3, product: 12, product_name: 'Agenda Stock', product_type: 'MANUFACTURABLE', track_inventory: true, quantity: 2, unit_price: 800, tax_rate: 0 },
+        { id: 4, product: 13, product_name: 'Diseño', product_type: 'SERVICE', track_inventory: true, quantity: 1, unit_price: 500, tax_rate: 0 },
     ],
 }
 
@@ -28,9 +30,11 @@ describe('parseSalesNoteSource', () => {
         expect(doc.lines[0]).toMatchObject({ originalQuantity: 3, noteUnitPrice: 1000, taxAmountPerUnit: 190, createsStockMove: true })
     })
 
-    it('respeta tax_rate 0 y no genera movimiento de stock para fabricables', () => {
+    it('respeta tax_rate 0 y solo habilita movimiento de stock para fabricables con control de stock', () => {
         const doc = parseSalesNoteSource(rawInvoice)
         expect(doc.lines[1]).toMatchObject({ taxAmountPerUnit: 0, createsStockMove: false })
+        expect(doc.lines[2]).toMatchObject({ taxAmountPerUnit: 0, createsStockMove: true })
+        expect(doc.lines[3]).toMatchObject({ createsStockMove: false })
     })
 
     it('marca exentas por tipo DTE', () => {

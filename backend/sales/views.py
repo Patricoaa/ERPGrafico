@@ -365,7 +365,7 @@ class SaleOrderViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, F
                 {
                     "message": "Devolución registrada exitosamente",
                     "return_delivery_id": return_delivery.id,
-                    "return_delivery": SaleDeliverySerializer(return_delivery).data,
+                    "return_delivery": SaleReturnSerializer(return_delivery).data,
                 },
                 status=status.HTTP_201_CREATED,
             )

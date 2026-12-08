@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.137](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.136...v0.4.137) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** quien abrió una caja multiusuario puede identificarse para cerrarla ([#576](https://github.com/Patricoaa/ERPGrafico/issues/576)) ([7d4f935](https://github.com/Patricoaa/ERPGrafico/commit/7d4f9357809cfbd1ff329b5d3b04062ba4ebffcb))
+
+### [0.4.136](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.135...v0.4.136) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **sales,billing:** restringe devoluciones a productos con stock ([#423](https://github.com/Patricoaa/ERPGrafico/issues/423)) ([5a18980](https://github.com/Patricoaa/ERPGrafico/commit/5a18980f977ab43ddaca60cfd2fcb687cafe1656))
+
+
+### 🧪 Testing
+
+* **billing:** acorta números de documento en prueba [#423](https://github.com/Patricoaa/ERPGrafico/issues/423) para PostgreSQL ([71f76ca](https://github.com/Patricoaa/ERPGrafico/commit/71f76ca6730b755b3f75bfacf5d48336f40f51cb))
+
 ### [0.4.135](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.134...v0.4.135) (2026-12-08)
 
 

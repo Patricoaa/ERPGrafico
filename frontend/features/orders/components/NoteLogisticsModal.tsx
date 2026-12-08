@@ -4,8 +4,8 @@ import { showApiError } from "@/lib/errors"
 import { useState, useEffect, useMemo } from "react"
 
 import { BaseModal, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormFooter, CancelButton, FormStack, FormGrid } from "@/components/shared"
-import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
-import { noteLogisticsLinesEditable, toNoteLogisticsLines, type NoteInvoiceLine } from "../entity-view/noteLogisticsLine.entity"
+import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
+import { noteLogisticsLinesEditableFor, toNoteLogisticsLines, type NoteInvoiceLine } from "../entity-view/noteLogisticsLine.entity"
 import { Truck } from "lucide-react"
 import { toast } from "sonner"
 import { useProcessLogistics } from "../hooks/useOrdersMutations"
@@ -44,13 +44,18 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
 
     const isSale = !!invoice?.sale_order || !!(invoice as Record<string, unknown>)?.['sale_order_number']
     const isCredit = invoice?.dte_type === 'NOTA_CREDITO'
+    const definition = useMemo(() => noteLogisticsLinesEditableFor(isCredit), [isCredit])
 
     // Initialize from hook data when it loads
     if (freshInvoice && freshInvoice !== prevFreshInvoice) {
         setPrevFreshInvoice(freshInvoice)
         const freshLines = ((freshInvoice as Record<string, unknown>).lines || []) as NoteInvoiceLine[]
         setDisplayLines(freshLines)
-        setProcessQuantities(Object.fromEntries(toNoteLogisticsLines(freshLines, isSale).map((l) => [l.product_id, l.pending])))
+        setProcessQuantities(
+            Object.fromEntries(
+                toNoteLogisticsLines(freshLines, isSale).map((l) => [l.product_id, eligibilityOf(definition, l).ok ? l.pending : 0]),
+            ),
+        )
 
         if (warehouses.length > 0 && !selectedWarehouse) {
             setSelectedWarehouse(warehouses[0].id as number)
@@ -59,7 +64,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
 
     const lines = useMemo(() => toNoteLogisticsLines(displayLines, isSale), [displayLines, isSale])
     const quantityValue: EditableRowValue[] = lines.map((l) => ({ key: String(l.product_id), values: { toProcess: processQuantities[l.product_id] ?? 0 } }))
-    const parsedQuantities = editableSchema(noteLogisticsLinesEditable, lines).safeParse(quantityValue)
+    const parsedQuantities = editableSchema(definition, lines).safeParse(quantityValue)
     // "At least one" stays the submit toast below; the cell errors are the caps.
     const quantityErrors = parsedQuantities.success ? {} : toEditableErrors(parsedQuantities.error, quantityValue)
 
@@ -161,7 +166,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
                     </FormGrid>
 
                     <EditableCollection
-                        definition={noteLogisticsLinesEditable}
+                        definition={definition}
                         rows={lines}
                         value={quantityValue}
                         onChange={(next) => setProcessQuantities(Object.fromEntries(next.map((v) => [Number(v.key), v.values.toProcess ?? 0])))}

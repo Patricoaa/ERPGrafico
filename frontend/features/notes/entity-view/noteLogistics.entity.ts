@@ -26,7 +26,8 @@ export const noteLogisticsLineEntity = defineEntity<NoteLogisticsRow>()((f) => (
 export function noteLogisticsEditable(isCreditNote: boolean) {
     const eligible = (l: NoteLogisticsRow): Eligibility => {
         if (isRestrictedLine(l, isCreditNote)) return { ok: false, reason: "Requiere producción" }
-        if (!l.createsStockMove && l.productType !== "MANUFACTURABLE" && !l.hasBom) return { ok: false, reason: "Sin control de stock" }
+        const allowsMove = Boolean(l.createsStockMove) || (!isCreditNote && (l.productType === "MANUFACTURABLE" || Boolean(l.hasBom)))
+        if (!allowsMove) return { ok: false, reason: "Sin control de stock" }
         return { ok: true }
     }
     return defineEditable(noteLogisticsLineEntity, {
