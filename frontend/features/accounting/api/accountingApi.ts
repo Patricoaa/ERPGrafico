@@ -73,8 +73,10 @@ export const accountingApi = {
         return data
     },
 
-    createEntry: async (payload: Record<string, unknown>): Promise<unknown> => {
-        const { data } = await api.post<unknown>('/accounting/entries/', payload)
+    createEntry: async (payload: Record<string, unknown>, idempotencyKey: string): Promise<unknown> => {
+        const { data } = await api.post<unknown>('/accounting/entries/', payload, {
+            headers: { 'Idempotency-Key': idempotencyKey },
+        })
         return data
     },
 
