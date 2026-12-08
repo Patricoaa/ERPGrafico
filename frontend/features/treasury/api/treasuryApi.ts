@@ -113,6 +113,11 @@ export const treasuryApi = {
         return data
     },
 
+    removeTerminalProviderApiKey: async (id: number): Promise<PaymentTerminalProvider> => {
+        const { data } = await api.delete<PaymentTerminalProvider>(`/treasury/terminal-providers/${id}/api-key/`)
+        return data
+    },
+
     deleteTerminalProvider: async (id: number): Promise<void> => {
         await api.delete(`/treasury/terminal-providers/${id}/`)
     },

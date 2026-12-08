@@ -56,6 +56,16 @@ export function useTerminalProviders() {
         onError: (err) => showApiError(err, "No se pudo eliminar el proveedor")
     })
 
+    const removeProviderApiKey = useMutation({
+        mutationFn: (id: number) => treasuryApi.removeTerminalProviderApiKey(id),
+        onSuccess: () => {
+            markLocalMutation()
+            invalidate()
+            toast.success("API key quitada")
+        },
+        onError: (err) => showApiError(err, "No se pudo quitar la API key")
+    })
+
     return {
         providers: providers ?? [],
         isLoading,
@@ -64,6 +74,7 @@ export function useTerminalProviders() {
         createProvider: createProvider.mutateAsync,
         updateProvider: updateProvider.mutateAsync,
         deleteProvider: deleteProvider.mutateAsync,
+        removeProviderApiKey: removeProviderApiKey.mutateAsync,
     }
 }
 
