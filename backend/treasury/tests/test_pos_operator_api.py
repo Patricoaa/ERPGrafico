@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 
 from treasury.models import POSOperatorPass
 from treasury.selectors import POSSelector
-from treasury.tests.helpers import make_pos_session
+from treasury.tests.helpers import grant_pos_operation, make_pos_session
 
 User = get_user_model()
 
@@ -35,7 +35,7 @@ def cashier(db):
 @pytest.fixture
 def api(cashier):
     c = APIClient()
-    c.force_authenticate(user=cashier)
+    c.force_authenticate(user=grant_pos_operation(cashier))
     return c
 
 

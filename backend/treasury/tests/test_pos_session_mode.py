@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from treasury.models import POSTerminal, TreasuryAccount
 from treasury.pos_service import POSService
 from treasury.serializers import POSSessionSerializer
+from treasury.tests.helpers import grant_pos_operation
 
 User = get_user_model()
 
@@ -98,7 +99,7 @@ def test_open_session_from_request_reads_mode(cashier, terminal):
 def test_join_session_endpoint_sets_the_callers_mode(cashier, joiner, terminal):
     s = _open(cashier, terminal)
     api = APIClient()
-    api.force_authenticate(user=joiner)
+    api.force_authenticate(user=grant_pos_operation(joiner))
     r = api.post(f"/api/treasury/pos-sessions/{s.id}/join_session/", {"mode": "MULTI"}, format="json")
     assert r.status_code == 200, r.content
     assert r.json()["my_mode"] == "MULTI"

@@ -16,6 +16,7 @@ from treasury.models import (
 )
 from treasury.pos_service import POSService
 from treasury.services import TreasuryService
+from treasury.tests.helpers import grant_pos_operation
 
 User = get_user_model()
 HEADER = "HTTP_X_POS_OPERATOR_PASS"
@@ -57,7 +58,7 @@ def ana(db):
 @pytest.fixture
 def api(cashier):
     c = APIClient()
-    c.force_authenticate(user=cashier)
+    c.force_authenticate(user=grant_pos_operation(cashier))
     return c
 
 
