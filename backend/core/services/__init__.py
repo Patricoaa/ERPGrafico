@@ -1,8 +1,10 @@
+import re
+from contextlib import contextmanager
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.contrib.contenttypes.models import ContentType
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -14,54 +16,71 @@ if TYPE_CHECKING:
 
 class SequenceService:
     """
-    Centralized service to handle sequential numbering for different entities.
-    Example: OV-000001, OC-000001, etc.
+    Numeración correlativa de documentos (OV-000001, OC-000001…) sobre un contador por modelo.
+
+    El contador se bloquea hasta que confirma la transacción que numera: no hay dos documentos con
+    el mismo número ni huecos por una operación revertida (ADR-0188).
     """
 
     @staticmethod
-    def get_next_number(
-        model_class, field_name="number", padding=6, filter_kwargs=None, year_prefix=False
-    ):
+    @transaction.atomic
+    def get_next_number(model_class, field_name="number", padding=6, year_prefix=False):
+        """Entrega y consume el siguiente número. Use `numbering` desde el `save()` de un modelo."""
+        from core.models import DocumentSequence
+
+        prefix = f"{timezone.now().year}-" if year_prefix else ""
+        key = f"{model_class._meta.label_lower}.{field_name}:{prefix}"
+        sequence, _created = DocumentSequence.objects.select_for_update().get_or_create(
+            key=key,
+            defaults={"last_number": lambda: SequenceService._highest_existing(model_class, field_name, prefix)},
+        )
+
+        value = sequence.last_number
+        while True:
+            value += 1
+            candidate = f"{prefix}{str(value).zfill(padding)}"
+            # Un código escrito a mano o importado se salta; si no, el contador chocaría para siempre.
+            if not model_class._base_manager.filter(**{field_name: candidate}).exists():
+                break
+
+        sequence.last_number = value
+        sequence.save(update_fields=["last_number", "updated_at"])
+        return candidate
+
+    @staticmethod
+    @contextmanager
+    def numbering(instance, model_class, field_name="number", **options):
         """
-        Calculates the next numeric value for a given model and field.
+        Envuelve el guardado de un documento: le asigna número si no tiene, en la misma transacción
+        que la inserción. Si el guardado falla, la instancia queda sin número.
         """
-        queryset = model_class.objects.all()
+        previous = getattr(instance, field_name)
+        if previous:
+            yield
+            return
+        try:
+            with transaction.atomic():
+                setattr(instance, field_name, SequenceService.get_next_number(model_class, field_name, **options))
+                yield
+        except Exception:
+            setattr(instance, field_name, previous)
+            raise
 
-        current_year = None
-        if year_prefix:
-            current_year = timezone.now().year
-            if filter_kwargs is None:
-                filter_kwargs = {}
-            filter_kwargs["created_at__year"] = current_year
-
-        if filter_kwargs:
-            queryset = queryset.filter(**filter_kwargs)
-
-        last_instance = queryset.order_by("id").last()
-        seq_str = "1".zfill(padding)
-
-        if last_instance:
-            curr_number = getattr(last_instance, field_name)
-            # Try to extract numbers from common patterns (e.g., BOL-123 -> 123)
-            # if curr_number is not purely digits
-            if curr_number:
-                import re
-
-                nums = re.findall(r"\d+", str(curr_number))
-                if nums:
-                    try:
-                        next_val = int(nums[-1]) + 1
-                        seq_str = str(next_val).zfill(padding)
-                    except (ValueError, IndexError) as e:
-                        import logging
-
-                        logging.getLogger(__name__).warning(
-                            f"Error extracting sequence number: {e}"
-                        )
-
-        if year_prefix:
-            return f"{current_year}-{seq_str}"
-        return seq_str
+    @staticmethod
+    def _highest_existing(model_class, field_name, prefix):
+        """El mayor número ya usado: con prefijo, entre los de ese año; sin él, entre los que no llevan año."""
+        highest = 0
+        for value in model_class._base_manager.values_list(field_name, flat=True).iterator():
+            value = str(value or "")
+            if prefix:
+                if not value.startswith(prefix):
+                    continue
+            elif re.match(r"\d{4}-", value):
+                continue
+            digits = re.search(r"\d+$", value)
+            if digits:
+                highest = max(highest, int(digits.group()))
+        return highest
 
     @staticmethod
     def format_number(prefix, number):

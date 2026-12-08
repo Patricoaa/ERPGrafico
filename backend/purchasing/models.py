@@ -203,11 +203,12 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         return base_total - self.total_paid
 
     def save(self, *args, **kwargs):
-        is_new = not self.pk
-        if is_new:
-            self.number = SequenceService.get_next_number(PurchaseOrder)
+        # Una OC nueva siempre toma el siguiente número, aunque venga con uno.
+        if not self.pk:
+            self.number = ""
 
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, PurchaseOrder):
+            super().save(*args, **kwargs)
         self._initial_status = self.status
 
     @property
@@ -436,9 +437,8 @@ class PurchaseReceipt(TransactionalDocument, DocumentNotesMixin, TotalsCalculati
         return f"{EntityPrefix.PURCHASE_RECEIPT}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            self.number = SequenceService.get_next_number(PurchaseReceipt)
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, PurchaseReceipt):
+            super().save(*args, **kwargs)
 
 
 class PurchaseReceiptLine(models.Model):
@@ -572,9 +572,8 @@ class PurchaseReturn(TransactionalDocument, DocumentNotesMixin, TotalsCalculatio
         return f"{EntityPrefix.PURCHASE_RETURN}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            self.number = SequenceService.get_next_number(PurchaseReturn)
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, PurchaseReturn):
+            super().save(*args, **kwargs)
 
 
 class PurchaseReturnLine(models.Model):

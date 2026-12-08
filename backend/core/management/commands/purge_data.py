@@ -12,6 +12,7 @@ from accounting.models import (
 )
 from billing.models import Invoice
 from contacts.models import Contact
+from core.models import DocumentSequence
 from inventory.models import (
     PricingRule,
     Product,
@@ -70,6 +71,7 @@ class Command(BaseCommand):
             (JournalItem, "JournalItem"),
             (JournalEntry, "JournalEntry"),
             (JournalEntrySequence, "JournalEntrySequence"),
+            (DocumentSequence, "DocumentSequence"),
             (PricingRule, "PricingRule"),
             (Product, "Product"),
             (ProductCategory, "ProductCategory"),

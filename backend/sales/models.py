@@ -298,11 +298,10 @@ class SaleOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixi
         return f"{EntityPrefix.SALE_ORDER}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            from core.services import SequenceService
+        from core.services import SequenceService
 
-            self.number = SequenceService.get_next_number(SaleOrder)
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, SaleOrder):
+            super().save(*args, **kwargs)
 
     # --- T-57: Polymorphic invoice hooks ---
     # Estos métodos eliminan los isinstance(invoice.source_order, SaleOrder/PurchaseOrder)
@@ -661,9 +660,8 @@ class SaleDelivery(TransactionalDocument, DocumentNotesMixin, TotalsCalculationM
         return f"{EntityPrefix.SALE_DELIVERY}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            self.number = SequenceService.get_next_number(SaleDelivery)
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, SaleDelivery):
+            super().save(*args, **kwargs)
 
 
 class SaleDeliveryLine(models.Model):
@@ -825,9 +823,8 @@ class SaleReturn(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMix
         return f"{EntityPrefix.SALE_RETURN}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            self.number = SequenceService.get_next_number(SaleReturn)
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, SaleReturn):
+            super().save(*args, **kwargs)
 
 
 class SaleReturnLine(models.Model):

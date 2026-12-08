@@ -323,11 +323,10 @@ class Employee(models.Model):
         return f"{EntityPrefix.EMPLOYEE}-{fmt_seq_num(self.code)}" if self.code else ""
 
     def save(self, *args, **kwargs):
-        if not self.code:
-            from core.services import SequenceService
+        from core.services import SequenceService
 
-            self.code = SequenceService.get_next_number(Employee, field_name="code")
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, Employee, field_name="code"):
+            super().save(*args, **kwargs)
 
 
 class Payroll(models.Model):
@@ -441,11 +440,10 @@ class Payroll(models.Model):
         PayrollService.update_payroll_totals(self)
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            from core.services import SequenceService
+        from core.services import SequenceService
 
-            self.number = SequenceService.get_next_number(Payroll, field_name="number")
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, Payroll):
+            super().save(*args, **kwargs)
 
 
 class PayrollItem(models.Model):
