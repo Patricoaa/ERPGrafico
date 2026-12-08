@@ -969,45 +969,6 @@ class NoteCheckoutService:
         return workflow
 
     @staticmethod
-    @transaction.atomic
-    def cancel_workflow(workflow_id: int, reason: str = "") -> NoteWorkflow:
-        """
-        Cancel an incomplete workflow
-
-        Args:
-            workflow_id: NoteWorkflow ID
-            reason: Cancellation reason
-
-        Returns:
-            Cancelled workflow
-        """
-        workflow = NoteWorkflow.objects.select_related("invoice").get(id=workflow_id)
-
-        if workflow.current_stage == NoteWorkflow.Stage.COMPLETED:
-            raise ValidationError("No se puede cancelar un workflow completado.")
-
-        workflow.current_stage = NoteWorkflow.Stage.CANCELLED
-        workflow.notes = (
-            f"{workflow.notes}\nCANCELADO: {reason}" if workflow.notes else f"CANCELADO: {reason}"
-        )
-
-        # Delete draft invoice if not posted
-        if workflow.invoice.status == Invoice.Status.DRAFT:
-            # Delete associated journal entry if exists
-            if workflow.invoice.journal_entry:
-                from accounting.services import JournalEntryService
-
-                JournalEntryService.void(workflow.invoice.journal_entry)
-
-            # Save workflow state before deleting the invoice to avoid FK validation errors
-            workflow.save(update_fields=["current_stage", "notes"])
-            workflow.invoice.delete()
-        else:
-            workflow.save()
-
-        return workflow
-
-    @staticmethod
     def process_full_checkout(*args, **kwargs):
         """
         ATOMIC CHECKOUT: Handle strict transaction for Note creation.

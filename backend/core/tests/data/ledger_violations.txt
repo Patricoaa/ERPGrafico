@@ -18,7 +18,6 @@ accounting/tests/test_ledger.py::TestLedger::test_running_balance_and_totals
 accounting/tests/test_p110_budget.py::test_execution_report_bounded_queries
 accounting/tests/test_p110_budget.py::test_pl_account_balances_bounded_queries
 accounting/tests/test_p110_budget.py::test_variance_report_tree_shape_and_bounded_queries
-billing/tests/test_note_workflow.py::test_cancel_workflow
 billing/tests/test_note_workflow.py::test_complete_workflow_end_to_end
 billing/tests/test_note_workflow.py::test_init_workflow_not_from_another_note
 billing/tests/test_note_workflow.py::test_init_workflow_success

@@ -931,12 +931,6 @@ class SalesService:
             for work_order in order.work_orders.exclude(status=WorkOrder.Status.CANCELLED):
                 WorkOrderService.annul_work_order(work_order, user=user, notes=reason)
 
-            if order.journal_entry:
-                from tax.services import validate_period_open
-
-                validate_period_open(order.journal_entry.date, action="cancelar la orden")
-                JournalEntryService.void(order.journal_entry)
-
             order.status = SaleOrder.Status.CANCELLED
             order.save()
 
