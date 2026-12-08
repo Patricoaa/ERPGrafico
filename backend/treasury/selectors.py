@@ -593,6 +593,39 @@ class POSSelector:
         return session
 
     @staticmethod
+    def with_session_relations(queryset, user):
+        """Lo que lee cada fila de una sesión de caja, sin consultas por fila (I14, ADR-0196)."""
+        from .pos_cash_ledger import annotate_ledger_cash_net
+
+        queryset = annotate_ledger_cash_net(  # ADR-0109: expected_cash
+            queryset.select_related(
+                "treasury_account",
+                "user",
+                "closed_by",
+                "audit",
+                "terminal__default_treasury_account",
+                "terminal__payment_terminal_device",
+            )
+        )
+        return POSSelector.with_device_modes(queryset, user) if user.is_authenticated else queryset
+
+    @staticmethod
+    def with_movements(queryset):
+        """Precarga los movimientos de caja que anida el detalle de una sesión."""
+        from django.db.models import Prefetch
+
+        from .models import TreasuryMovement
+
+        return queryset.prefetch_related(
+            Prefetch("movements", queryset=TreasuryMovement.objects.select_related(
+                "account", "payment_method_new", "contact", "sale_order__customer", "invoice__contact",
+                "invoice__sale_order__customer", "purchase_order__supplier", "invoice__purchase_order__supplier",
+                "terminal_batch", "journal_entry", "card_purchase_group__partner", "bank_statement_line__statement",
+                "reconciled_by", "created_by",
+            ))
+        )
+
+    @staticmethod
     def with_device_modes(queryset, user):
         """Precarga, sin consultas por fila, el modo de caja del equipo de ``user`` (``my_devices``)
         y el de quien abrió cada sesión (``opener_devices``), que hereda quien se une (ADR-0195)."""

@@ -470,7 +470,8 @@ export interface POSSession {
     total_other_cash_outflow: number
     expected_cash: number
     notes: string
-    cash_movements: TreasuryMovement[]
+    /** Solo en el detalle (ADR-0196). */
+    cash_movements?: TreasuryMovement[]
     my_mode?: 'SINGLE' | 'MULTI'
 }
 

@@ -29,6 +29,7 @@ COVERED: dict[str, tuple[str, str]] = {
     "sales.views.SaleFulfillmentViewSet": ("sales/tests/test_fulfillment_list.py", "/api/sales/fulfillment/"),
     "sales.views.SaleOrderViewSet": ("sales/tests/test_order_list_queries.py", "/api/sales/orders/"),
     "workflow.views.TaskViewSet": ("workflow/tests/test_task_list_queries.py", "/api/workflow/tasks/"),
+    "treasury.views.POSSessionViewSet": ("treasury/tests/test_pos_session_list_queries.py", "/api/treasury/pos-sessions/"),
 }
 
 PENDING: frozenset[str] = frozenset({
@@ -92,7 +93,6 @@ PENDING: frozenset[str] = frozenset({
     "treasury.views.CreditCardStatementViewSet",
     "treasury.views.CreditLineViewSet",
     "treasury.views.LoanInstallmentViewSet",
-    "treasury.views.POSSessionViewSet",
     "treasury.views.POSTerminalViewSet",
     "treasury.views.PaymentMethodViewSet",
     "treasury.views.PaymentTerminalDeviceViewSet",
@@ -113,7 +113,7 @@ PENDING: frozenset[str] = frozenset({
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 78
+MAX_PENDING = 77
 
 
 def _list_views() -> set[str]:

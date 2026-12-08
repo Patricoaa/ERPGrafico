@@ -258,5 +258,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0193](0193-quien-abrio-la-caja-puede-identificarse-para-cerrarla.md) | Para cerrar (`SESSION_CLOSE`), quien abrió la caja es operador elegible aunque no cree ventas; `operators` filtra por propósito (#576) | Accepted |
 | [0194](0194-retiro-del-permiso-de-cierre-de-caja.md) | La caja la cierra quien la abrió o un superusuario; se retira `treasury.close_possession` y el test de permisos evalúa la vista (#576) | Accepted |
 | [0195](0195-quien-se-une-hereda-el-modo-de-caja.md) | Quien se une a una caja POS hereda el modo de quien la abrió; `join_session` deja de recibir `mode` y la sesión expone `opener_mode` (#590) | Accepted |
+| [0196](0196-respuesta-ligera-de-sesiones-de-caja.md) | Las sesiones de caja envían una caja ligera en `terminal_details` y el listado no lleva `cash_movements` (#592) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
