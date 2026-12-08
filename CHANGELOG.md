@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.133](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.132...v0.4.133) (2026-12-08)
+
+
+### 🧪 Testing
+
+* **core:** cada listado declara su prueba de consultas o queda pendiente ([7cf65f6](https://github.com/Patricoaa/ERPGrafico/commit/7cf65f6d374c5573d67d293173b22b1f5c7e688b)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### 🚀 Maintenance
+
+* **lint:** @/lib/api solo desde la capa de datos ([42c07bf](https://github.com/Patricoaa/ERPGrafico/commit/42c07bfc7c1519762fcf75a588a9f69ef32e7b5c)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### ⚙️ Refactors
+
+* **ui:** quita el sufijo FormDrawer y lo prohíbe ([cdd8cf3](https://github.com/Patricoaa/ERPGrafico/commit/cdd8cf3ec2dc4e1bd59bac308b16a5efbdc45b74)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### 📚 Documentation
+
+* **governance:** G11, G31, G43 y G47 quedan verificadas ([397d54e](https://github.com/Patricoaa/ERPGrafico/commit/397d54e6c7e6c496e4a242b40130150c554df4e1)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### 🐛 Bug Fixes
+
+* **governance:** cierra los huecos de los controles que halló la revisión ([d08e222](https://github.com/Patricoaa/ERPGrafico/commit/d08e222f6460ee3b6ffa3e39e1094e3a97358a07)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
 ### [0.4.132](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.131...v0.4.132) (2026-12-08)
 
 
