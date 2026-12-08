@@ -347,7 +347,7 @@ def _is_strict(permission_classes) -> bool:
     """True if some class is the standard model permission or a require_perms() one."""
     return any(
         (isinstance(pc, type) and issubclass(pc, StandardizedModelPermissions))
-        or hasattr(pc, "required_perms")
+        or getattr(pc, "required_perms", ())  # require_perms() vacío no exige nada
         for pc in permission_classes
     )
 
@@ -355,10 +355,27 @@ def _is_strict(permission_classes) -> bool:
 def _departs(cls) -> bool:
     """True if the view drops the standard permission or decides permissions on its own."""
     own_dispatch = any(
-        "get_permissions" in klass.__dict__ and not klass.__module__.startswith("rest_framework")
+        {"get_permissions", "check_permissions"} & klass.__dict__.keys()
+        and not klass.__module__.startswith("rest_framework")
         for klass in cls.__mro__
     )
-    return own_dispatch or not _is_strict(getattr(cls, "permission_classes", []))
+    permission_classes = getattr(cls, "permission_classes", [])
+    return own_dispatch or not _is_strict(permission_classes) or _has_open_write(cls)
+
+
+def _has_open_write(cls) -> bool:
+    """Sin modelo, una acción de escritura mapeada a None la puede llamar cualquier autenticado."""
+    if not _is_modelless(cls) or any(
+        getattr(pc, "required_perms", ()) for pc in getattr(cls, "permission_classes", [])
+    ):
+        return False
+    action_permissions = getattr(cls, "action_permissions", {})
+    return any(
+        set(a.mapping) & {"post", "put", "patch", "delete"}
+        and a.__name__ in action_permissions
+        and action_permissions[a.__name__] is None
+        for a in getattr(cls, "get_extra_actions", list)()
+    )
 
 
 def _departures() -> set[str]:
@@ -400,6 +417,41 @@ def test_departure_detector():
     assert _departs(Weakened)
     assert not _departs(Standard)
     assert not _departs(Explicit)
+
+
+def test_departure_detector_blind_spots():
+    from rest_framework import viewsets
+    from rest_framework.decorators import action
+
+    class ModellessOpenWrite(viewsets.ViewSet):
+        permission_classes = [StandardizedModelPermissions]
+        action_permissions = {"do": None}
+
+        @action(detail=False, methods=["post"])
+        def do(self, request):
+            return None
+
+    class ModelOpenWrite(viewsets.ModelViewSet):
+        permission_classes = [StandardizedModelPermissions]
+        action_permissions = {"do": None}  # con modelo, None = permiso según el método HTTP
+
+        @action(detail=False, methods=["post"])
+        def do(self, request):
+            return None
+
+    class SkipsCheck(viewsets.ModelViewSet):
+        permission_classes = [StandardizedModelPermissions]
+
+        def check_permissions(self, request):
+            return None
+
+    class EmptyRequire(viewsets.ViewSet):
+        permission_classes = [require_perms()]
+
+    assert _departs(ModellessOpenWrite)
+    assert not _departs(ModelOpenWrite)
+    assert _departs(SkipsCheck)
+    assert _departs(EmptyRequire)
 
 
 def test_permission_departures_are_declared():
