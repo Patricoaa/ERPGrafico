@@ -69,6 +69,9 @@ class DocumentType:
     queryset: Callable[[], models.QuerySet] | None = None
     # Permiso de lectura de la etiqueta cuando no deriva de ella (no hay `contacts.view_partner`).
     permission: str | None = None
+    # Permisos que, además del de lectura, bastan para el PDF y el tópico en vivo del propio
+    # registro (quien lo opera lo necesita sin verlo en búsqueda ni relacionados). ADR-0191.
+    operator_permissions: tuple[str, ...] = ()
 
 
 class DocumentTypeRegistry:
@@ -152,6 +155,11 @@ class DocumentTypeRegistry:
             return entity.permission
         app_label, model_name = label.split(".", 1)
         return f"{app_label}.view_{model_name}"
+
+    @classmethod
+    def output_permissions(cls, label: str) -> tuple[str, ...]:
+        """Permisos de los que basta uno para el PDF y el tópico en vivo (ADR-0191)."""
+        return (cls.view_permission(label), *cls.get(label).operator_permissions)
 
     @classmethod
     def comment_view_permission(cls, label: str, obj: models.Model | None = None) -> str:

@@ -2,6 +2,7 @@
 
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 from core.documents.details import display, join
+from treasury.api.permissions import POS_OPERATE_PERMISSION
 
 
 def _line_detail(line):
@@ -42,6 +43,7 @@ DocumentTypeRegistry.register(DocumentType(label="treasury.terminalbatch"))
 
 DocumentTypeRegistry.register(DocumentType(
     label="treasury.possession",
+    operator_permissions=(POS_OPERATE_PERMISSION,),
     domain="origin",
     status_field="status",
     date_field="opened_at",

@@ -229,22 +229,30 @@ def test_task_comments_subtopic_uses_parent_permission():
     assert seen == ["contacts.view_contact"]
 
 
-# ─── Sesión POS: solo autenticación (ADR-0126) ────────────────────────────────
+# ─── Sesión POS: ver sesiones u operar la caja (ADR-0191) ─────────────────────
 
 
-def test_pos_session_topic_only_requires_authentication():
-    """El cajero no tiene `treasury.view_possession` pero sí lee sus sesiones: puede suscribirse."""
+@pytest.mark.parametrize(
+    ("granted", "expected"),
+    [
+        ("treasury.view_possession", {"event": "subscribed"}),
+        ("treasury.add_treasurymovement", {"event": "subscribed"}),
+        (None, {"event": "error", "code": "forbidden"}),
+    ],
+)
+def test_pos_session_topic_follows_the_read_rule(granted, expected):
+    """El cajero no tiene `treasury.view_possession` pero opera la caja: puede suscribirse."""
 
     async def go():
         user = _make_user(has_perm_result=False)
+        user.has_perm.side_effect = lambda perm: perm == granted
         comm = await _open(user)
         await comm.connect()
 
         await comm.send_json_to({"op": "subscribe", "topic": "treasury.possession.7"})
         msg = await comm.receive_json_from(timeout=2)
 
-        assert msg == {"event": "subscribed", "topic": "treasury.possession.7"}
-        user.has_perm.assert_not_called()
+        assert msg == {**expected, "topic": "treasury.possession.7"}
         await comm.disconnect()
 
     asyncio.run(go())

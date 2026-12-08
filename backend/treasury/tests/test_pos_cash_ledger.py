@@ -18,6 +18,7 @@ from treasury.pos_external_guard import CHALLENGE_HEADER
 from treasury.pos_service import POSService
 from treasury.selectors import POSSelector
 from treasury.services import TreasuryService
+from treasury.tests.helpers import grant_pos_operation
 
 
 @pytest.fixture
@@ -137,7 +138,7 @@ def test_list_endpoint_uses_annotated_ledger(cashier, terminal, cash_account_fix
     _outflow(cash_account_fixture, cashier, expense_account, "4000")
 
     client = APIClient()
-    client.force_authenticate(user=cashier)
+    client.force_authenticate(user=grant_pos_operation(cashier))
     response = client.get("/api/treasury/pos-sessions/", {"status": "OPEN"})
     assert response.status_code == 200
     row = next(r for r in response.json()["results"] if r["id"] == session.id)

@@ -32,28 +32,21 @@ _TOPIC_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*(\.[0-9]+(\.comments)?
 _COMMENTS_SUFFIX = ".comments"
 
 
-# Tópicos de entidades cuya API de lectura solo exige autenticación (no `view_<model>`): la
-# suscripción sigue la misma regla para no dejar mudo al cajero. El evento no lleva datos.
-# `treasury.possession`: el POS lee sus sesiones con solo estar autenticado (ADR-0126).
-_AUTHENTICATED_ONLY = {("treasury", "possession")}
-
-
-def _required_permission(topic: str) -> str | None:
-    """Permiso exigido para suscribirse (None = basta estar autenticado). Bloqueante: consulta la entidad comentada."""
-    app, model = topic.split(".")[:2]
-    if not topic.endswith(_COMMENTS_SUFFIX):
-        if (app, model) in _AUTHENTICATED_ONLY:
-            return None
-        return f"{app}.view_{model}"
-    # Comment visibility is inherited from the commented entity (ADR-0111), which may
-    # itself inherit from a parent (see DocumentTypeRegistry.comment_view_permission).
+def _required_permissions(topic: str) -> tuple[str, ...]:
+    """Permisos de los que basta uno para suscribirse. Bloqueante: consulta la entidad comentada."""
     from core.documents.types import DocumentTypeRegistry
 
+    app, model = topic.split(".")[:2]
     label = f"{app}.{model}"
+    if not topic.endswith(_COMMENTS_SUFFIX):
+        # El tópico sigue a la API: `view_<model>` más los permisos de operador (ADR-0191).
+        return (f"{app}.view_{model}", *DocumentTypeRegistry.get(label).operator_permissions)
+    # Comment visibility is inherited from the commented entity (ADR-0111), which may
+    # itself inherit from a parent (see DocumentTypeRegistry.comment_view_permission).
     pk = int(topic.split(".")[2])
     target_model = DocumentTypeRegistry.model_for(label)
     obj = target_model._default_manager.filter(pk=pk).first() if target_model else None
-    return DocumentTypeRegistry.comment_view_permission(label, obj)
+    return (DocumentTypeRegistry.comment_view_permission(label, obj),)
 
 
 class EntityBusConsumer(AsyncJsonWebsocketConsumer):
@@ -92,9 +85,9 @@ class EntityBusConsumer(AsyncJsonWebsocketConsumer):
         if op == "subscribe":
             # Require view permission for the subscribed model.
             # Topic format: <app>.<model>, <app>.<model>.<id> or <app>.<model>.<id>.comments
-            required = await sync_to_async(_required_permission)(topic)
+            required = await sync_to_async(_required_permissions)(topic)
             user = self.scope["user"]
-            has_perm = bool(user and user.is_authenticated) if required is None else await sync_to_async(user.has_perm)(required)
+            has_perm = await sync_to_async(lambda: any(user.has_perm(perm) for perm in required))()
             if not has_perm:
                 await self.send_json(
                     {"event": "error", "code": "forbidden", "topic": topic}

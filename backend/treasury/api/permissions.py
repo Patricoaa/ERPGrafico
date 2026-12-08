@@ -2,6 +2,19 @@ from rest_framework import permissions
 
 from treasury.models import POSSession
 
+# ADR-0191: operar la caja basta para leer sus sesiones (unirse, informe X, cierre, PDF).
+POS_OPERATE_PERMISSION = "treasury.add_treasurymovement"
+POS_SESSION_READ_PERMISSIONS = ("treasury.view_possession", POS_OPERATE_PERMISSION)
+
+
+class CanReadPOSSessions(permissions.BasePermission):
+    """Lectura de sesiones de caja: basta uno de ``POS_SESSION_READ_PERMISSIONS``."""
+
+    message = "No tiene permiso para ver sesiones de caja."
+
+    def has_permission(self, request, view):
+        return any(request.user.has_perm(perm) for perm in POS_SESSION_READ_PERMISSIONS)
+
 
 class IsPOSSessionActive(permissions.BasePermission):
     """

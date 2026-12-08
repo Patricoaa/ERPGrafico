@@ -87,6 +87,7 @@ def test_operators_query_count_is_constant(api, multi_session):
 
     for i in range(3):
         _user(f"v{i}")
+    count()  # calienta la caché de permisos del usuario autenticado
     few = count()
     for i in range(3, 33):
         _user(f"v{i}")

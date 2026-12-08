@@ -253,5 +253,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0188](0188-numeracion-de-documentos-con-contador.md) | Numeración de documentos (`SequenceService`) con contador bloqueado por modelo; borrar un documento puede dejar hueco (#573) | Accepted |
 | [0189](0189-permisos-por-excepcion-declarada.md) | Excepciones al permiso estándar declaradas con motivo (G40); sesiones de caja sin escritura genérica y operación con `treasury.add_treasurymovement` (#490) | Accepted |
 | [0190](0190-controles-g11-g31-g43-g47.md) | Controles para G11, G31, G43 y G47; cambia el texto de G31 / I4 (#490) | Accepted |
+| [0191](0191-lectura-de-sesiones-de-caja.md) | Leer sesiones de caja exige `view_possession` o `add_treasurymovement`; mismo criterio en su PDF y tópico en vivo (#575) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
