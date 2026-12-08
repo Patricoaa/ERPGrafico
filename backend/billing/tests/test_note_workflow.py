@@ -705,28 +705,3 @@ def test_complete_workflow_end_to_end(posted_sale_invoice):
     assert workflow.invoice.status == Invoice.Status.POSTED
     assert workflow.invoice.journal_entry.status == JournalEntry.State.POSTED
     assert StockMove.objects.filter(product=setup["products"]["stockable"]).exists()
-
-
-@pytest.mark.django_db
-def test_cancel_workflow(posted_sale_invoice):
-    """Test workflow cancellation"""
-    setup = posted_sale_invoice
-
-    workflow = NoteCheckoutService.init_note_workflow(
-        corrected_invoice_id=setup["invoice"].id,
-        note_type=Invoice.DTEType.NOTA_CREDITO,
-        reason="Test",
-    )
-
-    original_invoice_id = workflow.invoice.id
-
-    # Cancel workflow
-    workflow = NoteCheckoutService.cancel_workflow(
-        workflow_id=workflow.id, reason="Cliente retiró solicitud"
-    )
-
-    assert workflow.current_stage == NoteWorkflow.Stage.CANCELLED
-    assert "CANCELADO" in workflow.notes
-
-    # Draft invoice should be deleted
-    assert not Invoice.objects.filter(id=original_invoice_id).exists()

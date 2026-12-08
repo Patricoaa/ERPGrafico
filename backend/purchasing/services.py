@@ -1094,8 +1094,8 @@ class PurchasingService:
     @transaction.atomic
     def cancel_receipt(receipt: PurchaseReceipt, user=None, reason: str = ""):
         """
-        Cancels a DRAFT purchase receipt by reverting stock moves, deleting the
-        draft JE, and marking it as CANCELLED. Never hard-deletes the record.
+        Cancels a DRAFT purchase receipt by reverting stock moves and marking it as CANCELLED.
+        A draft receipt has no journal entry: it gets one when confirmed. Never hard-deletes the record.
         """
         from core.services.document import lock_document
 
@@ -1115,14 +1115,7 @@ class PurchasingService:
             line.purchase_line.quantity_received -= line.quantity_received
             line.purchase_line.save()
 
-        # 2. Delete Journal Entry
-        if receipt.journal_entry:
-            from tax.services import validate_period_open
-
-            validate_period_open(receipt.journal_entry.date, action="cancelar la recepción")
-            JournalEntryService.void(receipt.journal_entry)
-
-        # 3. Mark as CANCELLED
+        # 2. Mark as CANCELLED
         receipt.status = PurchaseReceipt.Status.CANCELLED
         receipt.save()
 
@@ -1565,12 +1558,6 @@ class PurchasingService:
             for receipt in order.receipts.all():
                 if receipt.status != PurchaseReceipt.Status.CANCELLED:
                     PurchasingService.cancel_receipt(receipt, user=user, reason=reason)
-
-            if order.journal_entry:
-                from tax.services import validate_period_open
-
-                validate_period_open(order.journal_entry.date, action="cancelar la orden")
-                JournalEntryService.void(order.journal_entry)
 
             order.status = PurchaseOrder.Status.CANCELLED
             order.save()
