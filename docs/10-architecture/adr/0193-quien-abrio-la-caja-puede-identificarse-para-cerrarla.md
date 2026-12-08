@@ -29,7 +29,7 @@ Tesorero y Administración y Finanzas podían abrir en `MULTI` y no cerrar: `ide
 - Las sesiones que ya estaban trabadas se pueden cerrar sin intervenir datos.
 - En la lista de cierre siguen apareciendo operadores que recibirán 403 si no abrieron la sesión.
 - El operador sigue siendo un registro de buena fe, sin secreto (ADR-0125, punto 7).
-- El permiso `treasury.close_possession`, declarado y no aplicado, queda pendiente en #576.
+- El permiso `treasury.close_possession`, declarado y no aplicado, se retira en el ADR-0194.
 
 ## Alternativas
 

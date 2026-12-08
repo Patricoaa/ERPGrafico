@@ -14,10 +14,12 @@ import pytest
 from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
+from rest_framework.viewsets import ViewSet
 
-from core.api.permissions import StandardizedModelPermissions
 from core.tests.rbac_factories import make_user
 
 # ---------------------------------------------------------------------------
@@ -108,7 +110,6 @@ WAVE_2 = [
     ("contacts.profit_distribution_views.ProfitDistributionResolutionViewSet", "mass_payment", "contacts.pay_profitdistributionresolution"),
     # Tesorería
     ("treasury.views.TerminalBatchViewSet", "generate_invoice", "billing.add_invoice"),
-    ("treasury.views.POSSessionViewSet", "close_session", "treasury.close_possession"),
     ("treasury.views.BankStatementLineViewSet", "confirm", "treasury.confirm_bankstatement"),
     ("treasury.views.CheckViewSet", "bounce", "treasury.annul_check"),
     ("treasury.views.CheckViewSet", "void", "treasury.annul_check"),
@@ -151,6 +152,34 @@ def _ensure_perm_in_db(perm_str: str) -> Permission:
     )
 
 
+def _view_allows(viewset_cls, action, user) -> bool:
+    """Evaluate the permissions the view itself applies to ``action``."""
+    request = Request(APIRequestFactory().post("/test/"))
+    request.user = user
+    # Los kwargs de @action (p. ej. permission_classes) llegan al instanciar, como en el router.
+    view = viewset_cls(**getattr(getattr(viewset_cls, action), "kwargs", {}))
+    view.action = action
+    view.request = request
+    view.args = ()
+    view.kwargs = {}
+    view.format_kwarg = None
+    return all(permission.has_permission(request, view) for permission in view.get_permissions())
+
+
+class _IgnoresDeclarationViewSet(ViewSet):
+    permission_classes = [IsAuthenticated]
+    action_permissions = {"close": "treasury.annul_check"}
+
+    @action(detail=True, methods=["post"])
+    def close(self, request, pk=None):
+        raise NotImplementedError
+
+
+@pytest.mark.django_db
+def test_check_detects_a_declaration_the_view_ignores():
+    assert _view_allows(_IgnoresDeclarationViewSet, "close", make_user("no__ignored")) is True
+
+
 # ---------------------------------------------------------------------------
 # Parametrized test
 # ---------------------------------------------------------------------------
@@ -176,34 +205,13 @@ def test_business_action_requires_permission(viewset_path, action, perm):
     )
 
     # --- 2. Behavioral check: deny without perm, allow with perm ---
+    # Se pregunta a la vista, no a una clase de permiso suelta: así falla si la
+    # vista ignora lo que declara en action_permissions (#576).
     _ensure_perm_in_db(perm)
 
-    factory = APIRequestFactory()
-
-    # User with NO permissions → must be denied
-    user_no = make_user(f"no__{action}")
-    req_no = Request(factory.post("/test/"))
-    req_no.user = user_no
-    view_no = viewset_cls()
-    view_no.action = action
-    view_no.request = req_no
-    view_no.args = ()
-    view_no.kwargs = {}
-    view_no.format_kwarg = None
-    assert StandardizedModelPermissions().has_permission(req_no, view_no) is False, (
+    assert _view_allows(viewset_cls, action, make_user(f"no__{action}")) is False, (
         f"{viewset_path}.{action}: unauthenticated/permless user should be denied."
     )
-
-    # User WITH the business permission → must be allowed
-    user_ok = make_user(f"ok__{action}", perm)
-    req_ok = Request(factory.post("/test/"))
-    req_ok.user = user_ok
-    view_ok = viewset_cls()
-    view_ok.action = action
-    view_ok.request = req_ok
-    view_ok.args = ()
-    view_ok.kwargs = {}
-    view_ok.format_kwarg = None
-    assert StandardizedModelPermissions().has_permission(req_ok, view_ok) is True, (
+    assert _view_allows(viewset_cls, action, make_user(f"ok__{action}", perm)) is True, (
         f"{viewset_path}.{action}: user with '{perm}' should be allowed."
     )

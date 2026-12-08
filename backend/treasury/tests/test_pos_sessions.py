@@ -215,14 +215,14 @@ def test_close_session_allowed_to_superuser(open_session):
 
 
 @pytest.mark.django_db
-def test_close_session_endpoint_returns_403_for_joiner_with_permission(open_session, joiner):
-    """Aunque tenga treasury.close_possession, quien solo se unió no puede cerrar."""
-    from django.contrib.auth.models import Permission
+def test_close_session_endpoint_returns_403_for_joiner_who_can_operate(open_session, joiner):
+    """Aunque pueda operar la caja, quien solo se unió no puede cerrarla."""
     from rest_framework.test import APIClient
 
-    joiner.user_permissions.add(Permission.objects.get(codename="close_possession"))
+    from treasury.tests.helpers import grant_pos_operation
+
     client = APIClient()
-    client.force_authenticate(user=joiner)
+    client.force_authenticate(user=grant_pos_operation(joiner))
     response = client.post(
         f"/api/treasury/pos-sessions/{open_session.id}/close_session/",
         {"actual_cash": "0"},

@@ -957,7 +957,8 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = StandardResultsSetPagination
     """ViewSet for POS Session Management (apertura/cierre de sesión de POS)"""
     action_permissions = {
-        "close_session": "treasury.close_possession",
+        # ADR-0194: sin permiso de rol; cierra quien abrió o un superusuario, y lo decide el servicio.
+        "close_session": None,
         # ADR-0189: operar la caja exige poder registrar movimientos de tesorería.
         "open_session": "treasury.add_treasurymovement",
         "register_manual_movement": "treasury.add_treasurymovement",
@@ -978,8 +979,7 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
         if self.action in ("list", "retrieve", "summary", "overview", "activity", "operators"):
             permissions.append(CanReadPOSSessions())
         required = self.action_permissions.get(self.action)
-        # close_session queda fuera: la regla vigente es la autoría, en el servicio (#576).
-        if required and self.action != "close_session":
+        if required:
             permissions.append(require_perms(required)())
         # current(), open_session() y justify_options() no requieren sesión activa
         if self.action not in ("current", "open_session", "justify_options"):

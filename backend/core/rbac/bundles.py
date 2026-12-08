@@ -83,7 +83,6 @@ _SENSITIVE_PERM_SETS: dict[str, frozenset[str]] = {
         "treasury.annul_treasurymovement",
         "treasury.cancel_treasurymovement",
         "treasury.confirm_bankstatement",
-        "treasury.close_possession",
     }),
     "treasury.credit_cards": frozenset({
         # creditcardstatement model (add/change/delete/view)
