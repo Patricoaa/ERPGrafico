@@ -255,5 +255,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0190](0190-controles-g11-g31-g43-g47.md) | Controles para G11, G31, G43 y G47; cambia el texto de G31 / I4 (#490) | Accepted |
 | [0191](0191-lectura-de-sesiones-de-caja.md) | Leer sesiones de caja exige `view_possession` o `add_treasurymovement`; mismo criterio en su PDF y tópico en vivo (#575) | Accepted |
 | [0192](0192-reloj-de-depuracion-solo-dev-y-superusuario.md) | Reloj de depuración cerrado a dev/pruebas, superusuario y build de pruebas: 404 uniforme, flag en settings, `core.E001` y `NEXT_PUBLIC_DEBUG_TOOLS`; enmienda ADR-0139 D4 | Accepted |
+| [0193](0193-quien-abrio-la-caja-puede-identificarse-para-cerrarla.md) | Para cerrar (`SESSION_CLOSE`), quien abrió la caja es operador elegible aunque no cree ventas; `operators` filtra por propósito (#576) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
