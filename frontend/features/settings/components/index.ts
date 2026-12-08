@@ -7,7 +7,7 @@ export * from './PayrollConceptClientView';
 export * from './PayrollConceptDrawer';
 export * from './RcvSettingsView';
 export * from './SalesSettingsView';
-export * from './TreasurySettingsView';
+export * from './TuuSettingsView';
 export * from './UsersSettingsClientView';
 export * from './UnifiedAccountsView';
 export * from './VatRatesView';

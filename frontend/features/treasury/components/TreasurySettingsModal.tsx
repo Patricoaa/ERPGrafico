@@ -5,8 +5,8 @@ import { Settings, Terminal } from "lucide-react"
 import { BaseModal, DrawerLayout, RailNav, SettingsSaveBody, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
-const TreasurySettingsView = lazy(() =>
-    import("@/features/settings").then((m) => ({ default: m.TreasurySettingsView })),
+const TuuSettingsView = lazy(() =>
+    import("@/features/settings").then((m) => ({ default: m.TuuSettingsView })),
 )
 
 interface TreasurySettingsModalProps {
@@ -62,7 +62,7 @@ export function TreasurySettingsModal({
                 >
                     <SettingsSaveBody>
                         <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                            {activeSection === "terminal-cobro" && <Suspense fallback={null}><TreasurySettingsView /></Suspense>}
+                            {activeSection === "terminal-cobro" && <Suspense fallback={null}><TuuSettingsView /></Suspense>}
                         </div>
                     </SettingsSaveBody>
                 </DrawerLayout>
