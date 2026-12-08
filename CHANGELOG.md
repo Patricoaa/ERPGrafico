@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.128](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.127...v0.4.128) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** la base rechaza apuntes negativos o con debe y haber a la vez ([84c39e8](https://github.com/Patricoaa/ERPGrafico/commit/84c39e88df1e4288a4f512a6568ffa3784b398ce)), closes [#561](https://github.com/Patricoaa/ERPGrafico/issues/561)
+
 ### [0.4.127](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.126...v0.4.127) (2026-12-08)
 
 
