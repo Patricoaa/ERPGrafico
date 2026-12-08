@@ -122,17 +122,6 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
     "@typescript-eslint/consistent-type-imports": "off",
     "@typescript-eslint/no-explicit-any": "off",
   },
-}, // Belt-and-suspenders: block lib/api in components/ (catches cross-feature leaks too)
-{
-  files: ["components/**/*.ts", "components/**/*.tsx"],
-  rules: {
-    "no-restricted-imports": ["warn", {
-      paths: [{
-        name: "@/lib/api",
-        message: "Components must not import @/lib/api directly. Extract to a feature hook.",
-      }],
-    }],
-  },
 }, // Barrel import enforcement for shared components
 {
   files: ["**/*.ts", "**/*.tsx"],
@@ -187,8 +176,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
 // does not merge no-restricted-imports across blocks (a second block would
 // clobber the TanStack restriction below, issue #176).
 // #3: features/app/hooks/shared must not import another feature's internals.
-// #5: components must not import @/lib/api directly (severity is `warn` during
-// the FSD data-layer migration; bump to `error` when the count reaches 0).
+// #5 (@/lib/api only from the data layer) has its own block below: it covers every file.
 {
   files: [
     "features/**/*.ts", "features/**/*.tsx",
@@ -199,21 +187,20 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
   plugins: {
     fsd: {
       rules: {
-        "no-api-in-component": fsdNoApiInComponent,
         "no-cross-feature-internals": fsdNoCrossFeatureInternals,
       },
     },
   },
   rules: {
     "fsd/no-cross-feature-internals": "error",
-    "fsd/no-api-in-component": "off",
   },
 },
 {
-  files: ["features/*/components/**/*.ts", "features/*/components/**/*.tsx"],
-  ignores: ["**/__tests__/**", "**/*.test.*"], // tests import @/lib/api to mock it
+  files: ["**/*.ts", "**/*.tsx"],
+  ignores: ["**/__tests__/**", "**/*.test.*", "**/*.spec.*"], // tests import @/lib/api to mock it
+  plugins: { "data-layer": { rules: { "no-api-outside": fsdNoApiInComponent } } },
   rules: {
-    "fsd/no-api-in-component": "warn",
+    "data-layer/no-api-outside": "error",
   },
 },
 // Pagination contract — see docs/20-contracts/pagination-contract.md
@@ -386,7 +373,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
   },
 }, // Component naming suffix — naming-conventions.md §1.1
 {
-  files: ["features/*/components/**/*.tsx"],
+  files: ["**/*.tsx"],
   plugins: {
     naming: { rules: { "component-suffix": componentNamingSuffix } },
   },

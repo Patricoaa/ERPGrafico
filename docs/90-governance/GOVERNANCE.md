@@ -39,7 +39,7 @@ Detail for G1: [zero-any-policy.md](zero-any-policy.md).
 | G8 | — | Constants (config, enum-ish): `UPPER_SNAKE_CASE`. | sin-verificar | — |
 | G9 | — | Files: match the exported symbol (`SaleOrder.tsx` exports `SaleOrder`). | sin-verificar | — |
 | G10 | — | Feature folders are lowercase kebab-case, named after their domain. Do not create a second folder for a domain that already has one. | sin-verificar | — |
-| G11 | I11 | **Component suffix must match the surface it renders** (`Drawer`, `Modal`, `Sheet`, `Wizard`, `ClientView`, `Report`, `View`, `Form`, `Step`…). Reports with `ReportToolbar` end in `Report`, never `View`. `FormModal` and `FormDrawer` are prohibited. | sin-verificar | — |
+| G11 | I11 | **Component suffix must match the surface it renders** (`Drawer`, `Modal`, `Sheet`, `Wizard`, `ClientView`, `Report`, `View`, `Form`, `Step`…). Reports with `ReportToolbar` end in `Report`, never `View`. `FormModal` and `FormDrawer` are prohibited. | verificada | `frontend/eslint-rules/component-naming-suffix.mjs` |
 
 Suffix table for G11: [naming-conventions.md](naming-conventions.md).
 
@@ -85,7 +85,7 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 | G27 | — | Hook names: `use[Entity][Action]`. Return domain-named properties (`orders`, not `data`). | sin-verificar | — |
 | G29 | — | Loading flags: `isLoading` (initial), `isFetching` (refetch), `isCreating` / `isUpdating` / `isDeleting`. | sin-verificar | — |
 | G30 | I5 | No `useQuery` / `useMutation` directly in components. Wrap them in a feature hook. | verificada | `frontend/eslint.config.mjs` |
-| G31 | I4 | `@/lib/api` is importable only from `features/*/api/*`, `features/*/hooks/*` and `/hooks/*`. | sin-verificar | — |
+| G31 | I4 | `@/lib/api` is importable only from the data layer: `features/**/api.ts`, `features/**/api/*`, `features/**/hooks/*`, `/hooks/*` and `lib/*`. Importing only its `AUTH_*_EVENT` names is allowed anywhere. | verificada | `frontend/eslint-rules/fsd-no-api-in-component.mjs` |
 
 ## 6. Forms
 
@@ -110,7 +110,7 @@ Contract: [component-entity-view.md](../20-contracts/component-entity-view.md).
 | G40 | — | Every viewset is protected by the default permission class (`StandardizedModelPermissions`). Declare `permission_classes` only to depart from it, and say why. | verificada | `backend/core/tests/test_rbac_action_coverage.py` |
 | G41 | — | Multi-table writes are wrapped in `transaction.atomic()`. | sin-verificar | — |
 | G42 | — | Async side effects go through Celery — never synchronous in the request path when >300ms. | sin-verificar | — |
-| G43 | I14 | **Zero N+1**: a list endpoint's query count does not grow with its rows, whatever the path (serializer, model property, manager chain). No ORM queries inside any `Serializer` or `SerializerMethodField`. A selector preloads only what the response reads, and write actions do not use its computed values. Object graphs are created in `services.py` under `@transaction.atomic`. | sin-verificar | — |
+| G43 | I14 | **Zero N+1**: a list endpoint's query count does not grow with its rows, whatever the path (serializer, model property, manager chain). No ORM queries inside any `Serializer` or `SerializerMethodField`. A selector preloads only what the response reads, and write actions do not use its computed values. Object graphs are created in `services.py` under `@transaction.atomic`. | verificada | `backend/core/tests/test_list_query_coverage.py` |
 
 Detail for G43, including the tests that gate the covered endpoints: [zero-n-plus-one-policy.md](zero-n-plus-one-policy.md) (ADR-0118).
 
@@ -129,7 +129,7 @@ How the test guard works and its exceptions: [testing.md](../40-quality/testing.
 |----|-----|-------|--------|---------|
 | G45 | — | Money fields: `DecimalField`. Transactional document totals use `decimal_places=0` (CLP has no minor unit, ADR-0014). Canonical names: `total_net`, `total_tax`, `total`. Render only via `MoneyDisplay`. **No `_cents` integer convention.** | sin-verificar | — |
 | G46 | — | IDs: integer auto-increment PK (no UUID, ADR-0016 anti-goals). The business identifier is exposed as `number` / `display_id` and formatted via `ENTITY_REGISTRY` (`entity-identity.md`). | sin-verificar | — |
-| G47 | — | Dates: ISO-8601 UTC (`Z` or `+00:00`, uniform within each serializer) for datetimes; `YYYY-MM-DD` for date-only. Never naive datetimes. In the frontend `new Date("YYYY-MM-DD")` is prohibited: use `new Date(y, m-1, d)` or `parseDateOnly`. Frontend side checked by ESLint `dates/*`; helpers: `parseDateOnly`, `formatPlainDate`, `formatDateWith`, `formatTimeWith`, `localDayOf` (`@/lib/utils`). | sin-verificar | — |
+| G47 | — | Dates: ISO-8601 UTC (`Z` or `+00:00`, uniform within each serializer) for datetimes; `YYYY-MM-DD` for date-only. Never naive datetimes. In the frontend `new Date("YYYY-MM-DD")` is prohibited: use `new Date(y, m-1, d)` or `parseDateOnly`. Frontend side checked by ESLint `dates/*`; helpers: `parseDateOnly`, `formatPlainDate`, `formatDateWith`, `formatTimeWith`, `localDayOf` (`@/lib/utils`). | verificada | `backend/pytest.ini`, `frontend/eslint-rules/date-handling.mjs` |
 | G48 | — | Breaking API change: ADR + parallel period. Versioning is unified SemVer across FE+BE (ADR-0012); there is no per-URL `/api/vN/` versioning. | sin-verificar | — |
 | G58 | I12 | **Changing a contract (layer 20), public API, or a global invariant requires an ADR.** | sin-verificar | — |
 

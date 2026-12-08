@@ -41,7 +41,7 @@ interface InvoiceOption {
     status: string
 }
 
-interface PaymentFormDrawerProps {
+interface PaymentEditDrawerProps {
     onSuccess?: () => void
     initialData?: PaymentInitialData
     triggerText?: string
@@ -52,7 +52,7 @@ interface PaymentFormDrawerProps {
     paymentId?: number
 }
 
-export function PaymentFormDrawer({
+export function PaymentEditDrawer({
     onSuccess,
     initialData,
     triggerText = "Registrar Pago",
@@ -60,7 +60,7 @@ export function PaymentFormDrawer({
     onOpenChange,
     mode: modeProp,
     paymentId,
-}: PaymentFormDrawerProps) {
+}: PaymentEditDrawerProps) {
     const [openState, setOpenState] = useState(false)
     const open = openProp !== undefined ? openProp : openState
     const setOpen = onOpenChange || setOpenState

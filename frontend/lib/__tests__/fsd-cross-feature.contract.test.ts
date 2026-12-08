@@ -102,7 +102,7 @@ tester.run("fsd/no-cross-feature-internals (Issue #176)", rule as unknown as Rul
         // Cross-feature internal api import
         {
             code: 'import { financeApi } from "@/features/finance/api/financeApi";',
-            filename: "/repo/frontend/features/treasury/components/PaymentFormDrawer.tsx",
+            filename: "/repo/frontend/features/treasury/components/PaymentEditDrawer.tsx",
             errors: [
                 {
                     messageId: "crossFeature",

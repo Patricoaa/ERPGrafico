@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { PaymentSheet } from "./PaymentSheet"
-import { PaymentFormDrawer } from "./PaymentFormDrawer"
+import { PaymentEditDrawer } from "./PaymentEditDrawer"
 import type { PaymentInitialData } from "@/types/forms"
 import type { DrawerMode } from "@/features/_shared/drawer/types"
 import { usePayment } from "@/features/treasury/hooks/usePayment"
@@ -10,7 +10,7 @@ import { usePayment } from "@/features/treasury/hooks/usePayment"
 /**
  * Wrapper fino para PaymentDrawer que delega a:
  * - PaymentSheet (modo view) — ficha documental canónica
- * - PaymentFormDrawer (modo create/edit) — formulario CRUD
+ * - PaymentEditDrawer (modo create/edit) — formulario CRUD
  *
  * Mantiene compatibilidad con ENTITY_DRAWERS registry.
  */
@@ -70,7 +70,7 @@ export function PaymentDrawer({
     }
 
     return (
-        <PaymentFormDrawer
+        <PaymentEditDrawer
             onSuccess={onSuccess}
             initialData={initialData ?? (fetchedPayment as PaymentInitialData | undefined)}
             triggerText={triggerText}

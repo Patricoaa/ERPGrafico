@@ -18,6 +18,7 @@ import { treasuryAccountActions } from "../treasuryAccountActions"
 import { useTreasuryAccounts } from "../hooks/useTreasuryAccounts"
 import { treasuryApi } from "../api/treasuryApi"
 import { CreditLineDrawer } from "../credit-lines/CreditLineDrawer"
+import { creditLinesApi } from "../credit-lines/api"
 import type { Bank, TreasuryAccount, TreasuryAccountCreatePayload, TreasuryAccountUpdatePayload } from "../types"
 import type { CreditLine } from "../credit-lines/types"
 
@@ -119,10 +120,8 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                 // Load the credit line if it is a CHECKING account
                 if (entityData?.account_type === 'CHECKING') {
                     try {
-                        const response = await import('@/lib/api').then(m =>
-                            m.default.get<CreditLine[]>('/treasury/credit-lines/', { params: { treasury_account_id: entityData.id } })
-                        )
-                        setCreditLineData(response.data[0] || null)
+                        const [line] = await creditLinesApi.list({ treasury_account_id: entityData.id })
+                        setCreditLineData(line ?? null)
                     } catch {
                         setCreditLineData(null)
                     }
@@ -445,9 +444,8 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                     if (!o) {
                         // Reload credit line data when drawer closes
                         if (accountId && entityData?.account_type === 'CHECKING') {
-                            import('@/lib/api').then(m =>
-                                m.default.get<CreditLine[]>('/treasury/credit-lines/', { params: { treasury_account_id: accountId } })
-                            ).then(({ data }) => setCreditLineData(data[0] || null))
+                            creditLinesApi.list({ treasury_account_id: accountId })
+                                .then(([line]) => setCreditLineData(line ?? null))
                                 .catch(() => setCreditLineData(null))
                         }
                     }

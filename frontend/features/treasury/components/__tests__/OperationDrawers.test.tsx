@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { vi, describe, it, expect } from "vitest"
 import { TransferDrawer } from "../TransferDrawer"
-import { PaymentFormDrawer } from "../PaymentFormDrawer"
+import { PaymentEditDrawer } from "../PaymentEditDrawer"
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
@@ -30,16 +30,16 @@ describe("TransferDrawer (EntityDrawer)", () => {
     })
 })
 
-describe("PaymentFormDrawer (EntityDrawer)", () => {
+describe("PaymentEditDrawer (EntityDrawer)", () => {
     it("crea: título «Registrar Pago» y submit asociado al formulario", () => {
-        wrap(<PaymentFormDrawer open onOpenChange={vi.fn()} />)
+        wrap(<PaymentEditDrawer open onOpenChange={vi.fn()} />)
         expect(screen.getAllByText("Registrar Pago").length).toBeGreaterThan(0)
         expect(screen.getByText("Selector de medio de pago")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Registrar Pago" })).toHaveAttribute("type", "submit")
     })
 
     it("edita: título «Editar Pago» y botón «Actualizar»", () => {
-        wrap(<PaymentFormDrawer open onOpenChange={vi.fn()} initialData={{ id: 3, payment_type: "INBOUND", amount: 1000 }} />)
+        wrap(<PaymentEditDrawer open onOpenChange={vi.fn()} initialData={{ id: 3, payment_type: "INBOUND", amount: 1000 }} />)
         expect(screen.getByText("Editar Pago")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Actualizar" })).toHaveAttribute("type", "submit")
     })

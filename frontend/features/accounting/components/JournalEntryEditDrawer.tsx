@@ -50,7 +50,7 @@ type JournalEntryFormValues = z.infer<typeof journalEntrySchema>
 const LABEL = "accounting.journalentry"
 const AUDIT_TYPE = "journal_entry"
 
-export interface JournalEntryFormDrawerProps {
+export interface JournalEntryEditDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     /** Data the form is initialised with (list row or detail). */
@@ -68,7 +68,7 @@ export interface JournalEntryFormDrawerProps {
  * Manual journal entry: a draft is created/edited in the entity frame (`catalog` archetype). A posted
  * entry is immutable (`edit_lock`, ADR-0091): the frame disables the workspace and hides the footer.
  */
-export function JournalEntryFormDrawer({
+export function JournalEntryEditDrawer({
     open,
     onOpenChange,
     initialData,
@@ -78,7 +78,7 @@ export function JournalEntryFormDrawer({
     entityId: entityIdProp,
     onSuccess,
     onLoadingChange,
-}: JournalEntryFormDrawerProps) {
+}: JournalEntryEditDrawerProps) {
     const formId = useId()
     const [loading, setLoading] = useState(false)
     const [isPeriodValid, setIsPeriodValid] = useState(true)

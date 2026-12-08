@@ -25,6 +25,35 @@ describe("naming/component-suffix", () => {
         expect(msg?.message).toContain("PartnerThing")
     })
 
+    it("rejects the FormModal and FormDrawer suffixes (G11), also under forms/", () => {
+        for (const name of ["PartnerFormModal", "PartnerFormDrawer"]) {
+            for (const dir of ["components", "components/forms"]) {
+                expect(lint(`export function ${name}() { return null }`, `features/x/${dir}/${name}.tsx`)).toHaveLength(1)
+            }
+        }
+        expect(lint("export function usePartnerFormDrawer() { return null }")).toEqual([])
+    })
+
+    it("rejects the banned suffixes however the component is exported", () => {
+        for (const code of [
+            "function AFormDrawer() { return null }\nexport { AFormDrawer }",
+            "function B() { return null }\nexport { B as AFormDrawer }",
+            "function AFormDrawer() { return null }\nexport default AFormDrawer",
+            "function AFormDrawer() { return null }\nexport default memo(AFormDrawer)",
+            'export { AFormDrawer } from "./x"',
+            "export const a = 1, AFormDrawer = () => null",
+        ]) {
+            expect(lint(code), code).toHaveLength(1)
+        }
+    })
+
+    it("rejects them outside features/*/components too", () => {
+        for (const file of ["features/a/b/components/XFormModal.tsx", "components/selectors/XFormModal.tsx", "app/x/XFormModal.tsx"]) {
+            expect(lint("export function XFormModal() { return null }", file), file).toHaveLength(1)
+        }
+        expect(lint("export function PartnerThing() { return null }", "components/selectors/Thing.tsx")).toEqual([])
+    })
+
     it("accepts an allowed suffix", () => {
         expect(lint("export function PartnerStep() { return null }")).toEqual([])
     })

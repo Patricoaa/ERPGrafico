@@ -433,3 +433,13 @@ class TestArchitecturalInvariants:
             "See docs/90-governance/zero-transaction-in-serializer-policy.md"
         )
 
+
+
+def test_naive_datetime_is_an_error_in_tests():
+    """G47 (ADR-0190): pytest.ini convierte la advertencia de fecha sin zona en error."""
+    from datetime import datetime
+
+    from django.db import models
+
+    with pytest.raises(RuntimeWarning, match="naive datetime"):
+        models.DateTimeField().get_prep_value(datetime(2026, 1, 1))
