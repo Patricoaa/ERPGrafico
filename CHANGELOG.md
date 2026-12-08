@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.138](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.137...v0.4.138) (2026-12-08)
+
+
+### 🚀 Maintenance
+
+* **rbac:** retira treasury.close_possession; cerrar caja es por autoría ([#576](https://github.com/Patricoaa/ERPGrafico/issues/576)) ([dfc73d4](https://github.com/Patricoaa/ERPGrafico/commit/dfc73d4b57048f6c390218864efef4e62ada1ad9))
+
 ### [0.4.137](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.136...v0.4.137) (2026-12-08)
 
 
