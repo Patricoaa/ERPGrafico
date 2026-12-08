@@ -79,7 +79,7 @@ export function TerminalSyncRunsClientView() {
                     table={terminalSyncRunViews.table}
                     card={terminalSyncRunViews.card}
                     emptyTitle="Aún no hay importaciones"
-                    emptyDescription="Activa la sincronización automática en Tesorería → Configuración → Terminal de cobro o usa «Sincronizar ahora»."
+                    emptyDescription="Activa la sincronización automática en Configuración Global → Integraciones → TUU o usa «Sincronizar ahora»."
                     emptyAction={syncAction}
                     onResetFilters={search.clearAll}
                 />

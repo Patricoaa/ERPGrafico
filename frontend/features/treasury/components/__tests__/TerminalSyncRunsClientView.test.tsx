@@ -88,6 +88,7 @@ describe("TerminalSyncRunsClientView", () => {
     it("sin filas muestra el estado vacío", () => {
         render(<TerminalSyncRunsClientView />)
         expect(screen.getByText("Aún no hay importaciones")).toBeInTheDocument()
+        expect(screen.getByText("Activa la sincronización automática en Configuración Global → Integraciones → TUU o usa «Sincronizar ahora».")).toBeInTheDocument()
     })
 
     it("traduce los filtros de la URL a filtros de la API e ignora valores inválidos", () => {

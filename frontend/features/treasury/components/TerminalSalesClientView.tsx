@@ -84,7 +84,7 @@ export function TerminalSalesClientView() {
                     table={terminalSaleViews.table}
                     card={terminalSaleViews.card}
                     emptyTitle="Aún no hay ventas sincronizadas"
-                    emptyDescription="Activa la sincronización en Tesorería → Configuración o usa «Sincronizar ahora»."
+                    emptyDescription="Activa la sincronización en Configuración Global → Integraciones → TUU o usa «Sincronizar ahora»."
                     emptyAction={syncAction}
                     onResetFilters={search.clearAll}
                 />
