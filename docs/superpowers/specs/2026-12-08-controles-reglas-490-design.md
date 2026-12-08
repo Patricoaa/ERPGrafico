@@ -31,8 +31,8 @@ caja abierta por `PATCH` / `DELETE /api/treasury/pos-sessions/{id}/`. Comprobado
   mano montos de apertura o borrar historial de caja, algo que ningún flujo necesita.
 - Control: en `core/tests/test_rbac_action_coverage.py`, toda vista (o acción) que no use
   `StandardizedModelPermissions` ni `require_perms`, o que reemplace `get_permissions`, debe estar en una
-  lista con su motivo. La lista no admite entradas huérfanas. Hoy son 35 vistas y 3 acciones.
-- Cada una de esas 38 se lee antes de anotarla. Si alguna deja escribir a cualquier usuario autenticado sin
+  lista con su motivo. La lista no admite entradas huérfanas. Hoy son unas 35 vistas y 4 acciones.
+- Cada una se lee antes de anotarla. Si alguna deja escribir a cualquier usuario autenticado sin
   otra protección, se informa antes de decidir; no se anota como normal.
 - ADR-0189: sesiones de caja sin escritura genérica (cambio de API pública) y lista de excepciones.
 
@@ -57,7 +57,7 @@ Va en ADR-0190 y se copia literal en `AGENTS.md`.
 - `pr-review-checklist.md`: dice «8pt grid»; G16 dice 4pt.
 - `last_review` de cada documento tocado.
 
-## Fuera de alcance, para issues aparte
+## Fuera de alcance (issues #575, #576 y #577)
 
 - Cualquier usuario autenticado puede leer las sesiones de caja y sus movimientos.
 - `close_session` declara `treasury.close_possession`, pero la vista no lo evalúa; hoy cierra solo quien
