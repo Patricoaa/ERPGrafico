@@ -4,6 +4,7 @@ import tsParser from "@typescript-eslint/parser"
 import markLocal from "../../eslint-rules/mutation-must-mark-local.mjs"
 import statusBadge from "../../eslint-rules/status-must-use-statusbadge.mjs"
 import formsHook from "../../eslint-rules/forms-must-use-hook.mjs"
+import noApi from "../../eslint-rules/fsd-no-api-in-component.mjs"
 
 function count(rule: unknown, code: string) {
     const plugins = { local: { rules: { rule } } } as unknown as Record<string, ESLint.Plugin>
@@ -52,5 +53,43 @@ describe("forms/must-use-hook", () => {
 
     it("still flags a form with fields and no useForm", () => {
         expect(count(formsHook, "const a = <form><input /></form>")).toBe(1)
+    })
+})
+
+describe("fsd/no-api-in-component (G31)", () => {
+    function lintAt(filename: string, code = 'import api from "@/lib/api"') {
+        const plugins = { local: { rules: { rule: noApi } } } as unknown as Record<string, ESLint.Plugin>
+        return new Linter().verify(
+            code,
+            [{ files: ["**/*.{ts,tsx}"], languageOptions: { parser: tsParser }, plugins, rules: { "local/rule": "error" } }],
+            filename,
+        ).length
+    }
+
+    it("flags the client outside the data layer", () => {
+        for (const file of ["features/x/components/A.tsx", "app/(dashboard)/x/page.tsx", "contexts/C.tsx", "components/shared/B.tsx"]) {
+            expect(lintAt(file), file).toBe(1)
+        }
+    })
+
+    it("allows the data layer", () => {
+        for (const file of ["features/treasury/checks/api.ts", "features/x/api/xApi.ts", "features/x/hooks/useX.ts", "hooks/useY.ts", "lib/bounded-list.ts"]) {
+            expect(lintAt(file), file).toBe(0)
+        }
+    })
+
+    it("allows importing only the auth event names", () => {
+        expect(lintAt("contexts/AuthContext.tsx", 'import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from "@/lib/api"')).toBe(0)
+    })
+
+    it("flags the client imported by name, next to an allowed one or re-exported", () => {
+        for (const code of [
+            'import api, { AUTH_FORBIDDEN_EVENT } from "@/lib/api"',
+            'import { pollTask } from "@/lib/api"',
+            'export { default as api } from "@/lib/api"',
+            'export * from "@/lib/api"',
+        ]) {
+            expect(lintAt("contexts/C.tsx", code), code).toBe(1)
+        }
     })
 })
