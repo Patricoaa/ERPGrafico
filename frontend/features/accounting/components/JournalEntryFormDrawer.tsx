@@ -3,6 +3,7 @@
 import { showApiError } from "@/lib/errors"
 import { useState, useEffect, useId } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { useIdempotencyKey } from "@/hooks/useIdempotencyKey"
 import { useForm, type Control, type FieldValues } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { JournalEntryInitialData } from "@/types/forms"
@@ -81,6 +82,7 @@ export function JournalEntryFormDrawer({
     const formId = useId()
     const [loading, setLoading] = useState(false)
     const [isPeriodValid, setIsPeriodValid] = useState(true)
+    const createKey = useIdempotencyKey()
 
     const entityId = entityIdProp ?? initialData?.id
     const mode = modeProp ?? (initialData ? "edit" : "create")
@@ -160,14 +162,19 @@ export function JournalEntryFormDrawer({
                 ...data,
                 items: data.items.map((i) => ({ ...i, partner: i.partner || null })),
                 date: format(data.date, "yyyy-MM-dd"),
-                is_manual: true,
             }
 
             if (initialData?.id) {
                 await accountingApi.updateEntry(initialData.id, payload)
                 toast.success("Asiento actualizado correctamente")
             } else {
-                await accountingApi.createEntry(payload as Record<string, unknown>)
+                try {
+                    await accountingApi.createEntry(payload, createKey.keyFor(payload))
+                } catch (error: unknown) {
+                    createKey.failed(error)
+                    throw error
+                }
+                createKey.succeeded()
                 toast.success("Asiento creado correctamente")
             }
 

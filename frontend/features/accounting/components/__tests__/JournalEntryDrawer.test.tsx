@@ -90,3 +90,21 @@ describe("JournalEntryDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByRole("button", { name: "Crear Asiento" })).toBeEnabled()
     })
 })
+
+describe("JournalEntryFormDrawer: alta por la API", () => {
+    beforeEach(() => { m.createEntry.mockReset() })
+
+    it("envía la Idempotency-Key que el endpoint exige", async () => {
+        m.createEntry.mockResolvedValue({})
+        const data = { ...draftData, id: undefined } as unknown as JournalEntryInitialData
+        render(<JournalEntryFormDrawer open onOpenChange={vi.fn()} mode="create" initialData={data} />)
+
+        await userEvent.click(screen.getByRole("button", { name: "Crear Asiento" }))
+
+        await waitFor(() => expect(m.createEntry).toHaveBeenCalledTimes(1))
+        expect(m.createEntry).toHaveBeenCalledWith(
+            expect.objectContaining({ description: "Pago de arriendo" }),
+            expect.stringMatching(/^[0-9a-f-]{36}$/),
+        )
+    })
+})
