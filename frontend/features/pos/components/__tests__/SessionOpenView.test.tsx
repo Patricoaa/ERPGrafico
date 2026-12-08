@@ -5,9 +5,10 @@ import type { ReactElement } from "react"
 import { SessionOpenView } from "../SessionOpenView"
 
 const openSession = vi.fn<(payload: Record<string, unknown>) => Promise<{ id: number }>>()
-const joinSession = vi.fn<(id: number, mode: string) => Promise<{ id: number; my_mode: string }>>()
+const joinSession = vi.fn<(id: number) => Promise<{ id: number; my_mode: string }>>()
 const getTerminals = vi.fn<() => Promise<unknown[]>>()
-const openSessions = [{ id: 3, terminal: 2, treasury_account_name: "Caja 2", user_name: "Ana", opened_at: "2026-11-10T10:00:00Z", my_mode: "MULTI" }]
+// Como la API antes de unirse: `my_mode` es el del equipo que consulta (SINGLE sin registro).
+const openSessions = [{ id: 3, terminal: 2, treasury_account_name: "Caja 2", user_name: "Ana", opened_at: "2026-11-10T10:00:00Z", my_mode: "SINGLE", opener_mode: "MULTI" }]
 
 vi.mock("../../api/posApi", () => ({
     posApi: {
@@ -21,7 +22,7 @@ vi.mock("../../api/posApi", () => ({
             ],
         }),
         openSession: (payload: Record<string, unknown>) => openSession(payload),
-        joinSession: (id: number, mode: string) => joinSession(id, mode),
+        joinSession: (...args: [number]) => joinSession(...args),
     },
 }))
 vi.mock("@/hooks/useTouchMode", () => ({ useTouchMode: () => ({ isTouchMode: false }) }))
@@ -50,7 +51,7 @@ describe("SessionOpenView", () => {
         openSession.mockReset()
         openSession.mockResolvedValue({ id: 9 })
         joinSession.mockReset()
-        joinSession.mockImplementation(async (id, mode) => ({ id, my_mode: mode }))
+        joinSession.mockImplementation(async (id) => ({ id, my_mode: "MULTI" }))
     })
 
     it("es una pantalla completa, no un diálogo, y ofrece salir del POS", async () => {
@@ -124,16 +125,18 @@ describe("SessionOpenView", () => {
         expect(openSession.mock.calls[0]![0]).toMatchObject({ opening_balance: 0, justify_reason: "TRANSFER", justify_target_id: 7 })
     })
 
-    it("al unirse a una sesión existente, adopta el modo de la sesión sin solicitarlo", async () => {
+    it("al unirse muestra el modo de quien abrió y no lo pide ni lo envía", async () => {
         const onSuccess = vi.fn()
         render(<SessionOpenView onSuccess={onSuccess} />)
         const joinCard = await screen.findByRole("radio", { name: /Unirse a Punto de Venta/ })
         await waitFor(() => expect(joinCard.getAttribute("aria-disabled")).toBeNull())
         fireEvent.click(joinCard)
-        fireEvent.click(await screen.findByRole("radio", { name: /Caja 2/ }))
+        const card = await screen.findByRole("radio", { name: /Caja 2/ })
+        expect(card.textContent).toContain("Multiusuario")
+        fireEvent.click(card)
         expect(screen.queryByRole("radiogroup", { name: "Modo de caja" })).toBeNull()
         fireEvent.click(screen.getByRole("button", { name: /Unirse/ }))
-        await waitFor(() => expect(joinSession).toHaveBeenCalledWith(3, "MULTI"))
+        await waitFor(() => expect(joinSession).toHaveBeenCalledWith(3))
         await waitFor(() => expect(onSuccess).toHaveBeenCalled())
         expect(onSuccess.mock.calls[0]![0]).toMatchObject({ id: 3, my_mode: "MULTI" })
         expect(onSuccess.mock.calls[0]![1]).toBe("join")

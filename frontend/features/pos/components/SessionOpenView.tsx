@@ -180,8 +180,8 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
         }
         setSubmitting(true)
         try {
-            // El modo de caja lo fijó quien abrió la sesión
-            const joined = await posApi.joinSession(foundSession.id, foundSession.my_mode || "SINGLE")
+            // El servidor asigna el modo de quien abrió la sesión (ADR-0195)
+            const joined = await posApi.joinSession(foundSession.id)
             onSuccess({ ...foundSession, ...joined }, "join")
         } catch (error: unknown) {
             showApiError(error, "Error al unirse a la sesión de POS")
@@ -430,9 +430,9 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
                             title={session.treasury_account_name ?? `Sesión #${session.id}`}
                             meta={`Abierta ${formatTimeWith(session.opened_at)}`}
                             description={`Titular: ${session.user_name}`}
-                            footer={session.my_mode ? (
-                                <Chip size="sm" intent={session.my_mode === "MULTI" ? "primary" : "neutral"}>
-                                    {cashModeLabel(session.my_mode)}
+                            footer={session.opener_mode ? (
+                                <Chip size="sm" intent={session.opener_mode === "MULTI" ? "primary" : "neutral"}>
+                                    {cashModeLabel(session.opener_mode)}
                                 </Chip>
                             ) : undefined}
                             selected={selectedSharedSessionId === session.id.toString()}

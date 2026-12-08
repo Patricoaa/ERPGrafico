@@ -593,6 +593,23 @@ class POSSelector:
         return session
 
     @staticmethod
+    def with_device_modes(queryset, user):
+        """Precarga, sin consultas por fila, el modo de caja del equipo de ``user`` (``my_devices``)
+        y el de quien abrió cada sesión (``opener_devices``), que hereda quien se une (ADR-0195)."""
+        from django.db.models import F, Prefetch
+
+        from .models import POSSessionDevice
+
+        return queryset.prefetch_related(
+            Prefetch("devices", queryset=POSSessionDevice.objects.filter(user=user), to_attr="my_devices"),
+            Prefetch(
+                "devices",
+                queryset=POSSessionDevice.objects.filter(user_id=F("session__user_id")),
+                to_attr="opener_devices",
+            ),
+        )
+
+    @staticmethod
     def list_operators(*, session=None, purpose: str = ""):
         """Usuarios que pueden operar una caja MULTI: activos y con permiso de
         crear ventas (directo o por grupo), o superusuarios. Una sola consulta.

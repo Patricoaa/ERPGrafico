@@ -168,6 +168,8 @@ export interface POSTerminal {
 export interface POSSession {
     /** Modo de caja de este dispositivo en la sesión. */
     my_mode: POSSessionMode
+    /** Modo de quien abrió: el que hereda quien se une (ADR-0195). */
+    opener_mode?: POSSessionMode
     id: number
     terminal: number
     terminal_name?: string
