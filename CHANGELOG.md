@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.137](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.136...v0.4.137) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** quien abrió una caja multiusuario puede identificarse para cerrarla ([#576](https://github.com/Patricoaa/ERPGrafico/issues/576)) ([7d4f935](https://github.com/Patricoaa/ERPGrafico/commit/7d4f9357809cfbd1ff329b5d3b04062ba4ebffcb))
+
 ### [0.4.136](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.135...v0.4.136) (2026-12-08)
 
 
