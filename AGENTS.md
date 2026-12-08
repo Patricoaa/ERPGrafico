@@ -19,7 +19,7 @@ All are mandatory. [GOVERNANCE.md](docs/90-governance/GOVERNANCE.md) holds every
 - I1 · **Zero `any`** in TypeScript. Use Zod-derived types or `unknown` + type guard.
 - I2 · **No raw Tailwind colors** (`bg-red-500`), no literal hex/rgb in `className`/inline style, no `white`/`black` utilities. Semantic tokens only.
 - I3 · A feature never imports internals from another feature. Use the barrel `index.ts` or promote to `/shared`.
-- I4 · `@/lib/api` is importable only from `features/*/api/*`, `features/*/hooks/*` and `/hooks/*`.
+- I4 · `@/lib/api` is importable only from the data layer: `features/**/api.ts`, `features/**/api/*`, `features/**/hooks/*`, `/hooks/*` and `lib/*`. Importing only its `AUTH_*_EVENT` names is allowed anywhere.
 - I5 · No `useQuery` / `useMutation` directly in components. Wrap them in a feature hook.
 - I6 · **Shared components are imported via barrel only** (`@/components/shared` or `@/components/entity-view`), never the file path. Only exception: module augmentation of `@/components/entity-view/core/value-kinds` by feature value kinds.
 - I7 · `StatusBadge` is the ONLY authorized status renderer.

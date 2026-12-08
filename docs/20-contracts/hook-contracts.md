@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: hook-contracts
 status: active
 owner: frontend-team
-last_review: 2026-05-13
+last_review: 2026-12-08
 stability: contract-changes-require-ADR
 ---
 
@@ -474,14 +474,14 @@ Este contrato se respalda con barreras automáticas en ESLint y `tsc`. No es opt
 
 | Regla | Configurada en | Cubre | Severidad |
 |---|---|---|---|
-| `fsd/no-api-in-component` (custom) | [frontend/eslint-rules/fsd-no-api-in-component.mjs](../../frontend/eslint-rules/fsd-no-api-in-component.mjs) | `import … from '@/lib/api'` en `features/*/components/**` (invariante #5) | `warn` (sube a `error` al llegar a 0 violaciones) |
+| `data-layer/no-api-outside` (custom) | [frontend/eslint-rules/fsd-no-api-in-component.mjs](../../frontend/eslint-rules/fsd-no-api-in-component.mjs) | `@/lib/api` fuera de la capa de datos, en todo el frontend salvo tests (G31, ADR-0190) | `error` |
 | `require-staletime` (custom) | [frontend/eslint-rules/](../../frontend/eslint-rules/) | `useQuery({…})` sin `staleTime` (invariante #9 del contrato) | `error` — **pendiente de implementar** (no existe en `eslint-rules/`) |
 | `no-restricted-imports` | [frontend/eslint.config.mjs](../../frontend/eslint.config.mjs) | `useQuery`/`useMutation`/`useSuspenseQuery` directos en `features/*/components/**` (invariante #4) | `error` |
 | `no-restricted-imports` | [frontend/eslint.config.mjs](../../frontend/eslint.config.mjs) | `@/features/*/{components,hooks,api,types}/*` — cross-feature sin barrel | `error` |
 | `boundaries/dependencies` | [frontend/eslint.config.mjs](../../frontend/eslint.config.mjs) | `@/lib/api` en `components/shared/**` y `components/ui/**` | `error` |
 | TypeScript `strict` + `noImplicitAny` | [frontend/tsconfig.json](../../frontend/tsconfig.json) | Zero `any` (invariante #1) | `error` |
 
-> **Por qué `fsd/no-api-in-component` es una regla custom y no `no-restricted-imports`**: ESLint flat-config sobrescribe `no-restricted-imports` entre bloques que matchean los mismos archivos (las opciones no se mergean). Un segundo bloque con `no-restricted-imports` en `features/*/components/**` clobbearía la restricción `error` de tanstack ya existente. Una regla con nombre propio compone sin colisión y permite severidad independiente.
+> **Por qué `data-layer/no-api-outside` es una regla custom y no `no-restricted-imports`**: ESLint flat-config sobrescribe las opciones de `no-restricted-imports` entre bloques que matchean los mismos archivos. Una regla con nombre propio compone sin colisión.
 
 Métrica de progreso (correr antes de cualquier PR que toque la capa de datos):
 

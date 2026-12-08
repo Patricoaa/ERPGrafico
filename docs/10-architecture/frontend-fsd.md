@@ -3,7 +3,7 @@ layer: 10-architecture
 doc: frontend-fsd
 status: active
 owner: frontend-team
-last_review: 2026-04-23
+last_review: 2026-12-08
 ---
 
 # Frontend — Feature-Sliced Design
@@ -46,11 +46,12 @@ frontend/
 | `app/*` → `features/*/components/*` | ❌ use barrel |
 | `features/A` → `features/B/index.ts` | ✅ |
 | `features/A` → `features/B/components/*` | ❌ use barrel |
-| `features/*/api/*` → `lib/api` | ✅ |
-| `features/*/hooks/*` → `lib/api` | ✅ |
+| `features/**/api.ts`, `features/**/api/*` → `lib/api` | ✅ |
+| `features/**/hooks/*` → `lib/api` | ✅ |
 | `features/*/components/*` → `lib/api` | ❌ wrap in hook |
 | `components/*` → `lib/api` | ❌ wrap in hook |
-| `hooks/*` (global) → `lib/api` | ✅ |
+| `hooks/*` (global), `lib/*` → `lib/api` | ✅ |
+| any other file → only `AUTH_*_EVENT` names from `lib/api` | ✅ |
 | `components/ui/*` → anything app-specific | ❌ stays generic |
 
 ## Promotion criteria — when to move code

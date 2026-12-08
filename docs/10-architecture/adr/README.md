@@ -251,5 +251,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0186](0186-alta-manual-de-asientos-validada.md) | El alta y la edición manual de asientos validan las líneas en el servidor; estado y origen dejan de aceptarse del cliente (#561) | Accepted |
 | [0187](0187-numeracion-de-asientos-sin-huecos.md) | Numeración de asientos con contador bloqueado y sin huecos; los asientos se anulan en vez de borrarse; enmienda `deletion-policy.md` (#566) | Accepted |
 | [0188](0188-numeracion-de-documentos-con-contador.md) | Numeración de documentos (`SequenceService`) con contador bloqueado por modelo; borrar un documento puede dejar hueco (#573) | Accepted |
+| [0190](0190-controles-g11-g31-g43-g47.md) | Controles para G11, G31, G43 y G47; cambia el texto de G31 / I4 (#490) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
