@@ -79,7 +79,7 @@ class CoreSelector:
                 return "business"
             return "config"
 
-        logs = ActionLogSerializer(ActionLog.objects.all()[:limit], many=True).data
+        logs = ActionLogSerializer(ActionLog.objects.select_related("user")[:limit], many=True).data
 
         models = [
             # contacts
@@ -158,7 +158,7 @@ class CoreSelector:
         for m, t_slug, t_lbl in models:
             if not hasattr(m, "history"):
                 continue
-            for r in HistoricalRecordSerializer(m.history.all()[:limit], many=True).data:
+            for r in HistoricalRecordSerializer(m.history.select_related("history_user")[:limit], many=True).data:
                 verb = (
                     "creó"
                     if r["history_type"] == "+"

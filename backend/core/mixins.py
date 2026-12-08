@@ -105,7 +105,7 @@ class AuditHistoryMixin:
 
         from .serializers import HistoricalRecordSerializer
 
-        history = instance.history.all()
+        history = instance.history.select_related("history_user")
         serializer = HistoricalRecordSerializer(history, many=True)
         return Response(serializer.data)
 
