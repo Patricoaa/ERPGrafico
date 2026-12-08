@@ -638,12 +638,20 @@ class POSSessionSerializer(serializers.ModelSerializer):
     closed_by_name = serializers.SerializerMethodField()
     cash_movements = TreasuryMovementSerializer(source="movements", many=True, read_only=True)
     my_mode = serializers.SerializerMethodField()
+    opener_mode = serializers.SerializerMethodField()
 
     class Meta:
         from .models import POSSession
 
         model = POSSession
         fields = "__all__"
+
+    def get_opener_mode(self, obj):
+        """Modo de caja de quien abrió: el que hereda quien se une (ADR-0195)."""
+        cached = getattr(obj, "opener_devices", None)  # precargado por la vista (sin consulta por fila)
+        if cached is not None:
+            return cached[0].mode if cached else obj.Mode.SINGLE
+        return obj.mode_for(obj.user)
 
     def get_my_mode(self, obj):
         """Modo de caja del dispositivo que consulta (cada dispositivo tiene el suyo)."""

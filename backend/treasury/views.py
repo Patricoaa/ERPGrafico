@@ -1003,14 +1003,10 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
 
         # ADR-0109: expected_cash sin consultas por fila (arqueo o neto anotado)
         qs = annotate_ledger_cash_net(super().get_queryset().select_related("audit"))
-        if self.request.user.is_authenticated:  # modo de caja del dispositivo, sin consulta por fila
-            from django.db.models import Prefetch
+        if self.request.user.is_authenticated:
+            from .selectors import POSSelector
 
-            from .models import POSSessionDevice
-
-            qs = qs.prefetch_related(Prefetch(
-                "devices", queryset=POSSessionDevice.objects.filter(user=self.request.user), to_attr="my_devices"
-            ))
+            qs = POSSelector.with_device_modes(qs, self.request.user)
         from django.utils.dateparse import parse_date
         if raw := self.request.query_params.get("date_from"):
             if d := parse_date(raw):
@@ -1035,13 +1031,11 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["post"])
     def join_session(self, request, pk=None):
-        """El dispositivo se une a la sesión con su propio modo de caja (SINGLE | MULTI)."""
+        """El dispositivo se une a la sesión y hereda el modo de caja de quien la abrió."""
         from .pos_service import POSService
 
         try:
-            session = POSService.join_session(
-                session=self.get_object(), user=request.user, mode=request.data.get("mode") or "SINGLE"
-            )
+            session = POSService.join_session(session=self.get_object(), user=request.user)
         except ValidationError as e:
             return Response({"error": "; ".join(e.messages)}, status=400)
         session.__dict__.pop("my_devices", None)  # precarga previa al cambio de modo: ya no vale

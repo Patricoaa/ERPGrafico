@@ -264,13 +264,11 @@ class POSService:
         )
 
     @staticmethod
-    def join_session(*, session: POSSession, user, mode: str) -> POSSession:
-        """Registra el modo de caja con el que ``user`` se une a una sesión abierta."""
-        if mode not in POSSession.Mode.values:
-            raise ValidationError("Modo de caja inválido.")
+    def join_session(*, session: POSSession, user) -> POSSession:
+        """Une a ``user`` a una sesión abierta con el modo de caja de quien la abrió (ADR-0195)."""
         if session.status != POSSession.Status.OPEN:
             raise ValidationError("La sesión de caja está cerrada.")
-        session.set_device_mode(user, mode)
+        session.set_device_mode(user, session.mode_for(session.user))
         return session
 
     @staticmethod

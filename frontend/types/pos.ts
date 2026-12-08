@@ -164,8 +164,10 @@ export type POSSessionMode = 'SINGLE' | 'MULTI'
 
 export interface POSSession {
     id: number
-    /** Modo de caja de ESTE dispositivo en la sesión; cada dispositivo elige el suyo al abrirla o unirse. */
+    /** Modo de caja de ESTE dispositivo en la sesión: el que eligió al abrirla o el heredado al unirse. */
     my_mode: POSSessionMode
+    /** Modo de quien abrió: el que hereda quien se une (ADR-0195). */
+    opener_mode?: POSSessionMode
     terminal: number
     terminal_name?: string
     terminal_details?: {

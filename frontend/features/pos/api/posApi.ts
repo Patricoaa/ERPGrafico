@@ -1,7 +1,7 @@
 import api from '@/lib/api'
 import type { OperatorPurpose } from '@/lib/pos-operator'
 import { fetchPOSSessions } from '@/hooks/usePOSSessions'
-import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
+import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession } from '../types'
 
 /** Cliente por defecto del POS: solo se leen estos campos; el resto se conserva tal cual. */
 interface DefaultCustomer {
@@ -90,9 +90,9 @@ export const posApi = {
     registerManualMovement: (id: number, payload: Record<string, unknown>) =>
         api.post<unknown>(`/treasury/pos-sessions/${id}/register_manual_movement/`, payload).then(r => r.data),
 
-    /** El dispositivo se une a una sesión abierta con su propio modo de caja. */
-    joinSession: (sessionId: number, mode: POSSessionMode) =>
-        api.post<POSSession>(`/treasury/pos-sessions/${sessionId}/join_session/`, { mode }).then(r => r.data),
+    /** El dispositivo se une a una sesión abierta y hereda el modo de caja de quien la abrió. */
+    joinSession: (sessionId: number) =>
+        api.post<POSSession>(`/treasury/pos-sessions/${sessionId}/join_session/`).then(r => r.data),
 
     // ── Operador de caja multiusuario ──
     listOperators: (sessionId: number, purpose: OperatorPurpose) =>

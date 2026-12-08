@@ -10,7 +10,7 @@ author: backend-team
 
 **Relacionado:** ADR-0122 (eliminación del PIN de POS), ADR-0091 (edit policy), ADR-0121 (panel de ventas del POS). Spec: `docs/superpowers/specs/2026-11-10-pos-modo-multiusuario-operador-design.md`.
 
-**Ajustado por:** ADR-0193 (elegibilidad de quien abrió para cerrar).
+**Ajustado por:** ADR-0193 (elegibilidad de quien abrió para cerrar), ADR-0195 (quien se une hereda el modo).
 
 ## Contexto
 
