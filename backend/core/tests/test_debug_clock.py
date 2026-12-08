@@ -33,9 +33,8 @@ def _reset_debug_clock():
 
 
 @pytest.fixture
-def enabled(monkeypatch):
-    monkeypatch.setenv("DEBUG_CLOCK_ENABLED", "1")
-    with override_settings(DEBUG=True):
+def enabled():
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=True):
         yield
 
 
@@ -91,9 +90,8 @@ def test_apply_is_idempotent_for_same_offset(enabled):
     assert debug_clock._traveller is traveller
 
 
-def test_disabled_when_not_debug(monkeypatch):
-    monkeypatch.setenv("DEBUG_CLOCK_ENABLED", "1")
-    with override_settings(DEBUG=False):
+def test_disabled_when_not_debug():
+    with override_settings(DEBUG=False, DEBUG_CLOCK_ENABLED=True):
         assert not debug_clock.is_enabled()
         from django.core.cache import cache
 
@@ -107,9 +105,8 @@ def test_disabled_when_not_debug(monkeypatch):
             assert str(exc.value) == DISABLED_MSG
 
 
-def test_disabled_without_env(monkeypatch):
-    monkeypatch.delenv("DEBUG_CLOCK_ENABLED", raising=False)
-    with override_settings(DEBUG=True):
+def test_disabled_without_flag():
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=False):
         assert not debug_clock.is_enabled()
 
 
@@ -125,16 +122,16 @@ def test_command_set_show_reset(enabled, capsys):
     assert debug_clock.current_offset() is None
 
 
-def test_server_time_reports_flag(db, monkeypatch):
+def test_server_time_reports_flag(db):
     client = APIClient()
     client.force_authenticate(User.objects.create_user(username="plain", password="x"))
-    monkeypatch.delenv("DEBUG_CLOCK_ENABLED", raising=False)
-    data = client.get(SERVER_TIME_URL).json()
-    assert data["debug_clock"] is False
-    assert data["debug_tools"] is False
 
-    monkeypatch.setenv("DEBUG_CLOCK_ENABLED", "1")
-    with override_settings(DEBUG=True):
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=False):
+        data = client.get(SERVER_TIME_URL).json()
+        assert data["debug_clock"] is False
+        assert data["debug_tools"] is False
+
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=True):
         data = client.get(SERVER_TIME_URL).json()
         assert data["debug_clock"] is False
         assert data["debug_tools"] is True
@@ -146,21 +143,29 @@ def test_server_time_reports_flag(db, monkeypatch):
         assert data["date"] == "2026-11-13"
 
 
-def test_clock_endpoint_404_when_disabled(superuser_client, monkeypatch):
+def test_clock_endpoint_404_when_disabled(superuser_client):
     client, _ = superuser_client
-    monkeypatch.delenv("DEBUG_CLOCK_ENABLED", raising=False)
-    assert client.get(CLOCK_URL).status_code == 404
-    assert client.post(CLOCK_URL, {"datetime": "2026-11-13T17:35"}, format="json").status_code == 404
-    assert client.delete(CLOCK_URL).status_code == 404
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=False):
+        assert client.get(CLOCK_URL).status_code == 404
+        assert client.post(CLOCK_URL, {"datetime": "2026-11-13T17:35"}, format="json").status_code == 404
+        assert client.delete(CLOCK_URL).status_code == 404
 
 
-def test_clock_endpoint_requires_superuser(db, enabled):
+def test_clock_endpoint_404_when_debug_disabled(superuser_client):
+    client, _ = superuser_client
+    with override_settings(DEBUG=False, DEBUG_CLOCK_ENABLED=True):
+        assert client.get(CLOCK_URL).status_code == 404
+        assert client.post(CLOCK_URL, {"datetime": "2026-11-13T17:35"}, format="json").status_code == 404
+        assert client.delete(CLOCK_URL).status_code == 404
+
+
+def test_clock_endpoint_404_for_non_superuser(db, enabled):
     staff = User.objects.create_user(username="staffer", password="x", is_staff=True)
     client = APIClient()
     client.force_authenticate(staff)
-    assert client.get(CLOCK_URL).status_code == 403
-    assert client.post(CLOCK_URL, {"datetime": "2026-11-13T17:35"}, format="json").status_code == 403
-    assert client.delete(CLOCK_URL).status_code == 403
+    assert client.get(CLOCK_URL).status_code == 404
+    assert client.post(CLOCK_URL, {"datetime": "2026-11-13T17:35"}, format="json").status_code == 404
+    assert client.delete(CLOCK_URL).status_code == 404
     anon = APIClient()
     assert anon.get(CLOCK_URL).status_code in (401, 403)
 
@@ -217,24 +222,23 @@ def test_celery_prerun_applies_clock(enabled):
     assert debug_clock.is_active()
 
 
-def test_celery_prerun_noop_when_disabled(monkeypatch):
+def test_celery_prerun_noop_when_disabled():
     from django.core.cache import cache
 
     from config.celery import apply_debug_clock_for_task
 
-    monkeypatch.delenv("DEBUG_CLOCK_ENABLED", raising=False)
-    cache.set(debug_clock.CACHE_KEY, 3600.0, None)
-    apply_debug_clock_for_task()
-    assert not debug_clock.is_active()
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=False):
+        cache.set(debug_clock.CACHE_KEY, 3600.0, None)
+        apply_debug_clock_for_task()
+        assert not debug_clock.is_active()
 
 
-def test_jwt_leeway_only_with_debug_and_env():
+def test_jwt_leeway_only_with_debug_and_flag():
     from config.settings import _jwt_leeway
 
-    assert _jwt_leeway(True, "1") == timedelta(days=366)
-    assert _jwt_leeway(False, "1") is None
-    assert _jwt_leeway(True, None) is None
-    assert _jwt_leeway(True, "0") is None
+    assert _jwt_leeway(True, True) == timedelta(days=366)
+    assert _jwt_leeway(False, True) is None
+    assert _jwt_leeway(True, False) is None
 
 
 def test_jwt_token_validates_after_clock_moves_back_with_leeway(enabled, monkeypatch, settings):
@@ -255,5 +259,20 @@ def test_jwt_token_validates_after_clock_moves_back_with_leeway(enabled, monkeyp
     with pytest.raises(TokenError):  # sin leeway, el iat queda en el futuro
         AccessToken(token)
 
-    monkeypatch.setattr(AccessToken, "_token_backend", backend(_jwt_leeway(True, "1")))
+    monkeypatch.setattr(AccessToken, "_token_backend", backend(_jwt_leeway(True, True)))
     AccessToken(token)  # con el leeway de desarrollo, valida
+
+
+def test_system_check_rejects_clock_outside_debug():
+    from core.checks import debug_clock_configuration
+
+    with override_settings(DEBUG=False, DEBUG_CLOCK_ENABLED=True):
+        errors = debug_clock_configuration(None)
+    assert [error.id for error in errors] == ["core.E001"]
+
+
+def test_system_check_accepts_clock_in_debug():
+    from core.checks import debug_clock_configuration
+
+    with override_settings(DEBUG=True, DEBUG_CLOCK_ENABLED=True):
+        assert debug_clock_configuration(None) == []

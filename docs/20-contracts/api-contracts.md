@@ -1322,7 +1322,7 @@ GET    /api/core/entity-prefixes/   prefijos de display id por entidad
 GET    /api/core/entity-config/     configuración de entidades (getEntityConfig)
 GET    /api/core/search/            Universal Search
 GET    /api/core/server-time/       hora del servidor (useServerDate); incluye `debug_clock` (reloj alterado activo) y `debug_tools` (herramientas de depuración disponibles)
-GET|POST|DELETE /api/core/debug/clock/   reloj de depuración (ADR-0139 D4): ver, fijar (body: `datetime` local `AAAA-MM-DDTHH:MM`) y restablecer; superusuario, 404 si `DEBUG_CLOCK_ENABLED` no está activo
+GET|POST|DELETE /api/core/debug/clock/   reloj de depuración (ADR-0139 D4, ADR-0192): ver, fijar (body: `datetime` local `AAAA-MM-DDTHH:MM`) y restablecer; superusuario, 404 si `DEBUG_CLOCK_ENABLED` no está activo o si el usuario autenticado no es superusuario
 GET    /api/core/status/            estado del sistema
 
 # Auth propio

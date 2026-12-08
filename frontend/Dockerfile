@@ -40,6 +40,10 @@ COPY . .
 
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# Tercera llave del reloj de depuración (ADR-0192). Por defecto apagada en el
+# build de producción; solo un build de pruebas debe pasar `true`.
+ARG NEXT_PUBLIC_DEBUG_TOOLS=false
+ENV NEXT_PUBLIC_DEBUG_TOOLS=${NEXT_PUBLIC_DEBUG_TOOLS}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_OPTIONS="--max-old-space-size=3584"
 
