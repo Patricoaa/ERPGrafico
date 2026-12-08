@@ -1,0 +1,41 @@
+---
+id: 0189
+title: Excepciones de permiso declaradas y caja sin escritura genérica
+status: Accepted
+date: 2026-12-08
+author: core-team
+---
+
+# 0189 — Excepciones de permiso declaradas y caja sin escritura genérica
+
+Issue #490.
+
+## Contexto
+
+G40 pedía el permiso estándar en cada vista, sin control. `POSSessionViewSet` lo reemplazaba por «basta
+estar autenticado» sobre un `ModelViewSet`: se comprobó que un usuario sin permisos podía editar y borrar
+una sesión de caja abierta, unirse a ella y pasar la autorización para registrar movimientos de efectivo.
+
+## Decisión
+
+1. Las sesiones de caja no tienen `POST` / `PUT` / `PATCH` / `DELETE` genéricos (`ReadOnlyModelViewSet`).
+2. `open_session`, `join_session`, `register_manual_movement`, `identify_operator` y `release_operator`
+   exigen `treasury.add_treasurymovement`.
+3. Toda vista o acción que se aparte de `StandardizedModelPermissions` / `require_perms`, o que decida sus
+   permisos con `get_permissions`, se declara con su motivo en `PERMISSION_EXCEPTIONS`
+   (`backend/core/tests/test_rbac_action_coverage.py`). Una entrada sin uso también falla.
+
+## Consecuencias
+
+- Ruptura de API sin periodo paralelo (G48): la web no usaba las operaciones retiradas.
+- Quien opere la caja necesita el permiso en la cuenta con que inicia sesión el dispositivo. Lo traen los
+  roles Ventas, Administración y Finanzas y Tesorero; un rol a medida o Gerencia deben recibirlo.
+- El control comprueba que la excepción esté declarada, no que su motivo siga siendo cierto: si cambia la
+  lógica de un `get_permissions` ya declarado, lo cubre la revisión humana.
+- Quedan abiertos: lectura de sesiones (#575), permiso de cierre (#576) y la lectura de la bitácora de
+  acciones (`ActionLogViewSet`).
+
+## Alternativas
+
+- Exigir `change_possession` / `delete_possession`: seguiría permitiendo alterar a mano el historial de caja.
+- Permiso nuevo «operar caja»: más preciso, pero obliga a reasignar roles a los usuarios existentes.

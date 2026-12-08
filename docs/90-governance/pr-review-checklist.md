@@ -3,7 +3,7 @@ layer: 90-governance
 doc: pr-review-checklist
 status: active
 owner: core-team
-last_review: 2026-11-06
+last_review: 2026-12-08
 ---
 
 # PR Review Checklist
@@ -33,7 +33,7 @@ Reviewer pastes or ticks before approving. Author self-reviews first.
 ## Visual / UI
 
 - [ ] Semantic tokens only (no `bg-red-500` etc).
-- [ ] 8pt grid respected.
+- [ ] 4pt grid respected.
 - [ ] `h-10` minimum interactive height.
 - [ ] `StatusBadge` only for statuses.
 - [ ] Three states handled (loading / empty / error).
@@ -55,7 +55,7 @@ Reviewer pastes or ticks before approving. Author self-reviews first.
 
 ## Security
 
-- [ ] Permission class on new viewsets.
+- [ ] Default permission class on new viewsets; any departure declared in `PERMISSION_EXCEPTIONS` (ADR-0189).
 - [ ] No secrets in code or logs.
 - [ ] File uploads validated (size + MIME + content).
 - [ ] PII not logged.

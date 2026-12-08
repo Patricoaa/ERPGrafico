@@ -10,34 +10,8 @@ from __future__ import annotations
 
 from django.urls import get_resolver
 
+from core.api.permissions import StandardizedModelPermissions, require_perms
 from core.tests.test_permission_references import permission_catalog
-
-# Lista PERMANENTE de vistas que son legítimamente IsAuthenticated-only.
-# Solo cambia cuando una vista cambia fundamentalmente de categoría.
-AUTHENTICATED_ONLY_VIEWS: frozenset[str] = frozenset({
-    # --- ViewSet-based personal/read-only views ---
-    "core.views.BackgroundJobViewSet",
-    "core.views.ChangePasswordView",
-    "core.views.CurrentUserView",
-    "core.views.GlobalAuditLogView",
-    "core.views.MyProfilePayrollPreviewView",
-    "core.views.MyProfileView",
-    "core.views.UserPreferenceView",
-    "sales.pricing_views.PricingViewSet",
-    # --- @api_view system/utility endpoints (read-only or personal) ---
-    "core.api.documents.document_ref",
-    "core.api.documents.document_relations",
-    "core.api.documents.document_pdf",  # ADR-0169: exige view_permission(label) vía _denied
-    "core.api.search.universal_search",
-    "core.views.entity_config",
-    "core.views.entity_prefixes",
-    "core.views.logout_view",
-    "core.views.server_time",
-    "core.views.system_status",
-    # --- DRF built-in views ---
-    "rest_framework.routers.APIRootView",
-})
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -145,16 +119,18 @@ def test_modelless_views_declare_permissions():
       1. Its static permission_classes includes a require_perms()-based class.
       2. It overrides get_permissions() for dynamic permission dispatch.
       3. Its action_permissions covers all write extra-actions (no missing keys).
-      4. Its qualified name is in AUTHENTICATED_ONLY_VIEWS (personal endpoints).
+      4. It is a declared exception in PERMISSION_EXCEPTIONS (ADR-0189).
     """
     failing: list[str] = []
     for cls in _viewset_classes():
+        if cls.__module__.startswith("rest_framework"):  # el índice del router solo lista URLs
+            continue
         if not _is_modelless(cls):
             continue
         qname = f"{cls.__module__}.{cls.__name__}"
 
-        # Condition 4: explicitly listed as personal/public
-        if qname in AUTHENTICATED_ONLY_VIEWS:
+        # Condition 4: declared exception
+        if qname in PERMISSION_EXCEPTIONS:
             continue
 
         # Condition 1: static require_perms
@@ -169,7 +145,7 @@ def test_modelless_views_declare_permissions():
         # This condition applies only to ViewSet classes (with get_extra_actions).
         # Non-ViewSet classes (WrappedAPIView from @api_view) cannot satisfy this
         # condition; they must use require_perms (condition 1), override
-        # get_permissions (condition 2), or be listed in AUTHENTICATED_ONLY_VIEWS
+        # get_permissions (condition 2), or be listed in PERMISSION_EXCEPTIONS
         # (condition 4).
         if hasattr(cls, "get_extra_actions"):
             ap = getattr(cls, "action_permissions", {})
@@ -187,7 +163,7 @@ def test_modelless_views_declare_permissions():
 
     assert not failing, (
         "Estas vistas sin modelo no declaran permisos suficientes "
-        "(usa require_perms, action_permissions, o agrégala a AUTHENTICATED_ONLY_VIEWS):\n  "
+        "(usa require_perms, action_permissions, o agrégala a PERMISSION_EXCEPTIONS):\n  "
         + "\n  ".join(sorted(failing))
     )
 
@@ -289,16 +265,152 @@ def test_edit_post_actions_need_change_not_add(db):
             )
 
 
-def test_authenticated_only_views_still_exist():
-    """
-    Every entry in AUTHENTICATED_ONLY_VIEWS must correspond to a class registered
-    in the URL conf.  Orphan entries must be removed.
-    """
-    registered = {
-        f"{cls.__module__}.{cls.__name__}" for cls in _viewset_classes()
-    }
-    orphans = AUTHENTICATED_ONLY_VIEWS - registered
-    assert not orphans, (
-        "Estas entradas de AUTHENTICATED_ONLY_VIEWS ya no tienen una vista registrada. "
-        "Quítalas del baseline:\n  " + "\n  ".join(sorted(orphans))
+# ---------------------------------------------------------------------------
+# ADR-0189 — G40: toda excepción al permiso estándar se declara
+# ---------------------------------------------------------------------------
+
+
+# Vistas que se apartan del permiso estándar, con su motivo (ADR-0189). Revisar antes de añadir.
+_EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
+    "Sin sesión por diseño: ingreso, refresco de token y marca de la pantalla de ingreso.": (
+        "core.views.CustomTokenObtainPairView",
+        "core.views.CustomTokenRefreshView",
+        "core.views.CompanySettingsViewSet.branding",
+    ),
+    "Solo actúa sobre la propia cuenta o datos del usuario autenticado.": (
+        "core.views.ChangePasswordView",
+        "core.views.CurrentUserView",
+        "core.views.UserPreferenceView",
+        "core.views.MyProfileView",
+        "core.views.MyProfilePayrollPreviewView",
+        "core.views.logout_view",
+        "core.views.BackgroundJobViewSet",
+    ),
+    "Bandeja personal: filas filtradas por usuario en el selector (ADR-0104).": (
+        "workflow.views.NotificationViewSet",
+    ),
+    "Datos de sistema de solo lectura que la interfaz necesita para cualquier usuario.": (
+        "core.views.entity_config",
+        "core.views.entity_prefixes",
+        "core.views.server_time",
+        "core.views.system_status",
+        "accounting.views.AccountingSettingsViewSet.vat",
+        "tax.views.TaxPeriodViewSet.check_closed",
+        "tax.views.AccountingPeriodViewSet.check_closed",
+        "sales.pricing_views.PricingViewSet",
+    ),
+    "Comprueba el permiso de cada documento dentro de la vista (ADR-0169 en el PDF).": (
+        "core.api.documents.document_pdf",
+        "core.api.documents.document_ref",
+        "core.api.documents.document_relations",
+        "core.api.search.universal_search",
+    ),
+    "Lista unida: cada fuente comprueba el permiso de su propio viewset (ADR-0158).": (
+        "sales.views.SaleFulfillmentViewSet",
+        "purchasing.views.PurchaseFulfillmentViewSet",
+    ),
+    "Visibilidad heredada del registro comentado (require_target_access, ADR-0111).": (
+        "workflow.comments.views.CommentViewSet",
+    ),
+    "`current` exige view_/change_ del modelo de ajustes con require_perms; el resto es estándar.": (
+        "accounting.rcv_views.RCVSettingsViewSet",
+        "accounting.views.AccountingSettingsViewSet",
+        "hr.views.GlobalHRSettingsViewSet",
+        "sales.views.SalesSettingsViewSet",
+        "treasury.views.TerminalSyncSettingsViewSet",
+        "workflow.views.WorkflowSettingsViewSet",
+    ),
+    "Cada acción exige un permiso explícito con require_perms.": (
+        "treasury.views.TreasuryDashboardViewSet",
+    ),
+    "Solo lectura de listas para cualquier autenticado (ADR-0123/0124); lo demás es estándar.": (
+        "treasury.views.POSTerminalViewSet",
+        "treasury.views.BankViewSet",
+        "workflow.views.TaskViewSet",
+    ),
+    "Herramienta de desarrollo: solo superusuario y solo con DEBUG.": (
+        "core.debug_clock_views.DebugClockView",
+    ),
+    "Operar exige add_treasurymovement y no hay escritura genérica (ADR-0189). Lectura abierta: #575. Cierre por autoría: #576.": (
+        "treasury.views.POSSessionViewSet",
+    ),
+    "Pendiente de decidir: la bitácora de acciones es legible por cualquier usuario autenticado.": (
+        "core.views.ActionLogViewSet",
+    ),
+}
+PERMISSION_EXCEPTIONS: dict[str, str] = {
+    view: reason for reason, views in _EXCEPTION_GROUPS.items() for view in views
+}
+
+
+def _is_strict(permission_classes) -> bool:
+    """True if some class is the standard model permission or a require_perms() one."""
+    return any(
+        (isinstance(pc, type) and issubclass(pc, StandardizedModelPermissions))
+        or hasattr(pc, "required_perms")
+        for pc in permission_classes
     )
+
+
+def _departs(cls) -> bool:
+    """True if the view drops the standard permission or decides permissions on its own."""
+    own_dispatch = any(
+        "get_permissions" in klass.__dict__ and not klass.__module__.startswith("rest_framework")
+        for klass in cls.__mro__
+    )
+    return own_dispatch or not _is_strict(getattr(cls, "permission_classes", []))
+
+
+def _departures() -> set[str]:
+    found = set()
+    for cls in _viewset_classes():
+        if cls.__module__.startswith("rest_framework"):
+            continue
+        qname = f"{cls.__module__}.{cls.__name__}"
+        if _departs(cls):
+            found.add(qname)
+        for action in getattr(cls, "get_extra_actions", list)():
+            override = action.kwargs.get("permission_classes")
+            if override is not None and not _is_strict(override):
+                found.add(f"{qname}.{action.__name__}")
+    return found
+
+
+def test_departure_detector():
+    from rest_framework import viewsets
+    from rest_framework.permissions import IsAuthenticated
+
+    class OwnPermissionsMixin:
+        def get_permissions(self):
+            return []
+
+    class Inherited(OwnPermissionsMixin, viewsets.ViewSet):
+        permission_classes = [StandardizedModelPermissions]
+
+    class Weakened(viewsets.ViewSet):
+        permission_classes = [IsAuthenticated]
+
+    class Standard(viewsets.ModelViewSet):
+        permission_classes = [IsAuthenticated, StandardizedModelPermissions]
+
+    class Explicit(viewsets.ViewSet):
+        permission_classes = [require_perms("core.view_actionlog")]
+
+    assert _departs(Inherited)
+    assert _departs(Weakened)
+    assert not _departs(Standard)
+    assert not _departs(Explicit)
+
+
+def test_permission_departures_are_declared():
+    missing = _departures() - PERMISSION_EXCEPTIONS.keys()
+    assert not missing, (
+        "Usa el permiso estándar o require_perms, o declara la excepción con su motivo en "
+        "PERMISSION_EXCEPTIONS (ADR-0189):\n  " + "\n  ".join(sorted(missing))
+    )
+
+
+def test_permission_exceptions_are_not_stale_and_have_a_reason():
+    stale = PERMISSION_EXCEPTIONS.keys() - _departures()
+    assert not stale, "Quita estas entradas, ya no son excepciones:\n  " + "\n  ".join(sorted(stale))
+    assert all(reason.strip() for reason in PERMISSION_EXCEPTIONS.values())

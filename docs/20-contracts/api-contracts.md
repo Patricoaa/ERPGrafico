@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: api-contracts
 status: active
 owner: backend-team
-last_review: 2026-11-06
+last_review: 2026-12-08
 stability: contract-changes-require-ADR
 ---
 
@@ -863,7 +863,8 @@ GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
 GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal
-GET/POST/PATCH/DELETE   /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta, solo lectura; `open_session` acepta `mode`)
+GET                     /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta, solo lectura; `open_session` acepta `mode`)
+POST                    /api/treasury/pos-sessions/open_session/           abre la caja. Abrir, unirse, mover efectivo e identificar/liberar operador exigen `treasury.add_treasurymovement`; no hay escritura genérica (ADR-0189)
 POST                    /api/treasury/pos-sessions/{id}/join_session/       el dispositivo se une con su modo {mode}
 GET                     /api/treasury/pos-sessions/{id}/operators/          operadores elegibles (ADR-0125)
 POST                    /api/treasury/pos-sessions/{id}/identify_operator/  emite el pase {operator_id, tab_key, purpose, target_type?, target_id?}
