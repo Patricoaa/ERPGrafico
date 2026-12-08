@@ -42,9 +42,12 @@ def _period_range(year: int, month: int) -> tuple[date, date]:
 def printable_accounting_periods() -> QuerySet[AccountingPeriod]:
     from accounting.models import JournalEntry
 
-    entries = JournalEntry.objects.annotate(
-        total_debit=Coalesce(Sum("items__debit"), ZERO), total_credit=Coalesce(Sum("items__credit"), ZERO)
-    ).order_by("date", "id")
+    # Los anulados conservan su número y sus líneas, pero no son movimientos del período.
+    entries = (
+        JournalEntry.objects.exclude(status=JournalEntry.State.CANCELLED)
+        .annotate(total_debit=Coalesce(Sum("items__debit"), ZERO), total_credit=Coalesce(Sum("items__credit"), ZERO))
+        .order_by("date", "id")
+    )
     return AccountingPeriod.objects.select_related("tax_period", "closed_by").prefetch_related(
         Prefetch("journal_entries", queryset=entries)
     )

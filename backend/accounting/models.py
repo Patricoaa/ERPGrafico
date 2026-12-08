@@ -4,8 +4,9 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
-from django.db.models import Exists, OuterRef
+from django.db import models, transaction
+from django.db.models import Exists, Max, OuterRef
+from django.db.models.functions import Cast
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
@@ -569,20 +570,23 @@ class JournalEntry(AuditedModel):
                     )
 
         # 3. Standard Field Assignments
-        if not self.number:
-            # Simple auto-numbering
-            last_entry = JournalEntry.objects.all().order_by("id").last()
-            if last_entry and last_entry.number:
-                try:
-                    self.number = str(int(last_entry.number) + 1)
-                except ValueError:
-                    self.number = "000001"
-            else:
-                self.number = "000001"
-        super().save(*args, **kwargs)
+        if self.number:
+            super().save(*args, **kwargs)
+            return
+
+        # Número y fila en la misma transacción: si algo falla, el número no se consume.
+        try:
+            with transaction.atomic():
+                self.number = JournalEntrySequence.take_next()
+                super().save(*args, **kwargs)
+        except Exception:
+            self.number = None
+            raise
 
     def delete(self, *args, **kwargs):
-        super().delete(*args, **kwargs)
+        raise ValidationError(
+            _("Un asiento contable no se elimina: anúlelo (JournalEntryService.void).")
+        )
 
     @property
     @property
@@ -613,6 +617,36 @@ class JournalEntry(AuditedModel):
             "object_id": self.source_object_id,
             "display": str(self.source_document),
         }
+
+
+class JournalEntrySequence(TimeStampedModel):
+    """
+    Último número de asiento entregado, en una sola fila. Quien numera la bloquea hasta confirmar su
+    transacción: así no hay dos asientos con el mismo número ni huecos por una operación revertida.
+    """
+
+    last_number = models.PositiveBigIntegerField(default=0)
+
+    @classmethod
+    def lock(cls) -> "JournalEntrySequence":
+        """La fila, bloqueada. Exige una transacción abierta."""
+        sequence, _created = cls.objects.select_for_update().get_or_create(
+            pk=1, defaults={"last_number": cls._highest_existing_number}
+        )
+        return sequence
+
+    @classmethod
+    def take_next(cls) -> str:
+        sequence = cls.lock()
+        sequence.last_number += 1
+        sequence.save(update_fields=["last_number", "updated_at"])
+        return str(sequence.last_number)
+
+    @staticmethod
+    def _highest_existing_number() -> int:
+        numbered = JournalEntry.objects.filter(number__regex=r"^[0-9]+$")
+        highest = numbered.aggregate(highest=Max(Cast("number", models.BigIntegerField())))["highest"]
+        return highest or 0
 
 
 class JournalItem(TimeStampedModel):

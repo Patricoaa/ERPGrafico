@@ -7,6 +7,7 @@ from accounting.models import (
     Budget,
     BudgetItem,
     JournalEntry,
+    JournalEntrySequence,
     JournalItem,
 )
 from billing.models import Invoice
@@ -68,6 +69,7 @@ class Command(BaseCommand):
             (StockMove, "StockMove"),
             (JournalItem, "JournalItem"),
             (JournalEntry, "JournalEntry"),
+            (JournalEntrySequence, "JournalEntrySequence"),
             (PricingRule, "PricingRule"),
             (Product, "Product"),
             (ProductCategory, "ProductCategory"),

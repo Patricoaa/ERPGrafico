@@ -995,7 +995,9 @@ class NoteCheckoutService:
         if workflow.invoice.status == Invoice.Status.DRAFT:
             # Delete associated journal entry if exists
             if workflow.invoice.journal_entry:
-                workflow.invoice.journal_entry.delete()
+                from accounting.services import JournalEntryService
+
+                JournalEntryService.void(workflow.invoice.journal_entry)
 
             # Save workflow state before deleting the invoice to avoid FK validation errors
             workflow.save(update_fields=["current_stage", "notes"])

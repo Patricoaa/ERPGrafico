@@ -1120,7 +1120,7 @@ class PurchasingService:
             from tax.services import validate_period_open
 
             validate_period_open(receipt.journal_entry.date, action="cancelar la recepción")
-            receipt.journal_entry.delete()
+            JournalEntryService.void(receipt.journal_entry)
 
         # 3. Mark as CANCELLED
         receipt.status = PurchaseReceipt.Status.CANCELLED
@@ -1570,7 +1570,7 @@ class PurchasingService:
                 from tax.services import validate_period_open
 
                 validate_period_open(order.journal_entry.date, action="cancelar la orden")
-                order.journal_entry.delete()
+                JournalEntryService.void(order.journal_entry)
 
             order.status = PurchaseOrder.Status.CANCELLED
             order.save()
