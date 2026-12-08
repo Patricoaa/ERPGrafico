@@ -1,10 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import { DeviceDrawer } from "../DeviceDrawer"
 import { ProviderDrawer } from "../ProviderDrawer"
 import type { PaymentTerminalDevice, PaymentTerminalProvider } from "../../types"
 
-const m = vi.hoisted(() => ({ can: vi.fn<(permission: string) => boolean>(() => true) }))
+const m = vi.hoisted(() => ({
+    can: vi.fn<(permission: string) => boolean>(() => true),
+    createProvider: vi.fn(),
+    updateProvider: vi.fn(),
+}))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => null }))
 vi.mock("@/components/providers", () => ({ useGlobalModals: () => ({ openEntity: vi.fn() }) }))
@@ -13,7 +17,7 @@ vi.mock("@/components/selectors/TreasuryAccountSelector", () => ({ TreasuryAccou
 vi.mock("@/components/selectors/AdvancedContactSelector", () => ({ AdvancedContactSelector: () => null }))
 vi.mock("@/components/selectors/ProductSelector", () => ({ ProductSelector: () => null }))
 vi.mock("../../hooks/useTerminalProviders", () => ({
-    useTerminalProviders: () => ({ providers: [], createProvider: vi.fn(), updateProvider: vi.fn(), deleteProvider: vi.fn() }),
+    useTerminalProviders: () => ({ providers: [], createProvider: m.createProvider, updateProvider: m.updateProvider, deleteProvider: vi.fn() }),
     useTerminalDevices: () => ({ devices: [], createDevice: vi.fn(), updateDevice: vi.fn(), deleteDevice: vi.fn() }),
 }))
 
@@ -69,5 +73,31 @@ describe("ProviderDrawer sobre EntityDrawer (ADR-0170)", () => {
         render(<ProviderDrawer open onOpenChange={vi.fn()} provider={provider} />)
         expect(screen.getByText("No tienes permiso para editar proveedor de terminal de cobro")).toBeInTheDocument()
         expect(screen.getByDisplayValue("TUU")).toBeDisabled()
+    })
+
+    it("proveedor TUU: sin campo de API key y con enlace a Integraciones", () => {
+        render(<ProviderDrawer open onOpenChange={vi.fn()} provider={provider} />)
+        expect(screen.queryByText("API key")).toBeNull()
+        expect(document.querySelector('input[type="password"]')).toBeNull()
+        expect(screen.getByRole("link", { name: "Configuración Global → Integraciones → TUU" }))
+            .toHaveAttribute("href", "/settings/integrations/tuu")
+    })
+
+    it("editar no envía el tipo ni la key: un drawer desactualizado no devuelve el proveedor a Manual", async () => {
+        m.updateProvider.mockReset().mockResolvedValue(undefined)
+        render(<ProviderDrawer open onOpenChange={vi.fn()} provider={{ ...provider, provider_type: "MANUAL" }} />)
+        fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }))
+        await waitFor(() => expect(m.updateProvider).toHaveBeenCalledTimes(1))
+        const { data } = m.updateProvider.mock.calls[0][0] as { data: Record<string, unknown> }
+        expect(data).not.toHaveProperty("provider_type")
+        expect(data).not.toHaveProperty("api_key")
+    })
+
+    it("crear registra el proveedor como Manual", async () => {
+        m.createProvider.mockReset().mockResolvedValue(undefined)
+        render(<ProviderDrawer open onOpenChange={vi.fn()} />)
+        fireEvent.change(screen.getByPlaceholderText("Ej: Transbank Local Primary"), { target: { value: "Nuevo" } })
+        fireEvent.click(screen.getByRole("button", { name: "Crear Proveedor de terminal de cobro" }))
+        await waitFor(() => expect(m.createProvider).toHaveBeenCalledWith(expect.objectContaining({ provider_type: "MANUAL" })))
     })
 })
