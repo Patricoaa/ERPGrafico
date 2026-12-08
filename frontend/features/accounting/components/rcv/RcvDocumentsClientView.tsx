@@ -82,7 +82,7 @@ export function RcvDocumentsClientView({ direction }: { direction: RcvDirection 
                     table={views.table}
                     card={views.card}
                     emptyTitle="Aún no hay documentos importados"
-                    emptyDescription="Configura el RCV en Contabilidad → Configuración → RCV / SII o usa «Sincronizar ahora»."
+                    emptyDescription="Configura el RCV en Configuración Global → Integraciones → SimpleAPI o usa «Sincronizar ahora»."
                     emptyAction={importAction}
                     onResetFilters={search.clearAll}
                 />

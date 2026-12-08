@@ -57,6 +57,16 @@ export const SETTINGS_TABS = [
             { value: "policies", label: "Políticas", iconName: "shield-check", href: "/settings/workflow/policies" },
         ]
     },
+    {
+        value: "integrations",
+        label: "Integraciones",
+        iconName: "plug",
+        href: "/settings/integrations",
+        subTabs: [
+            { value: "simpleapi", label: "SimpleAPI", iconName: "plug", href: "/settings/integrations/simpleapi" },
+            { value: "tuu", label: "TUU", iconName: "credit-card", href: "/settings/integrations/tuu" },
+        ]
+    },
 ]
 
 export function SettingsHeader() {
@@ -108,6 +118,9 @@ export function SettingsHeader() {
                     description: "Automatización de procesos y reglas de negocio transversales.", 
                     iconName: "git-branch" 
                 }
+            case 'integrations':
+                if (subActiveValue === 'tuu') return { title: "TUU", description: "API keys por proveedor y sincronización de ventas.", iconName: "credit-card" }
+                return { title: "SimpleAPI", description: "Credenciales SII, importación del RCV y API keys.", iconName: "plug" }
             default:
                 return { 
                     title: "Configuración Global", 

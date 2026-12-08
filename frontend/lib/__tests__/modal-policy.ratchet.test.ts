@@ -103,7 +103,6 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/treasury/components/TerminalBatchesClientView.tsx": { kind: "host" },
     "features/treasury/components/TerminalBatchSelectionModal.tsx": { kind: "operation", form: "selection" },
     "features/treasury/components/TerminalSyncModal.tsx": { kind: "operation", form: "action" },
-    "features/treasury/components/TreasurySettingsModal.tsx": { kind: "workspace" },
     "features/treasury/loans/LoanDetailModal.tsx": { kind: "host" },
     "features/treasury/loans/LoanInstallmentReadonlyModal.tsx": { kind: "viewer" },
     "features/treasury/loans/LoanPayInstallmentModal.tsx": { kind: "operation", form: "action" },

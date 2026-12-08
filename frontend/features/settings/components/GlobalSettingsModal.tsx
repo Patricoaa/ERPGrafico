@@ -8,6 +8,8 @@ import { DocumentSettingsView } from "./DocumentSettingsView"
 import { UnifiedAccountsView } from "./UnifiedAccountsView"
 import { WorkflowSettings } from "@/features/workflow"
 import { GlobalSettingsSidebar } from "./GlobalSettingsSidebar"
+import { RcvSettingsView } from "./RcvSettingsView"
+import { TuuSettingsView } from "./TuuSettingsView"
 
 interface GlobalSettingsModalProps {
     open?: boolean
@@ -65,6 +67,10 @@ export function GlobalSettingsModal({
                                 <WorkflowSettings
                                     activeTab={activeSection.replace("workflow_", "") as "approvals" | "tasks" | "notifications" | "policies"}
                                 />
+                            )}
+                            {activeSection === "integrations_simpleapi" && <RcvSettingsView />}
+                            {activeSection === "integrations_tuu" && (
+                                <TuuSettingsView onNavigate={() => onOpenChange(false)} />
                             )}
                         </div>
                     </SettingsSaveBody>

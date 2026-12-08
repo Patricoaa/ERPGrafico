@@ -92,7 +92,7 @@ describe("RcvDocumentsClientView", () => {
     it("sin filtros y sin filas muestra el estado vacío con 'Sincronizar ahora'", () => {
         render(<RcvDocumentsClientView direction="PURCHASES" />)
         expect(screen.getByText("Aún no hay documentos importados")).toBeInTheDocument()
-        expect(screen.getByText("Configura el RCV en Contabilidad → Configuración → RCV / SII o usa «Sincronizar ahora».")).toBeInTheDocument()
+        expect(screen.getByText("Configura el RCV en Configuración Global → Integraciones → SimpleAPI o usa «Sincronizar ahora».")).toBeInTheDocument()
         expect(screen.getAllByRole("button", { name: /Sincronizar ahora/ }).length).toBeGreaterThan(0)
     })
 
