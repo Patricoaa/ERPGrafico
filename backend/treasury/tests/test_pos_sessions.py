@@ -230,3 +230,23 @@ def test_close_session_endpoint_returns_403_for_joiner_with_permission(open_sess
     assert response.status_code == 403
     open_session.refresh_from_db()
     assert open_session.status == "OPEN"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method,detail", [("post", False), ("put", True), ("patch", True), ("delete", True)])
+def test_pos_session_has_no_generic_writes(open_session, method, detail):
+    """Una sesión de caja solo cambia por sus acciones propias: ni un superusuario la edita a mano."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(user=User.objects.create_superuser(username="root_w", password="x"))
+    url = "/api/treasury/pos-sessions/" + (f"{open_session.id}/" if detail else "")
+    before = POSSession.objects.values().get(pk=open_session.pk)
+
+    # pos_session_id: pasa IsPOSSessionActive, así se prueba que la operación no existe.
+    body = {"opening_balance": "999999", "pos_session_id": open_session.id}
+    response = getattr(client, method)(url, body, format="json")
+
+    assert response.status_code == 405
+    assert POSSession.objects.values().get(pk=open_session.pk) == before
+    assert POSSession.objects.count() == 1

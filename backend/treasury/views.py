@@ -952,7 +952,7 @@ class ReconciliationSettingsViewSet(viewsets.ModelViewSet):
         return Response(ReconciliationSettingsSerializer(settings).data)
 
 
-class POSSessionViewSet(viewsets.ModelViewSet):
+class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = StandardResultsSetPagination
     """ViewSet for POS Session Management (apertura/cierre de sesión de POS)"""
