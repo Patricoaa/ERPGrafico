@@ -33,13 +33,14 @@ una sesión de caja abierta, unirse a ella y pasar la autorización para registr
   seguir figurando como operador) ni los demás: si esa cuenta inicia sesión en el equipo, hay que dárselo.
 - Una sesión multiusuario ya abierta en un equipo sin el permiso no puede identificar operadores: se
   asigna el permiso o la cierra un superusuario.
-- No cubre el cobro: ventas y facturas aceptan una sesión abierta con sus propios permisos.
+- No cubre el cobro: ventas y facturas aceptan una sesión abierta con sus propios permisos (#578).
+- La interfaz aún no avisa de la falta del permiso (#579).
 - El control comprueba que la excepción esté declarada, no que su motivo siga siendo cierto: si cambia la
   lógica de un `get_permissions` ya declarado, lo cubre la revisión humana. Tampoco detecta una subclase
   de `StandardizedModelPermissions` que la debilite, `as_view(permission_classes=…)` en las rutas ni vistas
   Django sin DRF.
-- Quedan abiertos: lectura de sesiones (#575), permiso de cierre (#576) y la lectura de la bitácora de
-  acciones (`ActionLogViewSet`).
+- Quedan abiertos: lectura de sesiones (#575), permiso de cierre (#576), la lectura de la bitácora de
+  acciones (#581) y la precisión de algunos motivos de excepción (#580).
 
 ## Alternativas
 

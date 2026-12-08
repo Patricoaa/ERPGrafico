@@ -334,7 +334,7 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
     "Operar exige add_treasurymovement y no hay escritura genérica (ADR-0189). Lectura abierta: #575. Cierre por autoría: #576.": (
         "treasury.views.POSSessionViewSet",
     ),
-    "Pendiente de decidir: la bitácora de acciones es legible por cualquier usuario autenticado.": (
+    "Pendiente de decidir: la bitácora de acciones es legible por cualquier usuario autenticado (#581).": (
         "core.views.ActionLogViewSet",
     ),
 }
