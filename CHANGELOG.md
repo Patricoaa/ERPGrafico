@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.126](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.125...v0.4.126) (2026-12-08)
+
+
+### ⚙️ Refactors
+
+* **accounting:** publica con post_entry el capital de socios, la distribución y la nómina ([493479f](https://github.com/Patricoaa/ERPGrafico/commit/493479f73d2d4d68b8d6655601bd4e69dc550e50)), closes [#487](https://github.com/Patricoaa/ERPGrafico/issues/487)
+
 ### [0.4.125](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.124...v0.4.125) (2026-12-07)
 
 
