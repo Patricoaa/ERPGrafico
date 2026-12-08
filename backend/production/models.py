@@ -306,16 +306,7 @@ class WorkOrder(models.Model):
             return False
 
     def save(self, *args, **kwargs):
-        if not self.number:
-            from django.db import transaction
-
-            from core.services import SequenceService
-
-            settings = ProductionSettings.load()
-            with transaction.atomic():
-                self.number = SequenceService.get_next_number(
-                    WorkOrder, year_prefix=settings.use_year_prefix
-                )
+        from core.services import SequenceService
 
         # Sync related_contact from stage_data['contact_id'] if present
         # This ensures OTs created via the checkout flow or manual wizard are correctly linked
@@ -331,7 +322,9 @@ class WorkOrder(models.Model):
                 except (Contact.DoesNotExist, ValueError, TypeError):
                     pass
 
-        super().save(*args, **kwargs)
+        year_prefix = not self.number and ProductionSettings.load().use_year_prefix
+        with SequenceService.numbering(self, WorkOrder, year_prefix=year_prefix):
+            super().save(*args, **kwargs)
 
 
 class ProductionConsumption(models.Model):

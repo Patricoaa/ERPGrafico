@@ -18,6 +18,7 @@ from .jobs import BackgroundJob
 from .period_reopen_log import PeriodReopenLog
 from .rbac import GroupProfile
 from .search import GlobalSearchIndex
+from .sequence import DocumentSequence
 from .user_preference import UserPreference
 
 __all__ = [
@@ -36,6 +37,7 @@ __all__ = [
     "PeriodReopenLog",
     "UserPreference",
     "BackgroundJob",
+    "DocumentSequence",
 ]
 
 

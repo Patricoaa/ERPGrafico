@@ -1684,10 +1684,8 @@ class WorkOrderService:
 
             # 1. Create Purchase Order in CONFIRMED status
             from core.models import DocumentSettings
-            from core.services import SequenceService
 
             po = PurchaseOrder.objects.create(
-                number=SequenceService.get_next_number(PurchaseOrder),
                 supplier_id=supplier_id,
                 work_order=work_order,
                 warehouse=work_order.warehouse or WorkOrderService._default_warehouse(),

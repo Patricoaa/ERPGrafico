@@ -147,7 +147,7 @@ def test_proforma_regeneration_replaces_items(payroll_setup):
 def test_proforma_creates_new_payroll_when_no_draft(payroll_setup, django_assert_num_queries):
     employee = payroll_setup["employee"]
 
-    with django_assert_num_queries(42, exact=False):
+    with django_assert_num_queries(45, exact=False):
         payroll = PayrollService.generate_proforma_payroll(
             employee_id=employee.pk, year=2026, month=9
         )

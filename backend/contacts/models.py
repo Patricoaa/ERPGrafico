@@ -117,11 +117,9 @@ class Contact(models.Model):
     def save(self, *args, **kwargs):
         from core.services import SequenceService
 
-        if not self.code:
-            self.code = SequenceService.get_next_number(Contact, field_name="code")
-
-        self.full_clean()
-        super().save(*args, **kwargs)
+        with SequenceService.numbering(self, Contact, field_name="code"):
+            self.full_clean()
+            super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = _("Contacto")
