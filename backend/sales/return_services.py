@@ -19,6 +19,11 @@ if TYPE_CHECKING:
     from billing.models import Invoice
 
 
+def is_stock_returnable(product) -> bool:
+    """Only products with finished-goods stock tracking can enter a physical sales return."""
+    return bool(product and product.track_inventory and product.strategy.allows_stock_moves)
+
+
 def _engine_return_price(product, quantity: Decimal, item: dict, index: int, on_date) -> tuple[Decimal, Decimal]:
     """(neto, bruto) del motor a la fecha de la devolución (ADR-0163).
 
@@ -109,6 +114,27 @@ class ReturnService:
         except Warehouse.DoesNotExist:
             raise ValidationError(f"Bodega con ID {warehouse_id} no existe.")
 
+        from inventory.models import Product
+
+        resolved_items = []
+        for index, item in enumerate(items):
+            product_id = item["product_id"]
+            quantity = Decimal(str(item["quantity"]))
+            if quantity <= 0:
+                continue
+            try:
+                product = Product.objects.get(id=product_id)
+            except Product.DoesNotExist:
+                continue
+            if not is_stock_returnable(product):
+                raise ValidationError(
+                    f"El producto '{product.name}' no controla stock y no puede registrarse en una devolución física."
+                )
+            resolved_items.append((index, item, product, quantity))
+
+        if not resolved_items:
+            raise ValidationError("Debe especificar al menos un producto con stock a devolver.")
+
         # Create Return Header
         ret_doc = SaleReturn.objects.create(
             sale_order=order,
@@ -120,21 +146,7 @@ class ReturnService:
         )
 
         # Create Return Lines
-        for index, item in enumerate(items):
-            product_id = item["product_id"]
-            quantity = Decimal(str(item["quantity"]))
-
-            if quantity <= 0:
-                continue
-
-            # Find matching Product
-            from inventory.models import Product
-
-            try:
-                product = Product.objects.get(id=product_id)
-            except Product.DoesNotExist:
-                continue
-
+        for index, item, product, quantity in resolved_items:
             # TRY TO FIND ORIGINAL COST (from last successful delivery of this product in this order)
             # This ensures accounting reversal uses the cost at sale time, not current WAC.
             from sales.models import SaleDeliveryLine
@@ -257,7 +269,7 @@ class ReturnService:
         created_moves = []
         for line in return_doc.lines.all():
             product = line.product
-            if product.track_inventory and product.strategy.allows_stock_moves and not getattr(product, "requires_advanced_manufacturing", False):
+            if is_stock_returnable(product):
                 qty_base = UoMService.convert_quantity(
                     line.quantity, from_uom=line.uom or product.uom, to_uom=product.uom
                 )

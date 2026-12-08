@@ -105,4 +105,60 @@ describe('useNoteWizardState navigation', () => {
         expect(fetchSource).toHaveBeenCalledTimes(1)
         expect(result.current.lines[0].noteQuantity).toBe(3)
     })
+
+    it('omite el paso de logística en Nota de Crédito para fabricables sin stock', async () => {
+        const { result } = renderHook(() =>
+            useNoteWizardState({
+                open: true,
+                mode: 'sales',
+                initialType: 'NOTA_CREDITO',
+                allowTypeChange: false,
+                features: { logistics: true, manufacturing: false, reviewStep: false },
+                serverDateString: '2026-11-19',
+                fetchSource: async () => ({
+                    ...source(),
+                    lines: [line({
+                        productType: 'MANUFACTURABLE',
+                        trackInventory: false,
+                        hasBom: true,
+                        mfgAutoFinalize: true,
+                        createsStockMove: false,
+                    })],
+                }),
+            }),
+        )
+        await waitFor(() => expect(result.current.initializing).toBe(false))
+
+        act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 2 }))))
+
+        expect(result.current.stepsSequence).toEqual(['items', 'registration', 'payment'])
+    })
+
+    it('mantiene logística en Nota de Débito para fabricable express sin stock', async () => {
+        const { result } = renderHook(() =>
+            useNoteWizardState({
+                open: true,
+                mode: 'sales',
+                initialType: 'NOTA_DEBITO',
+                allowTypeChange: false,
+                features: { logistics: true, manufacturing: false, reviewStep: false },
+                serverDateString: '2026-11-19',
+                fetchSource: async () => ({
+                    ...source(),
+                    lines: [line({
+                        productType: 'MANUFACTURABLE',
+                        trackInventory: false,
+                        hasBom: true,
+                        mfgAutoFinalize: true,
+                        createsStockMove: false,
+                    })],
+                }),
+            }),
+        )
+        await waitFor(() => expect(result.current.initializing).toBe(false))
+
+        act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 1 }))))
+
+        expect(result.current.stepsSequence).toEqual(['items', 'logistics', 'registration', 'payment'])
+    })
 })
