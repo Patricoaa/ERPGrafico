@@ -86,7 +86,7 @@ class POSOperatorService:
             raise ValidationError("Propósito de identificación inválido.")
         from .selectors import POSSelector
 
-        operator = POSSelector.list_operators().filter(pk=operator_id).first()
+        operator = POSSelector.list_operators(session=session, purpose=purpose).filter(pk=operator_id).first()
         if operator is None:
             raise ValidationError("Operador no válido.")
         POSOperatorService.verify_identity(operator, credential)

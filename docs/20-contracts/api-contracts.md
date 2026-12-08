@@ -733,9 +733,6 @@ GET    /api/treasury/movements/analytics/  analytics — agregación servidor pa
 POST   /api/treasury/movements/{id}/cancel/   action — cancelar
 GET    /api/treasury/movements/{id}/cancel_impact/
 POST   /api/treasury/movements/{id}/annul/    action — anular (reverso)
-GET    /api/treasury/movements/current/       sesión/caja actual (detail=False)
-POST   /api/treasury/movements/open_session/  abrir sesión
-POST   /api/treasury/movements/{id}/close_session/   cerrar sesión
 ```
 
 > `/api/treasury/payments/` registra el **mismo** `TreasuryMovementViewSet` (basename `treasury-payment`) — es un alias de router, no un ViewSet distinto. **No existe `/movements/{id}/reconcile/`**: la conciliación vive en los statements (ver abajo).
@@ -866,13 +863,17 @@ GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de 
 GET                     /api/treasury/pos-sessions/             sesiones POS (campo `my_mode`: SINGLE|MULTI del dispositivo que consulta, solo lectura; `open_session` acepta `mode`). Listado, detalle, `summary`, `overview`, `activity` y `operators` exigen `treasury.view_possession` o `treasury.add_treasurymovement`; `current` y `justify_options` solo autenticación (ADR-0191)
 POST                    /api/treasury/pos-sessions/open_session/           abre la caja. Abrir, unirse, mover efectivo e identificar/liberar operador exigen `treasury.add_treasurymovement`; no hay escritura genérica (ADR-0189)
 POST                    /api/treasury/pos-sessions/{id}/join_session/       el dispositivo se une con su modo {mode}
-GET                     /api/treasury/pos-sessions/{id}/operators/          operadores elegibles (ADR-0125)
+GET                     /api/treasury/pos-sessions/current/                  sesión abierta propia
+POST                    /api/treasury/pos-sessions/{id}/close_session/      cierra con arqueo {actual_cash, expected_cash_seen?, …}. Solo quien abrió o un superusuario (403); 409 `pos_expected_cash_changed` si el esperado cambió (ADR-0126)
+GET                     /api/treasury/pos-sessions/{id}/operators/          operadores elegibles para `?purpose=` (ADR-0125, ADR-0193)
 POST                    /api/treasury/pos-sessions/{id}/identify_operator/  emite el pase {operator_id, tab_key, purpose, target_type?, target_id?}
 POST                    /api/treasury/pos-sessions/{id}/release_operator/   termina el pase vivo de la pestaña
 GET                     /api/sales/orders/{id}/tracking/                    seguimiento POS de la orden
 GET/POST/PATCH/DELETE   /api/treasury/reconciliation-settings/  settings de conciliación
 GET                     /api/treasury/dashboard/                dashboard agregado
 ```
+
+**Cierre en `MULTI` (ADR-0193).** La regla de quién cierra se evalúa contra el operador del pase `SESSION_CLOSE`; para ese propósito quien abrió la sesión es elegible aunque no cree ventas.
 
 **Operador de caja multiusuario (ADR-0125).** En dispositivos `MULTI` (modo del dispositivo, no de la sesión) los endpoints de creación/guardado/bloqueo de borradores (`pos-drafts/`), checkout POS (`POST sales/orders/` con `draft_id`), `register_manual_movement`, `close_session`, `withdraw` (retiro de socio, propósito propio) y las modificaciones hechas desde el panel de ventas exigen el header `X-POS-Operator-Pass` (token devuelto por `identify_operator`). Las modificaciones de documentos además envían `X-POS-Document-Context: <id de sesión>`. En `MULTI`, `pos-drafts/` create/update exigen `session_key` y el checkout exige `draft_id`. Sin pase vigente, del propósito correcto, de la sesión y pestaña: **403** con el código en `error.details.code = "pos_operator_required"` y `error.details.purpose` (`DRAFT` | `CASH_MOVEMENT` | `SESSION_CLOSE` | `PARTNER_WITHDRAWAL` | `DOCUMENT_EDIT`); el cuerpo no lleva el código en la raíz.
 

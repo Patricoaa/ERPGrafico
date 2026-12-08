@@ -593,10 +593,19 @@ class POSSelector:
         return session
 
     @staticmethod
-    def list_operators():
+    def list_operators(*, session=None, purpose: str = ""):
         """Usuarios que pueden operar una caja MULTI: activos y con permiso de
-        crear ventas (directo o por grupo), o superusuarios. Una sola consulta."""
+        crear ventas (directo o por grupo), o superusuarios. Una sola consulta.
+
+        Para cerrar (``SESSION_CLOSE``) se suma quien abrió ``session``, aunque no
+        cree ventas: es quien puede cerrarla (ADR-0193)."""
         from django.contrib.auth import get_user_model
+
+        from .models import POSOperatorPass
+
+        opener = Q()
+        if session is not None and purpose == POSOperatorPass.Purpose.SESSION_CLOSE:
+            opener = Q(pk=session.user_id)
 
         perm = {"codename": "add_saleorder", "content_type__app_label": "sales"}
         return (
@@ -606,6 +615,7 @@ class POSSelector:
                 Q(is_superuser=True)
                 | Q(user_permissions__in=Permission.objects.filter(**perm))
                 | Q(groups__permissions__in=Permission.objects.filter(**perm))
+                | opener
             )
             .distinct()
             .order_by("first_name", "last_name", "username")

@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import type { OperatorPurpose } from '@/lib/pos-operator'
 import { fetchPOSSessions } from '@/hooks/usePOSSessions'
 import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, POSSessionMode } from '../types'
 
@@ -94,8 +95,8 @@ export const posApi = {
         api.post<POSSession>(`/treasury/pos-sessions/${sessionId}/join_session/`, { mode }).then(r => r.data),
 
     // ── Operador de caja multiusuario ──
-    listOperators: (sessionId: number) =>
-        api.get<PosOperator[]>(`/treasury/pos-sessions/${sessionId}/operators/`).then(r => r.data),
+    listOperators: (sessionId: number, purpose: OperatorPurpose) =>
+        api.get<PosOperator[]>(`/treasury/pos-sessions/${sessionId}/operators/`, { params: { purpose } }).then(r => r.data),
     identifyOperator: (sessionId: number, payload: IdentifyOperatorPayload) =>
         api.post<OperatorPassResponse>(`/treasury/pos-sessions/${sessionId}/identify_operator/`, payload).then(r => r.data),
     releaseOperator: (sessionId: number) =>
