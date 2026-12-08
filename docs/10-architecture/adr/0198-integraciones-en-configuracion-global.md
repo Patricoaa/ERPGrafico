@@ -25,6 +25,16 @@ elegir el tipo, así que un proveedor nuevo quedaba `MANUAL` y nunca mostraba el
   sincronizar y sus ventas históricas se siguen filtrando.
 - El bloque «Cuadre» queda en la configuración de Contabilidad. El modal de configuración de Tesorería se retira.
 
+## Consecuencia sobre el acceso
+
+La entrada «Configuración» del menú exige `core.change_companysettings`. Por decisión del propietario
+(2026-12-08), las integraciones se administran desde el menú solo con ese permiso: los roles Tesorero,
+Contabilidad y Administración y Finanzas dejan de tener acceso por menú a las keys, las credenciales SII
+y la programación de sincronización o importación.
+
+Es una restricción **de navegación, no de permisos**: el backend no cambia, y quien tenga
+`treasury.manage` o `accounting.manage` sigue pudiendo usar la API y las rutas `/settings/integrations/*`.
+
 ## Alternativas descartadas
 
 Una tabla propia de credenciales vinculada al proveedor: exige migrar las keys cifradas y cambiar la

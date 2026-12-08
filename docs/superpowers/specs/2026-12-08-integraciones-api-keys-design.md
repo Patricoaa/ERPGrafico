@@ -103,6 +103,12 @@ el error que hoy corresponda a una key ausente.
   para no cambiarles el tipo.
 - Seguir un enlace desde el modal de Configuración Global lo cierra.
 
+## Acceso (decidido tras la revisión final)
+
+Desde el menú, Integraciones solo está al alcance de quien tiene `core.change_companysettings`. Los
+roles contables y de tesorería pierden el acceso por menú; los permisos del backend no cambian
+(ADR-0198).
+
 ## Restricciones
 
 - Invariantes del repo (barrels, tokens semánticos, `react-hook-form` + Zod, hooks para datos).
