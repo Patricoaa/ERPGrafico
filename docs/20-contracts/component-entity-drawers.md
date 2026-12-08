@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-entity-drawers
 status: active
 owner: frontend-team
-last_review: 2026-11-30
+last_review: 2026-12-08
 stability: contract-changes-require-ADR
 preconditions:
   - component-drawer.md
@@ -485,4 +485,4 @@ son las que lo hacen operar como un detalle real (DET-02):
 | `EmployeeDrawer` | `h-[90vh]`, `bg-card` en `contentClassName`, `<form>` envuelve `DrawerLayout` |
 | `ProductDrawer` | `h-[90vh]`, `<form>` envuelve `DrawerLayout` |
 | `AccountDrawer` | `bg-card` en `contentClassName`, `formDrawerWidth("medium")` con tab de libro mayor, padding en `<form>` |
-| Drawers con layout sin tabs (CategoryDrawer, TreasuryAccountDrawer, JournalEntryFormDrawer, PosTerminalDrawer, …) | Padding en `<form>` en lugar de en `contentClassName` del layout |
+| Drawers con layout sin tabs (CategoryDrawer, TreasuryAccountDrawer, JournalEntryEditDrawer, PosTerminalDrawer, …) | Padding en `<form>` en lugar de en `contentClassName` del layout |

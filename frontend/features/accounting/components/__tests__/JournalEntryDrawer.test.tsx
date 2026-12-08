@@ -36,7 +36,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 }))
 
 import { JournalEntryDrawer } from "../JournalEntryDrawer"
-import { JournalEntryFormDrawer } from "../JournalEntryFormDrawer"
+import { JournalEntryEditDrawer } from "../JournalEntryEditDrawer"
 import type { JournalEntryInitialData } from "@/types/forms"
 
 const draftData = {
@@ -84,20 +84,20 @@ describe("JournalEntryDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.queryByRole("button", { name: "Actualizar Asiento" })).not.toBeInTheDocument()
     })
 
-    it("JournalEntryFormDrawer: renderiza directamente en modo creación sin el shell documental", () => {
-        render(<JournalEntryFormDrawer open onOpenChange={vi.fn()} />)
+    it("JournalEntryEditDrawer: renderiza directamente en modo creación sin el shell documental", () => {
+        render(<JournalEntryEditDrawer open onOpenChange={vi.fn()} />)
         expect(screen.getByText("Nuevo Asiento Contable")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: "Crear Asiento" })).toBeEnabled()
     })
 })
 
-describe("JournalEntryFormDrawer: alta por la API", () => {
+describe("JournalEntryEditDrawer: alta por la API", () => {
     beforeEach(() => { m.createEntry.mockReset() })
 
     it("envía la Idempotency-Key que el endpoint exige", async () => {
         m.createEntry.mockResolvedValue({})
         const data = { ...draftData, id: undefined } as unknown as JournalEntryInitialData
-        render(<JournalEntryFormDrawer open onOpenChange={vi.fn()} mode="create" initialData={data} />)
+        render(<JournalEntryEditDrawer open onOpenChange={vi.fn()} mode="create" initialData={data} />)
 
         await userEvent.click(screen.getByRole("button", { name: "Crear Asiento" }))
 

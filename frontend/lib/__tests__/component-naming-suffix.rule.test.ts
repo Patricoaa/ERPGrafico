@@ -25,6 +25,15 @@ describe("naming/component-suffix", () => {
         expect(msg?.message).toContain("PartnerThing")
     })
 
+    it("rejects the FormModal and FormDrawer suffixes (G11), also under forms/", () => {
+        for (const name of ["PartnerFormModal", "PartnerFormDrawer"]) {
+            for (const dir of ["components", "components/forms"]) {
+                expect(lint(`export function ${name}() { return null }`, `features/x/${dir}/${name}.tsx`)).toHaveLength(1)
+            }
+        }
+        expect(lint("export function usePartnerFormDrawer() { return null }")).toEqual([])
+    })
+
     it("accepts an allowed suffix", () => {
         expect(lint("export function PartnerStep() { return null }")).toEqual([])
     })

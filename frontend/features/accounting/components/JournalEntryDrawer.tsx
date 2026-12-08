@@ -33,7 +33,7 @@ import {
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { journalEntryLineEntity, journalEntryLineSheetViews } from "../entity-view/journalEntryLine.entity"
 import { journalEntryActions } from "@/features/accounting/journalEntryActions"
-import { JournalEntryFormDrawer } from "./JournalEntryFormDrawer"
+import { JournalEntryEditDrawer } from "./JournalEntryEditDrawer"
 
 const LABEL = "accounting.journalentry"
 const AUDIT_TYPE = "journal_entry"
@@ -339,7 +339,7 @@ export function JournalEntryDrawer({
                     side={side}
                 />
             ) : (
-                <JournalEntryFormDrawer
+                <JournalEntryEditDrawer
                     open={open}
                     onOpenChange={setOpen}
                     initialData={effectiveInitialData}

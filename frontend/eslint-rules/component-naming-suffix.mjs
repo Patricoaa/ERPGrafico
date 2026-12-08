@@ -42,6 +42,10 @@ const ALLOWED_SUFFIXES = [
 /** Only PascalCase names are components; `formatDuration`, `touchRow`... are helpers. */
 const isComponentName = (name) => /^[A-Z]/.test(name);
 
+/** Redundant with the surface they render (naming-conventions.md §1.1 rule 4). */
+const BANNED_SUFFIXES = ['FormModal', 'FormDrawer'];
+const isBanned = (name) => isComponentName(name) && BANNED_SUFFIXES.some(s => name.endsWith(s));
+
 /** @type {import('eslint').Rule.RuleModule} */
 const rule = {
   meta: {
@@ -52,6 +56,8 @@ const rule = {
     },
     schema: [],
     messages: {
+      bannedSuffix:
+        'Component "{{ name }}": FormModal and FormDrawer are prohibited. Name it after the surface (…Drawer, …Modal). See naming-conventions.md §1.1.',
       missingSuffix:
         'Component "{{ name }}" should end with a surface suffix (Drawer, Modal, Sheet, etc.). See naming-conventions.md §1.1.',
     },
@@ -69,11 +75,22 @@ const rule = {
       !filename.endsWith('.tsx')
     ) return {};
 
+    // Banned suffixes apply everywhere under components/, surface-less folders included.
+    const banned = (node) => {
+      const name = node.declaration?.id?.name ?? node.declaration?.declarations?.[0]?.id?.name;
+      if (name && isBanned(name)) {
+        context.report({ node, messageId: 'bannedSuffix', data: { name } });
+        return true;
+      }
+      return false;
+    };
+    const bannedOnly = { ExportDefaultDeclaration: banned, ExportNamedDeclaration: banned };
+
     // Skip known surface-less directories
     if (
       filename.includes('/components/forms/') ||
       filename.includes('/components/skeletons/')
-    ) return {};
+    ) return bannedOnly;
 
     // Extract the expected component name from the filename
     const basename = filename.split('/').pop().replace('.tsx', '');
@@ -82,7 +99,7 @@ const rule = {
 
     return {
       ExportDefaultDeclaration(node) {
-        if (isStepPrefix) return;
+        if (banned(node) || isStepPrefix) return;
         if (hasSuffix) return;
 
         let name = null;
@@ -105,7 +122,7 @@ const rule = {
       },
 
       ExportNamedDeclaration(node) {
-        if (isStepPrefix) return;
+        if (banned(node) || isStepPrefix) return;
         if (hasSuffix) return;
 
         if (node.declaration?.type === 'FunctionDeclaration' && node.declaration.id?.name) {
