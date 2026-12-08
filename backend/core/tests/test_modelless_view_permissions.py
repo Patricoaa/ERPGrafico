@@ -42,6 +42,12 @@ def test_modelless_view_allows_user_with_permission():
 
 
 @pytest.mark.django_db
+def test_action_log_requires_view_actionlog():
+    assert _client(make_user("nobody")).get("/api/core/action-logs/").status_code == 403
+    assert _client(make_user("auditor", "core.view_actionlog")).get("/api/core/action-logs/").status_code == 200
+
+
+@pytest.mark.django_db
 def test_treasury_transfer_requires_add_movement():
     client = _client(make_user("viewer", "treasury.view_dashboard_treasury"))
     assert client.get("/api/treasury/dashboard/stats/").status_code != 403
