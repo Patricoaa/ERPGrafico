@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.132](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.131...v0.4.132) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** las sesiones de caja no admiten escritura genérica ([9c579ca](https://github.com/Patricoaa/ERPGrafico/commit/9c579caf5279172f2505386c7a496566013f519d))
+* **treasury:** operar la caja exige permiso y las excepciones se declaran ([752c4d9](https://github.com/Patricoaa/ERPGrafico/commit/752c4d941c5fc002694b236b60a280df00d128ee)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### 🧪 Testing
+
+* **core:** el control de permisos ve las escrituras abiertas sin modelo ([afa1bd3](https://github.com/Patricoaa/ERPGrafico/commit/afa1bd35bd0975c1fabf7a9c5632d580f48d2d06)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+
+
+### 📚 Documentation
+
+* **core:** enlaza los pendientes de permisos con sus issues ([3fb312f](https://github.com/Patricoaa/ERPGrafico/commit/3fb312fe18fee072669552b5263a21b3c1b747ed)), closes [#490](https://github.com/Patricoaa/ERPGrafico/issues/490)
+* **governance:** diseño de controles para reglas sin verificar ([#490](https://github.com/Patricoaa/ERPGrafico/issues/490)) ([854f54c](https://github.com/Patricoaa/ERPGrafico/commit/854f54cb5da8dbdd6ecf79a5f6f641a8eb0d5e23))
+* **governance:** plan de implementación de los controles ([#490](https://github.com/Patricoaa/ERPGrafico/issues/490)) ([5b1a627](https://github.com/Patricoaa/ERPGrafico/commit/5b1a6276f196bc2d3cc9f840864f7bdc0cfee4a9))
+
 ### [0.4.131](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.130...v0.4.131) (2026-12-08)
 
 
