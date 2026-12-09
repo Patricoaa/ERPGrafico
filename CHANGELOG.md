@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.146](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.145...v0.4.146) (2026-12-09)
+
+
+### 🚀 Maintenance
+
+* **core:** remove unused background jobs wiring ([799bedc](https://github.com/Patricoaa/ERPGrafico/commit/799bedcc66b6c5175e47376f23ad9a8b0c4ed826))
+
+
+### 🐛 Bug Fixes
+
+* remove stale backgroundjob registry refs and unused import ([45fc136](https://github.com/Patricoaa/ERPGrafico/commit/45fc136a36aeb2f4276543b54525200ec745264e))
+
+
+### 📚 Documentation
+
+* update job playbooks after BackgroundJob removal ([3cbe51f](https://github.com/Patricoaa/ERPGrafico/commit/3cbe51f65926dc9f2177072c16c695655e78eb11))
+
 ### [0.4.145](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.144...v0.4.145) (2026-12-09)
 
 
