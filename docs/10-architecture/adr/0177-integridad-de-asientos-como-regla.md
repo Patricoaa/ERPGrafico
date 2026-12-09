@@ -27,4 +27,4 @@ Se agregan dos reglas `verificada`:
 - G60 bloquea en CI solo para lo que los tests ejercitan, y tiene una lista heredada de excepciones
   (retirada el 2026-12-08 al cerrar #486; queda solo la marca `invalid_ledger`). En una
   base real lo informa `audit_document_integrity`, que se ejecuta a mano.
-- Totales de documentos, stock y tesorería quedan fuera (#488).
+- Totales de documentos: [ADR-0202](0202-totales-de-documentos-como-regla-medida.md). Stock y tesorería siguen fuera (#488).

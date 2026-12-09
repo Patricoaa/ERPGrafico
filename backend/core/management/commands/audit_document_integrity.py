@@ -8,7 +8,8 @@ cualquier carga de datos reales o puesta en marcha.
     python manage.py audit_document_integrity           # informe
     python manage.py audit_document_integrity --strict  # exit 1 si algún umbral falla
 
-Incluye las reglas de asientos contables de `accounting/integrity.py` (ASIENTO-R1 a R4).
+Incluye las reglas de asientos contables de `accounting/integrity.py` (ASIENTO-R1 a R4) y las de totales
+de documentos emitidos de `core/document_integrity.py` (DOC-D1a a D1c).
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -17,6 +18,7 @@ from django.db.models import Exists, OuterRef, Q
 from accounting.integrity import posted_entry_violations
 from billing.models import Invoice
 from billing.sale_documents import FOLIO_EXEMPT_DTE_TYPES
+from core.document_integrity import document_total_violations
 from inventory.models import StockMove
 from purchasing.models import PurchaseReceiptLine
 from sales.models import SaleDeliveryLine, SaleLine
@@ -28,6 +30,11 @@ LEDGER_RULES = {
     "R2": "asientos con menos de dos apuntes",
     "R3": "asientos con montos negativos",
     "R4": "asientos con debe y haber en un mismo apunte",
+}
+DOCUMENT_RULES = {
+    "D1a": "documentos con neto + IVA distinto del total",
+    "D1b": "documentos con total distinto de la suma de sus líneas",
+    "D1c": "documentos sin líneas con total",
 }
 MAX_LISTED_VIOLATIONS = 20
 
@@ -112,6 +119,14 @@ class Command(BaseCommand):
             )
             for rule, label in LEDGER_RULES.items()
         ]
+        document_violations = document_total_violations()
+        checks += [
+            (
+                f"DOC-{rule} {label}",
+                len({(v.document, v.document_id) for v in document_violations if v.rule == rule}), "= 0", None,
+            )
+            for rule, label in DOCUMENT_RULES.items()
+        ]
         checks = [(n, v, t, (v == 0) if ok is None else ok) for n, v, t, ok in checks]
 
         info = [
@@ -136,6 +151,11 @@ class Command(BaseCommand):
             self.stdout.write(f"Asientos con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
             for v in violations[:MAX_LISTED_VIOLATIONS]:
                 self.stdout.write(f"  asiento {v.entry_id}: {v.rule} {v.detail}")
+
+        if document_violations:
+            self.stdout.write(f"Documentos con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
+            for v in document_violations[:MAX_LISTED_VIOLATIONS]:
+                self.stdout.write(f"  {v.document} {v.document_id}: {v.rule} {v.detail}")
 
         failed = [c for c in checks if not c[3]]
         if strict and failed:
