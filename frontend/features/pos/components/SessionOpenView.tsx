@@ -8,6 +8,7 @@ import { LogOut, Monitor, RefreshCw, Store, Unlock, Users } from "lucide-react"
 import { toast } from "sonner"
 import { posApi } from "../api/posApi"
 import { usePOSJustifyOptions } from "../hooks/usePOSSessions"
+import { CASH_OPERATION_DENIED_MESSAGE, useCanOperateCash } from "../hooks/useCanOperateCash"
 import { Banner, ChoiceCard, ChoiceGroup, Chip, EmptyState, Numpad, Skeleton } from "@/components/shared"
 import { useTouchMode } from "@/hooks/useTouchMode"
 import { formatTimeWith } from "@/lib/utils"
@@ -48,6 +49,7 @@ interface SessionOpenViewProps {
 export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewProps) {
     const { isTouchMode } = useTouchMode()
     const justifyQuery = usePOSJustifyOptions()
+    const canOperateCash = useCanOperateCash()
 
     const [terminals, setTerminals] = useState<POSTerminal[]>([])
     const [availableSessions, setAvailableSessions] = useState<POSSession[]>([])
@@ -149,6 +151,10 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
     }
 
     const handleOpenSession = async () => {
+        if (!canOperateCash) {
+            toast.error(CASH_OPERATION_DENIED_MESSAGE)
+            return
+        }
         if (!selectedTerminalId) {
             toast.error("Debe seleccionar un punto de venta")
             return
@@ -173,6 +179,10 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
     }
 
     const handleJoinSession = async () => {
+        if (!canOperateCash) {
+            toast.error(CASH_OPERATION_DENIED_MESSAGE)
+            return
+        }
         const foundSession = availableSessions.find(s => s.id === parseInt(selectedSharedSessionId))
         if (!foundSession) {
             toast.error("Debe seleccionar una sesión de POS")
@@ -235,6 +245,10 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
                     action={<Button size="lg" className="h-14 px-8 text-base" onClick={loadInitialData}>Reintentar</Button>}
                 />
             ) : (
+                <div className="flex w-full flex-col gap-4">
+                {!canOperateCash && (
+                    <Banner tone="warning" title="No puede operar la caja" live="alert">{CASH_OPERATION_DENIED_MESSAGE}</Banner>
+                )}
                 <ChoiceGroup label="Qué desea realizar" columns={touchRow(2)} activation="focus" className={TOUCH_ROW_GAP}>
                     <ChoiceCard
                         size="touch"
@@ -248,7 +262,7 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
                             {freeTerminals.length === 1 ? "1 punto de venta libre" : `${freeTerminals.length} puntos de venta libres`}
                         </Chip>}
                         selected={flowChosen && flow === "open"}
-                        disabled={freeTerminals.length === 0}
+                        disabled={!canOperateCash || freeTerminals.length === 0}
                         onSelect={startOpenFlow}
                     />
                     <ChoiceCard
@@ -262,10 +276,11 @@ export function SessionOpenView({ onSuccess, exitHref = "/" }: SessionOpenViewPr
                             {availableSessions.length === 1 ? "1 punto de venta activo" : `${availableSessions.length} puntos de venta activos`}
                         </Chip>}
                         selected={flowChosen && flow === "join"}
-                        disabled={availableSessions.length === 0}
+                        disabled={!canOperateCash || availableSessions.length === 0}
                         onSelect={() => goTo("join", "join")}
                     />
                 </ChoiceGroup>
+                </div>
             )
             break
 
