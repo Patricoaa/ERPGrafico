@@ -184,7 +184,10 @@ class WorkOrderService:
 
     @staticmethod
     @transaction.atomic
-    def create_manual(product, quantity, description, uom=None, warehouse=None, stage_data=None):
+    def create_manual(
+        product, quantity, description, uom=None, warehouse=None, stage_data=None,
+        origin_notes="OT creada manualmente.",
+    ):
         """
         Creates a manual Work Order for internal needs.
         """
@@ -218,10 +221,34 @@ class WorkOrderService:
         # TASK-111: Create history + workflow task via shared helper
         WorkOrderService._create_initial_artifacts(
             work_order,
-            origin_notes="OT creada manualmente.",
+            origin_notes=origin_notes,
             task_meta={"order_type": "manual"},
         )
 
+        return work_order
+
+    @staticmethod
+    def create_stock_replenishment(sale_line, quantity):
+        """Work order for the shortfall of a STOCK line (ADR-0204, phase 3).
+
+        It manufactures ``quantity`` (product UoM) into the warehouse, like a manual OT with
+        the product's default stages; the sale line ships from that stock. It is tied to the
+        sale order (not to the line) for traceability and so cancelling the sale annuls it.
+        """
+        product = sale_line.product
+        order = sale_line.order
+        work_order = WorkOrderService.create_manual(
+            product=product,
+            quantity=quantity,
+            description=f"Reposición {product.name} - {EntityPrefix.SALE_ORDER}-{order.number}",
+            uom=product.uom,
+            warehouse=WorkOrderService._default_warehouse(),
+            origin_notes=(
+                f"OT de reposición por faltante de stock de {EntityPrefix.SALE_ORDER}-{order.number}."
+            ),
+        )
+        work_order.sale_order = order
+        work_order.save(update_fields=["sale_order"])
         return work_order
 
     @staticmethod

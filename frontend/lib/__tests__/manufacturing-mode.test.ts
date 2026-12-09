@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
+import { hasOwnSpecs, lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
 
 describe("manufacturingModeOf (#402)", () => {
     it("Express when mfg_auto_finalize is on", () => {
@@ -37,9 +37,8 @@ describe("manufacturableBlockReason", () => {
         expect(manufacturableBlockReason({ ...express, has_bom: true, manufacturable_quantity: 3 })).toBeNull()
     })
 
-    it("stocked Advanced needs finished stock", () => {
-        expect(manufacturableBlockReason({ ...advanced, track_inventory: true, qty_available: 0 })).toBe("Sin stock disponible")
-        expect(manufacturableBlockReason({ ...advanced, track_inventory: true, qty_available: 2 })).toBeNull()
+    it("stocked Advanced is not blocked without stock: the shortfall is manufactured (ADR-0204 phase 3)", () => {
+        expect(manufacturableBlockReason({ ...advanced, track_inventory: true, qty_available: 0 })).toBeNull()
     })
 
     it("on-demand Advanced is never blocked, even without components", () => {
@@ -77,5 +76,25 @@ describe("lineFulfillmentMode (ADR-0204)", () => {
     it("the server snapshot wins and non-manufacturables have no mode", () => {
         expect(lineFulfillmentMode({ ...quickProduct, fulfillment_mode: "WORKSHOP" })).toBe("WORKSHOP")
         expect(lineFulfillmentMode({ product_type: "STORABLE" })).toBeNull()
+    })
+})
+
+describe("STOCK lines (ADR-0204 phase 3)", () => {
+    const stocked = { product_type: "MANUFACTURABLE", track_inventory: true }
+
+    it("a stocked workshop product without own specs ships from stock", () => {
+        expect(lineFulfillmentMode(stocked)).toBe("STOCK")
+        expect(lineFulfillmentMode({ ...stocked, manufacturing_data: { phases: { press: false } } })).toBe("STOCK")
+    })
+
+    it("own specs send it to the workshop", () => {
+        expect(lineFulfillmentMode({ ...stocked, manufacturing_data: { design_needed: true } })).toBe("WORKSHOP")
+        expect(lineFulfillmentMode({ ...stocked, manufacturing_data: { specifications: { press: "Couché" } } })).toBe("WORKSHOP")
+    })
+
+    it("hasOwnSpecs ignores empty texts and stages turned off", () => {
+        expect(hasOwnSpecs({ phases: { prepress: false }, specifications: { press: "  " }, design_files: [] })).toBe(false)
+        expect(hasOwnSpecs({ design_files: [new File(["x"], "logo.pdf")] })).toBe(true)
+        expect(hasOwnSpecs(null)).toBe(false)
     })
 })

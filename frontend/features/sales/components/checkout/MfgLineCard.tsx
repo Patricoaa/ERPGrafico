@@ -10,26 +10,32 @@ interface MfgLineCardProps {
     line: ManufacturableLine
     /** How the line will be fulfilled with its current configuration (ADR-0204). */
     mode: FulfillmentMode
-    /** The product allows immediate fulfillment: configuring is optional. */
-    allowsQuick: boolean
+    /** Where the line goes without specs of its own, when not the workshop: configuring is optional. */
+    fallback: Exclude<FulfillmentMode, "WORKSHOP"> | null
     onConfigure: () => void
-    /** Drop the line's stages so it is delivered on the spot again. */
-    onResetToQuick: () => void
+    /** Drop the line's specs so it goes back to `fallback`. */
+    onReset: () => void
 }
 
 const MODE_LABEL: Record<FulfillmentMode, string> = {
     QUICK: "Entrega inmediata",
     WORKSHOP: "Taller",
+    STOCK: "Desde stock",
 }
 
-export function MfgLineCard({ line, mode, allowsQuick, onConfigure, onResetToQuick }: MfgLineCardProps) {
+const RESET_LABEL: Record<Exclude<FulfillmentMode, "WORKSHOP">, string> = {
+    QUICK: "Volver a entrega inmediata",
+    STOCK: "Volver a despacho desde stock",
+}
+
+export function MfgLineCard({ line, mode, fallback, onConfigure, onReset }: MfgLineCardProps) {
     const hasConfig = !!line.manufacturing_data
     const code = line.internal_code ?? line.code ?? ""
     const name = line.product_name ?? line.description
     const qty = line.qty ?? line.quantity ?? 0
     const total = line.total_gross ?? 0
-    // A quick line needs nothing; a workshop line must be configured.
-    const ready = mode === "QUICK" || hasConfig
+    // Quick and stock lines need nothing; a workshop line must be configured.
+    const ready = mode !== "WORKSHOP" || hasConfig
 
     const ariaLabel = `${hasConfig ? "Editar" : "Configurar"} fabricación de ${name}. ${MODE_LABEL[mode]}. ${ready ? "Listo." : "Pendiente de configuración."}`
 
@@ -46,9 +52,9 @@ export function MfgLineCard({ line, mode, allowsQuick, onConfigure, onResetToQui
                 railTone={ready ? "success" : "warning"}
                 onClick={onConfigure}
             />
-            {allowsQuick && mode === "WORKSHOP" && (
-                <Button type="button" variant="link" size="sm" className="self-end h-auto p-0 text-xs" onClick={onResetToQuick}>
-                    Volver a entrega inmediata
+            {fallback && mode === "WORKSHOP" && (
+                <Button type="button" variant="link" size="sm" className="self-end h-auto p-0 text-xs" onClick={onReset}>
+                    {RESET_LABEL[fallback]}
                 </Button>
             )}
         </div>

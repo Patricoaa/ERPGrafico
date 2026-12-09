@@ -544,6 +544,7 @@ def test_failed_ot_creation_at_sale_confirmation_leaves_a_task(
     from sales.services import SalesService
 
     manufacturable_product.requires_advanced_manufacturing = True
+    manufacturable_product.track_inventory = False
     manufacturable_product.save()
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
     sale_line_factory(order=order)
@@ -749,10 +750,12 @@ def test_express_line_asking_for_workshop_work_is_workshop(
 
 
 @pytest.mark.django_db
-def test_advanced_line_is_always_workshop(sale_line_factory):
+def test_advanced_line_without_inventory_is_always_workshop(sale_line_factory, manufacturable_product):
     from sales.fulfillment import resolve_fulfillment_mode
     from sales.models import SaleLine
 
+    manufacturable_product.track_inventory = False
+    manufacturable_product.save()
     assert resolve_fulfillment_mode(sale_line_factory()) == SaleLine.FulfillmentMode.WORKSHOP
 
 
@@ -800,6 +803,8 @@ def test_changing_the_product_does_not_strand_a_confirmed_workshop_line(
     from sales.models import SaleOrder
     from sales.services import SalesService
 
+    manufacturable_product.track_inventory = False
+    manufacturable_product.save()
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
     line = sale_line_factory(order=order)
     SalesService.confirm_sale(order)
@@ -870,3 +875,151 @@ def test_line_without_own_stages_takes_the_product_defaults(sale_line_factory, m
         manufacturing_data={"phases": {"prepress": False, "press": False, "postpress": False}}
     )
     assert resolve_fulfillment_mode(turned_off) == "QUICK"
+
+
+# ── ADR-0204 phase 3: a stocked manufacturable ships from the warehouse ─────
+
+
+def _stocked(product, on_hand, warehouse):
+    """Make the product keep inventory and put ``on_hand`` units in ``warehouse``."""
+    from inventory.models import Location
+    from inventory.services import StockService
+
+    product.track_inventory = True
+    product.save()
+    if on_hand:
+        internal = Location.objects.get(location_type="INTERNAL", warehouse=warehouse)
+        vendor, _ = Location.objects.get_or_create(location_type="VENDOR", defaults={"name": "Proveedor"})
+        StockService.create_move(
+            product=product, quantity=Decimal(on_hand), source_location=vendor,
+            destination_location=internal, unit_cost=Decimal("10"), description="Stock inicial",
+        )
+    return product
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("manufacturing_data", "expected"),
+    [
+        (None, "STOCK"),
+        ({"phases": {"prepress": False, "press": False, "postpress": False}}, "STOCK"),
+        ({"phases": {"prepress": True}}, "WORKSHOP"),
+        ({"design_needed": True}, "WORKSHOP"),
+        ({"design_filenames": ["logo.pdf"]}, "WORKSHOP"),
+        ({"specifications": {"press": "Couché 300g"}}, "WORKSHOP"),
+        ({"product_description": "Calendario con logo"}, "WORKSHOP"),
+    ],
+)
+def test_stocked_line_ships_from_stock_unless_it_brings_its_own_specs(
+    sale_line_factory, manufacturable_product, manufacturing_data, expected
+):
+    """A plain calendar comes from the warehouse; one with the customer's logo is a workshop job."""
+    from sales.fulfillment import resolve_fulfillment_mode
+
+    manufacturable_product.track_inventory = True
+    manufacturable_product.save()
+    line = sale_line_factory(manufacturing_data=manufacturing_data)
+    assert resolve_fulfillment_mode(line) == expected
+
+
+@pytest.mark.django_db
+def test_confirming_a_stock_line_manufactures_only_the_shortfall(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    _stocked(manufacturable_product, 30, warehouse)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    line = sale_line_factory(order=order)  # 100 units
+
+    SalesService.confirm_sale(order)
+
+    line.refresh_from_db()
+    assert line.fulfillment_mode == "STOCK"
+    assert not line.work_orders.exists()
+    replenishment = WorkOrder.objects.get(sale_order=order)
+    assert replenishment.is_manual and replenishment.product == manufacturable_product
+    assert Decimal(str(replenishment.stage_data["quantity"])) == Decimal("70")
+
+
+@pytest.mark.django_db
+def test_confirming_a_stock_line_with_enough_stock_creates_no_ot(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    from sales.models import SaleOrder, SalesSettings
+    from sales.services import SalesService
+
+    settings = SalesSettings.get_solo()
+    settings.restrict_stock_sales = True
+    settings.save()
+    _stocked(manufacturable_product, 150, warehouse)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    sale_line_factory(order=order)
+
+    SalesService.confirm_sale(order)
+
+    assert not WorkOrder.objects.filter(sale_order=order).exists()
+
+
+@pytest.mark.django_db
+def test_stock_restriction_does_not_block_a_short_stocked_manufacturable(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    """Its shortfall is manufactured, so the strict stock reservation must not refuse it."""
+    from sales.models import SaleOrder, SalesSettings
+    from sales.services import SalesService
+
+    settings = SalesSettings.get_solo()
+    settings.restrict_stock_sales = True
+    settings.save()
+    _stocked(manufacturable_product, 0, warehouse)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    sale_line_factory(order=order)
+
+    SalesService.confirm_sale(order)
+
+    order.refresh_from_db()
+    assert order.status == SaleOrder.Status.CONFIRMED
+    assert Decimal(str(WorkOrder.objects.get(sale_order=order).stage_data["quantity"])) == Decimal("100")
+
+
+@pytest.mark.django_db
+def test_stock_line_dispatch_is_gated_by_stock_not_by_an_ot(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    _stocked(manufacturable_product, 30, warehouse)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    line = sale_line_factory(order=order)
+    SalesService.confirm_sale(order)
+
+    with pytest.raises(ValidationError, match="Stock insuficiente"):
+        SalesService.dispatch_order(order, warehouse)
+
+    SalesService.partial_dispatch(order, warehouse, [{"line_id": line.pk, "quantity": 30}])
+    line.refresh_from_db()
+    assert line.quantity_delivered == Decimal("30")
+    manufacturable_product.refresh_from_db()
+    assert manufacturable_product.qty_on_hand == Decimal("0")
+
+
+@pytest.mark.django_db
+def test_failed_replenishment_ot_leaves_a_task(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    _stocked(manufacturable_product, 0, warehouse)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    sale_line_factory(order=order)
+
+    with patch.object(WorkOrderService, "create_stock_replenishment", side_effect=ValidationError("Sin LdM")):
+        SalesService.confirm_sale(order)
+
+    order.refresh_from_db()
+    assert order.status == SaleOrder.Status.CONFIRMED
+    assert "Sin LdM" in Task.objects.get(task_type="OT_CREATION_FAILED", object_id=order.pk).description

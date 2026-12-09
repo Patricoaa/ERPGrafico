@@ -6,8 +6,8 @@ import { manufacturableBlockReason } from '@/lib/manufacturing-mode'
  * basado en sus reglas de manufactura o stock disponible.
  *
  * Los fabricables siguen `manufacturableBlockReason` (`@/lib/manufacturing-mode`, #402):
- * Express necesita LdM y componentes; Avanzado con inventario, stock terminado;
- * Avanzado contra pedido nunca se bloquea.
+ * Express necesita LdM y componentes; Avanzado nunca se bloquea (con inventario sale de
+ * bodega y se fabrica el faltante, ADR-0204 fase 3).
  */
 export function isPOSProductDisabled(product: Product): boolean {
     // Templates with variants are launchers for the variant modal; availability is evaluated per

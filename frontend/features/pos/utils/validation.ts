@@ -69,6 +69,14 @@ export function hasWorkshopItems(items: CartItem[]): boolean {
     return items.some(i => lineFulfillmentMode(i) === 'WORKSHOP');
 }
 
+/**
+ * Whether some STOCK line (ADR-0204 phase 3) asks for more than the warehouse holds: its
+ * shortfall is manufactured, so it cannot be delivered on the spot.
+ */
+export function hasShortStockItems(items: CartItem[]): boolean {
+    return items.some(i => lineFulfillmentMode(i) === 'STOCK' && i.qty > (i.qty_available ?? 0));
+}
+
 const MISSING_PRICE_REASON = "El carrito contiene productos sin precio asignado"
 
 function hasLinesWithoutPrice(items: CartItem[]): boolean {
@@ -104,6 +112,9 @@ export function canQuickSale(
     // spot (ADR-0204) keep the one-click sale.
     if (hasWorkshopItems(items)) {
         return { allowed: false, reason: "El carrito contiene productos que requieren fabricación o no tienen disponibilidad inmediata (stock o componentes)" }
+    }
+    if (hasShortStockItems(items)) {
+        return { allowed: false, reason: "El carrito pide más stock del disponible de un producto fabricable: el faltante debe fabricarse antes de entregar" }
     }
 
     return { allowed: true, reason: "" }
