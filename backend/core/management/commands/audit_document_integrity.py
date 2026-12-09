@@ -8,8 +8,9 @@ cualquier carga de datos reales o puesta en marcha.
     python manage.py audit_document_integrity           # informe
     python manage.py audit_document_integrity --strict  # exit 1 si algún umbral falla
 
-Incluye las reglas de asientos contables de `accounting/integrity.py` (ASIENTO-R1 a R4) y las de totales
-de documentos emitidos de `core/document_integrity.py` (DOC-D1a a D1c).
+Incluye las reglas de asientos contables de `accounting/integrity.py` (ASIENTO-R1 a R4), las de totales
+de documentos emitidos de `core/document_integrity.py` (DOC-D1a a D1c), las del stock de
+`inventory/integrity.py` (STOCK-S1, S1b, S2) y, como aviso, las de cartolas de `treasury/integrity.py` (T2).
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -19,9 +20,11 @@ from accounting.integrity import posted_entry_violations
 from billing.models import Invoice
 from billing.sale_documents import FOLIO_EXEMPT_DTE_TYPES
 from core.document_integrity import document_total_violations
+from inventory.integrity import stock_violations
 from inventory.models import StockMove
 from purchasing.models import PurchaseReceiptLine
 from sales.models import SaleDeliveryLine, SaleLine
+from treasury.integrity import statement_notices
 from treasury.models import PaymentAllocation, TreasuryMovement
 
 NON_STOCK_TYPES = ("SERVICE", "SUBSCRIPTION")
@@ -35,6 +38,11 @@ DOCUMENT_RULES = {
     "D1a": "documentos con neto + IVA distinto del total",
     "D1b": "documentos con total distinto de la suma de sus líneas",
     "D1c": "documentos sin líneas con total",
+}
+STOCK_RULES = {
+    "S1": "filas de stock distintas de sus movimientos",
+    "S1b": "productos con movimientos y sin fila de stock",
+    "S2": "filas de stock con existencia negativa",
 }
 MAX_LISTED_VIOLATIONS = 20
 
@@ -127,6 +135,15 @@ class Command(BaseCommand):
             )
             for rule, label in DOCUMENT_RULES.items()
         ]
+        stock = stock_violations()
+        checks += [
+            (
+                f"STOCK-{rule} {label}",
+                len({(v.product_id, v.warehouse_id) for v in stock if v.rule == rule}), "= 0", None,
+            )
+            for rule, label in STOCK_RULES.items()
+        ]
+        notices = statement_notices()
         checks = [(n, v, t, (v == 0) if ok is None else ok) for n, v, t, ok in checks]
 
         info = [
@@ -137,6 +154,7 @@ class Command(BaseCommand):
             ("Movimientos de tesorería con factura y OV", TreasuryMovement.objects.filter(
                 invoice__isnull=False, sale_order__isnull=False).count()),
             ("PaymentAllocation", PaymentAllocation.objects.count()),
+            ("T2 cartolas con saldo de cierre que no cuadra (aviso)", len(notices)),
         ]
 
         self.stdout.write("Umbrales:")
@@ -156,6 +174,14 @@ class Command(BaseCommand):
             self.stdout.write(f"Documentos con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
             for v in document_violations[:MAX_LISTED_VIOLATIONS]:
                 self.stdout.write(f"  {v.document} {v.document_id}: {v.rule} {v.detail}")
+        if stock:
+            self.stdout.write(f"Stock con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
+            for v in stock[:MAX_LISTED_VIOLATIONS]:
+                self.stdout.write(f"  producto {v.product_id}, bodega {v.warehouse_id}: {v.rule} {v.detail}")
+        if notices:
+            self.stdout.write(f"Cartolas con aviso (máximo {MAX_LISTED_VIOLATIONS}):")
+            for n in notices[:MAX_LISTED_VIOLATIONS]:
+                self.stdout.write(f"  cartola {n.statement_id}: {n.rule} {n.detail}")
 
         failed = [c for c in checks if not c[3]]
         if strict and failed:

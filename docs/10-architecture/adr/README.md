@@ -265,6 +265,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0200](0200-apuntes-publicados-inmutables.md) | Los apuntes de un asiento publicado, cerrado o de reversión no se crean, cambian ni borran; lo imponen señales de `JournalItem` (#600) | Accepted |
 | [0201](0201-cobrar-en-caja-exige-pertenecer.md) | Vender o cobrar en una sesión de caja exige haberla abierto o unirse a ella y tener `add_treasurymovement`; regla única en `POSService` (#578) | Accepted |
 | [0202](0202-totales-de-documentos-como-regla-medida.md) | Reglas D1a-D1c de totales de documentos emitidos en `core/document_integrity.py`; solo informe en `audit_document_integrity`, sin bloqueo en CI (#488) | Accepted |
+| [0203](0203-stock-y-cartolas-en-la-auditoria.md) | Stock contra movimientos (S1, S1b, S2, umbral) y saldo de cierre de cartolas (T2, aviso) en `audit_document_integrity`; sin bloqueo en CI (#488) | Accepted |
 | [0204](0204-modo-de-cumplimiento-por-linea.md) | Modo de cumplimiento de fabricación (`QUICK`/`WORKSHOP`) por línea de venta, congelado al confirmar; Express pasa a ser un permiso del producto (#402) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
