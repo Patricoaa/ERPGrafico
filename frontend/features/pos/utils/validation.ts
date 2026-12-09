@@ -3,6 +3,7 @@
 
 import type { CartItem, Product } from '../types'
 import { isOpenPriceItem } from './effectivePrice'
+import { lineFulfillmentMode, manufacturingModeOf } from '@/lib/manufacturing-mode'
 
 export { isOpenPriceItem }
 
@@ -55,11 +56,17 @@ export function validateCheckoutReady(
 }
 
 /**
- * Evaluates if the cart items require the Manufacturing Step in checkout
- * Only true for products with requires_advanced_manufacturing (they need configuration)
+ * Whether the checkout shows the Manufacturing step: any manufacturable line (ADR-0204).
+ * For lines that allow immediate fulfillment the step is optional: there the seller can
+ * add stages or design, which sends the line to the workshop.
  */
 export function requiresManufacturingStep(items: CartItem[]): boolean {
-    return items.some(i => i.requires_advanced_manufacturing);
+    return items.some(i => manufacturingModeOf(i) !== null);
+}
+
+/** Whether some line goes to the workshop (its OT must be finished before delivery). */
+export function hasWorkshopItems(items: CartItem[]): boolean {
+    return items.some(i => lineFulfillmentMode(i) === 'WORKSHOP');
 }
 
 const MISSING_PRICE_REASON = "El carrito contiene productos sin precio asignado"
@@ -93,8 +100,9 @@ export function canQuickSale(
         return { allowed: false, reason: MISSING_PRICE_REASON }
     }
 
-    // Check for manufacturing products
-    if (requiresManufacturingStep(items)) {
+    // Workshop lines need a customer and their OT: no quick sale. Lines delivered on the
+    // spot (ADR-0204) keep the one-click sale.
+    if (hasWorkshopItems(items)) {
         return { allowed: false, reason: "El carrito contiene productos que requieren fabricación o no tienen disponibilidad inmediata (stock o componentes)" }
     }
 

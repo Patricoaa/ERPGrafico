@@ -1,8 +1,8 @@
 """Fulfillment mode of a manufacturable sale line (ADR-0204, #402).
 
 A line is QUICK when its work order can be created and finished on the spot: the product
-allows immediate fulfillment and the line asks for no production stage nor workshop
-planning. Otherwise it is WORKSHOP: its work order is created at confirmation and the line
+allows immediate fulfillment and the line asks for no production stage (its own, else the
+product's default ones) nor workshop planning. Otherwise it is WORKSHOP: its work order is created at confirmation and the line
 ships only once that order is finished.
 
 The mode is frozen on the line when the order is confirmed (``freeze_fulfillment_modes``);
@@ -26,6 +26,16 @@ def _is_manufacturable(sale_line: SaleLine) -> bool:
     return bool(product and product.strategy.requires_manufacturing_profile)
 
 
+def _line_phases(sale_line: SaleLine, data: dict) -> dict[str, bool]:
+    """The stages the line asks for: its own (the manufacturing drawer always writes all
+    three), else the product's default stages (ADR-0204, phase 2)."""
+    if "phases" in data:
+        phases = data.get("phases") or {}
+        return {key: bool(phases.get(key)) for key in PHASE_KEYS}
+    product = sale_line.product
+    return {key: bool(getattr(product, f"mfg_enable_{key}")) for key in PHASE_KEYS}
+
+
 def resolve_fulfillment_mode(sale_line: SaleLine) -> str | None:
     """The mode the line would take now, from its product and its manufacturing data.
 
@@ -41,8 +51,7 @@ def resolve_fulfillment_mode(sale_line: SaleLine) -> str | None:
         return SaleLine.FulfillmentMode.WORKSHOP
 
     data = sale_line.manufacturing_data or {}
-    phases = data.get("phases") or {}
-    if any(phases.get(key) for key in PHASE_KEYS):
+    if any(_line_phases(sale_line, data).values()):
         return SaleLine.FulfillmentMode.WORKSHOP
     if any(data.get(key) for key in WORKSHOP_PLANNING_KEYS):
         return SaleLine.FulfillmentMode.WORKSHOP

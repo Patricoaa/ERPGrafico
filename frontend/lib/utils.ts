@@ -162,7 +162,7 @@ export function translateFieldName(field: string): string {
     'can_be_purchased': 'Habilitado para Compra',
     'has_bom': 'Tiene Lista de Materiales',
     'requires_advanced_manufacturing': 'Requiere Fabricación Avanzada',
-    'mfg_auto_finalize': 'Fabricación express',
+    'mfg_auto_finalize': 'Permite entrega inmediata',
     'mfg_enable_prepress': 'Fáb.: Hab. Pre-Impresión',
     'mfg_enable_press': 'Fáb.: Hab. Impresión',
     'mfg_enable_postpress': 'Fáb.: Hab. Post-Impresión',

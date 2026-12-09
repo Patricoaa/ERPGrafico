@@ -853,3 +853,20 @@ def test_express_line_with_stages_gets_a_workshop_ot(
 
     assert wo.current_stage == Stage.MATERIAL_ASSIGNMENT
     assert Task.objects.filter(task_type="OT_CREATION", object_id=wo.pk).exists()
+
+
+@pytest.mark.django_db
+def test_line_without_own_stages_takes_the_product_defaults(sale_line_factory, manufacturable_product):
+    """ADR-0204 phase 2: a product that allows quick fulfillment but defaults to press goes
+    to the workshop unless the line turns the stages off."""
+    from sales.fulfillment import resolve_fulfillment_mode
+
+    _express(manufacturable_product)
+    manufacturable_product.mfg_enable_press = True
+    manufacturable_product.save()
+
+    assert resolve_fulfillment_mode(sale_line_factory()) == "WORKSHOP"
+    turned_off = sale_line_factory(
+        manufacturing_data={"phases": {"prepress": False, "press": False, "postpress": False}}
+    )
+    assert resolve_fulfillment_mode(turned_off) == "QUICK"

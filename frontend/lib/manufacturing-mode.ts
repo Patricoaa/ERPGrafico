@@ -50,3 +50,46 @@ export function manufacturableBlockReason(p: ManufacturingAvailabilityInput): st
     }
     return null
 }
+
+export type FulfillmentMode = "QUICK" | "WORKSHOP"
+
+export interface FulfillmentLineInput extends ManufacturingFlags {
+    /** Modo congelado por el servidor al confirmar (ADR-0204); manda si existe. */
+    fulfillment_mode?: FulfillmentMode | null
+    manufacturing_data?: unknown
+    mfg_enable_prepress?: boolean | null
+    mfg_enable_press?: boolean | null
+    mfg_enable_postpress?: boolean | null
+}
+
+const PHASE_KEYS = ["prepress", "press", "postpress"] as const
+const WORKSHOP_PLANNING_KEYS = ["materials_draft", "outsourced_draft"] as const
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null
+}
+
+function hasEntries(value: unknown): boolean {
+    return Array.isArray(value) ? value.length > 0 : Boolean(value)
+}
+
+/**
+ * Modo de cumplimiento de una línea (ADR-0204): misma regla que `sales/fulfillment.py`.
+ * `QUICK` si el producto permite entrega inmediata (Express) y la línea no pide etapas
+ * (las suyas o, si no trae, las del producto) ni planificación de taller; si no, `WORKSHOP`.
+ * `null` cuando la línea no es fabricable.
+ */
+export function lineFulfillmentMode(line: FulfillmentLineInput): FulfillmentMode | null {
+    if (line.fulfillment_mode) return line.fulfillment_mode
+    const mode = manufacturingModeOf(line)
+    if (mode === null) return null
+    if (mode === "ADVANCED") return "WORKSHOP"
+
+    const data = isRecord(line.manufacturing_data) ? line.manufacturing_data : {}
+    const own = "phases" in data ? (isRecord(data.phases) ? data.phases : {}) : null
+    const defaults = { prepress: line.mfg_enable_prepress, press: line.mfg_enable_press, postpress: line.mfg_enable_postpress }
+    const asksForStages = PHASE_KEYS.some((key) => Boolean(own ? own[key] : defaults[key]))
+    if (asksForStages) return "WORKSHOP"
+    if (WORKSHOP_PLANNING_KEYS.some((key) => hasEntries(data[key]))) return "WORKSHOP"
+    return "QUICK"
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
+import { lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
 
 describe("manufacturingModeOf (#402)", () => {
     it("Express when mfg_auto_finalize is on", () => {
@@ -48,5 +48,34 @@ describe("manufacturableBlockReason", () => {
 
     it("non-manufacturables are not judged here", () => {
         expect(manufacturableBlockReason({ product_type: "STORABLE", qty_available: 0 })).toBeNull()
+    })
+})
+
+describe("lineFulfillmentMode (ADR-0204)", () => {
+    const quickProduct = { product_type: "MANUFACTURABLE", mfg_auto_finalize: true }
+
+    it("a line of a product that allows it, without stages, is QUICK", () => {
+        expect(lineFulfillmentMode(quickProduct)).toBe("QUICK")
+    })
+
+    it("Advanced products are always WORKSHOP", () => {
+        expect(lineFulfillmentMode({ product_type: "MANUFACTURABLE" })).toBe("WORKSHOP")
+    })
+
+    it("the line's own stages win over the product defaults", () => {
+        const withDefaults = { ...quickProduct, mfg_enable_press: true }
+        expect(lineFulfillmentMode(withDefaults)).toBe("WORKSHOP")
+        expect(lineFulfillmentMode({ ...withDefaults, manufacturing_data: { phases: { press: false } } })).toBe("QUICK")
+        expect(lineFulfillmentMode({ ...quickProduct, manufacturing_data: { phases: { prepress: true } } })).toBe("WORKSHOP")
+    })
+
+    it("workshop planning sends the line to the workshop", () => {
+        expect(lineFulfillmentMode({ ...quickProduct, manufacturing_data: { outsourced_draft: [{ product_id: 1 }] } })).toBe("WORKSHOP")
+        expect(lineFulfillmentMode({ ...quickProduct, manufacturing_data: { materials_draft: [] } })).toBe("QUICK")
+    })
+
+    it("the server snapshot wins and non-manufacturables have no mode", () => {
+        expect(lineFulfillmentMode({ ...quickProduct, fulfillment_mode: "WORKSHOP" })).toBe("WORKSHOP")
+        expect(lineFulfillmentMode({ product_type: "STORABLE" })).toBeNull()
     })
 })

@@ -29,6 +29,7 @@ import {type SaleOrder, type SaleOrderLine, type CheckoutDTEData, type CheckoutP
 import { canEditManufacturing, cleanManufacturingData, designFilesOf, existingOrderPayload } from "./checkoutPayload"
 import type { Contact } from "@/features/contacts"
 import { ManualTerminalNotice, type ManualTerminalReason } from "@/features/treasury"
+import { lineFulfillmentMode, manufacturingModeOf } from "@/lib/manufacturing-mode"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
 const POSApprovalCard = lazy(() =>
@@ -125,8 +126,13 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
 
     const idempotencyKeyRef = useRef<string>(generateUuidV4())
 
+    // ADR-0204: the step shows with any manufacturable line; it is mandatory only for lines
+    // that go to the workshop (lines delivered on the spot may add stages there).
     const hasManufacturing = useMemo(() => currentOrderLines.some((line: SaleOrderLine) =>
-        line.requires_advanced_manufacturing
+        manufacturingModeOf(line) !== null
+    ), [currentOrderLines]);
+    const hasWorkshop = useMemo(() => currentOrderLines.some((line: SaleOrderLine) =>
+        lineFulfillmentMode(line) === 'WORKSHOP'
     ), [currentOrderLines]);
 
     const steps = useMemo(() => {
@@ -352,8 +358,8 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                         setStepError("Debe seleccionar un cliente para continuar.")
                         return { isValid: false }
                     }
-                    if (hasManufacturing && selectedCustomer?.is_default_customer) {
-                        setStepError("No se puede utilizar el cliente por defecto para productos con fabricación avanzada.")
+                    if (hasWorkshop && selectedCustomer?.is_default_customer) {
+                        setStepError("No se puede utilizar el cliente por defecto para productos que van al taller.")
                         return { isValid: false }
                     }
                     return { isValid: true }
@@ -380,10 +386,15 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
 
                 case 'manufacturing':
                     const pendingItems = currentOrderLines.filter((line: SaleOrderLine) =>
-                        line.product_type === 'MANUFACTURABLE' && line.requires_advanced_manufacturing && !line.manufacturing_data
+                        lineFulfillmentMode(line) === 'WORKSHOP' && !line.manufacturing_data
                     )
                     if (pendingItems.length > 0) {
                         setStepError(`Tiene ${pendingItems.length} productos sin configurar detalles de fabricación.`)
+                        return { isValid: false }
+                    }
+                    // Adding stages here may send a line to the workshop after the customer step.
+                    if (hasWorkshop && selectedCustomer?.is_default_customer) {
+                        setStepError("Hay productos que van al taller: vuelva al paso Cliente y elija un cliente distinto del cliente por defecto.")
                         return { isValid: false }
                     }
                     return { isValid: true }

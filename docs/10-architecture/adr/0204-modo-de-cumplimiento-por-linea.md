@@ -38,7 +38,7 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 
 ### Fases siguientes (#402)
 
-- **Fase 2 — ficha y POS.** El selector Express/Avanzado se reemplaza por «Permite entrega inmediata» y las fases por defecto del producto. El drawer de fabricación queda disponible para cualquier fabricable que lo permita, y la resolución toma las fases por defecto del producto cuando la línea no trae las suyas. El campo `mfg_auto_finalize` adopta el significado «permite entrega inmediata» y se expone con ese nombre.
+- **Fase 2 — ficha y POS.** Ver la enmienda de abajo.
 - **Fase 3 — stock terminado.** Un fabricable con inventario sale de bodega sin OT mientras haya stock terminado, y solo se fabrica el faltante. Una línea con especificaciones propias (diseño, fases o archivos) siempre va a OT de taller.
 - **Fase 4 — retiro.** Se eliminan las banderas antiguas del producto y `ProductManufacturingProfile`, y se actualizan los contratos y la analítica.
 
@@ -49,3 +49,12 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 - Corrige la línea varada (§Contexto 2): el despacho ya no depende del estado actual del producto.
 - La resolución no consulta el stock de componentes: si faltan, el despacho de una línea `QUICK` falla, como en Express hoy, y la tarjeta del POS sigue bloqueando el producto sin componentes.
 - Las notas de débito siguen decidiendo por producto: sus ítems no traen datos de fabricación, así que el resultado coincide con el de la línea.
+
+## Enmienda (2026-12-09) — fase 2: ficha, POS y etapas por defecto
+
+1. **Ficha.** El selector Express/Avanzado se reemplaza por el interruptor **«Permite entrega inmediata»** (`mfg_auto_finalize`), y las etapas del producto (`mfg_enable_*`) quedan siempre visibles como **etapas por defecto**. El campo conserva su nombre hasta la fase 4, que retira las banderas antiguas; renombrarlo ahora obligaría a mantener dos nombres en la API.
+2. **Etapas por defecto en la regla.** Una línea sin etapas propias (`manufacturing_data.phases` ausente) toma las del producto. El drawer siempre escribe las tres etapas, así que las de la línea mandan sobre las del producto. La migración `inventory.0046` apaga las etapas de los productos Express: estaban ocultas e ignoradas, y con esta regla mandarían sus ventas al taller.
+3. **Checkout.** El paso «Fabricación» aparece con cualquier línea fabricable. Solo es obligatorio configurar las líneas de taller; en una línea que permite entrega inmediata, el vendedor puede agregar etapas (la línea pasa a taller) o volver a entrega inmediata (etapas explícitamente apagadas). El cliente por defecto se rechaza solo si alguna línea va al taller, y se vuelve a revisar en el paso «Fabricación».
+4. **Venta rápida del POS.** Se bloquea solo si alguna línea va al taller (`hasWorkshopItems`). Una venta solo de líneas de entrega inmediata, como una fotocopia, sigue siendo de un clic.
+5. **Una sola regla en ambos lados.** El cliente resuelve el modo con `lineFulfillmentMode` (`@/lib/manufacturing-mode`), la misma regla que `sales/fulfillment.py`; el modo congelado del servidor manda cuando existe.
+

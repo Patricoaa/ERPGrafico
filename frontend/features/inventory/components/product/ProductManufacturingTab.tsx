@@ -2,12 +2,12 @@
 "use client"
 
 import { type UoM, type Product } from "@/types/entities"
-import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, LabeledSeparator, LabeledSwitch, FormSelectionGroup, Badge, Section, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, LabeledSeparator, LabeledSwitch, Badge, Section, fadeInClass } from '@/components/shared'
 import { FormField } from "@/components/ui/form"
 
 import { Button } from "@/components/ui/button"
 import {TableRow, TableBody, TableCell} from "@/components/ui/table"
-import {Package, Layers, Clock, Settings2, Monitor, Printer, Scissors, Trash2, Factory, Warehouse} from "lucide-react"
+import {Package, Layers, Clock, Settings2, Monitor, Printer, Scissors, Trash2, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { type ProductInitialData } from "@/types/forms"
@@ -41,10 +41,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     const [confirmDeleteBomId, setConfirmDeleteBomId] = useState<number | undefined>(undefined)
 
     const hasBom = form.watch("has_bom")
-    const requiresAdvancedmfg = form.watch("requires_advanced_manufacturing")
     const isExpress = form.watch("mfg_auto_finalize")
     const hasVariants = form.watch("has_variants")
-    const productionMode = isExpress ? "express" : "advanced"
 
     return (
         <div className={fadeInClass({ duration: 500 })}>
@@ -52,47 +50,33 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                 <FormStack>
                     <Section.Header title="Ajustes de Producción" icon={Settings2} />
 
-                    <FormSelectionGroup
-                        mode="single"
-                        label="Modo de Producción"
-                        icon={<Factory className="h-4 w-4" />}
-                        columns={2}
-                        disabled={disabled}
-                        value={productionMode}
-                        onChange={(value) => {
-                            if (value === "express") {
-                                const patch = {
-                                    has_bom: true,
-                                    requires_advanced_manufacturing: false,
-                                    mfg_auto_finalize: true,
-                                    track_inventory: false,
-                                };
-                                Object.entries(patch).forEach(([k, v]) => {
-                                    const key = k as keyof ProductFormValues;
-                                    if (form.getValues(key) !== v) {
-                                        form.setValue(key, v, { shouldDirty: true });
-                                    }
-                                });
-                            } else if (value === "advanced") {
-                                const patch = {
-                                    has_bom: true,
-                                    requires_advanced_manufacturing: true,
-                                    mfg_auto_finalize: false,
-                                };
-                                Object.entries(patch).forEach(([k, v]) => {
-                                    const key = k as keyof ProductFormValues;
-                                    if (form.getValues(key) !== v) {
-                                        form.setValue(key, v, { shouldDirty: true });
-                                    }
-                                });
-                            }
-                        }}
-                        items={[
-                            { value: "express", label: "Express", description: "Auto-cierre", icon: <Clock className="h-5 w-5" aria-hidden /> },
-                            { value: "advanced", label: "Avanzado", description: "Wizard Etapas", icon: <Layers className="h-5 w-5" aria-hidden /> },
-                        ]}
+                    <FormField
+                        control={form.control}
+                        name="mfg_auto_finalize"
+                        render={({ field }) => (
+                            <LabeledSwitch
+                                label="Permite entrega inmediata"
+                                description="La venta se entrega al momento: la OT se crea y se cierra sola si la línea no pide etapas. Con etapas, va al taller."
+                                checked={field.value}
+                                onCheckedChange={(allows) => {
+                                    // ADR-0204: a permission, not a mode. The server keeps
+                                    // requires_advanced_manufacturing as its complement.
+                                    const patch = allows
+                                        ? { mfg_auto_finalize: true, requires_advanced_manufacturing: false, has_bom: true, track_inventory: false }
+                                        : { mfg_auto_finalize: false, requires_advanced_manufacturing: true }
+                                    Object.entries(patch).forEach(([k, v]) => {
+                                        const key = k as keyof ProductFormValues
+                                        if (form.getValues(key) !== v) {
+                                            form.setValue(key, v, { shouldDirty: true })
+                                        }
+                                    })
+                                }}
+                                disabled={disabled}
+                                color="info"
+                                icon={<Clock className="h-4 w-4" />}
+                            />
+                        )}
                     />
-
 
                     {!isExpress && (
                         <FormField
@@ -120,7 +104,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         render={({ field }) => (
                             <LabeledSwitch
                                 label={getDomainConceptTitle('ldm')}
-                                description={isExpress && !hasVariants ? "Requerido para modo Express." : "Habilitar LdM de fabricación."}
+                                description={isExpress && !hasVariants ? "Requerida para la entrega inmediata." : "Habilitar LdM de fabricación."}
                                 checked={field.value}
                                 onCheckedChange={(val) => {
                                     form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })
@@ -133,17 +117,17 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         )}
                     />
 
-                    <div
-                        className={cn(
-                            fadeInClass({ from: "top", duration: 300 }),
-                            !requiresAdvancedmfg && "hidden"
-                        )}
-                    >
+                    <div className={fadeInClass({ from: "top", duration: 300 })}>
                         <FormStack>
                             <LabeledSeparator
-                                label="Etapas de Flujo Requeridas"
+                                label="Etapas por defecto"
                                 icon={<Layers className="h-3 w-3" />}
                             />
+                            {isExpress && (
+                                <p className="text-xs text-muted-foreground">
+                                    Con alguna etapa activa, las ventas irán al taller salvo que se desactiven al vender.
+                                </p>
+                            )}
 
                             <FormStack>
                                 {([

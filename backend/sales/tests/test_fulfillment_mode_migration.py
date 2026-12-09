@@ -116,3 +116,37 @@ def test_modes_are_normalized_and_frozen_on_confirmed_lines(migrator):
         "quick": "QUICK", "designed": "WORKSHOP", "workshop": "WORKSHOP",
         "storable": None, "draft": None,
     }
+
+
+def test_express_products_lose_their_unused_default_stages(migrator):
+    """inventory 0046: an Express product's stages were hidden and ignored; with ADR-0204
+    phase 2 they would send its sales to the workshop."""
+    before = [("inventory", "0045_normalize_manufacturing_mode")]
+    after = [("inventory", "0046_express_without_default_stages")]
+    migrator.migrate(before)
+    apps = migrator.apps_at(before)
+    UoM = apps.get_model("inventory", "UoM")
+    UoMCategory = apps.get_model("inventory", "UoMCategory")
+    ProductCategory = apps.get_model("inventory", "ProductCategory")
+    Product = apps.get_model("inventory", "Product")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
+    cat = ProductCategory.objects.create(name="Impresos")
+    stages = {"mfg_enable_press": True, "mfg_enable_postpress": True}
+    express = Product.objects.create(
+        name="Impresión a color", category=cat, uom=uom, product_type="MANUFACTURABLE",
+        mfg_auto_finalize=True, **stages,
+    )
+    advanced = Product.objects.create(
+        name="Calendario", category=cat, uom=uom, product_type="MANUFACTURABLE",
+        requires_advanced_manufacturing=True, **stages,
+    )
+
+    migrator.migrate(after)
+    Product = migrator.apps_at(after).get_model("inventory", "Product")
+
+    express = Product.objects.get(pk=express.pk)
+    advanced = Product.objects.get(pk=advanced.pk)
+    assert (express.mfg_enable_press, express.mfg_enable_postpress) == (False, False)
+    assert (advanced.mfg_enable_press, advanced.mfg_enable_postpress) == (True, True)

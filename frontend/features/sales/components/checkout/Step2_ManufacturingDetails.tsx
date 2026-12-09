@@ -5,7 +5,10 @@ import { AdvancedManufacturingDrawer } from "../forms/AdvancedManufacturingDrawe
 import { EmptyState } from "@/components/shared"
 import { type SaleOrderLine } from "../../types"
 import { getMfgLineSubType, type ManufacturableLine } from "../../utils/mfgLine"
+import { lineFulfillmentMode } from "@/lib/manufacturing-mode"
 import { MfgLineCard } from "./MfgLineCard"
+
+const NO_STAGES = { phases: { prepress: false, press: false, postpress: false } }
 
 interface Step2_ManufacturingDetailsProps {
     orderLines: SaleOrderLine[]
@@ -13,45 +16,58 @@ interface Step2_ManufacturingDetailsProps {
     customer?: { name: string; tax_id?: string | null } | null
 }
 
+/**
+ * Every manufacturable line (ADR-0204). Workshop lines must be configured; lines of products
+ * that allow immediate fulfillment are delivered on the spot unless the seller adds stages
+ * here, which sends them to the workshop.
+ */
 export function Step2_ManufacturingDetails({ orderLines, setOrderLines, customer }: Step2_ManufacturingDetailsProps) {
     const [editingLineIndex, setEditingLineIndex] = useState<number | null>(null)
 
-    const advancedLines: ManufacturableLine[] = useMemo(() =>
+    const manufacturableLines: ManufacturableLine[] = useMemo(() =>
         orderLines
             .map((line, index) => ({ ...line, originalIndex: index }))
-            .filter(line => line.product_type === 'MANUFACTURABLE')
-            .filter(line => getMfgLineSubType(line) === 'ADVANCED') as ManufacturableLine[],
+            .filter(line => getMfgLineSubType(line) !== null),
         [orderLines]
     )
 
+    const setManufacturingData = (index: number, data: Record<string, unknown> | undefined) => {
+        const newLines = [...orderLines]
+        newLines[index] = { ...newLines[index], manufacturing_data: data }
+        setOrderLines(newLines)
+    }
+
     const handleConfirmManufacturing = (data: Record<string, unknown>) => {
         if (editingLineIndex === null) return
-        const newLines = [...orderLines]
-        const line = newLines[editingLineIndex]
-        newLines[editingLineIndex] = { ...line, manufacturing_data: data }
-        setOrderLines(newLines)
+        setManufacturingData(editingLineIndex, data)
         setEditingLineIndex(null)
     }
 
-    const editingLineRaw = editingLineIndex !== null ? orderLines[editingLineIndex] : null
-    const editingLine = editingLineRaw && getMfgLineSubType(editingLineRaw) === 'ADVANCED' ? editingLineRaw : null
+    const editingLine = editingLineIndex !== null ? orderLines[editingLineIndex] : null
+    // Advanced products open every stage when they declare none; the others open with their
+    // own default stages, so the drawer starts from what the line would get.
+    const advanced = editingLine ? getMfgLineSubType(editingLine) === 'ADVANCED' : false
 
     return (
         <div className="space-y-6">
-            {advancedLines.length === 0 ? (
+            {manufacturableLines.length === 0 ? (
                 <EmptyState
                     context="production"
                     variant="compact"
                     title="Sin configuración de fabricación"
-                    description="Esta orden no tiene productos con fabricación avanzada."
+                    description="Esta orden no tiene productos fabricables."
                 />
             ) : (
                 <div className="flex flex-col gap-3">
-                    {advancedLines.map((line) => (
+                    {manufacturableLines.map((line) => (
                         <MfgLineCard
                             key={line.originalIndex}
                             line={line}
+                            mode={lineFulfillmentMode(line) ?? 'WORKSHOP'}
+                            allowsQuick={getMfgLineSubType(line) === 'EXPRESS'}
                             onConfigure={() => setEditingLineIndex(line.originalIndex)}
+                            // Explicit "no stages": the product's default stages no longer apply.
+                            onResetToQuick={() => setManufacturingData(line.originalIndex, NO_STAGES)}
                         />
                     ))}
                 </div>
@@ -64,10 +80,9 @@ export function Step2_ManufacturingDetails({ orderLines, setOrderLines, customer
                     product={{
                         ...editingLine,
                         id: editingLine.id as number,
-                        requires_advanced_manufacturing: true,
-                        mfg_enable_prepress: editingLine.mfg_enable_prepress ?? true,
-                        mfg_enable_press: editingLine.mfg_enable_press ?? true,
-                        mfg_enable_postpress: editingLine.mfg_enable_postpress ?? true
+                        mfg_enable_prepress: editingLine.mfg_enable_prepress ?? advanced,
+                        mfg_enable_press: editingLine.mfg_enable_press ?? advanced,
+                        mfg_enable_postpress: editingLine.mfg_enable_postpress ?? advanced
                     }}
                     onConfirm={handleConfirmManufacturing}
                     customer={customer}
