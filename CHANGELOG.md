@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.150](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.149...v0.4.150) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** vender o cobrar en una caja exige pertenecer a ella ([#578](https://github.com/Patricoaa/ERPGrafico/issues/578)) ([afeb993](https://github.com/Patricoaa/ERPGrafico/commit/afeb993713d2f5097b38b1772c1e7d63b42070bb))
+
 ### [0.4.149](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.148...v0.4.149) (2026-12-09)
 
 
