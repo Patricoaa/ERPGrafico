@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.155](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.154...v0.4.155) (2026-12-09)
+
+
+### ✨ Features
+
+* **sales:** modo de cumplimiento por línea de venta (ADR-0204, [#402](https://github.com/Patricoaa/ERPGrafico/issues/402) fase 1) ([f151c61](https://github.com/Patricoaa/ERPGrafico/commit/f151c611d051a0926910a4cde492c25163dea8cc))
+
 ### [0.4.154](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.153...v0.4.154) (2026-12-09)
 
 
