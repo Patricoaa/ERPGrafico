@@ -153,3 +153,25 @@ def test_template_reports_variants_qty_available(catalog):
     assert rows["Polera"]["variants_qty_available"] == 7
     assert rows["Gorro"]["variants_qty_available"] == 0
     assert template.has_variants
+
+
+@pytest.mark.django_db
+def test_variant_rows_expose_their_attribute_values_without_n_plus_one(catalog):
+    """The variant selector (POS, sales) reads the list: each variant brings its attribute chips."""
+    template = catalog["make_template"]("Impresión", ["150", "400"], [catalog["gramaje"], catalog["color"]])
+    url = f"{LIST_URL}?parent_template={template.id}&show_technical_variants=true&is_active=true"
+
+    with CaptureQueriesContext(connection) as small:
+        rows = catalog["client"].get(url).data["results"]
+    assert {
+        tuple(sorted(f"{av['attribute_name']}:{av['value']}" for av in row["attribute_values_data"]))
+        for row in rows
+    } == {("Color:Color-0", "Gramaje:Gramaje-0"), ("Color:Color-1", "Gramaje:Gramaje-1")}
+
+    for index in range(2, 6):
+        variant = catalog["make"](f"Impresión v{index}", parent_template=template)
+        value = catalog["gramaje"].values.create(value=f"Gramaje-{index}")
+        variant.attribute_values.add(value)
+    with CaptureQueriesContext(connection) as grown:
+        assert len(catalog["client"].get(url).data["results"]) == 6
+    assert len(grown) == len(small)

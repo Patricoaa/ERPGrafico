@@ -2,7 +2,7 @@
 "use client"
 
 import { type UoM, type Product } from "@/types/entities"
-import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, LabeledSeparator, LabeledSwitch, Badge, Section, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, Badge, Section, fadeInClass } from '@/components/shared'
 import { FormField } from "@/components/ui/form"
 
 import { Button } from "@/components/ui/button"
@@ -47,32 +47,34 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     return (
         <div className={fadeInClass({ duration: 500 })}>
             <FormStack level="sections">
-                <FormStack>
-                    <Section.Header title="Ajustes de Producción" icon={Settings2} />
-
+                <Section title="Ajustes de producción" icon={Settings2}>
                     <FormField
                         control={form.control}
                         name="allows_immediate_delivery"
                         render={({ field }) => (
-                            <LabeledSwitch
-                                label="Permite entrega inmediata"
+                            <Section.Row
+                                leading={<Clock className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                                title="Permite entrega inmediata"
                                 description="La venta se entrega al momento: la OT se crea y se cierra sola si la línea no pide etapas. Con etapas, va al taller."
-                                checked={field.value}
-                                onCheckedChange={(allows) => {
-                                    // ADR-0204: a permission, not a mode; each sale line decides.
-                                    const patch = allows
-                                        ? { allows_immediate_delivery: true, has_bom: true, track_inventory: false }
-                                        : { allows_immediate_delivery: false }
-                                    Object.entries(patch).forEach(([k, v]) => {
-                                        const key = k as keyof ProductFormValues
-                                        if (form.getValues(key) !== v) {
-                                            form.setValue(key, v, { shouldDirty: true })
-                                        }
-                                    })
-                                }}
-                                disabled={disabled}
-                                color="info"
-                                icon={<Clock className="h-4 w-4" />}
+                                control={
+                                    <Switch
+                                        aria-label="Permite entrega inmediata"
+                                        checked={field.value}
+                                        disabled={disabled}
+                                        onCheckedChange={(allows) => {
+                                            // ADR-0204: a permission, not a mode; each sale line decides.
+                                            const patch = allows
+                                                ? { allows_immediate_delivery: true, has_bom: true, track_inventory: false }
+                                                : { allows_immediate_delivery: false }
+                                            Object.entries(patch).forEach(([k, v]) => {
+                                                const key = k as keyof ProductFormValues
+                                                if (form.getValues(key) !== v) {
+                                                    form.setValue(key, v, { shouldDirty: true })
+                                                }
+                                            })
+                                        }}
+                                    />
+                                }
                             />
                         )}
                     />
@@ -82,83 +84,81 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                             control={form.control}
                             name="track_inventory"
                             render={({ field }) => (
-                                <LabeledSwitch
-                                    label="Seguimiento de Inventario"
+                                <Section.Row
+                                    leading={<Warehouse className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                                    title="Seguimiento de inventario"
                                     description="El producto terminado acumula stock al finalizar cada OT."
-                                    checked={field.value}
-                                    onCheckedChange={(val) => {
-                                        form.setValue("track_inventory", val, { shouldDirty: true, shouldValidate: false })
-                                    }}
-                                    disabled={disabled}
-                                    color="info"
-                                    icon={<Warehouse className="h-4 w-4" />}
+                                    control={
+                                        <Switch
+                                            aria-label="Seguimiento de inventario"
+                                            checked={field.value}
+                                            disabled={disabled}
+                                            onCheckedChange={(val) => form.setValue("track_inventory", val, { shouldDirty: true, shouldValidate: false })}
+                                        />
+                                    }
                                 />
                             )}
                         />
                     )}
+                </Section>
 
-                    <FormField
-                        control={form.control}
-                        name="has_bom"
-                        render={({ field }) => (
-                            <LabeledSwitch
-                                label={getDomainConceptTitle('ldm')}
-                                description={isExpress && !hasVariants ? "Requerida para la entrega inmediata." : "Habilitar LdM de fabricación."}
-                                checked={field.value}
-                                onCheckedChange={(val) => {
-                                    form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })
-                                }}
-                                disabled={isExpress && !hasVariants}
-                                color="info"
-                                icon={<Package className="h-4 w-4" />}
-                                className="h-full"
-                            />
-                        )}
-                    />
-
-                    <div className={fadeInClass({ from: "top", duration: 300 })}>
-                        <FormStack>
-                            <LabeledSeparator
-                                label="Etapas por defecto"
-                                icon={<Layers className="h-3 w-3" />}
-                            />
-                            {isExpress && (
-                                <p className="text-xs text-muted-foreground">
-                                    Con alguna etapa activa, las ventas irán al taller salvo que se desactiven al vender.
-                                </p>
+                <Section title="Etapas de fabricación" icon={Layers}>
+                    {isExpress && (
+                        <Section.Note>
+                            Con alguna etapa activa, las ventas irán al taller salvo que se desactiven al vender.
+                        </Section.Note>
+                    )}
+                    {([
+                        { name: "mfg_enable_prepress", label: "Pre-Impresión", icon: Monitor },
+                        { name: "mfg_enable_press", label: "Impresión", icon: Printer },
+                        { name: "mfg_enable_postpress", label: "Post-Impresión", icon: Scissors }
+                    ] as const).map((stage) => (
+                        <FormField
+                            key={stage.name}
+                            control={form.control}
+                            name={stage.name}
+                            render={({ field }) => (
+                                <Section.Row
+                                    leading={<stage.icon className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                                    title={stage.label}
+                                    control={
+                                        <Switch
+                                            aria-label={stage.label}
+                                            checked={field.value}
+                                            disabled={disabled}
+                                            onCheckedChange={(val) => form.setValue(stage.name, val, { shouldDirty: true, shouldValidate: false })}
+                                        />
+                                    }
+                                />
                             )}
+                        />
+                    ))}
+                </Section>
 
-                            <FormStack>
-                                {([
-                                    { name: "mfg_enable_prepress", label: "Pre-Impresión", icon: Monitor },
-                                    { name: "mfg_enable_press", label: "Impresión", icon: Printer },
-                                    { name: "mfg_enable_postpress", label: "Post-Impresión", icon: Scissors }
-                                ] as const).map((stage) => (
-                                    <FormField
-                                        key={stage.name}
-                                        control={form.control}
-                                        name={stage.name}
-                                        render={({ field }) => (
-                                            <LabeledSwitch
-                                                label={stage.label}
-                                                checked={field.value}
-                                                onCheckedChange={(val) => {
-                                                    form.setValue(stage.name, val, { shouldDirty: true, shouldValidate: false })
-                                                }}
-                                                icon={<stage.icon className="h-4 w-4" />}
-                                            />
-                                        )}
-                                    />
-                                ))}
-                            </FormStack>
-                        </FormStack>
-                    </div>
-                </FormStack>
+                <div className="space-y-4">
+                    <Section title="Lista de materiales (LdM)" icon={Package}>
+                        <FormField
+                            control={form.control}
+                            name="has_bom"
+                            render={({ field }) => (
+                                <Section.Row
+                                    title={`Habilitar ${getDomainConceptTitle('ldm')} de fabricación`}
+                                    description={isExpress && !hasVariants ? "Requerida para la entrega inmediata." : "Los materiales que consume cada OT."}
+                                    control={
+                                        <Switch
+                                            aria-label={`Habilitar ${getDomainConceptTitle('ldm')} de fabricación`}
+                                            checked={field.value}
+                                            disabled={disabled || (isExpress && !hasVariants)}
+                                            onCheckedChange={(val) => form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })}
+                                        />
+                                    }
+                                />
+                            )}
+                        />
+                    </Section>
 
-                {hasBom && (
+                    {hasBom && (
                     <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
-                        <Section.Header spaced title="Lista de materiales (LdM)" icon={Layers} />
-
                         {/* Contextual note for templates with variants */}
                         {hasVariants && (
                             <Banner tone="info" className="mb-4">
@@ -258,7 +258,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                             </FormLineItemsTable>
                         )}
                     </div>
-                )}
+                    )}
+                </div>
 
                 {isBomModalOpen && (
                     <Suspense fallback={null}>

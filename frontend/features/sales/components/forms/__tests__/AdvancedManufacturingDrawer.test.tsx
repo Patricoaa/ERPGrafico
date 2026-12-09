@@ -41,3 +41,26 @@ describe("AdvancedManufacturingDrawer — production rail", () => {
         expect(screen.getByText("Sin materiales asignados")).toBeInTheDocument()
     })
 })
+
+describe("AdvancedManufacturingDrawer — edits survive a parent re-render", () => {
+    it("keeps a toggled switch when the caller passes a new product object", async () => {
+        const nextFrame = () => act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
+        const tree = (p: typeof product) => (
+            <QueryClientProvider client={new QueryClient()}>
+                <AdvancedManufacturingDrawer open onOpenChange={vi.fn()} product={p} onConfirm={vi.fn()} />
+            </QueryClientProvider>
+        )
+        const { rerender } = render(tree(product))
+        await nextFrame()
+        const target = screen.getAllByRole("switch").find((s) => s.getAttribute("aria-checked") === "false")
+        expect(target).toBeDefined()
+        fireEvent.click(target!)
+        expect(target).toHaveAttribute("aria-checked", "true")
+
+        // The checkout used to rebuild `product` on every render: that re-synced the drawer
+        // and wiped the edit (#402 browser test C).
+        rerender(tree({ ...product }))
+        await nextFrame()
+        expect(target).toHaveAttribute("aria-checked", "true")
+    })
+})

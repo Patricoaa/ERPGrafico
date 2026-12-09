@@ -651,6 +651,12 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 }
             }
         } catch (error: unknown) {
+            // The server answered (e.g. 400): its record now belongs to that request, so a
+            // corrected retry needs a new key or it gets 409 "reused with a different request".
+            // Keep the key only when no answer arrived, so a network retry stays idempotent.
+            if ((error as { response?: { status?: number } })?.response?.status) {
+                idempotencyKeyRef.current = generateUuidV4()
+            }
             console.error("Checkout error:", error)
             const rawError = getErrorMessage(error) || "Error al procesar la venta"
             const errorMessage = String(rawError)

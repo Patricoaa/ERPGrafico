@@ -56,7 +56,17 @@ export function Step2_ManufacturingDetails({ orderLines, setOrderLines, customer
     const editingLine = editingLineIndex !== null ? orderLines[editingLineIndex] : null
     // Advanced products open every stage when they declare none; the others open with their
     // own default stages, so the drawer starts from what the line would get.
-    const advanced = editingLine ? getMfgLineSubType(editingLine) === 'ADVANCED' : false
+    const drawerProduct = useMemo(() => {
+        if (!editingLine) return null
+        const advanced = getMfgLineSubType(editingLine) === 'ADVANCED'
+        return {
+            ...editingLine,
+            id: editingLine.id as number,
+            mfg_enable_prepress: editingLine.mfg_enable_prepress ?? advanced,
+            mfg_enable_press: editingLine.mfg_enable_press ?? advanced,
+            mfg_enable_postpress: editingLine.mfg_enable_postpress ?? advanced,
+        }
+    }, [editingLine])
 
     return (
         <div className="space-y-6">
@@ -87,17 +97,11 @@ export function Step2_ManufacturingDetails({ orderLines, setOrderLines, customer
                 </div>
             )}
 
-            {editingLine && (
+            {drawerProduct && (
                 <AdvancedManufacturingDrawer
                     open={editingLineIndex !== null}
                     onOpenChange={(open) => !open && setEditingLineIndex(null)}
-                    product={{
-                        ...editingLine,
-                        id: editingLine.id as number,
-                        mfg_enable_prepress: editingLine.mfg_enable_prepress ?? advanced,
-                        mfg_enable_press: editingLine.mfg_enable_press ?? advanced,
-                        mfg_enable_postpress: editingLine.mfg_enable_postpress ?? advanced
-                    }}
+                    product={drawerProduct}
                     onConfirm={handleConfirmManufacturing}
                     customer={customer}
                 />

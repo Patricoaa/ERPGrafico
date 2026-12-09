@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hasOwnSpecs, lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
+import { blocksImmediateDispatch, hasOwnSpecs, lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
 
 describe("manufacturingModeOf (#402)", () => {
     it("Express when allows_immediate_delivery is on", () => {
@@ -94,5 +94,18 @@ describe("STOCK lines (ADR-0204 phase 3)", () => {
         expect(hasOwnSpecs({ phases: { prepress: false }, specifications: { press: "  " }, design_files: [] })).toBe(false)
         expect(hasOwnSpecs({ design_files: [new File(["x"], "logo.pdf")] })).toBe(true)
         expect(hasOwnSpecs(null)).toBe(false)
+    })
+})
+
+describe("blocksImmediateDispatch (ADR-0204)", () => {
+    const stock = { product_type: "MANUFACTURABLE", allows_immediate_delivery: false, track_inventory: true }
+    it("blocks workshop lines and stock lines short of stock; quick lines never", () => {
+        expect(blocksImmediateDispatch({ product_type: "MANUFACTURABLE", allows_immediate_delivery: false })).toBe(true)
+        expect(blocksImmediateDispatch({ ...stock, qty: 10, qty_available: 0 })).toBe(true)
+        expect(blocksImmediateDispatch({ ...stock, qty: 15, qty_available: 10 })).toBe(true)
+        expect(blocksImmediateDispatch({ ...stock, qty: 10, qty_available: 10 })).toBe(false)
+        expect(blocksImmediateDispatch({ ...stock, qty: 10 })).toBe(false)
+        expect(blocksImmediateDispatch({ product_type: "MANUFACTURABLE", allows_immediate_delivery: true })).toBe(false)
+        expect(blocksImmediateDispatch({ product_type: "STORABLE", qty: 5, qty_available: 0 })).toBe(false)
     })
 })

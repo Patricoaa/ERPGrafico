@@ -592,6 +592,12 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
     def get_variants_count(self, obj):
         return getattr(obj, "variants_count", 0) or 0
 
+    # Atributos de cada variante: los chips del selector de variantes (POS, ventas) leen el
+    # listado. `list_products` los precarga, sin consultas por fila.
+    attribute_values_data = ProductAttributeValueSerializer(
+        source="attribute_values", many=True, read_only=True
+    )
+
     # Variant card hints. Read from the `variants` prefetch of `list_products` (no extra queries).
     variant_axis_label = serializers.SerializerMethodField()
     def get_variant_axis_label(self, obj):
@@ -687,7 +693,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "last_purchase_price",
             "current_stock", "qty_reserved", "qty_available",
             "track_inventory", "can_be_sold", "can_be_purchased",
-            "has_variants", "variants_count", "variant_axis_label", "min_variant_price", "min_variant_price_gross", "variants_qty_available",
+            "has_variants", "variants_count", "variant_axis_label", "attribute_values_data", "min_variant_price", "min_variant_price_gross", "variants_qty_available",
             "is_variable_amount",
             "has_bom", "allows_immediate_delivery",
             "manufacturable_quantity",

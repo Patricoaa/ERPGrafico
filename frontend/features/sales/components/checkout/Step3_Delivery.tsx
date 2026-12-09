@@ -8,7 +8,7 @@ import { deliveryCheckoutEditable, productIdOf, type DeliveryCheckoutRow } from 
 
 import { type CheckoutDeliveryData, type SaleOrderLine } from "../../types"
 import { cn } from "@/lib/utils"
-import { lineFulfillmentMode } from "@/lib/manufacturing-mode"
+import { blocksImmediateDispatch } from "@/lib/manufacturing-mode"
 
 interface Step3_DeliveryProps {
     deliveryData: CheckoutDeliveryData
@@ -72,8 +72,9 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
     }
 
     // For mixed/physical modes: workshop lines ship only once their work order is finished;
-    // quick lines finalize theirs at dispatch (ADR-0204).
-    const strictManufacturableItems = orderLines.filter(line => lineFulfillmentMode(line) === 'WORKSHOP');
+    // quick lines finalize theirs at dispatch; stock lines ship only what the warehouse holds,
+    // the shortfall waits for its replenishment OT (ADR-0204).
+    const strictManufacturableItems = orderLines.filter(blocksImmediateDispatch);
 
     const hasRestrictedItems = strictManufacturableItems.length > 0;
 
@@ -91,7 +92,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                     onSelect={() => setDeliveryData((prev: CheckoutDeliveryData) => ({ ...prev, type: 'IMMEDIATE' }))}
                     icon={Package}
                     title={isMixedMode ? "Despacho y Cumplimiento Inmediato" : "Despacho Inmediato"}
-                    description={hasRestrictedItems ? "No disponible: hay productos que requieren fabricación." : "Rebajar stock y entregar ahora mismo."}
+                    description={hasRestrictedItems ? "No disponible: hay productos que requieren fabricación o sin stock suficiente." : "Rebajar stock y entregar ahora mismo."}
                     disabled={hasRestrictedItems}
                 />
                 <ChoiceCard
