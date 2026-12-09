@@ -415,7 +415,6 @@ class GlobalAuditLogView(APIView):
     permission_classes = [require_perms("core.view_actionlog")]
 
     def get(self, request):
-        from .services import CoreSelector
         try:
             limit = int(request.query_params.get('limit', 100))
         except (TypeError, ValueError):

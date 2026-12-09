@@ -39,12 +39,12 @@ describe("document navigation", () => {
     })
 
     it("links a type without a registered sheet to its background page only", () => {
-        expect(documentHref({ label: "core.backgroundjob", id: 3 })).toBe("/security/jobs")
+        expect(documentHref({ label: "core.user", id: 3 })).toBe("/security/users")
     })
 
     it("knows which types the app can open", () => {
         expect(isNavigable("sales.saledelivery")).toBe(true) // ficha registrada
-        expect(isNavigable("core.backgroundjob")).toBe(true) // solo página de fondo
+        expect(isNavigable("core.user")).toBe(true) // solo página de fondo
         expect(isNavigable("unknown.thing")).toBe(false)
     })
 })
