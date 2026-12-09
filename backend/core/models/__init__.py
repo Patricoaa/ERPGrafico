@@ -14,7 +14,6 @@ from core.validators import validate_file_extension, validate_file_size, validat
 
 from .abstracts import AuditedModel, DocumentNotesMixin, TimeStampedModel, TransactionalDocument
 from .idempotency import IdempotencyRecord
-from .jobs import BackgroundJob
 from .period_reopen_log import PeriodReopenLog
 from .rbac import GroupProfile
 from .search import GlobalSearchIndex
@@ -36,7 +35,6 @@ __all__ = [
     "IdempotencyRecord",
     "PeriodReopenLog",
     "UserPreference",
-    "BackgroundJob",
     "DocumentSequence",
 ]
 

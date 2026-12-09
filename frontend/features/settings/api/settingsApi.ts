@@ -324,11 +324,4 @@ export const settingsApi = {
          const { data } = await api.get<GlobalAuditLog[]>('/core/audit/global/', { params: { limit } })
          return data
      },
-
-     // ========== Background Jobs ==========
-
-     getBackgroundJobs: async (): Promise<Record<string, unknown>[]> => {
-         const { data } = await api.get<Record<string, unknown>[] | { results?: Record<string, unknown>[] }>('/core/jobs/')
-         return Array.isArray(data) ? data : (data.results ?? [])
-     },
  }

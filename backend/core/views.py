@@ -19,7 +19,6 @@ from core.mixins import AuditHistoryMixin
 from .models import ActionLog, CompanySettings, DocumentSettings, User
 from .serializers import (
     ActionLogSerializer,
-    BackgroundJobSerializer,
     CompanySettingsSerializer,
     CustomTokenRefreshSerializer,
     DocumentPreviewSerializer,
@@ -492,15 +491,3 @@ def entity_config(request):
     from .registry import UniversalRegistry
     return Response(UniversalRegistry.all_entities_serializable())
 
-
-class BackgroundJobViewSet(viewsets.ReadOnlyModelViewSet):
-    pagination_class = StandardResultsSetPagination
-    """
-    Expose background jobs (read-only for users).
-    Users can only see their own jobs, unless they are superusers.
-    """
-    serializer_class = BackgroundJobSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self):
-        return CoreSelector.get_background_jobs_for_user(self.request.user)

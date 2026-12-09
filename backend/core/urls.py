@@ -7,7 +7,6 @@ from .api.search import universal_search
 from .debug_clock_views import DebugClockView
 from .views import (
     ActionLogViewSet,
-    BackgroundJobViewSet,
     ChangePasswordView,
     CompanySettingsViewSet,
     CurrentUserView,
@@ -30,7 +29,6 @@ router.register(r"groups", GroupViewSet, basename="group")
 router.register(r"company", CompanySettingsViewSet, basename="companysettings")
 router.register(r"document-settings", DocumentSettingsViewSet, basename="documentsettings")
 router.register(r"action-logs", ActionLogViewSet, basename="actionlog")
-router.register(r"jobs", BackgroundJobViewSet, basename="jobs")
 
 urlpatterns = [
     path("", include(router.urls)),

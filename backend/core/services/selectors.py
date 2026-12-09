@@ -3,15 +3,6 @@ from core.models import ActionLog
 
 class CoreSelector:
     @staticmethod
-    def get_background_jobs_for_user(user):
-        from core.models import BackgroundJob
-
-        qs = BackgroundJob.objects.all()
-        if not user.is_superuser:
-            qs = qs.filter(user=user)
-        return qs
-
-    @staticmethod
     def get_global_audit_log(limit, category=None):
         # --- contacts ---
         # --- accounting ---
