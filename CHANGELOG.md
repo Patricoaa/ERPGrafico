@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.144](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.143...v0.4.144) (2026-12-09)
+
+
+### ✨ Features
+
+* **settings:** mismas columnas para las API keys de SimpleAPI y TUU ([da02c3f](https://github.com/Patricoaa/ERPGrafico/commit/da02c3fb621f9cc7cfee5d399a2522693934db8e))
+
 ### [0.4.143](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.142...v0.4.143) (2026-12-09)
 
 
