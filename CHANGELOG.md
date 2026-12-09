@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.154](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.153...v0.4.154) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **manufacturing:** un fabricable es Express o Avanzado ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402), fase 0) ([6f47e94](https://github.com/Patricoaa/ERPGrafico/commit/6f47e94b45096dcdf1abc644ec53e8fad42dde85))
+
 ### [0.4.153](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.152...v0.4.153) (2026-12-09)
 
 
