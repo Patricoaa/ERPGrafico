@@ -58,8 +58,8 @@ class FiscalYearClosingService:
             AccountType.EXPENSE, start_date, end_date
         )
 
-        total_income = sum(a["balance"] for a in income_accounts)
-        total_expenses = sum(a["balance"] for a in expense_accounts)
+        total_income = sum((a["balance"] for a in income_accounts), Decimal("0"))
+        total_expenses = sum((a["balance"] for a in expense_accounts), Decimal("0"))
         net_result = total_income - total_expenses
 
         # Auto-create checklist instances for this year
@@ -76,9 +76,9 @@ class FiscalYearClosingService:
             "year": year,
             "income_accounts": income_accounts,
             "expense_accounts": expense_accounts,
-            "income_total": float(total_income),
-            "expense_total": float(total_expenses),
-            "net_result": float(net_result),
+            "income_total": total_income,
+            "expense_total": total_expenses,
+            "net_result": net_result,
             "is_profit": net_result > 0,
             "is_loss": net_result < 0,
             "validations": validations,
@@ -179,8 +179,8 @@ class FiscalYearClosingService:
             AccountType.EXPENSE, start_date, end_date
         )
 
-        total_income = sum(Decimal(str(a["balance"])) for a in income_accounts)
-        total_expenses = sum(Decimal(str(a["balance"])) for a in expense_accounts)
+        total_income = sum((a["balance"] for a in income_accounts), Decimal("0"))
+        total_expenses = sum((a["balance"] for a in expense_accounts), Decimal("0"))
         net_result = total_income - total_expenses
 
         # Copia congelada del estado de resultados: se toma antes del asiento de cierre, que lleva las
@@ -204,7 +204,7 @@ class FiscalYearClosingService:
         for acc_data in income_accounts:
             if acc_data["balance"] == 0:
                 continue
-            balance = Decimal(str(acc_data["balance"]))
+            balance = acc_data["balance"]
             items.append(
                 JournalItem(
                     entry=closing_entry,
@@ -219,7 +219,7 @@ class FiscalYearClosingService:
         for acc_data in expense_accounts:
             if acc_data["balance"] == 0:
                 continue
-            balance = Decimal(str(acc_data["balance"]))
+            balance = acc_data["balance"]
             items.append(
                 JournalItem(
                     entry=closing_entry,
@@ -558,7 +558,7 @@ class FiscalYearClosingService:
         Returns list of leaf P&L accounts with their balances for a period.
         Only includes accounts with non-zero balances.
 
-        Returns: [{id, code, name, balance}, ...]
+        Returns: [{id, code, name, balance: Decimal}, ...]
         """
         leaf_accounts = list(
             Account.objects.filter(
@@ -599,7 +599,7 @@ class FiscalYearClosingService:
                         "id": account.id,
                         "code": account.code,
                         "name": account.name,
-                        "balance": float(balance),
+                        "balance": balance,
                     }
                 )
 

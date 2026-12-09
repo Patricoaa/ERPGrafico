@@ -321,7 +321,7 @@ class FiscalYearPreviewAccountSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     code = serializers.CharField()
     name = serializers.CharField()
-    balance = serializers.FloatField()
+    balance = serializers.DecimalField(max_digits=20, decimal_places=0)
 
 
 class FiscalYearPreviewValidationSerializer(serializers.Serializer):
@@ -333,9 +333,9 @@ class FiscalYearPreviewSerializer(serializers.Serializer):
     year = serializers.IntegerField()
     income_accounts = FiscalYearPreviewAccountSerializer(many=True)
     expense_accounts = FiscalYearPreviewAccountSerializer(many=True)
-    income_total = serializers.FloatField()
-    expense_total = serializers.FloatField()
-    net_result = serializers.FloatField()
+    income_total = serializers.DecimalField(max_digits=20, decimal_places=0)
+    expense_total = serializers.DecimalField(max_digits=20, decimal_places=0)
+    net_result = serializers.DecimalField(max_digits=20, decimal_places=0)
     is_profit = serializers.BooleanField()
     is_loss = serializers.BooleanField()
     validations = serializers.DictField()

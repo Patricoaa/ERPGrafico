@@ -65,6 +65,23 @@ class TestFiscalYearClosingAndOpening:
         JournalItem.objects.create(entry=entry, account=self.asset_acc, debit=Decimal("400"), credit=Decimal("0"))
         JournalEntryService.post_entry(entry)
 
+    def test_preview_serializes_amounts_as_decimal_strings(self):
+        """#577 (G45): la vista previa entrega montos Decimal (cadenas), no floats."""
+        from accounting.serializers import FiscalYearPreviewSerializer
+
+        data = FiscalYearPreviewSerializer(FiscalYearClosingService.preview_closing(2026)).data
+
+        assert (data["income_total"], data["expense_total"], data["net_result"]) == ("1000", "600", "400")
+        assert [a["balance"] for a in data["income_accounts"]] == ["1000"]
+        assert [a["balance"] for a in data["expense_accounts"]] == ["600"]
+
+    def test_preview_without_movements_has_zero_totals(self):
+        from accounting.serializers import FiscalYearPreviewSerializer
+
+        data = FiscalYearPreviewSerializer(FiscalYearClosingService.preview_closing(2030)).data
+
+        assert (data["income_total"], data["expense_total"], data["net_result"]) == ("0", "0", "0")
+
     def test_close_fiscal_year_generates_correct_opening_entry(self):
         """
         Al cerrar el año, se debe generar un asiento de apertura automático para el
