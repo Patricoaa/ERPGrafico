@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.148](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.147...v0.4.148) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **rbac:** precisa motivos de excepciones; precios exigen view_product y mencionables exige target ([#580](https://github.com/Patricoaa/ERPGrafico/issues/580)) ([ee931fa](https://github.com/Patricoaa/ERPGrafico/commit/ee931fa67e34fff1bccfd4f4d73dca63e84069d1))
+
+
+### 💅 Styling
+
+* **sales:** ordena imports de pricing_views ([#580](https://github.com/Patricoaa/ERPGrafico/issues/580)) ([519fc17](https://github.com/Patricoaa/ERPGrafico/commit/519fc170ed51b2b2fc6d3a347938f544bfa9f7ad))
+
 ### [0.4.147](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.146...v0.4.147) (2026-12-09)
 
 
