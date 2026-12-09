@@ -28,7 +28,6 @@ def test_all_list_viewsets_have_pagination():
         "WorkflowSettingsViewSet",
         "GlobalHRSettingsViewSet",
         "ActionLogViewSet",
-        "BackgroundJobViewSet",
         "PricingViewSet",
         "TreasuryDashboardViewSet",
         # Master data viewsets — see pagination-contract.md §8

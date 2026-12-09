@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ReceiptText, Truck, Undo2, FileText, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen, Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt, List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck, Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat, Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck, BarChart3, Scale, ScrollText, RefreshCw, FileSpreadsheet, Download, type LucideIcon } from 'lucide-react';
+import { ReceiptText, Truck, Undo2, FileText, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen, Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt, List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck, Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat, Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck, BarChart3, Scale, ScrollText, FileSpreadsheet, Download, type LucideIcon } from 'lucide-react';
 
 /**
  * EntityRegistry — Central source of truth for ERP entity identity.
@@ -660,17 +660,6 @@ const REGISTRY = {
     shortTemplate: '{username}',
     listUrl: '/security/users',
     viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
-  },
-  'core.backgroundjob': {
-    label: 'core.backgroundjob',
-    title: 'Proceso en Segundo Plano',
-    titlePlural: 'Procesos en Segundo Plano',
-    icon: RefreshCw,
-    iconName: 'RefreshCw',
-    description: 'Historial de tareas y procesos asíncronos',
-    shortTemplate: 'JOB-{id}',
-    listUrl: '/security/jobs',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', gridLayout: 'multi-column', cardVariant: 'full' },
   },
   'settings.group': {
     label: 'settings.group',

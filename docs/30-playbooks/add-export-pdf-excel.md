@@ -157,12 +157,13 @@ export function useDownloadInvoice() {
 
 ## B. Async (reporte grande)
 
-### Step 1 — Modelo BackgroundJob (compartido)
+### Step 1 — Modelo BackgroundJob (compartido, a crear)
 
-El modelo `BackgroundJob` ya existe en `backend/core/models/jobs.py` (compartido entre exports e imports). No necesitas crear uno nuevo.
+El modelo `BackgroundJob` (cola de jobs async) **no existe hoy** (retirado en PR #603 por no tener productores; reintroducir cuando exista el primer job real). Crearlo antes de usar este patrón.
 
 ```python
-# El modelo ya tiene los campos: user, job_type, status, title, progress_percent, result_file_url, error_message, completed_at
+# backend/core/models/jobs.py (crear)
+# Campos: user, job_type, status, title, progress_percent, result_file_url, error_message, completed_at
 ```
 
 ### Step 2 — Service que genera el xlsx

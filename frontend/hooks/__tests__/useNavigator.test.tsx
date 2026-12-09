@@ -29,9 +29,9 @@ describe("useNavigator", () => {
 
     it("open() sends a type without a sheet to its background page", () => {
         const { result } = renderHook(() => useNavigator())
-        result.current.open({ label: "core.backgroundjob", id: 3 })
+        result.current.open({ label: "core.user", id: 3 })
         expect(openEntity).not.toHaveBeenCalled()
-        expect(push).toHaveBeenCalledWith("/security/jobs")
+        expect(push).toHaveBeenCalledWith("/security/users")
     })
 
     it("go() navigates to the background page with ?open, through the unsaved-changes guard", () => {

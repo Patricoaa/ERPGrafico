@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, ShieldCheck, History, GitBranch, Terminal, Info, BookOpen, ServerCog, Bug, Plug } from "lucide-react"
+import { Building2, ShieldCheck, History, GitBranch, Terminal, Info, BookOpen, Bug, Plug } from "lucide-react"
 import { ModuleGrid, type ModuleGridItem } from "@/components/shared"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getFrontendVersion, getGitHash, getBuildDate } from "@/lib/version"
@@ -50,13 +50,6 @@ const settingsModules: ModuleGridItem[] = [
         label: "Integraciones",
         description: "API keys y servicios externos",
         url: "/settings/integrations"
-    },
-    {
-        id: "jobs",
-        icon: ServerCog,
-        label: "Procesos",
-        description: "Importaciones y reportes",
-        url: "/security/jobs"
     },
 ]
 

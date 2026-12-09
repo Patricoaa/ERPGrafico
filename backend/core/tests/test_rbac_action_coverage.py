@@ -284,7 +284,6 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "core.views.MyProfileView",
         "core.views.MyProfilePayrollPreviewView",
         "core.views.logout_view",
-        "core.views.BackgroundJobViewSet",
     ),
     "Bandeja personal: filas filtradas por usuario en el selector (ADR-0104).": (
         "workflow.views.NotificationViewSet",

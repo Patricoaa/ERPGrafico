@@ -47,7 +47,6 @@ PENDING: frozenset[str] = frozenset({
     "billing.views.InvoiceViewSet",
     "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
     "contacts.views.ContactViewSet",
-    "core.views.BackgroundJobViewSet",
     "core.views.CompanySettingsViewSet",
     "core.views.GroupViewSet",
     "core.views.UserViewSet",
@@ -113,7 +112,7 @@ PENDING: frozenset[str] = frozenset({
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 76
+MAX_PENDING = 75
 
 
 def _list_views() -> set[str]:
