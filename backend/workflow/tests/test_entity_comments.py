@@ -186,6 +186,9 @@ class TestEntityComments:
         assert [t["name"] for t in data["teams"]] == ["Diseño"]
         assert data["teams"][0]["member_count"] == 2
 
+    def test_mentionables_requires_target(self, alice):
+        assert _client(alice).get(f"{URL}mentionables/", {"q": ""}).status_code == 400
+
     def test_list_has_no_n_plus_one(self, alice, bob, target, django_assert_max_num_queries):
         for i in range(3):
             root = _post(_client(alice), target, f"@[u:{bob.pk}] raíz {i}").json()

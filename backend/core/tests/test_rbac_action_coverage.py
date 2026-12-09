@@ -296,7 +296,6 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "accounting.views.AccountingSettingsViewSet.vat",
         "tax.views.TaxPeriodViewSet.check_closed",
         "tax.views.AccountingPeriodViewSet.check_closed",
-        "sales.pricing_views.PricingViewSet",
     ),
     "Comprueba el permiso de cada documento dentro de la vista (ADR-0169 en el PDF).": (
         "core.api.documents.document_pdf",
@@ -308,7 +307,7 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "sales.views.SaleFulfillmentViewSet",
         "purchasing.views.PurchaseFulfillmentViewSet",
     ),
-    "Visibilidad heredada del registro comentado (require_target_access, ADR-0111).": (
+    "Visibilidad heredada del registro comentado (require_target_access, ADR-0111); `mentionables` exige `target`.": (
         "workflow.comments.views.CommentViewSet",
     ),
     "`current` exige view_/change_ del modelo de ajustes con require_perms; el resto es estándar.": (
@@ -323,8 +322,12 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "treasury.views.TreasuryDashboardViewSet",
     ),
     "Solo lectura de listas para cualquier autenticado (ADR-0123/0124); lo demás es estándar.": (
-        "treasury.views.POSTerminalViewSet",
         "treasury.views.BankViewSet",
+    ),
+    "Lista y `allowed_payment_methods` abiertas a cualquier autenticado para el POS (ADR-0123); lo demás es estándar.": (
+        "treasury.views.POSTerminalViewSet",
+    ),
+    "Lista y detalle (`retrieve`) abiertos a cualquier autenticado; el selector filtra a asignadas o creadas por el usuario.": (
         "workflow.views.TaskViewSet",
     ),
     "Herramienta de desarrollo: solo superusuario y solo con DEBUG.": (
