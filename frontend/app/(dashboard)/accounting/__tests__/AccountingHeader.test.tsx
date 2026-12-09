@@ -84,7 +84,7 @@ describe("AccountingHeader", () => {
     })
 
     it("does not crash when visiting former config routes", () => {
-        pathname = "/accounting/settings/rcv"
+        pathname = "/accounting/settings/vat-rates"
         render(<AccountingHeader />)
         const props = lastProps()
         expect(props.title).toBe("Contabilidad")

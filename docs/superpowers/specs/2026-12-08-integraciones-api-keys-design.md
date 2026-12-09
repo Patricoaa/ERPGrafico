@@ -89,8 +89,8 @@ el error que hoy corresponda a una key ausente.
 
 - Drawer del proveedor: sin campo de API key. Editar un proveedor no altera su tipo ni su key.
 - Modal «Configuración de Tesorería» y su botón en el encabezado: se retiran (quedaría vacío).
-- `/treasury/settings` y `/treasury/settings/terminal-cobro` → `/settings/integrations/tuu`.
-- `/accounting/settings/rcv` → `/settings/integrations/simpleapi`.
+- `/treasury/settings`, `/treasury/settings/terminal-cobro` y `/accounting/settings/rcv` se eliminan sin
+  redirección (decisión del propietario, 2026-12-08; antes se había previsto redirigirlas).
 - «Ir a la configuración» del Cuadre → la sección Cuadre de Contabilidad.
 - Textos «Contabilidad → Configuración → RCV / SII» → «Configuración Global → Integraciones → SimpleAPI».
 

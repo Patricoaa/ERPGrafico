@@ -24,6 +24,8 @@ elegir el tipo, así que un proveedor nuevo quedaba `MANUAL` y nunca mostraba el
   `treasury.change_paymentterminalprovider`. El proveedor **sigue siendo TUU**: sin key no es elegible para
   sincronizar y sus ventas históricas se siguen filtrando.
 - El bloque «Cuadre» queda en la configuración de Contabilidad. El modal de configuración de Tesorería se retira.
+- Las rutas `/treasury/settings`, `/treasury/settings/terminal-cobro` y `/accounting/settings/rcv` se
+  eliminan sin redirección: todavía no hay producción ni enlaces externos que conservar.
 
 ## Consecuencia sobre el acceso
 
