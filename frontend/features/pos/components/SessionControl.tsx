@@ -11,6 +11,7 @@ import { SessionCloseModal } from "@/features/pos/components/SessionCloseModal"
 import { Chip, SubmitButton, fadeInClass } from "@/components/shared"
 import { forwardRef, useImperativeHandle } from "react"
 import { useOperatorGate } from "../operator"
+import { CASH_OPERATION_DENIED_MESSAGE, useCanOperateCash } from "../hooks/useCanOperateCash"
 
 import { cn } from "@/lib/utils"
 import type { POSSession } from "@/types/pos"
@@ -42,12 +43,17 @@ export const SessionControl = forwardRef<SessionControlHandle, SessionControlPro
     const [isSharedSession, setIsSharedSession] = useState(false)
 
     const { ensureOperator, forget } = useOperatorGate()
+    const canOperateCash = useCanOperateCash()
 
     // En cajas multiusuario, identificar al operador antes de abrir el cierre o el movimiento.
     const handleRequestClose = async () => {
         if (await ensureOperator('SESSION_CLOSE')) setCloseDialogOpen(true)
     }
     const handleShowMoveDialog = async () => {
+        if (!canOperateCash) {
+            toast.error(CASH_OPERATION_DENIED_MESSAGE)
+            return
+        }
         if (await ensureOperator('CASH_MOVEMENT')) setMoveDialogOpen(true)
     }
 

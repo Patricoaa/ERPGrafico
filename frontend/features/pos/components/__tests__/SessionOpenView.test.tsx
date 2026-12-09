@@ -25,6 +25,8 @@ vi.mock("../../api/posApi", () => ({
         joinSession: (...args: [number]) => joinSession(...args),
     },
 }))
+const can = vi.fn<(perm: string) => boolean>()
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: (perm: string) => can(perm) }) }))
 vi.mock("@/hooks/useTouchMode", () => ({ useTouchMode: () => ({ isTouchMode: false }) }))
 vi.mock("next/link", () => ({
     default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -48,10 +50,24 @@ describe("SessionOpenView", () => {
         getTerminals.mockResolvedValue([
             { id: 1, name: "Caja 1", default_treasury_account: 5, default_treasury_account_balance: 0 },
         ])
+        can.mockReset()
+        can.mockReturnValue(true)
         openSession.mockReset()
         openSession.mockResolvedValue({ id: 9 })
         joinSession.mockReset()
         joinSession.mockImplementation(async (id) => ({ id, my_mode: "MULTI" }))
+    })
+
+    it("sin permiso para operar la caja avisa qué pedir y no deja abrir ni unirse (#579)", async () => {
+        can.mockImplementation(perm => perm !== "treasury.add_treasurymovement")
+        render(<SessionOpenView onSuccess={vi.fn()} />)
+        const openCard = await screen.findByRole("radio", { name: /Abrir Punto de Venta/ })
+        expect(await screen.findByText(/treasury\.add_treasurymovement/)).toBeTruthy()
+        expect(openCard.getAttribute("aria-disabled")).toBe("true")
+        expect(screen.getByRole("radio", { name: /Unirse a Punto de Venta/ }).getAttribute("aria-disabled")).toBe("true")
+        fireEvent.click(openCard)
+        expect(screen.queryByRole("radiogroup", { name: "Modo de caja" })).toBeNull()
+        expect(openSession).not.toHaveBeenCalled()
     })
 
     it("es una pantalla completa, no un diálogo, y ofrece salir del POS", async () => {

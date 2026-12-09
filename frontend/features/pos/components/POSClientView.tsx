@@ -49,6 +49,7 @@ import {
     useDraftSync,
     useDraftAutosave,
     usePosDocumentScan,
+    useCanOperateCash,
     type SyncDraft
 } from '@/features/pos/hooks'
 import { CheckoutDocumentsList } from './CheckoutDocumentsList'
@@ -130,6 +131,7 @@ export function POSClientView() {
     const { dateString } = useServerDate()
 
     const { user } = useAuth()
+    const canOperateCash = useCanOperateCash()
     // #233: solo quien abrió la sesión de POS o un superusuario puede cerrarla (el backend lo exige igual).
     const canCloseSession = !!user && (user.is_superuser || user.id === currentSession?.user)
 
@@ -682,7 +684,7 @@ export function POSClientView() {
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => setOrdersModalOpen(true)}><FileText className="mr-2 h-4 w-4" />{getDomainConceptTitle('ov', true)}</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => sessionControlRef.current?.showMoveDialog()}><ArrowRightLeft className="mr-2 h-4 w-4" />Movimiento de Fondo</DropdownMenuItem>
+                            <DropdownMenuItem disabled={!canOperateCash} onClick={() => sessionControlRef.current?.showMoveDialog()}><ArrowRightLeft className="mr-2 h-4 w-4" />Movimiento de Fondo</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => sessionControlRef.current?.showXReport()}><BarChart3 className="mr-2 h-4 w-4" />Reporte de la Sesión</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setDraftsListOpen(true)}><Save className="mr-2 h-4 w-4" />Ver Borradores</DropdownMenuItem>
                             {canCloseSession && (
