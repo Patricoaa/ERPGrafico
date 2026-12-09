@@ -131,8 +131,10 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        # Precio efectivo del producto y de sus variantes anidadas en bloque (sin N+1, ADR-0118).
-        ProductService.bulk_annotate_pricing([instance, *instance.variants.all()])
+        # Precio efectivo y reservas del producto y de sus variantes anidadas en bloque (sin N+1, ADR-0118).
+        products = [instance, *instance.variants.all()]
+        ProductService.bulk_annotate_pricing(products)
+        ProductService.bulk_annotate_reserved_qty(products)
         return Response(self.get_serializer(instance).data)
 
     @action(detail=False, methods=["get"], url_path="filter-suggestions")
