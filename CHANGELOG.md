@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.151](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.150...v0.4.151) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** la vista previa de cierre de ejercicio usa Decimal en montos ([#577](https://github.com/Patricoaa/ERPGrafico/issues/577)) ([3d9d702](https://github.com/Patricoaa/ERPGrafico/commit/3d9d7027092b4bccadbb7f7760c8f3adced3cf90))
+
 ### [0.4.150](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.149...v0.4.150) (2026-12-09)
 
 
