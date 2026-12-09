@@ -145,12 +145,12 @@ def _build_journal_entry(
     Cada item es una tupla `(account, debit, credit)`.
     """
     from accounting.models import JournalEntry, JournalItem
+    from accounting.services import JournalEntryService
 
     entry = JournalEntry.objects.create(
         date=date_,
         description=description,
         reference=reference,
-        status=status,
     )
     for account, debit, credit in items:
         JournalItem.objects.create(
@@ -159,6 +159,12 @@ def _build_journal_entry(
             debit=debit,
             credit=credit,
         )
+    # Los apuntes se escriben en borrador; publicado, el asiento ya no los admite.
+    if status == "POSTED":
+        JournalEntryService.post_entry(entry)
+    elif status != entry.status:
+        entry.status = status
+        entry.save()
     return entry
 
 

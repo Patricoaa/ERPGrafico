@@ -20,7 +20,7 @@ from accounting.models import (
     JournalEntry,
     JournalItem,
 )
-from accounting.services import BudgetService
+from accounting.services import BudgetService, JournalEntryService
 from tax.models import AccountingPeriod
 
 
@@ -40,12 +40,13 @@ def test_execution_report_bounded_queries(django_assert_max_num_queries):
     BudgetItem.objects.create(budget=budget, account=expense, year=2026, month=6, amount=Decimal("500"))
 
     entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops", status=JournalEntry.Status.POSTED
+        date=date(2026, 6, 15), description="Ops"
     )
     JournalItem.objects.create(entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200"))
     JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0"))
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("900"), credit=Decimal("0"))
+    JournalEntryService.post_entry(entry)
 
     with django_assert_max_num_queries(6):
         report = BudgetService.get_execution_report(budget)
@@ -68,11 +69,12 @@ def test_variance_report_tree_shape_and_bounded_queries(django_assert_max_num_qu
     BudgetItem.objects.create(budget=budget, account=child, year=2026, month=7, amount=Decimal("500"))
 
     entry = JournalEntry.objects.create(
-        date=date(2026, 7, 10), description="Ops", status=JournalEntry.Status.POSTED
+        date=date(2026, 7, 10), description="Ops"
     )
     JournalItem.objects.create(entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600"))
     cash = Account.objects.create(name="Caja", code="9.1", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("600"), credit=Decimal("0"))
+    JournalEntryService.post_entry(entry)
 
     with django_assert_max_num_queries(12):
         tree = BudgetService.get_variance_report(budget, 2026, 7)
@@ -95,13 +97,14 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
     acc2 = Account.objects.create(name="Ventas B", code="4.1.02", account_type=AccountType.INCOME)
     expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
     entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops", status=JournalEntry.Status.POSTED
+        date=date(2026, 6, 15), description="Ops"
     )
     JournalItem.objects.create(entry=entry, account=acc1, debit=Decimal("0"), credit=Decimal("400"))
     JournalItem.objects.create(entry=entry, account=acc2, debit=Decimal("0"), credit=Decimal("150"))
     JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0"))
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("450"), credit=Decimal("0"))
+    JournalEntryService.post_entry(entry)
 
     with django_assert_max_num_queries(4):
         income = FiscalYearClosingService._get_pl_account_balances(
@@ -137,11 +140,12 @@ def test_generate_opening_entry_bounded_queries(user, django_assert_max_num_quer
     asset2 = Account.objects.create(name="Banco", code="1.1.02", account_type=AccountType.ASSET)
     capital = Account.objects.create(name="Capital", code="3.1.01", account_type=AccountType.EQUITY)
     entry = JournalEntry.objects.create(
-        date=date(2026, 12, 20), description="Ops", status=JournalEntry.Status.POSTED
+        date=date(2026, 12, 20), description="Ops"
     )
     JournalItem.objects.create(entry=entry, account=asset1, debit=Decimal("300"), credit=Decimal("0"))
     JournalItem.objects.create(entry=entry, account=asset2, debit=Decimal("200"), credit=Decimal("0"))
     JournalItem.objects.create(entry=entry, account=capital, debit=Decimal("0"), credit=Decimal("500"))
+    JournalEntryService.post_entry(entry)
 
     AccountingPeriod.objects.create(year=2027, month=1)
     fiscal_year = FiscalYear.objects.create(

@@ -120,6 +120,7 @@ Detail for G43, including the tests that gate the covered endpoints: [zero-n-plu
 |----|-----|-------|--------|---------|
 | G59 | — | A journal entry is published only through `JournalEntryService.post_entry`. The paths that already publish outside it are frozen in a list that only shrinks. | verificada | `backend/core/tests/test_posting_paths_frozen.py` |
 | G60 | — | An entry that affects balances has equal debit and credit, at least two lines, no negative amount and no line with both. | verificada | `backend/accounting/integrity.py`, `backend/core/tests/ledger_guard.py` |
+| G62 | — | Lines of an entry that affects balances are never created, changed or deleted: void or reverse the entry (ADR-0200). `bulk_create` and `QuerySet.update()` are not covered. | verificada | `backend/accounting/immutability.py`, `backend/accounting/tests/test_posted_items_immutable.py` |
 
 How the test guard works and its exceptions: [testing.md](../40-quality/testing.md).
 

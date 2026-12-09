@@ -6,7 +6,10 @@ class AccountingConfig(AppConfig):
     name = "accounting"
 
     def ready(self):
-        from . import balances  # noqa: F401  (registers materialized-balance receivers)
+        from . import (
+            balances,  # noqa: F401  (registers materialized-balance receivers)
+            immutability,  # noqa: F401  (locks the lines of balance-affecting entries)
+        )
 
         try:
             from core.permissions import PermissionRegistry

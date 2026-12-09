@@ -30,6 +30,8 @@ author: fullstack-team
 - Los saldos materializados no son fuente de verdad contable: el libro mayor sigue siendo `JournalItem`.
 - Una instancia ya cargada no ve publicaciones posteriores. Las validaciones que mueven dinero usan `TreasuryAccount.fresh_balance()`; `current_balance` queda para lecturas.
 
+> **Actualizado por [ADR-0200](0200-apuntes-publicados-inmutables.md):** los apuntes de un asiento que afecta saldo ya no se pueden modificar, y se retiró el recálculo por apunte.
+
 ## Verification
 
 - `accounting/tests/test_account_materialized_totals.py`: publicación, borrador, anulación, ítem añadido o eliminado, asiento recargado, jerarquía en la lista, recálculo completo.

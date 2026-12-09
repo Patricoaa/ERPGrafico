@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountingSettings, AccountType, FiscalYear, JournalEntry
+from accounting.services import JournalEntryService
 from contacts.models import Contact
 from contacts.partner_models import (
     PartnerEquityStake,
@@ -74,9 +75,10 @@ def _fund(account, amount):
     capital = Account.objects.create(
         name="Capital", code=f"3.1.01.{account.pk}", account_type=AccountType.EQUITY
     )
-    entry = JournalEntry.objects.create(date=date(2026, 1, 1), description="Aporte", status=JournalEntry.Status.POSTED)
+    entry = JournalEntry.objects.create(date=date(2026, 1, 1), description="Aporte")
     entry.items.create(account=account.account, debit=amount, credit=Decimal("0"))
     entry.items.create(account=capital, debit=Decimal("0"), credit=amount)
+    JournalEntryService.post_entry(entry)
 
 
 def _partner(resolution, name, tax_id, dividend):

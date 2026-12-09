@@ -262,5 +262,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0197](0197-lectura-de-la-bitacora-de-acciones.md) | Leer la bitácora de acciones (`action-logs/`) exige `core.view_actionlog` (#581) | Accepted |
 | [0198](0198-integraciones-en-configuracion-global.md) | SimpleAPI y TUU se configuran en Configuración Global → Integraciones; la key TUU sigue en el proveedor y se quita con `DELETE terminal-providers/{id}/api-key/` | Accepted |
 | [0199](0199-columnas-comunes-de-api-keys.md) | Las API keys de SimpleAPI y TUU muestran las mismas columnas; `terminal-providers/` agrega `masked_key` y `used_this_month` | Accepted |
+| [0200](0200-apuntes-publicados-inmutables.md) | Los apuntes de un asiento publicado, cerrado o de reversión no se crean, cambian ni borran; lo imponen señales de `JournalItem` (#600) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

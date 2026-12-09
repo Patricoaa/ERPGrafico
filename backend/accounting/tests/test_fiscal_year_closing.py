@@ -12,6 +12,7 @@ from accounting.models import (
     JournalEntry,
     JournalItem,
 )
+from accounting.services import JournalEntryService
 from tax.models import AccountingPeriod
 
 
@@ -54,7 +55,6 @@ class TestFiscalYearClosingAndOpening:
         entry = JournalEntry.objects.create(
             date=date(2026, 12, 15),
             description="Operaciones del año",
-            status=JournalEntry.Status.POSTED,
             accounting_period=AccountingPeriod.objects.get(year=2026, month=12)
         )
         # Ingreso por $1000 (Crédito)
@@ -63,6 +63,7 @@ class TestFiscalYearClosingAndOpening:
         JournalItem.objects.create(entry=entry, account=self.expense_acc, debit=Decimal("600"), credit=Decimal("0"))
         # El dinero ingresa a Caja por $400 (Débito) para cuadrar
         JournalItem.objects.create(entry=entry, account=self.asset_acc, debit=Decimal("400"), credit=Decimal("0"))
+        JournalEntryService.post_entry(entry)
 
     def test_close_fiscal_year_generates_correct_opening_entry(self):
         """

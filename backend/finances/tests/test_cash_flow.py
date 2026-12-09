@@ -3,7 +3,7 @@ from datetime import date
 from django.test import TestCase
 
 from accounting.models import Account, JournalEntry, JournalItem
-from accounting.services import AccountingService
+from accounting.services import AccountingService, JournalEntryService
 from finances.services import FinanceService
 from treasury.models import TreasuryAccount
 
@@ -35,12 +35,13 @@ class TestCashFlowIntegrity(TestCase):
 
         # 2. Simulate Payment: Dr Cash (100) / Cr Receivable (100)
         entry = JournalEntry.objects.create(
-            date=date(2024, 1, 15), description="Pago Cliente", status="POSTED"
+            date=date(2024, 1, 15), description="Pago Cliente"
         )
         JournalItem.objects.create(entry=entry, account=self.t_acc.account, debit=100)
         JournalItem.objects.create(
             entry=entry, account=Account.objects.get(code="1.1.02.01"), credit=100
         )
+        JournalEntryService.post_entry(entry)
 
         # 3. Validation
         cf = FinanceService.get_cash_flow(start_date, end_date)
@@ -72,10 +73,11 @@ class TestCashFlowIntegrity(TestCase):
         self.assertEqual(bridge_acc.cf_category, CFCategory.UNMAPPED)
 
         entry = JournalEntry.objects.create(
-            date=date(2024, 2, 10), description="Movimiento Huérfano", status="POSTED"
+            date=date(2024, 2, 10), description="Movimiento Huérfano"
         )
         JournalItem.objects.create(entry=entry, account=self.t_acc.account, debit=500)
         JournalItem.objects.create(entry=entry, account=bridge_acc, credit=500)
+        JournalEntryService.post_entry(entry)
 
         # 2. Validation
         cf = FinanceService.get_cash_flow(start_date, end_date)
@@ -105,10 +107,11 @@ class TestCashFlowIntegrity(TestCase):
 
         # Move 1000 from one cash account to another
         entry = JournalEntry.objects.create(
-            date=date(2024, 3, 10), description="Traspaso", status="POSTED"
+            date=date(2024, 3, 10), description="Traspaso"
         )
         JournalItem.objects.create(entry=entry, account=acc_2, debit=1000)
         JournalItem.objects.create(entry=entry, account=self.t_acc.account, credit=1000)
+        JournalEntryService.post_entry(entry)
 
         cf = FinanceService.get_cash_flow(start_date, end_date)
 
