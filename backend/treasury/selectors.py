@@ -15,6 +15,7 @@ from .models import (
     Check,
     CreditCardStatement,
     LoanInstallment,
+    PaymentTerminalProvider,
     POSSession,
     TerminalSale,
     TerminalSyncRun,
@@ -22,6 +23,21 @@ from .models import (
     TreasuryMovement,
 )
 from .serializers import BankSerializer
+
+
+def terminal_providers_with_usage(
+    queryset: QuerySet[PaymentTerminalProvider],
+) -> QuerySet[PaymentTerminalProvider]:
+    """Anota ``used_this_month``: respuestas del proveedor guardadas desde el día 1 (hora local).
+
+    Un reintento reemplaza las respuestas de la ejecución, así que cuenta el último intento.
+    """
+    month_start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return queryset.annotate(
+        used_this_month=Count(
+            "sync_runs__payloads", filter=Q(sync_runs__payloads__created_at__gte=month_start)
+        )
+    )
 
 
 class BankSelector:

@@ -920,6 +920,9 @@ class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSe
     # La API key es solo escritura: gateway_config (con el token cifrado) nunca se expone.
     api_key = serializers.CharField(write_only=True, required=False, allow_blank=True, trim_whitespace=True)
     has_api_key = serializers.SerializerMethodField()
+    masked_key = serializers.SerializerMethodField()
+    # Anotado por `terminal_providers_with_usage`; un proveedor recién creado no lo trae.
+    used_this_month = serializers.SerializerMethodField()
 
     class Meta:
         model = PaymentTerminalProvider
@@ -947,11 +950,24 @@ class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSe
             "provider_type_display",
             "api_key",
             "has_api_key",
+            "masked_key",
+            "used_this_month",
         )
         read_only_fields = ("bank_treasury_account",)
 
     def get_has_api_key(self, obj) -> bool:
         return bool((obj.gateway_config or {}).get(PaymentTerminalProvider._API_KEY_FIELD))
+
+    def get_masked_key(self, obj) -> str | None:
+        """Últimos 4 caracteres; ``None`` sin key o si no se puede descifrar."""
+        try:
+            api_key = obj.get_api_key()
+        except CryptoError:
+            return None
+        return "••••-" + api_key[-4:] if api_key else None
+
+    def get_used_this_month(self, obj) -> int:
+        return getattr(obj, "used_this_month", 0)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

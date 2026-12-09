@@ -7,7 +7,7 @@ function p(over: Partial<PaymentTerminalProvider>): PaymentTerminalProvider {
     return {
         id: 1, name: "Proveedor", provider_type: "MANUAL", supplier: 1, commission_expense_account: 1,
         commission_iva_account: 1, receivable_account: 1, bank_treasury_account: null, default_deposit_account: null,
-        commission_product: null, has_api_key: false, is_active: true, ...over,
+        commission_product: null, has_api_key: false, masked_key: null, used_this_month: 0, is_active: true, ...over,
     }
 }
 

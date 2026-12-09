@@ -1,12 +1,17 @@
 """API key TUU en proveedores de terminal: escritura cifrada, no exposición y unicidad."""
 
 import json
+from datetime import date, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.test import APIClient
 
+from treasury.models import TerminalSyncPayload, TerminalSyncRun
 from treasury.terminal_sync_service import eligible_providers
 from treasury.tests.helpers import make_terminal_provider
 
@@ -127,3 +132,49 @@ def test_remove_api_key_requires_change_permission(db):
     )
     plain.force_authenticate(user=get_user_model().objects.get(pk=user.pk))
     assert plain.delete(f"{URL}{mine.pk}/api-key/").status_code == 200
+
+
+def test_list_exposes_masked_key_and_monthly_usage(client, django_assert_num_queries):
+    mine = _tuu(KEY, name="TUU A")
+    run = TerminalSyncRun.objects.create(
+        provider=mine,
+        trigger=TerminalSyncRun.Trigger.MANUAL,
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 1, 2),
+        started_at=timezone.now(),
+    )
+    payloads = [
+        TerminalSyncPayload.objects.create(
+            run=run,
+            report=TerminalSyncPayload.Report.GENERAL,
+            chunk_start=run.start_date,
+            chunk_end=run.end_date,
+            page=page,
+            http_status=200,
+        )
+        for page in (1, 2, 3)
+    ]
+    # La de un mes anterior no cuenta.
+    TerminalSyncPayload.objects.filter(pk=payloads[0].pk).update(created_at=timezone.now() - timedelta(days=45))
+    _tuu(name="TUU B")
+
+    with CaptureQueriesContext(connection) as two_rows:
+        rows = {row["name"]: row for row in client.get(URL).json()}
+
+    assert rows["TUU A"]["masked_key"] == "••••-C123"
+    assert rows["TUU A"]["used_this_month"] == 2
+    assert rows["TUU B"]["masked_key"] is None
+    assert rows["TUU B"]["used_this_month"] == 0
+
+    _tuu(name="TUU C")
+    with django_assert_num_queries(len(two_rows)):
+        client.get(URL)
+
+
+def test_unreadable_stored_key_has_no_mask(client):
+    mine = _tuu(name="TUU Rota")
+    mine.gateway_config = {"api_key_encrypted": "no-es-un-token"}
+    mine.save()
+    row = client.get(f"{URL}{mine.pk}/").json()
+    assert row["has_api_key"] is True
+    assert row["masked_key"] is None

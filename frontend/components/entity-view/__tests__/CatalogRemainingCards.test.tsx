@@ -170,7 +170,7 @@ const TERMINAL_PROVIDERS: PaymentTerminalProvider[] = [
         bank_treasury_account: null,
         default_deposit_account: null,
         commission_product: null,
-        has_api_key: false,
+        has_api_key: false, masked_key: null, used_this_month: 0,
         is_active: true,
     },
     {
@@ -186,7 +186,7 @@ const TERMINAL_PROVIDERS: PaymentTerminalProvider[] = [
         bank_treasury_account: null,
         default_deposit_account: null,
         commission_product: null,
-        has_api_key: false,
+        has_api_key: false, masked_key: null, used_this_month: 0,
         is_active: false,
     },
 ]

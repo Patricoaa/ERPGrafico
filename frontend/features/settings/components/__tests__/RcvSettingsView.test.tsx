@@ -91,6 +91,8 @@ describe("RcvSettingsView", () => {
         render(<RcvSettingsView />)
         expect(screen.getByText("3 este mes")).toBeTruthy()
         expect(screen.getByText("••••-4472")).toBeTruthy()
+        const headers = screen.getAllByRole("columnheader").map((h) => h.textContent)
+        expect(headers).toEqual(["Etiqueta", "API key", "Estado", "Consumo"])
     })
 
     it("explica la rotación de keys por menor uso", () => {
