@@ -278,7 +278,7 @@ PATCH  /api/billing/invoices/{id}/           update (limited — use actions for
 GET    /api/billing/invoices/{id}/cancel_impact/   preview impacto de cancelación
 POST   /api/billing/invoices/check_folio/         valida folio disponible (detail=False)
 POST   /api/billing/invoices/create_from_order/   crea factura desde una orden (detail=False)
-POST   /api/billing/invoices/pos_checkout/        checkout POS (detail=False). `dte_type` es la clase de documento (BOLETA|BOLETA_EXENTA|FACTURA|FACTURA_EXENTA); la respuesta agrega `documents` (un pago mixto puede dar 48 + 39; ADR-0138 D3). Las boletas 39/41 y comprobantes 48 sin folio nacen `DRAFT` y se emiten en el cuadre con el folio RCV o el id TUU (ADR-0140)
+POST   /api/billing/invoices/pos_checkout/        checkout POS (detail=False). `dte_type` es la clase de documento (BOLETA|BOLETA_EXENTA|FACTURA|FACTURA_EXENTA); la respuesta agrega `documents` (un pago mixto puede dar 48 + 39; ADR-0138 D3). Las boletas 39/41 y comprobantes 48 sin folio nacen `DRAFT` y se emiten en el cuadre con el folio RCV o el id TUU (ADR-0140). `pos_session_id` debe ser de una caja que el usuario abrió o a la que se unió, y la cuenta necesita `treasury.add_treasurymovement`; si no, **403** (ADR-0201; igual en `POST sales/orders/`)
 POST   /api/billing/invoices/request_credit/      solicitud de crédito (detail=False)
 POST   /api/billing/invoices/{id}/confirm/        confirma/marca POSTED
 POST   /api/billing/invoices/{id}/annul/          anula (genera NOTA_CREDITO)

@@ -33,7 +33,7 @@ una sesión de caja abierta, unirse a ella y pasar la autorización para registr
   seguir figurando como operador) ni los demás: si esa cuenta inicia sesión en el equipo, hay que dárselo.
 - Una sesión multiusuario ya abierta en un equipo sin el permiso no puede identificar operadores: se
   asigna el permiso o la cierra un superusuario.
-- No cubre el cobro: ventas y facturas aceptan una sesión abierta con sus propios permisos (#578).
+- No cubre el cobro: ventas y facturas aceptaban una sesión abierta con sus propios permisos; lo resuelve [ADR-0201](0201-cobrar-en-caja-exige-pertenecer.md) (#578).
 - La interfaz aún no avisa de la falta del permiso (#579).
 - El control comprueba que la excepción esté declarada, no que su motivo siga siendo cierto: si cambia la
   lógica de un `get_permissions` ya declarado, lo cubre la revisión humana. Tampoco detecta una subclase

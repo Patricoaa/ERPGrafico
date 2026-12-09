@@ -263,5 +263,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0198](0198-integraciones-en-configuracion-global.md) | SimpleAPI y TUU se configuran en Configuración Global → Integraciones; la key TUU sigue en el proveedor y se quita con `DELETE terminal-providers/{id}/api-key/` | Accepted |
 | [0199](0199-columnas-comunes-de-api-keys.md) | Las API keys de SimpleAPI y TUU muestran las mismas columnas; `terminal-providers/` agrega `masked_key` y `used_this_month` | Accepted |
 | [0200](0200-apuntes-publicados-inmutables.md) | Los apuntes de un asiento publicado, cerrado o de reversión no se crean, cambian ni borran; lo imponen señales de `JournalItem` (#600) | Accepted |
+| [0201](0201-cobrar-en-caja-exige-pertenecer.md) | Vender o cobrar en una sesión de caja exige haberla abierto o unirse a ella y tener `add_treasurymovement`; regla única en `POSService` (#578) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

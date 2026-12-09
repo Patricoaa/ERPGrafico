@@ -5,8 +5,20 @@ import itertools
 from treasury.models import POSSession
 
 
+def grant_cash_permission(user) -> None:
+    """Da a ``user`` el permiso que exige operar la caja (ADR-0189) y limpia su caché de permisos."""
+    from django.contrib.auth.models import Permission
+
+    user.user_permissions.add(*Permission.objects.filter(
+        content_type__app_label="treasury", codename="add_treasurymovement"
+    ))
+    for attr in ("_perm_cache", "_user_perm_cache", "_group_perm_cache"):
+        user.__dict__.pop(attr, None)
+
+
 def make_pos_session(user, mode: str = "SINGLE", **extra) -> POSSession:
-    """Sesión abierta por ``user`` que la opera en el modo de caja indicado."""
+    """Sesión abierta por ``user`` que la opera en el modo de caja indicado (con el permiso de operar)."""
+    grant_cash_permission(user)
     session = POSSession.objects.create(user=user, **extra)
     session.set_device_mode(user, mode)
     return session

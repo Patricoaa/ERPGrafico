@@ -101,16 +101,17 @@ class SalesService:
     @staticmethod
     def _resolve_pos_session(user, pos_session_id):
         from treasury.models import POSSession
+        from treasury.pos_service import POSService
 
         if pos_session_id:
             session = POSSession.objects.filter(id=pos_session_id, status="OPEN").first()
             if not session:
                 raise ValidationError("La sesión de caja especificada no es válida o está cerrada.")
-            return session
+            return POSService.assert_can_operate(session, user)
         session = POSSession.objects.filter(user=user, status="OPEN").last()
         if not session:
             raise ValidationError("Debe tener una sesión de caja activa para crear ventas (o seleccionar una compartida).")
-        return session
+        return POSService.assert_can_operate(session, user)
 
     @staticmethod
     def checkout_actor_from_request(request):

@@ -15,6 +15,7 @@ from sales.models import SaleOrder
 from sales.services import SalesService
 from treasury.models import POSSession
 from treasury.pos_operator_service import Actor
+from treasury.tests.helpers import grant_cash_permission
 
 User = get_user_model()
 
@@ -23,7 +24,10 @@ User = get_user_model()
 def env(db):
     cashier = User.objects.create_user(username="cashier", password="x")
     buyer = User.objects.create_user(username="buyer", password="x")
+    grant_cash_permission(cashier)
     session = POSSession.objects.create(user=cashier)
+    grant_cash_permission(buyer)
+    session.set_device_mode(buyer, "SINGLE")  # quien vende se unió a la caja (#578)
     customer = Contact.objects.create(name="Cliente POS", tax_id="33333333-3")
     return {
         "cashier": cashier,
