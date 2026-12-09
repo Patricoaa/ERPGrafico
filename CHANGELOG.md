@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.152](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.151...v0.4.152) (2026-12-09)
+
+
+### ✨ Features
+
+* **core:** reglas D1 de totales de documentos emitidos en la auditoría ([#488](https://github.com/Patricoaa/ERPGrafico/issues/488)) ([ce75b44](https://github.com/Patricoaa/ERPGrafico/commit/ce75b44563b172ad14c279bc9ac12a40e9e71207))
+
 ### [0.4.151](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.150...v0.4.151) (2026-12-09)
 
 
