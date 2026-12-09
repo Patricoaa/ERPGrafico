@@ -6,34 +6,21 @@ Envuelve `_fixture_teardown` de Django: por ahí pasan las clases `TestCase` / `
 también los tests de pytest, porque pytest-django usa esas clases por dentro.
 
 - Un test que necesita datos inválidos a propósito: `@pytest.mark.invalid_ledger("motivo")`.
-- Los que ya fallaban están en `data/ledger_violations.txt`, que solo puede disminuir.
 - `LEDGER_GUARD=report` no hace fallar nada: anota cada violación en `LEDGER_GUARD_REPORT`
   (`test<TAB>asiento<TAB>regla<TAB>detalle`).
 """
 
 import os
 from functools import wraps
-from pathlib import Path
 
 from django.db import DatabaseError, connection, transaction
 from django.test import TestCase, TransactionTestCase
 
-BASELINE = Path(__file__).parent / "data" / "ledger_violations.txt"
 MARKER = "invalid_ledger"
 MAX_LISTED = 10
 
 # El test en curso; lo fija conftest.py.
 current_item = None
-
-
-def read_baseline(path: Path) -> set[str]:
-    if not path.is_file():
-        return set()
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
-
-
-_listed = read_baseline(Path(os.environ.get("LEDGER_GUARD_BASELINE") or BASELINE))
 
 
 def _violations() -> list:
@@ -61,13 +48,6 @@ def _check() -> str | None:
         for v in violations:
             _write(f"{item.nodeid}\t{v.entry_id}\t{v.rule}\t{v.detail}")
         return None
-    if item.nodeid in _listed:
-        if violations:
-            return None
-        return (
-            f"{item.nodeid} ya no deja asientos inválidos: bórralo de {BASELINE.name} "
-            "(si además falló, ignora esto)."
-        )
     if not violations:
         return None
     listed = "\n".join(f"  asiento {v.entry_id}: {v.rule} {v.detail}" for v in violations[:MAX_LISTED])

@@ -24,6 +24,7 @@ Se agregan dos reglas `verificada`:
 ## Consecuencias
 
 - G59 es un análisis estático: no ve un estado guardado en una variable, `bulk_update` ni SQL directo.
-- G60 bloquea en CI solo para lo que los tests ejercitan, y tiene una lista heredada de excepciones. En una
+- G60 bloquea en CI solo para lo que los tests ejercitan, y tiene una lista heredada de excepciones
+  (retirada el 2026-12-08 al cerrar #486; queda solo la marca `invalid_ledger`). En una
   base real lo informa `audit_document_integrity`, que se ejecuta a mano.
 - Totales de documentos, stock y tesorería quedan fuera (#488).

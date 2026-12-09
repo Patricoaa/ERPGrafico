@@ -1,6 +1,0 @@
-# Tests que dejan asientos inválidos. Solo puede disminuir (core/tests/ledger_guard.py).
-# Mientras un test esté aquí, no se detectan violaciones nuevas dentro de él.
-#
-# Fallo del producto, issue #480 (F29 sin montos):
-#
-# Datos de prueba que crean asientos publicados incompletos o descuadrados:
