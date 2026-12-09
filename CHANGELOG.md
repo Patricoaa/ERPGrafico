@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.153](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.152...v0.4.153) (2026-12-09)
+
+
+### ✨ Features
+
+* **core:** stock y cartolas en la auditoría de integridad ([#488](https://github.com/Patricoaa/ERPGrafico/issues/488)) ([a909b42](https://github.com/Patricoaa/ERPGrafico/commit/a909b42fa95d511b46dfe54a5d3c884e63cdd12e))
+
 ### [0.4.152](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.151...v0.4.152) (2026-12-09)
 
 
