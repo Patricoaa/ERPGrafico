@@ -44,6 +44,8 @@ def test_execution_report_bounded_queries(django_assert_max_num_queries):
     )
     JournalItem.objects.create(entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200"))
     JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0"))
+    cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
+    JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("900"), credit=Decimal("0"))
 
     with django_assert_max_num_queries(6):
         report = BudgetService.get_execution_report(budget)
@@ -69,6 +71,8 @@ def test_variance_report_tree_shape_and_bounded_queries(django_assert_max_num_qu
         date=date(2026, 7, 10), description="Ops", status=JournalEntry.Status.POSTED
     )
     JournalItem.objects.create(entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600"))
+    cash = Account.objects.create(name="Caja", code="9.1", account_type=AccountType.ASSET)
+    JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("600"), credit=Decimal("0"))
 
     with django_assert_max_num_queries(12):
         tree = BudgetService.get_variance_report(budget, 2026, 7)
@@ -96,6 +100,8 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
     JournalItem.objects.create(entry=entry, account=acc1, debit=Decimal("0"), credit=Decimal("400"))
     JournalItem.objects.create(entry=entry, account=acc2, debit=Decimal("0"), credit=Decimal("150"))
     JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0"))
+    cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
+    JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("450"), credit=Decimal("0"))
 
     with django_assert_max_num_queries(4):
         income = FiscalYearClosingService._get_pl_account_balances(

@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from accounting.balances import refresh_account_totals
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 
 
 @pytest.fixture
@@ -20,12 +21,25 @@ def accounts(db):
 
 
 def _entry(status, items):
-    entry = JournalEntry.objects.create(date=date(2026, 8, 1), description="t", status=JournalEntry.Status.DRAFT)
+    entry = JournalEntry.objects.create(date=date(2026, 8, 1), description="t", status=JournalEntry.State.DRAFT)
     for account, debit, credit in items:
         JournalItem.objects.create(entry=entry, account=account, debit=Decimal(debit), credit=Decimal(credit))
-    entry.status = status
-    entry.save()
+    if status == JournalEntry.State.POSTED:
+        difference = sum(Decimal(debit) - Decimal(credit) for _, debit, credit in items)
+        if difference:
+            JournalItem.objects.create(
+                entry=entry, account=_counterpart(),
+                debit=max(-difference, Decimal("0")), credit=max(difference, Decimal("0")),
+            )
+        JournalEntryService.post_entry(entry)
     return entry
+
+
+def _counterpart():
+    """Cuenta que cuadra los asientos publicados; ninguna prueba comprueba sus saldos."""
+    return Account.objects.get_or_create(
+        code="9.9.99", defaults={"name": "Contrapartida", "account_type": AccountType.ASSET}
+    )[0]
 
 
 def _totals(account):
@@ -59,8 +73,9 @@ def test_cancelling_a_posted_entry_removes_its_totals(accounts):
 
 @pytest.mark.django_db
 def test_item_added_to_posted_entry_is_counted(accounts):
-    entry = _entry(JournalEntry.Status.POSTED, [])
+    entry = _entry(JournalEntry.Status.POSTED, [(_counterpart(), 10, 0), (_counterpart(), 0, 10)])
     JournalItem.objects.create(entry=entry, account=accounts["a"], debit=Decimal("50"), credit=Decimal("0"))
+    JournalItem.objects.create(entry=entry, account=_counterpart(), debit=Decimal("0"), credit=Decimal("50"))
 
     assert _totals(accounts["a"]) == (50, 0, 1)
 
@@ -69,6 +84,7 @@ def test_item_added_to_posted_entry_is_counted(accounts):
 def test_deleting_a_posted_item_updates_totals(accounts):
     entry = _entry(JournalEntry.Status.POSTED, [(accounts["a"], 100, 0), (accounts["a"], 30, 0)])
     JournalItem.objects.filter(entry=entry, debit=Decimal("30")).delete()
+    JournalItem.objects.filter(entry=entry, account=_counterpart()).update(credit=Decimal("100"))
 
     assert _totals(accounts["a"]) == (100, 0, 1)
 

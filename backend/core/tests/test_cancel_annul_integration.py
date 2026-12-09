@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from billing.models import Invoice
 from billing.services import BillingService
 from contacts.models import Contact
@@ -127,10 +128,11 @@ def _posted_je(env, suffix="001"):
     asset_acc = Account.objects.get(code="1.1.01.001")
     je = JournalEntry.objects.create(
         description=f"JE integración {suffix}",
-        status=JournalEntry.State.POSTED,
+        status=JournalEntry.State.DRAFT,
     )
     JournalItem.objects.create(entry=je, account=asset_acc, debit=Decimal("100"), credit=0)
     JournalItem.objects.create(entry=je, account=income_acc, debit=0, credit=Decimal("100"))
+    JournalEntryService.post_entry(je)
     return je
 
 
@@ -425,7 +427,10 @@ class TestPRACancelIntegrity:
     @pytest.mark.django_db
     def test_026_purge_blocked_for_annulled_movement(self, env):
         """CANCELLED movement with accounting trace (ex-POSTED) → purge denied."""
-        je = JournalEntry.objects.create(description="JE reverso", status=JournalEntry.State.POSTED)
+        je = JournalEntry.objects.create(description="JE reverso", status=JournalEntry.State.DRAFT)
+        JournalItem.objects.create(entry=je, account=env["ta"].account, debit=Decimal("100"), credit=0)
+        JournalItem.objects.create(entry=je, account=env["ta"].account, debit=0, credit=Decimal("100"))
+        JournalEntryService.post_entry(je)
         mov = _movement(
             env,
             status=TreasuryMovement.MovementStatus.CANCELLED,

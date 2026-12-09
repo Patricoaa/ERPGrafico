@@ -10,6 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 
 
 @pytest.fixture
@@ -28,7 +29,11 @@ def _list_queries(client):
 
 @pytest.mark.django_db
 def test_account_list_has_no_per_row_queries(client):
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="POSTED")
+    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status=JournalEntry.State.DRAFT)
+    counterpart = Account.objects.create(name="Contrapartida", code="8.9.99", account_type=AccountType.ASSET)
+    JournalItem.objects.create(entry=entry, account=counterpart, debit=Decimal("1"), credit=0)
+    JournalItem.objects.create(entry=entry, account=counterpart, debit=0, credit=Decimal("1"))
+    JournalEntryService.post_entry(entry)
 
     def add(n, with_items):
         for i in range(n):
@@ -38,6 +43,7 @@ def test_account_list_has_no_per_row_queries(client):
             )
             if with_items:
                 JournalItem.objects.create(entry=entry, account=acc, debit=Decimal("5"), credit=0)
+                JournalItem.objects.create(entry=entry, account=counterpart, debit=0, credit=Decimal("5"))
 
     add(1, True)
     add(1, False)
@@ -50,9 +56,12 @@ def test_account_list_has_no_per_row_queries(client):
 @pytest.mark.django_db
 def test_account_totals_are_correct_in_list_and_detail(client):
     acc = Account.objects.create(name="Banco", code="8.9.01", account_type=AccountType.ASSET)
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="POSTED")
+    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status=JournalEntry.State.DRAFT)
     JournalItem.objects.create(entry=entry, account=acc, debit=Decimal("100"), credit=0)
     JournalItem.objects.create(entry=entry, account=acc, debit=0, credit=Decimal("30"))
+    counterpart = Account.objects.create(name="Contrapartida", code="8.9.99", account_type=AccountType.ASSET)
+    JournalItem.objects.create(entry=entry, account=counterpart, debit=0, credit=Decimal("70"))
+    JournalEntryService.post_entry(entry)
     empty = Account.objects.create(name="Vacía", code="8.9.02", account_type=AccountType.ASSET)
 
     data = client.get("/api/accounting/accounts/").data

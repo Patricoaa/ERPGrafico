@@ -5,7 +5,8 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 
-from accounting.models import Account, AccountType, JournalEntry
+from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from core.edit_policy import DocumentLockedError
 from tax.models import F29Declaration, F29Payment, TaxPeriod
 from tax.services import F29CalculationService
@@ -13,9 +14,24 @@ from treasury.models import TreasuryAccount
 
 
 def _entry():
-    return JournalEntry.objects.create(
-        date=timezone.localdate(), description="F29", status=JournalEntry.State.POSTED
+    entry = JournalEntry.objects.create(
+        date=timezone.localdate(), description="F29", status=JournalEntry.State.DRAFT
     )
+    # Dos líneas cuadradas: efectivo contra una cuenta puente.
+    cash_acc = Account.objects.filter(code=Account.CASH_GROUP_CODE).first()
+    if not cash_acc:
+        cash_acc = Account.objects.create(
+            code=Account.CASH_GROUP_CODE, name="Efectivo y Equivalentes", account_type=AccountType.ASSET
+        )
+    payable_acc, _ = Account.objects.get_or_create(
+        code="2.1.99.99", defaults={"name": "Cuenta Puente", "account_type": AccountType.LIABILITY}
+    )
+
+    JournalItem.objects.create(entry=entry, account=cash_acc, debit=Decimal("1"), credit=0)
+    JournalItem.objects.create(entry=entry, account=payable_acc, debit=0, credit=Decimal("1"))
+
+    JournalEntryService.post_entry(entry)
+    return entry
 
 
 def _declaration(registered, month=8):
