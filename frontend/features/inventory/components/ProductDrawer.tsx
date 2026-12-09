@@ -228,6 +228,11 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
         } else if (productType === "MANUFACTURABLE") {
             if (form.getValues("can_be_purchased")) form.setValue("can_be_purchased", false, opts)
+            // The mode selector shows Advanced when Express is off: save it as such, never as a
+            // flagless "Simple" manufacturable (#402). The server applies the same rule.
+            if (!form.getValues("mfg_auto_finalize") && !form.getValues("requires_advanced_manufacturing")) {
+                form.setValue("requires_advanced_manufacturing", true, opts)
+            }
         } else if (productType === "CONSUMABLE") {
             if (form.getValues("track_inventory")) form.setValue("track_inventory", false, opts)
         } else if (productType === "SERVICE") {

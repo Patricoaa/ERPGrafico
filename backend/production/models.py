@@ -236,13 +236,11 @@ class WorkOrder(models.Model):
         # 1. The OT's own configuration (stage_data.phases)
         if isinstance(self.stage_data, dict) and "phases" in self.stage_data:
             return bool((self.stage_data["phases"] or {}).get(phase, False))
-        # 2. Fallback to the product default: profile first, then the legacy field
+        # 2. Fallback to the product default (the product's own field, #402)
         product = self.product or (self.sale_line.product if self.sale_line else None)
         if not product:
             return False
-        field = f"mfg_enable_{phase}"
-        profile = product.mfg_profile
-        return bool(getattr(profile, field) if profile else getattr(product, field))
+        return bool(getattr(product, f"mfg_enable_{phase}"))
 
     @property
     def requires_prepress(self):

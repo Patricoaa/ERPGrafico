@@ -13,6 +13,7 @@ import { FormGrid, FormStack, LabeledInput, LabeledSelect, Skeleton } from '@/co
 import { ProductSelector } from '@/components/selectors/ProductSelector'
 import { UoMSelector } from '@/components/selectors/UoMSelector'
 import type { Product } from '@/types/entities'
+import { manufacturingModeOf } from '@/lib/manufacturing-mode'
 import { useProductionVariants, useUoMs } from '../../hooks'
 import type { ProductMinimal } from '../../types'
 
@@ -71,8 +72,9 @@ export function MaterialLineForm({ value, onChange, onSave, onCancel, saving = f
                   if (excludeProductId && p.id.toString() === excludeProductId.toString()) return false
                   // Allow-list: only stock components (services, subscriptions, consumables are not materials).
                   if (p.product_type !== 'STORABLE' && p.product_type !== 'MANUFACTURABLE') return false
-                  if (p.product_type === 'MANUFACTURABLE' && !p.requires_advanced_manufacturing) return false
-                  return !(p.requires_advanced_manufacturing && !p.track_inventory)
+                  // A manufactured component must be a stocked Advanced product (Express never stocks).
+                  const mode = manufacturingModeOf(p)
+                  return mode === null || (mode === 'ADVANCED' && Boolean(p.track_inventory))
                 }}
               />
               {value.productObj?.has_variants && (

@@ -60,7 +60,7 @@ export function useStockValidation() {
             return requestedQty <= (product.manufacturable_quantity || 0)
         }
 
-        // SERVICE, CONSUMABLE, or MANUFACTURABLE without BOM (express) - always available
+        // SERVICE, CONSUMABLE, or MANUFACTURABLE without BOM - always available
         return true
     }
 

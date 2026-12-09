@@ -338,20 +338,10 @@ class SalesService:
                                 "y su Orden de Trabajo aún no está finalizada."
                             )
 
-                # Case 2: Simple/Express Manufacturing (Needs BOM components stock)
-                elif (
-                    product.strategy.requires_manufacturing_profile
-                    and not product.requires_advanced_manufacturing
-                ):
-                    auto_finalize = product.is_express
-                    if product.has_bom and not auto_finalize:
-                        manufacturable_qty = product.get_manufacturable_quantity()
-                        # get_manufacturable_quantity returns None if no BOM or no constraints
-                        if manufacturable_qty is not None and manufacturable_qty < requested_qty:
-                            raise ValidationError(
-                                f"Stock insuficiente de componentes para fabricar '{product.name}'. "
-                                f"Máximo posible: {manufacturable_qty}, Solicitado: {requested_qty}"
-                            )
+                # Case 2: Express Manufacturing — its OT is created and finalized at dispatch,
+                # which fails the dispatch when components are short (#402: no "Simple" mode).
+                elif product.strategy.requires_manufacturing_profile:
+                    pass
 
                 # Case 3: Storable Product (Needs physical stock)
                 elif product.strategy.tracks_inventory:
@@ -537,19 +527,10 @@ class SalesService:
                                 "y su Orden de Trabajo aún no está finalizada."
                             )
 
-                # Case 2: Simple/Express Manufacturing (Needs BOM components stock)
-                elif (
-                    product.strategy.requires_manufacturing_profile
-                    and not product.requires_advanced_manufacturing
-                ):
-                    auto_finalize = product.is_express
-                    if product.has_bom and not auto_finalize:
-                        manufacturable_qty = product.get_manufacturable_quantity()
-                        if manufacturable_qty is not None and manufacturable_qty < quantity:
-                            raise ValidationError(
-                                f"Stock insuficiente de componentes para fabricar '{product.name}'. "
-                                f"Máximo posible: {manufacturable_qty}, Solicitado: {quantity}"
-                            )
+                # Case 2: Express Manufacturing — its OT is created and finalized at dispatch,
+                # which fails the dispatch when components are short (#402: no "Simple" mode).
+                elif product.strategy.requires_manufacturing_profile:
+                    pass
 
                 # Case 3: Storable Product (Needs physical stock)
                 elif product.strategy.tracks_inventory:

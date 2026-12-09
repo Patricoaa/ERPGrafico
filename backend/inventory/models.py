@@ -24,6 +24,9 @@ class ProductManufacturingProfile(models.Model):
     Perfil de fabricación para productos de tipo MANUFACTURABLE.
     Extrae los campos mfg_* de Product a un modelo 1:1 opcional.
     T-44: https://docs.arquitectura-django/#t-44
+
+    Obsoleto (#402): ya no se lee ni se escribe. La fuente de verdad son los campos
+    mfg_* de Product, que es lo que escribe la ficha. Se elimina en la fase 4 del #402.
     """
 
     product = models.OneToOneField(
@@ -818,6 +821,8 @@ class Product(models.Model):
         if self.code == "" or (isinstance(self.code, str) and not self.code.strip()):
             self.code = None
 
+        self._normalize_manufacturing_mode()
+
         # SERVICE, SUBSCRIPTION and CONSUMABLE never track physical inventory —
         # their strategy.allows_stock_moves is False and the field must match.
         if self.product_type in (self.Type.SERVICE, self.Type.SUBSCRIPTION, self.Type.CONSUMABLE):
@@ -908,26 +913,30 @@ class Product(models.Model):
 
         super().save(*args, **kwargs)
 
-    # T-44: Forward mfg_* access to ProductManufacturingProfile if it exists.
-    # The legacy fields on Product remain active during the deprecation window.
-    # Code should prefer `product.manufacturing_profile.mfg_auto_finalize` going forward.
-    @property
-    def mfg_profile(self):
-        """Returns the associated ProductManufacturingProfile, or None."""
-        try:
-            return self.manufacturing_profile
-        except Exception:
-            return None
+    def _normalize_manufacturing_mode(self):
+        """A manufacturable is exactly one of Express or Advanced (#402, phase 0).
+
+        ``mfg_auto_finalize`` decides; ``requires_advanced_manufacturing`` is its complement.
+        Both flags off used to make a third, unselectable "Simple" mode (no work order),
+        which the product form displayed as Advanced: it now becomes Advanced. Other types
+        carry neither flag.
+        """
+        if self.product_type == self.Type.MANUFACTURABLE:
+            self.mfg_auto_finalize = bool(self.mfg_auto_finalize)
+            self.requires_advanced_manufacturing = not self.mfg_auto_finalize
+        else:
+            self.mfg_auto_finalize = False
+            self.requires_advanced_manufacturing = False
 
     @property
     def is_express(self):
-        """Express flow (mfg_auto_finalize): the profile wins, else the legacy field.
+        """Express flow: the single reader of the manufacturing mode.
 
-        Single reader of the flag — services must not read only the profile, since
-        products created after the T-44 backfill have none.
+        The product's own ``mfg_auto_finalize`` is the source of truth: it is what the
+        product form writes. ``ProductManufacturingProfile`` (T-44) is no longer read,
+        because nothing kept it in sync (#402).
         """
-        profile = self.mfg_profile
-        return bool(profile.mfg_auto_finalize if profile else self.mfg_auto_finalize)
+        return self.product_type == self.Type.MANUFACTURABLE and bool(self.mfg_auto_finalize)
 
     # BOM-related helpers
     @property

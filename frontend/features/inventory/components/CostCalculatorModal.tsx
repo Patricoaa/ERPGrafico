@@ -181,9 +181,8 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
         const matchesCategory = selectedCategoryId === null || categoryId === selectedCategoryId
 
         const isStorable = p.product_type === 'STORABLE'
-        const isSimple = !p.requires_advanced_manufacturing
 
-        return matchesSearch && matchesCategory && isStorable && isSimple
+        return matchesSearch && matchesCategory && isStorable
     })
 
     return (

@@ -1,5 +1,6 @@
 import { defineEditable, defineEntity, type EditableChoice, type Eligibility } from "@/components/entity-view"
 import type { SaleOrderLine } from "../types"
+import { manufacturingModeOf } from "@/lib/manufacturing-mode"
 
 /**
  * Sales checkout, partial delivery (ADR-0087 P1): how much of each physical line ships now and in
@@ -17,13 +18,9 @@ export const productIdOf = (l: SaleOrderLine): number | undefined => {
 export const pendingOf = (l: SaleOrderLine) => l.qty || l.quantity || 0
 const nameOf = (l: SaleOrderLine) => l.product_name || l.description
 
-/** Manufacturing ships now only when it auto-finishes or is simple with enough stock + buildable units. */
+/** Advanced manufacturing waits for its work order; Express finalizes its OT at dispatch (#402). */
 export function deliveryEligibility(l: SaleOrderLine): Eligibility {
-    const manufacturable = l.product_type === "MANUFACTURABLE" || Boolean(l.has_bom)
-    if (!manufacturable || l.mfg_auto_finalize) return { ok: true }
-    const simple = !l.requires_advanced_manufacturing
-    const available = (l.qty_available || 0) + (l.manufacturable_quantity || 0)
-    return simple && available >= pendingOf(l) ? { ok: true } : { ok: false, reason: "Requiere producción" }
+    return manufacturingModeOf(l) === "ADVANCED" ? { ok: false, reason: "Requiere producción" } : { ok: true }
 }
 
 export const deliveryCheckoutLineEntity = defineEntity<DeliveryCheckoutRow>()((f) => ({

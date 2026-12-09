@@ -114,10 +114,8 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "sale_order__customer",
         "related_contact",
         "product",
-        "product__manufacturing_profile",
         "sale_line",
         "sale_line__product",
-        "sale_line__product__manufacturing_profile",
         "warehouse",
     ).prefetch_related(
         "materials",

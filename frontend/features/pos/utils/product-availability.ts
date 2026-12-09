@@ -1,16 +1,13 @@
 import type { Product } from '../types'
+import { manufacturableBlockReason } from '@/lib/manufacturing-mode'
 
 /**
  * Determina si un producto está deshabilitado para su venta directa en el POS
  * basado en sus reglas de manufactura o stock disponible.
  *
- * Segmentos de MANUFACTURABLE (no existe un subtipo "SIMPLE"):
- *   - EXPRESS  (mfg_auto_finalize && !requires_advanced_manufacturing):
- *       Requiere BOM y componentess disponibles (manufacturable_quantity > 0).
- *   - ADVANCED + STOCKED  (requires_advanced_manufacturing && track_inventory):
- *       Bloquea cuando no hay stock terminado en bodega (qty_available <= 0).
- *   - ADVANCED + ON_DEMAND  (requires_advanced_manufacturing && !track_inventory):
- *       Nunca se bloquea; se fabrica contra pedido y el operador evalúa insumos.
+ * Los fabricables siguen `manufacturableBlockReason` (`@/lib/manufacturing-mode`, #402):
+ * Express necesita LdM y componentes; Avanzado con inventario, stock terminado;
+ * Avanzado contra pedido nunca se bloquea.
  */
 export function isPOSProductDisabled(product: Product): boolean {
     // Templates with variants are launchers for the variant modal; availability is evaluated per
@@ -35,21 +32,7 @@ export function isPOSProductDisabled(product: Product): boolean {
             return false
         }
 
-        const isExpress = Boolean(!product.requires_advanced_manufacturing && product.mfg_auto_finalize)
-
-        if (isExpress) {
-            // Express products require a BOM and available components.
-            return !product.has_bom || (product.manufacturable_quantity ?? 0) <= 0
-        }
-
-        // Advanced / Workshop flow:
-        // If stocked, block when there is no finished-good stock.
-        if (product.track_inventory) {
-            return (product.qty_available ?? 0) <= 0
-        }
-
-        // Advanced + on-demand: always available; operator handles material.
-        return false
+        return manufacturableBlockReason(product) !== null
     }
 
     // SERVICE, CONSUMABLE, SUBSCRIPTION → always available

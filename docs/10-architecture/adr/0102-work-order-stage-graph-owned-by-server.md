@@ -40,3 +40,9 @@ An audit of the OT flow (POS → OV → wizard → stages) found that the wizard
 - Clients can no longer delete `stage_data` keys through `PATCH` (none did).
 - An OT created by mistake is annulled instead of deleted: it keeps its number and history, and frees its sale line (the per-line uniqueness only counts DRAFT/IN_PROGRESS OTs).
 - The OT no longer gets `approval_attachment: null` from the sale: the customer's approval is captured at the prepress approval.
+
+## Amendment (2026-12-09) — manufacturing mode read from the product (#402, phase 0)
+
+Point 5 changes: `Product.is_express` and `WorkOrder._requires_phase` read **only the product's own fields**. `ProductManufacturingProfile` (T-44) is no longer read nor copied to new variants, because no serializer ever wrote it: a product with a profile ignored any mode change made in the product form. The model is removed in a later phase of #402.
+
+A manufacturable is exactly Express or Advanced. `Product.save()` keeps `requires_advanced_manufacturing` as the complement of `mfg_auto_finalize`, and other product types carry neither flag (migration `inventory.0045` normalizes existing rows). The third, unselectable "Simple" mode (both flags off: no OT, BOM exploded at dispatch) is gone; such a product becomes Advanced, which is what the product form displayed. The frontend derives the mode in one place, `@/lib/manufacturing-mode`.

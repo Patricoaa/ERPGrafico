@@ -1738,12 +1738,6 @@ class ProductService:
             frozenset(variant_value_ids)
             for variant_value_ids in _variant_value_signatures(template)
         }
-        profile = None
-        if getattr(template, "manufacturing_profile", None):
-            from inventory.models import ProductManufacturingProfile
-
-            profile = ProductManufacturingProfile.objects.get(product=template)
-
         created_count = 0
         skipped_count = 0
 
@@ -1777,11 +1771,6 @@ class ProductService:
                 variant.attribute_values.set(combo)
                 variant.save()  # Triggers display name generation
                 existing_signatures.add(signature)
-
-                if profile is not None:
-                    profile.pk = None
-                    profile.product = variant
-                    profile.save()
 
                 created_count += 1
 
