@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.161](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.160...v0.4.161) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **mfg:** ajustes de UI y checkout tras pruebas en navegador ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402)) ([5b83271](https://github.com/Patricoaa/ERPGrafico/commit/5b8327197421108f146b61d28a49f7fac78e1e05))
+
 ### [0.4.160](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.159...v0.4.160) (2026-12-09)
 
 
