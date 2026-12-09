@@ -7,6 +7,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
+from accounting.services import JournalEntryService
 from contacts.models import Contact
 from contacts.partner_service import PartnerService
 from core.tests.posting_spy import posted_by_service  # noqa: F401
@@ -35,10 +36,11 @@ def _account(account_type, code, funds=Decimal("0"), **account_fields):
     if funds:
         capital = Account.objects.create(name="Capital", code=f"3.1.01.{code}", account_type=AccountType.EQUITY)
         entry = JournalEntry.objects.create(
-            date=date(2026, 1, 1), description="Aporte", status=JournalEntry.Status.POSTED
+            date=date(2026, 1, 1), description="Aporte"
         )
         entry.items.create(account=ledger, debit=funds, credit=Decimal("0"))
         entry.items.create(account=capital, debit=Decimal("0"), credit=funds)
+        JournalEntryService.post_entry(entry)
     return TreasuryAccount.objects.create(name="Pago", account=ledger, account_type=account_type, **account_fields)
 
 
@@ -65,6 +67,7 @@ def test_bank_payment_is_labelled_as_bank():
 
 def test_the_payment_entry_is_posted_through_post_entry(posted_by_service):  # noqa: F811
     account = _account(TreasuryAccount.Type.CASH, "1.1.01.975", funds=Decimal("100"))
+    posted_by_service.clear()  # el aporte del montaje no cuenta
 
     entry = _record(account).journal_entry
 

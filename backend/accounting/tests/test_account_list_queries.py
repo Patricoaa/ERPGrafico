@@ -29,11 +29,7 @@ def _list_queries(client):
 
 @pytest.mark.django_db
 def test_account_list_has_no_per_row_queries(client):
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status=JournalEntry.State.DRAFT)
     counterpart = Account.objects.create(name="Contrapartida", code="8.9.99", account_type=AccountType.ASSET)
-    JournalItem.objects.create(entry=entry, account=counterpart, debit=Decimal("1"), credit=0)
-    JournalItem.objects.create(entry=entry, account=counterpart, debit=0, credit=Decimal("1"))
-    JournalEntryService.post_entry(entry)
 
     def add(n, with_items):
         for i in range(n):
@@ -42,8 +38,10 @@ def test_account_list_has_no_per_row_queries(client):
                 account_type=AccountType.ASSET,
             )
             if with_items:
+                entry = JournalEntry.objects.create(date=timezone.localdate(), description="x")
                 JournalItem.objects.create(entry=entry, account=acc, debit=Decimal("5"), credit=0)
                 JournalItem.objects.create(entry=entry, account=counterpart, debit=0, credit=Decimal("5"))
+                JournalEntryService.post_entry(entry)
 
     add(1, True)
     add(1, False)

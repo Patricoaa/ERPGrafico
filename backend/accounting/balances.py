@@ -2,12 +2,11 @@
 
 `Account.posted_debit_total`, `posted_credit_total` y `posted_items_count` reflejan los
 ítems de asientos en estados que afectan saldo (`JournalEntry.balance_affecting_statuses`).
-Se recalculan con una agregación por cuenta cuando cambia el estado de un asiento o
-cuando se modifica un ítem de un asiento que ya afecta saldo.
+Se recalculan con una agregación por cuenta cuando cambia el estado de un asiento.
 
-Supuesto: los ítems de un asiento que afecta saldo no cambian sin pasar por estas señales
-(la edición de asientos publicados está bloqueada por la política de edición, ADR-0091).
-Quien use `bulk_create` sobre un asiento ya publicado debe llamar a `refresh_accounts_of_entry`.
+Los ítems de un asiento que afecta saldo no cambian (`accounting/immutability.py`, ADR-0200), así que
+guardar o borrar un ítem nunca mueve estos totales. `bulk_create` y `QuerySet.update()` no pasan por
+ese bloqueo: quien los use sobre un asiento ya publicado debe llamar a `refresh_accounts_of_entry`.
 
 Una instancia de `Account` ya cargada no ve publicaciones posteriores: las validaciones que
 mueven dinero leen el saldo guardado (`TreasuryAccount.fresh_balance`).
@@ -17,7 +16,7 @@ from decimal import Decimal
 
 from django.db.models import Count, DecimalField, IntegerField, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
-from django.db.models.signals import post_delete, post_init, post_save
+from django.db.models.signals import post_init, post_save
 from django.dispatch import receiver
 
 from .models import Account, JournalEntry, JournalItem
@@ -85,18 +84,3 @@ def _refresh_when_entry_affects_balances(sender, instance, **kwargs):
     if was_affecting or is_affecting:
         refresh_accounts_of_entry(instance.pk)
     instance._loaded_status = instance.status
-
-
-def _refresh_item_if_entry_affects(item) -> None:
-    if JournalEntry.objects.filter(pk=item.entry_id, status__in=_affecting_statuses()).exists():
-        refresh_account_totals([item.account_id])
-
-
-@receiver(post_save, sender=JournalItem)
-def _refresh_on_item_save(sender, instance, **kwargs):
-    _refresh_item_if_entry_affects(instance)
-
-
-@receiver(post_delete, sender=JournalItem)
-def _refresh_on_item_delete(sender, instance, **kwargs):
-    _refresh_item_if_entry_affects(instance)

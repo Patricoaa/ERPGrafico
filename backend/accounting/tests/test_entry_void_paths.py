@@ -15,6 +15,7 @@ from accounting.models import (
     JournalEntrySequence,
     JournalItem,
 )
+from accounting.services import JournalEntryService
 from tax.models import AccountingPeriod
 from treasury.matching_service import MatchingService
 from treasury.models import (
@@ -110,9 +111,10 @@ def test_closing_a_year_without_results_does_not_spend_a_number(django_user_mode
     settings.save()
     AccountingPeriod.objects.create(year=2026, month=12)
     AccountingPeriod.objects.create(year=2027, month=1)
-    entry = JournalEntry.objects.create(date=date(2026, 12, 15), description="Aporte", status="POSTED")
+    entry = JournalEntry.objects.create(date=date(2026, 12, 15), description="Aporte")
     JournalItem.objects.create(entry=entry, account=cash, debit=100, credit=0)
     JournalItem.objects.create(entry=entry, account=capital, debit=0, credit=100)
+    JournalEntryService.post_entry(entry)
 
     with patch.object(FiscalYearClosingService, "_run_preclosing_validations", return_value={}):
         fiscal_year = FiscalYearClosingService.close_fiscal_year(2026, user)

@@ -118,6 +118,7 @@ Un test que falle ahora se arregla en el mismo PR. Si de verdad necesita cuarent
 
 - Al terminar cada test, `core/tests/ledger_guard.py` revisa los asientos que quedaron: debe igual a haber, dos apuntes o más, sin negativos y sin apunte con ambos. Solo ve lo que el test ejercita.
 - Un test que necesita un asiento inválido a propósito lleva `@pytest.mark.invalid_ledger("motivo")`.
+- Los apuntes de un asiento publicado no se modifican (G62): crea el asiento en borrador, agrega los apuntes y publica (`accounting/tests/entries.py`).
 - No hay lista de excepciones por test (se retiró al cerrar #486): la marca anterior es la única vía.
 - `core/tests/data/posting_paths.txt` lista los caminos que publican fuera de `post_entry`. **Solo disminuye:** al corregir una entrada, bórrala.
 - En una base real, `python manage.py audit_document_integrity` informa las mismas reglas; no bloquea nada por sí solo.

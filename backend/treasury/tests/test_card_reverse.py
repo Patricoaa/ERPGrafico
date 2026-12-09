@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from treasury.card_service import CardService
 from treasury.models import (
     CreditCardStatement,
@@ -86,10 +87,10 @@ def _env_setup():
     je = JournalEntry.objects.create(
         date=timezone.now().date(),
         description="Aporte inicial de capital",
-        status=JournalEntry.Status.POSTED,
     )
     JournalItem.objects.create(entry=je, account=bank_acc, debit=Decimal("1000000"))
     JournalItem.objects.create(entry=je, account=equity, credit=Decimal("1000000"))
+    JournalEntryService.post_entry(je)
 
     return {
         "user": user,

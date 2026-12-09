@@ -5,6 +5,8 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from rest_framework.test import APIClient
 
 from accounting.balances import refresh_account_totals
@@ -72,21 +74,16 @@ def test_cancelling_a_posted_entry_removes_its_totals(accounts):
 
 
 @pytest.mark.django_db
-def test_item_added_to_posted_entry_is_counted(accounts):
-    entry = _entry(JournalEntry.Status.POSTED, [(_counterpart(), 10, 0), (_counterpart(), 0, 10)])
-    JournalItem.objects.create(entry=entry, account=accounts["a"], debit=Decimal("50"), credit=Decimal("0"))
-    JournalItem.objects.create(entry=entry, account=_counterpart(), debit=Decimal("0"), credit=Decimal("50"))
+def test_posted_lines_cannot_change_so_totals_stay(accounts):
+    entry = _entry(JournalEntry.Status.POSTED, [(accounts["a"], 100, 0)])
+    before = _totals(accounts["a"])
 
-    assert _totals(accounts["a"]) == (50, 0, 1)
+    with pytest.raises(ValidationError), transaction.atomic():
+        JournalItem.objects.create(entry=entry, account=accounts["a"], debit=Decimal("50"), credit=Decimal("0"))
+    with pytest.raises(ValidationError), transaction.atomic():
+        entry.items.all().delete()
 
-
-@pytest.mark.django_db
-def test_deleting_a_posted_item_updates_totals(accounts):
-    entry = _entry(JournalEntry.Status.POSTED, [(accounts["a"], 100, 0), (accounts["a"], 30, 0)])
-    JournalItem.objects.filter(entry=entry, debit=Decimal("30")).delete()
-    JournalItem.objects.filter(entry=entry, account=_counterpart()).update(credit=Decimal("100"))
-
-    assert _totals(accounts["a"]) == (100, 0, 1)
+    assert _totals(accounts["a"]) == before == (100, 0, 1)
 
 
 @pytest.mark.django_db

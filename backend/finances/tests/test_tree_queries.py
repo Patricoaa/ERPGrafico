@@ -10,7 +10,7 @@ from accounting.models import (
     JournalEntry,
     JournalItem,
 )
-from accounting.services import AccountingService
+from accounting.services import AccountingService, JournalEntryService
 from finances.services import FinanceService
 
 pytestmark = pytest.mark.ci_gate
@@ -24,7 +24,7 @@ def fin_data(db):
 
     def mk(date_, description, items):
         entry = JournalEntry.objects.create(
-            date=date_, description=description, status=JournalEntry.Status.POSTED
+            date=date_, description=description
         )
         for code, debit, credit in items:
             JournalItem.objects.create(
@@ -33,6 +33,7 @@ def fin_data(db):
                 debit=Decimal(debit),
                 credit=Decimal(credit),
             )
+        JournalEntryService.post_entry(entry)
         return entry
 
     mk(
