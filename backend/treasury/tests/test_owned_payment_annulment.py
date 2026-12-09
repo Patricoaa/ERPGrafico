@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
+from accounting.tests.entries import post_balanced
 from contacts.models import Contact
 from hr.models import Employee, Payroll, PayrollPayment
 from hr.serializers import PayrollListSerializer
@@ -74,9 +75,7 @@ def f29_payment(db, bank):
         tax_period=TaxPeriod.objects.create(year=2026, month=8),
         declaration_date=timezone.localdate(),
         sales_taxed=Decimal("100000"),
-        journal_entry=JournalEntry.objects.create(
-            date=timezone.localdate(), description="decl", status=JournalEntry.State.POSTED
-        ),
+        journal_entry=post_balanced(JournalEntry.objects.create(date=timezone.localdate(), description="decl")),
     )
     return F29PaymentService.register_payment(
         declaration.pk, {"amount": Decimal("19000"), "treasury_account_id": bank.pk}

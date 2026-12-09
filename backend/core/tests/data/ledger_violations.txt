@@ -4,12 +4,3 @@
 # Fallo del producto, issue #480 (F29 sin montos):
 #
 # Datos de prueba que crean asientos publicados incompletos o descuadrados:
-hr/tests/test_hr_relations.py::test_employee_relations_query_count_does_not_grow_with_history
-tax/tests/test_p27a_period_status_guard.py::test_accounting_period_close_reopens_journal_entries
-treasury/tests/test_movement_edit_policy.py::test_locked_movement_accepts_notes
-treasury/tests/test_movement_edit_policy.py::test_movement_with_entry_rejects_amount_change[POSTED]
-treasury/tests/test_movement_edit_policy.py::test_retrieve_exposes_is_editable
-treasury/tests/test_owned_payment_annulment.py::test_annul_f29_payment
-treasury/tests/test_owned_payment_annulment.py::test_treasury_refuses_owned_movement[annul-f29_payment]
-treasury/tests/test_owned_payment_annulment.py::test_treasury_refuses_owned_movement[cancel-f29_payment]
-treasury/tests/test_p19_selectors.py::test_overview_bounded_queries_and_balances

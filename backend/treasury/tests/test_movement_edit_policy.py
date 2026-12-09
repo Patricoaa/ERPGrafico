@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountType, JournalEntry
+from accounting.tests.entries import post_balanced
 from treasury.models import TreasuryAccount, TreasuryMovement
 
 User = get_user_model()
@@ -38,9 +39,9 @@ def _movement(account, **kw):
 
 
 def _with_entry(account, entry_status):
-    entry = JournalEntry.objects.create(
-        date=timezone.localdate(), description="test", status=entry_status
-    )
+    entry = JournalEntry.objects.create(date=timezone.localdate(), description="test")
+    if entry_status == JournalEntry.State.POSTED:
+        post_balanced(entry)
     return _movement(account, journal_entry=entry, status="POSTED")
 
 

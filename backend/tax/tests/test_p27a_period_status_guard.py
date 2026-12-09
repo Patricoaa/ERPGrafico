@@ -12,6 +12,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from accounting.models import JournalEntry
+from accounting.tests.entries import post_balanced
 from billing.models import Invoice
 from tax.models import AccountingPeriod, TaxPeriod
 
@@ -60,8 +61,8 @@ def test_accounting_period_close_reopens_journal_entries():
     entry = JournalEntry.objects.create(
         date=date(2026, 8, 15),
         description="Entrada test",
-        status=JournalEntry.Status.POSTED,
     )
+    post_balanced(entry)
 
     period.status = AccountingPeriod.Status.CLOSED
     period.save()
