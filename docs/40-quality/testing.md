@@ -121,7 +121,7 @@ Un test que falle ahora se arregla en el mismo PR. Si de verdad necesita cuarent
 - Los apuntes de un asiento publicado no se modifican (G62): crea el asiento en borrador, agrega los apuntes y publica (`accounting/tests/entries.py`).
 - No hay lista de excepciones por test (se retiró al cerrar #486): la marca anterior es la única vía.
 - `core/tests/data/posting_paths.txt` lista los caminos que publican fuera de `post_entry`. **Solo disminuye:** al corregir una entrada, bórrala.
-- En una base real, `python manage.py audit_document_integrity` informa las mismas reglas y las de totales de documentos emitidos (`core/document_integrity.py`, ADR-0202); no bloquea nada por sí solo.
+- En una base real, `python manage.py audit_document_integrity` informa las mismas reglas y las de totales de documentos emitidos (`core/document_integrity.py`, ADR-0202), las del stock (`inventory/integrity.py`) y avisa de cartolas que no cuadran (`treasury/integrity.py`, ADR-0203); no bloquea nada por sí solo.
 
 ### Fixtures — factory_boy
 
