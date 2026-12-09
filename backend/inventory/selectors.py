@@ -218,6 +218,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
                 # bloque `pricing` salen de aquí, sin queries por variante (ADR-0118).
                 queryset=annotate_list_price(Product.objects.filter(is_active=True))
                 .select_related("uom", "category")
+                .annotate(annotated_current_stock=_current_stock())
                 .prefetch_related(
                     "attribute_values", "attribute_values__attribute",
                     *pricing_read_prefetches(),
