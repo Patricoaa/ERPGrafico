@@ -1315,8 +1315,8 @@ GET/PUT/PATCH   /api/core/company/              settings de la empresa
 GET/PATCH       /api/core/preferences/          preferencias del usuario actual
 
 # Auditoría y jobs
-GET    /api/core/action-logs/     log de acciones
-GET    /api/core/audit/global/    auditoría global
+GET    /api/core/action-logs/     log de acciones; exige `core.view_actionlog` (ADR-0197)
+GET    /api/core/audit/global/    auditoría global; exige `core.view_actionlog`
 GET    /api/core/jobs/            background jobs (Celery) + estado
 
 # Soporte (consultados por el frontend en bootstrap)

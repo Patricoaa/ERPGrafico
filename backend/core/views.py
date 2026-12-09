@@ -402,9 +402,9 @@ class DocumentSettingsViewSet(viewsets.GenericViewSet):
 
 class ActionLogViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = StandardResultsSetPagination
-    queryset = ActionLog.objects.all()
+    queryset = ActionLog.objects.select_related("user")
     serializer_class = ActionLogSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [require_perms("core.view_actionlog")]
     filterset_fields = ["user", "action_type"]
 
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.141](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.140...v0.4.141) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **core:** la bitácora exige permiso y no hace consultas por fila ([#581](https://github.com/Patricoaa/ERPGrafico/issues/581)) ([d00224d](https://github.com/Patricoaa/ERPGrafico/commit/d00224d09aeda3a71d56bfa6dcb64a19a19145d5))
+
 ### [0.4.140](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.139...v0.4.140) (2026-12-08)
 
 

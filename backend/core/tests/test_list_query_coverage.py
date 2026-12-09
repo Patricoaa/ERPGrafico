@@ -24,6 +24,7 @@ BACKEND = Path(settings.BASE_DIR)
 
 # vista → (test, URL del listado)
 COVERED: dict[str, tuple[str, str]] = {
+    "core.views.ActionLogViewSet": ("core/tests/test_audit_queries.py", "/api/core/action-logs/"),
     "inventory.views.ProductViewSet": ("inventory/tests/test_product_list_joins.py", "/api/inventory/products/"),
     "purchasing.views.PurchaseOrderViewSet": ("purchasing/tests/test_order_list_queries.py", "/api/purchasing/orders/"),
     "sales.views.SaleFulfillmentViewSet": ("sales/tests/test_fulfillment_list.py", "/api/sales/fulfillment/"),
@@ -46,7 +47,6 @@ PENDING: frozenset[str] = frozenset({
     "billing.views.InvoiceViewSet",
     "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
     "contacts.views.ContactViewSet",
-    "core.views.ActionLogViewSet",
     "core.views.BackgroundJobViewSet",
     "core.views.CompanySettingsViewSet",
     "core.views.GroupViewSet",
@@ -113,7 +113,7 @@ PENDING: frozenset[str] = frozenset({
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 77
+MAX_PENDING = 76
 
 
 def _list_views() -> set[str]:
