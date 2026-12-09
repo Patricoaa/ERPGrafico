@@ -93,12 +93,13 @@ def _add_posted_payroll(employee, month):
     from django.utils import timezone
 
     from accounting.models import JournalEntry
+    from accounting.tests.entries import post_balanced
 
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description=f"Nómina {month}", status=JournalEntry.State.POSTED)
+    entry = post_balanced(JournalEntry.objects.create(date=timezone.localdate(), description=f"Nómina {month}"))
     payroll = Payroll.objects.create(
         employee=employee, period_year=2025, period_month=month, base_salary=1, journal_entry=entry,
     )
-    pay_entry = JournalEntry.objects.create(date=timezone.localdate(), description=f"Pago {month}", status=JournalEntry.State.POSTED)
+    pay_entry = post_balanced(JournalEntry.objects.create(date=timezone.localdate(), description=f"Pago {month}"))
     PayrollPayment.objects.create(
         payroll=payroll, payment_type=PayrollPayment.PaymentType.PREVIRED, amount=1, date=date(2025, month, 28),
         journal_entry=pay_entry,

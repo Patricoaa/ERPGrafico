@@ -11,6 +11,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from treasury.models import (
     Bank,
     BankStatement,
@@ -47,11 +48,12 @@ def test_overview_bounded_queries_and_balances(django_assert_max_num_queries):
         account_number="654321",
     )
 
-    entry = JournalEntry.objects.create(
-        date=TODAY, description="Apertura", status=JournalEntry.Status.POSTED
-    )
+    capital = Account.objects.create(name="Capital", code="3.1.01.999", account_type=AccountType.EQUITY)
+    entry = JournalEntry.objects.create(date=TODAY, description="Apertura")
     JournalItem.objects.create(entry=entry, account=account, debit=Decimal("1000"))
     JournalItem.objects.create(entry=entry, account=account2, debit=Decimal("2500"))
+    JournalItem.objects.create(entry=entry, account=capital, credit=Decimal("3500"))
+    JournalEntryService.post_entry(entry)
 
     with django_assert_max_num_queries(18):
         overview = BankSelector.get_overview(bank)
