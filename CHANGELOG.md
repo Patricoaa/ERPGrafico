@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.158](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.157...v0.4.158) (2026-12-09)
+
+
+### ⚙️ Refactors
+
+* **mfg:** retira banderas antiguas y renombra a allows_immediate_delivery ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402) fase 4) ([8feff2f](https://github.com/Patricoaa/ERPGrafico/commit/8feff2f4a2393c07c764d4973108640c80c3e4e2))
+
 ### [0.4.157](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.156...v0.4.157) (2026-12-09)
 
 
