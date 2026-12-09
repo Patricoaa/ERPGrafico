@@ -171,12 +171,12 @@ class ManufacturableStrategy(ProductTypeStrategy):
         )
 
     def validate(self, product) -> None:
-        # Express MANUFACTURABLE sin variantes necesita BOM
-        if product.is_express and not product.has_variants and not product.parent_template:
+        # Fabricable con entrega inmediata sin variantes necesita BOM
+        if product.allows_immediate and not product.has_variants and not product.parent_template:
             if not product.has_active_bom():
                 raise ValidationError(
                     _(
-                        "Un producto Fabricable Express (Finalizar Automáticamente) debe tener una Lista de Materiales activa."
+                        "Un producto fabricable que permite entrega inmediata debe tener una Lista de Materiales activa."
                     )
                 )
 

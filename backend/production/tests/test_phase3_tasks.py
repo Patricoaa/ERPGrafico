@@ -288,7 +288,7 @@ def test_task209_storable_product_raises_when_require_manufacturable(storable_pr
 @pytest.mark.django_db
 def test_task209_manufacturable_product_passes(manufacturable_product):
     """Valid MANUFACTURABLE product with requires_bom_validation=False must not raise."""
-    # requires_bom_validation will be False because mfg_auto_finalize is False by default
+    # requires_bom_validation will be False because allows_immediate_delivery is False by default
     WorkOrderService._validate_product_manufacturable(manufacturable_product)
 
 

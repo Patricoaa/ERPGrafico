@@ -25,7 +25,7 @@ vi.mock("../../hooks/useProductSubscriptionAnalysis", () => ({ useProductSubscri
 import { OverviewBlock } from "../OverviewBlock"
 
 const caps = (over: Partial<ProductCapabilities> = {}): ProductCapabilities => ({
-    sells: true, buys: true, tracks_stock: false, manufactures: false, express: false, recurring: false,
+    sells: true, buys: true, tracks_stock: false, manufactures: false, immediate_delivery: false, recurring: false,
     used_in_production: false, has_variants: false, segment: "STORABLE", ...over,
 })
 const sales = {

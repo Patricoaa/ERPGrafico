@@ -34,7 +34,7 @@ const ROWS: Product[] = [
     p({ id: 5, internal_code: "MNT-0001", name: "Mantención Preventiva Offset Heidelberg", category_name: "Mantención", product_type: "SERVICE", can_be_sold: false, list_price_gross: "0", price_mode: "FIXED" }),
     p({ id: 6, internal_code: "INS-0011", name: "Tinta Cian Offset 1 kg", category_name: "Tintas", current_stock: 38, qty_available: 38, uom_name: "kg", list_price_gross: "24990", price_mode: "FIXED", can_be_sold: false }),
     p({ id: 7, internal_code: "INS-0002", name: "Barniz UV Brillo (L)", category_name: "Insumos", is_active: false, current_stock: 12, qty_available: 12, uom_name: "Litro", list_price_gross: "18500", price_mode: "FIXED" }),
-    p({ id: 8, internal_code: "TRB-0003", name: "Tarjetas Personales 1000 un", category_name: "Impresos", product_type: "MANUFACTURABLE", has_bom: true, manufacturable_quantity: 12, requires_advanced_manufacturing: true, list_price_gross: "25000", price_mode: "FIXED", uom_name: "Millar" }),
+    p({ id: 8, internal_code: "TRB-0003", name: "Tarjetas Personales 1000 un", category_name: "Impresos", product_type: "MANUFACTURABLE", has_bom: true, manufacturable_quantity: 12, list_price_gross: "25000", price_mode: "FIXED", uom_name: "Millar" }),
 ]
 
 const kebab = () => (

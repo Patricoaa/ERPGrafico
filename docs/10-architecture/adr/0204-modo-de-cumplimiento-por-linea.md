@@ -40,7 +40,7 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 
 - **Fase 2 — ficha y POS.** Ver la enmienda de abajo.
 - **Fase 3 — stock terminado.** Ver la enmienda de la fase 3, abajo.
-- **Fase 4 — retiro.** Se eliminan las banderas antiguas del producto y `ProductManufacturingProfile`, y se actualizan los contratos y la analítica.
+- **Fase 4 — retiro.** Ver la enmienda de la fase 4, abajo.
 
 ## Consecuencias
 
@@ -65,4 +65,13 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 3. **El despacho de una línea `STOCK` lo controla el stock, no una OT,** como en un almacenable. La restricción de stock estricta (`restrict_stock_sales`) ya no bloquea fabricables: su faltante se fabrica.
 4. **POS.** Un fabricable de taller ya no se bloquea por falta de stock terminado. Al tope de cantidad por componentes se suma el stock terminado. La venta rápida se bloquea si una línea `STOCK` pide más de lo disponible. En el paso «Fabricación», una línea `STOCK` no exige configuración; si se le agregan especificaciones, pasa al taller y puede volver a stock.
 5. **Límite conocido.** Las líneas de taller de un producto con inventario también reservan stock, aunque su OT fabrique lo suyo. Eso puede crear una OT de reposición de más: es conservador, no deja ventas sin cubrir. Las notas de débito (`billing/note_checkout_service.py`) siguen leyendo las banderas del producto; se revisan en la fase 4.
+
+## Enmienda (2026-12-09) — fase 4: retiro de las banderas antiguas
+
+1. **Renombre.** `Product.mfg_auto_finalize` pasa a `allows_immediate_delivery` («Permite entrega inmediata»), en el modelo, la API y el frontend. La migración `inventory.0047` usa `RenameField`, también en el historial, así que no se pierde ningún valor. La propiedad `Product.is_express` pasa a `Product.allows_immediate`.
+2. **Retiro.** Se eliminan `Product.requires_advanced_manufacturing` (era su complemento) y el modelo `ProductManufacturingProfile` (T-44, sin leer desde la fase 0), en `inventory.0048`. Se revierte la decisión D-02 de ADR-0016.
+3. **Contrato de la línea.** La línea de venta deja de exponer las banderas derivadas `requires_advanced_manufacturing` y `mfg_auto_finalize`. Expone `fulfillment_mode` y, para resolver de nuevo un borrador en el cliente, el permiso `allows_immediate_delivery` y las etapas por defecto del producto. La línea de compra deja de exponer `requires_advanced_manufacturing`. Las pantallas que preguntaban «¿esta línea espera su OT?» leen ahora `fulfillment_mode === "WORKSHOP"`: hub, asistente de OT, acciones de la orden y disponibilidad de despacho. En el checkout, editar la fabricación de una línea borra su modo resuelto, para que se resuelva de nuevo con los datos nuevos.
+4. **Hub de la orden.** «Producción» queda en advertencia solo si una línea de taller no tiene OT. Las líneas `QUICK` y `STOCK` no tienen OT propia.
+5. **Analítica.** Las capacidades del producto (ADR-0144) cambian `express` por `immediate_delivery` y el segmento `MANUFACTURABLE_EXPRESS` por `MANUFACTURABLE_IMMEDIATE`. El rendimiento de fabricación ya no omite etapas y lead time de un producto que permite entrega inmediata: solo excluye las OT de líneas `QUICK`, que se cierran al momento. Las OT de taller del mismo producto sí cuentan.
+6. **Notas de débito.** Deciden con el permiso del producto: crean la OT al emitir la nota si el producto no permite entrega inmediata, y si no la crean al despachar. Se quitaron los `print` de depuración.
 

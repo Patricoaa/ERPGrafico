@@ -16,7 +16,7 @@ import { TabContent } from "../TabContent"
 import type { ProductAnalyticsTabId } from "../productAnalyticsRegistry"
 
 const BASE: ProductCapabilities = {
-    sells: false, buys: false, tracks_stock: false, manufactures: false, express: false,
+    sells: false, buys: false, tracks_stock: false, manufactures: false, immediate_delivery: false,
     recurring: false, used_in_production: false, has_variants: false, segment: "STORABLE",
 }
 

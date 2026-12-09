@@ -38,8 +38,7 @@ function InventoryTabHarness({
             uom: "",
             purchase_uom: "",
             allowed_sale_uoms: [],
-            mfg_auto_finalize: false,
-            requires_advanced_manufacturing: false,
+            allows_immediate_delivery: false,
         },
     })
 

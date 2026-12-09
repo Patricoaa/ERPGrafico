@@ -65,7 +65,6 @@ export interface OrderLine {
     /** OC: costo unitario neto. */
     unit_cost?: number | string
     is_manufacturable?: boolean
-    requires_advanced_manufacturing?: boolean
     is_production_finished?: boolean
     track_inventory?: boolean
     manufacturable_quantity?: number | null

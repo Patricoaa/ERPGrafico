@@ -7,8 +7,8 @@ const line = (over: Partial<CartItem>): CartItem => ({
     unit_price_net: 84, unit_price_gross: 100, total_net: 84, total_gross: 100, ...over,
 } as CartItem)
 
-const photocopy = line({ product_type: "MANUFACTURABLE", mfg_auto_finalize: true })
-const calendar = line({ product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true })
+const photocopy = line({ product_type: "MANUFACTURABLE", allows_immediate_delivery: true })
+const calendar = line({ product_type: "MANUFACTURABLE" })
 
 describe("fabricación en el POS (ADR-0204)", () => {
     it("una fotocopia muestra el paso Fabricación pero no bloquea la venta rápida", () => {
@@ -35,7 +35,7 @@ describe("fabricación en el POS (ADR-0204)", () => {
 
 describe("fabricable con inventario en el POS (ADR-0204, fase 3)", () => {
     const calendar = (over: Partial<CartItem>) =>
-        line({ product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true, track_inventory: true, ...over })
+        line({ product_type: "MANUFACTURABLE", track_inventory: true, ...over })
 
     it("con stock suficiente sale de bodega y admite venta rápida", () => {
         const items = [calendar({ qty: 5, qty_available: 10 })]

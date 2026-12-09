@@ -26,9 +26,7 @@ export function isPOSProductDisabled(product: Product): boolean {
 
     if (product.product_type === 'MANUFACTURABLE') {
         // Fail-open: manufacturing flags absent → don't disable the whole catalog.
-        if (product.requires_advanced_manufacturing === undefined
-            && product.mfg_auto_finalize === undefined
-            && product.has_bom === undefined) {
+        if (product.allows_immediate_delivery === undefined && product.has_bom === undefined) {
             return false
         }
 

@@ -35,11 +35,11 @@ def _caps(product):
 
 def test_manufacturable_express_segment(base):
     component = _product(base, "Papel")
-    product = _product(base, "Express", product_type="MANUFACTURABLE", mfg_auto_finalize=True)
+    product = _product(base, "Express", product_type="MANUFACTURABLE", allows_immediate_delivery=True)
     _bom_for(base, product, component)
     caps = _caps(product)
-    assert caps["segment"] == "MANUFACTURABLE_EXPRESS"
-    assert caps["express"] is True
+    assert caps["segment"] == "MANUFACTURABLE_IMMEDIATE"
+    assert caps["immediate_delivery"] is True
     assert caps["manufactures"] is True
     assert caps["tracks_stock"] is False
 
@@ -55,7 +55,7 @@ def test_manufacturable_on_demand_segment(base):
     product = _product(base, "Pedido", product_type="MANUFACTURABLE", track_inventory=False)
     caps = _caps(product)
     assert caps["segment"] == "MANUFACTURABLE_ON_DEMAND"
-    assert caps["express"] is False
+    assert caps["immediate_delivery"] is False
 
 
 def test_storable_not_sellable_is_input(base):

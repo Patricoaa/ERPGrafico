@@ -24,7 +24,7 @@ Two data gaps surfaced while planning: the product list endpoint ignores the `fi
 2. **Pure view-model** (`product-card-model.ts`): `getProductCardModel(product, { limit, isDisabled })` decides availability text/tone, action glyph and price kind. No JSX; covered by vitest. Replaces the duplicated badge blocks.
 3. **Public API of `ProductGrid` / `ProductGridPicker`** (invariant 12): adds optional `priceLabel`; `priceRenderer` keeps working and now may return `null` to hide the price block; `selectedProductIds` also drives the check and `aria-pressed`. No prop is removed.
 4. **`ribbon-cmyk`** (4 px) and **`ribbon-cmyk-hover`** are defined as utilities in `globals.css` (C·M·Y plus K drawn with `--foreground` so it stays visible in dark mode).
-5. **Backend**: `ProductListSerializer` exposes `variants_count`, `variant_axis_label`, `min_variant_price`, `has_bom`, `requires_advanced_manufacturing`, `mfg_auto_finalize`, `manufacturable_quantity`. Variant hints are derived from the existing `variants` prefetch of `list_products`; a test asserts the query count does not grow with the number of templates.
+5. **Backend**: `ProductListSerializer` exposes `variants_count`, `variant_axis_label`, `min_variant_price`, `has_bom`, `allows_immediate_delivery` (antes `requires_advanced_manufacturing` y `mfg_auto_finalize`, ADR-0204), `manufacturable_quantity`. Variant hints are derived from the existing `variants` prefetch of `list_products`; a test asserts the query count does not grow with the number of templates.
 6. **Skeleton**: `CardSkeleton variant="product"` mirrors the new card (same strip height and rows).
 
 ## Consequences

@@ -121,7 +121,7 @@ def test_block_debit_note_for_non_storable_manufacturable(basic_setup):
         product_type=Product.Type.MANUFACTURABLE,
         uom=uom,
         category=basic_setup["category"],
-        mfg_auto_finalize=True,  # Express: no rastrea inventario (no-storable)
+        allows_immediate_delivery=True,  # Express: no rastrea inventario (no-storable)
     )
 
     order = SaleOrder.objects.create(customer=basic_setup["customer"])

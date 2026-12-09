@@ -97,7 +97,7 @@ export function linePending(l: OrderLine): number {
  */
 function availability(l: OrderLine): StatusValue | null {
     const pending = linePending(l)
-    if (l.product_type === "MANUFACTURABLE" && l.requires_advanced_manufacturing) {
+    if (l.fulfillment_mode === "WORKSHOP") {
         const wo = l.work_order_summary
         if (!wo) return { status: "no-work-order", label: "Sin OT registrada", intent: "destructive" }
         const display = String(wo.display_id ?? wo.number ?? `OT-${wo.id}`)
@@ -224,12 +224,7 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             "orderLineWorkOrder",
             (l) => {
                 const wo = l.work_order_summary
-                const isMfg = Boolean(
-                    l.requires_advanced_manufacturing ||
-                    l.product_type === "MANUFACTURABLE" ||
-                    l.is_manufacturable ||
-                    (typeof l.product === "object" && l.product !== null && (l.product as { requires_advanced_manufacturing?: boolean }).requires_advanced_manufacturing)
-                )
+                const isMfg = Boolean(l.product_type === "MANUFACTURABLE" || l.is_manufacturable)
                 const relatedContactName = typeof wo?.related_contact_name === "string" && wo.related_contact_name.trim()
                     ? wo.related_contact_name
                     : null

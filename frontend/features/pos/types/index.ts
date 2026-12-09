@@ -22,8 +22,7 @@ export interface Product {
     /** Disponibilidad sumada de las variantes (templates); 0 = ninguna tiene existencias. */
     variants_qty_available?: number | null
     image?: string | null
-    requires_advanced_manufacturing?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     mfg_enable_prepress?: boolean
     mfg_enable_press?: boolean
     mfg_enable_postpress?: boolean

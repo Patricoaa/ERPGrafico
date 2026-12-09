@@ -90,7 +90,7 @@ function stockAvailability(product: BaseProduct, ctx: ProductCardContext): CardA
 function manufacturableAvailability(product: BaseProduct, ctx: ProductCardContext): CardAvailability {
     const isExpress = manufacturingModeOf(product) === 'EXPRESS'
 
-    // ── MANUFACTURABLE_EXPRESS ───────────────────────────────────────────────
+    // ── Fabricable con entrega inmediata ─────────────────────────────────────────────
     // Auto-finalizes OT immediately on sale; product is never stocked, so only
     // the component-based capacity matters.
     if (isExpress) {

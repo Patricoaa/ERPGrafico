@@ -889,7 +889,7 @@ class Command(BaseCommand):
                 "track_inventory": False,
                 "mfg_enable_press": True,
                 "mfg_enable_postpress": True,
-                "mfg_auto_finalize": True,
+                "allows_immediate_delivery": True,
             },
         )
 
@@ -903,7 +903,6 @@ class Command(BaseCommand):
                 "sale_uom": uoms["un"],
                 "track_inventory": True,
                 "receiving_warehouse": wh,
-                "requires_advanced_manufacturing": True,
             },
         )
 
@@ -922,8 +921,7 @@ class Command(BaseCommand):
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
                 "has_variants": True,
-                "mfg_auto_finalize": True,  # Express
-                "requires_advanced_manufacturing": False,
+                "allows_immediate_delivery": True,
             },
         )
 
@@ -944,7 +942,7 @@ class Command(BaseCommand):
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
                     "parent_template": p_polera_base,
-                    "mfg_auto_finalize": True,
+                    "allows_immediate_delivery": True,
                 },
             )
             p_blanco_l.attribute_values.set([v_blanco, v_l])
@@ -962,7 +960,7 @@ class Command(BaseCommand):
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
                     "parent_template": p_polera_base,
-                    "mfg_auto_finalize": True,
+                    "allows_immediate_delivery": True,
                 },
             )
             p_negro_xl.attribute_values.set([v_negro, v_xl])
@@ -1051,7 +1049,6 @@ class Command(BaseCommand):
                     "product_type": type,
                     "uom": uom,
                     "track_inventory": (type == Product.Type.STORABLE),
-                    "requires_advanced_manufacturing": (type == Product.Type.MANUFACTURABLE),
                     "receiving_warehouse": wh if type != Product.Type.SERVICE else None,
                 },
             )
@@ -1503,14 +1500,14 @@ class Command(BaseCommand):
         entry.save()
 
         # Filter products that should receive initial stock
-        # Exclude: advanced manufacturing, services, subscriptions, consumables, and express manufacturing
-        products = (
-            Product.objects.filter(track_inventory=True)
-            .exclude(requires_advanced_manufacturing=True)
-            .exclude(product_type__in=[Product.Type.SERVICE, Product.Type.SUBSCRIPTION, Product.Type.CONSUMABLE])
-            .exclude(
-                mfg_auto_finalize=True  # Exclude express manufacturing products
-            )
+        # Exclude: manufacturables, services, subscriptions and consumables
+        products = Product.objects.filter(track_inventory=True).exclude(
+            product_type__in=[
+                Product.Type.MANUFACTURABLE,
+                Product.Type.SERVICE,
+                Product.Type.SUBSCRIPTION,
+                Product.Type.CONSUMABLE,
+            ]
         )
 
         total_value = Decimal("0")

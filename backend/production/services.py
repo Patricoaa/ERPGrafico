@@ -1829,7 +1829,7 @@ class WorkOrderService:
 
             quick = is_quick(work_order.sale_line)
         else:
-            quick = bool(work_order.product and work_order.product.is_express)
+            quick = bool(work_order.product and work_order.product.allows_immediate)
         if not quick:
             WorkflowService.create_task(
                 task_type="OT_CREATION",
@@ -2320,7 +2320,7 @@ class WorkOrderService:
             # component that branch reads arrives prefetched (no per-material queries).
             material_qs.filter(
                 component__product_type=Product.Type.MANUFACTURABLE,
-                component__requires_advanced_manufacturing=False,
+                component__allows_immediate_delivery=True,
             ).values_list("component_id", flat=True)
         )
         products_by_id = {}

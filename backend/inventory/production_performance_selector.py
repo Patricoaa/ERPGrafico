@@ -39,12 +39,10 @@ class ProductionPerformanceSelector:
             WorkOrderMaterial,
         )
 
-        from .selectors import ProductSelector
 
         product_ids = [product.id]
         if product.has_variants:
             product_ids += list(product.variants.values_list("id", flat=True))
-        express = ProductSelector.get_capabilities(product)["express"]
 
         date_to = date_to or timezone.localdate()
         date_from = date_from or (date_to - timedelta(days=365))
@@ -65,7 +63,7 @@ class ProductionPerformanceSelector:
             .values(
                 "id", "number", "is_rectified", "actual_quantity_produced", "stage_data",
                 "sale_line__quantity", "sale_line__uom_id", "sale_line__product__uom_id", "product__uom_id",
-                "sale_line_id", "revenue_net", "finished_at", "first_event_at",
+                "sale_line_id", "sale_line__fulfillment_mode", "revenue_net", "finished_at", "first_event_at",
             )
             .order_by("-finished_at", "-id")
         )
@@ -162,12 +160,15 @@ class ProductionPerformanceSelector:
         bom_product = Product.objects.prefetch_related("boms__lines__component__uom", "boms__lines__uom").get(pk=product.pk)
         bom_cost = float(bom_product.get_bom_cost() or 0)
         with_plan = [r for r in rows if r["_costed"] and r["planned_cost"] > 0]
+        # OTs of quick lines (ADR-0204) are created and finished on the spot: no stages and
+        # no lead time. The same product may also have workshop OTs, which do.
+        workshop = [o for o in orders if o["sale_line__fulfillment_mode"] != "QUICK"]
         lead_times = [
             (o["finished_at"] - o["first_event_at"]).total_seconds() / _SECONDS_PER_DAY
-            for o in orders if o["finished_at"] and o["first_event_at"]
+            for o in workshop if o["finished_at"] and o["first_event_at"]
         ]
 
-        stages = [] if express else ProductionPerformanceSelector._stages(WorkOrderHistory, ids)
+        stages = ProductionPerformanceSelector._stages(WorkOrderHistory, [o["id"] for o in workshop])
         materials = []
         for cid in set(consumed_by_component) | set(planned_by_component):
             cons = consumed_by_component.get(cid)
@@ -190,7 +191,7 @@ class ProductionPerformanceSelector:
                 "bom_cost": bom_cost,
                 "bom_gap_pct": _pct(unit_real - bom_cost, bom_cost) if bom_cost and unit_real else 0.0,
                 "deviation_pct": _pct(sum(r["deviation"] for r in with_plan), sum(r["planned_cost"] for r in with_plan)),
-                "lead_time_days": None if express or not lead_times else sum(lead_times) / len(lead_times),
+                "lead_time_days": sum(lead_times) / len(lead_times) if lead_times else None,
                 "rectification_rate": _pct(sum(1 for o in orders if o["is_rectified"]), len(orders)),
             },
             "orders": rows,

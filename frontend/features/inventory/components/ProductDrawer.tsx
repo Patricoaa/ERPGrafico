@@ -129,7 +129,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         track_inventory: true,
         image: undefined,
         has_bom: false,
-        requires_advanced_manufacturing: false,
         mfg_enable_prepress: false,
         mfg_enable_press: false,
         mfg_enable_postpress: false,
@@ -140,7 +139,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         mfg_press_digital: false,
         mfg_postpress_finishing: false,
         mfg_postpress_binding: false,
-        mfg_auto_finalize: false,
+        allows_immediate_delivery: false,
         boms: [],
         has_variants: false,
         parent_template: null,
@@ -175,7 +174,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         })
 
         // Manufacturing tab fields
-        const mfgFields = ['boms', 'has_bom', 'mfg_auto_finalize']
+        const mfgFields = ['boms', 'has_bom', 'allows_immediate_delivery']
         mfgFields.forEach(field => {
             if (errors[field as keyof typeof errors]) {
                 tabErrors['manufacturing'] = (tabErrors['manufacturing'] || 0) + 1
@@ -209,7 +208,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const tabErrors = useMemo(() => getTabsWithErrors(), [getTabsWithErrors])
 
     const productType = form.watch("product_type")
-    const watchedAdvancedMfg = form.watch("requires_advanced_manufacturing")
     const hasBom = form.watch("has_bom")
     const canBeSold = form.watch("can_be_sold")
     const hasVariants = form.watch("has_variants")
@@ -217,22 +215,17 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     // Effect 1: Product-type-driven business rules.
     // Fires only when product_type changes. Each branch is idempotent — setValue
     // is guarded by getValues comparison to avoid spurious notifications.
-    // Production-mode rules (advanced/express) live in ProductManufacturingTab's
-    // Tabs onValueChange handler — not here — to avoid cross-component cascade.
+    // The immediate-delivery rules live in ProductManufacturingTab's switch handler — not
+    // here — to avoid cross-component cascade.
     useEffect(() => {
         const opts = { shouldDirty: false, shouldValidate: false, shouldTouch: false }
 
         if (productType === "STORABLE") {
-            if (!form.getValues("track_inventory") && !form.getValues("requires_advanced_manufacturing") && !form.getValues("mfg_auto_finalize")) {
+            if (!form.getValues("track_inventory") && !form.getValues("allows_immediate_delivery")) {
                 form.setValue("track_inventory", true, opts)
             }
         } else if (productType === "MANUFACTURABLE") {
             if (form.getValues("can_be_purchased")) form.setValue("can_be_purchased", false, opts)
-            // The mode selector shows Advanced when Express is off: save it as such, never as a
-            // flagless "Simple" manufacturable (#402). The server applies the same rule.
-            if (!form.getValues("mfg_auto_finalize") && !form.getValues("requires_advanced_manufacturing")) {
-                form.setValue("requires_advanced_manufacturing", true, opts)
-            }
         } else if (productType === "CONSUMABLE") {
             if (form.getValues("track_inventory")) form.setValue("track_inventory", false, opts)
         } else if (productType === "SERVICE") {
@@ -249,7 +242,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         const isTabValid = (tab: string): boolean => {
             switch (tab) {
                 case "general": return true
-                case "manufacturing": return productType === 'MANUFACTURABLE' || hasBom || watchedAdvancedMfg
+                case "manufacturing": return productType === 'MANUFACTURABLE' || hasBom
                 case "logistics": return ['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType)
                 case "commercial": return productType === 'SUBSCRIPTION'
                 case "pricing": return canBeSold && productType !== 'SUBSCRIPTION'
@@ -261,7 +254,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         if (!isTabValid(activeTab) && activeTab !== "general") {
             setActiveTab("general")
         }
-    }, [productType, watchedAdvancedMfg, hasBom, canBeSold, hasVariants, activeTab, variantMode])
+    }, [productType, hasBom, canBeSold, hasVariants, activeTab, variantMode])
 
     // Synchronize allowed_sale_uoms with base UoM and filter incompatible units
     const stockUomId = form.watch("uom")
@@ -334,7 +327,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 can_be_sold: data.can_be_sold ?? true,
                 can_be_purchased: data.product_type === 'MANUFACTURABLE' ? false : (data.can_be_purchased ?? true),
                 has_bom: data.has_bom ?? false,
-                requires_advanced_manufacturing: data.requires_advanced_manufacturing ?? false,
                 mfg_enable_prepress: data.mfg_enable_prepress ?? false,
                 mfg_enable_press: data.mfg_enable_press ?? false,
                 mfg_enable_postpress: data.mfg_enable_postpress ?? false,
@@ -345,7 +337,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 mfg_press_digital: data.mfg_press_digital ?? false,
                 mfg_postpress_finishing: data.mfg_postpress_finishing ?? false,
                 mfg_postpress_binding: data.mfg_postpress_binding ?? false,
-                mfg_auto_finalize: data.mfg_auto_finalize ?? false,
+                allows_immediate_delivery: data.allows_immediate_delivery ?? false,
                 has_variants: data.has_variants ?? false,
                 parent_template: data.parent_template?.toString() || null,
                 attribute_values: data.attribute_values?.map((v: unknown) => String(v)) || [],
@@ -400,7 +392,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 can_be_purchased: true,
                 image: undefined,
                 has_bom: false,
-                requires_advanced_manufacturing: false,
                 mfg_enable_prepress: false,
                 mfg_enable_press: false,
                 mfg_enable_postpress: false,
@@ -411,7 +402,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 mfg_press_digital: false,
                 mfg_postpress_finishing: false,
                 mfg_postpress_binding: false,
-                mfg_auto_finalize: false,
+                allows_immediate_delivery: false,
                 boms: [],
                 has_variants: false,
                 parent_template: null,
@@ -512,7 +503,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             formData.append('can_be_purchased', data.can_be_purchased ? 'true' : 'false')
 
             formData.append('has_bom', data.has_bom ? 'true' : 'false')
-            formData.append('requires_advanced_manufacturing', data.requires_advanced_manufacturing ? 'true' : 'false')
             formData.append('mfg_enable_prepress', data.mfg_enable_prepress ? 'true' : 'false')
             formData.append('mfg_enable_press', data.mfg_enable_press ? 'true' : 'false')
             formData.append('mfg_enable_postpress', data.mfg_enable_postpress ? 'true' : 'false')
@@ -523,7 +513,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             formData.append('mfg_press_digital', data.mfg_press_digital ? 'true' : 'false')
             formData.append('mfg_postpress_finishing', data.mfg_postpress_finishing ? 'true' : 'false')
             formData.append('mfg_postpress_binding', data.mfg_postpress_binding ? 'true' : 'false')
-            formData.append('mfg_auto_finalize', data.mfg_auto_finalize ? 'true' : 'false')
+            formData.append('allows_immediate_delivery', data.allows_immediate_delivery ? 'true' : 'false')
             formData.append('has_variants', data.has_variants ? 'true' : 'false')
             if (data.parent_template) formData.append('parent_template', data.parent_template)
             if (data.variant_display_name) formData.append('variant_display_name', data.variant_display_name)

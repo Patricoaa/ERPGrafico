@@ -32,7 +32,6 @@ interface Product {
     uom?: number
     available_uoms?: UomOption[]
     has_bom?: boolean
-    requires_advanced_manufacturing?: boolean
     category?: number | { id: number; name: string; icon?: string | null }
 }
 

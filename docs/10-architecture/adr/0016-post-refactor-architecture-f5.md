@@ -35,6 +35,8 @@ Con la Fase 5 completada, la base de código ha pasado de un modelo monolítico 
 
 ### D-02: ProductManufacturingProfile como modelo 1:1 opcional
 
+> **Revertido (2026-12-09, [ADR-0204](0204-modo-de-cumplimiento-por-linea.md), fase 4 del #402).** Ningún serializer escribió nunca el perfil y quedó desincronizado de la ficha. Se eliminó: los campos `mfg_*` de `Product` son la fuente de verdad.
+
 **Problema:** `Product` tenía 12 campos `mfg_*` planos aplicables solo cuando `product_type=MANUFACTURABLE`.
 
 **Decisión:** Crear `ProductManufacturingProfile` como modelo 1:1 opcional. Los campos `mfg_*` en `Product` quedan deprecated (columnas siguen en DB durante ventana de migración). Acceso vía `product.mfg_profile`.

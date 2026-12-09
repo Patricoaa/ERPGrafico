@@ -16,7 +16,6 @@ export interface SaleOrderLine {
         name: string;
         code: string;
         image_thumbnail?: string;
-        requires_advanced_manufacturing?: boolean;
     }
     product_name?: string
     product_code?: string
@@ -35,7 +34,6 @@ export interface SaleOrderLine {
     custom_specs?: Record<string, unknown>
     manufacturing_data?: Record<string, unknown>
     product_type?: string
-    requires_advanced_manufacturing?: boolean
     has_bom?: boolean
     mfg_enable_prepress?: boolean
     mfg_enable_press?: boolean
@@ -45,7 +43,7 @@ export interface SaleOrderLine {
     mfg_press_offset?: boolean
     mfg_press_digital?: boolean
     mfg_press_special?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     /** ADR-0204: the line's own mode, frozen at confirmation (null when not manufacturable). */
     fulfillment_mode?: "QUICK" | "WORKSHOP" | "STOCK" | null
     // Inventory and Dispatch fields

@@ -43,7 +43,7 @@ vi.mock("../../analytics/PricingBlock", async () => {
 import { ProductAnalyticsModal } from "../ProductAnalyticsModal"
 
 const caps = (overrides: Record<string, unknown> = {}) => ({
-    sells: false, buys: false, tracks_stock: false, manufactures: false, express: false,
+    sells: false, buys: false, tracks_stock: false, manufactures: false, immediate_delivery: false,
     recurring: false, used_in_production: false, has_variants: false, segment: "STORABLE", ...overrides,
 })
 const fullCaps = caps({ sells: true, buys: true, tracks_stock: true })

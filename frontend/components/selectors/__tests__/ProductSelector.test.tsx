@@ -200,43 +200,24 @@ describe("ProductSelector BOM material regression", () => {
     })
 })
 
-describe("ProductSelector simple-only predicate (partners)", () => {
-    const simpleManufacturable: Product = {
+describe("ProductSelector customFilter", () => {
+    const immediateManufacturable: Product = {
         ...manufacturable,
-        requires_advanced_manufacturing: false,
-        mfg_auto_finalize: false,
-    }
-    const advancedManufacturable: Product = {
-        ...manufacturable,
-        name: "Fab Avanzada",
-        id: 4,
-        requires_advanced_manufacturing: true,
-    }
-    const expressManufacturable: Product = {
-        ...manufacturable,
-        name: "Fab Express",
+        name: "Fab Inmediata",
         id: 5,
-        mfg_auto_finalize: true,
+        allows_immediate_delivery: true,
     }
 
-    it("excludes advanced and express manufacturables via customFilter", async () => {
-        const simpleOnly = (p: Product) =>
-            !(
-                p.product_type === "MANUFACTURABLE" &&
-                (p.requires_advanced_manufacturing || p.mfg_auto_finalize)
-            )
+    it("hides the products the filter rejects", async () => {
+        const workshopOnly = (p: Product) => !p.allows_immediate_delivery
         renderSelector({
             onChange: vi.fn(),
             productTypes: ["STORABLE", "MANUFACTURABLE"],
-            customFilter: simpleOnly,
+            customFilter: workshopOnly,
         })
-        await openSelector(
-            [storable, simpleManufacturable, advancedManufacturable, expressManufacturable],
-            "Materia Prima"
-        )
+        await openSelector([storable, manufacturable, immediateManufacturable], "Materia Prima")
         expect(screen.getByText("Producto Fabricado")).toBeInTheDocument()
-        expect(screen.queryByText("Fab Avanzada")).not.toBeInTheDocument()
-        expect(screen.queryByText("Fab Express")).not.toBeInTheDocument()
+        expect(screen.queryByText("Fab Inmediata")).not.toBeInTheDocument()
     })
 })
 

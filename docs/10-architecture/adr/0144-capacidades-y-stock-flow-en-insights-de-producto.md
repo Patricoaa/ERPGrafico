@@ -22,7 +22,7 @@ author: frontend-team + backend-team
 
 ## Decisión
 
-- `get_insights` incluye `capabilities` (`ProductSelector.get_capabilities`): `sells`, `buys`, `tracks_stock`, `manufactures`, `express`, `recurring`, `used_in_production`, `has_variants` y `segment` (`MANUFACTURABLE_EXPRESS | MANUFACTURABLE_STOCKED | MANUFACTURABLE_ON_DEMAND | SERVICE | SUBSCRIPTION | INPUT | STORABLE | CONSUMABLE`). Se calculan con los campos del producto y una única consulta `exists()`; no hay endpoint aparte.
+- `get_insights` incluye `capabilities` (`ProductSelector.get_capabilities`): `sells`, `buys`, `tracks_stock`, `manufactures`, `immediate_delivery`, `recurring`, `used_in_production`, `has_variants` y `segment` (`MANUFACTURABLE_IMMEDIATE | MANUFACTURABLE_STOCKED | MANUFACTURABLE_ON_DEMAND | SERVICE | SUBSCRIPTION | INPUT | STORABLE | CONSUMABLE`). Se calculan con los campos del producto y una única consulta `exists()`; no hay endpoint aparte. (Antes `express` y `MANUFACTURABLE_EXPRESS`; renombrados en la fase 4 de [ADR-0204](0204-modo-de-cumplimiento-por-linea.md).)
 - `kardex` desaparece del payload. Lo reemplaza `stock_flow = {totals: {in_qty, in_cost, out_qty, out_cost}, monthly: [{month, in, out}]}`, agregado en la BD sobre todos los movimientos del producto y sus variantes. Entradas y salidas excluyen traspasos y ajustes (replica de `StockMove.direction`) y se valoran a costo (`quantity × unit_cost`).
 - `stock_history` se calcula con agregados diarios sobre todos los movimientos: suma lo que entra a ubicaciones internas desde fuera y resta lo que sale; los traspasos entre internas no cuentan; los ajustes sí.
 - La tabla de movimientos del tab "Mov. Stock" ya estaba paginada (`/inventory/stock-moves/`, `StandardResultsSetPagination`) y no cambia.

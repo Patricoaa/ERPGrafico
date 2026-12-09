@@ -62,8 +62,7 @@ export interface BaseProduct {
     manufacturable_quantity?: number | null
     has_bom?: boolean
     has_active_bom?: boolean
-    requires_advanced_manufacturing?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     /**
      * Whether finished-good stock is tracked in the warehouse.
      * Always false for Express; toggleable for Advanced.
@@ -129,7 +128,6 @@ export interface Product {
     variants?: Product[]
     is_child_variant?: boolean
     variant_display_name?: string
-    requires_advanced_manufacturing?: boolean
     has_bom?: boolean
     mfg_enable_prepress?: boolean
     mfg_enable_press?: boolean
@@ -139,7 +137,7 @@ export interface Product {
     mfg_press_offset?: boolean
     mfg_press_digital?: boolean
     mfg_press_special?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     allowed_sale_uoms?: number[]
 }
 

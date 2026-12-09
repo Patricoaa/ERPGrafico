@@ -1,9 +1,9 @@
 /**
- * Modo de fabricación de un producto o línea (#402, fase 0).
+ * Fabricación de un producto o línea (#402, ADR-0204).
  *
- * Un fabricable es Express o Avanzado; no existe un modo "Simple". Misma regla que
- * `Product._normalize_manufacturing_mode` en el servidor: decide `mfg_auto_finalize` y
- * `requires_advanced_manufacturing` es su complemento.
+ * Un fabricable permite entrega inmediata (`allows_immediate_delivery`, modo `EXPRESS`) o no
+ * (`ADVANCED`). Es un permiso del producto: el modo de cada línea lo decide
+ * `lineFulfillmentMode`.
  */
 
 import { getDomainConceptTitle } from "./entity-registry"
@@ -12,8 +12,7 @@ export type ManufacturingMode = "EXPRESS" | "ADVANCED"
 
 export interface ManufacturingFlags {
     product_type?: string | null
-    requires_advanced_manufacturing?: boolean | null
-    mfg_auto_finalize?: boolean | null
+    allows_immediate_delivery?: boolean | null
 }
 
 export interface ManufacturingAvailabilityInput extends ManufacturingFlags {
@@ -23,20 +22,17 @@ export interface ManufacturingAvailabilityInput extends ManufacturingFlags {
     manufacturable_quantity?: number | null
 }
 
-/** `null` cuando no es fabricable. Las líneas sin `product_type` se reconocen por sus banderas. */
+/** `null` cuando no es fabricable. */
 export function manufacturingModeOf(p: ManufacturingFlags): ManufacturingMode | null {
-    if (p.product_type && p.product_type !== "MANUFACTURABLE") return null
-    const manufacturable =
-        p.product_type === "MANUFACTURABLE" || Boolean(p.requires_advanced_manufacturing) || Boolean(p.mfg_auto_finalize)
-    if (!manufacturable) return null
-    return p.mfg_auto_finalize ? "EXPRESS" : "ADVANCED"
+    if (p.product_type !== "MANUFACTURABLE") return null
+    return p.allows_immediate_delivery ? "EXPRESS" : "ADVANCED"
 }
 
 /**
  * Por qué no se puede vender ahora un fabricable, o `null` si se puede.
- *   - EXPRESS: necesita LdM y componentes (`manufacturable_quantity > 0`).
- *   - AVANZADO con inventario: necesita stock terminado (`qty_available > 0`).
- *   - AVANZADO contra pedido: nunca se bloquea; el taller evalúa los insumos.
+ *   - Entrega inmediata (EXPRESS): necesita LdM y componentes (`manufacturable_quantity > 0`).
+ *   - Taller (ADVANCED): nunca se bloquea; con inventario sale de bodega y se fabrica el
+ *     faltante, contra pedido el taller evalúa los insumos.
  */
 export function manufacturableBlockReason(p: ManufacturingAvailabilityInput): string | null {
     const mode = manufacturingModeOf(p)

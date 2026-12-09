@@ -43,8 +43,7 @@ export interface Product {
     qty_available?: number
     has_bom?: boolean
     manufacturable_quantity?: number
-    requires_advanced_manufacturing?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     requires_bom_validation?: boolean
     has_variants?: boolean
     variants?: ProductVariant[]
@@ -248,7 +247,6 @@ export interface SaleOrderLine {
         name: string;
         code: string;
         image_thumbnail?: string;
-        requires_advanced_manufacturing?: boolean;
     }
     product_name?: string
     description?: string
@@ -257,7 +255,6 @@ export interface SaleOrderLine {
     uom_name?: string
     unit_price?: number
     product_type?: string
-    requires_advanced_manufacturing?: boolean
     work_order_summary?: {
         total_steps: number
         completed_steps: number
@@ -315,8 +312,7 @@ export interface ProductMinimal {
     has_variants?: boolean
     track_inventory?: boolean
     requires_bom_validation?: boolean
-    requires_advanced_manufacturing?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     receiving_warehouse?: number | string | { id: number; name: string }
     preferred_supplier?: number | string | { id: number; name: string }
     preferred_supplier_name?: string

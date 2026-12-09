@@ -167,7 +167,8 @@ function buildStepsSequence(
     if (
         features.manufacturing &&
         noteType === 'NOTA_DEBITO' &&
-        selectedLines.some(l => l.requiresAdvancedManufacturing || (l.productType === 'MANUFACTURABLE' && !l.hasBom))
+        // Workshop products (ADR-0204) and manufacturables without a BOM need their specs
+        selectedLines.some(l => l.productType === 'MANUFACTURABLE' && (!l.allowsImmediateDelivery || !l.hasBom))
     ) {
         steps.push('manufacturing')
     }
@@ -325,8 +326,9 @@ export function useNoteWizardState({
             case 'manufacturing': {
                 const pending = lines.filter(
                     l =>
-                        (l.productType === 'MANUFACTURABLE' && l.requiresAdvancedManufacturing && !l.manufacturingData) ||
-                        (l.productType === 'MANUFACTURABLE' && !l.hasBom && !l.manufacturingData),
+                        l.productType === 'MANUFACTURABLE' &&
+                        (!l.allowsImmediateDelivery || !l.hasBom) &&
+                        !l.manufacturingData,
                 )
                 if (pending.length > 0) {
                     toast.error(`${pending.length} producto(s) sin configurar detalles de fabricación.`)

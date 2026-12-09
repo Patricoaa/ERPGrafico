@@ -144,8 +144,8 @@ Line fields de fabricación ([ADR-0204](../10-architecture/adr/0204-modo-de-cump
 ```json
 {
   "fulfillment_mode": "QUICK|WORKSHOP|STOCK|null — modo de la línea, congelado al confirmar; null si no es fabricable. STOCK (fase 3): sale de bodega y solo se fabrica el faltante",
-  "requires_advanced_manufacturing": "boolean — derivado: fulfillment_mode == WORKSHOP",
-  "mfg_auto_finalize": "boolean — derivado: fulfillment_mode == QUICK",
+  "allows_immediate_delivery": "boolean — permiso del producto (ADR-0204, fase 4), para resolver de nuevo un borrador en el cliente",
+  "mfg_enable_prepress | mfg_enable_press | mfg_enable_postpress": "boolean — etapas por defecto del producto",
   "manufacturing_data": "object | null — fases, especificaciones y planificación capturadas al vender"
 }
 ```
@@ -469,7 +469,7 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "can_be_purchased": "boolean",
   "has_variants": "boolean",
   "has_bom": "boolean",
-  "requires_advanced_manufacturing": "boolean",
+  "allows_immediate_delivery": "boolean — «Permite entrega inmediata» (ADR-0204); antes mfg_auto_finalize",
   "attribute_values": "array<number> (attribute value IDs)",
   "variant_display_name": "string | null",
   "variant_generation_selection": "array<{attribute: number, values: number[]}> (optional; only for initial template variant generation)",
@@ -499,7 +499,7 @@ Response key fields:
   "price_mode": "FIXED|OPEN|SURCHARGE|INHERIT | null — modo efectivo (OPEN si la plantilla es OPEN)",
   "pricing": "object (solo detalle) — misma forma que la escritura + inherited_adjustments",
   "has_bom": "boolean",
-  "requires_advanced_manufacturing": "boolean",
+  "allows_immediate_delivery": "boolean — «Permite entrega inmediata» (ADR-0204); antes mfg_auto_finalize",
   "has_variants": "boolean",
   "variants": "array (ProductSimpleSerializer)",
   "boms": "array (BOM with lines)"

@@ -13,7 +13,7 @@ import { resolveMediaUrl } from "@/lib/media-url";
 import { getDomainConceptTitle } from "@/lib/entity-registry";
 import { CardSurface, CardRow, CardRail, StepHeader } from "@/components/shared";
 
-type ExpandedProduct = { id: number; name: string; code: string; image_thumbnail?: string; requires_advanced_manufacturing?: boolean };
+type ExpandedProduct = { id: number; name: string; code: string; image_thumbnail?: string };
 
 // Safe: the API may return expanded product objects or plain IDs
 function productOf(line: SaleOrderLine): ExpandedProduct | undefined {
@@ -179,9 +179,7 @@ export function SaleOrderProductStep({
     const productCode = selectedLine?.product_code || selectedLine?.code || lineProd?.code;
     const quantity = selectedLine?.quantity ?? readOnlyLineInfo?.quantity;
     const uomName = selectedLine?.uom_name || readOnlyLineInfo?.uom_name;
-    const isAdvanced =
-      selectedLine?.requires_advanced_manufacturing ??
-      lineProd?.requires_advanced_manufacturing;
+    const isAdvanced = selectedLine?.fulfillment_mode === "WORKSHOP";
     const hasThumbnail = !!lineProd?.image_thumbnail;
 
     return (
@@ -258,7 +256,7 @@ export function SaleOrderProductStep({
                 trailing={
                   isAdvanced ? (
                     <span className="px-2 py-0.5 text-xs rounded bg-primary/[0.10] text-primary/80">
-                      Fab. avanzada
+                      Taller
                     </span>
                   ) : undefined
                 }
@@ -318,10 +316,9 @@ export function SaleOrderProductStep({
               <div className="grid gap-4">
                 {orders.map((order) => {
                   const manufacturableLines = order.lines?.filter(
-                    (line: { product_type?: string; requires_advanced_manufacturing?: boolean; work_order_summary?: unknown }) =>
-                      line.product_type === 'MANUFACTURABLE' &&
-                      line.requires_advanced_manufacturing &&
-                      !line.work_order_summary
+                    (line: { fulfillment_mode?: string | null; work_order_summary?: unknown }) =>
+                      // Workshop lines (ADR-0204) still waiting for their OT
+                      line.fulfillment_mode === 'WORKSHOP' && !line.work_order_summary
                   ) ?? [];
 
                   if (manufacturableLines.length === 0) return null;
@@ -401,7 +398,7 @@ export function SaleOrderProductStep({
                       const isLineSelected = selectedLineId === line.id?.toString();
                       const prod = productOf(line);
                       const productCode = line.product_code || line.code || prod?.code;
-                      const isAdvanced = line.requires_advanced_manufacturing ?? prod?.requires_advanced_manufacturing;
+                      const isAdvanced = line.fulfillment_mode === "WORKSHOP";
                       const hasThumbnail = !!prod?.image_thumbnail;
 
                       return (
@@ -431,7 +428,7 @@ export function SaleOrderProductStep({
                           trailing={
                             isAdvanced ? (
                               <span className="px-2 py-0.5 text-xs rounded bg-primary/[0.10] text-primary/80">
-                                Fab. avanzada
+                                Taller
                               </span>
                             ) : undefined
                           }

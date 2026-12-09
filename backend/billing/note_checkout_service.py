@@ -28,9 +28,8 @@ def _creates_stock_move_for_note(
         return bool(product.track_inventory) and product.strategy.allows_stock_moves
     if include_advanced:
         return bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
-    is_advanced_mfg = product.product_type == "MANUFACTURABLE" and getattr(
-        product, "requires_advanced_manufacturing", False
-    )
+    # Workshop manufacturables get their OT instead (ADR-0204).
+    is_advanced_mfg = product.product_type == "MANUFACTURABLE" and not product.allows_immediate_delivery
     return (
         bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
     ) and not is_advanced_mfg
@@ -685,8 +684,8 @@ class NoteCheckoutService:
     @staticmethod
     def _trigger_production_for_debit_note(workflow: NoteWorkflow):
         """
-        Triggers Work Order creation for ADVANCED manufacturable products in a Debit Note.
-        EXPRESS products (mfg_auto_finalize=True) are handled at dispatch time in confirm_delivery.
+        Triggers Work Order creation for workshop manufacturables in a Debit Note.
+        Products that allow immediate delivery get their OT at dispatch (confirm_delivery).
         """
         if workflow.is_credit_note or not workflow.sale_order:
             return
@@ -703,8 +702,8 @@ class NoteCheckoutService:
             if not product.strategy.requires_manufacturing_profile:
                 continue
 
-            # Only for ADVANCED manufacturing (Express are created at dispatch)
-            if product.requires_advanced_manufacturing:
+            # Only workshop products: immediate-delivery ones get their OT at dispatch.
+            if not product.allows_immediate:
                 qty = Decimal(str(item.get("quantity", 0)))
                 if qty <= 0:
                     continue
@@ -736,11 +735,6 @@ class NoteCheckoutService:
                     print(
                         f"DEBUG: Created ADVANCED {EntityPrefix.WORK_ORDER}-{work_order.number} for debit note {workflow.invoice.number}"
                     )
-            elif product.is_express:
-                # Express product - OT will be created during dispatch
-                print(
-                    f"DEBUG: Skipping EXPRESS product {product.internal_code} - OT will be created at dispatch"
-                )
 
     @staticmethod
     def _create_accounting_entry(

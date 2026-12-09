@@ -46,7 +46,7 @@ export async function calculateConsumption(
         const itemFactor = getConversionFactor(item.uom, itemRefUomId, uoms)
         const qtyRef = item.qty * itemFactor
 
-        const isManufacturable = (item.product_type === 'MANUFACTURABLE' || item.requires_advanced_manufacturing)
+        const isManufacturable = item.product_type === 'MANUFACTURABLE'
         const hasBom = item.has_bom || item.has_active_bom
 
         if (isManufacturable && hasBom) {
@@ -89,7 +89,7 @@ export async function calculateMaxQty(
 
     let maxQty = Infinity
 
-    const isManufacturable = (product.product_type === 'MANUFACTURABLE' || product.requires_advanced_manufacturing)
+    const isManufacturable = product.product_type === 'MANUFACTURABLE'
     const hasBom = product.has_bom || product.has_active_bom
 
     const productDef = products.find(p => p.id === product.id)
@@ -124,7 +124,7 @@ export async function calculateMaxQty(
         }
         // ADR-0204 phase 3: a stocked product ships its finished stock first and only the
         // shortfall is manufactured, so the finished stock adds to what the components allow.
-        if (product.track_inventory && !product.mfg_auto_finalize && Number.isFinite(maxQty)) {
+        if (product.track_inventory && !product.allows_immediate_delivery && Number.isFinite(maxQty)) {
             const finished = product.qty_available ?? productDef?.qty_available ?? 0
             if (finished > 0) maxQty += finished / factorToRef
         }

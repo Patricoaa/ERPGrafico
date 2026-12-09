@@ -23,7 +23,7 @@ class ProductionSelectorExt:
 
         c = obj.component
         if c.product_type == 'SERVICE': return 999999
-        if c.strategy.can_have_bom and not c.requires_advanced_manufacturing:
+        if c.strategy.can_have_bom and c.allows_immediate_delivery:
             products_by_id = context.get('products_by_id') or {}
             prefetched = products_by_id.get(c.id)
             source = prefetched if prefetched is not None else c

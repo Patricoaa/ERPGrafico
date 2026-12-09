@@ -322,7 +322,7 @@ class ProductSimpleSerializer(ListPriceFieldsMixin, serializers.ModelSerializer)
             "attribute_values",
             "attribute_values_data",
             "product_type",
-            "requires_advanced_manufacturing",
+            "allows_immediate_delivery",
             "uom",
             "uom_name",
             "uom_category",
@@ -511,8 +511,8 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
             "frozen_fields",
             "id", "internal_code", "code", "name", "category", "product_type",
             "image", "image_thumbnail", "image_catalog",
-            "has_bom", "requires_advanced_manufacturing",
-            "mfg_auto_finalize", "mfg_enable_prepress", "mfg_enable_press",
+            "has_bom",
+            "allows_immediate_delivery", "mfg_enable_prepress", "mfg_enable_press",
             "mfg_enable_postpress", "mfg_prepress_design", "mfg_prepress_specs",
             "mfg_prepress_folio", "mfg_press_offset", "mfg_press_digital",
             "mfg_press_special", "mfg_postpress_finishing", "mfg_postpress_binding",
@@ -689,7 +689,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "track_inventory", "can_be_sold", "can_be_purchased",
             "has_variants", "variants_count", "variant_axis_label", "min_variant_price", "min_variant_price_gross", "variants_qty_available",
             "is_variable_amount",
-            "has_bom", "requires_advanced_manufacturing", "mfg_auto_finalize",
+            "has_bom", "allows_immediate_delivery",
             "manufacturable_quantity",
         ]
 
@@ -704,9 +704,9 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "internal_code", "code", "name", "category", "product_type", "image",
-            "has_bom", "requires_advanced_manufacturing", "has_variants",
+            "has_bom", "has_variants",
             "attribute_values", "variant_display_name",
-            "mfg_auto_finalize", "mfg_enable_prepress", "mfg_enable_press", "mfg_enable_postpress",
+            "allows_immediate_delivery", "mfg_enable_prepress", "mfg_enable_press", "mfg_enable_postpress",
             "mfg_prepress_design", "mfg_prepress_specs", "mfg_prepress_folio",
             "mfg_press_offset", "mfg_press_digital", "mfg_press_special",
             "mfg_postpress_finishing", "mfg_postpress_binding",

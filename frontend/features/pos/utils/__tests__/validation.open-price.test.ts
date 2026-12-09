@@ -37,6 +37,6 @@ describe("canConfigureOrder · mismo criterio de precio que Venta rápida", () =
     })
 
     it("no exige cliente ni bloquea productos fabricables (eso sí lo pide Venta rápida)", () => {
-        expect(canConfigureOrder([line({ unit_price_net: 840, unit_price_gross: 1000, requires_advanced_manufacturing: true })]).allowed).toBe(true)
+        expect(canConfigureOrder([line({ unit_price_net: 840, unit_price_gross: 1000 })]).allowed).toBe(true)
     })
 })
