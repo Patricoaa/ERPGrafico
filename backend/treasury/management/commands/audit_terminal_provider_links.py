@@ -154,7 +154,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.WARNING(
                     "\n→ Para reparar la vinculación TUU, re-ejecuta: "
-                    "python manage.py setup_demo_data --purge"
+                    "python manage.py setup_demo_data --purge (BORRA todos los datos; solo desarrollo)"
                 )
             )
         else:

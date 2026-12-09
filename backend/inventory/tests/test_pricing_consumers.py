@@ -333,7 +333,8 @@ def test_removed_endpoints_404(make):
 
 
 @pytest.mark.django_db(transaction=False)
-def test_setup_demo_data_creates_bases(db):
+def test_setup_demo_data_creates_bases(db, settings):
+    settings.DEBUG = True  # el comando solo corre en desarrollo
     from django.core.management import call_command
 
     call_command("setup_demo_data")

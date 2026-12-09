@@ -1,11 +1,13 @@
-# docker compose exec backend python manage.py setup_demo_data --purge
+# Solo desarrollo (DEBUG). Con --purge vacía todas las tablas y pide el nombre de la base.
 # SYNC_TRIGGER_20260207_0251
 
+import os
 import random
 from decimal import Decimal
 
+from django.conf import settings as django_settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from accounting.models import (
@@ -115,8 +117,32 @@ class Command(BaseCommand):
             help="Skip demo loans and period closing (forces --no-demo-flows)",
         )
 
+        parser.add_argument(
+            "--no-input",
+            action="store_true",
+            help="Purge without asking; also requires ALLOW_PURGE_WITHOUT_CONFIRM=1",
+        )
+
+    def _confirm_purge(self, no_input: bool) -> None:
+        """Detiene la purga salvo confirmación explícita."""
+        if no_input:
+            if os.environ.get("ALLOW_PURGE_WITHOUT_CONFIRM") != "1":
+                raise CommandError("--no-input exige la variable ALLOW_PURGE_WITHOUT_CONFIRM=1.")
+            return
+        name = str(connection.settings_dict["NAME"])
+        try:
+            answer = input(f"Se BORRARÁN todos los datos. Escriba el nombre de la base ({name}): ")
+        except EOFError:
+            raise CommandError("Sin terminal para confirmar la purga: no se borró nada.") from None
+        if answer.strip() != name:
+            raise CommandError("El nombre no coincide: no se borró nada.")
+
     def handle(self, *args, **options):
         import time
+
+        # La carga crea usuarios con claves conocidas y puede vaciar la base: nunca fuera de desarrollo.
+        if not django_settings.DEBUG:
+            raise CommandError("setup_demo_data solo se ejecuta en desarrollo (DEBUG activo).")
 
         seed_start = time.time()
 
@@ -126,6 +152,7 @@ class Command(BaseCommand):
         # entire connection as aborted if any single savepoint fails, breaking all subsequent
         # deletions with "current transaction is aborted".
         if options["purge"]:
+            self._confirm_purge(options["no_input"])
             self._purge_data()
 
         # Wrap the seeding phase in its own atomic block so we get full rollback
@@ -394,7 +421,6 @@ class Command(BaseCommand):
         import time
 
         from django.apps import apps
-        from django.db import connection
 
         purge_start = time.time()
         existing_tables = set(connection.introspection.table_names())

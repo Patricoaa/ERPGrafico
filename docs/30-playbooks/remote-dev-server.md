@@ -173,6 +173,8 @@ docker compose exec backend python manage.py migrate
 
 # Datos de demo / superusuario
 docker compose exec backend python manage.py setup_demo_data
+# Reinicia la base: vacía TODAS las tablas y pide escribir su nombre (solo con DEBUG)
+docker compose exec backend python manage.py setup_demo_data --purge
 docker compose exec backend python manage.py createsuperuser
 
 # Tests
