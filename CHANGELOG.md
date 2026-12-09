@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.147](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.146...v0.4.147) (2026-12-09)
+
+
+### ✨ Features
+
+* **accounting:** los apuntes de un asiento publicado son inmutables ([#600](https://github.com/Patricoaa/ERPGrafico/issues/600)) ([5a9fdc2](https://github.com/Patricoaa/ERPGrafico/commit/5a9fdc224cdd5ead52325a1a981fb6a1fbbb7cf1))
+
 ### [0.4.146](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.145...v0.4.146) (2026-12-09)
 
 
