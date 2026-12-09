@@ -44,8 +44,8 @@ class JournalEntryService:
             raise ValidationError("Solo se pueden publicar asientos en borrador.")
 
         # Validate lines
-        if not entry.items.exists():
-            raise ValidationError("El asiento debe tener al menos un apunte.")
+        if entry.items.count() < 2:
+            raise ValidationError("El asiento debe tener al menos dos apuntes.")
 
         # Validate balance
         entry.check_balance()

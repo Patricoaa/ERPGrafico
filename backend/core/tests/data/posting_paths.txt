@@ -1,7 +1,4 @@
 # Caminos que publican asientos por fuera de JournalEntryService.post_entry.
 # Solo puede disminuir (test_posting_paths_frozen.py).
-# Carga de datos de demostración.
-core/management/commands/setup_demo_data.py::Command._add_initial_stock
-core/management/commands/setup_demo_data.py::Command._create_opening_balance
 # Excepción permanente: al reabrir un período devuelve los asientos a publicado, no publica borradores.
 tax/signals.py::mark_journal_entries_as_closed
