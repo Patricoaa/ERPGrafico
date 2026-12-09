@@ -756,7 +756,15 @@ class Command(BaseCommand):
         for val in ["S", "M", "L", "XL"]:
             ProductAttributeValue.objects.get_or_create(attribute=talla, value=val)
 
-        return {"color": color, "material": material, "talla": talla}
+        # Impresiones y fotocopias (#402): papel y tamaño de hoja
+        papel, _ = ProductAttribute.objects.get_or_create(name="Papel")
+        tamano, _ = ProductAttribute.objects.get_or_create(name="Tamaño de hoja")
+        for val in ["Bond 75g", "Couché 150g"]:
+            ProductAttributeValue.objects.get_or_create(attribute=papel, value=val)
+        for val in ["Carta", "Oficio"]:
+            ProductAttributeValue.objects.get_or_create(attribute=tamano, value=val)
+
+        return {"color": color, "material": material, "talla": talla, "papel": papel, "tamano": tamano}
 
     def _create_inventory(self, accounts, uoms):
         wh, _ = Warehouse.objects.get_or_create(
@@ -878,21 +886,7 @@ class Command(BaseCommand):
             self._set_base(tinta, price)
 
         # FINISHED PRODUCTS (Fabricables)
-        p_impresion_color, _ = Product.objects.get_or_create(
-            code="PT-0001",
-            defaults={
-                "name": "Impresion a color",
-                "category": cat_finished,
-                "product_type": Product.Type.MANUFACTURABLE,
-                "uom": uoms["hoja"],
-                "sale_uom": uoms["hoja"],
-                "track_inventory": False,
-                "mfg_enable_press": True,
-                "mfg_enable_postpress": True,
-                "allows_immediate_delivery": True,
-            },
-        )
-
+        # Tarjetas con el diseño del cliente: trabajo a medida, contra pedido (taller, sin stock).
         p_tarjetas, _ = Product.objects.get_or_create(
             code="PT-TAR-STAN",
             defaults={
@@ -901,18 +895,17 @@ class Command(BaseCommand):
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
                 "sale_uom": uoms["un"],
-                "track_inventory": True,
-                "receiving_warehouse": wh,
+                "track_inventory": False,
             },
         )
-
-        self._set_base(p_impresion_color, 150)
         self._set_base(p_tarjetas, open_=True)
 
         # ---------------------------------------------------------
         # PRODUCT VARIANTS DEMO
         # ---------------------------------------------------------
         attrs = self._create_attributes()
+        self._create_print_products(attrs, uoms, cat_supplies, cat_finished, wh)
+
         p_polera_base, _ = Product.objects.get_or_create(
             code="PT-POL-BASE",
             defaults={
@@ -921,7 +914,8 @@ class Command(BaseCommand):
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
                 "has_variants": True,
-                "allows_immediate_delivery": True,
+                # Lleva el logo del cliente: trabajo de taller (ADR-0204).
+                "track_inventory": False,
             },
         )
 
@@ -942,7 +936,7 @@ class Command(BaseCommand):
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
                     "parent_template": p_polera_base,
-                    "allows_immediate_delivery": True,
+                    "track_inventory": False,
                 },
             )
             p_blanco_l.attribute_values.set([v_blanco, v_l])
@@ -960,21 +954,11 @@ class Command(BaseCommand):
                     "product_type": Product.Type.MANUFACTURABLE,
                     "uom": uoms["un"],
                     "parent_template": p_polera_base,
-                    "allows_immediate_delivery": True,
+                    "track_inventory": False,
                 },
             )
             p_negro_xl.attribute_values.set([v_negro, v_xl])
             self._set_base(p_negro_xl, 9500)  # Precio propio
-
-        # BOMs
-        if not BillOfMaterials.objects.filter(product=p_impresion_color).exists():
-            bom_impresion_color = BillOfMaterials.objects.create(
-                product=p_impresion_color, name="BOM Impresion a color", active=True
-            )
-            # Para 1 impresion a color.
-            BillOfMaterialsLine.objects.create(
-                bom=bom_impresion_color, component=p_papel, quantity=Decimal("1"), uom=uoms["hoja"]
-            )
 
         # ---------------------------------------------------------
         # ADDITIONAL PRODUCTS LOOP (Increased Quantity)
@@ -1033,7 +1017,6 @@ class Command(BaseCommand):
                 uoms["un"],
             ),
             ("Plancha Offset GTO", cat_supplies, Product.Type.STORABLE, 4500, uoms["un"]),
-            ("Servicio Fotocopiado B/N", cat_services, Product.Type.SERVICE, 40, uoms["hoja"]),
             ("Servicio Encuadernación", cat_services, Product.Type.SERVICE, 1500, uoms["un"]),
             ("Servicio Plastificado A4", cat_services, Product.Type.SERVICE, 800, uoms["un"]),
             ("Corte por Guillotina", cat_services, Product.Type.SERVICE, 500, uoms["un"]),
@@ -1048,7 +1031,9 @@ class Command(BaseCommand):
                     "category": cat,
                     "product_type": type,
                     "uom": uom,
-                    "track_inventory": (type == Product.Type.STORABLE),
+                    # STORABLE lleva stock; entre los fabricables, el calendario de escritorio
+                    # es un producto de catálogo: sale de bodega y se fabrica el faltante.
+                    "track_inventory": type == Product.Type.STORABLE or name == "Calendario de Escritorio",
                     "receiving_warehouse": wh if type != Product.Type.SERVICE else None,
                 },
             )
@@ -1095,6 +1080,92 @@ class Command(BaseCommand):
             "warehouse": wh,
             "raw_materials": [p_papel, p_tinta_c, p_tinta_m, p_tinta_y, p_tinta_k],
         }
+
+    # Impresiones (net CLP por hoja) por (papel, tamaño). La plantilla lleva el menor precio.
+    PRINT_PRICES = {
+        "color": {("Bond 75g", "Carta"): 150, ("Bond 75g", "Oficio"): 180,
+                  ("Couché 150g", "Carta"): 400, ("Couché 150g", "Oficio"): 450},
+        "bn": {("Bond 75g", "Carta"): 50, ("Bond 75g", "Oficio"): 60,
+               ("Couché 150g", "Carta"): 250, ("Couché 150g", "Oficio"): 300},
+    }
+
+    def _create_print_products(self, attrs, uoms, cat_supplies, cat_finished, wh):
+        """Impresión a color, Impresión B/N y Fotocopia B/N (#402, ADR-0204).
+
+        Fabricables que permiten entrega inmediata y no llevan stock: cada venta crea su OT y
+        la cierra al despachar, consumiendo la hoja de su LdM. Si la línea pide etapas o diseño,
+        va al taller. Las impresiones tienen variantes por papel y tamaño de hoja.
+        """
+        sheets = {}
+        for paper, size, code in (
+            ("Bond 75g", "Carta", "INS-PAP-BON-CAR"),
+            ("Bond 75g", "Oficio", "INS-PAP-BON-OFI"),
+            ("Couché 150g", "Carta", "INS-PAP-COU-CAR"),
+            ("Couché 150g", "Oficio", "INS-PAP-COU-OFI"),
+        ):
+            sheet, created = Product.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": f"Resma papel {paper} {size.lower()}",
+                    "category": cat_supplies,
+                    "product_type": Product.Type.STORABLE,
+                    "uom": uoms["resma"],
+                    "purchase_uom": uoms["resma"],
+                    "receiving_warehouse": wh,
+                    "can_be_sold": False,
+                },
+            )
+            if created:
+                self._set_base(sheet, 4500 if paper == "Bond 75g" else 14000)
+            sheets[(paper, size)] = sheet
+
+        immediate = {
+            "category": cat_finished,
+            "product_type": Product.Type.MANUFACTURABLE,
+            "uom": uoms["hoja"],
+            "sale_uom": uoms["hoja"],
+            "track_inventory": False,
+            "allows_immediate_delivery": True,
+        }
+
+        def bom(product, sheet):
+            if not BillOfMaterials.objects.filter(product=product).exists():
+                b = BillOfMaterials.objects.create(product=product, name=f"LdM {product}", active=True)
+                BillOfMaterialsLine.objects.create(bom=b, component=sheet, quantity=Decimal("1"), uom=uoms["hoja"])
+
+        for kind, name, prefix in (("color", "Impresión a color", "PT-IMP-COL"), ("bn", "Impresión B/N", "PT-IMP-BN")):
+            prices = self.PRINT_PRICES[kind]
+            base_price = min(prices.values())
+            template, _ = Product.objects.get_or_create(
+                code=prefix, defaults={"name": name, "has_variants": True, **immediate}
+            )
+            self._set_base(template, base_price)
+            for (paper, size), price in prices.items():
+                code = f"{prefix}-{'BON' if paper.startswith('Bond') else 'COU'}-{size[:3].upper()}"
+                variant, _ = Product.objects.get_or_create(
+                    code=code,
+                    defaults={
+                        "name": name,
+                        "variant_display_name": f"{name} ({paper}, {size})",
+                        "parent_template": template,
+                        "has_bom": True,
+                        **immediate,
+                    },
+                )
+                variant.attribute_values.set([
+                    ProductAttributeValue.objects.get(attribute=attrs["papel"], value=paper),
+                    ProductAttributeValue.objects.get(attribute=attrs["tamano"], value=size),
+                ])
+                if price != base_price:
+                    self._set_base(variant, price)  # la de menor precio hereda el de la plantilla
+                bom(variant, sheets[(paper, size)])
+
+        # Fotocopia: antes un servicio; ahora fabricable para descontar la hoja que consume.
+        photocopy, _ = Product.objects.get_or_create(
+            code="PT-FOT-BN", defaults={"name": "Fotocopia B/N (carta)", **immediate}
+        )
+        self._set_base(photocopy, 40)
+        bom(photocopy, sheets[("Bond 75g", "Carta")])
 
     @staticmethod
     def _set_base(product, net_price=None, *, open_=False):
