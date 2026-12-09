@@ -13,6 +13,7 @@ from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
 from inventory.models import Warehouse
 
+from .fulfillment import freeze_fulfillment_modes, is_quick, is_workshop
 from .models import SaleDelivery, SaleDeliveryLine, SaleLine, SaleOrder
 
 if TYPE_CHECKING:
@@ -321,25 +322,17 @@ class SalesService:
 
                 requested_qty = sale_line.quantity_pending
 
-                # Case 1: Advanced Manufacturing (Needs Finished OT)
-                if (
-                    product.strategy.requires_manufacturing_profile
-                    and product.requires_advanced_manufacturing
-                ):
-                    # Check if all associated OTs are finished (unless auto-finalize/express)
-                    auto_finalize = product.is_express
-                    if not auto_finalize:
-                        ots = sale_line.work_orders.exclude(status="CANCELLED")
-                        if not ots.exists() or not all(
-                            ot.current_stage == "FINISHED" for ot in ots
-                        ):
-                            raise ValidationError(
-                                f"No se puede despachar '{product.name}' porque requiere fabricación avanzada "
-                                "y su Orden de Trabajo aún no está finalizada."
-                            )
+                # Case 1: Workshop line (ADR-0204) — needs its finished OT
+                if is_workshop(sale_line):
+                    ots = sale_line.work_orders.exclude(status="CANCELLED")
+                    if not ots.exists() or not all(ot.current_stage == "FINISHED" for ot in ots):
+                        raise ValidationError(
+                            f"No se puede despachar '{product.name}' porque requiere fabricación avanzada "
+                            "y su Orden de Trabajo aún no está finalizada."
+                        )
 
-                # Case 2: Express Manufacturing — its OT is created and finalized at dispatch,
-                # which fails the dispatch when components are short (#402: no "Simple" mode).
+                # Case 2: Quick line (ADR-0204) — its OT is created and finalized at dispatch,
+                # which fails the dispatch when components are short.
                 elif product.strategy.requires_manufacturing_profile:
                     pass
 
@@ -511,24 +504,17 @@ class SalesService:
             # VALIDATION: Prevent dispatch based on stock/production status
             product = sale_line.product
             if product:
-                # Case 1: Advanced Manufacturing (Needs Finished OT)
-                if (
-                    product.strategy.requires_manufacturing_profile
-                    and product.requires_advanced_manufacturing
-                ):
-                    auto_finalize = product.is_express
-                    if not auto_finalize:
-                        ots = sale_line.work_orders.exclude(status="CANCELLED")
-                        if not ots.exists() or not all(
-                            ot.current_stage == "FINISHED" for ot in ots
-                        ):
-                            raise ValidationError(
-                                f"No se puede despachar '{product.name}' porque requiere fabricación avanzada "
-                                "y su Orden de Trabajo aún no está finalizada."
-                            )
+                # Case 1: Workshop line (ADR-0204) — needs its finished OT
+                if is_workshop(sale_line):
+                    ots = sale_line.work_orders.exclude(status="CANCELLED")
+                    if not ots.exists() or not all(ot.current_stage == "FINISHED" for ot in ots):
+                        raise ValidationError(
+                            f"No se puede despachar '{product.name}' porque requiere fabricación avanzada "
+                            "y su Orden de Trabajo aún no está finalizada."
+                        )
 
-                # Case 2: Express Manufacturing — its OT is created and finalized at dispatch,
-                # which fails the dispatch when components are short (#402: no "Simple" mode).
+                # Case 2: Quick line (ADR-0204) — its OT is created and finalized at dispatch,
+                # which fails the dispatch when components are short.
                 elif product.strategy.requires_manufacturing_profile:
                     pass
 
@@ -639,14 +625,9 @@ class SalesService:
         for line in delivery.lines.all():
             product = line.product
 
-            # Skip if advanced manufacturing (OT was created at sale confirmation)
+            # Workshop lines got their OT at confirmation; quick lines get it now (ADR-0204).
             if product and product.strategy.requires_manufacturing_profile:
-                if product.requires_advanced_manufacturing:
-                    continue
-
-                # Create OT for express products
-                auto_finalize = product.is_express
-                if auto_finalize:
+                if is_quick(line.sale_line):
                     work_order = WorkOrderService.create_ot_for_delivery_line(
                         delivery_line=line,
                         related_note=delivery.related_note,  # Will be set for debit note deliveries
@@ -1391,19 +1372,17 @@ class SaleOrderService(DocumentService):
             order.terms_snapshot = DocumentSettings.get_solo().sale_order_terms
             order.save()
 
-            # 3. Trigger Work Order creation ONLY for ADVANCED manufacturable products
-            # Express products (mfg_auto_finalize=True) will have OTs created at dispatch time
+            # 3. Freeze each manufacturable line's fulfillment mode (ADR-0204), then create the
+            # OT of workshop lines. Quick lines get theirs at dispatch.
             from production.services import WorkOrderService
 
             # Same order as the checkout payload: line_files are keyed by that index.
-            lines = (
+            lines = list(
                 order.lines.select_related("product").prefetch_related("work_orders").order_by("pk")
             )
+            freeze_fulfillment_modes(lines)
             for i, line in enumerate(lines):
-                if not (line.product and line.product.strategy.requires_manufacturing_profile):
-                    continue
-                # Only advanced manufacturing gets its OT now; Express OTs are created at dispatch.
-                if not line.product.requires_advanced_manufacturing or any(line.work_orders.all()):
+                if not is_workshop(line) or any(line.work_orders.all()):
                     continue
                 current_line_files = line_files.get(i) if line_files else None
                 try:

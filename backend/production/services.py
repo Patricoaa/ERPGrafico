@@ -159,8 +159,10 @@ class WorkOrderService:
             },
         )
 
-        # Express Flow: Auto-finalize if product is configured for it
-        if product.is_express:
+        # Quick line (ADR-0204): finish the OT right away
+        from sales.fulfillment import is_quick
+
+        if is_quick(sale_line):
             try:
                 # Use a savepoint to rollback only the finalization if it fails
                 with transaction.atomic():
@@ -285,9 +287,8 @@ class WorkOrderService:
     @transaction.atomic
     def create_ot_for_delivery_line(delivery_line, related_note=None):
         """
-        Creates a Work Order for a delivery line if product is express manufacturable.
-        This method is called during delivery confirmation to create OTs for products
-        with mfg_auto_finalize = True.
+        Creates and finishes the Work Order of a quick line (ADR-0204) being dispatched.
+        Called during delivery confirmation; workshop lines got their OT at confirmation.
 
         Args:
             delivery_line: SaleDeliveryLine instance
@@ -299,8 +300,10 @@ class WorkOrderService:
         product = delivery_line.product
         sale_line = delivery_line.sale_line
 
-        # Only for express manufacturable products
-        if not (product and product.strategy.requires_manufacturing_profile and product.is_express):
+        # Only for quick lines (ADR-0204): workshop lines got their OT at confirmation
+        from sales.fulfillment import is_quick
+
+        if not (product and sale_line and is_quick(sale_line)):
             return None
 
         # TASK-209: Centralised validation
@@ -1793,11 +1796,14 @@ class WorkOrderService:
             user=user,
         )
 
-        # Resolve product for auto-finalize check
-        product = work_order.product or (
-            work_order.sale_line.product if work_order.sale_line else None
-        )
-        if not (product and product.is_express):
+        # Quick OTs (ADR-0204) are finished on the spot: no material-assignment task.
+        if work_order.sale_line:
+            from sales.fulfillment import is_quick
+
+            quick = is_quick(work_order.sale_line)
+        else:
+            quick = bool(work_order.product and work_order.product.is_express)
+        if not quick:
             WorkflowService.create_task(
                 task_type="OT_CREATION",
                 title=f"Asignación materiales: {work_order.display_id}",

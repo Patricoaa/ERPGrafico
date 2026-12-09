@@ -46,6 +46,8 @@ export interface SaleOrderLine {
     mfg_press_digital?: boolean
     mfg_press_special?: boolean
     mfg_auto_finalize?: boolean
+    /** ADR-0204: the line's own mode, frozen at confirmation (null when not manufacturable). */
+    fulfillment_mode?: "QUICK" | "WORKSHOP" | null
     // Inventory and Dispatch fields
     qty?: number
     qty_available?: number

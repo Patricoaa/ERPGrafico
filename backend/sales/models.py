@@ -463,6 +463,24 @@ class SaleLine(models.Model):
         ),
     )
 
+    class FulfillmentMode(models.TextChoices):
+        """How a manufacturable line is fulfilled (ADR-0204)."""
+
+        QUICK = "QUICK", _("Entrega inmediata")
+        WORKSHOP = "WORKSHOP", _("Taller")
+
+    # ADR-0204: resolved and frozen when the order is confirmed (sales/fulfillment.py), so
+    # changing the product afterwards never strands the line. Null on non-manufacturable
+    # lines and on draft orders.
+    fulfillment_mode = models.CharField(
+        _("Modo de cumplimiento"),
+        max_length=10,
+        choices=FulfillmentMode.choices,
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     attachments = GenericRelation("core.Attachment")
 
     class FormMeta:
