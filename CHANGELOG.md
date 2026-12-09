@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.149](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.148...v0.4.149) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** avisar y bloquear la caja cuando la cuenta no tiene permiso ([#579](https://github.com/Patricoaa/ERPGrafico/issues/579)) ([4da2001](https://github.com/Patricoaa/ERPGrafico/commit/4da20011fc99f573bcdcd5bf40cc63134d4b93e6))
+
 ### [0.4.148](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.147...v0.4.148) (2026-12-09)
 
 
