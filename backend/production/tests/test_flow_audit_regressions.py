@@ -175,19 +175,15 @@ def test_express_ot_is_finalized_and_consumes_its_bom(
 
 
 @pytest.mark.django_db
-def test_express_flag_is_read_from_the_profile_or_the_legacy_field(manufacturable_product):
+def test_express_flag_is_read_from_the_product_not_the_stale_profile(manufacturable_product):
+    """#402: the T-44 profile is never written by the form, so it must not override the product."""
     assert manufacturable_product.is_express is False
     manufacturable_product.mfg_auto_finalize = True
     manufacturable_product.save()
     assert manufacturable_product.is_express is True
 
-    profile = ProductManufacturingProfile.objects.create(product=manufacturable_product, mfg_auto_finalize=False)
+    ProductManufacturingProfile.objects.create(product=manufacturable_product, mfg_auto_finalize=False)
     manufacturable_product.refresh_from_db()
-    assert manufacturable_product.is_express is False
-    profile.mfg_auto_finalize = True
-    profile.save()
-    manufacturable_product.refresh_from_db()
-    manufacturable_product.save()  # used to raise AttributeError (profile has no requires_advanced_manufacturing)
     assert manufacturable_product.is_express is True
 
 

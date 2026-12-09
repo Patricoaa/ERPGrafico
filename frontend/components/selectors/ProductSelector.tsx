@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import { Check, Search, Loader2, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getEntityIcon } from "@/lib/entity-registry"
+import { manufacturableBlockReason, manufacturingModeOf } from "@/lib/manufacturing-mode"
 import { PricingUtils } from '@/lib/pricing-utils'
 import { Button } from "@/components/ui/button"
 import {
@@ -169,15 +170,8 @@ export function ProductSelector({
             }
         }
 
-        if (product.product_type === 'MANUFACTURABLE') {
-            if (!product.has_bom) return null
-            const canMake = product.manufacturable_quantity ?? 0
-            if (canMake <= 0) {
-                return 'No se puede fabricar: componentes insuficientes'
-            }
-        }
-
-        return null
+        // Same rule as the POS card (#402).
+        return manufacturableBlockReason(product)
     }
 
     const isStockRestricted = (product: Product) => getStockRestrictionReason(product) !== null
@@ -300,12 +294,7 @@ export function ProductSelector({
                     ) : (
                         filteredProducts.slice(0, displayLimit).map((product) => {
                             const hasStockChips = ['STORABLE', 'MANUFACTURABLE'].includes(product.product_type)
-                            const hasMfgChip = !!(
-                                product.requires_advanced_manufacturing ||
-                                product.mfg_auto_finalize ||
-                                product.has_bom ||
-                                product.product_type === 'MANUFACTURABLE'
-                            )
+                            const hasMfgChip = manufacturingModeOf(product) !== null
                             const hasMetaChips = hasStockChips || hasMfgChip
                             return (
                                 <div
@@ -362,21 +351,13 @@ export function ProductSelector({
                                                     </>
                                                 )}
 
-                                                {product.requires_advanced_manufacturing ? (
+                                                {manufacturingModeOf(product) === 'ADVANCED' ? (
                                                     <Chip intent="primary" size="xs" className="text-3xs h-4 px-1.5">
                                                         Fab: Avanzada
                                                     </Chip>
-                                                ) : product.mfg_auto_finalize ? (
+                                                ) : manufacturingModeOf(product) === 'EXPRESS' ? (
                                                     <Chip intent="warning" size="xs" className="text-3xs h-4 px-1.5">
                                                         Fab: Express
-                                                    </Chip>
-                                                ) : product.has_bom ? (
-                                                    <Chip intent={(product.manufacturable_quantity ?? 0) <= 0 ? "destructive" : "primary"} size="xs" className="text-3xs h-4 px-1.5">
-                                                        Fab: {product.manufacturable_quantity ?? 'N/A'}
-                                                    </Chip>
-                                                ) : product.product_type === 'MANUFACTURABLE' ? (
-                                                    <Chip intent="neutral" size="xs" className="text-3xs h-4 px-1.5">
-                                                        Sin LdM
                                                     </Chip>
                                                 ) : null}
                                             </div>

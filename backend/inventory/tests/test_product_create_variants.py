@@ -42,7 +42,7 @@ def test_create_product_persists_variant_flags_and_generates_initial_variants(pr
         {
             "name": "Camiseta",
             "category": str(setup["category"].pk),
-            "product_type": Product.Type.STORABLE,
+            "product_type": Product.Type.MANUFACTURABLE,
             "uom": str(setup["uom"].pk),
             "has_variants": "true",
             "has_bom": "true",

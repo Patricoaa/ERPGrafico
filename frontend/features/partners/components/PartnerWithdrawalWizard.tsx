@@ -262,10 +262,7 @@ export function PartnerWithdrawalWizard({
                                     <ProductSelector
                                         value={assetData.productId}
                                         onChange={(val) => setAssetData(prev => ({ ...prev, productId: val || "" }))}
-                                        productTypes={["STORABLE", "MANUFACTURABLE"]}
-                                        customFilter={(p) =>
-                                            !(p.product_type === 'MANUFACTURABLE' && (p.requires_advanced_manufacturing || p.mfg_auto_finalize))
-                                        }
+                                        productTypes={["STORABLE"]}
                                     />
                                 </LabeledContainer>
                             </FormGrid.Item>

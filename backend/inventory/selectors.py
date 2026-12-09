@@ -66,7 +66,6 @@ def products_with_availability_data() -> QuerySet:
     )
     return (
         Product.objects.annotate(annotated_current_stock=_current_stock())
-        .select_related("manufacturing_profile")
         .prefetch_related(Prefetch("boms", queryset=active_boms))
     )
 
@@ -275,11 +274,6 @@ def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:
     products = Product.objects.filter(
         Q(product_type__in=[Product.Type.STORABLE, Product.Type.CONSUMABLE])
         | Q(product_type=Product.Type.MANUFACTURABLE, track_inventory=True)
-        | Q(
-            product_type=Product.Type.MANUFACTURABLE,
-            requires_advanced_manufacturing=False,
-            mfg_auto_finalize=False,
-        )
     ).select_related("category", "uom")
 
     ProductService.bulk_annotate_reserved_qty(products)

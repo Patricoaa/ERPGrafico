@@ -4,7 +4,7 @@
 import type { CartItem, Product } from '../types'
 import { netFromGross } from '@/lib/vat'
 import { PricingUtils } from '@/lib/pricing-utils'
-import { getDomainConceptTitle } from '@/lib/entity-registry'
+import { manufacturableBlockReason } from '@/lib/manufacturing-mode'
 
 /**
  * Generate unique cart item ID
@@ -102,36 +102,10 @@ export function canAddToCart(product: Product): { canAdd: boolean, reason?: stri
         return { canAdd: false, reason: 'Sin stock disponible' }
     }
 
-    // Check if MANUFACTURABLE — differentiate by sub-type
-    if (product.product_type === 'MANUFACTURABLE' || product.has_bom) {
-        const isAdvanced = !!product.requires_advanced_manufacturing
-        const isExpress = !!product.mfg_auto_finalize && !isAdvanced
-        const isSimple = !isAdvanced && !isExpress
-
-        if (isSimple) {
-            // Simple: behaves like STORABLE — validate against qty_available
-            if ((product.qty_available || 0) <= 0) {
-                return { canAdd: false, reason: 'Sin stock disponible' }
-            }
-            return { canAdd: true }
-        }
-
-        if (isExpress) {
-            // Express: must have BOM assigned
-            if (!product.has_bom) {
-                return { canAdd: false, reason: `Este producto requiere una ${getDomainConceptTitle('ldm')} asignada para poder venderse` }
-            }
-            // With BOM: check if can manufacture
-            if ((product.manufacturable_quantity || 0) <= 0) {
-                return { canAdd: false, reason: 'No hay componentes disponibles para fabricar' }
-            }
-            return { canAdd: true }
-        }
-
-        if (isAdvanced) {
-            // Advanced: ALWAYS allow adding (never block)
-            return { canAdd: true }
-        }
+    // MANUFACTURABLE: same rule as the POS card (#402: Express or Advanced, no "Simple")
+    const blockReason = manufacturableBlockReason(product)
+    if (blockReason) {
+        return { canAdd: false, reason: blockReason }
     }
 
     return { canAdd: true }

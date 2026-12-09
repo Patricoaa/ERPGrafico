@@ -20,7 +20,6 @@ class SaleOrderSelector:
         ).prefetch_related(
             "lines",
             "lines__product",
-            "lines__product__manufacturing_profile",
             "lines__work_orders",
             "invoices",
             "deliveries",
@@ -46,9 +45,9 @@ class SaleOrderSelector:
             Prefetch("work_orders", queryset=WorkOrder.objects.select_related("related_contact")),
         )
         work_orders = WorkOrder.objects.select_related(
-            "sale_line__product__manufacturing_profile",
+            "sale_line__product",
             "sale_line__uom",
-            "product__manufacturing_profile",
+            "product",
             "related_contact",
         ).prefetch_related("consumptions", "materials")
         return SaleOrder.objects.select_related(

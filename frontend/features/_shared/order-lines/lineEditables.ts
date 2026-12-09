@@ -1,5 +1,6 @@
 import { defineEditable, type EditableInput, type EditableRowValue } from "@/components/entity-view"
 import type { OrderLine } from "@/features/orders"
+import { manufacturingModeOf } from "@/lib/manufacturing-mode"
 import { amount, lineQty, linePending, nameOf, orderLineEntity, uomOf } from "../entity-view/orderLine.entity"
 
 /*
@@ -18,7 +19,7 @@ type DeliveryInputs = { toDeliver: EditableInput<OrderLine> }
 
 /** Advanced manufacturing ships only once its work order is finished. */
 function eligible(l: OrderLine) {
-    if (l.product_type === "MANUFACTURABLE" && l.requires_advanced_manufacturing && !l.is_production_finished) {
+    if (manufacturingModeOf(l) === "ADVANCED" && !l.is_production_finished) {
         return { ok: false as const, reason: "Producción pendiente (la OT debe estar terminada)" }
     }
     return { ok: true as const }
@@ -27,8 +28,10 @@ function eligible(l: OrderLine) {
 /** What the warehouse can ship besides the pending cap (same rules as the server dispatch). */
 function stockCheck(l: OrderLine, value: number): string | undefined {
     // Advanced manufacturing ships against its finished work order, not warehouse stock (as before).
-    if (l.requires_advanced_manufacturing) return undefined
-    if (l.product_type === "MANUFACTURABLE" && !l.requires_advanced_manufacturing && !l.track_inventory) {
+    const mode = manufacturingModeOf(l)
+    if (mode === "ADVANCED") return undefined
+    // Express builds at dispatch: the components cap the quantity.
+    if (mode === "EXPRESS") {
         const can = l.manufacturable_quantity ?? 0
         return value > can ? `Stock de componentes insuficiente (máx. ${amount(can)})` : undefined
     }

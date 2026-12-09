@@ -171,8 +171,8 @@ class ManufacturableStrategy(ProductTypeStrategy):
         )
 
     def validate(self, product) -> None:
-        # Express MANUFACTURABLE (mfg_auto_finalize) sin variantes necesita BOM
-        if product.mfg_auto_finalize and not product.has_variants and not product.parent_template:
+        # Express MANUFACTURABLE sin variantes necesita BOM
+        if product.is_express and not product.has_variants and not product.parent_template:
             if not product.has_active_bom():
                 raise ValidationError(
                     _(

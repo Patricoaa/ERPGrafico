@@ -8,6 +8,7 @@ import { deliveryCheckoutEditable, productIdOf, type DeliveryCheckoutRow } from 
 
 import { type CheckoutDeliveryData, type SaleOrderLine } from "../../types"
 import { cn } from "@/lib/utils"
+import { manufacturingModeOf } from "@/lib/manufacturing-mode"
 
 interface Step3_DeliveryProps {
     deliveryData: CheckoutDeliveryData
@@ -70,21 +71,9 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
         )
     }
 
-    // For mixed/physical modes, compute manufacturing restrictions
-    const strictManufacturableItems = orderLines.filter(line => {
-        const isManufacturable = line.product_type === 'MANUFACTURABLE' || line.has_bom;
-        if (!isManufacturable) return false;
-        if (line.mfg_auto_finalize) return false;
-
-        const isSimple = !line.requires_advanced_manufacturing;
-        const lineQty = line.qty || line.quantity || 0;
-        const totalAvailability = (line.qty_available || 0) + (line.manufacturable_quantity || 0);
-        const hasAvailability = totalAvailability >= lineQty;
-
-        if (isSimple && hasAvailability) return false;
-
-        return true;
-    });
+    // For mixed/physical modes: Advanced lines ship only once their work order is finished
+    // (Express finalizes its OT at dispatch; #402: there is no "Simple" mode).
+    const strictManufacturableItems = orderLines.filter(line => manufacturingModeOf(line) === 'ADVANCED');
 
     const hasRestrictedItems = strictManufacturableItems.length > 0;
 

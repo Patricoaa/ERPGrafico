@@ -4,6 +4,7 @@
 
 import type { BaseProduct } from '@/features/inventory/types'
 import { formatQuantity } from '@/lib/money'
+import { manufacturingModeOf } from '@/lib/manufacturing-mode'
 
 export type AvailabilityTone = 'ok' | 'warning' | 'none' | 'neutral'
 export type AvailabilityIcon = 'stock' | 'service' | 'manufacture' | 'blocked'
@@ -87,7 +88,7 @@ function stockAvailability(product: BaseProduct, ctx: ProductCardContext): CardA
 }
 
 function manufacturableAvailability(product: BaseProduct, ctx: ProductCardContext): CardAvailability {
-    const isExpress = Boolean(!product.requires_advanced_manufacturing && product.mfg_auto_finalize)
+    const isExpress = manufacturingModeOf(product) === 'EXPRESS'
 
     // ── MANUFACTURABLE_EXPRESS ───────────────────────────────────────────────
     // Auto-finalizes OT immediately on sale; product is never stocked, so only
@@ -103,8 +104,7 @@ function manufacturableAvailability(product: BaseProduct, ctx: ProductCardContex
     }
 
     // ── MANUFACTURABLE_ADVANCED / WORKSHOP FLOW ──────────────────────────────
-    // By definition, any manufacturable product that is not Express belongs to
-    // the order/workshop manufacturing flow.
+    // Any manufacturable product that is not Express is Advanced (#402: no "Simple").
     // 1. STOCKED: finished goods accumulate in the warehouse.
     if (product.track_inventory) {
         return stockAvailability(product, ctx)
