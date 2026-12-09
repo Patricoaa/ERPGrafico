@@ -1,8 +1,8 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from core.api.permissions import require_perms
 from rest_framework.response import Response
 
+from core.api.permissions import require_perms
 from inventory.services import PricingService
 
 NO_BASE_PRICE_MESSAGE = "El producto no tiene precio base configurado. Defínelo en la ficha del producto."
