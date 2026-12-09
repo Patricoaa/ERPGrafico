@@ -24,7 +24,7 @@ vi.mock("../../hooks/useTerminalProviders", () => ({
 const device: PaymentTerminalDevice = { id: 2, name: "TUU Caja 01", provider: 1, serial_number: "SN-1", status: "ACTIVE", is_active: true }
 const provider: PaymentTerminalProvider = {
     id: 1, name: "TUU", provider_type: "TUU", supplier: 3, commission_expense_account: 4, commission_iva_account: 5,
-    receivable_account: 6, bank_treasury_account: null, default_deposit_account: null, commission_product: null, has_api_key: false, is_active: true,
+    receivable_account: 6, bank_treasury_account: null, default_deposit_account: null, commission_product: null, has_api_key: false, masked_key: null, used_this_month: 0, is_active: true,
 }
 const openMenu = () => fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones" }), { button: 0, ctrlKey: false })
 

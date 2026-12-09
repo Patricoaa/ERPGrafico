@@ -258,8 +258,8 @@ export function TuuSettingsView({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             <FadeIn className="w-full">
                 <div className="space-y-8 mt-6 pb-6">
-                    <TuuApiKeysSection onNavigate={onNavigate} />
                     <TerminalSyncSection onNavigate={onNavigate} />
+                    <TuuApiKeysSection onNavigate={onNavigate} />
                 </div>
             </FadeIn>
         </div>

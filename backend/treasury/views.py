@@ -53,6 +53,7 @@ from .reconciliation_service import ReconciliationService
 from .selectors import (
     BankStatementSelector,
     last_terminal_sync_run,
+    terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
     terminal_sync_runs_queryset,
@@ -338,7 +339,14 @@ class TreasuryAccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditP
 
 
 class PaymentTerminalProviderViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
-    queryset = PaymentTerminalProvider.objects.all().order_by("name")
+    queryset = PaymentTerminalProvider.objects.select_related(
+        "supplier",
+        "receivable_account",
+        "commission_expense_account",
+        "commission_iva_account",
+        "bank_treasury_account",
+        "default_deposit_account",
+    ).order_by("name")
     serializer_class = PaymentTerminalProviderSerializer
     pagination_class = None  # Master data
     action_permissions = {
@@ -355,7 +363,7 @@ class PaymentTerminalProviderViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         return Response(self.get_serializer(provider).data)
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = terminal_providers_with_usage(super().get_queryset())
         return apply_archivo_is_active_filter(qs, self.request, self.action)
 
     def destroy(self, request, *args, **kwargs):

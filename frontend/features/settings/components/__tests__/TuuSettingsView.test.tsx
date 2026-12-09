@@ -37,7 +37,8 @@ const syncSettings = {
 }
 
 const provider = (over: Record<string, unknown> = {}) => ({
-    id: 1, name: "TUU Local", provider_type: "TUU", has_api_key: false, is_active: true, ...over,
+    id: 1, name: "TUU Local", provider_type: "TUU", has_api_key: false, masked_key: null, used_this_month: 0,
+    is_active: true, ...over,
 })
 
 const NO_PROVIDERS = "No hay proveedores de terminal de cobro."
@@ -118,8 +119,23 @@ describe("TuuSettingsView · API keys", () => {
         render(<TuuSettingsView />)
         expect(screen.queryByText(NO_KEY)).toBeNull()
         expect(screen.queryByText(NO_PROVIDERS)).toBeNull()
-        expect(screen.getByText("Configurada")).toBeTruthy()
+        expect(screen.getByText("Activa")).toBeTruthy()
         expect(screen.getByText("Una API key por cuenta TUU; sirve para todos sus terminales.")).toBeTruthy()
+    })
+
+    it("muestra la key enmascarada, el estado y el consumo, como SimpleAPI", () => {
+        state.providers = [provider({ has_api_key: true, masked_key: "••••-C123", used_this_month: 12 })]
+        render(<TuuSettingsView />)
+        const headers = screen.getAllByRole("columnheader").map((h) => h.textContent)
+        expect(headers).toEqual(["Proveedor", "API key", "Estado", "Consumo"])
+        expect(screen.getByText("••••-C123")).toBeTruthy()
+        expect(screen.getByText("12 este mes")).toBeTruthy()
+    })
+
+    it("las API keys van al final, después de la sincronización", () => {
+        render(<TuuSettingsView />)
+        const titles = screen.getAllByRole("heading").map((h) => h.textContent)
+        expect(titles.indexOf("API keys")).toBeGreaterThan(titles.indexOf("Sincronización automática"))
     })
 
     it("mientras cargan los proveedores no afirma que no hay ninguno", () => {
@@ -176,7 +192,7 @@ describe("TuuSettingsView · API keys", () => {
     it("sin permiso muestra el estado pero no deja asociar ni abrir", () => {
         state.permissions = false
         render(<TuuSettingsView />)
-        expect(screen.getByText("Configurada")).toBeTruthy()
+        expect(screen.getByText("Activa")).toBeTruthy()
         expect(screen.queryByRole("button", { name: "Asociar API key" })).toBeNull()
         fireEvent.click(screen.getByText("TUU Local"))
         expect(screen.queryByRole("dialog")).toBeNull()

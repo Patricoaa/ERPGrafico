@@ -154,6 +154,10 @@ export interface PaymentTerminalProvider {
     config?: Record<string, unknown>
     /** True when an encrypted API key is stored. The key itself is never returned. */
     has_api_key: boolean
+    /** Last 4 characters, masked. Null without a key or if it cannot be decrypted. */
+    masked_key: string | null
+    /** Provider responses stored since the 1st of the month. */
+    used_this_month: number
     is_active: boolean
 }
 

@@ -11,7 +11,7 @@ export { useJournalEntry, useJournalEntries, useDeleteJournalEntry, usePostJourn
 export { journalEntryEntity, journalEntryViews } from './entity-view/journalEntry.entity'
 export { rcvDocumentEntity, rcvPurchaseViews, rcvSaleViews } from './entity-view/rcvDocument.entity'
 export { rcvImportEntity, rcvImportViews, rcvImportSummaryEntity, rcvImportAttemptEntity, rcvImportStatus, formatRcvPeriod } from './entity-view/rcvImport.entity'
-export { rcvApiKeyEntity, rcvApiKeyViews, rcvKeyExhaustion } from './entity-view/rcvApiKey.entity'
+export { rcvApiKeyEntity, rcvApiKeyViews } from './entity-view/rcvApiKey.entity'
 export { ledgerMovementEntity, ledgerMovementDrawerViews, ledgerMovementPageViews } from './entity-view/ledgerMovement.entity'
 export { journalEntryLineEntity, journalEntryLineSheetViews } from './entity-view/journalEntryLine.entity'
 // entity-view extension (ADR-0087 C3): registers the `ledgerDate` kind, shared with settings' partner ledger.
