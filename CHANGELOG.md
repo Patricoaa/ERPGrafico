@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.145](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.144...v0.4.145) (2026-12-09)
+
+
+### 📚 Documentation
+
+* diseño y plan de integridad de asientos ([#486](https://github.com/Patricoaa/ERPGrafico/issues/486)) ([e63c7f6](https://github.com/Patricoaa/ERPGrafico/commit/e63c7f6f87eed050e8fda7f7b726c13eb5292d4c))
+
+
+### 🧪 Testing
+
+* publica asientos válidos en los 9 tests que quedaban ([#486](https://github.com/Patricoaa/ERPGrafico/issues/486)) ([a189bd3](https://github.com/Patricoaa/ERPGrafico/commit/a189bd3a2e63081a9a1867f23e4d3d5f2a36d204))
+* retira la lista de tests con asientos inválidos ([#486](https://github.com/Patricoaa/ERPGrafico/issues/486)) ([3893f29](https://github.com/Patricoaa/ERPGrafico/commit/3893f29de397dde4277f40c82a44cb5f975d7437))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** post_entry exige dos apuntes y la carga publica por esa vía ([#600](https://github.com/Patricoaa/ERPGrafico/issues/600)) ([08b8138](https://github.com/Patricoaa/ERPGrafico/commit/08b8138296d35367d1a613c2416d43ad2ef3379d))
+* **core:** frenos a la carga y purga de datos de demostración ([#599](https://github.com/Patricoaa/ERPGrafico/issues/599)) ([f092670](https://github.com/Patricoaa/ERPGrafico/commit/f092670061ee0720aa47913b481cb9dc3ed86892))
+
 ### [0.4.144](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.143...v0.4.144) (2026-12-09)
 
 
