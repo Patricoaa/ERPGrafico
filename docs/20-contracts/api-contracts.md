@@ -139,6 +139,17 @@ Response schema (detail):
 }
 ```
 
+Line fields de fabricación ([ADR-0204](../10-architecture/adr/0204-modo-de-cumplimiento-por-linea.md)):
+
+```json
+{
+  "fulfillment_mode": "QUICK|WORKSHOP|null — modo de la línea, congelado al confirmar; null si no es fabricable",
+  "requires_advanced_manufacturing": "boolean — derivado: fulfillment_mode == WORKSHOP",
+  "mfg_auto_finalize": "boolean — derivado: fulfillment_mode == QUICK",
+  "manufacturing_data": "object | null — fases, especificaciones y planificación capturadas al vender"
+}
+```
+
 ---
 
 ## accounting

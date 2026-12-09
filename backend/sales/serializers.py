@@ -3,6 +3,7 @@ from functools import cached_property
 
 from rest_framework import serializers
 
+from sales.fulfillment import fulfillment_mode_of
 from sales.selectors import SaleOrderSelector
 from sales.services import SalesService
 
@@ -29,6 +30,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
     track_inventory = serializers.SerializerMethodField()
     manufacturable_quantity = serializers.SerializerMethodField()
     mfg_auto_finalize = serializers.SerializerMethodField()
+    fulfillment_mode = serializers.SerializerMethodField()
     has_bom = serializers.SerializerMethodField()
 
     product_code = serializers.CharField(source="product.code", read_only=True, allow_null=True)
@@ -72,6 +74,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
             "is_production_finished",
             "work_order_summary",
             "mfg_auto_finalize",
+            "fulfillment_mode",
             "has_bom",
             "related_note",
             "available_stock",
@@ -94,11 +97,16 @@ class SaleLineSerializer(serializers.ModelSerializer):
 
     requires_advanced_manufacturing = serializers.SerializerMethodField()
 
+    # ADR-0204: the line's own mode (frozen at confirmation), not the product's current one.
+    # The two legacy flags are derived from it so existing clients keep working.
+    def get_fulfillment_mode(self, obj):
+        return fulfillment_mode_of(obj)
+
     def get_requires_advanced_manufacturing(self, obj):
-        return obj.product.requires_advanced_manufacturing if obj.product else False
+        return fulfillment_mode_of(obj) == SaleLine.FulfillmentMode.WORKSHOP
 
     def get_mfg_auto_finalize(self, obj):
-        return obj.product.is_express if obj.product else False
+        return fulfillment_mode_of(obj) == SaleLine.FulfillmentMode.QUICK
 
     def get_has_bom(self, obj):
         return obj.product.has_bom if obj.product else False

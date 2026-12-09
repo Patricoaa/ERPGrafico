@@ -706,3 +706,150 @@ def test_work_orders_are_annulled_not_deleted(api_client, work_order_factory):
     assert response.status_code == 200, response.data
     wo.refresh_from_db()
     assert wo.status == WorkOrder.Status.CANCELLED
+
+
+# ── ADR-0204: fulfillment mode of the sale line ─────────────────────────────
+
+
+def _express(product):
+    product.mfg_auto_finalize = True
+    product.save()
+    return product
+
+
+@pytest.mark.django_db
+def test_express_line_without_stages_is_quick(sale_line_factory, manufacturable_product):
+    from sales.fulfillment import resolve_fulfillment_mode
+    from sales.models import SaleLine
+
+    _express(manufacturable_product)
+    assert resolve_fulfillment_mode(sale_line_factory()) == SaleLine.FulfillmentMode.QUICK
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "manufacturing_data",
+    [
+        {"phases": {"prepress": True}},
+        {"phases": {"press": False, "postpress": True}},
+        {"outsourced_draft": [{"product_id": 1}]},
+        {"materials_draft": [{"product_id": 1}]},
+    ],
+)
+def test_express_line_asking_for_workshop_work_is_workshop(
+    sale_line_factory, manufacturable_product, manufacturing_data
+):
+    """A print job that needs design (prepress) goes to the workshop even if the product allows quick."""
+    from sales.fulfillment import resolve_fulfillment_mode
+    from sales.models import SaleLine
+
+    _express(manufacturable_product)
+    line = sale_line_factory(manufacturing_data=manufacturing_data)
+    assert resolve_fulfillment_mode(line) == SaleLine.FulfillmentMode.WORKSHOP
+
+
+@pytest.mark.django_db
+def test_advanced_line_is_always_workshop(sale_line_factory):
+    from sales.fulfillment import resolve_fulfillment_mode
+    from sales.models import SaleLine
+
+    assert resolve_fulfillment_mode(sale_line_factory()) == SaleLine.FulfillmentMode.WORKSHOP
+
+
+@pytest.mark.django_db
+def test_non_manufacturable_line_has_no_mode(sale_line_factory, make_product):
+    from sales.fulfillment import fulfillment_mode_of
+
+    line = sale_line_factory()
+    line.product = make_product()
+    assert fulfillment_mode_of(line) is None
+
+
+@pytest.mark.django_db
+def test_confirmation_freezes_modes_and_creates_only_workshop_ots(
+    sale_order_factory, sale_line_factory, manufacturable_product, make_product, accounts
+):
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    advanced = make_product(Product.Type.MANUFACTURABLE)
+    express = _express(manufacturable_product)
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    quick_line = sale_line_factory(order=order)
+    workshop_line = sale_line_factory(order=order)
+    workshop_line.product = advanced
+    workshop_line.save()
+
+    SalesService.confirm_sale(order)
+
+    quick_line.refresh_from_db()
+    workshop_line.refresh_from_db()
+    assert quick_line.product == express
+    assert quick_line.fulfillment_mode == "QUICK"
+    assert workshop_line.fulfillment_mode == "WORKSHOP"
+    assert not quick_line.work_orders.exists()
+    assert workshop_line.work_orders.count() == 1
+
+
+@pytest.mark.django_db
+def test_changing_the_product_does_not_strand_a_confirmed_workshop_line(
+    sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts
+):
+    """The dispatch used to read the product: switching it to Express after confirmation
+    let the line ship without its (unfinished) work order."""
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    line = sale_line_factory(order=order)
+    SalesService.confirm_sale(order)
+    assert line.work_orders.count() == 1
+
+    _express(manufacturable_product)
+
+    with pytest.raises(ValidationError, match="Orden de Trabajo aún no está finalizada"):
+        SalesService.dispatch_order(order, warehouse)
+
+
+@pytest.mark.django_db
+def test_frozen_quick_line_stays_quick_when_the_product_becomes_advanced(
+    sale_line_factory, manufacturable_product, make_product, category
+):
+    from sales.fulfillment import fulfillment_mode_of
+    from sales.serializers import SaleLineSerializer
+
+    manufacturable_product.category = category
+    _express(manufacturable_product)
+    component = make_product()
+    bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
+    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
+    line = sale_line_factory(fulfillment_mode="QUICK")
+
+    manufacturable_product.mfg_auto_finalize = False
+    manufacturable_product.save()
+    line.refresh_from_db()
+
+    assert fulfillment_mode_of(line) == "QUICK"
+    data = SaleLineSerializer(line).data
+    assert data["fulfillment_mode"] == "QUICK"
+    assert data["mfg_auto_finalize"] is True
+    assert data["requires_advanced_manufacturing"] is False
+
+
+@pytest.mark.django_db
+def test_express_line_with_stages_gets_a_workshop_ot(
+    sale_line_factory, manufacturable_product, make_product, category
+):
+    """create_from_sale_line used to auto-finish any OT of an Express product."""
+    manufacturable_product.category = category
+    _express(manufacturable_product)
+    component = make_product()
+    bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
+    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
+    line = sale_line_factory(manufacturing_data={"phases": {"prepress": True}})
+
+    wo = WorkOrderService.create_from_sale_line(line)
+    wo.refresh_from_db()
+
+    assert wo.current_stage == Stage.MATERIAL_ASSIGNMENT
+    assert Task.objects.filter(task_type="OT_CREATION", object_id=wo.pk).exists()

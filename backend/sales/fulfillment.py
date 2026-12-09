@@ -1,0 +1,78 @@
+"""Fulfillment mode of a manufacturable sale line (ADR-0204, #402).
+
+A line is QUICK when its work order can be created and finished on the spot: the product
+allows immediate fulfillment and the line asks for no production stage nor workshop
+planning. Otherwise it is WORKSHOP: its work order is created at confirmation and the line
+ships only once that order is finished.
+
+The mode is frozen on the line when the order is confirmed (``freeze_fulfillment_modes``);
+``fulfillment_mode_of`` reads that snapshot and resolves on the fly only for lines that
+have none yet (draft orders, lines added after confirmation, data older than ADR-0204).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sales.models import SaleLine
+
+PHASE_KEYS = ("prepress", "press", "postpress")
+WORKSHOP_PLANNING_KEYS = ("materials_draft", "outsourced_draft")
+
+
+def _is_manufacturable(sale_line: SaleLine) -> bool:
+    product = sale_line.product
+    return bool(product and product.strategy.requires_manufacturing_profile)
+
+
+def resolve_fulfillment_mode(sale_line: SaleLine) -> str | None:
+    """The mode the line would take now, from its product and its manufacturing data.
+
+    Reads only the line and its product (no queries beyond the product FK).
+    """
+    from sales.models import SaleLine
+
+    if not _is_manufacturable(sale_line):
+        return None
+    # ADR-0204: `mfg_auto_finalize` ("Express") now means the product *allows* immediate
+    # fulfillment; it is a permission, the line decides.
+    if not sale_line.product.is_express:
+        return SaleLine.FulfillmentMode.WORKSHOP
+
+    data = sale_line.manufacturing_data or {}
+    phases = data.get("phases") or {}
+    if any(phases.get(key) for key in PHASE_KEYS):
+        return SaleLine.FulfillmentMode.WORKSHOP
+    if any(data.get(key) for key in WORKSHOP_PLANNING_KEYS):
+        return SaleLine.FulfillmentMode.WORKSHOP
+    return SaleLine.FulfillmentMode.QUICK
+
+
+def fulfillment_mode_of(sale_line: SaleLine) -> str | None:
+    """The line's frozen mode, or the resolved one when it has none yet."""
+    if not _is_manufacturable(sale_line):
+        return None
+    return sale_line.fulfillment_mode or resolve_fulfillment_mode(sale_line)
+
+
+def is_quick(sale_line: SaleLine) -> bool:
+    from sales.models import SaleLine
+
+    return fulfillment_mode_of(sale_line) == SaleLine.FulfillmentMode.QUICK
+
+
+def is_workshop(sale_line: SaleLine) -> bool:
+    from sales.models import SaleLine
+
+    return fulfillment_mode_of(sale_line) == SaleLine.FulfillmentMode.WORKSHOP
+
+
+def freeze_fulfillment_modes(lines) -> None:
+    """Resolve and store the mode of every manufacturable line that has none (at confirmation)."""
+    for line in lines:
+        if line.fulfillment_mode or not _is_manufacturable(line):
+            continue
+        line.fulfillment_mode = resolve_fulfillment_mode(line)
+        # A plain UPDATE: SaleLine.save() re-validates prices and units, not needed here.
+        type(line).objects.filter(pk=line.pk).update(fulfillment_mode=line.fulfillment_mode)
