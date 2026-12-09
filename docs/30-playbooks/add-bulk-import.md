@@ -25,16 +25,16 @@ Receta para que un entity acepte importación bulk siguiendo el flujo canónico 
 
 ## Step 0 — Confirmar dependencias
 
-- Modelo `ImportJob` existe en `backend/core/models/jobs.py` (compartido con export). Si no: crearlo primero (ver [add-export-pdf-excel.md](add-export-pdf-excel.md) §B paso 1).
-- Endpoint `GET /api/jobs/{id}/` existe. Si no: crearlo primero.
+- Modelo de job async (`BackgroundJob`, compartido con export). **No existe hoy** (retirado en PR #603 por no tener productores; reintroducir cuando exista el primer job real). Crearlo primero (ver [add-export-pdf-excel.md](add-export-pdf-excel.md) §B paso 1).
+- Endpoint `GET /api/core/jobs/{id}/` (o equivalente). Crearlo junto con el modelo.
 - El entity tiene serializer de `create` que valida correctamente. Si la validación de `create` está incompleta, **arreglar eso primero** — el importer la reusa.
 
-## Step 1 — Modelo BackgroundJob (ya existe)
+## Step 1 — Modelo BackgroundJob (a crear)
 
 ```python
-# backend/core/models/jobs.py
-# El modelo `BackgroundJob` ya existe y gestiona el ciclo de vida.
-# Consta de campos: user, job_type, status, title, progress_percent, result_file_url, error_message
+# backend/core/models/jobs.py (crear)
+# Modelo BackgroundJob: gestiona el ciclo de vida de jobs async.
+# Campos: user, job_type, status, title, progress_percent, result_file_url, error_message
 ```
 
 Migration aparte. Indexar `idempotency_key` (unique) y `created_at`.
