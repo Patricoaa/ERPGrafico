@@ -1,6 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from core.api.permissions import require_perms
 from rest_framework.response import Response
 
 from inventory.services import PricingService
@@ -9,7 +9,8 @@ NO_BASE_PRICE_MESSAGE = "El producto no tiene precio base configurado. Defínelo
 
 
 class PricingViewSet(viewsets.ViewSet):
-    permission_classes = [IsAuthenticated]
+    # El precio de venta es dato comercial: mismo permiso que leer el producto (lo que ya exige el POS).
+    permission_classes = [require_perms("inventory.view_product")]
 
     @action(detail=False, methods=["get"], url_path="effective-sale-price")
     def effective_sale_price(self, request):

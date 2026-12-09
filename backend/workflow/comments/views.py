@@ -83,7 +83,9 @@ class CommentViewSet(
     def mentionables(self, request):
         query = request.query_params.get("q", "").strip()
         raw_target = request.query_params.get("target")
-        target = self._target(raw_target) if raw_target else None
+        if not raw_target:
+            raise ValidationError({"target": "Indica el registro comentado."})
+        target = self._target(raw_target)
         users = list(selectors.mentionable_users(query))
         allowed = selectors.allowed_ids(target, users)
         return Response({

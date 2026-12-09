@@ -90,3 +90,19 @@ def test_inherit_variant_of_template_without_base_returns_409(api, db):
     )
     response = api.get(URL, {"product_id": variant.id, "quantity": 1})
     assert response.status_code == 409
+
+
+def test_requires_view_product_permission(db, product):
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Permission
+
+    user = get_user_model().objects.create_user(username="no-perm", password="x")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    params = {"product_id": product.id}
+    assert client.get(URL, params).status_code == 403
+
+    user.user_permissions.add(Permission.objects.get(codename="view_product", content_type__app_label="inventory"))
+    user = get_user_model().objects.get(pk=user.pk)  # descarta la caché de permisos
+    client.force_authenticate(user=user)
+    assert client.get(URL, params).status_code == 200

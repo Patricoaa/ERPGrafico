@@ -77,7 +77,6 @@ def test_router_api_root_stays_open_to_authenticated_users():
         ("get", "/api/core/entity-prefixes/"),
         ("get", "/api/core/entity-config/"),
         ("post", "/api/logout/"),
-        ("get", "/api/sales/pricing/effective-sale-price/"),
     ],
 )
 def test_authenticated_only_endpoints_keep_working_and_reject_anonymous(method, url):
