@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.143](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.142...v0.4.143) (2026-12-09)
+
+
+### 🧪 Testing
+
+* publica asientos válidos en los datos de prueba ([#486](https://github.com/Patricoaa/ERPGrafico/issues/486)) ([b7ef5b0](https://github.com/Patricoaa/ERPGrafico/commit/b7ef5b0af0d261b99c59a440a007a804fbdceaf5))
+
 ### [0.4.142](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.141...v0.4.142) (2026-12-09)
 
 
