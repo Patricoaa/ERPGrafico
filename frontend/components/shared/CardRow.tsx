@@ -5,6 +5,7 @@ import { Settings2, ChevronRight, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { CardSurface, CardRail, cardAnatomy } from "./CardSurface"
 import { MoneyDisplay } from "./MoneyDisplay"
+import type { CardRailTone } from "./CardRail"
 
 export interface CardRowProps {
     /** Optional leading slot — photo, icon, avatar (40×40). Omit entirely if no media. */
@@ -101,7 +102,8 @@ export function CardRow({
                     </div>
                 )}
             </div>
-            {rail && <div className="flex-shrink-0">{rail}</div>}
+            {/* flex, so the rail's self-stretch fills the card's height */}
+            {rail && <div className="flex flex-shrink-0">{rail}</div>}
         </>
     )
 
@@ -120,9 +122,9 @@ export function CardRow({
     )
 }
 
-/** Convenience: CardRow with a success/warning/neutral rail. */
+/** Convenience: CardRow with a state rail. */
 export function CardRowWithRail(
-    props: CardRowProps & { railTone?: "warning" | "success" | "neutral"; railIcon?: React.ReactNode }
+    props: CardRowProps & { railTone?: CardRailTone; railIcon?: React.ReactNode }
 ) {
     const { railTone, railIcon, ...rest } = props
     if (!railTone) return React.createElement(CardRow, rest)

@@ -121,3 +121,22 @@ export function lineFulfillmentMode(line: FulfillmentLineInput): FulfillmentMode
     if (WORKSHOP_PLANNING_KEYS.some((key) => hasEntries(data[key]))) return "WORKSHOP"
     return "QUICK"
 }
+
+export interface DispatchLineInput extends FulfillmentLineInput {
+    qty?: number | string | null
+    quantity?: number | string | null
+    qty_available?: number | string | null
+}
+
+/**
+ * Si la línea impide el despacho inmediato (ADR-0204): una de taller espera su OT; una desde
+ * stock, si pide más de lo disponible, espera la OT de reposición del faltante. El servidor
+ * rechaza ese despacho, así que el checkout no debe ofrecerlo.
+ */
+export function blocksImmediateDispatch(line: DispatchLineInput): boolean {
+    const mode = lineFulfillmentMode(line)
+    if (mode === "WORKSHOP") return true
+    // Sin disponibilidad conocida no se adivina: el servidor decide al despachar.
+    if (mode !== "STOCK" || line.qty_available == null) return false
+    return Number(line.qty ?? line.quantity ?? 0) > Number(line.qty_available)
+}

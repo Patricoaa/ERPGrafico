@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData } from "@/components/shared"
 import type { ManufacturingData, ManufacturingContact, ManufacturingSpecsView, WizardSidebarStep } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -53,9 +53,13 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
     const [materials, setMaterials] = useState<DraftMaterial[]>([])
     const [outsourced, setOutsourced] = useState<DraftOutsourcedService[]>([])
 
-    // Sync from product on open
+    // Load the line's data when the drawer opens, and only then: the caller may pass a new
+    // `product` object on every render, and re-syncing would wipe what is being edited.
+    const wasOpen = useRef(false)
     useEffect(() => {
-        if (!open || !product) return
+        const opening = open && !wasOpen.current
+        wasOpen.current = open
+        if (!opening || !product) return
         const prod = product as Record<string, unknown>
         const saved = prod.manufacturing_data as MfgDataShape | undefined
 

@@ -1,7 +1,8 @@
 "use client"
 
 import { formatCurrency } from "@/lib/money"
-import { CardRowWithRail, GlyphConfigure } from "@/components/shared"
+import { CircleAlert, CircleCheck } from "lucide-react"
+import { CardRowWithRail } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import type { FulfillmentMode } from "@/lib/manufacturing-mode"
 import type { ManufacturableLine } from "../../utils/mfgLine"
@@ -46,10 +47,13 @@ export function MfgLineCard({ line, mode, fallback, onConfigure, onReset }: MfgL
                 aria-label={ariaLabel}
                 code={code}
                 title={name}
-                caption={`${qty} und · ${MODE_LABEL[mode]}`}
+                caption={`${qty} und · ${MODE_LABEL[mode]}${ready ? "" : " · Falta configurar"}`}
                 amount={formatCurrency(total)}
-                glyph={<GlyphConfigure />}
-                railTone={ready ? "success" : "warning"}
+                // One state carrier: the rail (the card itself opens the configuration).
+                railTone={ready ? "success" : "destructive"}
+                railIcon={ready
+                    ? <CircleCheck className="h-5 w-5" aria-hidden />
+                    : <CircleAlert className="h-5 w-5" aria-hidden />}
                 onClick={onConfigure}
             />
             {fallback && mode === "WORKSHOP" && (
