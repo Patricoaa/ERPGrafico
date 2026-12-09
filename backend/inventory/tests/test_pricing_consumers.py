@@ -349,3 +349,24 @@ def test_setup_demo_data_creates_bases(db, settings):
         product_type=Product.Type.SUBSCRIPTION
     )
     assert not sellable.exclude(pk__in=bases.values("product_id")).exists()
+
+
+    # #402 (ADR-0204): impresiones con variantes y fotocopia, de entrega inmediata y sin stock.
+    from production.models import BillOfMaterials
+
+    for template_code in ("PT-IMP-COL", "PT-IMP-BN"):
+        template = Product.objects.get(code=template_code)
+        variants = list(template.variants.all())
+        assert template.has_variants and len(variants) == 4
+        assert {tuple(sorted(v.attribute_values.values_list("value", flat=True))) for v in variants} == {
+            ("Bond 75g", "Carta"), ("Bond 75g", "Oficio"), ("Carta", "Couché 150g"), ("Couché 150g", "Oficio"),
+        }
+        for v in variants:
+            assert v.allows_immediate and not v.track_inventory
+            assert BillOfMaterials.objects.filter(product=v, active=True).exists()
+    photocopy = Product.objects.get(code="PT-FOT-BN")
+    assert photocopy.product_type == Product.Type.MANUFACTURABLE and photocopy.allows_immediate
+    assert not photocopy.track_inventory and photocopy.has_active_bom()
+    assert not Product.objects.filter(name__icontains="Fotocopiado", product_type=Product.Type.SERVICE).exists()
+    # Ningún producto de entrega inmediata trae etapas por defecto: sus ventas no irían al taller.
+    assert not Product.objects.filter(allows_immediate_delivery=True, mfg_enable_press=True).exists()
