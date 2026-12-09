@@ -29,8 +29,15 @@ class SaleLineSerializer(serializers.ModelSerializer):
     product_type = serializers.SerializerMethodField()
     track_inventory = serializers.SerializerMethodField()
     manufacturable_quantity = serializers.SerializerMethodField()
-    mfg_auto_finalize = serializers.SerializerMethodField()
     fulfillment_mode = serializers.SerializerMethodField()
+    # The product's permission and default stages, so a draft's line can be re-resolved
+    # on the client after its manufacturing data changes (ADR-0204).
+    allows_immediate_delivery = serializers.BooleanField(
+        source="product.allows_immediate_delivery", read_only=True, default=False
+    )
+    mfg_enable_prepress = serializers.BooleanField(source="product.mfg_enable_prepress", read_only=True, default=False)
+    mfg_enable_press = serializers.BooleanField(source="product.mfg_enable_press", read_only=True, default=False)
+    mfg_enable_postpress = serializers.BooleanField(source="product.mfg_enable_postpress", read_only=True, default=False)
     has_bom = serializers.SerializerMethodField()
 
     product_code = serializers.CharField(source="product.code", read_only=True, allow_null=True)
@@ -70,11 +77,13 @@ class SaleLineSerializer(serializers.ModelSerializer):
             "quantity_invoiced",
             "quantity_pending",
             "manufacturing_data",
-            "requires_advanced_manufacturing",
             "is_production_finished",
             "work_order_summary",
-            "mfg_auto_finalize",
             "fulfillment_mode",
+            "allows_immediate_delivery",
+            "mfg_enable_prepress",
+            "mfg_enable_press",
+            "mfg_enable_postpress",
             "has_bom",
             "related_note",
             "available_stock",
@@ -95,18 +104,9 @@ class SaleLineSerializer(serializers.ModelSerializer):
             return float(qty) if qty is not None else None
         return None
 
-    requires_advanced_manufacturing = serializers.SerializerMethodField()
-
     # ADR-0204: the line's own mode (frozen at confirmation), not the product's current one.
-    # The two legacy flags are derived from it so existing clients keep working.
     def get_fulfillment_mode(self, obj):
         return fulfillment_mode_of(obj)
-
-    def get_requires_advanced_manufacturing(self, obj):
-        return fulfillment_mode_of(obj) == SaleLine.FulfillmentMode.WORKSHOP
-
-    def get_mfg_auto_finalize(self, obj):
-        return fulfillment_mode_of(obj) == SaleLine.FulfillmentMode.QUICK
 
     def get_has_bom(self, obj):
         return obj.product.has_bom if obj.product else False

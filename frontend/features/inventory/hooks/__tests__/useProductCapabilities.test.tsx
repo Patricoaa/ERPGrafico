@@ -13,7 +13,7 @@ vi.mock("../../api/inventoryApi", () => ({
 vi.mock("@/features/realtime", () => ({ useRealtime: vi.fn() }))
 
 const CAPS: ProductCapabilities = {
-    sells: true, buys: false, tracks_stock: true, manufactures: false, express: false,
+    sells: true, buys: false, tracks_stock: true, manufactures: false, immediate_delivery: false,
     recurring: false, used_in_production: false, has_variants: false, segment: "STORABLE",
 }
 

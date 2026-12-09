@@ -127,7 +127,6 @@ def comprehensive_setup(db):
         product_type=Product.Type.MANUFACTURABLE,
         uom=uom,
         track_inventory=True,
-        requires_advanced_manufacturing=False,
         has_bom=True,
         category=category,
     )
@@ -138,7 +137,6 @@ def comprehensive_setup(db):
         product_type=Product.Type.MANUFACTURABLE,
         uom=uom,
         track_inventory=False,
-        requires_advanced_manufacturing=True,
         has_bom=False,
         category=category,
     )

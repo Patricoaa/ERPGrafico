@@ -134,19 +134,19 @@ class TestGetProductTypeStrategy:
 class TestValidate:
     def test_manufacturable_without_bom_express(self, product_factory):
         strategy = ManufacturableStrategy()
-        product = product_factory("MANUFACTURABLE", mfg_auto_finalize=True, has_bom=False)
+        product = product_factory("MANUFACTURABLE", allows_immediate_delivery=True, has_bom=False)
         with pytest.raises(ValidationError, match="Lista de Materiales activa"):
             strategy.validate(product)
 
     def test_manufacturable_with_bom_express(self, product_factory):
         strategy = ManufacturableStrategy()
-        product = product_factory("MANUFACTURABLE", mfg_auto_finalize=True, has_bom=False)
+        product = product_factory("MANUFACTURABLE", allows_immediate_delivery=True, has_bom=False)
         with patch.object(Product, "has_active_bom", return_value=True):
             strategy.validate(product)
 
     def test_manufacturable_not_express(self, product_factory):
         strategy = ManufacturableStrategy()
-        product = product_factory("MANUFACTURABLE", mfg_auto_finalize=False, has_bom=False)
+        product = product_factory("MANUFACTURABLE", allows_immediate_delivery=False, has_bom=False)
         strategy.validate(product)
 
     def test_subscription_without_recurrence(self, product_factory):

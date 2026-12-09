@@ -1,8 +1,8 @@
 import type { BadgeIntent } from '@/lib/badge-resolvers'
 interface OrderLine {
     is_manufacturable?: boolean;
-    requires_advanced_manufacturing?: boolean;
     product_type?: string;
+    fulfillment_mode?: string | null;
     quantity?: number | string;
     quantity_delivered?: number | string;
     quantity_received?: number | string;
@@ -59,7 +59,7 @@ export interface HubOrderSource {
 export interface HubOrderLine {
     readonly is_manufacturable?: boolean | null
     readonly product_type?: string | null
-    readonly requires_advanced_manufacturing?: boolean | null
+    readonly fulfillment_mode?: string | null
     readonly quantity?: number | string | null
     readonly quantity_delivered?: number | string | null
     readonly quantity_received?: number | string | null
@@ -137,9 +137,19 @@ export function billingStage(order: HubOrderSource): { billingStatus: string; bi
 export function isLineManufacturable(line: HubOrderLine | OrderLine): boolean {
     return Boolean(
         line.is_manufacturable ||
-        line.requires_advanced_manufacturing ||
+        line.fulfillment_mode ||
         line.product_type === 'MANUFACTURABLE'
     )
+}
+
+/**
+ * A manufacturable line that should already have its own OT. With a mode (ADR-0204) only
+ * workshop lines do: quick lines get theirs at dispatch and stock lines ship from the
+ * warehouse. Lines without a mode (older sources) keep the old rule.
+ */
+function lacksItsWorkOrder(line: HubOrderLine | OrderLine): boolean {
+    if (line.fulfillment_mode) return line.fulfillment_mode === 'WORKSHOP' && !line.work_order_summary?.id
+    return !line.work_order_summary?.id
 }
 
 export const getHubStatuses = (order: HubOrderSource) => {
@@ -154,9 +164,7 @@ export const getHubStatuses = (order: HubOrderSource) => {
         ? activeOTs.reduce((sum, ot) => sum + (ot.production_progress || 0), 0) / totalOTs
         : 0
 
-    const hasUnassignedMfgLine =
-        (mfgLines.length > 0 && totalOTs === 0) ||
-        mfgLines.some((l) => !l.work_order_summary?.id)
+    const hasUnassignedMfgLine = mfgLines.some(lacksItsWorkOrder)
 
     let prodStatus = 'neutral' // default / pending
     if (!showProduction) prodStatus = 'not_applicable'
@@ -346,9 +354,7 @@ export const getInvoiceHubStatuses = (invoice: InvoiceInternal) => {
         prodProgress = activeOTs.reduce((sum, ot) => sum + (ot.production_progress || 0), 0) / totalOTs
     }
 
-    const hasUnassignedMfgLine =
-        (mfgLines.length > 0 && totalOTs === 0) ||
-        mfgLines.some((l: OrderLine) => !l.work_order_summary?.id)
+    const hasUnassignedMfgLine = mfgLines.some(lacksItsWorkOrder)
 
     let prodStatus = 'neutral'
     if (!showProduction) prodStatus = 'not_applicable'

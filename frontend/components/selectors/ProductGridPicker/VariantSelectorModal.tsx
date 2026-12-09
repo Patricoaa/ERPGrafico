@@ -170,7 +170,7 @@ export function VariantSelectorModal({
                                     <Chip size="xs" intent={!disabled ? "success" : "destructive"}>
                                         {limit !== undefined ? limit : (v.manufacturable_quantity || 0)} fab.
                                     </Chip>
-                                ) : (v.product_type === 'MANUFACTURABLE' || v.requires_advanced_manufacturing) ? (
+                                ) : v.product_type === 'MANUFACTURABLE' ? (
                                     <Chip size="xs" intent="primary">Disponible</Chip>
                                 ) : (
                                     <Chip size="xs" intent={!disabled ? "success" : "destructive"}>

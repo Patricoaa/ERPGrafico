@@ -18,7 +18,7 @@ const line = (over: Partial<NoteLineItem>): NoteLineItem => ({
 const ITEMS = [
     line({}),
     line({ lineId: 2, productId: 20, productName: "Diseño", createsStockMove: false }),
-    line({ lineId: 3, productId: 30, productName: "Volante Express", productType: "MANUFACTURABLE", trackInventory: false, hasBom: true, mfgAutoFinalize: true, createsStockMove: false }),
+    line({ lineId: 3, productId: 30, productName: "Volante Express", productType: "MANUFACTURABLE", trackInventory: false, hasBom: true, allowsImmediateDelivery: true, createsStockMove: false }),
 ]
 
 const data: NoteLogisticsData = {

@@ -41,7 +41,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     const [confirmDeleteBomId, setConfirmDeleteBomId] = useState<number | undefined>(undefined)
 
     const hasBom = form.watch("has_bom")
-    const isExpress = form.watch("mfg_auto_finalize")
+    const isExpress = form.watch("allows_immediate_delivery")
     const hasVariants = form.watch("has_variants")
 
     return (
@@ -52,18 +52,17 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
 
                     <FormField
                         control={form.control}
-                        name="mfg_auto_finalize"
+                        name="allows_immediate_delivery"
                         render={({ field }) => (
                             <LabeledSwitch
                                 label="Permite entrega inmediata"
                                 description="La venta se entrega al momento: la OT se crea y se cierra sola si la línea no pide etapas. Con etapas, va al taller."
                                 checked={field.value}
                                 onCheckedChange={(allows) => {
-                                    // ADR-0204: a permission, not a mode. The server keeps
-                                    // requires_advanced_manufacturing as its complement.
+                                    // ADR-0204: a permission, not a mode; each sale line decides.
                                     const patch = allows
-                                        ? { mfg_auto_finalize: true, requires_advanced_manufacturing: false, has_bom: true, track_inventory: false }
-                                        : { mfg_auto_finalize: false, requires_advanced_manufacturing: true }
+                                        ? { allows_immediate_delivery: true, has_bom: true, track_inventory: false }
+                                        : { allows_immediate_delivery: false }
                                     Object.entries(patch).forEach(([k, v]) => {
                                         const key = k as keyof ProductFormValues
                                         if (form.getValues(key) !== v) {

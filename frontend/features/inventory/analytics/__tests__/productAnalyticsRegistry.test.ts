@@ -10,7 +10,7 @@ const base: ProductCapabilities = {
     buys: false,
     tracks_stock: false,
     manufactures: false,
-    express: false,
+    immediate_delivery: false,
     recurring: false,
     used_in_production: false,
     has_variants: false,
@@ -47,8 +47,8 @@ describe("visibleTabIds", () => {
         expect(visibleTabIds(caps({ segment: "CONSUMABLE", buys: true }))).toEqual(["overview", "costs", "procurement"])
     })
 
-    it("express manufacturable that sells has production but no inventory", () => {
-        expect(visibleTabIds(caps({ segment: "MANUFACTURABLE_EXPRESS", sells: true, manufactures: true, express: true }))).toEqual([
+    it("immediate-delivery manufacturable that sells has production but no inventory", () => {
+        expect(visibleTabIds(caps({ segment: "MANUFACTURABLE_IMMEDIATE", sells: true, manufactures: true, immediate_delivery: true }))).toEqual([
             "overview", "sales", "pricing", "costs", "production",
         ])
     })

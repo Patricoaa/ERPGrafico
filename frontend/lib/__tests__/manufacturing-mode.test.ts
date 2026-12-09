@@ -2,34 +2,32 @@ import { describe, expect, it } from "vitest"
 import { hasOwnSpecs, lineFulfillmentMode, manufacturableBlockReason, manufacturingModeOf } from "../manufacturing-mode"
 
 describe("manufacturingModeOf (#402)", () => {
-    it("Express when mfg_auto_finalize is on", () => {
-        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", mfg_auto_finalize: true })).toBe("EXPRESS")
+    it("Express when allows_immediate_delivery is on", () => {
+        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", allows_immediate_delivery: true })).toBe("EXPRESS")
     })
 
     it("Advanced otherwise: there is no Simple mode", () => {
         expect(manufacturingModeOf({ product_type: "MANUFACTURABLE" })).toBe("ADVANCED")
-        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", requires_advanced_manufacturing: false, mfg_auto_finalize: false })).toBe("ADVANCED")
+        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", allows_immediate_delivery: false })).toBe("ADVANCED")
     })
 
-    it("mfg_auto_finalize wins when both flags are on", () => {
-        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true, mfg_auto_finalize: true })).toBe("EXPRESS")
+    it("allows_immediate_delivery makes it EXPRESS", () => {
+        expect(manufacturingModeOf({ product_type: "MANUFACTURABLE", allows_immediate_delivery: true })).toBe("EXPRESS")
     })
 
-    it("recognises lines without product_type by their flags", () => {
-        expect(manufacturingModeOf({ requires_advanced_manufacturing: true })).toBe("ADVANCED")
-        expect(manufacturingModeOf({ mfg_auto_finalize: true })).toBe("EXPRESS")
+    it("a line without product_type is not manufacturable", () => {
+        expect(manufacturingModeOf({ allows_immediate_delivery: true })).toBeNull()
         expect(manufacturingModeOf({})).toBeNull()
     })
 
     it("other types are never manufacturable, whatever stale flags they carry", () => {
-        expect(manufacturingModeOf({ product_type: "STORABLE", requires_advanced_manufacturing: true })).toBeNull()
-        expect(manufacturingModeOf({ product_type: "SERVICE", mfg_auto_finalize: true })).toBeNull()
+        expect(manufacturingModeOf({ product_type: "SERVICE", allows_immediate_delivery: true })).toBeNull()
     })
 })
 
 describe("manufacturableBlockReason", () => {
-    const express = { product_type: "MANUFACTURABLE", mfg_auto_finalize: true }
-    const advanced = { product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true }
+    const express = { product_type: "MANUFACTURABLE", allows_immediate_delivery: true }
+    const advanced = { product_type: "MANUFACTURABLE" }
 
     it("Express needs a BOM and components", () => {
         expect(manufacturableBlockReason({ ...express, has_bom: false })).toMatch(/asignada/)
@@ -51,7 +49,7 @@ describe("manufacturableBlockReason", () => {
 })
 
 describe("lineFulfillmentMode (ADR-0204)", () => {
-    const quickProduct = { product_type: "MANUFACTURABLE", mfg_auto_finalize: true }
+    const quickProduct = { product_type: "MANUFACTURABLE", allows_immediate_delivery: true }
 
     it("a line of a product that allows it, without stages, is QUICK", () => {
         expect(lineFulfillmentMode(quickProduct)).toBe("QUICK")

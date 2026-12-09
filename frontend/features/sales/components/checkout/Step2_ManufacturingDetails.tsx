@@ -41,7 +41,9 @@ export function Step2_ManufacturingDetails({ orderLines, setOrderLines, customer
 
     const setManufacturingData = (index: number, data: Record<string, unknown> | undefined) => {
         const newLines = [...orderLines]
-        newLines[index] = { ...newLines[index], manufacturing_data: data }
+        // The checkout only edits drafts: drop the server's resolved mode so the line is
+        // resolved again from its new data (ADR-0204).
+        newLines[index] = { ...newLines[index], manufacturing_data: data, fulfillment_mode: null }
         setOrderLines(newLines)
     }
 

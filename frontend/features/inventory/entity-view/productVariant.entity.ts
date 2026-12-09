@@ -33,11 +33,11 @@ export const productVariantEntity = defineEntity<Product>()((f) => ({
         bom: f.status((v) => {
             if (v.has_active_bom) return { status: "WITH_BOM", label: "Con LDM", intent: "success" }
             // Auto-finishing manufacture needs a bill of materials: missing one is a problem.
-            return v.mfg_auto_finalize ? { status: "WITHOUT_BOM", label: "Sin LDM", intent: "destructive" } : null
+            return v.allows_immediate_delivery ? { status: "WITHOUT_BOM", label: "Sin LDM", intent: "destructive" } : null
         }, { ...fixed, label: "LDM" }),
         availability: f.status((v) => {
             // Made to order without a BOM: available on demand, not from stock.
-            if (!v.has_active_bom && (v.product_type === "MANUFACTURABLE" || v.requires_advanced_manufacturing)) {
+            if (!v.has_active_bom && v.product_type === "MANUFACTURABLE") {
                 return { status: "ON_DEMAND", label: "Disponible", intent: "primary" }
             }
             return { status: stock(v) > 0 ? "IN_STOCK" : "OUT_OF_STOCK", label: `Stock: ${stock(v)}`, intent: stock(v) > 0 ? "success" : "destructive" }

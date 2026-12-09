@@ -4,7 +4,7 @@
  */
 
 export type ProductSegment =
-    | "MANUFACTURABLE_EXPRESS"
+    | "MANUFACTURABLE_IMMEDIATE"
     | "MANUFACTURABLE_STOCKED"
     | "MANUFACTURABLE_ON_DEMAND"
     | "SERVICE"
@@ -18,7 +18,7 @@ export interface ProductCapabilities {
     buys: boolean
     tracks_stock: boolean
     manufactures: boolean
-    express: boolean
+    immediate_delivery: boolean
     recurring: boolean
     used_in_production: boolean
     has_variants: boolean

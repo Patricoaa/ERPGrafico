@@ -46,7 +46,6 @@ def test_create_product_persists_variant_flags_and_generates_initial_variants(pr
             "uom": str(setup["uom"].pk),
             "has_variants": "true",
             "has_bom": "true",
-            "requires_advanced_manufacturing": "true",
             "pricing": json.dumps({"base": {"mode": "FIXED", "gross": 1190}}),
             "variant_generation_selection": json.dumps(
                 [
@@ -67,7 +66,7 @@ def test_create_product_persists_variant_flags_and_generates_initial_variants(pr
 
     assert template.has_variants is True
     assert template.has_bom is True
-    assert template.requires_advanced_manufacturing is True
+    assert template.allows_immediate_delivery is False
     assert template.variants.count() == 2
     assert set(template.variants.values_list("attribute_values__id", flat=True)) == {
         setup["red"].pk,

@@ -153,6 +153,19 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
         expect(stageIntent(undefined)).toBe("neutral")
     })
 
+    it("quick and stock lines without their own OT are not a production warning (ADR-0204)", async () => {
+        const { getHubStatuses } = await import("@/lib/workflow-status")
+        const order = {
+            status: "CONFIRMED",
+            lines: [
+                { quantity: 1, product_type: "MANUFACTURABLE", fulfillment_mode: "QUICK", work_order_summary: null },
+                { quantity: 1, product_type: "MANUFACTURABLE", fulfillment_mode: "STOCK", work_order_summary: null },
+            ],
+            work_orders: [],
+        }
+        expect(getHubStatuses(order).production).not.toBe("warning")
+    })
+
     it("marks production as warning when manufacturable lines lack a work order", async () => {
         const { getHubStatuses, getInvoiceHubStatuses } = await import("@/lib/workflow-status")
         const orderWithoutOT = {
@@ -160,7 +173,7 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
             lines: [
                 {
                     quantity: 1,
-                    requires_advanced_manufacturing: true,
+                    fulfillment_mode: "WORKSHOP",
                     work_order_summary: null,
                 },
             ],
@@ -174,7 +187,7 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
             lines: [
                 {
                     quantity: 1,
-                    requires_advanced_manufacturing: true,
+                    fulfillment_mode: "WORKSHOP",
                     work_order_summary: { id: 101 },
                 },
             ],
@@ -188,7 +201,7 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
             lines: [
                 {
                     quantity: 1,
-                    requires_advanced_manufacturing: true,
+                    fulfillment_mode: "WORKSHOP",
                     work_order_summary: null,
                 },
             ],
@@ -209,7 +222,7 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
             lines: [
                 {
                     quantity: 1,
-                    requires_advanced_manufacturing: true,
+                    fulfillment_mode: "WORKSHOP",
                     work_order_summary: { id: 202 },
                 },
             ],
@@ -264,7 +277,7 @@ describe("line editables (lote 3a)", () => {
     it("dispatch: advanced manufacturing waits for its finished work order", async () => {
         const { deliveryLinesEditable } = await import("@/features/_shared")
         const { eligibilityOf } = await import("@/components/entity-view")
-        const line = { ...base, product_type: "MANUFACTURABLE" as const, requires_advanced_manufacturing: true, work_order_summary: { id: 5, status: "IN_PROGRESS" } }
+        const line = { ...base, product_type: "MANUFACTURABLE" as const, fulfillment_mode: "WORKSHOP" as const, work_order_summary: { id: 5, status: "IN_PROGRESS" } }
         expect(eligibilityOf(deliveryLinesEditable, line)).toEqual({ ok: false, reason: "Producción pendiente (la OT debe estar terminada)" })
         expect(eligibilityOf(deliveryLinesEditable, { ...line, is_production_finished: true })).toEqual({ ok: true })
     })

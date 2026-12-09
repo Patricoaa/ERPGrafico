@@ -217,14 +217,22 @@ def test_stage_durations_and_lead_time(env):
     assert wo.id
 
 
-def test_express_has_no_stages(env):
-    env["product"].product_type = "MANUFACTURABLE"
-    env["product"].mfg_auto_finalize = True
-    env["product"].save()
-    _ot(env, stages=[("PRESS", datetime(2026, 3, 1, tzinfo=timezone.utc))])
+def test_quick_orders_have_no_stages_but_workshop_orders_do(env):
+    """ADR-0204: a product that allows immediate delivery may still have workshop OTs."""
+    from sales.models import SaleLine
+
+    quick_line = _sale(env, qty="10", price="1000", gross="1190").sale_line
+    SaleLine.objects.filter(pk=quick_line.pk).update(fulfillment_mode="QUICK")
+    quick_line.refresh_from_db()
+    _ot(env, sale_line=quick_line, stages=[("PRESS", datetime(2026, 3, 1, tzinfo=timezone.utc))])
     result = _perf(env)
     assert result["stages"] == []
     assert result["kpis"]["lead_time_days"] is None
+
+    _ot(env, stages=[("PRESS", datetime(2026, 3, 4, tzinfo=timezone.utc))])
+    result = _perf(env)
+    assert [s["stage"] for s in result["stages"]] == ["PRESS"]
+    assert result["kpis"]["lead_time_days"] == pytest.approx(6.0)
 
 
 def test_rectification_rate(env):

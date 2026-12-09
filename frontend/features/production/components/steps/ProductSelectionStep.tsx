@@ -42,7 +42,7 @@ export function ProductSelectionStep({
   } = useWorkOrderProducts(otType, searchTerm);
 
   const products = (data?.pages ?? []).flatMap(page => page.results ?? [])
-    .filter(p => !p.mfg_auto_finalize);
+    .filter(p => !p.allows_immediate_delivery);
 
   useEffect(() => {
     if (initialProductId && otType === "NONE" && !selectedProduct) {

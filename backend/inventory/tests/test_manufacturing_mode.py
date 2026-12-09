@@ -1,4 +1,4 @@
-"""#402, phase 0: a manufacturable is exactly one of Express or Advanced."""
+"""#402 (ADR-0204): only a manufacturable may allow immediate delivery."""
 
 import pytest
 
@@ -17,45 +17,27 @@ def _make(base, **kwargs):
 
 
 @pytest.mark.django_db
-def test_manufacturable_without_flags_becomes_advanced(base):
-    """The form used to save both flags off ("Simple") while displaying Advanced."""
+def test_manufacturable_goes_to_the_workshop_by_default(base):
     product = _make(base, product_type=Product.Type.MANUFACTURABLE)
     product.refresh_from_db()
-    assert product.requires_advanced_manufacturing is True
-    assert product.mfg_auto_finalize is False
-    assert product.is_express is False
+    assert product.allows_immediate_delivery is False
+    assert product.allows_immediate is False
 
 
 @pytest.mark.django_db
-def test_express_turns_advanced_off(base):
-    product = _make(
-        base,
-        product_type=Product.Type.MANUFACTURABLE,
-        mfg_auto_finalize=True,
-        requires_advanced_manufacturing=True,
-    )
-    product.refresh_from_db()
-    assert product.is_express is True
-    assert product.requires_advanced_manufacturing is False
-
-
-@pytest.mark.django_db
-def test_switching_express_to_advanced_takes_effect(base):
-    product = _make(base, product_type=Product.Type.MANUFACTURABLE, mfg_auto_finalize=True)
-    product.mfg_auto_finalize = False
+def test_switching_immediate_delivery_off_takes_effect(base):
+    product = _make(base, product_type=Product.Type.MANUFACTURABLE, allows_immediate_delivery=True)
+    assert product.allows_immediate is True
+    product.allows_immediate_delivery = False
     product.save()
     product.refresh_from_db()
-    assert product.is_express is False
-    assert product.requires_advanced_manufacturing is True
+    assert product.allows_immediate is False
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("product_type", [Product.Type.STORABLE, Product.Type.SERVICE, Product.Type.CONSUMABLE])
-def test_other_types_carry_no_manufacturing_flags(base, product_type):
-    product = _make(
-        base, product_type=product_type, mfg_auto_finalize=True, requires_advanced_manufacturing=True
-    )
+def test_other_types_never_allow_immediate_delivery(base, product_type):
+    product = _make(base, product_type=product_type, allows_immediate_delivery=True)
     product.refresh_from_db()
-    assert product.mfg_auto_finalize is False
-    assert product.requires_advanced_manufacturing is False
-    assert product.is_express is False
+    assert product.allows_immediate_delivery is False
+    assert product.allows_immediate is False

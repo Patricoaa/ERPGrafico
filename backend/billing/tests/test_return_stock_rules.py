@@ -69,7 +69,7 @@ def env(db):
         product_type=Product.Type.MANUFACTURABLE,
         uom=uom,
         category=cat,
-        mfg_auto_finalize=True,
+        allows_immediate_delivery=True,
         has_bom=True,
         cost_price=Decimal("400"),
     )
@@ -83,7 +83,6 @@ def env(db):
         uom=uom,
         category=cat,
         track_inventory=False,
-        requires_advanced_manufacturing=False,
         cost_price=Decimal("600"),
     )
 
@@ -94,7 +93,6 @@ def env(db):
         uom=uom,
         category=cat,
         track_inventory=False,
-        requires_advanced_manufacturing=True,
         cost_price=Decimal("700"),
     )
 
@@ -105,7 +103,6 @@ def env(db):
         uom=uom,
         category=cat,
         track_inventory=True,
-        requires_advanced_manufacturing=False,
         cost_price=Decimal("800"),
     )
 
@@ -116,7 +113,6 @@ def env(db):
         uom=uom,
         category=cat,
         track_inventory=True,
-        requires_advanced_manufacturing=True,
         cost_price=Decimal("900"),
     )
 

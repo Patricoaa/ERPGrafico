@@ -12,7 +12,7 @@ export interface NoteLogisticsRow extends NoteLineItem {
 
 /** A line that must be manufactured first and does not auto-finish: no immediate dispatch on a debit note. */
 export const isRestrictedLine = (item: NoteLineItem, isCreditNote: boolean): boolean =>
-    !isCreditNote && (item.productType === "MANUFACTURABLE" || Boolean(item.hasBom)) && !item.mfgAutoFinalize
+    !isCreditNote && (item.productType === "MANUFACTURABLE" || Boolean(item.hasBom)) && !item.allowsImmediateDelivery
 
 export const noteLogisticsLineEntity = defineEntity<NoteLogisticsRow>()((f) => ({
     title: "Línea a procesar",

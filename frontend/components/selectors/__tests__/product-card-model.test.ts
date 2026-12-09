@@ -67,13 +67,13 @@ describe('getProductCardModel · availability', () => {
     })
 
     it('express manufacturable without BOM', () => {
-        const model = getProductCardModel(product({ product_type: 'MANUFACTURABLE', mfg_auto_finalize: true, has_bom: false }), ctx)
+        const model = getProductCardModel(product({ product_type: 'MANUFACTURABLE', allows_immediate_delivery: true, has_bom: false }), ctx)
         expect(model.availability).toMatchObject({ text: 'Sin lista de materiales', tone: 'neutral' })
     })
 
     it('express manufacturable with BOM reports makeable quantity', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', mfg_auto_finalize: true, has_bom: true, manufacturable_quantity: 12 }),
+            product({ product_type: 'MANUFACTURABLE', allows_immediate_delivery: true, has_bom: true, manufacturable_quantity: 12 }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: '12 fabricables', tone: 'ok' })
@@ -81,7 +81,7 @@ describe('getProductCardModel · availability', () => {
 
     it('express manufacturable with zero makeable quantity blocks (tone: none)', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', mfg_auto_finalize: true, has_bom: true, manufacturable_quantity: 0 }),
+            product({ product_type: 'MANUFACTURABLE', allows_immediate_delivery: true, has_bom: true, manufacturable_quantity: 0 }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: '0 fabricables', tone: 'none' })
@@ -89,7 +89,7 @@ describe('getProductCardModel · availability', () => {
 
     it('advanced+stocked manufacturable shows physical stock availability', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', requires_advanced_manufacturing: true, track_inventory: true, qty_available: 25 }),
+            product({ product_type: 'MANUFACTURABLE', track_inventory: true, qty_available: 25 }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: '25 pliegos disponibles', tone: 'ok', icon: 'stock' })
@@ -97,7 +97,7 @@ describe('getProductCardModel · availability', () => {
 
     it('advanced+stocked without stock shows "Sin existencias"', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', requires_advanced_manufacturing: true, track_inventory: true, qty_available: 0 }),
+            product({ product_type: 'MANUFACTURABLE', track_inventory: true, qty_available: 0 }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: 'Sin existencias', tone: 'none', icon: 'blocked' })
@@ -105,7 +105,7 @@ describe('getProductCardModel · availability', () => {
 
     it('advanced+on-demand with BOM but nothing makeable warns instead of blocking', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', requires_advanced_manufacturing: true, track_inventory: false, has_bom: true, manufacturable_quantity: 0 }),
+            product({ product_type: 'MANUFACTURABLE', track_inventory: false, has_bom: true, manufacturable_quantity: 0 }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: '0 fabricables', tone: 'warning' })
@@ -113,7 +113,7 @@ describe('getProductCardModel · availability', () => {
 
     it('advanced+on-demand without BOM is described as fabricable', () => {
         const model = getProductCardModel(
-            product({ product_type: 'MANUFACTURABLE', requires_advanced_manufacturing: true, track_inventory: false, has_bom: false }),
+            product({ product_type: 'MANUFACTURABLE', track_inventory: false, has_bom: false }),
             ctx,
         )
         expect(model.availability).toMatchObject({ text: 'Fabricable', tone: 'ok' })
@@ -124,8 +124,7 @@ describe('getProductCardModel · availability', () => {
             product({
                 name: 'Talonario de Facturas',
                 product_type: 'MANUFACTURABLE',
-                requires_advanced_manufacturing: false,
-                mfg_auto_finalize: false,
+                allows_immediate_delivery: false,
                 track_inventory: false,
                 has_bom: false,
                 qty_available: 0,

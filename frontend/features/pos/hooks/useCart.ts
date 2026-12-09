@@ -101,7 +101,7 @@ export function useCart() {
             return
         }
 
-        const isManufacturable = product.product_type === 'MANUFACTURABLE' || product.requires_advanced_manufacturing
+        const isManufacturable = product.product_type === 'MANUFACTURABLE'
 
         // JIT BOM and Component Resolution
         if (isManufacturable) {

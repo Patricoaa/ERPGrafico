@@ -102,14 +102,13 @@ export const productSchema = z.object({
     can_be_purchased: z.boolean().default(true),
     // Manufacturing fields
     has_bom: z.boolean().default(false),
-    requires_advanced_manufacturing: z.boolean().default(false),
     has_variants: z.boolean().default(false),
     parent_template: z.string().optional().or(z.literal("")).nullable(),
     attribute_values: z.array(z.string()).default([]),
     variant_display_name: z.string().optional().or(z.literal("")),
     variant_updates: z.array(z.unknown()).default([]), // Tracks pending local updates to variants
     variant_generation_selection: z.array(z.object({ attribute: z.number(), values: z.array(z.string()) })).optional(), // Temporary state for generating variants during creation
-    mfg_auto_finalize: z.boolean().default(false),
+    allows_immediate_delivery: z.boolean().default(false),
     // Print Shop Workflow
     mfg_enable_prepress: z.boolean().default(false),
     mfg_enable_press: z.boolean().default(false),
@@ -203,7 +202,7 @@ export const productSchema = z.object({
 }).refine((data) => {
     // If express production is enabled, at least one BOM must exist
     // EXCEPTION: If has_variants is true, BOMs are on the variants, not the parent
-    if (data.mfg_auto_finalize && !data.has_variants && (!data.boms || data.boms.length === 0)) {
+    if (data.allows_immediate_delivery && !data.has_variants && (!data.boms || data.boms.length === 0)) {
         return false;
     }
     return true;
@@ -212,7 +211,7 @@ export const productSchema = z.object({
     path: ["boms"]
 }).refine((data) => {
     // If express production is enabled, BOMs must have lines
-    if (data.mfg_auto_finalize && !data.has_variants && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
+    if (data.allows_immediate_delivery && !data.has_variants && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
         return false;
     }
     return true;

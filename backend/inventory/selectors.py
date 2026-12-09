@@ -421,8 +421,8 @@ class ProductSelector:
         sells = bool(product.can_be_sold)
 
         if manufactures:
-            if product.is_express:
-                segment = "MANUFACTURABLE_EXPRESS"
+            if product.allows_immediate:
+                segment = "MANUFACTURABLE_IMMEDIATE"
             elif product.track_inventory:
                 segment = "MANUFACTURABLE_STOCKED"
             else:
@@ -449,7 +449,7 @@ class ProductSelector:
             "buys": bool(product.can_be_purchased),
             "tracks_stock": bool(product.track_inventory),
             "manufactures": manufactures,
-            "express": bool(product.is_express),
+            "immediate_delivery": bool(product.allows_immediate),
             "recurring": product.product_type == Type.SUBSCRIPTION,
             "used_in_production": used_in_production,
             "has_variants": bool(product.has_variants),

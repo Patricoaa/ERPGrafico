@@ -19,59 +19,6 @@ from core.utils import generic_upload_path, get_current_date
 from core.validators import validate_file_size, validate_image_extension
 
 
-class ProductManufacturingProfile(models.Model):
-    """
-    Perfil de fabricación para productos de tipo MANUFACTURABLE.
-    Extrae los campos mfg_* de Product a un modelo 1:1 opcional.
-    T-44: https://docs.arquitectura-django/#t-44
-
-    Obsoleto (#402): ya no se lee ni se escribe. La fuente de verdad son los campos
-    mfg_* de Product, que es lo que escribe la ficha. Se elimina en la fase 4 del #402.
-    """
-
-    product = models.OneToOneField(
-        "Product",
-        on_delete=models.CASCADE,
-        related_name="manufacturing_profile",
-        verbose_name=_("Producto"),
-    )
-
-    # Stage Enablers
-    mfg_auto_finalize = models.BooleanField(
-        _("Finalizar Automáticamente"),
-        default=False,
-        help_text=_(
-            "Si se activa, la OT se marcará como Terminada automáticamente al generarse (Flujo Express)"
-        ),
-    )
-    mfg_enable_prepress = models.BooleanField(_("Habilitar Pre-Impresión"), default=False)
-    mfg_enable_press = models.BooleanField(_("Habilitar Impresión"), default=False)
-    mfg_enable_postpress = models.BooleanField(_("Habilitar Post-Impresión"), default=False)
-
-    # Pre-Press Options
-    mfg_prepress_design = models.BooleanField(_("Pre-Impresión: Diseño Requerido"), default=False)
-    mfg_prepress_specs = models.BooleanField(_("Pre-Impresión: Especificaciones"), default=False)
-    mfg_prepress_folio = models.BooleanField(_("Pre-Impresión: Folio"), default=False)
-
-    # Press Options
-    mfg_press_offset = models.BooleanField(_("Impresión: Offset"), default=False)
-    mfg_press_digital = models.BooleanField(_("Impresión: Digital"), default=False)
-    mfg_press_special = models.BooleanField(_("Impresión: Especial"), default=False)
-
-    # Post-Press Options
-    mfg_postpress_finishing = models.BooleanField(_("Post-Impresión: Acabados"), default=False)
-    mfg_postpress_binding = models.BooleanField(
-        _("Post-Impresión: Encuadernación/Troquelado"), default=False
-    )
-
-    class Meta:
-        verbose_name = _("Perfil de Fabricación")
-        verbose_name_plural = _("Perfiles de Fabricación")
-
-    def __str__(self):
-        return f"MfgProfile → {self.product_id}"
-
-
 class ProductCategory(TimeStampedModel):
     # NOTE: created_at / updated_at heredados de TimeStampedModel (T-14).
     name = models.CharField(_("Nombre"), max_length=100)
@@ -411,18 +358,13 @@ class Product(models.Model):
             "Indica si este producto tiene componentes definidos que se asignarán a órdenes de trabajo"
         ),
     )
-    requires_advanced_manufacturing = models.BooleanField(
-        _("Requiere Fabricación Avanzada"),
+    # ADR-0204: a permission, not a mode. A line of such a product is delivered on the
+    # spot (its OT is created and finished at dispatch) unless it asks for stages or design.
+    allows_immediate_delivery = models.BooleanField(
+        _("Permite entrega inmediata"),
         default=False,
         help_text=_(
-            "Habilita campos personalizados al vender este producto desde POS o ordenes de venta"
-        ),
-    )
-    mfg_auto_finalize = models.BooleanField(
-        _("Finalizar Automáticamente"),
-        default=False,
-        help_text=_(
-            "Si se activa, la OT se marcará como Terminada automáticamente al generarse (Flujo Express)"
+            "La venta se entrega al momento: la OT se crea y se cierra sola si la línea no pide etapas"
         ),
     )
 
@@ -734,7 +676,7 @@ class Product(models.Model):
                 {
                     "id": "manufacturing",
                     "label": "Fabricación",
-                    "fields": ["has_bom", "requires_advanced_manufacturing"],
+                    "fields": ["has_bom", "allows_immediate_delivery"],
                 },
                 {
                     "id": "subscription",
@@ -758,7 +700,7 @@ class Product(models.Model):
         }
         field_config = {
             "has_bom": {"visible_if": {"field": "product_type", "equals": "MANUFACTURABLE"}},
-            "requires_advanced_manufacturing": {
+            "allows_immediate_delivery": {
                 "visible_if": {"field": "product_type", "equals": "MANUFACTURABLE"}
             },
             "uom": {"visible_if": {"field": "product_type", "in": ["STORABLE", "MANUFACTURABLE"]}},
@@ -832,8 +774,8 @@ class Product(models.Model):
             if self.pk is None and self.track_inventory is None:
                 self.track_inventory = self.product_type == self.Type.STORABLE
 
-            # Express manufacturables never track finished-good inventory.
-            if self.is_express:
+            # Products delivered on the spot never track finished-good inventory.
+            if self.allows_immediate:
                 self.track_inventory = False
 
         # Manufacturables are made, never bought: purchasing them would bypass the BOM cost.
@@ -906,44 +848,25 @@ class Product(models.Model):
             else:
                 self.variant_display_name = f"{self.parent_template.name} (Variante)"
 
-        # BOM Requirement for Express Products
-        # Express products (mfg_auto_finalize=True) MUST have a BOM
-        if self.is_express and not self.parent_template:
+        # A product delivered on the spot needs a BOM to build its OT from.
+        if self.allows_immediate and not self.parent_template:
             self.has_bom = True
 
         super().save(*args, **kwargs)
 
     def _normalize_manufacturing_mode(self):
-        """A manufacturable is exactly one of Express or Advanced (#402, phase 0).
-
-        ``mfg_auto_finalize`` decides; ``requires_advanced_manufacturing`` is its complement.
-        Both flags off used to make a third, unselectable "Simple" mode (no work order),
-        which the product form displayed as Advanced: it now becomes Advanced. Other types
-        carry neither flag.
-        """
-        if self.product_type == self.Type.MANUFACTURABLE:
-            self.mfg_auto_finalize = bool(self.mfg_auto_finalize)
-            self.requires_advanced_manufacturing = not self.mfg_auto_finalize
-        else:
-            self.mfg_auto_finalize = False
-            self.requires_advanced_manufacturing = False
+        """Only a manufacturable may allow immediate delivery (#402, ADR-0204)."""
+        self.allows_immediate_delivery = (
+            self.product_type == self.Type.MANUFACTURABLE and bool(self.allows_immediate_delivery)
+        )
 
     @property
-    def is_express(self):
-        """Express flow: the single reader of the manufacturing mode.
-
-        The product's own ``mfg_auto_finalize`` is the source of truth: it is what the
-        product form writes. ``ProductManufacturingProfile`` (T-44) is no longer read,
-        because nothing kept it in sync (#402).
-        """
-        return self.product_type == self.Type.MANUFACTURABLE and bool(self.mfg_auto_finalize)
+    def allows_immediate(self):
+        """Whether a sale of this product may be delivered on the spot (ADR-0204): the
+        single reader of ``allows_immediate_delivery``; each sale line then decides."""
+        return self.product_type == self.Type.MANUFACTURABLE and bool(self.allows_immediate_delivery)
 
     # BOM-related helpers
-    @property
-    def is_express_variant(self):
-        """Check if this is an Express variant (has parent and is Express)."""
-        return self.parent_template is not None and self.is_express
-
     def has_active_bom(self):
         """Check if this product has an active BOM assigned."""
         if hasattr(self, "_prefetched_objects_cache") and "boms" in self._prefetched_objects_cache:
@@ -953,18 +876,17 @@ class Product(models.Model):
     @property
     def requires_bom_validation(self):
         """
-        Express products/variants require a BOM.
+        Products (and variants) that allow immediate delivery require a BOM.
         Returns True if this product should have a BOM but doesn't.
         """
-        # Only Express products (auto-finalize) require BOM validation
-        if not self.is_express:
+        if not self.allows_immediate:
             return False
 
         # Templates with variants don't need their own BOM
         if self.has_variants:
             return False
 
-        # Express products and variants without an active BOM need validation
+        # Without an active BOM there is nothing to build the OT from
         return not self.has_active_bom()
 
     # Helpers to get effective accounts (delegados a ProductTypeStrategy)

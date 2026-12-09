@@ -41,7 +41,7 @@ def bom_env(db):
         name="Fabricado",
         internal_code="F-P26",
         product_type=Product.Type.MANUFACTURABLE,
-        mfg_auto_finalize=True,  # Express: availability comes from its BOM (#402: no "Simple")
+        allows_immediate_delivery=True,  # Express: availability comes from its BOM (#402: no "Simple")
         uom=uom,
         category=prod_cat,
     )

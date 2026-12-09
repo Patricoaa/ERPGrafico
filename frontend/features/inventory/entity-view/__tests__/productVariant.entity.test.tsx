@@ -13,7 +13,7 @@ const variant = (over: Partial<Product>): Product => ({
 
 const ROWS = [
     variant({}),
-    variant({ id: 2, internal_code: "TAR-AZU", price_mode: "FIXED", list_price_gross: 1500, current_stock: 0, mfg_auto_finalize: true }),
+    variant({ id: 2, internal_code: "TAR-AZU", price_mode: "FIXED", list_price_gross: 1500, current_stock: 0, allows_immediate_delivery: true }),
     variant({ id: 3, internal_code: "TAR-VER", price_mode: "OPEN", list_price_gross: null }),
 ]
 

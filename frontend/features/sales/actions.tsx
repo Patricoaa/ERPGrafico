@@ -123,12 +123,10 @@ export const saleOrderActions: ActionRegistry<ActionDoc> = {
                 icon: FileEdit,
                 requiredPermissions: ['production.add_workorder'],
                 checkAvailability: (order) => {
-                    // Show if there is at least one line with advanced manufacturing pending
+                    // Show if a workshop line (ADR-0204) still waits for its OT
                     const lines = order.lines || order.items || []
                     return lines.some((l: Record<string, unknown>) =>
-                        l.product_type === 'MANUFACTURABLE' &&
-                        l.requires_advanced_manufacturing &&
-                        !l.work_order_summary
+                        l.fulfillment_mode === 'WORKSHOP' && !l.work_order_summary
                     )
                 }
             }

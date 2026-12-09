@@ -306,9 +306,7 @@ export function useOrderActionEngine({ order, posSessionId = null, onActionSucce
                             initialData: {
                                 sale_order: order.id?.toString(),
                                 sale_line: (order.lines || order.items || []).find((l: OrderLine) =>
-                                    l.product_type === 'MANUFACTURABLE' &&
-                                    l.requires_advanced_manufacturing &&
-                                    !l.work_order_summary
+                                    l.fulfillment_mode === 'WORKSHOP' && !l.work_order_summary
                                 )?.id?.toString(),
                             },
                         }}

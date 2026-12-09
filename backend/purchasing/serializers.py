@@ -25,7 +25,6 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
 
     track_inventory = serializers.SerializerMethodField()
     has_bom = serializers.SerializerMethodField()
-    requires_advanced_manufacturing = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseLine
@@ -47,7 +46,6 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
             "quantity_pending",
             "track_inventory",
             "has_bom",
-            "requires_advanced_manufacturing",
         ]
         read_only_fields = ["subtotal", "quantity_received", "quantity_invoiced", "quantity_pending"]
 
@@ -57,8 +55,6 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
     def get_has_bom(self, obj):
         return obj.product.has_bom if obj.product else False
 
-    def get_requires_advanced_manufacturing(self, obj):
-        return obj.product.requires_advanced_manufacturing if obj.product else False
 
     def validate(self, data):
         product, uom = data.get('product'), data.get('uom')

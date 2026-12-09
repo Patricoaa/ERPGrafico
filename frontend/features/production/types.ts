@@ -267,8 +267,7 @@ export interface ProductMinimal {
     has_variants?: boolean
     track_inventory?: boolean
     requires_bom_validation?: boolean
-    requires_advanced_manufacturing?: boolean
-    mfg_auto_finalize?: boolean
+    allows_immediate_delivery?: boolean
     receiving_warehouse?: number | string | { id: number; name: string }
     preferred_supplier?: number | string | { id: number; name: string }
     preferred_supplier_name?: string

@@ -18,7 +18,7 @@ vi.mock("@/hooks/useSaleOrderSearch", () => ({
                 number: "105",
                 date: "2026-10-01",
                 customer: { name: "Imprenta Cliente" },
-                lines: [{ product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true, quantity: 2, unit_price: 10 }],
+                lines: [{ product_type: "MANUFACTURABLE", fulfillment_mode: "WORKSHOP", quantity: 2, unit_price: 10 }],
             },
         ],
         loading: false,
@@ -35,12 +35,12 @@ vi.mock("@/lib/api", () => ({
                 lines: [
                     {
                         id: 91, product: { id: 3, name: "Volante", code: "VOL" }, product_name: "Volante",
-                        product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true,
+                        product_type: "MANUFACTURABLE", fulfillment_mode: "WORKSHOP",
                         quantity: 500, uom: 1, uom_name: "un", work_order_summary: null,
                     },
                     {
                         id: 92, product: { id: 3, name: "Volante", code: "VOL" }, product_name: "Volante",
-                        product_type: "MANUFACTURABLE", requires_advanced_manufacturing: true,
+                        product_type: "MANUFACTURABLE", fulfillment_mode: "WORKSHOP",
                         quantity: 1000, uom: 1, uom_name: "un", work_order_summary: null,
                     },
                 ],

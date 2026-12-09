@@ -69,11 +69,10 @@ def resolve_fulfillment_mode(sale_line: SaleLine) -> str | None:
 
     if not _is_manufacturable(sale_line):
         return None
-    # ADR-0204: `mfg_auto_finalize` ("Express") now means the product *allows* immediate
-    # fulfillment; it is a permission, the line decides.
+    # ADR-0204: `allows_immediate_delivery` is a permission; the line decides.
     product = sale_line.product
     data = sale_line.manufacturing_data or {}
-    if not product.is_express:
+    if not product.allows_immediate:
         # Phase 3: a stocked product without the line's own specs ships from the warehouse.
         if product.track_inventory and not has_own_specs(data):
             return SaleLine.FulfillmentMode.STOCK

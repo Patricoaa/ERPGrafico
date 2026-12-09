@@ -50,8 +50,8 @@ export interface NoteLineItem {
     productType?: string
     trackInventory?: boolean
     hasBom?: boolean
-    requiresAdvancedManufacturing?: boolean
-    mfgAutoFinalize?: boolean
+    /** The product allows immediate delivery (ADR-0204); otherwise it goes to the workshop. */
+    allowsImmediateDelivery?: boolean
     /** Derived: whether this line triggers a stock move */
     createsStockMove?: boolean
 

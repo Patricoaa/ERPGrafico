@@ -18,7 +18,6 @@ from inventory.models import (
     Location,
     Product,
     ProductCategory,
-    ProductManufacturingProfile,
     UoM,
     UoMCategory,
 )
@@ -156,10 +155,10 @@ def _material(wo, component, qty="2", **kwargs):
 def test_express_ot_is_finalized_and_consumes_its_bom(
     sale_line_factory, manufacturable_product, make_product, category, warehouse
 ):
-    """mfg_auto_finalize used to call MATERIAL_ASSIGNMENT → FINISHED, which the stage
+    """allows_immediate_delivery used to call MATERIAL_ASSIGNMENT → FINISHED, which the stage
     allowlist rejects; the error was swallowed and the OT stayed in draft."""
     manufacturable_product.category = category
-    manufacturable_product.mfg_auto_finalize = True  # legacy field: no profile exists in real data
+    manufacturable_product.allows_immediate_delivery = True
     manufacturable_product.save()
     component = make_product()
     bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
@@ -172,19 +171,6 @@ def test_express_ot_is_finalized_and_consumes_its_bom(
     assert wo.current_stage == Stage.FINISHED
     assert wo.status == WorkOrder.Status.FINISHED
     assert ProductionConsumption.objects.filter(work_order=wo, product=component).exists()
-
-
-@pytest.mark.django_db
-def test_express_flag_is_read_from_the_product_not_the_stale_profile(manufacturable_product):
-    """#402: the T-44 profile is never written by the form, so it must not override the product."""
-    assert manufacturable_product.is_express is False
-    manufacturable_product.mfg_auto_finalize = True
-    manufacturable_product.save()
-    assert manufacturable_product.is_express is True
-
-    ProductManufacturingProfile.objects.create(product=manufacturable_product, mfg_auto_finalize=False)
-    manufacturable_product.refresh_from_db()
-    assert manufacturable_product.is_express is True
 
 
 # ── 2. finalize_production ──────────────────────────────────────────────────
@@ -543,7 +529,6 @@ def test_failed_ot_creation_at_sale_confirmation_leaves_a_task(
     from sales.models import SaleOrder
     from sales.services import SalesService
 
-    manufacturable_product.requires_advanced_manufacturing = True
     manufacturable_product.track_inventory = False
     manufacturable_product.save()
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
@@ -713,7 +698,7 @@ def test_work_orders_are_annulled_not_deleted(api_client, work_order_factory):
 
 
 def _express(product):
-    product.mfg_auto_finalize = True
+    product.allows_immediate_delivery = True
     product.save()
     return product
 
@@ -830,15 +815,14 @@ def test_frozen_quick_line_stays_quick_when_the_product_becomes_advanced(
     BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
     line = sale_line_factory(fulfillment_mode="QUICK")
 
-    manufacturable_product.mfg_auto_finalize = False
+    manufacturable_product.allows_immediate_delivery = False
     manufacturable_product.save()
     line.refresh_from_db()
 
     assert fulfillment_mode_of(line) == "QUICK"
     data = SaleLineSerializer(line).data
     assert data["fulfillment_mode"] == "QUICK"
-    assert data["mfg_auto_finalize"] is True
-    assert data["requires_advanced_manufacturing"] is False
+    assert data["allows_immediate_delivery"] is False  # the product's permission, now off
 
 
 @pytest.mark.django_db

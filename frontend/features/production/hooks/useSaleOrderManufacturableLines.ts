@@ -16,9 +16,8 @@ export function useSaleOrderManufacturableLines(
       const lines: SaleOrderLine[] = res.data.lines ?? []
       return lines.filter(
         (l) =>
-          l.product_type === 'MANUFACTURABLE' &&
-          l.requires_advanced_manufacturing &&
-          !l.work_order_summary
+          // Workshop lines (ADR-0204) still waiting for their OT
+          l.fulfillment_mode === 'WORKSHOP' && !l.work_order_summary
       )
     },
     enabled:
