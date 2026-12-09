@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.156](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.155...v0.4.156) (2026-12-09)
+
+
+### ✨ Features
+
+* **mfg:** ficha «Permite entrega inmediata» y etapas por defecto en la línea ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402) fase 2) ([283365e](https://github.com/Patricoaa/ERPGrafico/commit/283365e1bb83fa9e61904b533b98f8e08487beba))
+
 ### [0.4.155](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.154...v0.4.155) (2026-12-09)
 
 
