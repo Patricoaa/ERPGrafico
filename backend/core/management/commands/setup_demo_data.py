@@ -18,7 +18,7 @@ from accounting.models import (
     JournalEntry,
     JournalItem,
 )
-from accounting.services import AccountingService
+from accounting.services import AccountingService, JournalEntryService
 from accounting.vat import gross_from_net, net_from_gross
 from contacts.models import Contact
 from contacts.partner_models import (
@@ -1181,7 +1181,6 @@ class Command(BaseCommand):
             date=timezone.localdate(),
             description="Asiento de Apertura 2026 (Suscripción y Pago de Capital)",
             reference="OPEN-2026",
-            status=JournalEntry.State.POSTED,
         )
         entry._is_system_closing_entry = True
         entry.save()
@@ -1284,6 +1283,15 @@ class Command(BaseCommand):
                 debit=0,
                 credit=total_bank,
             )
+
+        self._post_demo_entry(entry)
+
+    def _post_demo_entry(self, entry):
+        """Publica el asiento por la vía validada; sin apuntes, no deja asiento."""
+        if entry.items.exists():
+            JournalEntryService.post_entry(entry)
+        else:
+            JournalEntryService.discard(entry)
 
     def _create_groups(self):
         """Creates standard functional groups (departments)."""
@@ -1464,7 +1472,6 @@ class Command(BaseCommand):
             date=timezone.localdate(),
             description="Carga Inicial de Inventario (Demo Data)",
             reference="INIT-STOCK",
-            status=JournalEntry.State.POSTED,
         )
         entry._is_system_closing_entry = True
         entry.save()
@@ -1591,6 +1598,7 @@ class Command(BaseCommand):
                     label="Contrapartida Carga Inicial Inventario",
                 )
 
+        self._post_demo_entry(entry)
         self.stdout.write(
             f"  ✓ Initial stock added for {count} products. Total value: ${total_value:,.0f}"
         )
