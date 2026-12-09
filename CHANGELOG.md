@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.160](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.159...v0.4.160) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** annotate reserved qty on product detail to avoid N+1 fallback ([e612cf7](https://github.com/Patricoaa/ERPGrafico/commit/e612cf79ab52b2f2b39fa246dc9f3ff504a50ea6))
+
 ### [0.4.159](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.158...v0.4.159) (2026-12-09)
 
 
