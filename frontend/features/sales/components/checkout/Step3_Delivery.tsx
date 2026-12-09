@@ -8,7 +8,7 @@ import { deliveryCheckoutEditable, productIdOf, type DeliveryCheckoutRow } from 
 
 import { type CheckoutDeliveryData, type SaleOrderLine } from "../../types"
 import { cn } from "@/lib/utils"
-import { manufacturingModeOf } from "@/lib/manufacturing-mode"
+import { lineFulfillmentMode } from "@/lib/manufacturing-mode"
 
 interface Step3_DeliveryProps {
     deliveryData: CheckoutDeliveryData
@@ -71,9 +71,9 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
         )
     }
 
-    // For mixed/physical modes: Advanced lines ship only once their work order is finished
-    // (Express finalizes its OT at dispatch; #402: there is no "Simple" mode).
-    const strictManufacturableItems = orderLines.filter(line => manufacturingModeOf(line) === 'ADVANCED');
+    // For mixed/physical modes: workshop lines ship only once their work order is finished;
+    // quick lines finalize theirs at dispatch (ADR-0204).
+    const strictManufacturableItems = orderLines.filter(line => lineFulfillmentMode(line) === 'WORKSHOP');
 
     const hasRestrictedItems = strictManufacturableItems.length > 0;
 

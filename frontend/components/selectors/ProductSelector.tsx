@@ -353,11 +353,11 @@ export function ProductSelector({
 
                                                 {manufacturingModeOf(product) === 'ADVANCED' ? (
                                                     <Chip intent="primary" size="xs" className="text-3xs h-4 px-1.5">
-                                                        Fab: Avanzada
+                                                        Fab: Taller
                                                     </Chip>
                                                 ) : manufacturingModeOf(product) === 'EXPRESS' ? (
                                                     <Chip intent="warning" size="xs" className="text-3xs h-4 px-1.5">
-                                                        Fab: Express
+                                                        Fab: Inmediata
                                                     </Chip>
                                                 ) : null}
                                             </div>
