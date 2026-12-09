@@ -1,8 +1,7 @@
 "use client"
 
-import { usePathname, useSearchParams } from "next/navigation"
-import { useState, useMemo } from "react"
-import dynamic from "next/dynamic"
+import { usePathname } from "next/navigation"
+import { useMemo } from "react"
 import { PageHeader } from "@/components/shared"
 import { useBanks } from "@/features/treasury"
 import { useViewModePreference } from "@/hooks/useViewModePreference"
@@ -17,19 +16,10 @@ import {
 import { buildHeaderConfigFromTab, overrideHeaderConfig } from "@/lib/navigation-helpers"
 import { getModuleHeaderConfig } from "@/lib/module-registry"
 
-const TreasurySettingsModal = dynamic(
-  () => import("@/features/treasury").then(m => ({ default: m.TreasurySettingsModal })),
-  { ssr: false },
-)
-
 export function TreasuryHeader() {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const { banks } = useBanks()
   const { getViewModeUrl } = useViewModePreference()
-  const [isSettingsOpen, setIsSettingsOpen] = useState(searchParams.get("modal") === "settings")
-  const settingsAction = useMemo(() => ({ label: "Configuración de Tesorería", open: () => setIsSettingsOpen(true) }), [])
-  const initialSection = searchParams.get("tab") || undefined
 
   const segments = pathname.split("/").filter(Boolean)
   const currentSegment = segments[1] || "operaciones"
@@ -126,11 +116,7 @@ export function TreasuryHeader() {
         iconName={config.iconName}
         variant="minimal"
         navigation={navigation}
-        settings={settingsAction}
       />
-      {isSettingsOpen && (
-        <TreasurySettingsModal onOpenChange={setIsSettingsOpen} initialSection={initialSection} />
-      )}
     </>
   )
 }

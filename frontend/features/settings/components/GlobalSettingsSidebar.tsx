@@ -10,6 +10,8 @@ import {
     ListTree,
     Package,
     Palette,
+    Plug,
+    CreditCard,
     Receipt,
     Scale,
     ShieldCheck,
@@ -54,6 +56,13 @@ const sections: RailNavSection[] = [
             { label: "Tareas", value: "workflow_tasks", icon: ListTodo },
             { label: "Notificaciones", value: "workflow_notifications", icon: Bell },
             { label: "Políticas", value: "workflow_policies", icon: ShieldCheck },
+        ],
+    },
+    {
+        label: "Integraciones",
+        items: [
+            { label: "SimpleAPI", value: "integrations_simpleapi", icon: Plug },
+            { label: "TUU", value: "integrations_tuu", icon: CreditCard },
         ],
     },
 ]

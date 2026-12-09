@@ -76,7 +76,7 @@ export function RcvImportsClientView() {
                     table={rcvImportViews.table}
                     card={rcvImportViews.card}
                     emptyTitle="Aún no hay importaciones"
-                    emptyDescription="Activa la importación automática en Contabilidad → Configuración → RCV / SII o usa «Sincronizar ahora»."
+                    emptyDescription="Activa la importación automática en Configuración Global → Integraciones → SimpleAPI o usa «Sincronizar ahora»."
                     emptyAction={importAction}
                     onResetFilters={search.clearAll}
                 />

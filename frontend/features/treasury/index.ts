@@ -44,6 +44,7 @@ export {
 } from './hooks/useTerminalSync'
 export { useTerminalBatchMutations } from './hooks/useTerminalBatchMutations'
 export { useTerminalProviders, useTerminalDevices } from './hooks/useTerminalProviders'
+export { terminalProviderApiKeyEntity, terminalProviderApiKeyViews } from './entity-view/terminalProviderApiKey.entity'
 export { useBanks, usePaymentMethods } from './hooks/useMasterData'
 export { useTreasuryMovements } from './hooks/useTreasuryMovements'
 export { useTerminalMovements } from './hooks/useTerminalMovements'
@@ -131,4 +132,3 @@ export type { StatementLineUnmatchActionsCtx } from './components/statementLineU
 export { terminalSyncRunEntity, terminalSyncRunViews, terminalSyncRunStatus, terminalSyncRunDetail, formatTerminalSyncDuration } from './entity-view/terminalSyncRun.entity'
 export { loanInstallmentEntity, loanInstallmentViews, type LoanInstallmentRow } from './entity-view/loanInstallment.entity'
 export { POSExternalReasonModal } from './components/POSExternalReasonModal'
-export { TreasurySettingsModal } from './components/TreasurySettingsModal'

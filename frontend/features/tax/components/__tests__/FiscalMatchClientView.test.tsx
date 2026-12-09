@@ -230,7 +230,7 @@ describe("FiscalMatchClientView", () => {
         m.counts = { ...counts, start_date: null }
         const { unmount } = render(<FiscalMatchClientView />)
         expect(screen.getByText("Configure la fecha de inicio del cuadre")).toBeInTheDocument()
-        expect(screen.getByRole("link", { name: "Ir a la configuración" })).toHaveAttribute("href", "/accounting/settings/rcv")
+        expect(screen.getByRole("link", { name: "Ir a la configuración" })).toHaveAttribute("href", "/accounting/rcv/cuadre?modal=settings&tab=cuadre")
         unmount()
 
         m.counts = counts

@@ -100,7 +100,7 @@ describe("TerminalSalesClientView", () => {
     it("sin filtros y sin filas muestra el estado vacío sin sincronizaciones", () => {
         render(<TerminalSalesClientView />)
         expect(screen.getByText("Aún no hay ventas sincronizadas")).toBeInTheDocument()
-        expect(screen.getByText("Activa la sincronización en Tesorería → Configuración o usa «Sincronizar ahora».")).toBeInTheDocument()
+        expect(screen.getByText("Activa la sincronización en Configuración Global → Integraciones → TUU o usa «Sincronizar ahora».")).toBeInTheDocument()
     })
 
     it("con filtros y sin filas muestra el vacío filtrado, no el de sin sincronizaciones", () => {

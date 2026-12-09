@@ -260,5 +260,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0195](0195-quien-se-une-hereda-el-modo-de-caja.md) | Quien se une a una caja POS hereda el modo de quien la abrió; `join_session` deja de recibir `mode` y la sesión expone `opener_mode` (#590) | Accepted |
 | [0196](0196-respuesta-ligera-de-sesiones-de-caja.md) | Las sesiones de caja envían una caja ligera en `terminal_details` y el listado no lleva `cash_movements` (#592) | Accepted |
 | [0197](0197-lectura-de-la-bitacora-de-acciones.md) | Leer la bitácora de acciones (`action-logs/`) exige `core.view_actionlog` (#581) | Accepted |
+| [0198](0198-integraciones-en-configuracion-global.md) | SimpleAPI y TUU se configuran en Configuración Global → Integraciones; la key TUU sigue en el proveedor y se quita con `DELETE terminal-providers/{id}/api-key/` | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

@@ -1,15 +1,15 @@
 "use client"
 
 import { useState, lazy, Suspense } from "react"
-import { Settings, Percent, FileText } from "lucide-react"
+import { Settings, Percent, Scale } from "lucide-react"
 import { BaseModal, DrawerLayout, RailNav, SettingsSaveBody, SettingsSaveStatusProvider, type RailNavSection } from "@/components/shared"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
 const VatRatesView = lazy(() =>
     import("@/features/settings").then((m) => ({ default: m.VatRatesView })),
 )
-const RcvSettingsView = lazy(() =>
-    import("@/features/settings").then((m) => ({ default: m.RcvSettingsView })),
+const FiscalMatchSettingsView = lazy(() =>
+    import("@/features/settings").then((m) => ({ default: m.FiscalMatchSettingsView })),
 )
 
 interface AccountingSettingsModalProps {
@@ -23,7 +23,7 @@ const sections: RailNavSection[] = [
         label: "Contabilidad",
         items: [
             { label: "Tasas IVA", value: "vat-rates", icon: Percent },
-            { label: "RCV / SII", value: "rcv", icon: FileText },
+            { label: "Cuadre", value: "cuadre", icon: Scale },
         ],
     },
 ]
@@ -33,7 +33,9 @@ export function AccountingSettingsModal({
     onOpenChange,
     initialSection = "vat-rates",
 }: AccountingSettingsModalProps) {
-    const [activeSection, setActiveSection] = useState(initialSection)
+    const [activeSection, setActiveSection] = useState(
+        sections[0].items.some((item) => item.value === initialSection) ? initialSection : "vat-rates",
+    )
 
     return (
         <SettingsSaveStatusProvider>
@@ -41,7 +43,7 @@ export function AccountingSettingsModal({
             open={open}
             onOpenChange={onOpenChange}
             title="Configuración de Contabilidad"
-            description="Tasas de IVA, RCV y parámetros del SII"
+            description="Tasas de IVA y cuadre de documentos"
             icon={<Settings className="h-6 w-6 text-primary" />}
             size="full"
             variant="raw"
@@ -67,7 +69,7 @@ export function AccountingSettingsModal({
                     <SettingsSaveBody>
                         <div className="flex-1 min-h-0 min-w-0 flex flex-col">
                             {activeSection === "vat-rates" && <Suspense fallback={null}><VatRatesView /></Suspense>}
-                            {activeSection === "rcv" && <Suspense fallback={null}><RcvSettingsView /></Suspense>}
+                            {activeSection === "cuadre" && <Suspense fallback={null}><FiscalMatchSettingsView /></Suspense>}
                         </div>
                     </SettingsSaveBody>
                 </DrawerLayout>

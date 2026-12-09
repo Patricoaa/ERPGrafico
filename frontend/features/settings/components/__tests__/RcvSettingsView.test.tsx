@@ -105,12 +105,10 @@ describe("RcvSettingsView", () => {
         expect(screen.queryByRole("button", { name: "Agregar API key" })).toBeNull()
     })
 
-    it("muestra la sección Cuadre con la ventana TUU", () => {
+    it("no incluye el Cuadre: vive en la configuración de Contabilidad", () => {
         render(<RcvSettingsView />)
-        expect(screen.getByText("Cuadre")).toBeTruthy()
-        expect(screen.getByRole("button", { name: "Fecha de inicio del cuadre" })).toBeTruthy()
-        const input = screen.getByRole("spinbutton", { name: "Ventana del cuadre TUU en minutos" }) as HTMLInputElement
-        expect(input.value).toBe("15")
+        expect(screen.queryByText("Cuadre")).toBeNull()
+        expect(screen.queryByRole("spinbutton", { name: "Ventana del cuadre TUU en minutos" })).toBeNull()
     })
 
     it("organiza cada ajuste en una fila con controles ligeros", () => {
