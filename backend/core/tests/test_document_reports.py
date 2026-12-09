@@ -136,10 +136,12 @@ def distribution(db, contact):
 @pytest.fixture
 def journal_entry(db, account_asset, account_income):
     from accounting.models import JournalEntry
+    from accounting.services import JournalEntryService
 
-    entry = JournalEntry.objects.create(date=date(2026, 11, 30), description="Venta de prueba", reference="FAC-1", status="POSTED")
+    entry = JournalEntry.objects.create(date=date(2026, 11, 30), description="Venta de prueba", reference="FAC-1", status="DRAFT")
     entry.items.create(account=account_asset, debit=Decimal("1190"), credit=Decimal("0"))
     entry.items.create(account=account_income, debit=Decimal("0"), credit=Decimal("1190"))
+    JournalEntryService.post_entry(entry)
     return entry
 
 
@@ -279,6 +281,7 @@ def test_query_count_does_not_grow_with_lines(
     journal_entry, account_asset, account_income, payroll, payroll_concept, bank_statement, accounting_period, terminal_batch, cash_account
 ):
     from accounting.models import JournalEntry
+    from accounting.services import JournalEntryService
     from hr.models import PayrollItem
     from treasury.models import BankStatementLine, TreasuryMovement
 
@@ -287,14 +290,15 @@ def test_query_count_does_not_grow_with_lines(
     def add_lines(n: int) -> None:
         for _ in range(n):
             i = next(counter)
-            journal_entry.items.create(account=account_asset, debit=Decimal("10"), credit=Decimal("0"))
             PayrollItem.objects.create(payroll=payroll, concept=payroll_concept, amount=Decimal("1000"))
             BankStatementLine.objects.create(
                 statement=bank_statement, line_number=i + 10, transaction_date=date(2026, 11, 3), description="Abono",
                 credit=Decimal("100"), balance=Decimal("100"),
             )
-            entry = JournalEntry.objects.create(date=date(2026, 11, 2), description="Otro", status="POSTED", accounting_period=accounting_period)
-            entry.items.create(account=account_income, debit=Decimal("0"), credit=Decimal("10"))
+            entry = JournalEntry.objects.create(date=date(2026, 11, 2), description="Otro", status="DRAFT", accounting_period=accounting_period)
+            entry.items.create(account=account_asset, debit=Decimal("10"), credit=0)
+            entry.items.create(account=account_income, debit=0, credit=Decimal("10"))
+            JournalEntryService.post_entry(entry)
             TreasuryMovement.objects.create(
                 movement_type="INBOUND", payment_method="CARD_TERMINAL", to_account=cash_account, amount=Decimal("100"),
                 date=date(2026, 11, 29), terminal_batch=terminal_batch, status="POSTED",

@@ -23,8 +23,11 @@ def test_account_type_frozen_once_it_has_entries(api_client, account_asset):
     url = f"/api/accounting/accounts/{account_asset.pk}/"
     assert api_client.patch(url, {"account_type": AccountType.LIABILITY}, format="json").status_code == 200
     account_asset.refresh_from_db()
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="POSTED")
+    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="DRAFT")
     JournalItem.objects.create(entry=entry, account=account_asset, debit=Decimal("10"), credit=0)
+    JournalItem.objects.create(entry=entry, account=account_asset, debit=0, credit=Decimal("10"))
+    from accounting.services import JournalEntryService
+    JournalEntryService.post_entry(entry)
 
     res = api_client.patch(url, {"account_type": AccountType.ASSET}, format="json")
     assert res.status_code == 422
@@ -67,8 +70,11 @@ def test_treasury_account_gl_frozen_once_it_has_movements(api_client, account_as
 def test_frozen_fields_exposed_for_forms(api_client, account_asset):
     url = f"/api/accounting/accounts/{account_asset.pk}/"
     assert api_client.get(url).data["frozen_fields"] == []
-    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="POSTED")
+    entry = JournalEntry.objects.create(date=timezone.localdate(), description="x", status="DRAFT")
     JournalItem.objects.create(entry=entry, account=account_asset, debit=Decimal("10"), credit=0)
+    JournalItem.objects.create(entry=entry, account=account_asset, debit=0, credit=Decimal("10"))
+    from accounting.services import JournalEntryService
+    JournalEntryService.post_entry(entry)
     assert api_client.get(url).data["frozen_fields"] == ["account_type", "is_category", "parent"]
 
 

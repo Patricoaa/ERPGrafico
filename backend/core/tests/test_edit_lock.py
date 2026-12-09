@@ -321,13 +321,17 @@ def test_bank_and_payment_method_detail_expose_edit_lock_and_list_does_not(api_c
 def test_journal_entry_detail_locks_once_posted(api_client):
     """Asiento contable: borrador editable; publicado es inmutable (se corrige con reversión)."""
     from datetime import date
+    from decimal import Decimal
 
-    from accounting.models import JournalEntry
+    from accounting.models import Account, JournalEntry, JournalItem
+    from accounting.services import JournalEntryService
 
+    account = Account.objects.create(name="Caja", code="1.1.01.001", account_type="ASSET")
     entry = JournalEntry.objects.create(date=date(2026, 1, 5), description="Manual", status="DRAFT")
+    JournalItem.objects.create(entry=entry, account=account, debit=Decimal("100"), credit=0)
+    JournalItem.objects.create(entry=entry, account=account, debit=0, credit=Decimal("100"))
     assert api_client.get(f"/api/accounting/entries/{entry.pk}/").data["edit_lock"]["locked"] is False
-    entry.status = "POSTED"
-    entry.save(update_fields=["status"])
+    JournalEntryService.post_entry(entry)
     lock = api_client.get(f"/api/accounting/entries/{entry.pk}/").data["edit_lock"]
     assert lock["locked"] is True
     assert lock["mutable_fields"] == []

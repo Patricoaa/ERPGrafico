@@ -6,6 +6,7 @@ import pytest
 from django.utils import timezone
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from contacts.models import Contact
 from hr.models import Employee, Payroll
 from tax.models import F29Declaration, TaxPeriod
@@ -77,10 +78,18 @@ def test_f29_payment_creates_a_single_vat_entry_linked_to_the_payment(setup):
         tax_period=TaxPeriod.objects.create(year=2026, month=8),
         declaration_date=timezone.localdate(),
         sales_taxed=Decimal("100000"),
-        journal_entry=JournalEntry.objects.create(
-            date=timezone.localdate(), description="decl", status=JournalEntry.State.POSTED
-        ),
     )
+    # Create a valid journal entry for the declaration
+    decl_entry = JournalEntry.objects.create(
+        date=timezone.localdate(), description="decl", status=JournalEntry.State.DRAFT
+    )
+    # Add balancing items
+    JournalItem.objects.create(entry=decl_entry, account=bank.account, debit=Decimal("100000"), credit=0)
+    JournalItem.objects.create(entry=decl_entry, account=acc["vat"], debit=0, credit=Decimal("100000"))
+    JournalEntryService.post_entry(decl_entry)
+    declaration.journal_entry = decl_entry
+    declaration.save()
+
     payment = F29PaymentService.register_payment(
         declaration.pk, {"amount": Decimal("19000"), "treasury_account_id": bank.pk}
     )

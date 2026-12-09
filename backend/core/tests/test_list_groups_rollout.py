@@ -8,7 +8,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from accounting.models import Account, AccountType, JournalEntry
+from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from inventory.models import (
     InventoryDocument,
     Location,
@@ -50,10 +51,22 @@ def inventory(db):
         StockMove.objects.create(product=product, source_location=vendor, destination_location=internal, quantity=Decimal("1"), unit_cost=Decimal("1"), date=day, description="t")
     for day, kind in zip(DAYS, [InventoryDocument.Type.RECEIPT, InventoryDocument.Type.RECEIPT, InventoryDocument.Type.ADJUSTMENT]):
         InventoryDocument.objects.create(document_type=kind, status=InventoryDocument.Status.DRAFT, date=day, reference="R")
-    for day, status in zip(DAYS, ["DRAFT", "POSTED", "POSTED"]):
-        JournalEntry.objects.create(description="t", date=day, status=status)
+
+    # Create valid journal entries for POSTED entries
     account = Account.objects.create(name="Caja", code="1.1.01.001", account_type=AccountType.ASSET)
     cash = TreasuryAccount.objects.create(name="Caja", account=account, account_type=TreasuryAccount.Type.CASH)
+
+    for i, (day, status) in enumerate(zip(DAYS, ["DRAFT", "POSTED", "POSTED"])):
+        entry = JournalEntry.objects.create(description=f"t{i}", date=day, status=JournalEntry.State.DRAFT)
+        if status == "POSTED":
+            # Add balancing items for POSTED entries
+            JournalItem.objects.create(entry=entry, account=account, debit=Decimal("10"), credit=0)
+            JournalItem.objects.create(entry=entry, account=account, debit=0, credit=Decimal("10"))
+            JournalEntryService.post_entry(entry)
+        else:
+            entry.status = status
+            entry.save()
+
     for day, kind in zip(DAYS, ["INBOUND", "INBOUND", "OUTBOUND"]):
         TreasuryMovement.objects.create(movement_type=kind, to_account=cash if kind == "INBOUND" else None, from_account=cash if kind == "OUTBOUND" else None, amount=Decimal("10"), date=day)
 

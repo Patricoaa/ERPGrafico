@@ -1,11 +1,13 @@
 from decimal import Decimal
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
-from accounting.models import Account, AccountingSettings, AccountType, JournalEntry
+from accounting.models import Account, AccountingSettings, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 from billing.models import Invoice
 from billing.note_checkout_service import NoteCheckoutService
 from billing.note_workflow import NoteWorkflow
@@ -208,13 +210,43 @@ def posted_sale_invoice(comprehensive_setup):
         total=Decimal("11900"),
     )
 
-    # Create journal entry
+    # Create journal entry with proper items
     entry = JournalEntry.objects.create(
         date=timezone.now().date(),
         description=f"Factura {invoice.number}",
-        status=JournalEntry.State.POSTED,
+        status=JournalEntry.State.DRAFT,
+        source_content_type=ContentType.objects.get_for_model(Invoice),
+        source_object_id=invoice.id,
     )
 
+    # Create balancing items for the entry
+    # Dr: Cuentas por Cobrar (total)
+    JournalItem.objects.create(
+        entry=entry,
+        account=setup["accounts"]["receivable"],
+        debit=invoice.total,
+        credit=0,
+        partner=setup["customer"],
+        label=f"CXC: {setup['customer'].name} - {invoice.number}",
+    )
+    # Cr: Ingresos por Ventas (net)
+    JournalItem.objects.create(
+        entry=entry,
+        account=setup["accounts"]["revenue"],
+        debit=0,
+        credit=invoice.total_net,
+        label=f"Ingreso: {invoice.number}",
+    )
+    # Cr: IVA por Pagar (tax)
+    JournalItem.objects.create(
+        entry=entry,
+        account=setup["accounts"]["tax_payable"],
+        debit=0,
+        credit=invoice.total_tax,
+        label=f"IVA: {invoice.number}",
+    )
+
+    JournalEntryService.post_entry(entry)
     invoice.journal_entry = entry
     invoice.save()
 
