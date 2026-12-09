@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.142](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.141...v0.4.142) (2026-12-09)
+
+
+### ✨ Features
+
+* **settings:** administrar las API keys de TUU en su pantalla ([f09c0cc](https://github.com/Patricoaa/ERPGrafico/commit/f09c0cc69f9445d535129be845facf2395fe009b))
+* **settings:** datos para administrar API keys de TUU ([8a2f9f1](https://github.com/Patricoaa/ERPGrafico/commit/8a2f9f1d72175fa72f70172a3706f7dde5e871f4))
+* **settings:** sección Integraciones en Configuración Global ([9097c1f](https://github.com/Patricoaa/ERPGrafico/commit/9097c1fd10db3d0aedbcc235e17029f164207246))
+* **treasury:** acción para quitar la API key de un proveedor de terminal ([fda4cfe](https://github.com/Patricoaa/ERPGrafico/commit/fda4cfea20b974693ae1ab81217fb2f5eb7121f3))
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** los estados vacíos apuntan a Integraciones → TUU ([8d03e9e](https://github.com/Patricoaa/ERPGrafico/commit/8d03e9ef0df48f65a7cbbb6e19507625aff2f0fb))
+
+
+### 📚 Documentation
+
+* **adr:** quién llega a Integraciones desde el menú (ADR-0198) ([8357509](https://github.com/Patricoaa/ERPGrafico/commit/83575095d9534e669ff760e59d6ad4f4570660f8))
+
+
+### ⚙️ Refactors
+
+* **accounting:** el Cuadre tiene su propia sección de ajustes ([8fbae0b](https://github.com/Patricoaa/ERPGrafico/commit/8fbae0b189f586f1858de797d04a89f4da51ea13))
+* **settings:** retirar las rutas antiguas de configuración ([40d46ff](https://github.com/Patricoaa/ERPGrafico/commit/40d46ff2b4b2dff3e24e489b178cfa7515a8e960))
+* **treasury:** la API key deja el drawer del proveedor ([338c7ef](https://github.com/Patricoaa/ERPGrafico/commit/338c7efe38cd24f14cc891f0d410632cda03db8f))
+
 ### [0.4.141](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.140...v0.4.141) (2026-12-08)
 
 
