@@ -39,7 +39,7 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 ### Fases siguientes (#402)
 
 - **Fase 2 — ficha y POS.** Ver la enmienda de abajo.
-- **Fase 3 — stock terminado.** Un fabricable con inventario sale de bodega sin OT mientras haya stock terminado, y solo se fabrica el faltante. Una línea con especificaciones propias (diseño, fases o archivos) siempre va a OT de taller.
+- **Fase 3 — stock terminado.** Ver la enmienda de la fase 3, abajo.
 - **Fase 4 — retiro.** Se eliminan las banderas antiguas del producto y `ProductManufacturingProfile`, y se actualizan los contratos y la analítica.
 
 ## Consecuencias
@@ -57,4 +57,12 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 3. **Checkout.** El paso «Fabricación» aparece con cualquier línea fabricable. Solo es obligatorio configurar las líneas de taller; en una línea que permite entrega inmediata, el vendedor puede agregar etapas (la línea pasa a taller) o volver a entrega inmediata (etapas explícitamente apagadas). El cliente por defecto se rechaza solo si alguna línea va al taller, y se vuelve a revisar en el paso «Fabricación».
 4. **Venta rápida del POS.** Se bloquea solo si alguna línea va al taller (`hasWorkshopItems`). Una venta solo de líneas de entrega inmediata, como una fotocopia, sigue siendo de un clic.
 5. **Una sola regla en ambos lados.** El cliente resuelve el modo con `lineFulfillmentMode` (`@/lib/manufacturing-mode`), la misma regla que `sales/fulfillment.py`; el modo congelado del servidor manda cuando existe.
+
+## Enmienda (2026-12-09) — fase 3: despacho desde stock
+
+1. **Tercer modo, `STOCK`.** Una línea de un producto sin entrega inmediata, con inventario (`track_inventory`) y sin especificaciones propias, sale de bodega. Son especificaciones propias: etapas activas, diseño, archivos, especificaciones o descripciones escritas, folio, tipo de impresión o planificación de taller (`has_own_specs` en `sales/fulfillment.py`; `hasOwnSpecs` en el cliente). Con alguna de ellas, la línea es un trabajo a medida y va al taller, como decidió el usuario.
+2. **Solo se fabrica el faltante.** Al confirmar, antes de que la reserva de la propia orden cuente, se mide el stock disponible de cada producto y se reparte entre sus líneas `STOCK` en orden. Por cada faltante se crea una **OT de reposición** (`WorkOrderService.create_stock_replenishment`): una OT manual del producto por la cantidad faltante, con sus etapas por defecto, ligada a la orden de venta (no a la línea). Al finalizar, deja el producto en bodega; si la venta se anula, la OT se anula con ella. Si su creación falla, la venta queda confirmada y se crea una tarea `OT_CREATION_FAILED`, igual que con las OT de taller.
+3. **El despacho de una línea `STOCK` lo controla el stock, no una OT,** como en un almacenable. La restricción de stock estricta (`restrict_stock_sales`) ya no bloquea fabricables: su faltante se fabrica.
+4. **POS.** Un fabricable de taller ya no se bloquea por falta de stock terminado. Al tope de cantidad por componentes se suma el stock terminado. La venta rápida se bloquea si una línea `STOCK` pide más de lo disponible. En el paso «Fabricación», una línea `STOCK` no exige configuración; si se le agregan especificaciones, pasa al taller y puede volver a stock.
+5. **Límite conocido.** Las líneas de taller de un producto con inventario también reservan stock, aunque su OT fabrique lo suyo. Eso puede crear una OT de reposición de más: es conservador, no deja ventas sin cubrir. Las notas de débito (`billing/note_checkout_service.py`) siguen leyendo las banderas del producto; se revisan en la fase 4.
 

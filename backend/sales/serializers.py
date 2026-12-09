@@ -126,6 +126,9 @@ class SaleLineSerializer(serializers.ModelSerializer):
         # If not manufacturable, we consider "production" as N/A (True for dispatch purposes)
         if not obj.product or not obj.product.strategy.requires_manufacturing_profile:
             return True
+        # A STOCK line ships from the warehouse (ADR-0204 phase 3): stock, not an OT, gates it.
+        if fulfillment_mode_of(obj) == SaleLine.FulfillmentMode.STOCK:
+            return True
 
         # Use prefetched work_orders
         ots = [ot for ot in obj.work_orders.all() if ot.status != "CANCELLED"]

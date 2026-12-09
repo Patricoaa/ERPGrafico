@@ -45,15 +45,15 @@ export function manufacturableBlockReason(p: ManufacturingAvailabilityInput): st
         if ((p.manufacturable_quantity ?? 0) <= 0) return "No hay componentes disponibles para fabricar"
         return null
     }
-    if (mode === "ADVANCED" && p.track_inventory && (p.qty_available ?? 0) <= 0) {
-        return "Sin stock disponible"
-    }
+    // ADVANCED: a stocked product ships its stock and manufactures the shortfall, and an
+    // unstocked one is made to order (ADR-0204 phase 3): never blocked here.
     return null
 }
 
-export type FulfillmentMode = "QUICK" | "WORKSHOP"
+export type FulfillmentMode = "QUICK" | "WORKSHOP" | "STOCK"
 
 export interface FulfillmentLineInput extends ManufacturingFlags {
+    track_inventory?: boolean | null
     /** Modo congelado por el servidor al confirmar (ADR-0204); manda si existe. */
     fulfillment_mode?: FulfillmentMode | null
     manufacturing_data?: unknown
@@ -73,17 +73,49 @@ function hasEntries(value: unknown): boolean {
     return Array.isArray(value) ? value.length > 0 : Boolean(value)
 }
 
+function hasText(value: unknown): boolean {
+    return typeof value === "string" && value.trim() !== ""
+}
+
+/**
+ * Si la línea trae especificaciones propias (diseño, etapas, archivos, textos o planificación
+ * de taller): es un trabajo a medida y va siempre al taller. Misma regla que `has_own_specs`.
+ */
+export function hasOwnSpecs(manufacturingData: unknown): boolean {
+    if (!isRecord(manufacturingData)) return false
+    const data = manufacturingData
+    const phases = isRecord(data.phases) ? data.phases : {}
+    const specs = isRecord(data.specifications) ? data.specifications : {}
+    return (
+        PHASE_KEYS.some((key) => Boolean(phases[key])) ||
+        Object.values(specs).some(hasText) ||
+        Boolean(data.design_needed) ||
+        hasEntries(data.design_filenames) ||
+        hasEntries(data.design_files) ||
+        Boolean(data.folio_enabled) ||
+        Boolean(data.print_type) ||
+        hasText(data.description) ||
+        hasText(data.product_description) ||
+        WORKSHOP_PLANNING_KEYS.some((key) => hasEntries(data[key]))
+    )
+}
+
 /**
  * Modo de cumplimiento de una línea (ADR-0204): misma regla que `sales/fulfillment.py`.
- * `QUICK` si el producto permite entrega inmediata (Express) y la línea no pide etapas
- * (las suyas o, si no trae, las del producto) ni planificación de taller; si no, `WORKSHOP`.
+ * - `QUICK`: el producto permite entrega inmediata (Express) y la línea no pide etapas (las
+ *   suyas o, si no trae, las del producto) ni planificación de taller.
+ * - `STOCK`: producto de taller con inventario y línea sin especificaciones propias; sale de
+ *   bodega y solo se fabrica el faltante.
+ * - `WORKSHOP`: el resto.
  * `null` cuando la línea no es fabricable.
  */
 export function lineFulfillmentMode(line: FulfillmentLineInput): FulfillmentMode | null {
     if (line.fulfillment_mode) return line.fulfillment_mode
     const mode = manufacturingModeOf(line)
     if (mode === null) return null
-    if (mode === "ADVANCED") return "WORKSHOP"
+    if (mode === "ADVANCED") {
+        return line.track_inventory && !hasOwnSpecs(line.manufacturing_data) ? "STOCK" : "WORKSHOP"
+    }
 
     const data = isRecord(line.manufacturing_data) ? line.manufacturing_data : {}
     const own = "phases" in data ? (isRecord(data.phases) ? data.phases : {}) : null

@@ -143,7 +143,7 @@ Line fields de fabricación ([ADR-0204](../10-architecture/adr/0204-modo-de-cump
 
 ```json
 {
-  "fulfillment_mode": "QUICK|WORKSHOP|null — modo de la línea, congelado al confirmar; null si no es fabricable",
+  "fulfillment_mode": "QUICK|WORKSHOP|STOCK|null — modo de la línea, congelado al confirmar; null si no es fabricable. STOCK (fase 3): sale de bodega y solo se fabrica el faltante",
   "requires_advanced_manufacturing": "boolean — derivado: fulfillment_mode == WORKSHOP",
   "mfg_auto_finalize": "boolean — derivado: fulfillment_mode == QUICK",
   "manufacturing_data": "object | null — fases, especificaciones y planificación capturadas al vender"

@@ -66,13 +66,13 @@ describe('isPOSProductDisabled', () => {
         }))).toBe(false)
     })
 
-    it('MANUFACTURABLE ADVANCED STOCKED sin stock terminado queda deshabilitado', () => {
+    it('MANUFACTURABLE ADVANCED STOCKED sin stock terminado sigue disponible: el faltante se fabrica (ADR-0204 fase 3)', () => {
         expect(isPOSProductDisabled(makeProduct({
             product_type: 'MANUFACTURABLE',
             requires_advanced_manufacturing: true,
             track_inventory: true,
             qty_available: 0,
-        }))).toBe(true)
+        }))).toBe(false)
     })
 
     // ── MANUFACTURABLE ADVANCED + ON-DEMAND ──────────────────────────────────

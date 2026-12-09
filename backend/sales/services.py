@@ -13,7 +13,7 @@ from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
 from inventory.models import Warehouse
 
-from .fulfillment import freeze_fulfillment_modes, is_quick, is_workshop
+from .fulfillment import freeze_fulfillment_modes, is_quick, is_stock, is_workshop, stock_shortfalls
 from .models import SaleDelivery, SaleDeliveryLine, SaleLine, SaleOrder
 
 if TYPE_CHECKING:
@@ -333,10 +333,11 @@ class SalesService:
 
                 # Case 2: Quick line (ADR-0204) — its OT is created and finalized at dispatch,
                 # which fails the dispatch when components are short.
-                elif product.strategy.requires_manufacturing_profile:
+                elif product.strategy.requires_manufacturing_profile and not is_stock(sale_line):
                     pass
 
-                # Case 3: Storable Product (Needs physical stock)
+                # Case 3: Storable Product, or a STOCK line (ADR-0204 phase 3): needs physical
+                # stock; a replenishment OT makes up any shortfall.
                 elif product.strategy.tracks_inventory:
                     # Logic: We must have enough stock, but we ignore what THIS order has already reserved
                     # because the reservation already lowered qty_available.
@@ -515,10 +516,11 @@ class SalesService:
 
                 # Case 2: Quick line (ADR-0204) — its OT is created and finalized at dispatch,
                 # which fails the dispatch when components are short.
-                elif product.strategy.requires_manufacturing_profile:
+                elif product.strategy.requires_manufacturing_profile and not is_stock(sale_line):
                     pass
 
-                # Case 3: Storable Product (Needs physical stock)
+                # Case 3: Storable Product, or a STOCK line (ADR-0204 phase 3): needs physical
+                # stock; a replenishment OT makes up any shortfall.
                 elif product.strategy.tracks_inventory:
                     # Logic: qty_available already reflects the reservation of the whole order.
                     # We add back the pending quantity of THIS line to see if we can dispatch it.
@@ -1351,7 +1353,8 @@ class SaleOrderService(DocumentService):
             if settings and settings.restrict_stock_sales:
                 for line in order.lines.all():
                     product = line.product
-                    if product and product.track_inventory:
+                    # Manufacturables are produced when short (ADR-0204): never blocked here.
+                    if product and product.track_inventory and not product.strategy.requires_manufacturing_profile:
                         # Convert requested qty to Product UoM
                         qty_needed = UoMService.convert_quantity(
                             line.quantity, from_uom=line.uom, to_uom=product.uom
@@ -1365,6 +1368,17 @@ class SaleOrderService(DocumentService):
                                 f"Disponible: {product.qty_available} {product.uom.name}"
                             )
 
+            # 3a. Freeze each manufacturable line's fulfillment mode (ADR-0204) and measure
+            # the stock STOCK lines lack, before this order's own reservation counts.
+            # Same order as the checkout payload: line_files are keyed by that index.
+            lines = list(
+                order.lines.select_related("product", "product__uom", "uom")
+                .prefetch_related("work_orders")
+                .order_by("pk")
+            )
+            freeze_fulfillment_modes(lines)
+            shortfalls = stock_shortfalls(lines)
+
             # 2. Update Order Status (+ copia del texto fijo vigente, ADR-0169 §6)
             from core.models import DocumentSettings
 
@@ -1372,24 +1386,29 @@ class SaleOrderService(DocumentService):
             order.terms_snapshot = DocumentSettings.get_solo().sale_order_terms
             order.save()
 
-            # 3. Freeze each manufacturable line's fulfillment mode (ADR-0204), then create the
-            # OT of workshop lines. Quick lines get theirs at dispatch.
+            # 3b. Create the OT of workshop lines and the replenishment OT of each STOCK line's
+            # shortfall. Quick lines get theirs at dispatch.
             from production.services import WorkOrderService
 
-            # Same order as the checkout payload: line_files are keyed by that index.
-            lines = list(
-                order.lines.select_related("product").prefetch_related("work_orders").order_by("pk")
-            )
-            freeze_fulfillment_modes(lines)
+            jobs = [
+                (line, lambda line=line, missing=missing: WorkOrderService.create_stock_replenishment(line, missing))
+                for line, missing in shortfalls
+            ]
             for i, line in enumerate(lines):
                 if not is_workshop(line) or any(line.work_orders.all()):
                     continue
                 current_line_files = line_files.get(i) if line_files else None
+                jobs.append(
+                    (line, lambda line=line, files=current_line_files: WorkOrderService.create_from_sale_line(line, files=files))
+                )
+            for line, create in jobs:
                 try:
-                    WorkOrderService.create_from_sale_line(line, files=current_line_files)
+                    with transaction.atomic():
+                        create()
                 except Exception as exc:
                     # The sale stays confirmed, but the missing OT must not go unnoticed:
-                    # without it the line can never be dispatched.
+                    # without it a workshop line can never be dispatched, and a STOCK line
+                    # waits for stock nobody is making.
                     logger.exception(
                         "OT creation failed for line %s of %s", line.pk, order.display_id
                     )

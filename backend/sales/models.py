@@ -468,6 +468,7 @@ class SaleLine(models.Model):
 
         QUICK = "QUICK", _("Entrega inmediata")
         WORKSHOP = "WORKSHOP", _("Taller")
+        STOCK = "STOCK", _("Desde stock")
 
     # ADR-0204: resolved and frozen when the order is confirmed (sales/fulfillment.py), so
     # changing the product afterwards never strands the line. Null on non-manufacturable

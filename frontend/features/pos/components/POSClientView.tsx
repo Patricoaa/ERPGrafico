@@ -258,6 +258,7 @@ export function POSClientView() {
         mfg_enable_press: item.mfg_enable_press,
         mfg_enable_postpress: item.mfg_enable_postpress,
         qty_available: item.qty_available,
+        track_inventory: item.track_inventory,
         manufacturable_quantity: item.manufacturable_quantity,
         code: item.code,
         internal_code: item.internal_code,

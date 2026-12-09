@@ -122,6 +122,12 @@ export async function calculateMaxQty(
                 }
             }
         }
+        // ADR-0204 phase 3: a stocked product ships its finished stock first and only the
+        // shortfall is manufactured, so the finished stock adds to what the components allow.
+        if (product.track_inventory && !product.mfg_auto_finalize && Number.isFinite(maxQty)) {
+            const finished = product.qty_available ?? productDef?.qty_available ?? 0
+            if (finished > 0) maxQty += finished / factorToRef
+        }
     }
 
     return maxQty < 0 ? 0 : Math.floor(maxQty)
