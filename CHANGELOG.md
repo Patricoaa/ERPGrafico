@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.157](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.156...v0.4.157) (2026-12-09)
+
+
+### ✨ Features
+
+* **mfg:** despacho desde stock y OT de reposición del faltante ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402) fase 3) ([cc9de46](https://github.com/Patricoaa/ERPGrafico/commit/cc9de4608ae923f80734941c6961897625774369))
+
 ### [0.4.156](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.155...v0.4.156) (2026-12-09)
 
 
