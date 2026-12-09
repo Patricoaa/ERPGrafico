@@ -37,7 +37,40 @@ class ExpectedCashChanged(APIException):
         )
 
 
+CASH_OPERATION_PERM = "treasury.add_treasurymovement"
+
+
 class POSService:
+    # ------------------------------------------------------------------ #
+    # Quién puede operar una sesión (#578)                                 #
+    # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def user_can_operate(session: POSSession, user) -> bool:
+        """
+        Puede cobrar en ``session`` quien tiene ``treasury.add_treasurymovement`` (ADR-0189) y
+        abrió la sesión o se unió a ella (``POSSessionDevice``). Los operadores identificados de
+        una caja multiusuario actúan a través del dispositivo, que ya es miembro. El superusuario
+        siempre puede.
+        """
+        if not getattr(user, "is_authenticated", False):
+            return False
+        if user.is_superuser:
+            return True
+        if not user.has_perm(CASH_OPERATION_PERM):
+            return False
+        return session.user_id == user.pk or session.devices.filter(user=user).exists()
+
+    @staticmethod
+    def assert_can_operate(session: POSSession, user) -> POSSession:
+        """Única comprobación de pertenencia a la caja para ventas, facturas y cobros."""
+        if not POSService.user_can_operate(session, user):
+            raise PermissionDenied(
+                "No puede operar esta sesión de caja: debe haberla abierto o unirse a ella, "
+                f"y su cuenta necesita el permiso {CASH_OPERATION_PERM}."
+            )
+        return session
+
     # ------------------------------------------------------------------ #
     # Open session                                                         #
     # ------------------------------------------------------------------ #

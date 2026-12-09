@@ -929,6 +929,15 @@ class BillingService:
         from sales.serializers import CreateSaleOrderSerializer
         from treasury.services import TreasuryService
 
+        # 0. Quien cobra debe pertenecer a la caja indicada (#578)
+        if pos_session_id:
+            from treasury.models import POSSession
+            from treasury.pos_service import POSService
+
+            target_session = POSSession.objects.filter(id=pos_session_id).first()
+            if target_session is not None:
+                POSService.assert_can_operate(target_session, user)
+
         # 1. Get or Create Order
         order = None
         if isinstance(order_data, list):
