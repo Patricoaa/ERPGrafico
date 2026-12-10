@@ -55,3 +55,33 @@ def test_required_variables_are_really_read_by_settings():
 def test_env_example_does_not_use_names_the_backend_ignores():
     wrong = sorted(set(WRONG_NAMES) & _documented_keys())
     assert not wrong, f".env.example usa nombres que el backend no lee: {', '.join(wrong)}"
+
+
+def test_empty_database_url_falls_back_to_db_host():
+    """`DATABASE_URL=` vacío (como lo deja .env.example) no debe anular el DB_HOST del compose.
+
+    Fallaba con «settings.DATABASES is improperly configured. Please supply the ENGINE value»
+    al levantar el dev server en Oracle: `dj_database_url.config()` devolvía {} con la variable vacía.
+    """
+    import os
+    import subprocess
+    import sys
+
+    env = {
+        **os.environ,
+        "DEBUG": "1",
+        "DATABASE_URL": "",
+        "DB_HOST": "db",
+        "POSTGRES_DB": "erpgrafico",
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_PASSWORD": "clave-de-prueba",
+        "DJANGO_SETTINGS_MODULE": "config.settings",
+        "CACHE_BACKEND": "locmem",
+        "CHANNEL_BACKEND": "locmem",
+    }
+    code = "from django.conf import settings as s; d = s.DATABASES['default']; print(d['ENGINE'], d['HOST'])"
+    out = subprocess.run(
+        [sys.executable, "-c", code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True, timeout=60
+    )
+    assert out.returncode == 0, out.stderr[-800:]
+    assert "postgresql" in out.stdout and out.stdout.split()[-1] == "db", out.stdout
