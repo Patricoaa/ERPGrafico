@@ -5,7 +5,6 @@ Se ejecuta el script real con `curl`, `docker`, `systemctl` y `journalctl` simul
 el código de salida (0 = todo en orden, 1 = algún problema) y los mensajes que guían al operador.
 """
 
-import os
 import subprocess
 import textwrap
 from pathlib import Path
