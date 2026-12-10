@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.165](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.164...v0.4.165) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **deploy:** entrypoint muestra el error real de la base y db lee POSTGRES_* de .env.prod ([#620](https://github.com/Patricoaa/ERPGrafico/issues/620)) ([50d049f](https://github.com/Patricoaa/ERPGrafico/commit/50d049fcddfdbfa43fc29276109d9ee58803db9a))
+
+
+### ✨ Features
+
+* **deploy:** bootstrap-vm.sh prepara una VM nueva con un solo comando ([aa85466](https://github.com/Patricoaa/ERPGrafico/commit/aa8546634464cb74477b04611aa4ef3e8404e183))
+
 ### [0.4.164](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.163...v0.4.164) (2026-12-10)
 
 
