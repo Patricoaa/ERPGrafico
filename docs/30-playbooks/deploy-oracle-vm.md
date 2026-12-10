@@ -89,6 +89,21 @@ usuario ──► Cloudflare (DNS + Access) ──túnel saliente──► VM Or
 
 ## 5. VM: sistema base
 
+> **Camino rápido.** Las secciones 5, 6, 7 y 10 (y el conector de la sección 8, paso 4) las hace un solo script. Descárgalo, léelo
+> (instala paquetes como root) y ejecútalo en la VM con un usuario normal:
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/bootstrap-vm.sh -o bootstrap-vm.sh
+> less bootstrap-vm.sh
+> bash bootstrap-vm.sh --env stg --domain stg.tudominio.cl --demo --tailscale-up
+> ```
+> Instala Docker, swap y Tailscale, baja de GitHub el compose y los scripts, crea `.env.prod` con claves nuevas (nunca sobrescribe uno
+> existente), despliega la última versión con imagen, siembra datos de demostración (`--demo`), pide el token del túnel sin dejarlo en el
+> historial e instala el timer. Es repetible; `--dry-run` muestra qué haría y `--skip a,b` omite pasos (`--help` los lista).
+> **No** activa el firewall salvo con `--ufw` (un firewall mal puesto te deja fuera) y **no** hace lo que está en paneles de terceros:
+> Access, la ruta del túnel y la variable `STG_API_URL` (secciones 8 y 9). Al terminar imprime esa lista. Solo existe `--env stg`.
+> Las secciones siguientes describen lo que el script hace por dentro, por si hay que hacerlo a mano o depurarlo.
+
+
 ```bash
 sudo apt update && sudo apt -y upgrade
 sudo apt -y install ufw unattended-upgrades ca-certificates curl rsync
@@ -159,7 +174,7 @@ o con `gh run list --workflow images.yml`).
 cd ~/erp && chmod +x scripts/*.sh
 ./scripts/deploy-staging.sh sha-XXXXXXX
 ```
-Descarga las imágenes, levanta el stack (las migraciones corren solas), reinicia nginx y espera a la API. Termina con `OK`.
+Descarga las imágenes, levanta el stack (las migraciones corren solas), reinicia nginx y espera a la API (la primera vez aplica todas las migraciones y puede tardar más de 5 minutos). Termina con `OK`.
 
 **Alternativa sin imágenes** (lenta: 15–40 min en 1 núcleo, puede quedarse sin memoria):
 `docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --build`.
@@ -269,6 +284,8 @@ Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [
 
 ## 14. Qué falta
 
-Producción (VM de 3 núcleos, despliegue con aprobación, imagen de frontend propia con su `PROD_API_URL`), réplica de Postgres
-en casa, respaldos nocturnos a R2 y monitoreo externo. Ver [disaster-recovery-pyme.md](disaster-recovery-pyme.md). Un script que
-prepare una VM nueva con un solo comando (secciones 5, 6 y 10) está planificado.
+Producción (VM de 3 núcleos, despliegue con aprobación, imagen de frontend propia con su `PROD_API_URL`; hasta entonces
+`bootstrap-vm.sh` solo acepta `--env stg`), réplica de Postgres en casa, respaldos nocturnos a R2 y monitoreo externo.
+Ver [disaster-recovery-pyme.md](disaster-recovery-pyme.md). El script **no se ha probado en una VM limpia de Oracle**: sí en un
+contenedor Ubuntu (descarga de archivos y `.env.prod`), en un despliegue local con las imágenes reales y con tests de su lógica.
+La primera VM nueva (producción) es su prueba de verdad; si falla un paso, repórtalo y corrige el script y esta guía.
