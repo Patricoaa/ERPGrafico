@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.172](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.171...v0.4.172) (2026-12-10)
+
+
+### ✨ Features
+
+* **deploy:** producción en Oracle (--env prod, frontend -prod, deploy-prod.sh, R2, TUU_ENCRYPTION_KEY) ([c6a4ef1](https://github.com/Patricoaa/ERPGrafico/commit/c6a4ef1c1f3ad539c90ed306b1c5e3c7f2592049))
+
 ### [0.4.171](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.170...v0.4.171) (2026-12-10)
 
 
