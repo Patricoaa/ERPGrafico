@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.167](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.166...v0.4.167) (2026-12-10)
+
+
+### ✨ Features
+
+* **deploy:** staging-status.sh y sección de estado y avisos en el playbook ([cf9c51b](https://github.com/Patricoaa/ERPGrafico/commit/cf9c51ba498f1daa02c865a1b26deef383a80470))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** quita imports sin usar en tests nuevos (ratchet de ruff) ([1e85d24](https://github.com/Patricoaa/ERPGrafico/commit/1e85d240ac2bff6802bc33062270facffc43a033))
+
 ### [0.4.166](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.165...v0.4.166) (2026-12-10)
 
 
