@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.166](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.165...v0.4.166) (2026-12-10)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0205 entorno de pruebas en Oracle con imágenes y despliegue por consulta ([d6ece31](https://github.com/Patricoaa/ERPGrafico/commit/d6ece31d7add52d1c38b185da528d495c5e72eaa)), closes [#621](https://github.com/Patricoaa/ERPGrafico/issues/621) [#625](https://github.com/Patricoaa/ERPGrafico/issues/625)
+
 ### [0.4.165](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.164...v0.4.165) (2026-12-10)
 
 
