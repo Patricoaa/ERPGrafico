@@ -22,7 +22,7 @@ STUBS = {
         case "$*" in
           *api.github.com*)
             [ "$GITHUB_DOWN" = "1" ] && exit 22
-            echo '{"workflow_runs":[{"head_sha":"'"$LATEST_SHA"'"}]}' ;;
+            echo '{"workflow_runs":[{"head_sha":"'"$LATEST_SHA"'","conclusion":"success"}]}' ;;
           *) printf '%s' "$API_CODE" ;;
         esac
         """,

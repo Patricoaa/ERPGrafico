@@ -38,14 +38,17 @@ if [ -e "$STATE_DIR/pause" ]; then
   log "pausado (existe $STATE_DIR/pause)"; exit 0
 fi
 
-# Último run exitoso del workflow en master (API pública, sin credenciales).
-api="https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?branch=master&status=success&per_page=1"
+# Último run exitoso del workflow en master (API pública, sin credenciales). No se usa el filtro
+# `status=success` de la API: su índice va retrasado y puede seguir devolviendo un run viejo
+# media hora después de que uno nuevo terminó. Se lista sin filtro y se elige el primero con
+# conclusion=success (la lista viene del más reciente al más antiguo).
+api="https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?branch=master&per_page=20"
 # Si GitHub no responde, o el workflow aún no existe en master (404), no es un fallo de despliegue:
 # se avisa en el log y se reintenta en la próxima vuelta del timer.
 resp=$(curl -fsS -m 20 -H 'Accept: application/vnd.github+json' "$api") \
   || { log "no pude consultar GitHub (${WORKFLOW}); reintento luego"; exit 0; }
 sha=$(printf '%s' "$resp" \
-  | python3 -c 'import json,sys; r=json.load(sys.stdin).get("workflow_runs",[]); print(r[0]["head_sha"] if r else "")')
+  | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin).get("workflow_runs",[]) if x.get("conclusion")=="success"]; print(r[0]["head_sha"] if r else "")')
 if [ -z "$sha" ]; then
   log "no hay ninguna construcción exitosa de ${WORKFLOW} en master"; exit 0
 fi
