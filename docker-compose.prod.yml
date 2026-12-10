@@ -13,6 +13,13 @@
 # Ejecución paralela con dev (puertos distintos por proyecto):
 #   Dev:  docker compose up -d                        # puertos 5433, 6379, 8100, 3000, 80
 #   Prod: docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d  # puertos 5434, 6380, 8101, 3001, 8080
+# Imágenes publicadas (CI: .github/workflows/images.yml):
+#   ERP_TAG=sha-1a2b3c4 docker compose -f docker-compose.prod.yml -p erpgrafico-prod pull
+#   ERP_TAG=sha-1a2b3c4 docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --no-build
+#   (ERP_TAG y ERP_ENV se leen del shell o de un `.env` junto a este archivo, NO de .env.prod.
+#    Sin ERP_TAG se usa `local`: es la imagen que construye `build`.)
+#   NEXT_PUBLIC_API_URL se fija al construir el frontend: la imagen sirve solo para el entorno
+#   (ERP_ENV) con el que se construyó.
 # -------------------------------------------------------
 
 services:
@@ -68,6 +75,7 @@ services:
 
   # ── Backend Django ──────────────────────────────────────
   backend:
+    image: ghcr.io/patricoaa/erpgrafico/erp-backend:${ERP_TAG:-local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -96,6 +104,7 @@ services:
 
   # ── Celery Worker ───────────────────────────────────────
   celery-worker:
+    image: ghcr.io/patricoaa/erpgrafico/erp-backend:${ERP_TAG:-local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -124,6 +133,7 @@ services:
 
   # ── Celery Beat ─────────────────────────────────────────
   celery-beat:
+    image: ghcr.io/patricoaa/erpgrafico/erp-backend:${ERP_TAG:-local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -152,6 +162,7 @@ services:
 
   # ── Frontend Next.js (Standalone) ───────────────────────
   frontend:
+    image: ghcr.io/patricoaa/erpgrafico/erp-frontend:${ERP_TAG:-local}-${ERP_ENV:-stg}
     build:
       context: ./frontend
       dockerfile: Dockerfile
