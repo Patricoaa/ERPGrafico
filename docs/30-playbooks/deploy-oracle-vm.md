@@ -309,6 +309,11 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
 
 ## 13. Operación diaria
 
+**Atajos de la VM.** Al entrar por SSH aparece una pista; escribe `erp` para ver la lista de comandos útiles (`erp-status`, `erp-logs`,
+`erp-manage createsuperuser`, `erp-psql`, `erp-restart nginx`, `erp-deploy sha-…`…). El `bootstrap-vm.sh` los instala; en una VM que ya existe:
+`curl -fsSL https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/{erp-shell,install-shell}.sh` a `~/erp/scripts/` y
+`bash ~/erp/scripts/install-shell.sh`. Para quitarlos: `bash ~/erp/scripts/install-shell.sh --remove`. La lista cambia según sea pruebas o producción.
+
 | Quiero… | Hago… |
 |---|---|
 | Ver qué versión corre | `grep ERP_TAG ~/erp/.env` |
