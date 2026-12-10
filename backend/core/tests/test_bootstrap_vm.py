@@ -138,3 +138,8 @@ def test_docker_without_session_group_does_not_need_sg(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "-g docker bash ./scripts/deploy-staging.sh sha-aaaaaaa" in log.read_text()
     assert not re.search(r"^[^#]*\bsg docker -c", SCRIPT.read_text(), re.M)
+
+
+def test_bootstrap_ships_the_shell_helpers():
+    text = SCRIPT.read_text()
+    assert "scripts/erp-shell.sh" in text and "scripts/install-shell.sh" in text

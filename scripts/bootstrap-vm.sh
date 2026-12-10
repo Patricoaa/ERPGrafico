@@ -193,6 +193,8 @@ DEPLOY_FILES=(
   scripts/deploy-prod.sh
   scripts/staging-autodeploy.sh
   scripts/staging-status.sh
+  scripts/erp-shell.sh
+  scripts/install-shell.sh
   deploy/systemd/erp-autodeploy.service
   deploy/systemd/erp-autodeploy.timer
 )
@@ -214,6 +216,8 @@ step_files() {
   [ "$DRY" = 1 ] || chmod +x "$DIR"/scripts/*.sh
   rm -rf "$tmp"
   info "Listos en $DIR"
+  # Atajos de la VM (`erp` lista los comandos útiles al entrar por SSH).
+  if [ "$DRY" = 1 ]; then info "[dry-run] instalar atajos en ~/.bashrc"; else ERP_DIR="$DIR" bash "$DIR/scripts/install-shell.sh" >/dev/null && info "Atajos instalados: abre una sesión nueva y escribe «erp»"; fi
 }
 
 step_env() {
