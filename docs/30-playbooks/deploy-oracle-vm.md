@@ -145,10 +145,9 @@ EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
 DEFAULT_FROM_EMAIL=noreply@erpgrafico.local
 EOF
 chmod 600 .env.prod
-
-# Compose sustituye ${POSTGRES_*} desde .env, NO desde .env.prod (issue #620)
-grep -E '^POSTGRES_(DB|USER|PASSWORD)=' .env.prod > .env && chmod 600 .env
 ```
+`POSTGRES_*` y `DATABASE_URL` salen del mismo `.env.prod`, así que son coherentes. (`deploy-staging.sh` crea además un
+`.env` con `ERP_TAG`/`ERP_ENV`; no hay que escribirlo a mano.)
 **Guarda una copia de `.env.prod` en el gestor de contraseñas**: perder la VM sin ella obliga a recrear las claves.
 Detalles de cada variable: `.env.example`.
 
@@ -255,7 +254,7 @@ Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [
 | `Permission denied (publickey)` al entrar por SSH | SSH no usa la llave descargada, o permisos abiertos | `ssh -i ~/.ssh/oracle-erp.key ubuntu@IP`; `chmod 600` a la llave; el usuario es `ubuntu` |
 | `rsync: command not found` (viene de la VM) | La imagen no trae rsync | `sudo apt -y install rsync` en la VM |
 | `permission denied ... docker.sock` | El grupo `docker` no se aplicó a la sesión | `exit` y volver a entrar |
-| Backend en bucle «Cloud Database not ready» | Postgres se creó con otra clave: falta `.env` con `POSTGRES_*` | Crear `.env` (sección 6), `docker compose ... down -v` (**solo si la base está vacía**) y `up -d` |
+| Backend se detiene tras ~2 min con `ERROR: database not reachable` | El mensaje trae el motivo real. Típico: la clave de `DATABASE_URL` no coincide con la de `POSTGRES_PASSWORD` con que se creó el volumen | Alinear ambas en `.env.prod`; si la base está vacía, `docker compose ... down -v` y `up -d` (**borra los datos**) |
 | `ImproperlyConfigured: SECRET_KEY ...` | Se usó `DJANGO_SECRET_KEY` | La variable se llama `SECRET_KEY`; recrear backend y Celery |
 | 502 de nginx tras recrear el backend | nginx conserva la IP vieja | `docker compose ... restart nginx` (`deploy-staging.sh` ya lo hace) |
 | `setup_demo_data solo se ejecuta en desarrollo` | Protección del comando | `exec -e DEBUG=1 backend ...` (sección 7) |
