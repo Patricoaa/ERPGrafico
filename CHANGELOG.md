@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.164](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.163...v0.4.164) (2026-12-10)
+
+
+### 📚 Documentation
+
+* playbook del entorno de pruebas en Oracle y corrección de .env.example ([#620](https://github.com/Patricoaa/ERPGrafico/issues/620)) ([27ceb3d](https://github.com/Patricoaa/ERPGrafico/commit/27ceb3df087c23682e01c077a884f25b2cbf98e6))
+
 ### [0.4.163](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.162...v0.4.163) (2026-12-10)
 
 ### [0.4.162](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.161...v0.4.162) (2026-12-10)
