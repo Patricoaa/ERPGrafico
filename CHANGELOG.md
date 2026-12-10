@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.168](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.167...v0.4.168) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **deploy:** elegir el último build exitoso sin el filtro status=success de la API ([d99a0d7](https://github.com/Patricoaa/ERPGrafico/commit/d99a0d7420caf3e54c9b8df859d0a062393f65bf))
+
 ### [0.4.167](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.166...v0.4.167) (2026-12-10)
 
 
