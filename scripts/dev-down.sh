@@ -5,7 +5,7 @@
 set -euo pipefail
 DIR="${DIR:-$HOME/erpgrafico-dev}"
 cd "$DIR"
-C=(docker compose -p erpgrafico-dev -f docker-compose.yml -f docker-compose.oracle-dev.yml)
+C=(docker compose -p erpgrafico-dev --env-file .env.dev -f docker-compose.yml -f docker-compose.oracle-dev.yml)
 if [ "${1:-}" = "--purge" ]; then
   read -r -p "Esto borra la base de datos y la caché del dev server. Escribe 'borrar' para continuar: " ok
   [ "$ok" = "borrar" ] || { echo "Cancelado."; exit 1; }

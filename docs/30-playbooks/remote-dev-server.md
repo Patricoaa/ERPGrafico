@@ -350,6 +350,12 @@ con él encendido quedan ~2 GB libres.
 
 ### Avisos
 
+- **Recrear contenedores a mano** (`up`, `--force-recreate`): usa siempre `--env-file .env.dev`
+  (`docker compose -p erpgrafico-dev --env-file .env.dev -f docker-compose.yml -f docker-compose.oracle-dev.yml up -d …`).
+  Compose **no lee `env_file` al sustituir `${VAR}`**: sin esa opción Postgres nace con la clave por defecto y el backend falla con
+  `password authentication failed`. `dev-up.sh` y `dev-down.sh` ya lo hacen. Si la base nació con la clave equivocada:
+  `scripts/dev-down.sh`, `docker volume rm erpgrafico-dev_postgres_data` y `scripts/dev-up.sh`.
+- `dev-up.sh` espera hasta 15 min a que la API responda; si no, muestra el registro del backend y sale con error (no dice «encendido»).
 - **Los `.env` no viajan por Mutagen** en este destino (`mutagen-oracle.yml` los excluye): los de tu PC apuntan al servidor de casa.
 - Si el frontend se reinicia con `Memory cgroup out of memory`, aplica §8; además `dev-down.sh` y `dev-up.sh` lo recuperan.
 - En ARM **no** hace falta el parche de Next 16.1.1 de §10 (eso es solo del servidor de casa).
