@@ -5,9 +5,13 @@ name: Build Images
 # protegida) y a mano desde la pestaña Actions. El commit de versión del bot lleva [skip ci],
 # así que no dispara una segunda construcción.
 #
-# El frontend fija NEXT_PUBLIC_API_URL al construir: la imagen sirve solo para ese entorno.
-# Variable del repositorio (Settings → Variables): STG_API_URL, por ejemplo
-# https://stg.tudominio.cl/api. Sin ella se usa http://localhost:8080/api (acceso por túnel SSH).
+# El frontend fija NEXT_PUBLIC_API_URL al construir: cada imagen sirve solo para su entorno.
+# Variables del repositorio (Settings → Variables):
+#   STG_API_URL   p. ej. https://stg.tudominio.cl/api  → erp-frontend:sha-<7>-stg
+#                 (sin ella: http://localhost:8080/api, acceso por túnel SSH)
+#   PROD_API_URL  p. ej. https://erp.tudominio.cl/api  → erp-frontend:sha-<7>-prod
+#                 (sin ella NO se construye la imagen de producción)
+# El backend es el mismo para todos los entornos.
 
 on:
   push:
@@ -28,28 +32,50 @@ env:
   IMAGE_ROOT: ghcr.io/patricoaa/erpgrafico
 
 jobs:
+  plan:
+    name: Plan de imágenes
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.m.outputs.build }}
+      manifest: ${{ steps.m.outputs.manifest }}
+    steps:
+      - id: m
+        env:
+          STG_API_URL: ${{ vars.STG_API_URL }}
+          PROD_API_URL: ${{ vars.PROD_API_URL }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          stg = os.environ.get("STG_API_URL") or "http://localhost:8080/api"
+          prod = os.environ.get("PROD_API_URL") or ""
+          variants = [("backend", "", "")]
+          variants.append(("frontend", "-stg", stg))
+          if prod:
+              variants.append(("frontend", "-prod", prod))
+          build = [
+              {"image": i, "suffix": s, "api": api, "arch": a}
+              for (i, s, api) in variants for a in ("amd64", "arm64")
+          ]
+          manifest = [{"image": i, "suffix": s} for (i, s, _) in variants]
+          print("build=" + json.dumps({"include": build}))
+          print("manifest=" + json.dumps({"include": manifest}))
+          PY
+
   build:
-    name: ${{ matrix.image }} · ${{ matrix.arch }}
+    name: ${{ matrix.image }}${{ matrix.suffix }} · ${{ matrix.arch }}
+    needs: plan
     # Los runners arm64 nativos son gratuitos en repositorios públicos: evita QEMU (30+ min).
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix:
-        image: [ backend, frontend ]
-        arch: [ amd64, arm64 ]
+      matrix: ${{ fromJSON(needs.plan.outputs.build) }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Etiqueta
         id: tag
-        run: |
-          short="${GITHUB_SHA::7}"
-          if [ "${{ matrix.image }}" = "frontend" ]; then
-            echo "tag=sha-${short}-stg" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=sha-${short}" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "tag=sha-${GITHUB_SHA::7}${{ matrix.suffix }}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -71,17 +97,16 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          build-args: ${{ matrix.image == 'frontend' && format('NEXT_PUBLIC_API_URL={0}', vars.STG_API_URL || 'http://localhost:8080/api') || '' }}
-          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          build-args: ${{ matrix.image == 'frontend' && format('NEXT_PUBLIC_API_URL={0}', matrix.api) || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}${{ matrix.suffix }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}${{ matrix.suffix }}-${{ matrix.arch }}
 
   manifest:
-    name: Publicar ${{ matrix.image }} multiarquitectura
-    needs: build
+    name: Publicar ${{ matrix.image }}${{ matrix.suffix }} multiarquitectura
+    needs: [ plan, build ]
     runs-on: ubuntu-24.04
     strategy:
-      matrix:
-        image: [ backend, frontend ]
+      matrix: ${{ fromJSON(needs.plan.outputs.manifest) }}
     steps:
       - uses: docker/setup-buildx-action@v3
 
@@ -94,8 +119,7 @@ jobs:
       - name: Unir amd64 y arm64
         run: |
           short="${GITHUB_SHA::7}"
-          suffix=""
-          [ "${{ matrix.image }}" = "frontend" ] && suffix="-stg"
+          suffix="${{ matrix.suffix }}"
           ref="${IMAGE_ROOT}/erp-${{ matrix.image }}"
           docker buildx imagetools create \
             -t "${ref}:sha-${short}${suffix}" \

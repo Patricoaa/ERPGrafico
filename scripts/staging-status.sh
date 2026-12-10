@@ -24,6 +24,8 @@ info()  { printf '    %s\n' "$*"; }
 # ── Versión ────────────────────────────────────────────────────────────────────
 title "Versión"
 deployed=$(grep -s '^ERP_TAG=' "$DIR/.env" | cut -d= -f2- || true)
+env_name=$(grep -s '^ERP_ENV=' "$DIR/.env" | cut -d= -f2- || true)
+manual=0; [ "$env_name" = "prod" ] && manual=1   # producción se despliega a mano: sin timer
 latest=""
 if resp=$(curl -fsS -m 15 -H 'Accept: application/vnd.github+json' \
     "https://api.github.com/repos/${REPO}/actions/workflows/images.yml/runs?branch=master&per_page=20" 2>/dev/null); then
@@ -42,12 +44,15 @@ elif [ "$deployed" = "$latest" ]; then
 elif [ "$failed" = "$latest" ]; then
   bad "la versión disponible ($latest) falló al desplegarse y no se reintenta; mira el registro y borra ${STATE_DIR}/failed"
 else
-  warn "hay una versión más nueva ($latest); el timer la tomará en ≤ 5 minutos"
+  if [ "$manual" = 1 ]; then warn "hay una versión más nueva ($latest); despliégala con ./scripts/deploy-prod.sh $latest cuando quieras"
+  else warn "hay una versión más nueva ($latest); el timer la tomará en ≤ 5 minutos"; fi
 fi
 
 # ── Autodespliegue ─────────────────────────────────────────────────────────────
 title "Autodespliegue"
-if [ "$(systemctl is-active erp-autodeploy.timer 2>/dev/null)" = "active" ]; then
+if [ "$manual" = 1 ]; then
+  ok "producción: despliegue manual (./scripts/deploy-prod.sh sha-<7>); sin timer, a propósito"
+elif [ "$(systemctl is-active erp-autodeploy.timer 2>/dev/null)" = "active" ]; then
   ok "timer activo"
   next=$(systemctl list-timers erp-autodeploy.timer --no-pager --no-legend 2>/dev/null | head -1 | awk '{print $1, $2, $3, "(en", $4, $5")"}')
   [ -n "$next" ] && info "próxima revisión: $next"
@@ -56,7 +61,7 @@ else
 fi
 [ -e "$STATE_DIR/pause" ] && warn "pausado (existe $STATE_DIR/pause): no se despliega nada hasta borrarlo"
 [ -n "$failed" ] && [ "$failed" != "$latest" ] && warn "hubo una versión fallida anterior: $failed"
-last=$(journalctl -u erp-autodeploy.service -n 3 --no-pager -o cat 2>/dev/null || true)
+last=""; [ "$manual" = 1 ] || last=$(journalctl -u erp-autodeploy.service -n 3 --no-pager -o cat 2>/dev/null || true)
 if [ -n "$last" ]; then
   info "últimas líneas del registro:"
   printf '%s\n' "$last" | sed 's/^/      /'
@@ -120,7 +125,10 @@ else ok "disco al ${disk:-?}%"; fi
 
 # ── Avisos ─────────────────────────────────────────────────────────────────────
 title "Avisos externos"
-if [ -n "${HEALTHCHECK_URL:-}" ]; then
+if [ "$manual" = 1 ]; then
+  # Los pings a Healthchecks los envía el timer de autodespliegue, que producción no tiene.
+  warn "esta VM no envía pings de vida (sin timer): usa un monitor externo sobre https://<dominio> hasta tener el respaldo con aviso"
+elif [ -n "${HEALTHCHECK_URL:-}" ]; then
   ok "Healthchecks.io configurado: te avisará por correo si falla un despliegue o la VM deja de responder"
 else
   warn "sin aviso externo: si un despliegue falla, solo lo verás aquí (activar: deploy-oracle-vm.md §12)"

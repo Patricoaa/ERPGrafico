@@ -95,7 +95,7 @@ def test_warns_when_existing_env_prod_lacks_the_domain(tmp_path):
 @pytest.mark.parametrize(
     "kwargs, message",
     [
-        ({"env": "prod"}, "Solo existe --env stg"),
+        ({"env": "qa"}, "--env debe ser stg o prod"),
         ({"domain": "Dominio_Malo"}, "no parece un nombre de dominio"),
     ],
 )

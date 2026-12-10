@@ -100,7 +100,7 @@ usuario ──► Cloudflare (DNS + Access) ──túnel saliente──► VM Or
 > existente), despliega la última versión con imagen, siembra datos de demostración (`--demo`), pide el token del túnel sin dejarlo en el
 > historial e instala el timer. Es repetible; `--dry-run` muestra qué haría y `--skip a,b` omite pasos (`--help` los lista).
 > **No** activa el firewall salvo con `--ufw` (un firewall mal puesto te deja fuera) y **no** hace lo que está en paneles de terceros:
-> Access, la ruta del túnel y la variable `STG_API_URL` (secciones 8 y 9). Al terminar imprime esa lista. Solo existe `--env stg`.
+> Access, la ruta del túnel y la variable `STG_API_URL` (secciones 8 y 9). Al terminar imprime esa lista. Para producción: `--env prod` (sección 15).
 > Las secciones siguientes describen lo que el script hace por dentro, por si hay que hacerlo a mano o depurarlo.
 
 
@@ -339,10 +339,61 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
 | Rebuild del mismo SHA no se despliega | El timer ve la misma etiqueta | `./scripts/deploy-staging.sh sha-XXXXXXX` a mano |
 | Build en la VM termina en `Killed` / 137 | Sin memoria | Usar imágenes (sección 7) o ampliar el swap |
 
-## 15. Qué falta
+## 15. Producción
 
-Producción (VM de 3 núcleos, despliegue con aprobación, imagen de frontend propia con su `PROD_API_URL`; hasta entonces
-`bootstrap-vm.sh` solo acepta `--env stg`), réplica de Postgres en casa, respaldos nocturnos a R2 y monitoreo externo.
-Ver [disaster-recovery-pyme.md](disaster-recovery-pyme.md). El script **no se ha probado en una VM limpia de Oracle**: sí en un
-contenedor Ubuntu (descarga de archivos y `.env.prod`), en un despliegue local con las imágenes reales y con tests de su lógica.
-La primera VM nueva (producción) es su prueba de verdad; si falla un paso, repórtalo y corrige el script y esta guía.
+Producción es **otra VM** con el mismo script y las mismas imágenes de backend, con estas diferencias (ADR-0205, enmienda):
+
+| | Pruebas | Producción |
+|---|---|---|
+| Dominio | `stg.imprentapyp.com` | `erp.imprentapyp.com` |
+| Frontend | imagen `…-stg` (`STG_API_URL`) | imagen `…-prod` (`PROD_API_URL`); sin la variable no se construye |
+| Despliegue | automático cada 5 min (timer) | **manual**: `./scripts/deploy-prod.sh sha-<7>` (pide escribir la versión) |
+| Datos de demostración | sí (`--demo`) | **nunca** (`--demo` está prohibido con `--env prod`) |
+| Archivos subidos | disco local | **R2**, buckets `…-prod` y token propios |
+| Secretos cifrados | derivados de `SECRET_KEY` | `TUU_ENCRYPTION_KEY` aparte (se genera sola) |
+| Tamaño | 2 núcleos / 12 GB (compartido con dev) | 2 núcleos / 12 GB (lo que queda de la capa gratuita) |
+
+### Paso a paso
+
+1. **Oracle: crear la VM** (Compute → Create instance): Ubuntu 24.04 **aarch64**, forma `VM.Standard.A1.Flex` con **2 OCPU y 12 GB**, disco de
+   100 GB, tu llave SSH. Confirma antes en *Limits* que quedan 2 núcleos y 12 GB libres. Si dice «Out of capacity», reintenta más tarde.
+2. **Cloudflare R2:** crea los buckets `erpgrafico-media-public-prod` y `erpgrafico-media-private-prod`, activa el acceso público (o un dominio
+   propio) solo en el público, y un **token de API limitado a esos dos buckets** (lectura y escritura). Anota *Account ID*, *Access Key ID* y
+   *Secret*. No reutilices buckets ni tokens de otros entornos.
+3. **GitHub (desde tu PC con `gh`):**
+   ```bash
+   gh variable set PROD_API_URL --body "https://erp.imprentapyp.com/api"
+   gh workflow run images.yml --ref master     # construye también erp-frontend:sha-<7>-prod
+   ```
+   La imagen de producción solo existe para los builds hechos **después** de definir la variable.
+4. **Preparar la VM** (por SSH público la primera vez; luego Tailscale):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/bootstrap-vm.sh -o bootstrap-vm.sh
+   bash bootstrap-vm.sh --env prod --domain erp.imprentapyp.com --tailscale-up
+   ```
+   Crea `.env.prod` con claves nuevas (`SECRET_KEY`, `TUU_ENCRYPTION_KEY`, base de datos) y **se detiene antes del primer despliegue** porque las claves de R2 están vacías.
+5. **Completar R2 en `~/erp/.env.prod`:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_ENDPOINT_URL` (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)
+   y, si usas dominio público del bucket, `AWS_S3_CUSTOM_DOMAIN`. **Copia todo `.env.prod` a tu gestor de contraseñas:** `SECRET_KEY` y
+   `TUU_ENCRYPTION_KEY` no se pueden recuperar y sin ellas un respaldo de la base no devuelve los secretos cifrados.
+6. **Acceso: Tailscale y firewall.** Entra por Tailscale (`tailscale up --ssh` ya se ejecutó en el paso 4) y repite `bash bootstrap-vm.sh --env prod --domain erp.imprentapyp.com --ufw`.
+   Como ya completaste R2, esta segunda vuelta hace el primer despliegue (con las mismas guardas que `deploy-prod.sh`, sin preguntar).
+7. **Cloudflare Access y túnel** (§8, con el hostname de producción, **un túnel propio de esta VM**): primero la aplicación de Access con los correos
+   autorizados; después el conector y la ruta `erp.imprentapyp.com` → `http://localhost:8080`.
+8. **Despliegues siguientes** (y el primero, si el paso 6 lo omitió): `cd ~/erp && ./scripts/deploy-prod.sh sha-<7 del build con frontend -prod>`.
+   Se niega si faltan las claves de R2, `TUU_ENCRYPTION_KEY` o la imagen `-prod`.
+9. **Primer usuario** (no hay datos de demostración): `docker compose -f docker-compose.prod.yml -p erpgrafico-prod exec backend python manage.py createsuperuser`.
+10. **Verificar:** `~/erp/scripts/staging-status.sh` (en producción dice «despliegue manual» y no exige timer) y abrir `https://erp.imprentapyp.com` en incógnito.
+
+### Actualizar y volver atrás
+
+- Nueva versión: `./scripts/deploy-prod.sh sha-<nueva>`. Imprime la versión actual y el comando exacto para volver.
+- Volver atrás: `./scripts/deploy-prod.sh sha-<anterior>`. Ojo: las migraciones ya aplicadas **no** se revierten solas; antes de desplegar algo con migraciones, haz un respaldo.
+- `staging-status.sh` avisa cuando hay una versión más nueva que la desplegada.
+
+## 16. Qué falta
+
+Respaldos nocturnos de la base y de los archivos de R2 a un bucket aparte, con token de solo escritura y aviso (ver
+[disaster-recovery-pyme.md](disaster-recovery-pyme.md)), réplica de Postgres en casa y monitoreo externo de producción (hoy esa VM no envía
+pings de vida porque no tiene timer). El script **no se ha probado en una VM limpia de Oracle**: sí en un contenedor Ubuntu (descarga de
+archivos y `.env.prod`), en un despliegue local con las imágenes reales y con tests de su lógica. La primera VM de producción es su prueba
+de verdad; si falla un paso, repórtalo y corrige el script y esta guía.

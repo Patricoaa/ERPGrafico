@@ -113,6 +113,15 @@ El reparto previsto pasa de pruebas 1/6 + producción 3/18 a **pruebas+dev 2/12 
 de dev separada si compartir resulta caro. El dev corre con límites de memoria por contenedor y se apaga al terminar. Además, tras activar
 `ufw` (paso `firewall` de `bootstrap-vm.sh`) el **SSH público queda cerrado**: la administración es solo por Tailscale.
 
+## Enmienda 2026-12-11 — producción
+
+Decidido el punto 7: producción es **otra VM** (2 núcleos / 12 GB, `erp.imprentapyp.com`) con el mismo `bootstrap-vm.sh --env prod`.
+- **Frontend propio:** `images.yml` construye además `erp-frontend:sha-<7>-prod` con la variable `PROD_API_URL` (un job `plan` arma la matriz; sin la variable no se construye).
+- **Despliegue manual con confirmación:** `scripts/deploy-prod.sh sha-<7>` (sin timer). Se niega si falta la imagen `-prod`, las claves de R2 o `TUU_ENCRYPTION_KEY`, o si la carpeta no es de producción (`ERP_ENV=prod`). Se descartó la aprobación en GitHub porque obliga a guardar allí una credencial con acceso a la red privada.
+- **Archivos en R2** con buckets y token propios; **sin datos de demostración** (`--demo` prohibido con `--env prod`).
+- **`TUU_ENCRYPTION_KEY`:** `settings.py` ahora la lee (antes `core/crypto.py` la buscaba en `settings` y nunca existía); producción la genera aparte para que rotar `SECRET_KEY` no deje ilegibles los secretos cifrados de la base. Si se pierde, esos secretos no se recuperan ni con respaldo.
+- Siguen fuera de alcance: respaldos nocturnos, réplica en casa y monitoreo externo de producción.
+
 ## Referencias
 
 - Playbook: [deploy-oracle-vm.md](../../30-playbooks/deploy-oracle-vm.md)

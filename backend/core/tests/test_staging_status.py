@@ -129,3 +129,16 @@ def test_pause_is_reported_and_configured_alerts_are_detected(env, tmp_path):
     assert result.returncode == 0
     assert "pausado" in result.stdout
     assert "Healthchecks.io configurado" in result.stdout
+
+
+def test_production_has_no_timer_and_is_not_a_problem(env, tmp_path):
+    (tmp_path / "erp" / ".env").write_text("ERP_TAG=sha-abcdef1\nERP_ENV=prod\n")
+    result = _run(env, TIMER_STATE="inactive")
+    assert result.returncode == 0, result.stdout
+    assert "despliegue manual" in result.stdout and "no está activo" not in result.stdout
+
+
+def test_production_newer_version_points_to_deploy_prod(env, tmp_path):
+    (tmp_path / "erp" / ".env").write_text("ERP_TAG=sha-1111111\nERP_ENV=prod\n")
+    result = _run(env)
+    assert "deploy-prod.sh sha-abcdef1" in result.stdout and "el timer la tomará" not in result.stdout
