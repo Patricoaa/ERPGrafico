@@ -1,0 +1,105 @@
+name: Build Images
+
+# Construye backend y frontend para amd64 (casa) y arm64 (Oracle) y los publica en GHCR
+# con la etiqueta sha-<7 caracteres>. Corre al mergear a master (el CI ya pasó: master está
+# protegida) y a mano desde la pestaña Actions. El commit de versión del bot lleva [skip ci],
+# así que no dispara una segunda construcción.
+#
+# El frontend fija NEXT_PUBLIC_API_URL al construir: la imagen sirve solo para ese entorno.
+# Variable del repositorio (Settings → Variables): STG_API_URL, por ejemplo
+# https://stg.tudominio.cl/api. Sin ella se usa http://localhost:8080/api (acceso por túnel SSH).
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  # GHCR exige minúsculas; el propietario del repo tiene mayúsculas.
+  IMAGE_ROOT: ghcr.io/patricoaa/erpgrafico
+
+jobs:
+  build:
+    name: ${{ matrix.image }} · ${{ matrix.arch }}
+    # Los runners arm64 nativos son gratuitos en repositorios públicos: evita QEMU (30+ min).
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ backend, frontend ]
+        arch: [ amd64, arm64 ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Etiqueta
+        id: tag
+        run: |
+          short="${GITHUB_SHA::7}"
+          if [ "${{ matrix.image }}" = "frontend" ]; then
+            echo "tag=sha-${short}-stg" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=sha-${short}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.image }}
+          target: ${{ matrix.image == 'backend' && 'production' || 'runner' }}
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE_ROOT }}/erp-${{ matrix.image }}:${{ steps.tag.outputs.tag }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: ${{ matrix.image == 'frontend' && format('NEXT_PUBLIC_API_URL={0}', vars.STG_API_URL || 'http://localhost:8080/api') || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+
+  manifest:
+    name: Publicar ${{ matrix.image }} multiarquitectura
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        image: [ backend, frontend ]
+    steps:
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unir amd64 y arm64
+        run: |
+          short="${GITHUB_SHA::7}"
+          suffix=""
+          [ "${{ matrix.image }}" = "frontend" ] && suffix="-stg"
+          ref="${IMAGE_ROOT}/erp-${{ matrix.image }}"
+          docker buildx imagetools create \
+            -t "${ref}:sha-${short}${suffix}" \
+            -t "${ref}:master${suffix}" \
+            "${ref}:sha-${short}${suffix}-amd64" \
+            "${ref}:sha-${short}${suffix}-arm64"
+          docker buildx imagetools inspect "${ref}:sha-${short}${suffix}"

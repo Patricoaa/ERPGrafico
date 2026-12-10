@@ -10,6 +10,7 @@ last_review: 2026-12-07
 
 > **Estado actual (2026-12-07):** `CI Pipeline` corre en cada PR y en cada push a `master`, y **todo su resultado bloquea**. `master` está protegida por un ruleset: solo se cambia por PR con los checks **Frontend**, **Backend** y **Security Scan** en verde.
 > **No existe entorno de producción ni staging.** El único entorno activo es el dev server (`pato@192.168.1.86`).
+> Las imágenes para un entorno de pruebas en Oracle se publican con `images.yml` (ver «Imágenes y despliegue de pruebas»); el despliegue automático aún no existe.
 
 ## Pipeline (`.github/workflows/pipeline.yml`)
 
@@ -97,3 +98,24 @@ paso. Un secreto real detectado ya está en el remoto: primero se rota, después
 | prod | — | — | — | **no existe** |
 
 Tras desplegar código que toque el registro de búsqueda, correr `python manage.py rebuild_search_index --clear`.
+
+## Imágenes y despliegue de pruebas (`.github/workflows/images.yml`)
+
+Al mergear a `master` (o a mano desde Actions) se construyen **backend y frontend para amd64 y arm64**
+(runners nativos: son gratuitos en repositorios públicos) y se publican en GHCR:
+
+| Imagen | Etiqueta |
+|---|---|
+| `ghcr.io/patricoaa/erpgrafico/erp-backend` | `sha-<7 caracteres>` y `master` |
+| `ghcr.io/patricoaa/erpgrafico/erp-frontend` | `sha-<7 caracteres>-stg` y `master-stg` |
+
+- El frontend **fija `NEXT_PUBLIC_API_URL` al construir** (el código exige una URL absoluta: `next.config.ts`
+  hace `new URL(...)`). Por eso la imagen sirve solo para un entorno; el sufijo `-stg` lo recuerda. La URL sale
+  de la variable del repositorio `STG_API_URL` (sin ella, `http://localhost:8080/api`, acceso por túnel SSH).
+- `docker-compose.prod.yml` conserva `build:` y agrega `image:` con `ERP_TAG` (por defecto `local`): sin `ERP_TAG`
+  se construye en el servidor como antes; con `ERP_TAG` se descarga.
+- `ERP_TAG` y `ERP_ENV` los lee Compose del shell o de un `.env` junto al compose, **no de `.env.prod`**.
+- En la VM de pruebas: `./scripts/deploy-staging.sh sha-1a2b3c4` descarga, reemplaza, **reinicia nginx** (resuelve
+  la IP del backend solo al arrancar; sin reinicio responde 502) y espera a que la API conteste.
+- Si el paquete en GHCR quedó privado, la VM necesita `docker login ghcr.io` con un token de lectura de paquetes,
+  o cambiar la visibilidad del paquete a pública.
