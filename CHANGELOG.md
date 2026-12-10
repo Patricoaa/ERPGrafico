@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.171](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.170...v0.4.171) (2026-12-10)
+
+
+### ✨ Features
+
+* **dev:** dev-up.sh comprueba la API y usa --env-file; las plantillas de entorno se prueban arrancando Django ([016f0af](https://github.com/Patricoaa/ERPGrafico/commit/016f0afff559aae9fdb91ba1b13fefbf18b06362))
+
+
+### 🐛 Bug Fixes
+
+* **dev:** nginx de desarrollo reenvía el WebSocket de Turbopack (/_next/hmr) ([0edd938](https://github.com/Patricoaa/ERPGrafico/commit/0edd938c781772128d2f70191286f0d74836efa2))
+
 ### [0.4.170](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.169...v0.4.170) (2026-12-10)
 
 
