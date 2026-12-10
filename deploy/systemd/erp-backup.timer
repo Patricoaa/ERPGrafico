@@ -1,0 +1,11 @@
+[Unit]
+Description=Respaldo diario de ERPGrafico
+
+[Timer]
+# 03:30 hora de Santiago (la VM está en UTC). Persistent: si la VM estuvo apagada, respalda al encender.
+OnCalendar=*-*-* 03:30:00 America/Santiago
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

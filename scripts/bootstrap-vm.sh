@@ -195,8 +195,13 @@ DEPLOY_FILES=(
   scripts/staging-status.sh
   scripts/erp-shell.sh
   scripts/install-shell.sh
+  scripts/erp-backup.sh
+  deploy/backup/env.backup.example
+  deploy/backrest/docker-compose.yml
   deploy/systemd/erp-autodeploy.service
   deploy/systemd/erp-autodeploy.timer
+  deploy/systemd/erp-backup.service
+  deploy/systemd/erp-backup.timer
 )
 
 step_files() {

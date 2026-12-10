@@ -41,6 +41,14 @@ HELP
   fi
   cat <<'HELP'
 
+  Respaldos (cifrados, en R2)
+    erp-backup-status      último respaldo y estado del timer
+    erp-backups            instantáneas en el repositorio y volcados locales
+    erp-backup             respalda ahora
+    erp-restore-drill      prueba de restauración en una base temporal (no toca nada real)
+    erp-restore [id]       RESTAURA la base de esta VM desde un respaldo (pide confirmación escrita)
+    erp-backup-ui          cómo abrir la interfaz web (Backrest) por túnel SSH
+
   Mantenimiento
     erp-disk               qué ocupa espacio (Docker y carpeta del proyecto)
     erp-cleanup            borra imágenes y caché de Docker que ya no se usan (pide confirmación)
@@ -61,6 +69,16 @@ erp-psql()        { _erp_dc exec db sh -c 'psql -U "${POSTGRES_USER:-postgres}" 
 erp-restart()     { [ -n "${1:-}" ] || { echo "uso: erp-restart <servicio>   (backend, frontend, nginx, celery-worker…)"; return 1; }; _erp_dc restart "$1"; }
 erp-tunnel-logs() { docker logs --tail 40 -f cloudflared; }
 erp-timer()       { systemctl list-timers erp-autodeploy.timer --no-pager; journalctl -u erp-autodeploy.service -n 20 --no-pager; }
+erp-backup()         { "$ERP_DIR/scripts/erp-backup.sh" run "$@"; }
+erp-backups()        { "$ERP_DIR/scripts/erp-backup.sh" list "$@"; }
+erp-backup-status()  { "$ERP_DIR/scripts/erp-backup.sh" status "$@"; }
+erp-restore()        { "$ERP_DIR/scripts/erp-backup.sh" restore "$@"; }
+erp-restore-drill()  { "$ERP_DIR/scripts/erp-backup.sh" drill "$@"; }
+erp-backup-ui() {
+  echo "Interfaz web de respaldos (Backrest). Ya debe estar levantada: cd ~/erp/deploy/backrest && docker compose up -d"
+  echo "Desde TU PC abre un túnel y luego entra a http://localhost:9898 :"
+  echo "    ssh -L 9898:127.0.0.1:9898 $(id -un)@$(hostname)    # o el alias de esta VM, por ejemplo oracle-prod"
+}
 erp-disk()        { df -h / | tail -n 2; echo; docker system df; echo; du -sh "$ERP_DIR" 2>/dev/null; }
 erp-cleanup()     {
   echo "Borra imágenes sin usar y caché de construcción de Docker (no toca contenedores en marcha ni volúmenes)."

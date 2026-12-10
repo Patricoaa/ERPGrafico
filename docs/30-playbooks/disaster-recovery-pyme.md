@@ -19,6 +19,10 @@ Qué hacer cuando "el ERP no anda". No es un manual exhaustivo: es la secuencia 
 > entorno, el dev server (`pato@192.168.1.86`, ver [remote-dev-server.md](remote-dev-server.md)).
 > Los RTO/RPO y pasos que asumen servicio productivo se activan cuando exista producción.
 
+> **Producción en Oracle (2026-12-11):** el procedimiento vigente de respaldos, prueba de restauración y recuperación total (VM nueva incluida) es
+> [backup-and-restore-postgres.md](backup-and-restore-postgres.md) (restic cifrado en R2, atajos `erp-restore` y `erp-restore-drill`). Los pasos de abajo que hablan de
+> `/mnt/data/backups`, `zstd` o `aws s3` describen el dev server de casa y quedan solo como referencia para ese equipo.
+
 **RTO objetivo (no SLA contractual):** restaurar servicio en <4h.
 **RPO objetivo:** perder ≤24h de transacciones (backup diario).
 

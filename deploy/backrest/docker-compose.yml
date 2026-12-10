@@ -1,0 +1,30 @@
+# Interfaz web para ver y restaurar los respaldos (Backrest sobre restic). Solo se publica en 127.0.0.1:
+# entra con un túnel SSH (ssh -L 9898:127.0.0.1:9898 oracle-prod) y abre http://localhost:9898. Nunca por el túnel de Cloudflare.
+# Uso:  cd ~/erp/deploy/backrest && ERP_DIR=~/erp docker compose up -d
+# En la primera visita crea usuario y contraseña, y añade el repositorio con los mismos datos de ~/erp/.env.backup.
+name: erp-backrest
+services:
+  backrest:
+    image: ${BACKREST_IMAGE:-garethgeorge/backrest:latest}
+    container_name: backrest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9898:9898"
+    environment:
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      XDG_CACHE_HOME: /cache
+      TZ: America/Santiago
+    volumes:
+      - backrest-data:/data
+      - backrest-config:/config
+      - backrest-cache:/cache
+      # Solo lectura: lo que se respalda. Para restaurar archivos usa la carpeta /restore.
+      - ${ERP_DIR:-/home/ubuntu/erp}/backups:/userdata/backups:ro
+      - ${ERP_DIR:-/home/ubuntu/erp}:/userdata/erp:ro
+      - ${ERP_DIR:-/home/ubuntu/erp}/restore:/restore
+    mem_limit: 512m
+volumes:
+  backrest-data:
+  backrest-config:
+  backrest-cache:

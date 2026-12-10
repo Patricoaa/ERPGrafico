@@ -1,275 +1,180 @@
 ---
 layer: 30-playbooks
 doc: backup-and-restore-postgres
-task: backup y restore de PostgreSQL en stack PYME
-triggers: [backup, restore, pg_dump, pg_restore, postgres backup, disaster, recuperar base, R2 backup]
-preconditions: [system-diagram]
-validation: [restore mensual a base temporal, verify row counts]
-forbidden: [confiar en el backup sin probarlo, comprimir sin verificar, dejar credenciales del bucket en el repo]
+task: "Respaldar la base y la configuración de las VM (pruebas/producción) de forma cifrada, probar las restauraciones y recuperar"
+triggers: [backup, respaldo, restore, restaurar, pg_dump, restic, backrest, recuperar base, R2 backup, test de restauración, drill, erp-restore, erp-backup]
+preconditions: [deploy-oracle-vm]
+validation:
+  - "erp-backup-status muestra un último respaldo de menos de 30 h"
+  - "erp-restore-drill termina con «PRUEBA OK» (restaurado en una base temporal, con tablas y migraciones)"
+  - "el check de Healthchecks.io «backup» está en verde y el de «restore-drill» se pinguea cada mes"
+forbidden:
+  - confiar en un respaldo que nunca se restauró
+  - guardar RESTIC_PASSWORD solo dentro de la VM (sin copia en el gestor de contraseñas, perderla deja todo ilegible)
+  - pegar RESTIC_PASSWORD, claves de R2 o el contenido de .env.backup en chats o tickets
+  - subir .env.backup al repositorio
+  - restaurar sobre producción sin haber leído qué volcado se usa (erp-restore muestra cuál y pide escribir RESTAURAR)
 status: active
 owner: core-team
-last_review: 2026-05-21
+last_review: 2026-12-11
+kind: runbook
 ---
 
-# Backup y Restore — PostgreSQL (stack PYME)
+# Respaldos y restauración (restic + R2, con interfaz web opcional)
 
-Estrategia mínima y barata para no perder los libros fiscales. Asume topología single-node ([system-diagram.md](../10-architecture/system-diagram.md)) y presupuesto ~$0. Cloudflare R2 ya está en uso para media — lo reusamos para backups.
+Los datos que no se pueden recuperar si se pierde la VM: **la base de datos** y **los secretos** (`SECRET_KEY` y `TUU_ENCRYPTION_KEY`,
+que además cifran las claves de los terminales de pago guardadas en la base). Este diseño los respalda juntos, cifrados, fuera de Oracle.
+Decisiones y razones: [ADR-0205](../10-architecture/adr/0205-entorno-de-pruebas-en-oracle-con-imagenes-y-despliegue-por-consulta.md) (enmienda de respaldos).
 
-> **Estado:** el proyecto está en fase de desarrollo (**no existe producción**). Hoy solo hay que
-> proteger la base del **dev server** (`pato@192.168.1.86`, ver
-> [remote-dev-server.md](remote-dev-server.md)); los pasos marcados *“cuando exista producción”* se
-> activan entonces.
+## El diseño en una pantalla
 
-## La estrategia en una línea
+| Pregunta | Respuesta |
+|---|---|
+| **Qué** se respalda | `pg_dump` (formato custom, verificado con `pg_restore --list`) + `~/erp/.env` + `~/erp/.env.prod` |
+| **Dónde se ejecuta** | En la propia VM, con un timer de systemd (`erp-backup.timer`). Producción como obligatorio; pruebas, opcional |
+| **Cuándo** | Todos los días a las **03:30 hora de Santiago** (`Persistent=true`: si la VM estaba apagada, respalda al encender) |
+| **Dónde se guarda** | (1) Últimos 3 volcados en `~/erp/backups` de la VM; (2) **repositorio restic cifrado en un bucket R2 propio** (`erpgrafico-backups-prod`), distinto de los de media |
+| **Cifrado** | restic cifra y deduplica todo con la contraseña del repositorio (`RESTIC_PASSWORD`). Sin ella no se lee nada |
+| **Retención** | 7 diarios, 4 semanales, 12 mensuales (la aplica el propio respaldo con `forget --prune`) |
+| **Aviso si falla** | Healthchecks.io: `/start`, éxito o `/fail`; un check diario y otro mensual para la prueba de restauración |
+| **Cómo se prueba** | `erp-restore-drill`: baja el último respaldo, lo restaura en un Postgres temporal, comprueba tablas y migraciones. Mensual, a mano |
+| **Cómo se restaura** | `erp-restore`: muestra qué volcado, pide escribir `RESTAURAR`, hace un volcado de seguridad, detiene la app, restaura, migra y levanta |
+| **Interfaz web** | Backrest (sobre restic) en `127.0.0.1:9898`, por túnel SSH; sirve para navegar y restaurar archivos |
 
-`pg_dump` diario via Celery beat → comprime → sube a R2 → retiene 30 días locales + 365 días en R2 → restore probado el primer lunes de cada mes.
+**RPO** (lo máximo que se pierde): ~24 h. **RTO** (tiempo para volver): menos de 4 h con una VM nueva (ver §7).
 
-## Inventario
+## Qué NO cubre (decisiones conscientes)
 
-| Componente | Estado actual |
-|------------|---------------|
-| Stack | Postgres 16-alpine en docker compose (`db` service) |
-| Volumen | `postgres_data:/var/lib/postgresql/data` (named volume Docker) |
-| DB | `${POSTGRES_DB:-erpgrafico}` |
-| Credenciales | `.env.dev` (único entorno actual; `.env.prod` se añadirá cuando exista producción) → `POSTGRES_USER`, `POSTGRES_PASSWORD` |
-| Storage de backup | Cloudflare R2 bucket dedicado (`erpgrafico-backups`) |
-| Local staging | `/mnt/data/backups/postgres/` en el host del dev server |
+- **Archivos de media** (buckets R2 `…-media-…-prod`): R2 los replica por sí mismo, pero **un borrado accidental no se deshace**. Una copia
+  periódica a otro bucket queda como mejora pendiente.
+- **Recuperación a un instante exacto** (PITR): requiere archivar el registro de transacciones (pgBackRest/WAL-G) y una imagen de Postgres propia.
+  Se hará cuando el volumen lo justifique.
+- **Alta disponibilidad** (una réplica que toma el relevo): diferida. Un respaldo devuelve datos en horas; la réplica es otra pieza.
+- **Borrado malicioso:** el token de R2 de producción puede borrar (R2 no ofrece tokens de solo escritura). Quien entre a la VM podría
+  borrar el repositorio. Mitigación futura: copia independiente desde otra máquina a un segundo bucket.
+- **Redis** (caché y cola): se reconstruye; las tareas en vuelo al caer se pierden.
 
----
+## 1. R2: bucket y token de respaldos (una vez)
 
-## Step 1 — Crear el bucket R2
+1. Cloudflare → **R2 → Create bucket** → `erpgrafico-backups-prod` (región automática).
+2. **R2 → Manage API tokens → Create API token**: permiso **Object Read & Write**, limitado a **solo ese bucket**. Anota *Access Key ID*, *Secret Access Key*
+   y el endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
+3. Para la VM de pruebas (que solo probará restauraciones) crea **otro token** con **Object Read only** sobre el mismo bucket.
+4. Elige la **contraseña del repositorio**: una frase larga y única. Guárdala **ahora** en tu gestor de contraseñas y en papel.
 
-Una sola vez. Dashboard de Cloudflare → R2 → Create bucket → `erpgrafico-backups`.
-
-Crear API token con scope `Object Read & Write` solo para ese bucket. Guardar `ACCESS_KEY_ID` + `SECRET_ACCESS_KEY` + `ENDPOINT` en `.env.dev` (único entorno actual; se añadirá `.env.prod` cuando exista producción):
-
-```bash
-# .env.dev
-R2_BACKUPS_BUCKET=erpgrafico-backups
-R2_BACKUPS_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
-R2_BACKUPS_ACCESS_KEY=...
-R2_BACKUPS_SECRET_KEY=...
-```
-
-> **Nunca** committear estas credenciales. Agregarlas a `.env.dev` que está en `.gitignore`.
-
-## Step 2 — Script de backup
-
-Crear `scripts/backup_postgres.sh`:
+## 2. Instalar en la VM de producción
 
 ```bash
-#!/usr/bin/env bash
-# Genera dump comprimido de Postgres y lo sube a R2. Idempotente por timestamp.
-set -euo pipefail
+ssh oracle-prod
+# Si la VM ya existía, trae los archivos nuevos primero:
+cd ~/erp/scripts && curl -fsSLO https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/erp-backup.sh && chmod +x erp-backup.sh
+mkdir -p ~/erp/deploy/backup ~/erp/deploy/systemd ~/erp/deploy/backrest
+for f in deploy/backup/env.backup.example deploy/systemd/erp-backup.service deploy/systemd/erp-backup.timer deploy/backrest/docker-compose.yml; do
+  curl -fsSL https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/$f -o ~/erp/$f; done
 
-# Cargar env del proyecto
-PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-set -a; source "$PROJECT_ROOT/.env.dev"; set +a
-
-TS=$(date -u +%Y%m%dT%H%M%SZ)
-LOCAL_DIR="/mnt/data/backups/postgres"
-LOCAL_FILE="$LOCAL_DIR/erpgrafico-$TS.sql.zst"
-R2_KEY="daily/erpgrafico-$TS.sql.zst"
-
-mkdir -p "$LOCAL_DIR"
-
-echo "→ Dumping Postgres ($POSTGRES_DB) at $TS"
-docker compose -f "$PROJECT_ROOT/docker-compose.yml" exec -T db \
-  pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=plain --no-owner --no-acl \
-  | zstd -19 -T0 > "$LOCAL_FILE"
-
-SIZE=$(stat -c%s "$LOCAL_FILE")
-echo "→ Dump size: $(numfmt --to=iec $SIZE)"
-[ "$SIZE" -gt 1000 ] || { echo "✗ Dump sospechosamente chico (<1 KB), abortando"; exit 1; }
-
-echo "→ Uploading to R2 → $R2_KEY"
-aws --endpoint-url "$R2_BACKUPS_ENDPOINT" \
-    s3 cp "$LOCAL_FILE" "s3://$R2_BACKUPS_BUCKET/$R2_KEY" \
-    --no-progress
-
-echo "→ Cleaning local backups >30 días"
-find "$LOCAL_DIR" -name 'erpgrafico-*.sql.zst' -mtime +30 -delete
-
-echo "→ Pinging healthchecks.io"
-curl -fsS "$HEALTHCHECKS_BACKUP_PING_URL" > /dev/null || echo "  (ping falló, no fatal)"
-
-echo "✓ Backup OK"
+~/erp/scripts/erp-backup.sh install        # instala restic, crea ~/erp/.env.backup (600) y el timer (sin activarlo)
+nano ~/erp/.env.backup                     # RESTIC_REPOSITORY, AWS_*, RESTIC_PASSWORD, ping de Healthchecks
+~/erp/scripts/erp-backup.sh init           # crea el repositorio, activa el timer y hace el PRIMER respaldo
 ```
 
-Hacerlo ejecutable: `chmod +x scripts/backup_postgres.sh`.
+`RESTIC_REPOSITORY` tiene la forma `s3:https://<ACCOUNT_ID>.r2.cloudflarestorage.com/erpgrafico-backups-prod`.
+En una VM creada con `bootstrap-vm.sh` actual, los archivos ya están: solo `install`, editar e `init`.
 
-**Dependencias del host:**
-- `aws` CLI (`pip install awscli` o `apt install awscli`) — funciona con R2 vía `--endpoint-url`.
-- `zstd` (`apt install zstd`).
-- `curl`.
+**Healthchecks.io** (gratis): crea el check **backup** con horario diario `30 3 * * *`, zona `America/Santiago`, margen 2 h, y copia su URL de ping a
+`HEALTHCHECKS_BACKUP_PING_URL`. Crea otro, **restore-drill**, mensual (periodo 31 días, margen 7 días), para `HEALTHCHECKS_DRILL_PING_URL`.
 
-**Por qué `zstd -19`:** comprime ~5× mejor que gzip a costo de CPU. En un dump de 500 MB en disco bajo, vale la pena. Si la CPU es escasa, bajar a `-3`.
+Comprueba: `erp-backup-status` → «último respaldo hace 0.x h», y `~/erp/scripts/staging-status.sh` ahora tiene una sección **Respaldos**.
 
-**Por qué `--format=plain`:** texto. Es portable, diffeable, restaurable con `psql` plano (más simple que `pg_restore` con custom format). Para DBs >5 GB, considerar `--format=custom` que permite paralelismo en restore.
+## 3. Operación diaria (atajos de la shell)
 
-## Step 3 — Cron diario
+| Quiero… | Comando |
+|---|---|
+| Ver si el respaldo está al día | `erp-backup-status` (también en `erp-status`) |
+| Respaldar ahora (antes de un despliegue con migraciones) | `erp-backup` |
+| Ver qué hay guardado | `erp-backups` |
+| Probar que se puede restaurar | `erp-restore-drill` |
+| Restaurar la base de esta VM | `erp-restore [id]` (ver §5) |
+| Abrir la interfaz web | `erp-backup-ui` (te dice el túnel) |
 
-En el host del dev server (no en el contenedor):
+El script sale con error y avisa a Healthchecks si el volcado es sospechosamente pequeño, no se puede leer, o restic falla; **no sube un volcado dudoso**.
 
-```cron
-# /etc/cron.d/erpgrafico-backup
-# Diario a las 03:30 hora local
-30 3 * * *  pato  cd /home/pato/ERPGrafico && PROJECT_ROOT=/home/pato/ERPGrafico ./scripts/backup_postgres.sh >> /var/log/erpgrafico-backup.log 2>&1
+## 4. Prueba mensual de restauración (el primer lunes del mes)
+
+Un respaldo que nunca se restauró no es un respaldo. La prueba corre en una base temporal y **no toca nada real**, así que puede hacerse en
+producción o, mejor, **en la VM de pruebas** (otra máquina: prueba también que el respaldo no depende de la VM original).
+
+En la VM de pruebas, una vez:
+```bash
+~/erp/scripts/erp-backup.sh install --drill-only      # restic + plantilla .env.backup
+nano ~/erp/.env.backup    # RESTIC_REPOSITORY, claves de SOLO LECTURA, RESTIC_PASSWORD VACÍA (te la pide)
+                          # y descomenta BACKUP_TAG=erp-prod (esta VM busca por defecto los respaldos «erp-stg»)
 ```
+Cada mes:
+```bash
+erp-restore-drill       # pega la contraseña del repositorio desde tu gestor cuando la pida
+```
+Termina en **«PRUEBA OK»** si el volcado se restauró sin errores y la base tiene tablas y migraciones; muestra filas de tablas clave y avisa a Healthchecks.
+Si dice **«PRUEBA FALLIDA»**: el respaldo no es confiable; ejecuta `erp-backup` en producción y repite; si persiste, abre un incidente.
+Con `--keep` el contenedor temporal queda para inspeccionarlo con `psql`.
 
-`pato` = usuario del host con permisos sobre `docker compose` y `/mnt/data`.
+**Una vez al trimestre**, además: `erp-restore-drill` desde un equipo que no sea ninguna VM (tu PC con restic y docker), para confirmar que
+solo con la contraseña y el token se recupera.
 
-**Healthchecks.io setup** (1 vez): crear check "Postgres backup" con schedule `daily 03:30` + grace 30 min. Copiar la URL del ping a `HEALTHCHECKS_BACKUP_PING_URL` en `.env.dev`. Si el cron no pingea en su ventana, llega email automático.
+## 5. Restaurar de verdad (la base de la VM actual)
 
-## Step 4 — Retención en R2
-
-R2 no tiene lifecycle policies en free tier; el cleanup se hace desde el script. Agregar al final de `backup_postgres.sh`:
+Cuando hay corrupción, un borrado o un despliegue que dañó datos (y los datos de después del respaldo se aceptan perder).
 
 ```bash
-echo "→ Purging R2 daily >365 días"
-CUTOFF=$(date -u -d '365 days ago' +%Y%m%dT%H%M%SZ)
-aws --endpoint-url "$R2_BACKUPS_ENDPOINT" \
-    s3 ls "s3://$R2_BACKUPS_BUCKET/daily/" \
-    | awk '{print $4}' \
-    | while read key; do
-        key_ts=$(echo "$key" | grep -oE '[0-9]{8}T[0-9]{6}Z' || true)
-        [ -z "$key_ts" ] && continue
-        if [[ "$key_ts" < "$CUTOFF" ]]; then
-          echo "  - eliminando $key"
-          aws --endpoint-url "$R2_BACKUPS_ENDPOINT" s3 rm "s3://$R2_BACKUPS_BUCKET/daily/$key" --no-progress
-        fi
-      done
+erp-backups                 # elige la instantánea (por defecto, la más reciente)
+erp-restore                 # o: erp-restore <id>   |   erp-restore --file ~/erp/backups/erpgrafico-….dump
 ```
+Qué hace, en este orden: valida que el volcado se lee → te muestra **cuál** y pide escribir `RESTAURAR` → **volcado de seguridad** de la base actual
+(`~/erp/backups/pre-restore-….dump`) → detiene backend, workers y frontend → borra y recrea la base → `pg_restore` → levanta la app, aplica migraciones pendientes,
+reinicia nginx → comprueba que la API responde. Cualquier otra respuesta cancela sin cambiar nada. Para deshacer una restauración equivocada:
+`erp-restore --file ~/erp/backups/pre-restore-….dump`.
 
-**Política de retención:**
-- Local: 30 días (capacidad típica del disco PYME).
-- R2 daily: 365 días.
-- R2 `monthly/`: primer dump de cada mes se copia a `monthly/` y se retiene 7 años (compliance fiscal chilena). Script aparte mensual.
+## 6. Interfaz web (Backrest)
 
-Cron mensual (día 2 a las 04:00):
-
-```cron
-0 4 2 * * pato cd /home/pato/ERPGrafico && ./scripts/promote_monthly_backup.sh >> /var/log/erpgrafico-backup.log 2>&1
-```
-
-`promote_monthly_backup.sh` busca el último daily del mes recién pasado y hace `aws s3 cp` a `monthly/YYYY-MM/`. Sin cleanup en `monthly/` — son 7 años (~84 archivos).
-
-## Step 5 — Restore (procedimiento manual)
-
-**Cuándo:** test mensual programado **o** disaster recovery real.
-
-### A. Test mensual a base temporal
-
-Primer lunes de cada mes. Restaura el backup más reciente a una DB temporal (`erpgrafico_restore_test`), verifica row counts contra la base origen, dropea. *(Cuando exista producción, se compara contra esa base.)*
-
+Opcional; sirve para navegar instantáneas y restaurar archivos sueltos con clics. No reemplaza a `erp-restore` para la base.
 ```bash
-#!/usr/bin/env bash
-# scripts/restore_test.sh — restore a DB temporal para verificar backup
-set -euo pipefail
-
-PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-ENV_FILE="${ENV_FILE:-.env.dev}"  # único entorno actual; .env.prod cuando exista producción
-set -a; source "$PROJECT_ROOT/$ENV_FILE"; set +a
-
-TEST_DB="erpgrafico_restore_test"
-LATEST=$(ls -t /mnt/data/backups/postgres/erpgrafico-*.sql.zst | head -1)
-
-echo "→ Restoring $LATEST → $TEST_DB"
-docker compose exec -T db psql -U "$POSTGRES_USER" -c "DROP DATABASE IF EXISTS $TEST_DB;"
-docker compose exec -T db psql -U "$POSTGRES_USER" -c "CREATE DATABASE $TEST_DB;"
-zstd -dc "$LATEST" | docker compose exec -T db psql -U "$POSTGRES_USER" -d "$TEST_DB"
-
-echo "→ Verificando row counts vs prod"
-for table in sales_saleorder billing_invoice accounting_journalentry treasury_treasurymovement; do
-  PROD=$(docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT COUNT(*) FROM $table")
-  REST=$(docker compose exec -T db psql -U "$POSTGRES_USER" -d "$TEST_DB"     -tAc "SELECT COUNT(*) FROM $table")
-  DIFF=$((PROD - REST))
-  printf "  %-40s prod=%s  restore=%s  diff=%s\n" "$table" "$PROD" "$REST" "$DIFF"
-  if [ "$DIFF" -gt 100 ]; then
-    echo "  ⚠ Diferencia >100 filas — backup atrasado o roto"
-  fi
-done
-
-echo "→ Cleanup"
-docker compose exec -T db psql -U "$POSTGRES_USER" -c "DROP DATABASE $TEST_DB;"
-echo "✓ Restore test OK"
+cd ~/erp/deploy/backrest && docker compose up -d       # en la VM
+ssh -L 9898:127.0.0.1:9898 oracle-prod                  # en TU PC; luego abre http://localhost:9898
 ```
+La primera vez crea usuario y contraseña, y añade el repositorio con los mismos datos de `.env.backup`. **Nunca** lo publiques por el túnel de Cloudflare.
 
-**Cron mensual:**
+## 7. Recuperación total: la VM de producción se perdió
 
-```cron
-0 6 1-7 * 1 pato cd /home/pato/ERPGrafico && ./scripts/restore_test.sh >> /var/log/erpgrafico-restore-test.log 2>&1
-```
+Tiempo esperado: 1–3 h. Necesitas: **la contraseña del repositorio**, un token de R2 con lectura del bucket de respaldos, y acceso a Oracle y a Cloudflare.
 
-(Primer lunes del mes a las 06:00 — `1-7` día del mes + `1` lunes = solo el primer lunes.)
+1. Crea la VM nueva (guía [deploy-oracle-vm.md](deploy-oracle-vm.md) §15, pasos 1–3) y entra por SSH.
+2. Prepara la VM **sin generar secretos nuevos**:
+   `bash bootstrap-vm.sh --env prod --domain erp.imprentapyp.com --skip env,deploy,demo,tunnel,timer --ufw`
+3. Trae restic y la configuración: `~/erp/scripts/erp-backup.sh install --drill-only`, completa `~/erp/.env.backup` (repositorio, token de lectura, contraseña
+   y `BACKUP_TAG=erp-prod`, porque esta VM aún no tiene `ERP_ENV=prod` en su `.env`).
+4. **Recupera los secretos:** `~/erp/scripts/erp-backup.sh restore-secrets` (deja `.env` y `.env.prod` con permisos 600; no sobrescribe).
+5. Despliega con ellos: `bash bootstrap-vm.sh --env prod --domain erp.imprentapyp.com --tag sha-<la última> --skip base,docker,swap,tailscale,firewall,files,demo,tunnel,timer`
+   (no regenera `.env.prod` porque existe).
+6. **Restaura la base:** `~/erp/scripts/erp-backup.sh restore`.
+7. Túnel nuevo en Cloudflare (token nuevo) y ruta `erp.imprentapyp.com` → `http://localhost:8080`; verifica con `staging-status.sh` y entrando con un usuario real.
+8. Vuelve a dejar los respaldos operativos: token de lectura y escritura en `.env.backup` y `erp-backup.sh init`.
+9. Documenta el incidente (qué se perdió: desde el último respaldo) y revisa [disaster-recovery-pyme.md](disaster-recovery-pyme.md).
 
-### B. Restore real (disaster recovery)
+## 8. Si algo falla
 
-Procedimiento documentado en [disaster-recovery-pyme.md](disaster-recovery-pyme.md). Resumen:
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| `erp-backup-status` dice «supera el límite» | El timer no corrió o falló | `systemctl status erp-backup.service`, `journalctl -u erp-backup.service -n 50`; luego `erp-backup` a mano |
+| `Fatal: wrong password or no key found` | `RESTIC_PASSWORD` equivocada | Usa la del gestor de contraseñas; si se perdió, el repositorio **no se recupera**: crea uno nuevo y respalda de cero |
+| `repository does not exist` | URL mal escrita o falta `init` | Revisa `RESTIC_REPOSITORY`; `erp-backup.sh init` |
+| `Access Denied` / `403` | Token sin permiso sobre ese bucket | Token «Object Read & Write» limitado a `erpgrafico-backups-prod` |
+| Volcado «sospechosamente pequeño» | `db` caído o credenciales distintas | `erp-ps`; revisa `POSTGRES_USER`/`POSTGRES_DB` del contenedor |
+| `pg_restore reportó errores` en la prueba | Extensión no disponible o volcado dañado | Repite la prueba; si persiste, `erp-backup` y vuelve a probar |
+| La restauración quedó a medias | Corte durante `erp-restore` | Vuelve a ejecutar `erp-restore`; el volcado de seguridad está en `~/erp/backups/pre-restore-*.dump` |
 
-```bash
-# 1. Detener la app
-docker compose stop backend celery_worker celery_beat frontend nginx
+## Definición de hecho
 
-# 2. Recrear DB limpia (cuidado: destruye prod)
-docker compose exec -T db psql -U postgres -c "DROP DATABASE IF EXISTS erpgrafico;"
-docker compose exec -T db psql -U postgres -c "CREATE DATABASE erpgrafico OWNER postgres;"
-
-# 3. Restaurar
-zstd -dc /mnt/data/backups/postgres/erpgrafico-XXXXXXXX.sql.zst \
-  | docker compose exec -T db psql -U postgres -d erpgrafico
-
-# 4. Levantar app
-docker compose up -d
-
-# 5. Verificar
-./scripts/smoke.sh https://erp.tudominio.local
-```
-
-Si el backup local no existe (disco perdido), descargar de R2 antes del paso 3:
-
-```bash
-aws --endpoint-url "$R2_BACKUPS_ENDPOINT" \
-    s3 cp "s3://$R2_BACKUPS_BUCKET/daily/erpgrafico-LATEST.sql.zst" \
-    /tmp/restore.sql.zst
-```
-
-## Validation
-
-Mensual (automático):
-- `restore_test.sh` corre, log en `/var/log/erpgrafico-restore-test.log`.
-- Si diff >100 filas en cualquier tabla crítica → email del log + investigar.
-
-Trimestral (manual):
-- Descargar **manualmente** un backup de R2 desde una máquina distinta al dev server.
-- Restaurar a una VM/contenedor descartable.
-- Confirmar que la app levanta y `smoke.sh` pasa.
-
-## Common pitfalls
-
-- **Backup que nunca se restauró ≠ backup.** Sin el test mensual, no sabés si tu pg_dump genera basura. Es el error más común.
-- **Olvidar `--no-owner --no-acl`** → restore en otro Postgres falla por usuarios inexistentes.
-- **Dump del volumen Docker raw** (`docker cp` o `tar` del volumen) → no es atómico, Postgres puede estar mid-write. **Siempre** `pg_dump`.
-- **Credenciales R2 en `.env` committeado** → leak total. `.env.dev` debe estar en `.gitignore`.
-- **Sin Healthchecks.io ping** → el día que el cron falle (cambio de password, disco lleno, docker caído), te enterás semanas después.
-- **Comprimir con `gzip` por defecto** → es razonable, pero `zstd` ahorra ~50% en R2 y CPU está disponible de noche. Solo trade-off real es tener `zstd` instalado.
-- **`pg_dump --format=custom` sin probar restore** → restore requiere `pg_restore` (no `psql`); si te olvidás, en emergencia perdés tiempo. Por eso default a `plain` para PYME.
-
-## Definition of done
-
-- [ ] Bucket R2 + credenciales en `.env.dev` (en .gitignore).
-- [ ] `scripts/backup_postgres.sh` ejecutable, prueba manual exitosa.
-- [ ] Cron diario instalado, log rotation configurado (`/etc/logrotate.d/erpgrafico`).
-- [ ] Healthchecks.io configurado y pingeando.
-- [ ] `scripts/restore_test.sh` ejecutable, primer test mensual ejecutado a mano y pasó.
-- [ ] Cron mensual de restore test instalado.
-- [ ] Cron mensual `promote_monthly_backup.sh` instalado.
-- [ ] Procedimiento de restore real revisado por el usuario (entiende cada paso).
-- [ ] Verificación trimestral: backup descargado de R2 desde otra máquina, restaurado, app levanta.
-
-## Referencias
-
-- Topología: [system-diagram.md](../10-architecture/system-diagram.md)
-- Runbook de incidente: [disaster-recovery-pyme.md](disaster-recovery-pyme.md)
-- Smoke tests post-restore: [ci-cd.md#smoke-tests](../40-quality/ci-cd.md#smoke-tests)
-- Observability del cron: [observability.md#alerts](../40-quality/observability.md#alerts)
+- [ ] Bucket y tokens de R2 creados; contraseña del repositorio en el gestor de contraseñas **y en papel**.
+- [ ] `erp-backup.sh init` hecho; `erp-backup-status` en verde y el check de Healthchecks recibiendo pings.
+- [ ] Primera `erp-restore-drill` ejecutada y en «PRUEBA OK» (en la VM de pruebas).
+- [ ] Recordatorio mensual de la prueba (el check `restore-drill` avisa si pasan 38 días sin ella).
+- [ ] Leído el §7 (recuperación total) por quien opere producción.
