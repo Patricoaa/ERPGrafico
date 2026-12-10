@@ -1,0 +1,11 @@
+[Unit]
+Description=ERPGrafico: revisar cada 5 minutos si hay una versión nueva
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30
+Unit=erp-autodeploy.service
+
+[Install]
+WantedBy=timers.target
