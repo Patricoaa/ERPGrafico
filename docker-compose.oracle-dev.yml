@@ -1,0 +1,38 @@
+# Docker Compose — servidor de desarrollo en la VM de Oracle (se suma a docker-compose.yml)
+# -------------------------------------------------------
+# Uso (en la VM, desde ~/erpgrafico-dev):   scripts/dev-up.sh   |   scripts/dev-down.sh
+# Equivale a:
+#   docker compose -p erpgrafico-dev -f docker-compose.yml -f docker-compose.oracle-dev.yml up -d
+#
+# Convive con el entorno de pruebas (proyecto `erpgrafico-prod`, nginx en :8080) en la misma VM:
+#   - proyecto, redes, volúmenes y base de datos propios (nunca toca los datos de pruebas);
+#   - solo nginx publica un puerto (8081); la base y redis no se publican;
+#   - el frontend de desarrollo (Turbopack) es lo que más consume: techo de 6 GB y 1,5 núcleos.
+# Acceso: solo por Cloudflare Access (dev.imprentapyp.com → http://localhost:8081) o por Tailscale.
+# Guía: docs/30-playbooks/remote-dev-server.md §11 · ADR-0205.
+# Requiere Docker Compose ≥ 2.24 (etiquetas !override / !reset).
+
+services:
+  db:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  backend:
+    ports: !override
+      - "127.0.0.1:8100:8100"
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:3000:3000"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 6G
+
+  nginx:
+    ports: !override
+      # Alcanzable por el túnel de Cloudflare (localhost) y por Tailscale; ufw bloquea el resto.
+      - "8081:80"

@@ -1,0 +1,33 @@
+# Mutagen — espejo del código hacia el servidor de desarrollo en Oracle (VM oracle-stg).
+# Se usa EN LUGAR DE mutagen.yml para ese destino y puede convivir con la sesión del servidor de casa:
+#   mutagen project start -f mutagen-oracle.yml      # arrancar
+#   mutagen project terminate -f mutagen-oracle.yml  # detener
+# Requiere Tailscale encendido en tu PC: el SSH público de la VM está cerrado (alias oracle-stg).
+#
+# Diferencia clave con mutagen.yml: los .env NO se sincronizan. Los de aquí apuntan al servidor de
+# casa (192.168.1.86); en la VM el .env.dev lo genera scripts/dev-up.sh con su propio dominio.
+sync:
+  defaults:
+    mode: "two-way-resolved"
+    ignore:
+      vcs: true
+      paths:
+        - "frontend/node_modules/"
+        - "frontend/.next/"
+        - "**/__pycache__/"
+        - "**/*.pyc"
+        - "backend/venv/"
+        - "postgres_data/"
+        - "redis_data/"
+        - ".vscode/"
+        - ".idea/"
+        - ".gemini/"
+        - ".agents/"
+        # Entorno propio de cada servidor: nunca viajan en ninguna dirección.
+        - ".env.dev"
+        - ".env.devcloud"
+        - "frontend/.env.local"
+
+  erpgrafico-oracle:
+    alpha: "."
+    beta: "ubuntu@oracle-stg:/home/ubuntu/erpgrafico-dev"

@@ -302,6 +302,11 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
    verá la pantalla de acceso (HTTP 200/302), lo que sirve para saber que el túnel vive pero no que la API responda; eso lo cubre el check anterior.
    `/api/healthz/` no existe en este backend (da 404).
 
+> **Acceso por SSH:** con `ufw` activo (paso `firewall` de `bootstrap-vm.sh`) el puerto 22 público está cerrado y solo se entra por
+> Tailscale. Pon la IP `100.x` de la VM en `HostName` de tu alias `oracle-stg` y mantén Tailscale encendido en tu PC. Si te quedas fuera,
+> la consola de Oracle tiene una conexión de consola (Compute → instancia → Resources) como último recurso.
+> La VM puede alojar además un servidor de desarrollo a demanda: [remote-dev-server.md §11](remote-dev-server.md).
+
 ## 13. Operación diaria
 
 | Quiero… | Hago… |
