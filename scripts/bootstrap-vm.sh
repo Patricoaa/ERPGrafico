@@ -95,7 +95,8 @@ dk() {
   if docker_ok || [ "$(id -u)" = 0 ]; then docker "$@"; else sudo --preserve-env docker "$@"; fi
 }
 as_docker() {
-  if docker_ok || [ "$(id -u)" = 0 ]; then "$@"; else sg docker -c "$(printf '%q ' "$@")"; fi
+  # `sudo -g docker` en lugar de `sg docker -c`: Ubuntu 26.04 ya no trae `sg`.
+  if docker_ok || [ "$(id -u)" = 0 ]; then "$@"; else sudo --preserve-env -u "$RUN_USER" -g docker "$@"; fi
 }
 
 json_sha() { python3 -c 'import json,sys
