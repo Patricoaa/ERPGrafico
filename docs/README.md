@@ -56,6 +56,7 @@ last_review: 2026-06-19
 | “config entity”, “settings singleton”, “datos maestros”, “master data”, “catalog permission”, “manage-only”, “clasificar modelo” | [permission-config-entities.md](20-contracts/permission-config-entities.md) + [ADR-0116](10-architecture/adr/0116-config-catalog-manage-only.md) | 20 |
 | “selector”, “N+1”, “select_related”, “prefetch_related”, “slow query” | [add-selector.md](30-playbooks/add-selector.md) | 30 |
 | “dev server”, “servidor de desarrollo/remoto”, “ssh development”, “mutagen”, “correr tests en el servidor”, “QA local”, “levantar entorno”, “logs del servidor” | [remote-dev-server.md](30-playbooks/remote-dev-server.md) | 30 |
+| “staging”, “entorno de pruebas”, “oracle”, “vm de pruebas”, “cloudflare tunnel”, “cloudflare access”, “autodeploy”, “despliegue automático”, “ghcr”, “STG_API_URL”, “nuevo servidor”, “error 1033” | [deploy-oracle-vm.md](30-playbooks/deploy-oracle-vm.md) | 30 |
 | “what is X”, “domain term”, “glossary” | [domain-glossary.md](00-context/domain-glossary.md) | 00 |
 | “architecture”, “folder structure”, “where does X go” | [frontend-fsd.md](10-architecture/frontend-fsd.md) / [backend-apps.md](10-architecture/backend-apps.md) | 10 |
 | “which component”, “component decision”, “what to use” | [component-decision-tree.md](20-contracts/component-decision-tree.md) | 20 |

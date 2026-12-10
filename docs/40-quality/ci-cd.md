@@ -138,6 +138,8 @@ timer (5 min) → staging-autodeploy.sh → API pública de GitHub: último run 
 
 ### Instalación en la VM (una vez)
 
+La guía completa para crear la VM, Cloudflare y el resto está en [deploy-oracle-vm.md](../30-playbooks/deploy-oracle-vm.md); lo siguiente es solo la parte del timer.
+
 ```bash
 # 1. Desde tu PC: enviar los archivos nuevos (mismo rsync de la etapa A), luego en la VM:
 cd ~/erp && chmod +x scripts/*.sh

@@ -1,0 +1,275 @@
+---
+layer: 30-playbooks
+doc: deploy-oracle-vm
+task: "Crear y operar el entorno de pruebas (VM en Oracle Cloud Always Free) con despliegue automático"
+triggers: ["staging", "entorno de pruebas", "oracle", "vm de pruebas", "cloudflare tunnel", "cloudflare access", "despliegue automático", "autodeploy", "ghcr", "STG_API_URL", "nuevo servidor", "stg"]
+preconditions: [ci-cd, backup-and-restore-postgres]
+validation:
+  - "https://stg.<dominio> pide el código de Cloudflare Access y luego muestra el login"
+  - "systemctl list-timers erp-autodeploy.timer muestra la próxima ejecución"
+  - "POST /api/token/ con datos vacíos responde 400 (el backend vive)"
+forbidden:
+  - exponer la instancia sin Cloudflare Access mientras existan usuarios de demostración (clave 111111)
+  - abrir puertos en la consola de Oracle (el túnel es saliente)
+  - pegar el token del túnel en chats, tickets o el historial del shell
+  - copiar el .env.prod de otro entorno
+status: active
+owner: core-team
+last_review: 2026-12-10
+kind: setup
+---
+
+# Entorno de pruebas en Oracle Cloud (VM + Cloudflare + despliegue automático)
+
+Una VM gratuita de Oracle (ARM) que ejecuta el stack de `docker-compose.prod.yml` con **imágenes ya construidas**
+por GitHub, detrás de un túnel de Cloudflare protegido con Access. Se actualiza sola tras cada merge a `master`.
+
+> **No es producción.** Producción aún no existe. Este documento cubre el entorno de **pruebas**; la VM de producción
+> repetirá los mismos pasos con un despliegue deliberado (aprobación manual), una réplica de Postgres en casa y respaldos
+> nocturnos ([backup-and-restore-postgres.md](backup-and-restore-postgres.md), [disaster-recovery-pyme.md](disaster-recovery-pyme.md)).
+> **No sustituye al dev server** ([remote-dev-server.md](remote-dev-server.md)): allí se programa con Mutagen y recarga en
+> caliente; aquí se ve lo ya mergeado, compilado como en producción.
+
+## 1. Cómo encaja todo
+
+```
+merge a master ──► GitHub Actions (images.yml) ──► GHCR: erp-backend:sha-xxxxxxx
+                                                        erp-frontend:sha-xxxxxxx-stg
+                                                                 │ (la VM consulta cada 5 min)
+usuario ──► Cloudflare (DNS + Access) ──túnel saliente──► VM Oracle
+                                                          ├─ cloudflared (contenedor suelto)
+                                                          ├─ nginx :8080 → frontend / backend
+                                                          ├─ Postgres, Redis, Celery
+                                                          └─ timer erp-autodeploy (cada 5 min)
+```
+
+- Ningún puerto abierto hacia internet: el túnel lo inicia la VM. GitHub nunca entra a la VM.
+- El **frontend es por entorno**: `NEXT_PUBLIC_API_URL` se graba al construirlo (variable del repo `STG_API_URL`).
+- Ver [ci-cd.md](../40-quality/ci-cd.md#imágenes-y-despliegue-de-pruebas-githubworkflowsimagesyml) para los workflows y scripts.
+
+## 2. Qué es manual y qué no
+
+| Paso | Cómo |
+|---|---|
+| Cuenta de Oracle, VM, llave SSH | Manual (panel de Oracle) |
+| Zero Trust, Access, túnel, ruta DNS | Manual (panel de Cloudflare) |
+| Variable `STG_API_URL` | Manual (un comando de `gh`) |
+| Docker, swap, Tailscale, firewall | Comandos de este documento |
+| `.env.prod` y `.env` | Comandos de este documento (claves aleatorias) |
+| Despliegues posteriores | **Automático** (timer) |
+
+## 3. Requisitos
+
+- Dominio gestionado en Cloudflare (DNS gratis).
+- Cuenta de Oracle Cloud; **la región de origen no se puede cambiar**: elige una con ARM disponible.
+- Cuenta de Tailscale (gratis) y, opcional, Healthchecks.io.
+- Acceso de escritura al repo (para crear una variable de Actions).
+- Las imágenes ya publicadas: pestaña *Actions → Build Images* con un run verde en `master`.
+
+## 4. Oracle: cuenta y VM
+
+1. Pasa la cuenta a **Pay As You Go** (lo que está dentro del límite gratuito no se cobra; evita que Oracle apague VMs
+   con poco uso). Crea un presupuesto de USD 1 con alerta por correo (*Billing → Budgets*).
+2. *Compute → Create instance*: imagen **Ubuntu 24.04 aarch64**, forma **VM.Standard.A1.Flex**.
+   Pruebas: 1 núcleo, 6 GB, disco 50 GB. Descarga la llave privada que genera el asistente.
+3. Si dice *Out of capacity*: reintenta en otro dominio de disponibilidad u otra hora.
+4. Conexión:
+   ```bash
+   mv ~/Descargas/ssh-key-*.key ~/.ssh/oracle-erp.key && chmod 600 ~/.ssh/oracle-erp.key
+   ```
+   Agrega a `~/.ssh/config`:
+   ```
+   Host oracle-stg
+       HostName <IP pública>
+       User ubuntu
+       IdentityFile ~/.ssh/oracle-erp.key
+       IdentitiesOnly yes
+   ```
+   `ssh oracle-stg`
+
+## 5. VM: sistema base
+
+```bash
+sudo apt update && sudo apt -y upgrade
+sudo apt -y install ufw unattended-upgrades ca-certificates curl rsync
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh
+```
+
+Sal (`exit`) y entra de nuevo: el grupo `docker` solo se aplica en una sesión nueva. Comprueba `docker ps`.
+Cuando entres también por la IP de Tailscale, cierra el puerto 22 en la consola de Oracle y activa el firewall:
+```bash
+sudo ufw default deny incoming && sudo ufw allow in on tailscale0 && sudo ufw enable
+```
+
+## 6. VM: archivos y configuración
+
+**Enviar los archivos** desde tu PC (el repo es privado y la VM no tiene git):
+```bash
+cd <carpeta del repo>
+rsync -az --info=progress2 \
+  --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='venv' --exclude='.venv' \
+  --exclude='__pycache__' --exclude='graphify-out' --exclude='rust_ext/target' \
+  --exclude='backend/media' --exclude='docs/99-archive' \
+  --exclude='.env.dev' --exclude='.env.devcloud' --exclude='.env.prod' \
+  ./ oracle-stg:~/erp/
+```
+
+**Crear `.env.prod` y `.env`** en la VM (claves nuevas, nunca las de otro entorno). Cambia `DOMAIN`:
+```bash
+cd ~/erp
+DOMAIN=stg.tudominio.cl
+SECRET=$(python3 -c "import secrets; print(secrets.token_hex(50))")
+DBPASS=$(python3 -c "import secrets; print(secrets.token_hex(16))")
+
+cat > .env.prod <<EOF
+DEBUG=0
+SECRET_KEY=$SECRET
+POSTGRES_DB=erpgrafico
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=$DBPASS
+DATABASE_URL=postgres://postgres:$DBPASS@db:5432/erpgrafico
+REDIS_URL=redis://redis:6379
+ALLOWED_HOSTS=localhost,127.0.0.1,backend,$DOMAIN
+CSRF_TRUSTED_ORIGINS=http://localhost:8080,https://$DOMAIN
+CORS_ALLOWED_ORIGINS=http://localhost:8080,https://$DOMAIN
+USE_S3=False
+EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+DEFAULT_FROM_EMAIL=noreply@erpgrafico.local
+EOF
+chmod 600 .env.prod
+
+# Compose sustituye ${POSTGRES_*} desde .env, NO desde .env.prod (issue #620)
+grep -E '^POSTGRES_(DB|USER|PASSWORD)=' .env.prod > .env && chmod 600 .env
+```
+**Guarda una copia de `.env.prod` en el gestor de contraseñas**: perder la VM sin ella obliga a recrear las claves.
+Detalles de cada variable: `.env.example`.
+
+## 7. VM: primer despliegue (con imágenes)
+
+El SHA es la etiqueta del último build verde en `master` (`sha-` + 7 caracteres del commit; lo ves en *Actions → Build Images*
+o con `gh run list --workflow images.yml`).
+```bash
+cd ~/erp && chmod +x scripts/*.sh
+./scripts/deploy-staging.sh sha-XXXXXXX
+```
+Descarga las imágenes, levanta el stack (las migraciones corren solas), reinicia nginx y espera a la API. Termina con `OK`.
+
+**Alternativa sin imágenes** (lenta: 15–40 min en 1 núcleo, puede quedarse sin memoria):
+`docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --build`.
+
+**Datos de demostración** (solo en pruebas): el comando exige `DEBUG`, que no se activa en el servidor; se pasa solo a ese proceso:
+```bash
+docker compose -f docker-compose.prod.yml -p erpgrafico-prod exec -e DEBUG=1 backend python manage.py setup_demo_data
+```
+Crea usuarios (`admin`, `gerente`, `ventas`, …) con la clave **`111111`**. Por eso **Access (sección 8) va antes de publicar**.
+
+Prueba por túnel SSH: `ssh -L 8080:localhost:8080 oracle-stg` y abre `http://localhost:8080`.
+
+## 8. Cloudflare: Access y túnel (orden importa)
+
+Las etiquetas son las del panel en español a diciembre de 2026 y pueden cambiar.
+
+1. **Zero Trust** (https://one.dash.cloudflare.com): crea la organización, plan **Free**. Puede pedir un medio de pago aunque no cobre.
+2. **Access primero**: *Access → Applications → Add → Self-hosted*; hostname `stg` + tu dominio; política **Allow** → regla
+   **Emails** con el correo exacto de quien entrará. Comprueba en *Settings → Authentication* que *One-time PIN* esté activo.
+3. **Túnel**: *Networks → Tunnels → Create → Cloudflared*, nombre `erp-stg`, entorno **Docker**. Copia solo el **token** (empieza por `eyJ`).
+4. **Conector en la VM**, sin dejar el token en el historial:
+   ```bash
+   read -rsp "Token: " TUNNEL_TOKEN; echo
+   echo "empieza por: ${TUNNEL_TOKEN:0:3}   largo: ${#TUNNEL_TOKEN}"   # eyJ y varios cientos
+   docker run -d --name cloudflared --restart unless-stopped --network host \
+     -e TUNNEL_TOKEN="$TUNNEL_TOKEN" \
+     cloudflare/cloudflared:latest tunnel --no-autoupdate run
+   unset TUNNEL_TOKEN
+   docker logs --tail 10 cloudflared      # debe verse «Registered tunnel connection»
+   ```
+   El túnel debe pasar a **Healthy** en el panel.
+5. **Ruta**: en el túnel, pestaña **Rutas → Agregar ruta → Aplicación publicada**: subdominio `stg`, dominio el tuyo,
+   servicio **`http://localhost:8080`** (con `http://`; `https://` no sirve, nginx habla HTTP). Cloudflare crea el DNS solo.
+6. Abre `https://stg.tudominio.cl` en incógnito: debe aparecer la pantalla de **Access**. Si ves el login del ERP directamente,
+   **detente y quita la ruta**: la política no quedó aplicada.
+
+## 9. GitHub: `STG_API_URL` y reconstruir el frontend
+
+El frontend lleva la API grabada: sin esto el navegador llama a `localhost:8080` de **tu propio PC** y el login no entra.
+```bash
+gh variable set STG_API_URL --body "https://stg.tudominio.cl/api"
+gh workflow run images.yml --ref master          # o Actions → Build Images → Run workflow
+```
+Espera el run verde y despliega a mano **una vez** (el SHA es el mismo y el timer lo vería «al día»):
+```bash
+cd ~/erp && ./scripts/deploy-staging.sh sha-XXXXXXX
+```
+Desde ahora cada build usa la URL correcta.
+
+Si cambiaste `.env.prod` después de levantar, recrea los contenedores (Compose no lo detecta solo):
+```bash
+docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --force-recreate backend celery-worker celery-beat
+docker compose -f docker-compose.prod.yml -p erpgrafico-prod restart nginx
+```
+
+## 10. VM: despliegue automático
+
+```bash
+cd ~/erp
+DRY_RUN=1 ./scripts/staging-autodeploy.sh        # debe decir «al día (sha-...)»
+sudo cp deploy/systemd/erp-autodeploy.service deploy/systemd/erp-autodeploy.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now erp-autodeploy.timer
+systemctl list-timers erp-autodeploy.timer
+journalctl -u erp-autodeploy.service -n 30 --no-pager
+```
+Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [ci-cd.md](../40-quality/ci-cd.md#despliegue-automático-de-pruebas-pull).
+
+## 11. Verificación final
+
+- [ ] `https://stg.<dominio>` en incógnito pide el código de Access y después muestra el login.
+- [ ] Entras con un usuario de demostración; hay datos.
+- [ ] `docker stats --no-stream` y `free -h` con la app en uso (anota la memoria por contenedor).
+- [ ] Reiniciaste la VM (`sudo reboot`) y todo volvió solo; si da 502, `restart nginx`.
+- [ ] `systemctl list-timers` muestra la próxima ejecución y el log dice «al día».
+
+## 12. Operación diaria
+
+| Quiero… | Hago… |
+|---|---|
+| Ver qué versión corre | `grep ERP_TAG ~/erp/.env` |
+| Pausar el autodespliegue | `touch ~/.erp-deploy/pause` (y `rm` para reanudar) |
+| Volver a una versión anterior | `touch ~/.erp-deploy/pause` y `./scripts/deploy-staging.sh sha-ANTERIOR` |
+| Reintentar una versión que falló | `rm ~/.erp-deploy/failed` |
+| Ver los despliegues | `journalctl -u erp-autodeploy.service -n 50 --no-pager` |
+| Ver logs de un servicio | `docker compose -f docker-compose.prod.yml -p erpgrafico-prod logs --tail=100 backend` |
+| Cambiar una variable del backend | Editar `.env.prod` y recrear (sección 9) |
+
+## 13. Solución de problemas
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `Permission denied (publickey)` al entrar por SSH | SSH no usa la llave descargada, o permisos abiertos | `ssh -i ~/.ssh/oracle-erp.key ubuntu@IP`; `chmod 600` a la llave; el usuario es `ubuntu` |
+| `rsync: command not found` (viene de la VM) | La imagen no trae rsync | `sudo apt -y install rsync` en la VM |
+| `permission denied ... docker.sock` | El grupo `docker` no se aplicó a la sesión | `exit` y volver a entrar |
+| Backend en bucle «Cloud Database not ready» | Postgres se creó con otra clave: falta `.env` con `POSTGRES_*` | Crear `.env` (sección 6), `docker compose ... down -v` (**solo si la base está vacía**) y `up -d` |
+| `ImproperlyConfigured: SECRET_KEY ...` | Se usó `DJANGO_SECRET_KEY` | La variable se llama `SECRET_KEY`; recrear backend y Celery |
+| 502 de nginx tras recrear el backend | nginx conserva la IP vieja | `docker compose ... restart nginx` (`deploy-staging.sh` ya lo hace) |
+| `setup_demo_data solo se ejecuta en desarrollo` | Protección del comando | `exec -e DEBUG=1 backend ...` (sección 7) |
+| `/api/healthz/` da 404 | La ruta no existe en este backend | Probar `POST /api/token/` con `{}`: **400 = vivo** |
+| Ves el login pero no entra | Frontend construido con `localhost:8080/api` | Sección 9; confirma en F12 → Red la URL de la petición `token` |
+| El código de Access no llega | El correo no coincide con la política, o falta *One-time PIN*, o está en spam | Revisar política y *Settings → Authentication*; no pedir códigos en ráfaga |
+| Cloudflare **1033** | El nombre apunta a un túnel desconectado o a otro túnel | Túnel *Healthy*; ruta en la pestaña **Rutas**; el CNAME `stg` debe apuntar al ID de este túnel |
+| `cloudflared` en `Restarting` y logs con texto de ayuda | Token vacío o cortado | `docker rm -f cloudflared` y repetir el paso 4 de la sección 8 |
+| Ruta rechazada: «Formato de URL de servicio no válido» | Falta el protocolo | Escribir `http://localhost:8080` |
+| Rebuild del mismo SHA no se despliega | El timer ve la misma etiqueta | `./scripts/deploy-staging.sh sha-XXXXXXX` a mano |
+| Build en la VM termina en `Killed` / 137 | Sin memoria | Usar imágenes (sección 7) o ampliar el swap |
+
+## 14. Qué falta
+
+Producción (VM de 3 núcleos, despliegue con aprobación, imagen de frontend propia con su `PROD_API_URL`), réplica de Postgres
+en casa, respaldos nocturnos a R2 y monitoreo externo. Ver [disaster-recovery-pyme.md](disaster-recovery-pyme.md). Un script que
+prepare una VM nueva con un solo comando (secciones 5, 6 y 10) está planificado.
