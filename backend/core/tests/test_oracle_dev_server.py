@@ -91,3 +91,13 @@ def test_dev_up_init_generates_env_once(tmp_path):
     second = run()
     assert second.returncode == 0 and "existente" in second.stdout
     assert env_file.read_text() == text, "no debe regenerar las claves"
+
+
+def test_dev_nginx_upgrades_both_hmr_websockets():
+    """Webpack usa /_next/webpack-hmr y Turbopack (Next 16) /_next/hmr: ambos necesitan Upgrade o Next responde 404."""
+    conf = (ROOT / "nginx" / "nginx.dev.conf").read_text()
+    for path in ("/_next/webpack-hmr", "/_next/hmr"):
+        block = re.search(r"location " + re.escape(path) + r" \{(.*?)\n    \}", conf, re.S)
+        assert block, f"falta location {path}"
+        assert "proxy_set_header   Upgrade $http_upgrade;" in block.group(1)
+        assert "proxy_http_version 1.1;" in block.group(1)
