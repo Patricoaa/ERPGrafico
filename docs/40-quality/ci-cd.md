@@ -10,7 +10,7 @@ last_review: 2026-12-07
 
 > **Estado actual (2026-12-07):** `CI Pipeline` corre en cada PR y en cada push a `master`, y **todo su resultado bloquea**. `master` está protegida por un ruleset: solo se cambia por PR con los checks **Frontend**, **Backend** y **Security Scan** en verde.
 > **No existe entorno de producción ni staging.** El único entorno activo es el dev server (`pato@192.168.1.86`).
-> Las imágenes para un entorno de pruebas en Oracle se publican con `images.yml` (ver «Imágenes y despliegue de pruebas»); el despliegue automático aún no existe.
+> Las imágenes para un entorno de pruebas en Oracle se publican con `images.yml` (ver «Imágenes y despliegue de pruebas»); el despliegue automático lo hace la propia VM por consulta (ver «Despliegue automático de pruebas»).
 
 ## Pipeline (`.github/workflows/pipeline.yml`)
 
@@ -119,3 +119,36 @@ Al mergear a `master` (o a mano desde Actions) se construyen **backend y fronten
   la IP del backend solo al arrancar; sin reinicio responde 502) y espera a que la API conteste.
 - Si el paquete en GHCR quedó privado, la VM necesita `docker login ghcr.io` con un token de lectura de paquetes,
   o cambiar la visibilidad del paquete a pública.
+
+## Despliegue automático de pruebas (pull)
+
+La VM pregunta a GitHub; GitHub nunca entra a la VM. No hay puertos abiertos ni secretos de GitHub con acceso a la red.
+
+```
+timer (5 min) → staging-autodeploy.sh → API pública de GitHub: último run exitoso de images.yml en master
+                                       → ¿sha distinto del desplegado (ERP_TAG en ~/erp/.env)?
+                                       → descarga compose, nginx y scripts de ese sha → deploy-staging.sh
+```
+
+- Un sha que falla se guarda en `~/.erp-deploy/failed` y **no se reintenta**; se avisa a Healthchecks (`/fail`).
+- Control manual: `touch ~/.erp-deploy/pause` pausa; `rm ~/.erp-deploy/failed` permite reintentar.
+- `~/.erp-deploy.env` admite `HEALTHCHECK_URL=https://hc-ping.com/<uuid>` (ping cuando está al día o tras desplegar).
+- Solo despliega lo que ya pasó el CI: `images.yml` corre al mergear a `master`, que está protegida.
+- Este mecanismo es **solo para pruebas**. Producción se desplegará de forma deliberada (con aprobación).
+
+### Instalación en la VM (una vez)
+
+```bash
+# 1. Desde tu PC: enviar los archivos nuevos (mismo rsync de la etapa A), luego en la VM:
+cd ~/erp && chmod +x scripts/*.sh
+# 2. Probar sin desplegar nada:
+DRY_RUN=1 ./scripts/staging-autodeploy.sh
+# 3. Instalar el timer:
+sudo cp deploy/systemd/erp-autodeploy.service deploy/systemd/erp-autodeploy.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now erp-autodeploy.timer
+# 4. Ver:
+systemctl list-timers erp-autodeploy.timer
+journalctl -u erp-autodeploy.service -n 30 --no-pager
+```
+
+Las unidades suponen el usuario `ubuntu` y la carpeta `/home/ubuntu/erp`.

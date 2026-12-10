@@ -1,0 +1,12 @@
+[Unit]
+Description=ERPGrafico: despliegue automático de pruebas (pull)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/erp
+ExecStart=/home/ubuntu/erp/scripts/staging-autodeploy.sh
+# Un despliegue (pull + migraciones) no debería pasar de 15 minutos.
+TimeoutStartSec=900
