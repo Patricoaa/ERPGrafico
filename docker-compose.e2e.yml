@@ -4,6 +4,7 @@ services:
     environment:
       DB_HOST: db
       USE_S3: "False"
+      LOGIN_THROTTLE_RATE: "1000/minute"
       SENTRY_DSN: ""
       HEALTHCHECK_PING_URL: ""
       ALLOWED_HOSTS: localhost,127.0.0.1,backend,nginx

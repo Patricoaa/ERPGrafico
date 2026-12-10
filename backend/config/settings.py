@@ -317,15 +317,33 @@ REST_FRAMEWORK = {
         "user": "300/minute",
         "heavy_report": "10/minute",
         "search": "60/minute",
+        # Intentos de login por IP (core.views.CustomTokenObtainPairView). En desarrollo/e2e se relaja.
+        "login": os.environ.get("LOGIN_THROTTLE_RATE") or ("1000/minute" if DEBUG else "10/minute"),
     },
+    # Proxies de confianza delante de Django (nginx; Cloudflare llega por nginx con la IP real ya resuelta).
+    # Sin esto DRF toma la cabecera X-Forwarded-For completa como identidad y quien llama la cambia a voluntad
+    # para esquivar los límites de intentos.
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
 }
 
 from datetime import timedelta
 
+# Vida del access token: 1 día en desarrollo (comodidad); 60 min fuera de DEBUG. El frontend renueva solo
+# con el refresh token al recibir un 401 (lib/api.ts). Se puede fijar con JWT_ACCESS_MINUTES.
+JWT_ACCESS_MINUTES = int(os.environ.get("JWT_ACCESS_MINUTES") or (24 * 60 if DEBUG else 60))
+
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),  # Long lifetime for dev convenience
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=JWT_ACCESS_MINUTES),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
+
+# Cookies seguras y esquema HTTPS detrás del proxy (Cloudflare termina TLS y nginx reenvía X-Forwarded-Proto).
+# Por defecto activas fuera de DEBUG; SECURE_COOKIES=0/1 lo fuerza.
+SECURE_COOKIES = os.environ.get("SECURE_COOKIES", "0" if DEBUG else "1") == "1"
+if SECURE_COOKIES:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 def _jwt_leeway(debug: bool, clock_enabled: bool) -> timedelta | None:
