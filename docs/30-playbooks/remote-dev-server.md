@@ -2,7 +2,7 @@
 layer: 30-playbooks
 doc: remote-dev-server
 task: "Usar el servidor de desarrollo remoto (SSH + Mutagen)"
-triggers: ["dev server", "servidor remoto", "servidor de desarrollo", "ssh", "mutagen", "correr tests", "qa local", "levantar entorno", "192.168.1.86", "logs del servidor"]
+triggers: ["dev server", "dev.imprentapyp.com", "dev en oracle", "mutagen-oracle", "servidor remoto", "servidor de desarrollo", "ssh", "mutagen", "correr tests", "qa local", "levantar entorno", "192.168.1.86", "logs del servidor"]
 status: active
 owner: core-team
 last_review: 2026-12-07
@@ -301,4 +301,57 @@ docker compose up -d frontend
 ```
 
 **Alternativas probadas:** `next dev --webpack` con `NEXT_TEST_WASM=1` funciona en esta CPU (bindings WASM) pero la primera compilación de cada ruta tarda ~4 min; modo híbrido (`docker-compose.hybrid.yml`, frontend en la máquina local). La solución de fondo es una CPU x86-64-v2 o superior.
+
+---
+
+## 11. Servidor de desarrollo en Oracle (opcional, a demanda)
+
+Segundo destino para el mismo flujo, en la VM de pruebas de Oracle (2 núcleos, 12 GB; ver [ADR-0205](../10-architecture/adr/0205-entorno-de-pruebas-en-oracle-con-imagenes-y-despliegue-por-consulta.md)).
+**No reemplaza** al servidor de casa (§1): cada uno tiene su sesión Mutagen y su propio `.env.dev`.
+
+| Dato | Valor |
+|------|-------|
+| Acceso SSH | alias `oracle-stg` → IP de **Tailscale** de la VM (el SSH público está cerrado por `ufw`); **Tailscale debe estar encendido en tu PC** |
+| Carpeta en la VM | `/home/ubuntu/erpgrafico-dev` (espejo de Mutagen, **sin `.git`**, igual que §1) |
+| Compose | proyecto `erpgrafico-dev` = `docker-compose.yml` + `docker-compose.oracle-dev.yml` |
+| URL | `https://dev.imprentapyp.com` (Cloudflare Access) · o `http://<ip-tailscale>:8081` |
+| Sesión Mutagen | `erpgrafico-oracle` (`mutagen-oracle.yml`) |
+
+Convive con pruebas (`erpgrafico-prod`, nginx en `:8080`): base de datos y volúmenes propios; solo nginx publica un
+puerto (`8081`); el frontend de desarrollo tiene techo de 6 GB y 1,5 núcleos. **Se enciende al trabajar y se apaga al terminar**:
+con él encendido quedan ~2 GB libres.
+
+### Puesta en marcha (una vez)
+
+1. **Cloudflare, antes de publicar:** Zero Trust → Access → Applications → Self-hosted, hostname `dev.imprentapyp.com`, política con tu correo
+   (el dev tiene `DEBUG=1` y usuarios de demostración con clave conocida: nunca sin Access). Después, en el túnel existente,
+   Rutas → Aplicación publicada: `dev.imprentapyp.com` → `http://localhost:8081`.
+2. **Sesión Mutagen** (en tu PC, con Tailscale encendido, desde la raíz del repo):
+   ```bash
+   ssh oracle-stg 'mkdir -p ~/erpgrafico-dev'
+   mutagen project start -f mutagen-oracle.yml
+   mutagen sync list        # erpgrafico-oracle ... Connected: Yes
+   ```
+3. **Encender** (en la VM): `cd ~/erpgrafico-dev && scripts/dev-up.sh`. Crea `.env.dev` con claves nuevas la primera vez y construye las imágenes;
+   **la primera construcción del backend en ARM tarda 15–40 minutos**.
+4. **Datos de demostración (solo la primera vez):**
+   `docker compose -p erpgrafico-dev exec -e DEBUG=1 backend python manage.py setup_demo_data`.
+
+### Uso diario
+
+| Quiero… | Hago… |
+|---|---|
+| Empezar | `mutagen sync list` (Connected) y, en la VM, `scripts/dev-up.sh` |
+| Comandos de aplicación | `docker compose -p erpgrafico-dev exec backend …` (igual que §6 pero con `-p erpgrafico-dev`) |
+| Ver logs | `docker compose -p erpgrafico-dev logs -f frontend` |
+| Terminar y liberar memoria | `scripts/dev-down.sh` (conserva datos y caché) |
+| Empezar de cero | `scripts/dev-down.sh --purge` (pide confirmación) |
+| Ver si pruebas sufre | `~/erp/scripts/staging-status.sh` (memoria y swap) |
+
+### Avisos
+
+- **Los `.env` no viajan por Mutagen** en este destino (`mutagen-oracle.yml` los excluye): los de tu PC apuntan al servidor de casa.
+- Si el frontend se reinicia con `Memory cgroup out of memory`, aplica §8; además `dev-down.sh` y `dev-up.sh` lo recuperan.
+- En ARM **no** hace falta el parche de Next 16.1.1 de §10 (eso es solo del servidor de casa).
+- Si apagar el dev no basta y pruebas se resiente, el dev se separa a su propia VM (se rebalancean los núcleos de la capa gratuita).
 
