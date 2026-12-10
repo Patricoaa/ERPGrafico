@@ -26,9 +26,9 @@ title "Versión"
 deployed=$(grep -s '^ERP_TAG=' "$DIR/.env" | cut -d= -f2- || true)
 latest=""
 if resp=$(curl -fsS -m 15 -H 'Accept: application/vnd.github+json' \
-    "https://api.github.com/repos/${REPO}/actions/workflows/images.yml/runs?branch=master&status=success&per_page=1" 2>/dev/null); then
+    "https://api.github.com/repos/${REPO}/actions/workflows/images.yml/runs?branch=master&per_page=20" 2>/dev/null); then
   sha=$(printf '%s' "$resp" | python3 -c 'import json,sys
-r=json.load(sys.stdin).get("workflow_runs",[]); print(r[0]["head_sha"][:7] if r else "")' 2>/dev/null || true)
+r=[x for x in json.load(sys.stdin).get("workflow_runs",[]) if x.get("conclusion")=="success"]; print(r[0]["head_sha"][:7] if r else "")' 2>/dev/null || true)
   [ -n "$sha" ] && latest="sha-$sha"
 fi
 failed=$(cat "$STATE_DIR/failed" 2>/dev/null || true)

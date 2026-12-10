@@ -93,13 +93,14 @@ as_docker() {
 json_sha() { python3 -c 'import json,sys
 d=json.load(sys.stdin)
 r=d.get("workflow_runs")
+r=[x for x in r if x.get("conclusion")=="success"] if r is not None else None
 print((r[0]["head_sha"] if r else "") if r is not None else d.get("sha",""))'; }
 
 gh_api() { curl -fsS -m 20 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${REPO}/$1"; }
 
 resolve_ref() {
   if [ -z "$REF" ]; then
-    REF=$(gh_api "actions/workflows/images.yml/runs?branch=master&status=success&per_page=1" | json_sha) || true
+    REF=$(gh_api "actions/workflows/images.yml/runs?branch=master&per_page=20" | json_sha) || true
     [ -n "$REF" ] || die "No encontré un build verde de images.yml en master. Pasa --ref <commit> a mano."
     info "Último build verde de imágenes: ${REF:0:7}"
   elif ! printf '%s' "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
