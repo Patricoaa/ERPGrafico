@@ -31,7 +31,7 @@ jobs:
       run: |
         {
           echo "DATABASE_URL=postgresql://postgres:postgres@db:5432/erpgrafico"
-          echo "DJANGO_SECRET_KEY=ci-e2e-not-a-secret"
+          echo "SECRET_KEY=ci-e2e-not-a-secret"
           echo "DEBUG=1"
           echo "USE_S3=False"
         } > .env.dev
