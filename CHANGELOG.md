@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.176](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.175...v0.4.176) (2026-12-10)
+
+
+### ✨ Features
+
+* **deploy:** atajos de shell en las VM (`erp` lista los comandos útiles) ([38efe57](https://github.com/Patricoaa/ERPGrafico/commit/38efe575829dbac6318e557f36bd8327a2dc78eb))
+
 ### [0.4.175](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.174...v0.4.175) (2026-12-10)
 
 ### [0.4.174](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.173...v0.4.174) (2026-12-10)
