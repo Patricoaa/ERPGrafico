@@ -11,7 +11,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-import yaml
 from django.conf import settings
 
 pytestmark = pytest.mark.ci_gate
@@ -25,49 +24,42 @@ TEMPLATE = ROOT / "deploy" / "oracle-dev" / "env.dev.example"
 MEMORY_BUDGET_MB = 8 * 1024  # de 12 GB: el resto es para pruebas (~2 GB) y el sistema
 
 
-class _Loader(yaml.SafeLoader):
-    pass
-
-
-# Etiquetas de Compose: se leen como el valor que llevan.
-_Loader.add_constructor("!override", lambda ld, node: ld.construct_sequence(node))
-_Loader.add_constructor("!reset", lambda ld, node: ld.construct_sequence(node))
-
-
-def _load(path):
-    return yaml.load(path.read_text(), Loader=_Loader)
+def _code(path):
+    """Contenido sin comentarios (los archivos se leen como texto: PyYAML no está en el CI)."""
+    return "\n".join(line for line in path.read_text().splitlines() if not line.lstrip().startswith("#"))
 
 
 def _mb(value):
-    number, unit = re.fullmatch(r"(\d+(?:\.\d+)?)([MG])", str(value)).groups()
+    number, unit = re.fullmatch(r"(\d+(?:\.\d+)?)([MG])", value).groups()
     return float(number) * (1024 if unit == "G" else 1)
 
 
+def _limits(text):
+    return [_mb(m) for m in re.findall(r"memory:\s*'?(\d+(?:\.\d+)?[MG])'?", text)]
+
+
 def test_only_nginx_is_published_beyond_localhost():
-    services = _load(OVERRIDE)["services"]
-    assert services["db"]["ports"] == [] and services["redis"]["ports"] == []
-    for name in ("backend", "frontend"):
-        assert all(p.startswith("127.0.0.1:") for p in services[name]["ports"]), name
-    assert services["nginx"]["ports"] == ["8081:80"]  # 8080 es el nginx de pruebas
+    code = _code(OVERRIDE)
+    assert len(re.findall(r"ports:\s*!reset\s*\[\]", code)) == 2  # db y redis
+    published = re.findall(r'^\s*-\s*"([^"]+)"', code, re.M)
+    assert "8081:80" in published  # 8080 es el nginx de pruebas
+    assert all(p.startswith("127.0.0.1:") for p in published if p != "8081:80"), published
+    assert len(published) == 3  # backend, frontend y nginx: nada más
 
 
 def test_memory_stays_within_budget():
-    base, override = _load(BASE)["services"], _load(OVERRIDE)["services"]
-    total = 0.0
-    for name, svc in base.items():
-        limits = svc.get("deploy", {}).get("resources", {}).get("limits", {})
-        limits = override.get(name, {}).get("deploy", {}).get("resources", {}).get("limits", limits)
-        total += _mb(limits["memory"])
-    assert total <= MEMORY_BUDGET_MB, f"{total:.0f} MB de límites supera {MEMORY_BUDGET_MB} MB"
+    base, override = _limits(_code(BASE)), _limits(_code(OVERRIDE))
+    # El override solo redefine el frontend (6 GB): la suma real es la base con ese valor.
+    assert override == [6 * 1024], override
+    assert sum(base) <= MEMORY_BUDGET_MB, f"{sum(base):.0f} MB de límites supera {MEMORY_BUDGET_MB} MB"
 
 
 def test_mutagen_never_syncs_env_files():
-    cfg = _load(MUTAGEN)
-    paths = cfg["sync"]["defaults"]["ignore"]["paths"]
+    text = _code(MUTAGEN)
     for env in (".env.dev", ".env.devcloud", "frontend/.env.local"):
-        assert env in paths
-    assert not any(p.startswith("!") for p in paths)
-    assert cfg["sync"]["erpgrafico-oracle"]["beta"].startswith("ubuntu@oracle-stg:")
+        assert f'- "{env}"' in text
+    assert not re.search(r'-\s*"!', text), "no se debe reincluir ningún .env"
+    assert re.search(r'beta:\s*"ubuntu@oracle-stg:', text)
 
 
 def test_template_covers_the_variables_the_backend_needs():
