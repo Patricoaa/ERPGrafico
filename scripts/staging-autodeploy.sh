@@ -20,7 +20,7 @@ PROJECT_DIR="${PROJECT_DIR:-$HOME/erp}"
 STATE_DIR="${STATE_DIR:-$HOME/.erp-deploy}"
 DRY_RUN="${DRY_RUN:-0}"
 # Archivos del repo que se actualizan en la VM a la versión que se despliega (no hay git allí).
-SYNC_FILES=(docker-compose.prod.yml nginx/nginx.prod-dev.conf scripts/deploy-staging.sh scripts/staging-autodeploy.sh)
+SYNC_FILES=(docker-compose.prod.yml nginx/nginx.prod-dev.conf scripts/deploy-staging.sh scripts/staging-autodeploy.sh scripts/staging-status.sh)
 SELF=scripts/staging-autodeploy.sh
 
 [ -f "$HOME/.erp-deploy.env" ] && . "$HOME/.erp-deploy.env"
@@ -86,7 +86,7 @@ for f in "${SYNC_FILES[@]}"; do
     cat "$tmp/$f" > "$PROJECT_DIR/$f"
   fi
 done
-chmod +x "$PROJECT_DIR/scripts/deploy-staging.sh"
+chmod +x "$PROJECT_DIR/scripts/deploy-staging.sh" "$PROJECT_DIR/scripts/staging-status.sh"
 
 cd "$PROJECT_DIR"
 if bash ./scripts/deploy-staging.sh "$tag"; then

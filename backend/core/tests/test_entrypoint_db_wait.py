@@ -6,7 +6,6 @@ Antes repetía «Cloud Database not ready» para siempre, escondía el error de 
 con `python` y `pg_isready` simulados.
 """
 
-import os
 import subprocess
 import textwrap
 import uuid
