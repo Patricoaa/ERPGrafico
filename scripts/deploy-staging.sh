@@ -27,8 +27,9 @@ echo "→ Reemplazando contenedores (las migraciones corren al arrancar el backe
 echo "→ Reiniciando nginx"
 "${COMPOSE[@]}" restart nginx
 
-echo "→ Esperando a la API (hasta 5 min: aplica migraciones)"
-for _ in $(seq 1 60); do
+# La primera vez aplica TODAS las migraciones: en una máquina lenta pasa de 5 minutos.
+echo "→ Esperando a la API (hasta 12 min: aplica migraciones)"
+for _ in $(seq 1 150); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/token/ \
     -H 'Content-Type: application/json' -d '{}' || true)
   # 400/401 = el backend respondió (credenciales vacías); 502/000 = aún no.
