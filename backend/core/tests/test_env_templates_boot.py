@@ -82,3 +82,26 @@ def test_dev_scripts_pass_env_file_to_compose(script):
     text = script.read_text()
     assert re.search(r"docker compose -p erpgrafico-dev --env-file", text)
     assert not re.search(r"docker compose -p erpgrafico-dev -f", text)
+
+
+def test_production_env_prod_boots_django_with_its_own_encryption_key(tmp_path):
+    done = subprocess.run(
+        ["bash", str(BOOTSTRAP), "--env", "prod", "--domain", "erp.ejemplo.cl", "--dir", str(tmp_path / "erp"),
+         "--skip", "base,docker,swap,tailscale,firewall,files,deploy,demo,tunnel,timer"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    env_file = tmp_path / "erp" / ".env.prod"
+    engine, host, password = _boot(env_file)
+    assert "postgresql" in engine and host == "db" and password == _parse(env_file)["POSTGRES_PASSWORD"]
+    # core/crypto.py lee settings.TUU_ENCRYPTION_KEY: debe llegar desde el entorno.
+    env = {"PATH": "/usr/bin:/bin", "DJANGO_SETTINGS_MODULE": "config.settings", **_parse(env_file)}
+    env.update(CACHE_BACKEND="locmem", CHANNEL_BACKEND="locmem")
+    out = subprocess.run(
+        [sys.executable, "-c", "from django.conf import settings as s; print(s.TUU_ENCRYPTION_KEY)"],
+        cwd=settings.BASE_DIR, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert out.returncode == 0, out.stderr[-800:]
+    assert out.stdout.strip() == _parse(env_file)["TUU_ENCRYPTION_KEY"]

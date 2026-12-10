@@ -111,7 +111,7 @@ Al mergear a `master` (o a mano desde Actions) se construyen **backend y fronten
 
 - El frontend **fija `NEXT_PUBLIC_API_URL` al construir** (el código exige una URL absoluta: `next.config.ts`
   hace `new URL(...)`). Por eso la imagen sirve solo para un entorno; el sufijo `-stg` lo recuerda. La URL sale
-  de la variable del repositorio `STG_API_URL` (sin ella, `http://localhost:8080/api`, acceso por túnel SSH).
+  de la variable del repositorio `STG_API_URL` (sin ella, `http://localhost:8080/api`, acceso por túnel SSH). Con la variable `PROD_API_URL` se construye además `erp-frontend:sha-<7>-prod`; producción se despliega a mano con `scripts/deploy-prod.sh` (no usa el timer).
 - `docker-compose.prod.yml` conserva `build:` y agrega `image:` con `ERP_TAG` (por defecto `local`): sin `ERP_TAG`
   se construye en el servidor como antes; con `ERP_TAG` se descarga.
 - `ERP_TAG` y `ERP_ENV` los lee Compose del shell o de un `.env` junto al compose, **no de `.env.prod`**.

@@ -206,6 +206,10 @@ ASGI_APPLICATION = "config.asgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Clave Fernet propia para los secretos guardados en la base (core/crypto.py); si falta, se deriva de SECRET_KEY.
+# En producción defínela aparte: así rotar SECRET_KEY no vuelve ilegibles esos secretos.
+TUU_ENCRYPTION_KEY = os.environ.get("TUU_ENCRYPTION_KEY") or None
+
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 if not DATABASE_URL and os.environ.get("DB_HOST"):
