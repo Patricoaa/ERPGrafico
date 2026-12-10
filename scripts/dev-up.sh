@@ -43,10 +43,33 @@ if [ "${avail:-0}" -lt 7000 ]; then
   echo "Aviso: solo hay ${avail} MB de memoria disponible; el dev server pide ~7 GB. Si pruebas va justo, revisa scripts/staging-status.sh." >&2
 fi
 
-docker compose -p erpgrafico-dev -f docker-compose.yml -f docker-compose.oracle-dev.yml up -d --build
+# --env-file: Compose NO lee env_file al sustituir ${VAR} del compose (p. ej. POSTGRES_PASSWORD de la base).
+# Sin esto, Postgres nace con la clave por defecto y el backend usa la de .env.dev («password authentication failed»).
+COMPOSE=(docker compose -p erpgrafico-dev --env-file "$ENV_FILE" -f docker-compose.yml -f docker-compose.oracle-dev.yml)
+"${COMPOSE[@]}" up -d --build
+
+# Comprobar que el backend de verdad arrancó (no basta con que los contenedores estén «Started»).
+WAIT_SECONDS="${WAIT_SECONDS:-900}"
+POLL_SECONDS="${POLL_SECONDS:-10}"
+echo "Esperando a que la API responda (hasta $((WAIT_SECONDS / 60)) min; la primera vez migra la base)..."
+elapsed=0
+while :; do
+  code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' -X POST http://localhost:8081/api/token/ \
+    -H 'Content-Type: application/json' -d '{}' 2>/dev/null || true)
+  case "$code" in 400|401) break ;; esac
+  restarts=$(docker inspect -f '{{.RestartCount}}' erpgrafico-dev-backend-1 2>/dev/null || echo 0)
+  if [ "${restarts:-0}" -ge 3 ] || [ "$elapsed" -ge "$WAIT_SECONDS" ]; then
+    echo "ERROR: la API no responde (HTTP ${code:-sin respuesta}, reinicios del backend: ${restarts:-?}). Últimas líneas del backend:" >&2
+    "${COMPOSE[@]}" logs --tail=40 backend >&2 || true
+    exit 1
+  fi
+  sleep "$POLL_SECONDS"
+  elapsed=$((elapsed + POLL_SECONDS))
+done
+echo "API respondiendo (HTTP $code)."
 echo
 echo "Dev server encendido. La primera vez Next compila cada ruta al abrirla (lento)."
 echo "  Por Cloudflare: https://${DEV_DOMAIN}   ·   por Tailscale: http://<ip-tailscale>:8081"
 echo "  Datos de demostración (solo la primera vez):"
-echo "    docker compose -p erpgrafico-dev exec backend python manage.py setup_demo_data"
+echo "    docker compose -p erpgrafico-dev --env-file .env.dev exec backend python manage.py setup_demo_data"
 echo "  Apagar al terminar: scripts/dev-down.sh"
