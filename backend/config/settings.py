@@ -217,9 +217,11 @@ if not DATABASE_URL and os.environ.get("DB_HOST"):
     DB_PORT = os.environ.get("DB_PORT", "5432")
     DATABASE_URL = f"postgres://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
+# `parse` y no `config`: `config()` relee el entorno y, con `DATABASE_URL=` vacío (como deja
+# `.env.example` la opción «Docker local»), devuelve {} y Django falla con «Please supply the ENGINE».
 DATABASES = {
-    "default": dj_database_url.config(
-        default=DATABASE_URL or f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600
+    "default": dj_database_url.parse(
+        DATABASE_URL or f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600
     )
 }
 
