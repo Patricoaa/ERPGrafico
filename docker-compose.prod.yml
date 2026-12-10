@@ -16,7 +16,8 @@
 # Imágenes publicadas (CI: .github/workflows/images.yml):
 #   ERP_TAG=sha-1a2b3c4 docker compose -f docker-compose.prod.yml -p erpgrafico-prod pull
 #   ERP_TAG=sha-1a2b3c4 docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --no-build
-#   (ERP_TAG y ERP_ENV se leen del shell o de un `.env` junto a este archivo, NO de .env.prod.
+#   (ERP_TAG y ERP_ENV se leen del shell o de un `.env` junto a este archivo, NO de .env.prod;
+#    deploy-staging.sh lo escribe. POSTGRES_* sí viene de .env.prod.
 #    Sin ERP_TAG se usa `local`: es la imagen que construye `build`.)
 #   NEXT_PUBLIC_API_URL se fija al construir el frontend: la imagen sirve solo para el entorno
 #   (ERP_ENV) con el que se construyó.
@@ -28,11 +29,10 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD salen de .env.prod, la misma fuente que
+    # DATABASE_URL del backend (#620). No se redefinen con ${...:-postgres}: Compose resuelve esa
+    # sustitución desde .env y no desde env_file, y la base se creaba con otra clave.
     env_file: .env.prod
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-erpgrafico}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -40,7 +40,7 @@ services:
     ports:
       - "5434:5432"
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}" ]
+      test: [ "CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\"" ]
       interval: 5s
       timeout: 5s
       retries: 10
