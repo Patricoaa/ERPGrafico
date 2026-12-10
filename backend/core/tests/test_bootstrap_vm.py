@@ -109,3 +109,32 @@ def test_rejects_unknown_step_in_skip(tmp_path):
     result = _run(tmp_path, "--skip", "inventado")
     assert result.returncode != 0
     assert "Paso desconocido" in result.stderr
+
+
+def test_docker_without_session_group_does_not_need_sg(tmp_path):
+    """Ubuntu 26.04 no trae `sg`: si el grupo `docker` aún no se aplicó, se usa `sudo -g docker`."""
+    import textwrap
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "calls.log"
+    for name, body in {
+        "docker": "#!/bin/sh\nexit 1\n",  # `docker info` falla: el grupo no está aplicado en esta sesión
+        "sudo": f'#!/bin/sh\necho "SUDO $*" >> {log}\n',
+    }.items():
+        f = bin_dir / name
+        f.write_text(textwrap.dedent(body))
+        f.chmod(0o755)
+    proj = tmp_path / "erp"
+    (proj / "scripts").mkdir(parents=True)
+    result = subprocess.run(
+        ["bash", str(SCRIPT), "--env", "stg", "--domain", DOMAIN, "--dir", str(proj), "--ref", "a" * 40,
+         "--skip", "base,docker,swap,tailscale,firewall,files,env,demo,tunnel,timer"],
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "-g docker bash ./scripts/deploy-staging.sh sha-aaaaaaa" in log.read_text()
+    assert not re.search(r"^[^#]*\bsg docker -c", SCRIPT.read_text(), re.M)
