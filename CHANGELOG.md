@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.174](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.173...v0.4.174) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **deploy:** bootstrap-vm.sh no depende de `sg` (ausente en Ubuntu 26.04) ([870e7cf](https://github.com/Patricoaa/ERPGrafico/commit/870e7cfbe4dd5f0cfba283dd638d52eda35ab901))
+
+
+### ✨ Features
+
+* **security:** endurecimiento de producción sin Access y flujo de subida con aprobación ([cce306f](https://github.com/Patricoaa/ERPGrafico/commit/cce306fa739ac24404184afffa05aec17dd609be))
+
 ### [0.4.173](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.172...v0.4.173) (2026-12-10)
 
 
