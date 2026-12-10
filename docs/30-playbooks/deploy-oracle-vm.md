@@ -327,6 +327,8 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
 | `rsync: command not found` (viene de la VM) | La imagen no trae rsync | `sudo apt -y install rsync` en la VM |
 | `permission denied ... docker.sock` | El grupo `docker` no se aplicó a la sesión | `exit` y volver a entrar |
 | Backend se detiene tras ~2 min con `ERROR: database not reachable` | El mensaje trae el motivo real. Típico: la clave de `DATABASE_URL` no coincide con la de `POSTGRES_PASSWORD` con que se creó el volumen | Alinear ambas en `.env.prod`; si la base está vacía, `docker compose ... down -v` y `up -d` (**borra los datos**) |
+| Cloudflare muestra «Bad gateway 502» y `docker logs cloudflared` dice `tls: first record does not look like a TLS handshake` | La ruta del túnel apunta a `https://localhost:8080` y nginx habla `http` | En Cloudflare: Túnel → Rutas → el servicio debe ser exactamente `http://localhost:8080` |
+| `sg: command not found` al ejecutar `bootstrap-vm.sh` | Ubuntu 26.04 no trae `sg` (corregido en el script) | Actualiza el script, o `exit` y entra de nuevo por SSH para que el grupo `docker` aplique |
 | `ImproperlyConfigured: SECRET_KEY ...` | Se usó `DJANGO_SECRET_KEY` | La variable se llama `SECRET_KEY`; recrear backend y Celery |
 | 502 de nginx tras recrear el backend | nginx conserva la IP vieja | `docker compose ... restart nginx` (`deploy-staging.sh` ya lo hace) |
 | `setup_demo_data solo se ejecuta en desarrollo` | Protección del comando | `exec -e DEBUG=1 backend ...` (sección 7) |
@@ -386,7 +388,8 @@ Producción es **otra VM** con el mismo script y las mismas imágenes de backend
 
 ### Actualizar y volver atrás
 
-- Nueva versión: `./scripts/deploy-prod.sh sha-<nueva>`. Imprime la versión actual y el comando exacto para volver.
+- Nueva versión: el camino completo, con las tres aprobaciones, está en [release-to-production.md](release-to-production.md).
+  Resumen: `./scripts/deploy-prod.sh sha-<nueva>` (imprime qué cambia, avisa de migraciones y el comando para volver).
 - Volver atrás: `./scripts/deploy-prod.sh sha-<anterior>`. Ojo: las migraciones ya aplicadas **no** se revierten solas; antes de desplegar algo con migraciones, haz un respaldo.
 - `staging-status.sh` avisa cuando hay una versión más nueva que la desplegada.
 

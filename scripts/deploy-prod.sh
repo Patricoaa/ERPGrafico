@@ -7,6 +7,7 @@
 set -euo pipefail
 
 REPO_IMAGES="${REPO_IMAGES:-ghcr.io/patricoaa/erpgrafico}"
+REPO="${REPO:-Patricoaa/ERPGrafico}"
 TAG="${1:?Uso: $0 sha-<7 caracteres> [--yes]}"
 YES=0
 [ "${2:-}" = "--yes" ] && YES=1
@@ -38,7 +39,37 @@ done
 current=$(grep '^ERP_TAG=' .env | cut -d= -f2- || true)
 echo "Producción: versión actual ${current:-(ninguna)}  →  nueva ${TAG}"
 echo "Para volver atrás: ./scripts/deploy-prod.sh ${current:-<versión anterior>}"
-echo "Recuerda: ¿hay un respaldo reciente de la base? (docs/30-playbooks/backup-and-restore-postgres.md)"
+
+# Qué cambia: commits y migraciones entre las dos versiones (API pública de GitHub; si falla, se sigue sin ella).
+if [ -n "$current" ] && [ "$current" != "$TAG" ]; then
+  echo
+  echo "── Qué cambia (${current} → ${TAG}) ──"
+  curl -fsS -m 20 -H 'Accept: application/vnd.github+json' \
+      "https://api.github.com/repos/${REPO}/compare/${current#sha-}...${TAG#sha-}" 2>/dev/null \
+    | python3 -c '
+import json, re, sys
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    print("  (no pude leer la comparación de GitHub)"); sys.exit(0)
+if d.get("status") == "behind":
+    print("  ⚠ ES UNA VERSIÓN ANTERIOR: esto es volver atrás.")
+commits = d.get("commits", [])
+print("  %s commit(s), %s archivo(s) cambiado(s)" % (d.get("total_commits", len(commits)), len(d.get("files", []))))
+for c in commits[:25]:
+    print("   -", c["commit"]["message"].splitlines()[0][:110])
+if len(commits) > 25:
+    print("   … y %d más" % (len(commits) - 25))
+migs = [f["filename"] for f in d.get("files", []) if re.search(r"backend/.+/migrations/\d{4}_.+\.py$", f["filename"])]
+if migs:
+    print("  ⚠ INCLUYE %d MIGRACIÓN(ES) DE BASE DE DATOS (no se revierten solas); haz el respaldo antes:" % len(migs))
+    for m in migs[:10]:
+        print("     ", m)
+' || echo "  (no pude consultar GitHub: revisa los cambios a mano en https://github.com/${REPO}/compare/${current#sha-}...${TAG#sha-})"
+  echo
+fi
+echo "Antes de confirmar: ¿esta versión ya se probó en pruebas? ¿hay un respaldo de la base de hoy?"
+echo "  (docs/30-playbooks/release-to-production.md)"
 if [ "$YES" != 1 ]; then
   read -r -p "Escribe la versión nueva (${TAG}) para confirmar: " answer
   [ "$answer" = "$TAG" ] || die "Confirmación distinta: cancelado, no se cambió nada."

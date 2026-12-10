@@ -113,6 +113,10 @@ def _project(tmp_path, *, erp_env="prod", env_prod=None, manifest_ok=True):
     docker = bin_dir / "docker"
     docker.write_text(f"#!/bin/sh\nexit {0 if manifest_ok else 1}\n")
     docker.chmod(0o755)
+    # `curl` simulado: la comparación de GitHub sale de compare.json (si falta, curl falla como sin red).
+    curl = bin_dir / "curl"
+    curl.write_text(f'#!/bin/sh\n[ -f {tmp_path}/compare.json ] && cat {tmp_path}/compare.json || exit 22\n')
+    curl.chmod(0o755)
     return bin_dir
 
 
@@ -166,3 +170,49 @@ def test_deploy_prod_rejects_a_malformed_version(tmp_path):
     bin_dir = _project(tmp_path)
     result = _deploy(tmp_path, bin_dir, "latest", "--yes")
     assert result.returncode != 0 and "sha-<7 hex>" in result.stderr
+
+
+def _compare(tmp_path, *, status="ahead", migrations=False, commits=("feat: nueva pantalla", "fix: redondeo")):
+    import json
+
+    files = [{"filename": "frontend/app/page.tsx"}]
+    if migrations:
+        files.append({"filename": "backend/sales/migrations/0042_add_field.py"})
+    (tmp_path / "compare.json").write_text(
+        json.dumps(
+            {
+                "status": status,
+                "total_commits": len(commits),
+                "commits": [{"commit": {"message": f"{m}\n\ncuerpo"}} for m in commits],
+                "files": files,
+            }
+        )
+    )
+
+
+def test_deploy_prod_shows_what_changes_before_asking(tmp_path):
+    bin_dir = _project(tmp_path)
+    _compare(tmp_path)
+    out = _deploy(tmp_path, bin_dir, "sha-abcdef1", "--yes").stdout
+    assert "Qué cambia (sha-1111111 → sha-abcdef1)" in out
+    assert "2 commit(s), 2 archivo(s)" not in out and "2 commit(s), 1 archivo(s)" in out
+    assert "- feat: nueva pantalla" in out and "- fix: redondeo" in out
+    assert "MIGRACIÓN" not in out
+
+
+def test_deploy_prod_warns_loudly_about_migrations_and_rollbacks(tmp_path):
+    bin_dir = _project(tmp_path)
+    _compare(tmp_path, migrations=True)
+    out = _deploy(tmp_path, bin_dir, "sha-abcdef1", "--yes").stdout
+    assert "INCLUYE 1 MIGRACIÓN" in out and "backend/sales/migrations/0042_add_field.py" in out
+
+    _compare(tmp_path, status="behind")
+    assert "ES UNA VERSIÓN ANTERIOR" in _deploy(tmp_path, bin_dir, "sha-abcdef1", "--yes").stdout
+
+
+def test_deploy_prod_still_deploys_when_github_is_unreachable(tmp_path):
+    bin_dir = _project(tmp_path)  # sin compare.json: el curl simulado falla como sin red
+    result = _deploy(tmp_path, bin_dir, "sha-abcdef1", "--yes")
+    assert result.returncode == 0, result.stderr
+    assert "no pude consultar GitHub" in result.stdout
+    assert (tmp_path / "marker").exists()

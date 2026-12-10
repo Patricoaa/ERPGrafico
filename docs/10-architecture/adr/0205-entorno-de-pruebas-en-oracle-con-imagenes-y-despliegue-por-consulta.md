@@ -122,6 +122,14 @@ Decidido el punto 7: producción es **otra VM** (2 núcleos / 12 GB, `erp.impren
 - **`TUU_ENCRYPTION_KEY`:** `settings.py` ahora la lee (antes `core/crypto.py` la buscaba en `settings` y nunca existía); producción la genera aparte para que rotar `SECRET_KEY` no deje ilegibles los secretos cifrados de la base. Si se pierde, esos secretos no se recuperan ni con respaldo.
 - Siguen fuera de alcance: respaldos nocturnos, réplica en casa y monitoreo externo de producción.
 
+### Producción sin Cloudflare Access (2026-12-11)
+
+Producción no usa Access (sin usuarios de demostración), así que el login es la única barrera. Medidas: límite propio de intentos de login (`login`,
+10/min por IP; `LOGIN_THROTTLE_RATE`), identidad de cliente fiable (nginx toma la IP de `CF-Connecting-IP` solo si la conexión viene de la propia VM o de la red de
+Docker, escribe `X-Forwarded-For` él mismo, y `REST_FRAMEWORK.NUM_PROXIES=1`), access token de 60 min fuera de DEBUG (`JWT_ACCESS_MINUTES`; el frontend renueva con el refresh
+token), y cookies de sesión/CSRF `Secure` con `SECURE_PROXY_SSL_HEADER` (`SECURE_COOKIES`). Flujo de aprobación para subir versiones:
+[release-to-production.md](../../30-playbooks/release-to-production.md). Pendiente: bloqueo de cuenta tras N fallos (django-axes o similar) y restringir `/admin/`.
+
 ## Referencias
 
 - Playbook: [deploy-oracle-vm.md](../../30-playbooks/deploy-oracle-vm.md)

@@ -109,6 +109,7 @@ last_review: 2026-06-19
 | “agregar realtime”, “nuevo consumer WS”, “nuevo endpoint SSE”, “implementar notificación live” | [add-realtime-channel.md](30-playbooks/add-realtime-channel.md) | 30 |
 | “agregar export PDF/Excel”, “generar factura PDF”, “implementar libro xlsx”, “descarga de reporte” | [add-export-pdf-excel.md](30-playbooks/add-export-pdf-excel.md) | 30 |
 | “agregar import CSV/XLSX”, “implementar bulk upload”, “preview + commit import” | [add-bulk-import.md](30-playbooks/add-bulk-import.md) | 30 |
+| “subir a producción”, “desplegar en producción”, “release”, “deploy-prod”, “aprobación”, “volver atrás”, “rollback”, “pase a producción” | [release-to-production.md](30-playbooks/release-to-production.md) | 30 |
 | “backup Postgres”, “pg_dump”, “restore”, “subir backup a R2”, “test mensual de backup” | [backup-and-restore-postgres.md](30-playbooks/backup-and-restore-postgres.md) | 30 |
 | “disaster recovery”, “el ERP no levanta”, “runbook incidente”, “DB corrupta”, “host caído”, “restore en emergencia” | [disaster-recovery-pyme.md](30-playbooks/disaster-recovery-pyme.md) | 30 |
 | “aggregator”, “features/orders”, “feature sin barrel root”, “hub de visualización”, “agregar varias entities” | [frontend-fsd.md#aggregator-pattern](10-architecture/frontend-fsd.md#aggregator-pattern-read-only-feature-without-root-barrel) | 10 |
