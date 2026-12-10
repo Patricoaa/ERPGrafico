@@ -250,7 +250,59 @@ Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [
 - [ ] Reiniciaste la VM (`sudo reboot`) y todo volvió solo; si da 502, `restart nginx`.
 - [ ] `systemctl list-timers` muestra la próxima ejecución y el log dice «al día».
 
-## 12. Operación diaria
+## 12. Estado y avisos
+
+### Una pantalla con todo
+
+En la VM: `~/erp/scripts/staging-status.sh`. Solo lee. Muestra la versión desplegada frente a la disponible en GitHub, el timer, los
+siete contenedores, la API, el túnel, memoria y disco, y termina con código 0 (todo en orden) o 1 (algún ✗). Los `!` son avisos que
+no cuentan como problema. El autodespliegue mantiene este script actualizado en la VM.
+
+### Comandos sueltos
+
+| Quiero saber… | Comando (en la VM, carpeta `~/erp`) |
+|---|---|
+| Qué versión está desplegada | `grep ERP_TAG .env` |
+| Si el autodespliegue vive y cuándo vuelve a mirar | `systemctl list-timers erp-autodeploy.timer` |
+| Historial de despliegues y errores | `journalctl -u erp-autodeploy.service -n 50 --no-pager` (`-f` para seguirlo en vivo) |
+| Si está pausado o hay una versión fallida | `ls ~/.erp-deploy/` y `cat ~/.erp-deploy/failed` |
+| Forzar la revisión sin esperar los 5 minutos | `sudo systemctl start erp-autodeploy.service` |
+| Estado de los contenedores | `docker compose -f docker-compose.prod.yml -p erpgrafico-prod ps` |
+| Si la API responde | `curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8080/api/token/ -H 'Content-Type: application/json' -d '{}'` (400 = vivo; 502 = reiniciar nginx) |
+| Si el túnel está conectado | `docker ps --filter name=cloudflared` y `docker logs --tail 20 cloudflared` |
+| Memoria, CPU y disco | `free -h`, `docker stats --no-stream`, `df -h /` |
+
+Desde tu PC: `gh run list --workflow images.yml --limit 3` (el primer SHA exitoso es lo que la VM debería tener) y
+`gh pr checks <número>`.
+
+### Paneles
+
+- **GitHub → Actions → Build Images**: si el build de cada merge terminó; si falla, la VM no recibe versión nueva. **Packages**: las etiquetas en GHCR.
+- **Cloudflare Zero Trust → Networks → Tunnels**: el túnel debe estar *Healthy*; si dice *Down*, los usuarios ven el error 1033.
+  **Logs → Access**: quién intentó entrar y si se le denegó (el nombre del menú puede variar).
+- **Consola de Oracle → Compute → la instancia**: estado, CPU y memoria. **Billing → Budgets**: el presupuesto de USD 1 y sus alertas.
+
+### Avisos por correo con Healthchecks.io (gratis)
+
+Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-autodeploy.sh` ya sabe avisar: pinga cada vez que revisa
+(al día o desplegado) y pinga `/fail` cuando un despliegue falla. Healthchecks escribe si falta un ping o llega un `/fail`.
+
+1. En https://healthchecks.io crea una cuenta y un check: nombre `erp-pruebas`, **Period 5 minutes**, **Grace Time 15 minutes**
+   (el timer corre cada 5 min y un despliegue con migraciones puede tardar). En *Integrations* confirma que el correo está activo.
+2. Copia la **ping URL** del check (`https://hc-ping.com/<uuid>`); es un secreto: quien la tenga puede enviar pings.
+3. En la VM:
+   ```bash
+   echo 'HEALTHCHECK_URL=https://hc-ping.com/<uuid>' > ~/.erp-deploy.env && chmod 600 ~/.erp-deploy.env
+   sudo systemctl start erp-autodeploy.service     # envía el primer ping
+   ~/erp/scripts/staging-status.sh | tail -6       # «Healthchecks.io configurado»
+   ```
+4. Comprueba en la web del check que pasó a **Up**. Para probar el aviso de fallo, `curl -fsS https://hc-ping.com/<uuid>/fail` y espera el correo;
+   después otro ping normal lo deja en verde.
+5. Añade un monitor de disponibilidad externo (UptimeRobot, gratis) sobre la dirección pública. Detrás de Cloudflare Access solo
+   verá la pantalla de acceso (HTTP 200/302), lo que sirve para saber que el túnel vive pero no que la API responda; eso lo cubre el check anterior.
+   `/api/healthz/` no existe en este backend (da 404).
+
+## 13. Operación diaria
 
 | Quiero… | Hago… |
 |---|---|
@@ -262,7 +314,7 @@ Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [
 | Ver logs de un servicio | `docker compose -f docker-compose.prod.yml -p erpgrafico-prod logs --tail=100 backend` |
 | Cambiar una variable del backend | Editar `.env.prod` y recrear (sección 9) |
 
-## 13. Solución de problemas
+## 14. Solución de problemas
 
 | Síntoma | Causa | Solución |
 |---|---|---|
@@ -282,7 +334,7 @@ Las unidades suponen el usuario `ubuntu` y `/home/ubuntu/erp`. Más detalle en [
 | Rebuild del mismo SHA no se despliega | El timer ve la misma etiqueta | `./scripts/deploy-staging.sh sha-XXXXXXX` a mano |
 | Build en la VM termina en `Killed` / 137 | Sin memoria | Usar imágenes (sección 7) o ampliar el swap |
 
-## 14. Qué falta
+## 15. Qué falta
 
 Producción (VM de 3 núcleos, despliegue con aprobación, imagen de frontend propia con su `PROD_API_URL`; hasta entonces
 `bootstrap-vm.sh` solo acepta `--env stg`), réplica de Postgres en casa, respaldos nocturnos a R2 y monitoreo externo.

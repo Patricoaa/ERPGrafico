@@ -64,7 +64,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$ENV_NAME" ] || die "Falta --env stg"
-[ "$ENV_NAME" = "stg" ] || die "Solo existe --env stg: producción aún no tiene su propia imagen de frontend (NEXT_PUBLIC_API_URL se fija al construir). Ver docs/30-playbooks/deploy-oracle-vm.md §14."
+[ "$ENV_NAME" = "stg" ] || die "Solo existe --env stg: producción aún no tiene su propia imagen de frontend (NEXT_PUBLIC_API_URL se fija al construir). Ver docs/30-playbooks/deploy-oracle-vm.md §15."
 [ -n "$DOMAIN" ] || die "Falta --domain (por ejemplo stg.tudominio.cl)"
 printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' \
   || die "--domain no parece un nombre de dominio en minúsculas: $DOMAIN"
@@ -181,6 +181,7 @@ DEPLOY_FILES=(
   nginx/nginx.prod-dev.conf
   scripts/deploy-staging.sh
   scripts/staging-autodeploy.sh
+  scripts/staging-status.sh
   deploy/systemd/erp-autodeploy.service
   deploy/systemd/erp-autodeploy.timer
 )
