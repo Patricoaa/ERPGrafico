@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.173](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.172...v0.4.173) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **ci:** images.yml reintenta la verificación del manifiesto y no cancela a los hermanos ([715fb0e](https://github.com/Patricoaa/ERPGrafico/commit/715fb0e1b57d2633ec51416abeafe8ebed1fa552)), closes [#632](https://github.com/Patricoaa/ERPGrafico/issues/632)
+
 ### [0.4.172](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.171...v0.4.172) (2026-12-10)
 
 
