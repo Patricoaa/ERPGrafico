@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.169](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.168...v0.4.169) (2026-12-10)
+
+
+### ✨ Features
+
+* **dev:** servidor de desarrollo a demanda en la VM de Oracle (dev.imprentapyp.com) ([c1895a5](https://github.com/Patricoaa/ERPGrafico/commit/c1895a5ddbd2028637a3adc763fa7b17bf3c9a43))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** test del dev server de Oracle sin PyYAML (no está en el entorno del CI) ([cc53442](https://github.com/Patricoaa/ERPGrafico/commit/cc5344246be99455e0d7d8ec958a5fe05406ca5e))
+
 ### [0.4.168](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.167...v0.4.168) (2026-12-10)
 
 
