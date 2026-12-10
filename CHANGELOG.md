@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.170](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.169...v0.4.170) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **backend:** DATABASE_URL vacío ya no anula DB_HOST (dev server de Oracle) ([484ff56](https://github.com/Patricoaa/ERPGrafico/commit/484ff568071540f573f2e51e2b628f0bc9d8a09f))
+
 ### [0.4.169](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.168...v0.4.169) (2026-12-10)
 
 
