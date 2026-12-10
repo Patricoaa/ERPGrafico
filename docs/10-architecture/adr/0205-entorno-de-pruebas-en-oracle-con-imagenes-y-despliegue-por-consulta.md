@@ -1,0 +1,114 @@
+---
+id: 0205
+title: Entorno de pruebas en Oracle Cloud con imágenes en GHCR y despliegue por consulta
+status: Accepted
+date: 2026-12-10
+author: core-team
+---
+
+# 0205 — Entorno de pruebas en Oracle Cloud con imágenes en GHCR y despliegue por consulta
+
+Implementado en #621, #622, #623, #624 y #625; incidencias en #620. Guía operativa:
+[deploy-oracle-vm.md](../../30-playbooks/deploy-oracle-vm.md). Workflows y scripts: [ci-cd.md](../../40-quality/ci-cd.md).
+
+## Contexto
+
+Hasta ahora el único entorno era el dev server de la LAN (`docker-compose.yml` con Mutagen y recarga en caliente, en modo
+desarrollo). No había dónde ver lo ya mergeado **compilado como en producción**, ni forma de ensayar un despliegue, una migración
+o una restauración. El presupuesto objetivo es ~$0 (pyme, un solo nodo).
+
+Condiciones del repositorio que condicionan la solución:
+
+- `docker-compose.prod.yml` construía las imágenes en el propio servidor (`build:`). En la VM elegida (1 núcleo, 6 GB) compilar la
+  extensión Rust y Next.js tarda de 15 a 40 minutos y puede quedarse sin memoria.
+- `NEXT_PUBLIC_API_URL` **se fija al construir** el frontend y `next.config.ts` la parsea con `new URL(...)`: debe ser absoluta.
+  Una imagen de frontend sirve para un solo entorno.
+- `master` está protegida por un ruleset (PR + checks verdes); los commits de versión del bot llevan `[skip ci]`, lo que también
+  omite cualquier workflow disparado por su etiqueta. El repositorio es público.
+- El CI (`pipeline.yml`) solo corre en PRs hacia `master`.
+
+Oracle Cloud Always Free ofrece máquinas Ampere A1 (ARM) de hasta 4 núcleos y 24 GB de RAM y 200 GB de disco en total, sin plazo
+(cifras de Oracle a la fecha; confirmarlas en la consola antes de crear recursos).
+
+## Decisión
+
+1. **Una VM de Oracle por entorno, con Docker Compose y el mismo `docker-compose.prod.yml`.** Pruebas: 1 núcleo, 6 GB, 50 GB.
+   Producción (futura): 3 núcleos, 18 GB, 120 GB. El dev server sigue siendo el entorno de desarrollo diario; no se reemplaza.
+2. **Las imágenes se construyen en GitHub Actions, no en la VM.** `images.yml` corre al mergear a `master` (y a mano):
+   backend y frontend para `linux/amd64` y `linux/arm64` con runners nativos (gratuitos en repos públicos; sin QEMU), publicados en
+   `ghcr.io/patricoaa/erpgrafico/` con la etiqueta `sha-<7 caracteres>`. El frontend lleva sufijo `-stg` y toma
+   `NEXT_PUBLIC_API_URL` de la variable del repositorio `STG_API_URL`. Se dispara con el push a `master`, no con la etiqueta de
+   versión (por el `[skip ci]` del bot). `docker-compose.prod.yml` conserva `build:` y añade `image:` con `ERP_TAG`: sin esa
+   variable construye como antes.
+3. **El despliegue es por consulta (pull), no por empuje.** Un timer de systemd (cada 5 minutos) ejecuta
+   `scripts/staging-autodeploy.sh`, que pregunta a la API pública de GitHub por el último run exitoso de `images.yml` en `master`;
+   si su SHA difiere de `ERP_TAG`, descarga de GitHub el compose, la configuración de nginx y los scripts de ese SHA y ejecuta
+   `deploy-staging.sh` (pull, `up -d --no-build`, reinicio de nginx, espera a la API hasta 12 minutos). Un SHA que falla se
+   registra y **no se reintenta**; hay interruptor de pausa. En pruebas es automático. **Producción se desplegará de forma
+   deliberada, con aprobación manual**, y no usa este timer.
+4. **Entrada por Cloudflare Tunnel con Cloudflare Access; sin puertos abiertos.** El contenedor `cloudflared` abre la conexión
+   saliente; la ruta publica `http://localhost:8080` (nginx). Access con correo + código protege todo el hostname **antes** de
+   publicarlo, porque los datos de demostración usan usuarios con clave conocida. El acceso de administración es por Tailscale
+   (SSH) y no se abren puertos en Oracle. El token del túnel nunca pasa por el historial del shell ni por chats.
+5. **La configuración vive en un `.env.prod` por entorno, generado en el servidor.** Claves nuevas, nunca copiadas de otro entorno
+   (copia en un gestor de contraseñas). La variable es `SECRET_KEY` (la que lee `settings.py`). `POSTGRES_*` y `DATABASE_URL`
+   salen del mismo `.env.prod`; el `.env` junto al compose solo guarda `ERP_TAG` y `ERP_ENV` (los escribe `deploy-staging.sh`).
+   Un test mantiene `.env.example` alineado con lo que el backend lee.
+6. **El aprovisionamiento es reproducible: `scripts/bootstrap-vm.sh` + el playbook.** El script prepara una VM nueva (Docker, swap,
+   Tailscale, archivos, `.env.prod`, primer despliegue, túnel, timer); es idempotente, tiene `--dry-run` y no sobrescribe
+   configuración existente. Lo único manual son los paneles de terceros (Oracle, Cloudflare Access y ruta, variable de GitHub),
+   documentados paso a paso.
+7. **Fuera de alcance de este ADR:** producción (imagen de frontend propia con su URL, VM, aprobación), réplica de Postgres en casa,
+   respaldos nocturnos a R2 y conmutación manual. Se decidirán y registrarán cuando existan; `bootstrap-vm.sh` solo acepta
+   `--env stg` hasta entonces.
+
+## Consecuencias
+
+**Mejora**
+
+- Cada merge a `master` se ve compilado como en producción a los pocos minutos, sin acción humana.
+- La VM no compila: solo descarga. Sin riesgo de quedarse sin memoria al construir.
+- GitHub no tiene ninguna credencial que entre a la infraestructura, y la VM no expone puertos.
+- Montar o rehacer una VM deja de depender de la memoria de quien lo hizo la primera vez.
+
+**Cuesta**
+
+- El frontend es por entorno: producción necesitará su propia construcción y variable.
+- Retraso de hasta ~5 minutos tras el build; el estado del despliegue está en `journalctl` de la VM, no en la pestaña Actions.
+- Quien mergea a `master` despliega en pruebas. Es aceptable porque `master` exige PR y CI verde, pero `images.yml` no vuelve a
+  correr las pruebas: se apoya en esa protección.
+- Las imágenes en GHCR son públicas (se comprobó que se descargan sin credenciales): solo contienen código ya público y ningún
+  secreto entra en el build. Si algún día se hacen privadas, la VM necesitará `docker login ghcr.io`.
+- Si se reconstruye el mismo SHA (por ejemplo, al cambiar `STG_API_URL`), el timer lo ve «al día»: hay que desplegar a mano una vez.
+- nginx resuelve la IP del backend solo al arrancar: al recrear el backend hay que reiniciarlo (los scripts ya lo hacen).
+- Riesgos propios de Oracle Always Free: falta de capacidad ARM al crear la VM, recuperación de instancias inactivas y suspensión
+  de cuentas sin aviso. Mitigaciones: cuenta Pay As You Go con presupuesto de USD 1 y alerta, y copias fuera de Oracle (pendiente,
+  punto 7).
+- Un solo nodo por entorno: sin alta disponibilidad.
+- `bootstrap-vm.sh` se probó en un contenedor Ubuntu y con un despliegue local con las imágenes reales, pero no en una VM limpia de
+  Oracle; la primera VM nueva es su prueba definitiva.
+
+## Alternativas consideradas
+
+- **AWS Amplify / capa gratuita de AWS.** Amplify aloja el frontend y su «backend» propio (base de datos, auth, API de datos) y no
+  ejecuta Django, Celery ni Redis; obligaría a reescribir el backend. Una EC2 gratuita tiene 1 GB de RAM y la capa clásica dura
+  12 meses: no cabe el stack ni es permanente.
+- **Construir en la VM** (`up --build`). Funciona, pero tarda 15–40 minutos, puede agotar la memoria y no es reproducible. Se
+  conserva solo como alternativa documentada.
+- **Imágenes multiarquitectura con QEMU.** Más de 30 minutos por build; los runners arm64 nativos son gratuitos aquí.
+- **Despliegue por empuje (GitHub → Tailscale → SSH).** Da estado en Actions y despliegue inmediato, pero exige guardar en GitHub
+  una credencial con acceso a la red privada y más configuración de ACL. Se reserva para producción con aprobación manual.
+- **Actualizador de imágenes tipo Watchtower.** No coordina cambios de compose, nginx ni migraciones con la versión de la imagen.
+- **Abrir 80/443 con certbot.** Exige abrir dos cortafuegos (consola de Oracle e `iptables`) y expone la VM; el túnel evita ambos.
+- **Un entorno de vista previa por PR.** No cabe en el límite gratuito de una VM; las PRs se revisan en el dev server.
+- **Servicios gestionados con capa gratuita** (Neon, Railway, Vercel; ver `dev-cloud-local-setup.md`). Útiles para desarrollo, pero
+  parten el stack en proveedores con límites distintos y no reproducen el despliegue real.
+
+## Referencias
+
+- Playbook: [deploy-oracle-vm.md](../../30-playbooks/deploy-oracle-vm.md)
+- CI/CD: [ci-cd.md](../../40-quality/ci-cd.md)
+- Recuperación y respaldos: [disaster-recovery-pyme.md](../../30-playbooks/disaster-recovery-pyme.md),
+  [backup-and-restore-postgres.md](../../30-playbooks/backup-and-restore-postgres.md)
+- Dev server: [remote-dev-server.md](../../30-playbooks/remote-dev-server.md)
+- Issue #620 (`.env.example` y entrypoint)
