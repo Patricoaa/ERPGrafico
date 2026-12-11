@@ -4,6 +4,7 @@ import {
     EMPTY,
     formatDate,
     formatDateRange,
+    formatDateRangeCompact,
     formatFlow,
     formatMoneyValue,
     formatNumber,
@@ -81,6 +82,7 @@ export function registerCoreValueKinds(): void {
             <DataCell.Currency
                 value={toNumber(value)}
                 currency={options.currency}
+                showZeroAsDash={options.zero === "dash"}
                 align={align}
                 className={surface === "cardFooter" ? "text-lg font-semibold" : undefined}
             />
@@ -111,7 +113,7 @@ export function registerCoreValueKinds(): void {
     registerValueKind("dateRange", {
         format: (v) => formatDateRange(v),
         sortValue: (v) => v?.from ?? null,
-        render: ({ value, align }) => (value ? <DataCell.Text align={align}>{formatDateRange(value)}</DataCell.Text> : <DataCell.Empty align={align} />),
+        render: ({ value, align }) => (value ? <DataCell.Text align={align}><span title={formatDateRange(value)}>{formatDateRangeCompact(value)}</span></DataCell.Text> : <DataCell.Empty align={align} />),
     })
 
     registerValueKind("status", {
@@ -169,7 +171,7 @@ export function registerCoreValueKinds(): void {
             return (
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <DataCell.Text weight="semibold" align={align}><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
-                    {detail ? <DataCell.Secondary weight="normal" align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                    {detail ? <DataCell.Secondary size="2xs" weight="normal" align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </div>
             )
         },
@@ -180,7 +182,7 @@ export function registerCoreValueKinds(): void {
             return (
                 <span className="flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left">
                     <DataCell.Text inline weight="semibold" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
-                    {detail ? <DataCell.Secondary inline weight="normal" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                    {detail ? <DataCell.Secondary inline size="2xs" weight="normal" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </span>
             )
         },
