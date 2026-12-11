@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.179](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.178...v0.4.179) (2026-12-11)
+
+
+### 🚀 Maintenance
+
+* la línea de aviso de producción en staging-status.sh la cubre la PR del latido ([5693991](https://github.com/Patricoaa/ERPGrafico/commit/5693991d3e787b3a2840e42bfc3645db98d2d5ee))
+
+
+### ✨ Features
+
+* **ops:** /api/health/ para monitores externos y guía de monitoreo de producción ([d4f8ae2](https://github.com/Patricoaa/ERPGrafico/commit/d4f8ae2a0e3132ec604d3bc5740e8ed35e3504dd))
+* **ops:** latido de producción hacia Healthchecks.io (erp-heartbeat) ([c0df4a2](https://github.com/Patricoaa/ERPGrafico/commit/c0df4a2e3c0a85091dcd83e84a6b65f37fc721e3))
+
 ### [0.4.178](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.177...v0.4.178) (2026-12-11)
 
 
