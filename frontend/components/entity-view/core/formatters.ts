@@ -83,11 +83,6 @@ export function formatDateRange(range: { from: ISODate; to: ISODate | null } | n
     return `${formatDate(range.from)} – ${formatDate(range.to)}`
 }
 
-/** Up to two initials of a person or account name ("Ana María Pérez" → "AM"); "" when there is no letter to show. */
-export function initials(name: string): string {
-    return name.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).slice(0, 2).map((w) => (w.match(/\p{L}/u) as RegExpMatchArray)[0].toUpperCase()).join("")
-}
-
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 /**

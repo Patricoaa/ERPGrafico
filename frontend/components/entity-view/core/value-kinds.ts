@@ -58,7 +58,7 @@ export interface ValueKinds {
      * One cell, one identity: the primary line carries the hierarchy, `secondary` and `meta` qualify it
      * (who, how much). Replaces two or three columns that repeat the same row's context.
      */
-    stack: { value: { primary: string; secondary?: string | null; meta?: string | null } | null; options: { leading?: "avatar" } }
+    stack: { value: { primary: string; secondary?: string | null; meta?: string | null; /** Seed of the `leading: "avatar"` picture; defaults to `primary`. Use the account name where the person also appears elsewhere. */ avatarKey?: string } | null; options: { leading?: "avatar" } }
 }
 
 export type ValueKind = keyof ValueKinds

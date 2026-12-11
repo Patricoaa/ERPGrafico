@@ -13,7 +13,7 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
     label: "core.user",
     fields: {
         // One identity: the name leads, the email qualifies (the username stays searchable and sortable).
-        identity: f.stack((u) => ({ primary: fullName(u) || u.username, secondary: u.email || u.username }), { label: "Usuario", sortable: false, leading: "avatar" }),
+        identity: f.stack((u) => ({ primary: fullName(u) || u.username, secondary: u.email || u.username, avatarKey: u.username }), { label: "Usuario", sortable: false, leading: "avatar" }),
         username: f.text("username", { label: "Usuario" }),
         email: f.text("email", { label: "Email" }),
         fullName: f.text((u) => fullName(u) || null, { label: "Nombre" }),

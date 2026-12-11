@@ -12,7 +12,6 @@ import {
     formatStatus,
     formatTags,
     formatText,
-    initials,
     isMissing,
     toNumber,
 } from "../core/formatters"
@@ -20,12 +19,16 @@ import { registerValueKind } from "../core/value-kinds"
 import { ALIGN_FLEX } from "../core/align"
 // After the core imports (see index.ts): the shared graph may re-enter this barrel.
 import { DataCell, DomainHubStatus, StatusBadge } from "@/components/shared"
+import { Blobatar } from "@/components/ui/blobatar"
 import { cn } from "@/lib/utils"
 
-/** Neutral initials disc (one accent only: no colour per person). Decorative: the name is always in the text beside it. */
-function Avatar({ name }: { name: string }) {
-    const letters = initials(name)
-    return letters ? <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-3xs font-semibold text-muted-foreground">{letters}</span> : null
+/**
+ * The product's avatar (Blobatar, as in profile, comments and contact cards), static: a list is the case the package
+ * keeps as a single <img>; the app wrapper animates by default, so it is switched off here. Decorative: the name is
+ * always written beside it.
+ */
+function Avatar({ seed }: { seed: string }) {
+    return <Blobatar name={seed} blobatar={{ animate: undefined }} className="size-6 shrink-0 rounded-md" />
 }
 
 /** Code content: `null` when missing so DataCell.Code renders its own empty marker. */
@@ -182,7 +185,7 @@ export function registerCoreValueKinds(): void {
                 </div>
             )
             return options.leading === "avatar"
-                ? <div className="flex min-w-0 items-center gap-2"><Avatar name={value.primary} />{lines}</div>
+                ? <div className="flex min-w-0 items-center gap-2"><Avatar seed={value.avatarKey ?? value.primary} />{lines}</div>
                 : lines
         },
         // The row's primary cell sits inside a link: spans only, two lines, each one truncating.
@@ -196,7 +199,7 @@ export function registerCoreValueKinds(): void {
                 </span>
             )
             return options.leading === "avatar"
-                ? <span className="flex min-w-0 max-w-full items-center gap-2"><Avatar name={value.primary} />{lines}</span>
+                ? <span className="flex min-w-0 max-w-full items-center gap-2"><Avatar seed={value.avatarKey ?? value.primary} />{lines}</span>
                 : lines
         },
     })
