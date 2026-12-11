@@ -77,6 +77,16 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
         startDate: f.date("start_date", { label: "Fecha Inicio" }),
         // stage_data.product_description is only set by the manufacturing dialog; `description` is the work order's own title.
         productDescription: f.text((w) => w.product_description || w.description || "", { label: "Descripción del Trabajo" }),
+        // One identity per row: the title (without the `- OV-xx` suffix the sale order column already shows),
+        // then who it is for and how much. Replaces the Descripción + Cliente + Cantidad trio.
+        job: f.stack(
+            (w) => ({
+                primary: (w.product_description || w.description || "").replace(/\s*-\s*OV-\d+\s*$/, ""),
+                secondary: w.sale_customer_name,
+                meta: quantityLabel(w) || null,
+            }),
+            { label: "Trabajo" },
+        ),
         status: f.value(
             "workOrderStatus",
             (w) => ({ status: w.status, label: null, isOverdue: isWorkOrderOverdue(w) }),
@@ -119,8 +129,8 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
 
 export const workOrderViews = workOrderEntity.views({
     table: {
-        columns: ["number", "saleOrderNumber", "startDate", "productDescription", "status", "currentStage", "dueDate"],
-        primary: "productDescription",
+        columns: ["number", "saleOrderNumber", "startDate", "job", "status", "currentStage", "dueDate"],
+        primary: "job",
     },
     card: {
         code: "number",
