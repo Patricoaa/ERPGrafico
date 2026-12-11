@@ -48,10 +48,11 @@ interface ValueCellProps<T> extends BaseCellProps {
 
 // ─── DataCell style token maps ───────────────────────────────────────────────
 
-export type DataCellSize = 'xs' | 'sm' | 'md' | 'lg'
+export type DataCellSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg'
 export type DataCellIntent = 'default' | 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'muted'
 
 const SIZE_MAP: Record<DataCellSize, string> = {
+    '2xs': 'text-2xs',
     xs: 'text-xs',
     sm: 'text-xs',
     md: 'text-sm',
@@ -153,12 +154,12 @@ export const DataCell = {
     /** Missing value ("—", secondary tone): the single empty marker of every cell (ADR-0087 R2). */
     Empty: EmptyCell,
 
-    /** Standard text for identifiers (simple font as per request) */
+    /** Identifier / folio: JetBrains Mono, uppercase (typography-scale.md, N3 "Código/ID"). */
     // `false` also counts as empty (`{flag && code}`), as the former `children || "-"` did.
-    Code: ({ children, ...props }: TextCellProps) =>
+    Code: ({ children, className, ...props }: TextCellProps) =>
         isMissing(children) || children === false
             ? <EmptyCell {...props} />
-            : <TextCell tone="text-foreground uppercase" {...props}>{children}</TextCell>,
+            : <TextCell tone="text-foreground uppercase" className={cn("font-mono tracking-tight", className)} {...props}>{children}</TextCell>,
 
     /** Standardized Entity ID with prefix and padding (Uses EntityBadge, matches Status badge typography/size) */
     Entity: ({ entityLabel, type, number, label, data, className, size = "sm", ...props }: { entityLabel?: string, type?: string, number?: string | number | null | undefined, label?: string, data?: object, className?: string, size?: 'sm' | 'md' | 'lg' | 'xl' }) => {
@@ -234,7 +235,7 @@ export const DataCell = {
         if (isMissing(value)) return <EmptyCell align={align} defaultAlign="end" className={className} {...props} />
         const num = typeof value === 'string' ? parseFloat(value) : value
         return (
-            <div className={cn("text-xs font-sans font-medium text-foreground flex justify-end items-center text-right tabular-nums", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
+            <div className={cn("text-xs font-mono tracking-tight font-medium text-foreground flex justify-end items-center text-right tabular-nums", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
                 {/* eslint-disable-next-line no-restricted-syntax -- numeric quantity format, not currency; MoneyDisplay not applicable */}
                 {prefix}{num.toLocaleString('es-CL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix && <span className={cn("text-foreground flex justify-end items-center text-right", suffixGap && "ml-1")}>{suffix}</span>}
             </div>
@@ -244,7 +245,7 @@ export const DataCell = {
     /** Currency formatted cell. Pass `showColor` to color red/green based on sign (variance use case). */
     Currency: ({ value, currency = "CLP", className, digits = 0, showColor = false, showZeroAsDash = false, size, intent, weight, interactive, color, tooltip: tooltipContent, align, ...props }: ValueCellProps<number | string> & { currency?: string, digits?: number, showColor?: boolean, showZeroAsDash?: boolean, size?: DataCellSize, intent?: DataCellIntent, weight?: DataCellWeight, interactive?: boolean, color?: string, tooltip?: ReactNode, align?: DataCellAlign }) => {
         const cell = (
-            <div className={cn("text-xs font-sans font-medium text-foreground flex justify-end items-center text-right tabular-nums w-full", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], interactive && "cursor-pointer hover:underline", color, className)} {...props}>
+            <div className={cn("text-xs font-mono tracking-tight font-medium text-foreground flex justify-end items-center text-right tabular-nums w-full", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], interactive && "cursor-pointer hover:underline", color, className)} {...props}>
                 <MoneyDisplay amount={value} currency={currency} digits={digits} showColor={showColor} showZeroAsDash={showZeroAsDash} weight={weight} />
             </div>
         )
@@ -283,7 +284,7 @@ export const DataCell = {
         const sign = showSign ? (direction === 'inflow' ? '+' : direction === 'outflow' ? '-' : '') : ''
 
         return (
-            <div className={cn("flex items-center justify-center gap-1 font-sans text-xs font-medium text-center", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
+            <div className={cn("flex items-center justify-center gap-1 font-mono tracking-tight tabular-nums text-xs font-medium text-center", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
                 <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 leading-none", badgeColor)}>
                     {showIcon && <Icon className={cn("h-3.5 w-3.5", iconColor)} />}
                     <span>{sign}{formatCurrency(value, currency, { maximumFractionDigits: digits })}</span>
@@ -294,7 +295,7 @@ export const DataCell = {
 
     Variance: ({ value, currency = "CLP", className, digits = 0, size, intent, weight, color, ...props }: ValueCellProps<number> & { currency?: string, digits?: number, size?: DataCellSize, intent?: DataCellIntent, weight?: DataCellWeight, color?: string }) => {
         return (
-            <div className={cn("text-xs font-sans font-medium text-foreground flex justify-end items-center text-right tabular-nums", size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
+            <div className={cn("text-xs font-mono tracking-tight font-medium text-foreground flex justify-end items-center text-right tabular-nums", size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
                 <MoneyDisplay amount={value} currency={currency} digits={digits} showColor={true} weight={weight} />
             </div>
         )
@@ -328,7 +329,7 @@ export const DataCell = {
         const displayUnit = uom || unit
 
         return (
-            <div className={cn("flex items-center justify-center gap-1 font-sans text-xs font-medium text-center", size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
+            <div className={cn("flex items-center justify-center gap-1 font-mono tracking-tight tabular-nums text-xs font-medium text-center", size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], color, className)} {...props}>
                 <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 leading-none", badgeColor)}>
                     {showIcon && <Icon className={cn("h-3.5 w-3.5", iconColor)} />}
                     <span>{sign}{formatted}{displayUnit && ` ${displayUnit}`}</span>

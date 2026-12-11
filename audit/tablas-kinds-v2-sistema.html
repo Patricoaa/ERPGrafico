@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de celdas v2 — 14 kinds y 3 nuevos</title>
+<style>
+  /* Fuentes y tokens copiados de frontend/app/fonts y frontend/app/globals.css (modo claro) */
+  @font-face{font-family:"Onest";src:url("../frontend/app/fonts/Onest-Variable.woff2") format("woff2");font-weight:100 900}
+  @font-face{font-family:"JetBrains Mono";src:url("../frontend/app/fonts/JetBrainsMono-Variable.woff2") format("woff2");font-weight:100 800}
+  :root{
+    --bg:oklch(.96 .005 240); --fg:oklch(.12 .02 240); --mut:oklch(.40 .02 240); --mut2:oklch(.12 .02 240 / .45);
+    --bd:oklch(.12 .02 240 / .15); --card:#fff; --soft:oklch(.95 .01 240);
+    --ok:oklch(.45 .14 145); --warn:oklch(.45 .10 85); --bad:oklch(.52 .23 25); --cyan:oklch(.65 .18 235);
+    --ok-bg:oklch(.65 .18 145 / .14); --warn-bg:oklch(.90 .18 95 / .35); --bad-bg:oklch(.55 .24 25 / .10);
+    --xs:clamp(.75rem,.4423rem + .4808vw,.875rem);
+    --2xs:clamp(.6875rem,.5337rem + .2404vw,.75rem);
+    --3xs:clamp(.625rem,.4712rem + .2404vw,.6875rem);
+    --sans:"Onest",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+    --py:8px; --px:12px;
+  }
+  body.comfortable{--py:12px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans)}
+  main{max-width:1120px;margin:0 auto;padding:44px 24px 110px}
+  h1{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
+  h2{font-size:22px;letter-spacing:-.02em;margin:60px 0 4px;font-weight:800}
+  h3{font-size:15px;margin:0 0 4px;font-weight:700}
+  p{margin:8px 0;max-width:74ch}
+  code{font:12px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+  .lede{color:var(--mut);font-size:17px;max-width:64ch}
+  .src{font:11px var(--mono);color:var(--mut)}
+  .panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;margin:14px 0}
+  .grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .tag{display:inline-block;font:600 10.5px var(--mono);letter-spacing:.04em;border-radius:4px;padding:2px 7px;margin-right:6px;vertical-align:1px}
+  .t-keep{background:var(--soft);color:var(--mut)}.t-opt{background:var(--ok-bg);color:var(--ok)}.t-core{background:var(--warn-bg);color:var(--warn)}.t-new{background:oklch(.65 .18 235 / .16);color:oklch(.42 .14 235)}
+  .note{border-left:3px solid var(--warn);background:var(--warn-bg);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+  .note.bad{border-color:var(--bad);background:var(--bad-bg)}
+  .note.ok{border-color:var(--ok);background:var(--ok-bg)}
+  table.meta{width:100%;border-collapse:collapse;font-size:13px}
+  table.meta th{font:700 10.5px var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--mut);text-align:left;border-bottom:1px solid var(--fg);padding:8px 10px}
+  table.meta td{border-bottom:1px solid var(--bd);padding:9px 10px;vertical-align:top}
+  table.meta td:first-child{font:600 12.5px var(--mono);white-space:nowrap}
+
+  /* ======= Réplica de tabla de datos (tokens del contrato) ======= */
+  .tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--bd);border-radius:8px;overflow:hidden;margin:6px 0}
+  .tbl th{height:36px;padding:4px var(--px);font:700 var(--3xs) var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--mut);text-align:left;white-space:nowrap;border-bottom:1px solid var(--bd);background:var(--soft)}
+  .tbl td{padding:var(--py) var(--px);font:500 var(--xs) var(--sans);border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl .r{text-align:right}.tbl .c{text-align:center}
+  .lbl{font:600 10.5px var(--mono);color:var(--mut);margin:12px 0 2px;letter-spacing:.04em;text-transform:uppercase}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.pair.one{grid-template-columns:1fr}
+  @media(max-width:860px){.pair{grid-template-columns:1fr}}
+
+  /* ======= Átomos de celda: HOY (código actual) ======= */
+  .sec{color:var(--mut);font-weight:500}
+  .code0{text-transform:uppercase}                         /* hoy: Onest */
+  .num0{font-variant-numeric:tabular-nums}                  /* hoy: Onest tabular */
+  .pill0{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:1px 10px;font:500 var(--2xs) var(--sans)}
+  .ok0{background:var(--ok-bg);color:var(--ok)}.wait0{background:var(--warn-bg);color:var(--warn)}.off0{background:var(--soft);color:var(--mut)}
+  .pill0::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .bar0{display:inline-block;width:84px;height:5px;background:var(--soft);border-radius:3px;overflow:hidden;vertical-align:middle}
+  .bar0 i{display:block;height:100%;background:var(--ok)}
+  .ring0{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--ok);margin-right:3px;vertical-align:middle}
+  .ring0.e{border-color:var(--bd)}.ring0.h{border-color:var(--warn)}
+  .stk0 b{display:block;font-weight:600}.stk0 span{display:block;color:var(--mut);font-weight:400;font-size:var(--xs)}
+
+  /* ======= Átomos de celda: PROPUESTA ======= */
+  .code1,.tbl td.code1{font:500 var(--xs) var(--mono);text-transform:uppercase;letter-spacing:-.01em}
+  .code1 .p{color:var(--mut2);font-weight:400}
+  .m{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.02em}
+  .m .s{color:var(--mut2);font-weight:400;margin-right:1px}
+  .m .u{color:var(--mut);font:400 var(--2xs) var(--sans);margin-left:4px;letter-spacing:0}
+  .m.z{color:var(--mut2)}
+  .m.tot{font-weight:700}
+  .m.neg{color:var(--bad)}
+  .meta1{font:400 var(--2xs)/1.3 var(--sans);color:var(--mut)}
+  .stk1{display:flex;align-items:center;gap:8px;min-width:0}
+  .stk1 .t{display:flex;flex-direction:column;gap:1px;line-height:1.25}
+  .stk1 b{font-weight:600}.stk1 .t > .meta1{display:block}
+  .av{flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--mut);display:grid;place-items:center;font:700 var(--3xs) var(--sans);border:1px solid var(--bd)}
+  .lnk{color:var(--fg);text-decoration:none}.lnk:hover{color:var(--cyan);text-decoration:underline}
+  .q{display:inline-flex;align-items:center;gap:6px;font:500 var(--xs) var(--sans)}
+  .q::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mut2)}
+  .q.ok::before{background:var(--ok)}.q.warn{color:var(--warn)}.q.warn::before{background:var(--warn)}.q.bad{color:var(--bad)}.q.bad::before{background:var(--bad)}
+  .pill1{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:1px 10px;font:600 var(--2xs) var(--sans)}
+  .pill1::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill1.warn{background:var(--warn-bg);color:var(--warn)}.pill1.bad{background:var(--bad-bg);color:var(--bad)}
+  .pipe{display:inline-flex;align-items:center;gap:8px}
+  .pipe .d{display:inline-flex;gap:4px}.pipe .d i{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+  .pipe .d i.e{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut2)}.pipe .d i.h{background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--warn)}
+  .pipe .n{font:500 var(--2xs) var(--sans);color:var(--mut)}
+  .pipe .n.warn{color:var(--warn);font-weight:600}.pipe .n.ok{color:var(--ok)}
+  .bar1{display:inline-flex;align-items:center;gap:8px}
+  .bar1 .tr{width:84px;height:5px;background:var(--soft);border-radius:3px;overflow:hidden}.bar1 .tr i{display:block;height:100%;background:var(--fg);opacity:.75}
+  .bar1 .tr i.done{background:var(--ok);opacity:1}.bar1 .tr i.warn{background:var(--warn);opacity:1}.bar1 .tr i.bad{background:var(--bad);opacity:1}
+  .bar1 .v{font:500 var(--2xs) var(--mono);color:var(--mut)}.bar1 .v.bad{color:var(--bad);font-weight:700}
+  .due{display:inline-flex;flex-direction:column;line-height:1.25}.due .a{font-weight:500}.due .rel{font:500 var(--2xs) var(--sans);color:var(--mut)}
+  .due.warn .rel{color:var(--warn);font-weight:600}.due.bad .a,.due.bad .rel{color:var(--bad)}.due.bad .rel{font-weight:600}
+  .dl{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;display:inline-flex;gap:6px;align-items:baseline;justify-content:flex-end}
+  .dl .pc{font:400 var(--2xs) var(--mono);color:var(--mut)}.dl.bad{color:var(--bad)}.dl.ok{color:var(--ok)}
+  .flow1{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500}
+  .flow1 .ic{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--sans)}
+  .flow1.in .ic{background:var(--ok-bg);color:var(--ok)}.flow1.out .ic{background:var(--bad-bg);color:var(--bad)}
+  .chip1{display:inline-block;font:500 var(--2xs) var(--sans);background:var(--soft);border:1px solid var(--bd);border-radius:6px;padding:0 6px;margin-right:3px}
+  .more{font:600 var(--3xs) var(--mono);color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:0 5px}
+  .sk{display:inline-block;height:9px;border-radius:4px;background:linear-gradient(90deg,var(--soft),oklch(.9 .01 240),var(--soft));background-size:200% 100%;animation:sh 1.4s linear infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .tools{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);margin:10px 0}
+  .tools button{font:600 12px var(--sans);border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:5px 12px;cursor:pointer;color:var(--fg)}
+  .tools button[aria-pressed=true]{background:var(--fg);color:#fff}
+  @media(prefers-reduced-motion:reduce){.sk{animation:none}}
+</style>
+</head>
+<body>
+<main>
+
+<p class="src">Tokens y fuentes: frontend/app/globals.css · frontend/app/fonts · contrato docs/20-contracts/typography-scale.md · primitivas frontend/components/shared/DataTableCells.tsx</p>
+<h1>Sistema de celdas v2</h1>
+<p class="lede">Los 14 kinds de núcleo, revisados uno por uno con el lenguaje visual que ya tiene el producto (Onest + JetBrains Mono, K100 como primario, cian solo para énfasis, grises fríos), más tres kinds nuevos. Es una especificación visual: nada de esto está implementado.</p>
+
+<div class="note bad">
+<strong>Correcciones al informe anterior.</strong>
+<ul style="margin:6px 0 0;padding-left:20px">
+<li><strong>Paleta:</strong> el informe previo usaba beige y verde azulado. No son los del producto (gris frío, primario negro, acento cian). Esta versión usa los tokens reales.</li>
+<li><strong>Tamaño:</strong> dije «12&nbsp;px». La escala es fluida (ADR-0142): <code>text-xs</code> mide 12&nbsp;px a 1024&nbsp;px de ancho y llega a 14&nbsp;px a 1440&nbsp;px. Redimensiona esta página para verlo.</li>
+<li><strong>Fuentes:</strong> el contrato tipográfico pide JetBrains Mono para códigos, IDs y cifras de columnas financieras. El código de <code>DataCell</code> y <code>MoneyDisplay</code> los dibuja en Onest. Un comentario en <code>DataCell.Code</code> dice «simple font as per request»: parece una decisión deliberada que contradice el contrato. Queda como <strong>decisión abierta</strong> (sección 6).</li>
+</ul>
+</div>
+
+<h2>1. Principios de la v2</h2>
+<p>Salen de los criterios del propio <code>DESIGN.md</code>: <em>velocidad, densidad, consistencia, jerarquía</em>. Cada propuesta de abajo tiene que ayudar al operador a ir más rápido o ver más filas; si no, no entra.</p>
+<div class="grid g3">
+  <div class="panel"><h3>① Cuatro niveles, no dos</h3><p>Hoy casi todo es <em>medium</em>: identidad y dato pesan igual. Niveles: <strong>identidad</strong> (semibold), <strong>dato</strong> (medium), <strong>meta</strong> (normal, gris, <code>2xs</code>), <strong>vacío</strong> («—», gris tenue).</p></div>
+  <div class="panel"><h3>② El color significa algo</h3><p>Verde, ámbar y rojo solo para estado o desvío, siempre con texto o signo al lado (no solo color). Cian solo en enlaces al pasar el cursor. Nada decorativo.</p></div>
+  <div class="panel"><h3>③ Lo que se compara va en mono</h3><p>Códigos y cifras en JetBrains Mono tabular: los dígitos alinean en vertical y la columna se lee de un vistazo. Lo que se lee, en Onest.</p></div>
+  <div class="panel"><h3>④ Estado por excepción</h3><p>Si casi todas las filas están «Confirmado», esa palabra no necesita relleno. El relleno se reserva para lo que pide acción.</p></div>
+  <div class="panel"><h3>⑤ Un solo vacío</h3><p>Ausencia = «—» en gris tenue, igual en todos los kinds (ya es la regla R2). Cero = «—» solo donde cero es ruido, nunca en saldos.</p></div>
+  <div class="panel"><h3>⑥ Compacto por defecto</h3><p>Ningún cambio sube la altura de fila de una línea. Medido en esta maqueta, la fila del stack pasa de <b data-o="s0"></b> a <b data-o="s1"></b>&nbsp;px: ningún cambio la sube, y el stack apenas la baja.</p></div>
+</div>
+
+<div class="tools"><span>Densidad de las muestras:</span>
+  <button id="dc" aria-pressed="true">Compacta</button><button id="dm" aria-pressed="false">Cómoda</button>
+  <span>· Cambia el ancho de la ventana (1024 → 1440&nbsp;px) para ver la escala fluida.</span></div>
+
+<h2>2. Los 14 kinds, uno por uno</h2>
+<p>Cada etiqueta dice qué tipo de cambio es: <span class="tag t-keep">SIN CAMBIO</span> ya está bien; <span class="tag t-opt">OPCIÓN</span> una opción nueva del kind, sin tocar a quien no la use; <span class="tag t-core">RENDER</span> cambia cómo se dibuja para todas las tablas; <span class="tag t-new">NUEVO</span> kind nuevo. Los datos de las muestras son inventados.</p>
+
+<!-- text -->
+<div class="panel"><h3><code>text</code> <span class="tag t-keep">SIN CAMBIO</span></h3>
+<p>Texto libre: recorta con «…» y muestra el completo en tooltip. Es correcto. Único detalle: <code>tone</code> solo tiene «normal» y «secondary»; sumaría <code>meta</code> (<code>2xs</code>) para el nivel ③ cuando el texto va solo y no dentro de un stack.</p></div>
+
+<!-- code -->
+<div class="panel"><h3><code>code</code> <span class="tag t-core">RENDER</span> <span class="tag t-keep">decisión abierta</span></h3>
+<p><strong>Problema:</strong> en una columna de folios («OV-34», «REC-10», «FACC-F1006») lo único que distingue una fila de otra es el número, pero el prefijo pesa igual. Además, con Onest cada folio mide un ancho distinto.</p>
+<p><strong>Propuesta:</strong> JetBrains Mono (lo que el contrato pide), prefijo atenuado, número en peso normal de texto. Siempre alineado a la izquierda.</p>
+<div class="pair"><div><p class="lbl">Hoy · Onest, mayúsculas</p>
+<table class="tbl"><thead><tr><th>Folio</th></tr></thead><tbody><tr><td class="code0">OV-34</td></tr><tr><td class="code0">OV-5</td></tr><tr><td class="code0">FACC-F1006</td></tr><tr><td class="code0">REC-10</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta · mono, prefijo tenue</p>
+<table class="tbl"><thead><tr><th>Folio</th></tr></thead><tbody><tr><td class="code1"><span class="p">OV-</span>34</td></tr><tr><td class="code1"><span class="p">OV-</span>5</td></tr><tr><td class="code1"><span class="p">FACC-</span>F1006</td></tr><tr><td class="code1"><span class="p">REC-</span>10</td></tr></tbody></table></div></div>
+<p class="meta1">Implementación: separar el prefijo con una expresión en el formateador del kind (<code>^([A-Z]+-)(.+)$</code>); si no calza, se dibuja entero. El texto sigue siendo el mismo para búsqueda y exportación.</p></div>
+
+<!-- number / quantity -->
+<div class="panel"><h3><code>number</code> y <code>quantity</code> <span class="tag t-core">RENDER</span></h3>
+<p><strong>Problema:</strong> la unidad («Hoja», «meses») pesa igual que la cifra y empuja el número lejos del borde, así que las cifras no alinean entre filas con unidades distintas.</p>
+<p><strong>Propuesta:</strong> cifra en mono tabular; la unidad pasa a <code>meta</code> (<code>2xs</code>, gris) detrás. Cero atenuado.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Producto</th><th class="r">Cantidad</th></tr></thead><tbody>
+<tr><td>Impresión B/N</td><td class="r num0">2 Hoja</td></tr><tr><td>Resma carta</td><td class="r num0">500 pl</td></tr><tr><td>Tinta negra</td><td class="r num0">0 Unidad</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Producto</th><th class="r">Cantidad</th></tr></thead><tbody>
+<tr><td>Impresión B/N</td><td class="r"><span class="m">2<span class="u">Hoja</span></span></td></tr><tr><td>Resma carta</td><td class="r"><span class="m">500<span class="u">pl</span></span></td></tr><tr><td>Tinta negra</td><td class="r"><span class="m z">0<span class="u">Unidad</span></span></td></tr></tbody></table></div></div></div>
+
+<!-- money -->
+<div class="panel"><h3><code>money</code> <span class="tag t-core">RENDER</span> <span class="tag t-opt">OPCIÓN ×3</span></h3>
+<p><strong>Problema:</strong> una columna de montos mezcla $0, $5.058.095 y $90.202 con el mismo peso; el «$» repetido en cada fila es ruido; y en el plan de cuentas casi todo es $0.</p>
+<p><strong>Propuesta:</strong> mono tabular; símbolo «$» atenuado; <code>zero="dash"</code> muestra «—»; <code>emphasis="total"</code> sube el total a bold. Opciones nuevas: <code>zero</code>, <code>emphasis</code>, y el símbolo atenuado como regla del kind. <code>DataCell.Currency</code> ya tiene <code>showZeroAsDash</code>: el kind no lo expone.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Cuenta</th><th class="r">Debe</th><th class="r">Haber</th></tr></thead><tbody>
+<tr><td>Caja Chica</td><td class="r num0">$5.355</td><td class="r num0">$0</td></tr><tr><td>Banco Estado</td><td class="r num0"><span data-wm="m0">$34.009.003</span></td><td class="r num0">$0</td></tr><tr><td>Proveedores</td><td class="r num0">$0</td><td class="r num0">$1.796.841</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Cuenta</th><th class="r">Debe</th><th class="r">Haber</th></tr></thead><tbody>
+<tr><td>Caja Chica</td><td class="r"><span class="m"><span class="s">$</span>5.355</span></td><td class="r"><span class="m z">—</span></td></tr><tr><td>Banco Estado</td><td class="r"><span class="m" data-wm="m1"><span class="s">$</span>34.009.003</span></td><td class="r"><span class="m z">—</span></td></tr><tr><td>Proveedores</td><td class="r"><span class="m z">—</span></td><td class="r"><span class="m"><span class="s">$</span>1.796.841</span></td></tr></tbody></table></div></div>
+<p class="note" style="margin:10px 0 0"><strong>Costo de densidad, medido:</strong> «$34.009.003» ocupa <b data-o="m0"></b>&nbsp;px en Onest y <b data-o="m1"></b>&nbsp;px en JetBrains Mono, <b data-o="mp"></b>&nbsp;% más ancho a este tamaño de ventana. Es un costo menor (con el interletraje ajustado a −0,02&nbsp;em); lo que se gana es que los dígitos de todas las filas alinean en vertical.</p>
+<p class="meta1">Regla: «—» por cero solo con <code>zero="dash"</code>, que es una decisión de la entidad (plan de cuentas, mayor). En saldos y totales un cero es información y se muestra.</p></div>
+
+<!-- flow -->
+<div class="panel"><h3><code>flow</code> <span class="tag t-core">RENDER</span></h3>
+<p><strong>Problema:</strong> hoy dirección = icono + color. Para quien no distingue rojo de verde, y en impresión, no se lee.</p>
+<p><strong>Propuesta:</strong> icono dentro de un círculo tenue y <strong>signo explícito</strong> (+ / −) en la cifra. El color refuerza, ya no es la única señal.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Movimiento</th><th class="r">Monto</th></tr></thead><tbody>
+<tr><td>Cobro OV-15</td><td class="r num0" style="color:var(--ok)">↙ $2.529.047</td></tr><tr><td>Pago OCS-11</td><td class="r num0" style="color:var(--bad)">↗ $1.509.950</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Movimiento</th><th class="r">Monto</th></tr></thead><tbody>
+<tr><td>Cobro OV-15</td><td class="r"><span class="flow1 in"><span class="ic">↙</span>+2.529.047</span></td></tr><tr><td>Pago OCS-11</td><td class="r"><span class="flow1 out"><span class="ic">↗</span>−1.509.950</span></td></tr></tbody></table></div></div></div>
+
+<!-- date -->
+<div class="panel"><h3><code>date</code> <span class="tag t-opt">OPCIÓN</span></h3>
+<p>En un ERP la fecha absoluta es la verdad auditable; no la reemplazo. <strong>Propuesta:</strong> la hora pasa a <code>meta</code> (más chica y tenue, no solo más liviana) y una opción <code>relative</code> agrega «hoy», «ayer» o «hace 3 d» en <code>meta</code> bajo la fecha, solo para los últimos 7 días. No cambia el orden ni la exportación.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Fecha</th></tr></thead><tbody><tr><td>11/12/2026 <span class="sec">04:07 p. m.</span></td></tr><tr><td>02/12/2026 <span class="sec">04:07 p. m.</span></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta · relative</p><table class="tbl"><thead><tr><th>Fecha</th></tr></thead><tbody>
+<tr><td><div class="stk1"><div class="t"><span>11/12/2026 <span class="meta1">16:07</span></span><span class="meta1">hoy</span></div></div></td></tr>
+<tr><td><div class="stk1"><div class="t"><span>02/12/2026 <span class="meta1">16:07</span></span><span class="meta1">hace 9 d</span></div></div></td></tr></tbody></table></div></div>
+<p class="meta1">Cuidado: esto sube la fila a dos líneas. Por eso es opción y no default; sirve en listas de actividad, no en listas largas.</p></div>
+
+<!-- dateRange -->
+<div class="panel"><h3><code>dateRange</code> <span class="tag t-core">RENDER</span></h3>
+<p><strong>Propuesta:</strong> compactar cuando comparten mes o año: «01 – 31 oct 2026» en lugar de «01/10/2026 – 31/10/2026». Ahorra ≈40 % de ancho. Se resuelve en el formateador del kind (regla: nada de <code>Intl</code> fuera de los formateadores).</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Período</th></tr></thead><tbody><tr><td>01/10/2026 – 31/10/2026</td></tr><tr><td>15/11/2026 – 03/12/2026</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Período</th></tr></thead><tbody><tr><td>01 – 31 oct 2026</td></tr><tr><td>15 nov – 03 dic 2026</td></tr></tbody></table></div></div></div>
+
+<!-- status -->
+<div class="panel"><h3><code>status</code> <span class="tag t-core">RENDER</span> <span class="tag t-opt">OPCIÓN</span></h3>
+<p><strong>Problema:</strong> en una lista donde 9 de 10 filas dicen «Confirmado», la píldora verde rellena es ruido y esconde la fila que sí pide acción.</p>
+<p><strong>Propuesta:</strong> variante <em>quiet</em> (punto + texto, sin relleno) para estados completados o neutros; relleno solo para ámbar/rojo. Se elige por la intención del estado, o con <code>emphasis="exception"</code>. Sigue siendo <code>StatusBadge</code> (invariante I7): es una variante nueva del componente, no otro renderizador.</p>
+<div class="pair"><div><p class="lbl">Hoy · todo relleno</p><table class="tbl"><thead><tr><th>Folio</th><th class="c">Estado</th></tr></thead><tbody>
+<tr><td class="code0">OV-34</td><td class="c"><span class="pill0 ok0">Confirmado</span></td></tr><tr><td class="code0">OV-33</td><td class="c"><span class="pill0 ok0">Confirmado</span></td></tr><tr><td class="code0">OV-15</td><td class="c"><span class="pill0 wait0">Por cobrar</span></td></tr><tr><td class="code0">OV-8</td><td class="c"><span class="pill0 off0">Borrador</span></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta · estado por excepción</p><table class="tbl"><thead><tr><th>Folio</th><th class="c">Estado</th></tr></thead><tbody>
+<tr><td class="code1"><span class="p">OV-</span>34</td><td class="c"><span class="q ok">Confirmado</span></td></tr><tr><td class="code1"><span class="p">OV-</span>33</td><td class="c"><span class="q ok">Confirmado</span></td></tr><tr><td class="code1"><span class="p">OV-</span>15</td><td class="c"><span class="pill1 warn">Por cobrar</span></td></tr><tr><td class="code1"><span class="p">OV-</span>8</td><td class="c"><span class="q">Borrador</span></td></tr></tbody></table></div></div></div>
+
+<!-- hubStatus -->
+<div class="panel"><h3><code>hubStatus</code> <span class="tag t-core">RENDER</span> <span class="tag t-keep">resuelve #656</span></h3>
+<p><strong>Problema:</strong> cinco iconos redondos sin etiqueta (hallazgo #656): hay que pasar el cursor por cada uno para saber qué etapa es, y no dicen qué falta hacer.</p>
+<p><strong>Propuesta:</strong> los mismos cinco puntos, más chicos, y al lado <strong>la etapa siguiente por hacer</strong> en texto («Por despachar», «Por cobrar»); «Completo» en verde si no falta nada. Mantiene la densidad y agrega la acción.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Folio</th><th>Estado</th></tr></thead><tbody>
+<tr><td class="code0">OV-34</td><td><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i></td></tr>
+<tr><td class="code0">OV-15</td><td><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0 h"></i><i class="ring0"></i></td></tr>
+<tr><td class="code0">OV-3</td><td><i class="ring0 e"></i><i class="ring0 h"></i><i class="ring0 e"></i><i class="ring0 e"></i><i class="ring0 e"></i></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Folio</th><th>Estado</th></tr></thead><tbody>
+<tr><td class="code1"><span class="p">OV-</span>34</td><td><span class="pipe"><span class="d"><i></i><i></i><i></i><i></i><i></i></span><span class="n ok">Completo</span></span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>15</td><td><span class="pipe"><span class="d"><i></i><i></i><i></i><i class="h"></i><i></i></span><span class="n warn">Por cobrar</span></span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>3</td><td><span class="pipe"><span class="d"><i class="e"></i><i class="h"></i><i class="e"></i><i class="e"></i><i class="e"></i></span><span class="n warn">Por facturar</span></span></td></tr></tbody></table></div></div>
+<p class="meta1"><strong>Por verificar:</strong> que los datos de <code>DomainHubStatus</code> permitan nombrar la primera etapa incompleta. No lo confirmé en el código; si no se puede, el texto se omite y quedan solo los puntos con tooltip.</p></div>
+
+<!-- contact -->
+<div class="panel"><h3><code>contact</code> <span class="tag t-opt">OPCIÓN</span></h3>
+<p><strong>Propuesta:</strong> inicial dentro de un círculo neutro (<code>leading="avatar"</code>) antes del nombre. Gris, sin color por persona: el sistema tiene un solo acento y los colores de avatar generados lo romperían. Ayuda a escanear columnas largas de clientes. El enlace sigue igual: negro, cian y subrayado al pasar el cursor.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Cliente</th></tr></thead><tbody><tr><td><a class="lnk">Clínica Veterinaria Patagonia</a></td></tr><tr><td><a class="lnk">Constructora Pehuén</a></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Cliente</th></tr></thead><tbody><tr><td><span class="stk1"><span class="av">CV</span><a class="lnk">Clínica Veterinaria Patagonia</a></span></td></tr><tr><td><span class="stk1"><span class="av">CP</span><a class="lnk">Constructora Pehuén</a></span></td></tr></tbody></table></div></div></div>
+
+<!-- stack -->
+<div class="panel"><h3><code>stack</code> <span class="tag t-core">RENDER</span> <span class="tag t-opt">OPCIÓN</span></h3>
+<p><strong>Problema:</strong> la segunda línea usa el mismo tamaño que la primera (solo cambia peso y color), por eso la fila es más alta de lo necesario.</p>
+<p><strong>Propuesta:</strong> la segunda línea baja a <code>2xs</code> (11→12&nbsp;px) y se compacta el interlineado. <strong>Ojo:</strong> medido en esta maqueta el ahorro de altura es de solo ≈2&nbsp;px; lo que se gana es jerarquía (un escalón de tamaño real), no densidad. Opción nueva <code>leading</code> (inicial o icono) para personas y cuentas. Es la jugada que además da el segundo tamaño que falta en el sistema (<code>xs</code> y <code>sm</code> hoy miden lo mismo).</p>
+<div class="pair"><div><p class="lbl">Hoy · fila de <b data-o="s0"></b> px</p><table class="tbl" data-t="s0"><thead><tr><th>Empleado</th></tr></thead><tbody>
+<tr><td class="stk0"><b>Admin Sistema</b><span>Gerente de Operaciones · Gerencia</span></td></tr><tr><td class="stk0"><b>Diseñador Gráfico</b><span>Diseñador Gráfico · Diseño</span></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta · fila de <b data-o="s1"></b> px, con avatar</p><table class="tbl" data-t="s1"><thead><tr><th>Empleado</th></tr></thead><tbody>
+<tr><td><div class="stk1"><span class="av">AS</span><div class="t"><b>Admin Sistema</b><span class="meta1">Gerente de Operaciones · Gerencia</span></div></div></td></tr>
+<tr><td><div class="stk1"><span class="av">DG</span><div class="t"><b>Diseñador Gráfico</b><span class="meta1">Diseñador Gráfico · Diseño</span></div></div></td></tr></tbody></table></div></div></div>
+
+<!-- tags -->
+<div class="panel"><h3><code>tags</code> <span class="tag t-keep">SIN CAMBIO</span> <span class="tag t-opt">1 ajuste</span></h3>
+<p>Dos chips y «+N» es la decisión correcta para mantener estable la altura. Ajuste: el «+N» hoy se explica con el atributo <code>title</code>, que no se abre con teclado ni en pantallas táctiles; pasarlo a un tooltip real y darle forma de contador (borde, mono). Chips en <code>2xs</code> para bajar un punto de ruido.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Grupos</th></tr></thead><tbody><tr><td><span class="chip1" style="font-size:var(--xs)">Supervisor</span><span class="chip1" style="font-size:var(--xs)">Administración</span> <span class="sec">+7</span></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta</p><table class="tbl"><thead><tr><th>Grupos</th></tr></thead><tbody><tr><td><span class="chip1">Supervisor</span><span class="chip1">Administración</span><span class="more">+7</span></td></tr></tbody></table></div></div></div>
+
+<!-- progress -->
+<div class="panel"><h3><code>progress</code> <span class="tag t-opt">OPCIÓN</span> <span class="tag t-core">RENDER</span></h3>
+<p><strong>Problema:</strong> la barra es verde siempre; una línea de crédito al 95 % se ve igual que una al 10 %. Y «0/2» y «2/2» se distinguen solo por el largo de la barra.</p>
+<p><strong>Propuesta:</strong> barra neutra mientras avanza, verde solo al completarse. Opción <code>thresholds</code> para cuando «lleno» es alerta (crédito, presupuesto): ámbar desde 80 %, rojo desde 95 %, con el porcentaje en rojo y negrita. Rótulo en mono a la derecha.</p>
+<div class="pair"><div><p class="lbl">Hoy</p><table class="tbl"><thead><tr><th>Línea</th><th>Utilización</th></tr></thead><tbody>
+<tr><td>Banco Estado</td><td><span class="bar0"><i style="width:95%"></i></span> <span class="sec">95%</span></td></tr><tr><td>Banco de Chile</td><td><span class="bar0"><i style="width:40%"></i></span> <span class="sec">40%</span></td></tr><tr><td>BCI</td><td><span class="bar0"><i style="width:82%"></i></span> <span class="sec">82%</span></td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta · thresholds</p><table class="tbl"><thead><tr><th>Línea</th><th>Utilización</th></tr></thead><tbody>
+<tr><td>Banco Estado</td><td><span class="bar1"><span class="tr"><i class="bad" style="width:95%"></i></span><span class="v bad">95%</span></span></td></tr><tr><td>Banco de Chile</td><td><span class="bar1"><span class="tr"><i style="width:40%"></i></span><span class="v">40%</span></span></td></tr><tr><td>BCI</td><td><span class="bar1"><span class="tr"><i class="warn" style="width:82%"></i></span><span class="v">82%</span></span></td></tr></tbody></table></div></div></div>
+
+<h2>3. Tres kinds nuevos</h2>
+<p>Los dos primeros cumplen el Gate B (≥3 entidades de ≥2 features) según una búsqueda de campos, no una auditoría completa; el tercero es un patrón de columna y puede ser una opción. Antes de un ADR conviene probarlos como kind de una feature.</p>
+
+<div class="panel"><h3><code>dueDate</code> <span class="tag t-new">NUEVO</span> vencimiento</h3>
+<p><strong>Qué es:</strong> la fecha, y debajo cuánto falta o cuánto lleva vencida. Rojo si venció, ámbar si vence en ≤7 días, gris si falta más. Siempre con texto, nunca solo color.</p>
+<p><strong>Evidencia:</strong> 7 entidades declaran un campo <code>dueDate</code> (p. ej. cheques, cuotas de préstamo, estados de tarjeta, cartera de crédito, flujo de caja), más <code>nextDueDate</code>, <code>nextPaymentDate</code> y <code>expected</code>: tesorería, créditos, compras y finanzas.</p>
+<table class="tbl"><thead><tr><th>Cheque</th><th>Vence</th><th class="r">Monto</th></tr></thead><tbody>
+<tr><td class="code1"><span class="p">CH-</span>0012</td><td><span class="due bad"><span class="a">03/12/2026</span><span class="rel">vencido hace 8 d</span></span></td><td class="r"><span class="m"><span class="s">$</span>420.000</span></td></tr>
+<tr><td class="code1"><span class="p">CH-</span>0013</td><td><span class="due warn"><span class="a">22/12/2026</span><span class="rel">en 11 d</span></span></td><td class="r"><span class="m"><span class="s">$</span>180.000</span></td></tr>
+<tr><td class="code1"><span class="p">CH-</span>0014</td><td><span class="due"><span class="a">28/02/2027</span><span class="rel">en 79 d</span></span></td><td class="r"><span class="m"><span class="s">$</span>95.000</span></td></tr></tbody></table>
+<p class="meta1"><strong>Riesgos:</strong> depende del reloj del navegador (hay que fijar la hora en las pruebas); sube la fila a dos líneas, igual que <code>stack</code>. Alternativa de una línea: «03/12 · −8 d».</p></div>
+
+<div class="panel"><h3><code>delta</code> <span class="tag t-new">NUEVO</span> diferencia con polaridad</h3>
+<p><strong>Qué es:</strong> monto con signo y porcentaje; el color depende de si el desvío es <em>favorable</em>, y eso lo declara la entidad: en un gasto, subir es malo; en un ingreso, bueno. Es la parte difícil y por eso va declarada, no inferida del signo.</p>
+<p><strong>Evidencia:</strong> varianza de presupuesto (mes y acumulado), variación del estado financiero, diferencia de conteo de inventario: finanzas e inventario. Cumple el Gate B por poco.</p>
+<table class="tbl"><thead><tr><th>Cuenta</th><th class="r">Presup.</th><th class="r">Real</th><th class="r">Varianza</th></tr></thead><tbody>
+<tr><td>Arriendo</td><td class="r"><span class="m"><span class="s">$</span>800.000</span></td><td class="r"><span class="m"><span class="s">$</span>800.000</span></td><td class="r"><span class="m z">—</span></td></tr>
+<tr><td>Insumos <span class="meta1">· gasto</span></td><td class="r"><span class="m"><span class="s">$</span>1.200.000</span></td><td class="r"><span class="m"><span class="s">$</span>1.410.000</span></td><td class="r"><span class="dl bad">+210.000 <span class="pc">+17,5 %</span></span></td></tr>
+<tr><td>Ventas <span class="meta1">· ingreso</span></td><td class="r"><span class="m"><span class="s">$</span>5.000.000</span></td><td class="r"><span class="m"><span class="s">$</span>5.300.000</span></td><td class="r"><span class="dl ok">+300.000 <span class="pc">+6,0 %</span></span></td></tr>
+<tr><td>Ventas servicios <span class="meta1">· ingreso</span></td><td class="r"><span class="m"><span class="s">$</span>900.000</span></td><td class="r"><span class="m"><span class="s">$</span>760.000</span></td><td class="r"><span class="dl bad">−140.000 <span class="pc">−15,6 %</span></span></td></tr></tbody></table>
+<p class="meta1">Fíjate que «+210.000» y «+300.000» tienen el mismo signo y distinto color: ahí está el valor del kind. Hoy el monto puede colorearse por signo, pero no distingue polaridad.</p></div>
+
+<div class="panel"><h3><code>ref</code> <span class="tag t-new">NUEVO, a validar</span> referencia a documento con estado</h3>
+<p><strong>Qué es:</strong> el folio del documento vinculado y su estado en una sola celda compacta («OV-15 · Por cobrar»). Hoy las columnas «Orden», «OT», «Factura» repiten un enlace y un estado aparte. <strong>Duda real:</strong> la regla vigente es «el folio siempre en su propia columna». Este kind aplica a <em>documentos vinculados</em>, no a la identidad de la fila, pero está cerca de esa frontera. Lo dejo propuesto y no lo defiendo hasta ver 3 casos concretos.</p></div>
+
+<h2>4. Estados de carga, vacío y error</h2>
+<p>La skill pide que no se muestre solo el camino feliz. Hoy el esqueleto de tabla es genérico; la propuesta es que cada kind dibuje un esqueleto de <strong>su propia forma</strong> (y la fila no salte de alto al cargar).</p>
+<div class="pair"><div><p class="lbl">Esqueleto por kind</p>
+<table class="tbl"><thead><tr><th>Folio</th><th>Cliente</th><th>Estado</th><th class="r">Total</th></tr></thead><tbody>
+<tr><td><span class="sk" style="width:46px"></span></td><td><span class="stk1"><span class="sk" style="width:22px;height:22px;border-radius:50%"></span><span class="sk" style="width:130px"></span></span></td><td><span class="sk" style="width:70px;height:14px;border-radius:99px"></span></td><td class="r"><span class="sk" style="width:64px"></span></td></tr>
+<tr><td><span class="sk" style="width:46px"></span></td><td><span class="stk1"><span class="sk" style="width:22px;height:22px;border-radius:50%"></span><span class="sk" style="width:104px"></span></span></td><td><span class="sk" style="width:70px;height:14px;border-radius:99px"></span></td><td class="r"><span class="sk" style="width:54px"></span></td></tr></tbody></table></div>
+<div><p class="lbl">Dato ausente · error de celda</p>
+<table class="tbl"><thead><tr><th>Folio</th><th>Cliente</th><th>Vence</th><th class="r">Total</th></tr></thead><tbody>
+<tr><td class="code1"><span class="p">OV-</span>34</td><td class="sec">—</td><td class="sec">—</td><td class="r"><span class="m z">—</span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>35</td><td><a class="lnk">Constructora Pehuén</a></td><td><span class="q bad">Dato inválido</span></td><td class="r"><span class="m"><span class="s">$</span>3.570</span></td></tr></tbody></table></div></div>
+
+<h2>5. Todo junto: la tabla de órdenes de venta</h2>
+<p>La misma pantalla, con los kinds de la v2 aplicados. Es la prueba de que las piezas se llevan bien entre sí.</p>
+<div class="pair one"><div><p class="lbl">Hoy</p>
+<table class="tbl"><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Estado</th><th class="r">Total</th><th class="r">Por cobrar</th></tr></thead><tbody>
+<tr><td class="code0">OV-34</td><td>11/12/2026 <span class="sec">04:07 p. m.</span></td><td><a class="lnk">Clínica Veterinaria</a></td><td><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i></td><td class="r num0">$120</td><td class="r num0 sec">—</td></tr>
+<tr><td class="code0">OV-15</td><td>02/12/2026 <span class="sec">04:07 p. m.</span></td><td><a class="lnk">Colegio San Ignacio</a></td><td><i class="ring0"></i><i class="ring0"></i><i class="ring0"></i><i class="ring0 h"></i><i class="ring0"></i></td><td class="r num0">$5.058.095</td><td class="r num0">$2.529.047</td></tr>
+<tr><td class="code0">OV-8</td><td>29/11/2026 <span class="sec">04:07 p. m.</span></td><td><a class="lnk">Panadería La Espiga</a></td><td><i class="ring0"></i><i class="ring0"></i><i class="ring0 e"></i><i class="ring0 e"></i><i class="ring0 e"></i></td><td class="r num0">$90.202</td><td class="r num0">$90.202</td></tr>
+<tr><td class="code0">OV-3</td><td>22/11/2026 <span class="sec">04:07 p. m.</span></td><td><a class="lnk">Municipalidad de Lo Prado</a></td><td><i class="ring0 e"></i><i class="ring0 h"></i><i class="ring0 e"></i><i class="ring0 e"></i><i class="ring0 e"></i></td><td class="r num0">$106.035</td><td class="r num0">$106.035</td></tr></tbody></table></div>
+<div><p class="lbl">Propuesta v2</p>
+<table class="tbl"><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Estado</th><th class="r">Total</th><th class="r">Por cobrar</th></tr></thead><tbody>
+<tr><td class="code1"><span class="p">OV-</span>34</td><td>11/12/2026 <span class="meta1">16:07</span></td><td><span class="stk1"><span class="av">CV</span><a class="lnk">Clínica Veterinaria</a></span></td><td><span class="pipe"><span class="d"><i></i><i></i><i></i><i></i><i></i></span><span class="n ok">Completo</span></span></td><td class="r"><span class="m tot"><span class="s">$</span>120</span></td><td class="r"><span class="m z">—</span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>15</td><td>02/12/2026 <span class="meta1">16:07</span></td><td><span class="stk1"><span class="av">CS</span><a class="lnk">Colegio San Ignacio</a></span></td><td><span class="pipe"><span class="d"><i></i><i></i><i></i><i class="h"></i><i></i></span><span class="n warn">Por cobrar</span></span></td><td class="r"><span class="m tot"><span class="s">$</span>5.058.095</span></td><td class="r"><span class="m"><span class="s">$</span>2.529.047</span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>8</td><td>29/11/2026 <span class="meta1">16:07</span></td><td><span class="stk1"><span class="av">PE</span><a class="lnk">Panadería La Espiga</a></span></td><td><span class="pipe"><span class="d"><i></i><i></i><i class="e"></i><i class="e"></i><i class="e"></i></span><span class="n warn">Por despachar</span></span></td><td class="r"><span class="m tot"><span class="s">$</span>90.202</span></td><td class="r"><span class="m"><span class="s">$</span>90.202</span></td></tr>
+<tr><td class="code1"><span class="p">OV-</span>3</td><td>22/11/2026 <span class="meta1">16:07</span></td><td><span class="stk1"><span class="av">ML</span><a class="lnk">Municipalidad de Lo Prado</a></span></td><td><span class="pipe"><span class="d"><i class="e"></i><i class="h"></i><i class="e"></i><i class="e"></i><i class="e"></i></span><span class="n warn">Por facturar</span></span></td><td class="r"><span class="m tot"><span class="s">$</span>106.035</span></td><td class="r"><span class="m"><span class="s">$</span>106.035</span></td></tr></tbody></table></div></div>
+
+<div class="note"><strong>Costo que sí tiene esta versión:</strong> el avatar del cliente sube la fila de ≈35 a ≈39&nbsp;px en la maqueta (≈+11&nbsp;%), lo que va contra «el operador debe ver más filas». Por eso <code>leading</code> es una opción apagada por defecto: se enciende donde reconocer a una persona importa más que la densidad (empleados, usuarios), no en listas de documentos largas.</div>
+
+<h2>6. Decisiones abiertas y cómo desplegarlo</h2>
+<div class="note"><strong>Decisión tuya antes de empezar:</strong> ¿códigos y cifras en JetBrains Mono (lo que dice el contrato) o en Onest (lo que hace el código, con el comentario «simple font as per request»)? Es el cambio más visible de la v2: afecta <em>todas</em> las tablas. Si Mono no te gusta para folios, la propuesta de <code>code</code> se reduce a atenuar el prefijo en Onest.</div>
+
+<table class="meta">
+<tr><th>Oleada</th><th>Qué entra</th><th>Toca</th><th>ADR</th></tr>
+<tr><td>1 · primitivas</td><td>tamaño <code>2xs</code> en <code>DataCell</code>; fuente mono en <code>Code</code>, <code>Number</code>, <code>Currency</code> (si se decide)</td><td><code>DataTableCells.tsx</code>, <code>MoneyDisplay</code></td><td>No si se alinea al contrato; sí si se cambia el contrato</td></tr>
+<tr><td>2 · opciones</td><td><code>money</code> (zero, emphasis, símbolo tenue), <code>stack</code> (2xs, leading), <code>contact</code> (avatar), <code>date.relative</code>, <code>dateRange</code> compacto</td><td><code>core-kinds.tsx</code>, formateadores</td><td>No: son opciones sobre kinds existentes</td></tr>
+<tr><td>3 · estados</td><td><code>status</code> quiet; <code>hubStatus</code> con etapa siguiente (#656); <code>progress.thresholds</code>; <code>flow</code> con signo</td><td><code>StatusBadge</code>, kinds, contrato <code>component-chip</code></td><td>Sí para <code>StatusBadge</code> (variante nueva)</td></tr>
+<tr><td>4 · nuevos</td><td><code>dueDate</code>, <code>delta</code> (y <code>ref</code> si se valida)</td><td>núcleo; <code>CORE_KINDS</code></td><td>Sí (Gate B + I12). Empezar como kind de feature</td></tr>
+</table>
+<p>Cada oleada es un PR chico desde <code>master</code>, con captura antes y después de una pantalla real y los tests de contrato (<code>typography</code>, <code>density-controls</code>, <code>entity-view</code>) en verde.</p>
+
+<div class="note"><strong>Lo que esta especificación no hizo.</strong>
+<ul style="margin:6px 0 0;padding-left:20px">
+<li>No generé una imagen de objetivo ni consulté referencias externas (la skill las pide para diseño nuevo): no hay herramienta de imágenes ni acceso a Uizze MCP en esta sesión. Parte de las tablas existentes y de los tokens del repo.</li>
+<li>Las muestras son maquetas con datos inventados, renderizadas con las fuentes y tokens reales, pero <strong>no dentro de la aplicación</strong>. Falta ver cada cambio en una pantalla real.</li>
+<li>No revisé el modo oscuro: los colores de estado de arriba son los del modo claro. Hay tokens <code>*-text</code> para ambos modos, pero no los probé.</li>
+<li>No medí contraste de los grises atenuados (<code>--mut2</code>, ≈45 % de opacidad). Para texto que se lee, uso <code>--mut</code>; <code>--mut2</code> solo para ausencia y prefijos, que son información secundaria. Conviene verificarlo contra el contrato de contraste.</li>
+<li>No probé teclado ni lector de pantalla en las variantes nuevas.</li>
+</ul></div>
+
+</main>
+<script>
+  const c=document.getElementById('dc'), m=document.getElementById('dm');
+  function set(x){document.body.classList.toggle('comfortable',x);c.setAttribute('aria-pressed',!x);m.setAttribute('aria-pressed',x)}
+  c.onclick=()=>set(false); m.onclick=()=>set(true);
+  document.fonts.ready.then(()=>{
+    const h=k=>{const t=document.querySelector('[data-t="'+k+'"] tbody tr');return t?Math.round(t.getBoundingClientRect().height):0};
+    const w=k=>{const e=document.querySelector('[data-wm="'+k+'"]');return e?Math.round(e.getBoundingClientRect().width):0};
+    const v={s0:h('s0'),s1:h('s1'),m0:w('m0'),m1:w('m1')};
+    v.mp=v.m0?Math.round((v.m1/v.m0-1)*100):0;
+    document.querySelectorAll('[data-o]').forEach(e=>e.textContent=v[e.dataset.o]);
+    document.body.dataset.measured=JSON.stringify(v);
+  });
+</script>
+</body>
+</html>
