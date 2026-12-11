@@ -34,7 +34,7 @@ export const saleDeliveryEntity = defineEntity<SaleDelivery>()((f) => ({
             status: d.status,
             label: d.status_display,
             intent: d.status === "CONFIRMED" ? "success" : d.status === "CANCELLED" ? "destructive" : "info",
-        }), { label: "Estado", groupKey: "status" }),
+        }), { label: "Estado", groupKey: "status", emphasis: "exception" }),
         cost: f.money("total_cost", { label: "Costo", orderBy: "total_cost" }),
     },
     // ADR-0158 §3. Params match the backend FilterSet.

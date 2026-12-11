@@ -30,8 +30,8 @@ export interface StatusBadgeProps {
     label?: string
     /** Explicit severity intent — overrides STATUS_MAP resolution when the status string maps to neutral */
     intent?: BadgeIntent
-    /** Visual variant. 'dot'=compact, 'badge'=pill+dot, 'hub'=circular icon. */
-    variant?: 'default' | 'dot' | 'badge' | 'hub'
+    /** Visual variant. 'dot'=compact, 'badge'=pill+dot, 'hub'=circular icon, 'quiet'=static dot + text without fill (ADR-0207). */
+    variant?: 'default' | 'dot' | 'badge' | 'hub' | 'quiet'
     /** Icon — required for variant="hub", optional for default */
     icon?: LucideIcon
     /** Tooltip — used with variant="hub" */
@@ -81,6 +81,14 @@ export function StatusBadge({
             <Badge intent={intent} size={size} appearance={appearance} className={className} dot={true}>
                 {displayLabel}
             </Badge>
+        )
+    }
+
+    if (variant === 'quiet') {
+        return (
+            <Badge.Quiet intent={intent} className={className}>
+                {displayLabel}
+            </Badge.Quiet>
         )
     }
 

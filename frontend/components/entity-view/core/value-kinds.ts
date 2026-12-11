@@ -48,7 +48,11 @@ export interface ValueKinds {
     flow: { value: Numeric; options: { direction: FlowDirection; currency?: CurrencyCode; showIcon?: boolean } }
     date: { value: ISODate | null | undefined; options: { time?: boolean } }
     dateRange: { value: { from: ISODate; to: ISODate | null } | null; options: Record<never, never> }
-    status: { value: StatusValue | null; options: Record<never, never> }
+    status: {
+        value: StatusValue | null
+        /** `"exception"`: warning and destructive states keep the filled badge; every other state is drawn quiet (dot + text). For lists where most rows are in a completed state. */
+        options: { emphasis?: "exception" }
+    }
     /** Multi-axis document hub with its readable label (Gate C: same vocabulary in table and card). */
     hubStatus: { value: object | null; options: { entity: EntityLabel; caption: StatusValue } }
     contact: { value: { id: number; name: string } | null; options: Record<never, never> }

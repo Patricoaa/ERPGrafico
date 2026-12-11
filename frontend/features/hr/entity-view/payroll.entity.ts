@@ -16,7 +16,7 @@ export const payrollEntity = defineEntity<Payroll>()((f) => ({
         employerContribution: f.money((p) => p.employer_contribution ?? "0", { label: "Aporte Patr." }),
         otherDeductions: f.money((p) => p.other_deductions ?? "0", { label: "Otros Desc." }),
         advancesTotal: f.money((p) => p.advances_total ?? "0", { label: "Anticipos" }),
-        status: f.status((p) => ({ status: p.status, label: p.status_display }), { label: "Estado" }),
+        status: f.status((p) => ({ status: p.status, label: p.status_display }), { label: "Estado", emphasis: "exception" }),
         remunerationPaidStatus: f.status((p) => ({ status: p.remuneration_paid_status ?? "PENDING" }), { label: "Pago" }),
         previredPaidStatus: f.status((p) => ({ status: p.previred_paid_status ?? "PENDING" }), { label: "Previred" }),
     },

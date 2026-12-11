@@ -6,7 +6,7 @@ export const journalEntryEntity = defineEntity<JournalEntry>()((f) => ({
     label: "accounting.journalentry",
     fields: {
         folio: f.code("display_id", { label: "Folio" }),
-        status: f.status((e) => ({ status: e.status }), { label: "Estado", groupKey: "status" }),
+        status: f.status((e) => ({ status: e.status }), { label: "Estado", groupKey: "status", emphasis: "exception" }),
         // Same chip-with-intent logic as the legacy field; StatusBadge (invariant #7) instead of a plain Chip.
         origin: f.status((e) => ({
             status: e.is_manual ? "manual" : e.reversal_of ? "reversal" : "auto",
