@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.177](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.176...v0.4.177) (2026-12-11)
+
+
+### ✨ Features
+
+* **backup:** respaldos cifrados con restic hacia R2, prueba de restauración y restauración guiada ([92b14a2](https://github.com/Patricoaa/ERPGrafico/commit/92b14a2f942509f3ca471db56b3e61b55fe89ec6))
+
 ### [0.4.176](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.175...v0.4.176) (2026-12-10)
 
 
