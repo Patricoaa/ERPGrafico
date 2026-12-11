@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.190](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.189...v0.4.190) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 2 (inventario) — maestros sin columna Estado y archivados atenuados ([77a7f40](https://github.com/Patricoaa/ERPGrafico/commit/77a7f40d4e145d8898548c4d038f0d28f2ea2352))
+
 ### [0.4.189](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.188...v0.4.189) (2026-12-11)
 
 
