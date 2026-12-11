@@ -46,5 +46,5 @@ export const accountEntity = defineEntity<AccountWithChildren>()((f) => ({
 }))
 
 export const accountViews = accountEntity.views({
-    table: { columns: ["code", "name", "accountType", "isActive", "debitTotal", "creditTotal", "balance"], primary: "name" },
+    table: { columns: ["code", "name", "accountType", "debitTotal", "creditTotal", "balance"], primary: "name" },
 })

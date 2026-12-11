@@ -22,6 +22,8 @@ export const saleOrderEntity = defineEntity<SaleOrder>()((f) => ({
         lines: f.number((o) => o.lines?.length ?? 0, { label: "Líneas" }),
         total: f.money("total", { label: "Total", orderBy: "total" }),
         pending: f.money("pending_amount", { label: "Pendiente" }),
+        // Balance by exception: a fully paid order shows the empty marker, not "$0".
+        balance: f.money((o) => (Number(o.pending_amount) > 0 ? o.pending_amount : null), { label: "Por cobrar", orderBy: "pending_amount" }),
     },
     // Search, filters, sort, grouping and views (ADR-0158 §3). Params match `SaleOrderFilterSet`.
     query: {
@@ -57,7 +59,7 @@ export const saleOrderEntity = defineEntity<SaleOrder>()((f) => ({
 }))
 
 export const saleOrderViews = saleOrderEntity.views({
-    table: { primary: "folio", columns: ["date", "folio", "customer", "channel", "hub", "total"] },
+    table: { primary: "folio", columns: ["folio", "date", "customer", "hub", "total", "balance"] },
     card: {
         title: "folio",
         subtitle: ["customer", "date"],

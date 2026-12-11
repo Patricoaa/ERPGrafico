@@ -76,7 +76,7 @@ export const purchaseFulfillmentEntity = defineEntity<PurchaseFulfillment>()((f)
 }))
 
 export const purchaseFulfillmentViews = purchaseFulfillmentEntity.views({
-    table: { columns: ["folio", "type", "supplier", "order", "date", "warehouse", "status", "cost"], primary: "folio" },
+    table: { columns: ["folio", "type", "supplier", "order", "date", "status", "cost"], primary: "folio" },
     card: {
         rail: {
             status: (d) => {
