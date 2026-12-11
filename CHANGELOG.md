@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.183](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.182...v0.4.183) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **api:** la lista envía el costo de las recepciones de compra y el cliente de las devoluciones de venta ([7649b03](https://github.com/Patricoaa/ERPGrafico/commit/7649b03eca202fc4e3d4457362632b13c47770dd))
+
 ### [0.4.182](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.181...v0.4.182) (2026-12-11)
 
 
