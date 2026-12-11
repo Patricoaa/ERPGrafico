@@ -7,7 +7,11 @@ falla; uno corregido también falla hasta borrarlo de la lista, para que no vuel
 
 Falsos positivos conocidos (el emparejamiento es por nombre y una entidad puede usar varios
 serializers): `treasuryMovementEntity.*` (se usa en la ficha de sesión POS, otro serializer),
-`workOrderEntity.product_description` y `productEntity.image` (la lectura tiene respaldo `||`/`??`).
+`workOrderEntity.product_description` y `productEntity.image` (la lectura tiene respaldo `||`/`??`),
+`productVariantEntity.has_active_bom` (las variantes salen del detalle del producto, que sí lo envía).
+
+El análisis es determinista: archivos ordenados y el tipo de cada entidad se resuelve por su `import`; si el tipo es un alias
+derivado (p. ej. de un hook) no se adivina con otro del mismo nombre, y la entidad queda fuera de la auditoría.
 """
 
 import importlib.util
@@ -24,11 +28,11 @@ KNOWN = {
     "attributeEntity.code",
     "attributeEntity.value_type",
     "attributeEntity.values",
-    "categoryEntity.parent_name",
     "inventoryDocumentDetailEntity.source_warehouse_name",
     "inventoryDocumentDetailEntity.warehouse",
     "inventoryDocumentDetailEntity.warehouse_name",
     "productEntity.image",
+    "productVariantEntity.has_active_bom",
     "purchaseInvoiceEntity.supplier",
     "purchaseNoteEntity.supplier_name",
     "purchaseOrderEntity.status_display",
@@ -37,7 +41,6 @@ KNOWN = {
     "saleReturnLineEntity.quantity_returned",
     "statementEntity.lines",
     "statementLineEntity.matched_payment_info",
-    "subscriptionEntity.supplier_id",
     "terminalBatchEntity.batch_number",
     "terminalBatchEntity.is_settled",
     "terminalBatchEntity.transaction_count",

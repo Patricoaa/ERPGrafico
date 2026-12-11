@@ -62,8 +62,8 @@ _TYPE_INDEX: dict[str, list[tuple[Path, set[str], list[str]]]] = {}
 
 
 def index_types() -> None:
-    files = [p for p in FRONT.rglob("*.ts") if "node_modules" not in p.parts and ".next" not in p.parts]
-    files += [p for p in FRONT.rglob("*.tsx") if "node_modules" not in p.parts and ".next" not in p.parts]
+    files = [p for p in sorted(FRONT.rglob("*.ts")) if "node_modules" not in p.parts and ".next" not in p.parts]
+    files += [p for p in sorted(FRONT.rglob("*.tsx")) if "node_modules" not in p.parts and ".next" not in p.parts]
     for path in files:
         try:
             text = path.read_text(encoding="utf-8")
@@ -77,12 +77,45 @@ def index_types() -> None:
             _TYPE_INDEX.setdefault(name, []).append((path, props, parents))
 
 
+_IMPORT_RE = re.compile(r"import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+[\"']([^\"']+)[\"']")
+
+
+def _imported_module(name: str, source: Path | None) -> Path | None:
+    """Archivo del que la entidad importa `name` (alias `@/` o relativo), o None si no se puede saber."""
+    if source is None or not source.exists():
+        return None
+    for names, module in _IMPORT_RE.findall(source.read_text(encoding="utf-8")):
+        if name not in {n.strip().split(" as ")[0].replace("type ", "").strip() for n in names.split(",")}:
+            continue
+        base = FRONT / module[2:] if module.startswith("@/") else (source.parent / module if module.startswith(".") else None)
+        if base is None:
+            return None
+        for cand in (base.with_suffix(".ts"), base.with_suffix(".tsx"), base / "index.ts", base / "index.tsx"):
+            if cand.exists():
+                return cand.resolve()
+        return base.resolve()
+    return None
+
+
+def _is_barrel(path: Path) -> bool:
+    return path.name.startswith("index.")
+
+
 def type_props(name: str, source: Path | None = None, seen: frozenset[str] = frozenset()) -> tuple[set[str], Path | None, str]:
     """Propiedades de `name`, incluidas las heredadas. Devuelve (props, archivo, nota)."""
     options = _TYPE_INDEX.get(name, [])
     if not options:
         return set(), None, "tipo no encontrado"
     note = ""
+    imported = _imported_module(name, source)
+    if imported is not None:
+        # El import de la entidad manda: si el archivo existe pero ahí `name` no es una interfaz
+        # (alias o tipo derivado), no se adivina con otro tipo del mismo nombre.
+        exact = [o for o in options if o[0].resolve() == imported]
+        if exact:
+            options = exact
+        elif imported.exists() and not _is_barrel(imported):
+            return set(), imported, "tipo declarado como alias o derivado: no resoluble"
     if len(options) > 1:
         # Desambigua por cercanía a la entidad (misma feature).
         feature = source.parts[source.parts.index("features") + 1] if source and "features" in source.parts else None
@@ -142,7 +175,7 @@ def parse_entities() -> list[dict]:
 
 def index_serializers() -> dict[str, dict]:
     result: dict[str, dict] = {}
-    for path in BACK.rglob("*.py"):
+    for path in sorted(BACK.rglob("*.py")):
         if "venv" in path.parts or "migrations" in path.parts or "tests" in path.parts or "node_modules" in path.parts:
             continue
         if "serializer" not in path.name:
@@ -179,7 +212,7 @@ def index_serializers() -> dict[str, dict]:
 def index_models() -> dict[str, set[str]]:
     """Campos de cada modelo Django (asignaciones `models.*`; las FK suman `x` y `x_id`)."""
     result: dict[str, set[str]] = {}
-    for path in BACK.rglob("*.py"):
+    for path in sorted(BACK.rglob("*.py")):
         if any(part in path.parts for part in ("venv", "migrations", "tests", "node_modules")) or ("models" not in path.name and "models" not in path.parts):
             continue
         try:
@@ -221,7 +254,7 @@ SERIALIZER_CLASS = re.compile(r"^\s+serializer_class\s*=\s*(\w+)", re.M)
 def list_serializers() -> set[str]:
     """Serializers que un viewset usa en la acción `list` (o su `serializer_class` por defecto)."""
     names: set[str] = set()
-    for path in BACK.rglob("*.py"):
+    for path in sorted(BACK.rglob("*.py")):
         if any(part in path.parts for part in ("venv", "migrations", "tests", "node_modules")) or "view" not in path.name:
             continue
         try:
