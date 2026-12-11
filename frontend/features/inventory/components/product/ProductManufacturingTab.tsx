@@ -2,7 +2,7 @@
 "use client"
 
 import { type UoM, type Product } from "@/types/entities"
-import { ActionConfirmModal, Banner, FormLineItemsTable, FormStack, Badge, Section, fadeInClass } from '@/components/shared'
+import { ActionConfirmModal, FormLineItemsTable, FormStack, Badge, Section, fadeInClass } from '@/components/shared'
 import { FormField } from "@/components/ui/form"
 
 import { Button } from "@/components/ui/button"
@@ -160,12 +160,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                     {hasBom && (
                     <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
                         {/* Contextual note for templates with variants */}
-                        {hasVariants && (
-                            <Banner tone="info" className="mb-4">
-                                Esta LdM aplica al <strong>producto plantilla</strong>.
-                                Para gestionar las LdM de las variantes, use <strong>&quot;Clonar LdM&quot;</strong> en el Tab Variantes.
-                            </Banner>
-                        )}
+
 
                         {!initialData?.id ? (
                             <div className="surface-panel p-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-border/50">
@@ -259,6 +254,12 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         )}
                     </div>
                     )}
+                                            {hasVariants && (
+                            <Section.Note>
+                                Estas LdM aplica al <strong>producto plantilla</strong>.
+                                Para gestionar las LdM de las variantes, use <strong>&quot;Clonar LdM&quot;</strong> en el Tab Variantes.
+                            </Section.Note>
+                        )}
                 </div>
 
                 {isBomModalOpen && (
