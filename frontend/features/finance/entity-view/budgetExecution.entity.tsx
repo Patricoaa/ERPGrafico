@@ -40,7 +40,7 @@ export const budgetExecutionEntity = defineEntity<BudgetExecutionItem>()((f) => 
         account: f.value("budgetAccount", (r) => ({ name: r.account_name, code: r.account_code }), { sortable: false, label: "Cuenta" }),
         budgeted: f.money("budgeted", { sortable: false, label: "Presupuesto" }),
         actual: f.money("actual", { sortable: false, label: "Real" }),
-        ejecucion: f.progress((r) => ({ done: r.percentage, total: 100 }), { sortable: false, label: "Ejecución", format: "percent" }),
+        ejecucion: f.progress((r) => ({ done: r.percentage, total: 100 }), { sortable: false, label: "Ejecución", format: "percent", thresholds: { warn: 80, danger: 100 } }),
     },
 }))
 

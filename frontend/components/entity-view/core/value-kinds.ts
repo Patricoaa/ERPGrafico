@@ -53,7 +53,11 @@ export interface ValueKinds {
     hubStatus: { value: object | null; options: { entity: EntityLabel; caption: StatusValue } }
     contact: { value: { id: number; name: string } | null; options: Record<never, never> }
     tags: { value: readonly string[] | null; options: { domain?: CategoryDomain } }
-    progress: { value: { done: number; total: number } | null; options: { format?: "percent" | "ratio" } }
+    progress: {
+        value: { done: number; total: number } | null
+        /** `thresholds` (percent of the total): for figures where "full" is an alert (budget, credit line). From `warn` the bar is amber and from `danger` red, with the label in bold; without it, "full" is the green completion state. */
+        options: { format?: "percent" | "ratio"; thresholds?: { warn: number; danger: number } }
+    }
     /**
      * One cell, one identity: the primary line carries the hierarchy, `secondary` and `meta` qualify it
      * (who, how much). Replaces two or three columns that repeat the same row's context.
