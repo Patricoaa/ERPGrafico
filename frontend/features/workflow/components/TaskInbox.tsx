@@ -791,7 +791,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                                     return (
                                         <Blobatar
                                             key={assignee.id}
-                                            name={name}
+                                            name={assignee.username}
                                             blobatar={{ title: name }}
                                             className="size-7 border-2 border-background"
                                         />
