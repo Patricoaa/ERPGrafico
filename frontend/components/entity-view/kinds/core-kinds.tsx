@@ -168,8 +168,8 @@ export function registerCoreValueKinds(): void {
             const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
             return (
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <DataCell.Text align={align}><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
-                    {detail ? <DataCell.Secondary align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                    <DataCell.Text weight="semibold" align={align}><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
+                    {detail ? <DataCell.Secondary weight="normal" align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </div>
             )
         },
@@ -179,8 +179,8 @@ export function registerCoreValueKinds(): void {
             const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
             return (
                 <span className="flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left">
-                    <DataCell.Text inline align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
-                    {detail ? <DataCell.Secondary inline align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                    <DataCell.Text inline weight="semibold" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
+                    {detail ? <DataCell.Secondary inline weight="normal" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </span>
             )
         },

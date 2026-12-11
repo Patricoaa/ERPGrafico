@@ -61,7 +61,7 @@ const SURFACE_FILES = collect("components/entity-view/surfaces")
  */
 const CORE_KINDS = [
     "text", "code", "number", "quantity", "money", "flow", "date", "dateRange",
-    "status", "hubStatus", "contact", "tags", "progress", "stack", // PROTOTYPE: needs an ADR (I12) before merging
+    "status", "hubStatus", "contact", "tags", "progress", "stack", // ADR-0206
 ]
 
 describe("entity-view core stays small", () => {

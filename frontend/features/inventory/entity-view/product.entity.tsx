@@ -138,6 +138,8 @@ export const productEntity = defineEntity<Product>()((f) => ({
         internalCode: f.code((p) => p.internal_code || p.code, { label: "Código interno", orderBy: "internal_code" }),
         sku: f.text("code", { label: "SKU", tone: "secondary", orderBy: "code" }),
         name: f.text("name", { label: "Nombre", orderBy: "name" }),
+        // The name leads; category and SKU qualify it instead of taking a column each.
+        item: f.stack((p) => ({ primary: p.name, secondary: p.category_name, meta: p.code }), { label: "Producto", orderBy: "name" }),
         category: f.text("category_name", { label: "Categoría", tone: "secondary", orderBy: "category__name", groupKey: "category" }),
         type: f.tags((p) => [p.product_type], { label: "Tipo", domain: "product_type", orderBy: "product_type", groupKey: "product_type" }),
         // Services carry no stock: "—" instead of "0 Unidad".
@@ -179,7 +181,7 @@ export const productEntity = defineEntity<Product>()((f) => ({
 }))
 
 export const productViews = productEntity.views({
-    table: { columns: ["internalCode", "name", "sku", "category", "type", "stock", "price"], primary: "name", defaultSort: "name" },
+    table: { columns: ["internalCode", "item", "type", "stock", "price"], primary: "item", defaultSort: "name" },
     card: {
         title: "name",
         // Stock health with icon and tone. The commercial slot is the footer: price, or the channel

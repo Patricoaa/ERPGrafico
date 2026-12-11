@@ -47,14 +47,6 @@ export const salesInvoiceEntity = defineEntity<Invoice>()((f) => ({
             const raw = stripLeadingZeros(inv.number)
             return `${getDtePrefix(inv.dte_type)}-${raw}`
         }, { label: "Folio" }),
-        // The folio prefix (BOL-, FAC-) already says the type: the type label goes under it instead of in its own column.
-        document: f.stack(
-            (inv) => ({
-                primary: inv.display_id || (inv.number ? `${getDtePrefix(inv.dte_type)}-${stripLeadingZeros(inv.number)}` : "Sin folio"),
-                secondary: inv.dte_type_display,
-            }),
-            { label: "Documento" },
-        ),
         date: f.date("date", { label: "Fecha", groupKey: "date" }),
         customer: f.contact((inv) => (inv.partner_name ? { id: inv.partner_id ?? 0, name: inv.partner_name } : null), { label: "Cliente" }),
         dteType: f.status((inv) => ({
@@ -107,7 +99,7 @@ export const salesInvoiceEntity = defineEntity<Invoice>()((f) => ({
 }))
 
 export const salesInvoiceViews = salesInvoiceEntity.views({
-    table: { columns: ["document", "date", "customer", "hub", "total"], primary: "document" },
+    table: { columns: ["folio", "date", "customer", "hub", "total"], primary: "folio" },
     card: {
         rail: { status: (r) => (r.status === "CANCELLED" ? "CANCELLED" : r.status === "DRAFT" ? "DRAFT" : isInvoiceCompleted(r) ? "SUCCESS" : "CONFIRMED") },
         title: "folio",
