@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.184](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.183...v0.4.184) (2026-12-11)
+
+
+### 🧪 Testing
+
+* **entity-view:** contrato entidad↔serializer como ratchet en CI ([9b21ccc](https://github.com/Patricoaa/ERPGrafico/commit/9b21ccc0d244029bccc1dc9c6eedd331f8e6a590))
+
 ### [0.4.183](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.182...v0.4.183) (2026-12-11)
 
 
