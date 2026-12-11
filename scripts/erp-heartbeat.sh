@@ -47,7 +47,8 @@ cmd_check() {
   esac
   running=$(docker compose -f "$DIR/docker-compose.prod.yml" -p "$PROJECT" ps --services --status running 2>/dev/null || true)
   for svc in $SERVICES; do
-    printf '%s\n' "$running" | grep -qx "$svc" || problems+=("contenedor detenido: $svc")
+    # Sin tubería: con pipefail, `grep -q` que sale antes de que printf termine daba una falsa alarma (SIGPIPE).
+    [[ $'\n'"$running"$'\n' == *$'\n'"$svc"$'\n'* ]] || problems+=("contenedor detenido: $svc")
   done
 
   if [ "${#problems[@]}" -eq 0 ]; then
