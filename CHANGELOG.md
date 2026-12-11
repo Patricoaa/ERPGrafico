@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.197](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.196...v0.4.197) (2026-12-11)
+
+
+### 📚 Documentation
+
+* **audit:** fases 2b-2d de las celdas pendientes, con inventario de consumidores y tests ([1b36148](https://github.com/Patricoaa/ERPGrafico/commit/1b361487e217c70fa11a43b7830551d14ab05610))
+
 ### [0.4.196](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.195...v0.4.196) (2026-12-11)
 
 
