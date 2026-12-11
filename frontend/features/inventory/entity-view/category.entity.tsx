@@ -70,7 +70,7 @@ export const categoryEntity = defineEntity<Category>()((f) => ({
 }))
 
 export const categoryViews = categoryEntity.views({
-    table: { columns: ["icon", "prefix", "name", "parentName", "isActive"], primary: "name" },
+    table: { columns: ["icon", "prefix", "name", "parentName"], primary: "name" },
     card: {
         title: "name",
         subtitle: ["parentName"],

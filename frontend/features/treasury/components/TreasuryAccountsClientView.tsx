@@ -85,7 +85,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     const collection = useEntityCollection(
         treasuryAccountEntity,
         { rows: accounts, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
 
     return (

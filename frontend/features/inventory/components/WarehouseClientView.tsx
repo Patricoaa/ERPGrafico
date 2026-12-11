@@ -35,7 +35,7 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
     const collection = useEntityCollection(
         warehouseEntity,
         { rows, isLoading, error: isError && warehouses.length === 0, refetch, isFiltered: search.isFiltered },
-        { sorting: query.sorting },
+        { sorting: query.sorting, rowTone: (r) => (r.is_active ? null : "muted") },
     )
 
 

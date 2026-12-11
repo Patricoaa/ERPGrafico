@@ -41,7 +41,7 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
     const collection = useEntityCollection(
         attributeEntity,
         { rows: attributes, isLoading, error: isError, refetch, isFiltered: search.isFiltered },
-        { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
+        { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })

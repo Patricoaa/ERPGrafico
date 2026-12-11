@@ -31,7 +31,7 @@ export function UoMClientView({ externalOpen, onExternalOpenChange, createAction
     const { uoms, isLoading, isError, refetch, archiveUoM } = useUoMs(search.filters)
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
     const { view, onViewChange } = useCollectionViewMode("inventory.uom")
-    const collection = useEntityCollection(uomEntity, { rows: uoms, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })
+    const collection = useEntityCollection(uomEntity, { rows: uoms, isLoading, error: isError, refetch, isFiltered: search.isFiltered }, { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } })
 
     const bulkArchiveConfirm = useConfirmAction<UoM[]>(async (items) => {
         const isArchiving = items.every(u => u.is_active)

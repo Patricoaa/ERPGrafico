@@ -35,7 +35,7 @@ export const warehouseEntity = defineEntity<Warehouse>()((f) => ({
 }))
 
 export const warehouseViews = warehouseEntity.views({
-    table: { columns: ["name", "code", "address", "isActive"] },
+    table: { columns: ["name", "code", "address"] },
     card: {
         title: "name",
         subtitle: ["address"],
