@@ -98,6 +98,10 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
         name: f.value("contactName", (c) => c, { label: "Nombre" }),
         taxId: f.text((c) => (c.tax_id ? formatRUT(c.tax_id) : ""), { label: "RUT / Identificación" }),
         displayId: f.code("display_id", { label: "Código Interno" }),
+        // Tax id and internal code describe the same identity: one cell instead of two columns.
+        identity: f.stack((c) => ({ primary: c.tax_id ? formatRUT(c.tax_id) : c.display_id, secondary: c.tax_id ? c.display_id : null }), { label: "Identificación" }),
+        // How to reach the contact: email first, phone under it (or the phone alone).
+        reach: f.stack((c) => ({ primary: c.email || c.phone || "", secondary: c.email ? c.phone : null }), { label: "Contacto" }),
         email: f.text("email", { label: "Email" }),
         phone: f.text("phone", { label: "Teléfono" }),
         roles: f.tags((c) => c.active_roles ?? [], { label: "Roles", domain: "contact_type", sortable: false }),
@@ -141,7 +145,7 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
 }))
 
 export const contactViews = contactEntity.views({
-    table: { columns: ["name", "taxId", "displayId", "isActive", "email", "phone", "roles"], defaultSort: "name" },
+    table: { columns: ["name", "identity", "reach", "roles", "isActive"], defaultSort: "name" },
     card: {
         code: "displayId",
         title: "name",
