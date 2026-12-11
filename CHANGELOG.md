@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.178](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.177...v0.4.178) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **media:** dominio propio para el bucket público de R2 (las imágenes públicas respondían HTTP 400) ([ba35d24](https://github.com/Patricoaa/ERPGrafico/commit/ba35d247443f723e69b076540284c9450c7dce4e))
+
 ### [0.4.177](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.176...v0.4.177) (2026-12-11)
 
 
