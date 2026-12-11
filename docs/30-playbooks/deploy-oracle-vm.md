@@ -400,8 +400,9 @@ Producción es **otra VM** con el mismo script y las mismas imágenes de backend
 
 ## 16. Qué falta
 
-Respaldos nocturnos de la base y de los archivos de R2 a un bucket aparte, con token de solo escritura y aviso (ver
-[disaster-recovery-pyme.md](disaster-recovery-pyme.md)), réplica de Postgres en casa y monitoreo externo de producción (hoy esa VM no envía
-pings de vida porque no tiene timer). El script **no se ha probado en una VM limpia de Oracle**: sí en un contenedor Ubuntu (descarga de
+Los respaldos cifrados de la base y los secretos ya están diseñados e implementados ([backup-and-restore-postgres.md](backup-and-restore-postgres.md)):
+falta **activarlos en producción** (`erp-backup.sh install` + `init`) y hacer la primera prueba de restauración. Siguen pendientes la copia de los archivos de media
+a un bucket aparte, la réplica de Postgres en casa (alta disponibilidad, diferida) y el monitoreo externo de producción (hoy esa VM no envía pings de vida
+de despliegue porque no tiene timer; los respaldos sí avisan a Healthchecks). El script **no se ha probado en una VM limpia de Oracle**: sí en un contenedor Ubuntu (descarga de
 archivos y `.env.prod`), en un despliegue local con las imágenes reales y con tests de su lógica. La primera VM de producción es su prueba
 de verdad; si falla un paso, repórtalo y corrige el script y esta guía.

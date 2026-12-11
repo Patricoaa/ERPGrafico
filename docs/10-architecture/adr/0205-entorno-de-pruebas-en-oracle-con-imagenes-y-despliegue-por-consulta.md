@@ -120,7 +120,7 @@ Decidido el punto 7: producción es **otra VM** (2 núcleos / 12 GB, `erp.impren
 - **Despliegue manual con confirmación:** `scripts/deploy-prod.sh sha-<7>` (sin timer). Se niega si falta la imagen `-prod`, las claves de R2 o `TUU_ENCRYPTION_KEY`, o si la carpeta no es de producción (`ERP_ENV=prod`). Se descartó la aprobación en GitHub porque obliga a guardar allí una credencial con acceso a la red privada.
 - **Archivos en R2** con buckets y token propios; **sin datos de demostración** (`--demo` prohibido con `--env prod`).
 - **`TUU_ENCRYPTION_KEY`:** `settings.py` ahora la lee (antes `core/crypto.py` la buscaba en `settings` y nunca existía); producción la genera aparte para que rotar `SECRET_KEY` no deje ilegibles los secretos cifrados de la base. Si se pierde, esos secretos no se recuperan ni con respaldo.
-- Siguen fuera de alcance: respaldos nocturnos, réplica en casa y monitoreo externo de producción.
+- Siguen fuera de alcance: copia de media, réplica en casa y monitoreo externo de producción (los respaldos de base y secretos se decidieron el 2026-12-11, ver más abajo).
 
 ### Producción sin Cloudflare Access (2026-12-11)
 
@@ -129,6 +129,18 @@ Producción no usa Access (sin usuarios de demostración), así que el login es 
 Docker, escribe `X-Forwarded-For` él mismo, y `REST_FRAMEWORK.NUM_PROXIES=1`), access token de 60 min fuera de DEBUG (`JWT_ACCESS_MINUTES`; el frontend renueva con el refresh
 token), y cookies de sesión/CSRF `Secure` con `SECURE_PROXY_SSL_HEADER` (`SECURE_COOKIES`). Flujo de aprobación para subir versiones:
 [release-to-production.md](../../30-playbooks/release-to-production.md). Pendiente: bloqueo de cuenta tras N fallos (django-axes o similar) y restringir `/admin/`.
+
+### Respaldos (2026-12-11)
+
+- **Herramienta:** restic (cifrado y deduplicado, repositorio en un bucket R2 propio), con Backrest como interfaz web opcional. Se descartaron `pg_dump`+`age`+scripts a medida
+  (habría que programar retención, verificación y exploración) y pgBackRest/WAL-G (PITR, pero imagen de Postgres propia y más operación; se evaluará si el volumen lo pide).
+- **Qué y cuándo:** `pg_dump` en formato custom, verificado, más `.env`/`.env.prod` (contienen `SECRET_KEY` y `TUU_ENCRYPTION_KEY`, sin los cuales los secretos cifrados de la base son
+  irrecuperables). Timer de systemd diario a las 03:30 America/Santiago; retención 7 diarios/4 semanales/12 mensuales; aviso a Healthchecks.io. RPO ≈ 24 h, RTO < 4 h.
+- **Pruebas:** restauración mensual en un Postgres temporal (`erp-restore-drill`), **manual y con la contraseña pegada en el momento**, para que la llave que descifra todo no
+  viva en ninguna VM de pruebas.
+- **Riesgo aceptado:** R2 no ofrece tokens de solo escritura; el token de producción puede borrar el repositorio. Sin copia en casa por decisión del usuario; la mitigación futura es una copia
+  independiente desde otra máquina. Alta disponibilidad (réplica) diferida; media no se respalda todavía.
+- Runbook: [backup-and-restore-postgres.md](../../30-playbooks/backup-and-restore-postgres.md).
 
 ## Referencias
 

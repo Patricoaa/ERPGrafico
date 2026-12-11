@@ -123,6 +123,16 @@ if [ "${disk:-0}" -ge 90 ]; then bad "disco al ${disk}%"
 elif [ "${disk:-0}" -ge 75 ]; then warn "disco al ${disk}%"
 else ok "disco al ${disk:-?}%"; fi
 
+# ── Respaldos ──────────────────────────────────────────────────────────────────
+if [ -f "$DIR/.env.backup" ] && [ -x "$DIR/scripts/erp-backup.sh" ] && command -v restic >/dev/null; then
+  title "Respaldos"
+  if out=$("$DIR/scripts/erp-backup.sh" status --brief 2>&1); then ok "$(printf '%s' "$out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *[✓✗] *//' | tail -n 1)"
+  else bad "$(printf '%s' "$out" | sed 's/\x1b\[[0-9;]*m//g; s/^ *[✓✗] *//' | tail -n 1)"; fi
+elif [ "$manual" = 1 ]; then
+  title "Respaldos"
+  warn "sin respaldos configurados: $DIR/scripts/erp-backup.sh install (docs/30-playbooks/backup-and-restore-postgres.md)"
+fi
+
 # ── Avisos ─────────────────────────────────────────────────────────────────────
 title "Avisos externos"
 if [ "$manual" = 1 ]; then

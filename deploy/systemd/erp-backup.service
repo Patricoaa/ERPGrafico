@@ -1,0 +1,13 @@
+[Unit]
+Description=Respaldo cifrado de ERPGrafico (pg_dump + restic hacia R2)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/erp
+ExecStart=/home/ubuntu/erp/scripts/erp-backup.sh run
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
