@@ -20,7 +20,7 @@ export const saleOrderEntity = defineEntity<SaleOrder>()((f) => ({
         hub: f.hubStatus((o) => o, { label: "Estado", entity: "sales.saleorder", caption: orderStageSummary, groupKey: "status" }),
         channel: f.tags((o) => (o.channel_display ? [o.channel_display] : []), { label: "Canal", groupKey: "channel" }),
         lines: f.number((o) => o.lines?.length ?? 0, { label: "Líneas" }),
-        total: f.money("total", { label: "Total", orderBy: "total" }),
+        total: f.money("total", { label: "Total", orderBy: "total", emphasis: "total" }),
         pending: f.money("pending_amount", { label: "Pendiente" }),
         // Balance by exception: a fully paid order shows the empty marker, not "$0".
         balance: f.money((o) => (Number(o.pending_amount) > 0 ? o.pending_amount : null), { label: "Por cobrar", orderBy: "pending_amount" }),

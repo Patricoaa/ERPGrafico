@@ -44,9 +44,9 @@ export interface ValueKinds {
     code: { value: string | number | null | undefined; options: { prefix?: string } }
     number: { value: Numeric; options: { suffix?: string; decimals?: number } }
     quantity: { value: Numeric; options: { uom?: string | null; decimals?: number } }
-    money: { value: Numeric; options: { currency?: CurrencyCode; sign?: "auto" | "always" | "never"; zero?: "show" | "dash" } }
+    money: { value: Numeric; options: { currency?: CurrencyCode; sign?: "auto" | "always" | "never"; zero?: "show" | "dash"; /** "total": the figure that leads the row is drawn bold. */ emphasis?: "total" } }
     flow: { value: Numeric; options: { direction: FlowDirection; currency?: CurrencyCode; showIcon?: boolean } }
-    date: { value: ISODate | null | undefined; options: { time?: boolean } }
+    date: { value: ISODate | null | undefined; options: { time?: boolean; /** Activity lists: a "hoy" / "ayer" / "hace N d" line under dates of the last 7 days. */ relative?: boolean } }
     dateRange: { value: { from: ISODate; to: ISODate | null } | null; options: Record<never, never> }
     status: { value: StatusValue | null; options: Record<never, never> }
     /** Multi-axis document hub with its readable label (Gate C: same vocabulary in table and card). */

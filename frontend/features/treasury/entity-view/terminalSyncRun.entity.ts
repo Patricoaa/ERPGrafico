@@ -47,7 +47,7 @@ const fixed = { sortable: false } as const
 export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
     label: "treasury.terminalsyncrun",
     fields: {
-        startedAt: f.date("started_at", { ...fixed, label: "Inicio", time: true }),
+        startedAt: f.date("started_at", { ...fixed, label: "Inicio", time: true, relative: true }),
         provider: f.text("provider_name", { ...fixed, label: "Proveedor" }),
         trigger: f.text((r) => TERMINAL_SYNC_TRIGGER_LABELS[r.trigger], { ...fixed, label: "Origen" }),
         range: f.text((r) => `${formatDate(r.start_date)} – ${formatDate(r.end_date)}`, { ...fixed, label: "Rango" }),

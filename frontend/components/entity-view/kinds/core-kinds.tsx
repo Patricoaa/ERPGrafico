@@ -8,6 +8,7 @@ import {
     formatFlow,
     formatMoneyValue,
     formatNumber,
+    formatRelativeDay,
     formatProgress,
     formatStatus,
     formatTags,
@@ -93,6 +94,7 @@ export function registerCoreValueKinds(): void {
                 value={toNumber(value)}
                 currency={options.currency}
                 showZeroAsDash={options.zero === "dash"}
+                weight={options.emphasis === "total" ? "bold" : undefined}
                 align={align}
                 className={surface === "cardFooter" ? "text-lg font-semibold" : undefined}
             />
@@ -117,7 +119,18 @@ export function registerCoreValueKinds(): void {
     registerValueKind("date", {
         format: (v, o) => formatDate(v, o.time),
         sortValue: (v) => v ?? null,
-        render: ({ value, options, align }) => <DataCell.Date value={value ?? null} showTime={options.time} align={align} />,
+        render: ({ value, options, align }) => {
+            const cell = <DataCell.Date value={value ?? null} showTime={options.time} align={align} />
+            const relative = options.relative ? formatRelativeDay(value) : null
+            if (!relative) return cell
+            // Two lines: the row grows, which is why this is an option for activity lists and not the default.
+            return (
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    {cell}
+                    <DataCell.Secondary size="2xs" weight="normal" align={align}>{relative}</DataCell.Secondary>
+                </div>
+            )
+        },
     })
 
     registerValueKind("dateRange", {
