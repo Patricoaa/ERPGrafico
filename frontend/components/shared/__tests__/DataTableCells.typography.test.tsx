@@ -9,8 +9,9 @@ import { DataCell } from "../DataTableCells"
  */
 describe("DataCell typography (typography-scale.md)", () => {
     it("Code uses JetBrains Mono, uppercase, and not Onest", () => {
-        render(<DataCell.Code>ov-34</DataCell.Code>)
-        const cell = screen.getByText("ov-34")
+        const { container } = render(<DataCell.Code>ov-34</DataCell.Code>)
+        const cell = container.firstElementChild as HTMLElement
+        expect(cell.textContent).toBe("ov-34")
         expect(cell).toHaveClass("font-mono", "uppercase")
         expect(cell).not.toHaveClass("font-sans")
     })
