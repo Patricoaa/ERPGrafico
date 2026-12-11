@@ -24,6 +24,7 @@ from core.views import (
     CurrentUserView,
     CustomTokenObtainPairView,
     CustomTokenRefreshView,
+    health,
     logout_view,
 )
 
@@ -47,4 +48,5 @@ urlpatterns = [
     path("api/token/", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", CustomTokenRefreshView.as_view(), name="token_refresh"),
     path("api/logout/", logout_view, name="logout"),
+    path("api/health/", health, name="health"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

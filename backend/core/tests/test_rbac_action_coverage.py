@@ -336,6 +336,9 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
     "Operar exige add_treasurymovement (ADR-0189); leer, view_possession o add_treasurymovement (ADR-0191); `current` y `justify_options` solo autenticación. El cierre se decide por autoría en el servicio (ADR-0194).": (
         "treasury.views.POSSessionViewSet",
     ),
+    "Salud para monitores externos (ADR-0205): público a propósito, solo GET, sin sesión; comprueba base y caché y no expone datos.": (
+        "core.views.health",
+    ),
 }
 PERMISSION_EXCEPTIONS: dict[str, str] = {
     view: reason for reason, views in _EXCEPTION_GROUPS.items() for view in views

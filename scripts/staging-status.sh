@@ -137,7 +137,7 @@ fi
 title "Avisos externos"
 if [ "$manual" = 1 ]; then
   # Los pings a Healthchecks los envía el timer de autodespliegue, que producción no tiene.
-  warn "esta VM no envía pings de vida (sin timer): usa un monitor externo sobre https://<dominio> hasta tener el respaldo con aviso"
+  warn "esta VM no envía pings de vida de despliegue (sin timer): vigílala con un monitor externo sobre https://<dominio>/api/health/ (deploy-oracle-vm.md §15b)"
 elif [ -n "${HEALTHCHECK_URL:-}" ]; then
   ok "Healthchecks.io configurado: te avisará por correo si falla un despliegue o la VM deja de responder"
 else

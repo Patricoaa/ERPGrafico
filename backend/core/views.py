@@ -1,11 +1,13 @@
 from django.conf import settings
 from django.contrib.auth.models import Group
+from django.core.cache import cache
+from django.db import connection
 from django.db.models import Count
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
-from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -56,6 +58,31 @@ class CustomTokenRefreshView(TokenRefreshView):
                     path="/",
                 )
         return response
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def health(request):
+    """Salud para monitores externos: sin sesión, comprueba la base de datos y la caché. No expone datos ni versiones."""
+    checks = {}
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        checks["database"] = "ok"
+    except Exception:
+        checks["database"] = "error"
+    try:
+        cache.set("health-check", "1", 10)
+        checks["cache"] = "ok" if cache.get("health-check") == "1" else "error"
+    except Exception:
+        checks["cache"] = "error"
+    healthy = all(value == "ok" for value in checks.values())
+    return Response(
+        {"status": "ok" if healthy else "error", **checks},
+        status=status.HTTP_200_OK if healthy else status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
