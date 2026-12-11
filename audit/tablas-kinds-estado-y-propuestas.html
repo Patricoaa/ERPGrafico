@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinds de tabla: estado actual y propuestas</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#fff; --ink:#1b1b18; --muted:#6b6a63; --line:#e4e2da; --accent:#0e6b5c;
+    --warn:#a35a00; --bad:#b3261e; --ok:#1d7a46; --chip:#eceae2;
+    --sans:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono","Fira Code",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+  main{max-width:1080px;margin:0 auto;padding:48px 24px 96px}
+  h1{font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+  h2{font-size:21px;margin:56px 0 6px;letter-spacing:-.01em}
+  h3{font-size:15px;margin:28px 0 6px}
+  p{margin:8px 0;max-width:72ch}
+  .lede{color:var(--muted);font-size:17px;max-width:62ch}
+  .src{font:12px var(--mono);color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin:16px 0}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .num{font:600 34px var(--sans);letter-spacing:-.02em}
+  .tag{display:inline-block;font:11px var(--mono);background:var(--chip);border-radius:4px;padding:1px 6px;margin-right:4px}
+  .tag.real{background:#dcefe7;color:#0e5a4c}
+  .tag.prop{background:#fbe7c8;color:#7a4300}
+  table.spec{width:100%;border-collapse:collapse;font-size:13px}
+  table.spec th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;border-bottom:1px solid var(--ink);padding:8px 10px}
+  table.spec td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+  table.spec td:first-child{font:600 13px var(--mono);white-space:nowrap}
+  .callout{border-left:3px solid var(--warn);background:#fff8ec;padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0}
+  .callout.ok{border-color:var(--ok);background:#effaf3}
+
+  /* --- Reproducción de la tabla real (valores de globals.css y DataTableCells.tsx) --- */
+  .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .tbl th{height:36px;padding:4px 12px;font:700 10.5px var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);background:#fbfaf7}
+  .tbl td{padding:8px 12px;font:500 12px var(--sans);color:var(--ink);border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+  .tbl .c{text-align:center}
+  .tbl .code{text-transform:uppercase}
+  .tbl .sec{color:var(--muted)}
+  .tbl .stack b{display:block;font-weight:600}
+  .tbl .stack span{display:block;color:var(--muted);font-weight:400}
+  .tbl a{color:var(--ink);text-decoration:none;font-weight:500;border-bottom:1px solid #bbb}
+  .badge{display:inline-block;font:500 11px var(--sans);border-radius:999px;padding:1px 9px}
+  .b-ok{background:#dcf1e4;color:#14633a}.b-wait{background:#fdecc8;color:#7a4a00}.b-off{background:#eceae2;color:#5b5a54}
+  .chip{display:inline-block;font:500 11px var(--sans);background:var(--chip);border-radius:4px;padding:1px 7px;margin-right:3px}
+  .bar{display:inline-block;width:90px;height:5px;background:#e8e6dd;border-radius:3px;vertical-align:middle;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .neg{color:var(--bad)}.pos{color:var(--ok)}
+  .lbl{font:11px var(--mono);color:var(--muted);margin:14px 0 6px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.pair{grid-template-columns:1fr}}
+  .scale div{display:flex;align-items:baseline;gap:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .scale small{font:11px var(--mono);color:var(--muted);min-width:230px}
+</style>
+</head>
+<body>
+<main>
+
+<p class="src">frontend/components/entity-view/kinds/core-kinds.tsx · frontend/components/shared/DataTableCells.tsx · frontend/app/globals.css</p>
+<h1>Kinds de tabla: qué hay, qué tocan y cómo ampliarlos</h1>
+<p class="lede">Un <em>kind</em> es el «tipo de celda» de una columna. Cada entidad declara qué dato muestra y con qué kind; el kind decide cómo se ve. Este documento describe lo que existe hoy, leído del código, y propone qué sumar. Todo lo marcado <span class="tag prop">propuesta</span> no está implementado.</p>
+
+<div class="grid g3">
+  <div class="card"><div class="num">14</div>kinds de núcleo, disponibles para cualquier entidad (<code>core-kinds.tsx</code>).</div>
+  <div class="card"><div class="num">66</div>kinds de feature, cada uno propio de una pantalla (<code>docRef</code>, <code>partnerName</code>, <code>auditAction</code>…).</div>
+  <div class="card"><div class="num">1 línea</div>la tipografía de casi toda la tabla: 12&nbsp;px, <code>font-medium</code>, Onest. Lo demás es peso y color.</div>
+</div>
+
+<h2>1. Qué toca un kind y qué no</h2>
+<p>Un kind decide el <strong>contenido de la celda</strong>: texto, peso, color, alineación, formato del dato y su orden. No decide el contenedor: el relleno, la altura de fila, la cabecera y el ancho los pone la tabla (<code>Collection.tsx</code>).</p>
+
+<div class="grid g2">
+  <div class="card">
+    <h3>Lo fija la tabla (igual para todos)</h3>
+    <table class="spec">
+      <tr><th>Elemento</th><th>Valor</th></tr>
+      <tr><td>Cabecera</td><td>≈10–11&nbsp;px · <b>bold</b> · MAYÚSCULAS · interletraje amplio · gris (<code>text-3xs</code>)</td></tr>
+      <tr><td>Relleno de celda</td><td>12&nbsp;px horizontal × 8&nbsp;px vertical</td></tr>
+      <tr><td>Altura de cabecera</td><td>36&nbsp;px</td></tr>
+      <tr><td>Salto de línea</td><td>no (<code>nowrap</code>); las columnas «reducibles» recortan con «…»</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Lo fija el kind (por celda)</h3>
+    <table class="spec">
+      <tr><th>Palanca</th><th>Opciones reales</th></tr>
+      <tr><td>Peso</td><td>light · normal · medium · <b>semibold</b> · bold · black</td></tr>
+      <tr><td>Tamaño</td><td>xs · sm · md · lg → <b>12 · 12 · 14 · 16&nbsp;px</b></td></tr>
+      <tr><td>Color (intención)</td><td>default · primary · success · warning · destructive · info · muted</td></tr>
+      <tr><td>Alineación</td><td>start · center · end</td></tr>
+      <tr><td>Tono</td><td><code>secondary</code> → gris; el resto, texto normal</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>Lo que esto implica.</strong> <code>xs</code> y <code>sm</code> miden lo mismo (12&nbsp;px), y el tamaño por defecto de todo es 12&nbsp;px medium. La jerarquía visual de la tabla descansa casi solo en <strong>peso</strong> (el <code>stack</code> usa semibold arriba y normal abajo) y en <strong>gris frente a negro</strong>. No hay un tercer nivel de tamaño en las celdas de datos.
+</div>
+
+<h2>2. Los 14 kinds de núcleo</h2>
+<p>Así se ve cada uno, con las medidas del código. Los datos de ejemplo son inventados; las clases de estilo son las reales.</p>
+
+<table class="spec">
+<tr><th>Kind</th><th>Dato que recibe</th><th>Cómo se dibuja</th><th>Alinea / se reduce</th></tr>
+<tr><td>text</td><td>texto</td><td>12&nbsp;px medium, negro; con <code>tone: "secondary"</code> va gris. Recorta con «…» y muestra el texto completo en tooltip.</td><td>centro · reducible</td></tr>
+<tr><td>code</td><td>folio, código</td><td>12&nbsp;px medium, negro, <strong>MAYÚSCULAS</strong>. Misma fuente que el texto (no monoespaciada).</td><td>centro · fija</td></tr>
+<tr><td>number</td><td>número</td><td>12&nbsp;px medium, cifras tabulares, con sufijo opcional («meses»).</td><td><strong>derecha</strong> · fija</td></tr>
+<tr><td>quantity</td><td>número + unidad</td><td>Igual que <code>number</code>, con la unidad como sufijo («2 Hoja»).</td><td>derecha · fija</td></tr>
+<tr><td>money</td><td>monto</td><td>Componente <code>MoneyDisplay</code>, cifras tabulares, peso por defecto medium. En una card de pie pasa a 18&nbsp;px semibold.</td><td>derecha · fija</td></tr>
+<tr><td>flow</td><td>monto con dirección</td><td>Monto + icono: entrada en verde, salida en rojo.</td><td>derecha · fija</td></tr>
+<tr><td>date</td><td>fecha (hora opcional)</td><td>12&nbsp;px medium; la hora, si se pide, va atenuada al lado.</td><td>centro · fija</td></tr>
+<tr><td>dateRange</td><td>desde–hasta</td><td>Texto plano «01/10 – 31/10».</td><td>centro · fija</td></tr>
+<tr><td>status</td><td>estado + etiqueta</td><td><code>StatusBadge</code> tamaño <code>sm</code>: píldora con punto de color. Único renderizador de estados permitido (invariante I7).</td><td>centro · fija</td></tr>
+<tr><td>hubStatus</td><td>estados de un documento</td><td>Hasta 5 iconos redondos (anillos de progreso). La etiqueta solo existe para lectores de pantalla.</td><td>inicio · fija</td></tr>
+<tr><td>contact</td><td>nombre + id</td><td>Enlace a la ficha del contacto, 12&nbsp;px medium. Sin id, texto plano.</td><td>centro · reducible</td></tr>
+<tr><td>stack</td><td>principal + secundario + meta</td><td>Dos líneas: arriba <strong>semibold</strong> negro; abajo <strong>normal</strong> gris, unidas con « · ». Ambas recortan. Fila ≈59&nbsp;px frente a ≈45&nbsp;px.</td><td>inicio · reducible</td></tr>
+<tr><td>tags</td><td>lista de etiquetas</td><td>Hasta 2 chips y «+N». Con <code>domain</code> usa colores del dominio; sin él, chips neutros.</td><td>centro · fija</td></tr>
+<tr><td>progress</td><td>hecho / total</td><td>Barra con rótulo «2/2», con semántica <code>progressbar</code> para accesibilidad.</td><td>inicio · fija</td></tr>
+</table>
+
+<h3>La tabla real, reproducida</h3>
+<p class="lbl">Réplica con los valores del código: cabecera 10,5&nbsp;px bold mayúsculas, celdas 12&nbsp;px medium.</p>
+<table class="tbl">
+<thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th class="c">Estado</th><th>Avance</th><th style="text-align:right">Total</th></tr></thead>
+<tbody>
+<tr><td class="code">OV-34</td><td>11/12/2026 <span class="sec">04:07 p. m.</span></td><td><a>Clínica Veterinaria Patagonia</a></td><td class="c"><span class="badge b-ok">● Confirmado</span></td><td><span class="bar"><i style="width:100%"></i></span> <span class="sec">2/2</span></td><td class="r">$120</td></tr>
+<tr><td class="code">OV-15</td><td>02/12/2026 <span class="sec">04:07 p. m.</span></td><td><a>Colegio San Ignacio</a></td><td class="c"><span class="badge b-wait">● Pendiente</span></td><td><span class="bar"><i style="width:50%"></i></span> <span class="sec">1/2</span></td><td class="r">$5.058.095</td></tr>
+<tr><td class="code">OV-8</td><td>29/11/2026 <span class="sec">04:07 p. m.</span></td><td><a>Panadería La Espiga</a></td><td class="c"><span class="badge b-off">● Borrador</span></td><td><span class="bar"><i style="width:0%"></i></span> <span class="sec">0/2</span></td><td class="r">$90.202</td></tr>
+</tbody></table>
+
+<h2>3. El patrón <code>stack</code>, el único con jerarquía interna</h2>
+<p>Es el único kind que escalona dos niveles dentro de una celda. Sirve para una sola identidad (una persona con su cargo, una cuenta con su tipo). Regla vigente: el folio nunca se apila; siempre va en su propia columna.</p>
+<div class="pair">
+  <div>
+    <p class="lbl">Antes: tres columnas planas</p>
+    <table class="tbl"><thead><tr><th>Contacto</th><th>Cargo</th><th>Dpto.</th></tr></thead>
+    <tbody><tr><td>Admin Sistema</td><td>Gerente de Operaciones</td><td>Gerencia</td></tr>
+    <tr><td>Diseñador Gráfico</td><td>Diseñador Gráfico</td><td>Diseño</td></tr></tbody></table>
+  </div>
+  <div>
+    <p class="lbl">Después: una celda <code>stack</code></p>
+    <table class="tbl"><thead><tr><th>Empleado</th></tr></thead>
+    <tbody><tr><td class="stack"><b>Admin Sistema</b><span>Gerente de Operaciones · Gerencia</span></td></tr>
+    <tr><td class="stack"><b>Diseñador Gráfico</b><span>Diseñador Gráfico · Diseño</span></td></tr></tbody></table>
+  </div>
+</div>
+
+<h2>4. Cómo se añade un kind</h2>
+<div class="grid g2">
+  <div class="card"><h3>Kind de feature (camino corto)</h3>
+    <p>Se declara con <em>module augmentation</em> y se registra con <code>registerValueKind</code> dentro de la propia feature. No toca el núcleo ni exige ADR. Es el origen de los 66 que existen.</p></div>
+  <div class="card"><h3>Kind de núcleo (camino con puerta)</h3>
+    <p><strong>Gate B:</strong> lo usan al menos <strong>3 entidades de 2 features</strong>. Además exige ADR (invariante I12) y actualizar la lista fija <code>CORE_KINDS</code> en el test de contrato. <code>stack</code> entró así (ADR-0206).</p></div>
+</div>
+
+<h2>5. Propuestas para mejorar las tablas</h2>
+<div class="callout ok">
+  Cada propuesta cita las entidades que hoy lo resuelven a mano o no lo resuelven. Las cifras salen de buscar campos en <code>*.entity.ts(x)</code>; son una guía, no una auditoría completa.
+</div>
+
+<div class="card">
+  <h3><span class="tag prop">propuesta</span> <code>dueDate</code> · vencimiento relativo</h3>
+  <p><strong>Problema:</strong> una fecha de vencimiento se muestra igual que cualquier fecha («15/11/2026»). El usuario tiene que calcular si venció.</p>
+  <p><strong>Idea:</strong> fecha + etiqueta relativa («en 3 días», «hace 12 días»); en rojo si venció, ámbar si vence en ≤7 días, gris si falta más.</p>
+  <p><strong>Evidencia:</strong> 7 entidades declaran un campo <code>dueDate</code> (p. ej. cheques, cuotas de préstamo, estados de tarjeta, cartera de crédito, flujo de caja), más <code>nextDueDate</code>, <code>nextPaymentDate</code> y <code>expected</code>. Abarca tesorería, créditos, compras y finanzas: cumple el Gate B.</p>
+  <div class="pair">
+    <div><p class="lbl">Hoy</p>
+      <table class="tbl"><thead><tr><th>Cheque</th><th>Vence</th><th style="text-align:right">Monto</th></tr></thead>
+      <tbody><tr><td class="code">CH-0012</td><td>03/12/2026</td><td class="r">$420.000</td></tr>
+      <tr><td class="code">CH-0013</td><td>22/12/2026</td><td class="r">$180.000</td></tr>
+      <tr><td class="code">CH-0014</td><td>28/02/2027</td><td class="r">$95.000</td></tr></tbody></table></div>
+    <div><p class="lbl">Con el kind</p>
+      <table class="tbl"><thead><tr><th>Cheque</th><th>Vence</th><th style="text-align:right">Monto</th></tr></thead>
+      <tbody><tr><td class="code">CH-0012</td><td class="neg"><b>03/12/2026</b> <span>· vencido hace 8 d</span></td><td class="r">$420.000</td></tr>
+      <tr><td class="code">CH-0013</td><td style="color:var(--warn)"><b>22/12/2026</b> <span>· en 11 d</span></td><td class="r">$180.000</td></tr>
+      <tr><td class="code">CH-0014</td><td>28/02/2027 <span class="sec">· en 79 d</span></td><td class="r">$95.000</td></tr></tbody></table></div>
+  </div>
+  <p><strong>Cuidado:</strong> el color nunca debe ser la única señal (accesibilidad, regla AX-7): por eso lleva texto. Y depende del reloj del navegador; hay que decidir cómo se prueba.</p>
+</div>
+
+<div class="card">
+  <h3><span class="tag prop">propuesta</span> <code>delta</code> · diferencia con signo y color</h3>
+  <p><strong>Problema:</strong> varianzas y diferencias son números sueltos. No se ve qué es favorable ni qué es desvío.</p>
+  <p><strong>Idea:</strong> monto con ▲/▼, verde o rojo según el signo, y el porcentaje atenuado al lado. La <em>polaridad</em> es explícita: en gasto, subir es malo; en ingreso, bueno.</p>
+  <p><strong>Evidencia:</strong> varianza de presupuesto (mes y acumulado), variación del estado financiero, diferencia de conteo de inventario. Finanzas e inventario: cumple el Gate B por poco.</p>
+  <div class="pair">
+    <div><p class="lbl">Hoy</p>
+      <table class="tbl"><thead><tr><th>Cuenta</th><th style="text-align:right">Presup.</th><th style="text-align:right">Real</th><th style="text-align:right">Varianza</th></tr></thead>
+      <tbody><tr><td>Arriendo</td><td class="r">$800.000</td><td class="r">$800.000</td><td class="r">$0</td></tr>
+      <tr><td>Insumos</td><td class="r">$1.200.000</td><td class="r">$1.410.000</td><td class="r">-$210.000</td></tr>
+      <tr><td>Ventas</td><td class="r">$5.000.000</td><td class="r">$5.300.000</td><td class="r">$300.000</td></tr></tbody></table></div>
+    <div><p class="lbl">Con el kind</p>
+      <table class="tbl"><thead><tr><th>Cuenta</th><th style="text-align:right">Presup.</th><th style="text-align:right">Real</th><th style="text-align:right">Varianza</th></tr></thead>
+      <tbody><tr><td>Arriendo</td><td class="r">$800.000</td><td class="r">$800.000</td><td class="r sec">—</td></tr>
+      <tr><td>Insumos</td><td class="r">$1.200.000</td><td class="r">$1.410.000</td><td class="r neg">▲ $210.000 <span class="sec">17,5 %</span></td></tr>
+      <tr><td>Ventas</td><td class="r">$5.000.000</td><td class="r">$5.300.000</td><td class="r pos">▲ $300.000 <span class="sec">6,0 %</span></td></tr></tbody></table></div>
+  </div>
+  <p><strong>Cuidado:</strong> hoy el monto ya puede colorearse por signo, pero no distingue polaridad. Es la parte que habría que diseñar bien antes de implementar.</p>
+</div>
+
+<div class="card">
+  <h3><span class="tag prop">propuesta</span> <code>progress</code> con umbrales · ocupación</h3>
+  <p><strong>Problema:</strong> la barra de avance es siempre del mismo color. Una línea de crédito al 95 % se ve igual que una al 10 %.</p>
+  <p><strong>Idea:</strong> no es un kind nuevo: una opción de <code>progress</code> (<code>thresholds</code>) que cambie el color al cruzar 80 % y 95 %. Útil donde «lleno» es una alerta, no un logro.</p>
+  <p><strong>Evidencia:</strong> utilización de líneas de crédito, ejecución presupuestaria, cupo usado de cada cliente, avance de conciliación.</p>
+  <div class="pair">
+    <div><p class="lbl">Hoy</p>
+      <table class="tbl"><thead><tr><th>Línea</th><th>Utilización</th></tr></thead>
+      <tbody><tr><td>Banco Estado</td><td><span class="bar"><i style="width:95%"></i></span> <span class="sec">95%</span></td></tr>
+      <tr><td>Banco de Chile</td><td><span class="bar"><i style="width:40%"></i></span> <span class="sec">40%</span></td></tr></tbody></table></div>
+    <div><p class="lbl">Con umbrales</p>
+      <table class="tbl"><thead><tr><th>Línea</th><th>Utilización</th></tr></thead>
+      <tbody><tr><td>Banco Estado</td><td><span class="bar"><i style="width:95%;background:var(--bad)"></i></span> <span class="neg">95%</span></td></tr>
+      <tr><td>Banco de Chile</td><td><span class="bar"><i style="width:40%"></i></span> <span class="sec">40%</span></td></tr></tbody></table></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="tag prop">propuesta</span> Mejoras de opción (sin kind nuevo)</h3>
+  <table class="spec">
+    <tr><th>Opción</th><th>Qué haría</th><th>Dónde</th></tr>
+    <tr><td><code>stack.leading</code></td><td>Una inicial o icono antes del nombre (avatar de persona). Hoy un empleado, un usuario y un contacto se ven iguales a cualquier texto.</td><td>empleados, usuarios, contactos</td></tr>
+    <tr><td><code>money.muted</code></td><td>Mostrar «—» atenuado en vez de «$0». El componente <code>DataCell.Currency</code> ya tiene <code>showZeroAsDash</code>; el kind <code>money</code> no lo expone. En el plan de cuentas casi todo es $0 y tapa lo importante.</td><td>plan de cuentas, mayor, saldos</td></tr>
+    <tr><td><code>money.emphasis</code></td><td>Subir el total a semibold y dejar los parciales en medium. Hoy todo pesa lo mismo.</td><td>documentos con varios montos</td></tr>
+    <tr><td>Escala de tamaño</td><td>Hacer que <code>sm</code> sea distinto de <code>xs</code> (hoy idénticos). Daría un segundo nivel de texto sin recurrir al color.</td><td>global</td></tr>
+  </table>
+</div>
+
+<h2>6. Estrategia de implantación</h2>
+<ol>
+  <li><strong>Un kind por PR.</strong> Cada uno con su historia de Storybook, su prueba y la captura antes/después en una pantalla real.</li>
+  <li><strong>Primero opciones, luego kinds.</strong> <code>money.muted</code> y <code>progress.thresholds</code> no necesitan ADR si el kind ya existe; <code>dueDate</code> y <code>delta</code> sí (Gate B + I12).</li>
+  <li><strong>Empezar como kind de feature</strong> en la pantalla con más evidencia, y promoverlo al núcleo cuando lo usen tres entidades. Así se prueba el diseño antes de fijarlo.</li>
+  <li><strong>Migrar por oleadas</strong>, como la fase 0–4 de las recetas: nada se reemplaza de golpe; el test de contrato impide retroceder.</li>
+</ol>
+
+<div class="callout">
+  <strong>Qué no sé todavía.</strong> No medí en pantalla cuánto ayudaría cada propuesta; los mockups de arriba son ilustraciones con datos inventados, no capturas. Tampoco revisé si <code>MoneyDisplay</code> usa tipografía monoespaciada: el código de <code>DataCell</code> aplica Onest con cifras tabulares. Conviene validar <code>dueDate</code> y <code>delta</code> con una pantalla real antes de escribir el ADR.
+</div>
+
+</main>
+</body>
+</html>
