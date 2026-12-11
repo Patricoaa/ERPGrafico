@@ -66,15 +66,18 @@ docker compose -f docker-compose.yml -f docker-compose.hybrid.yml up -d   # hybr
 
 ## Dev server (always available)
 
-There is one shared **remote dev server**; **no production environment exists yet**. Agents may run
-commands there, but MUST first confirm the Mutagen sync is active.
+The shared **dev server** is the Oracle VM (`https://dev.imprentapyp.com`); **no production environment exists for agents**.
+Agents may run commands there, but MUST first confirm the Mutagen sync is active. The old home server (`pato@192.168.1.86`)
+is legacy: use it only if the user asks.
 
-- Host: `ssh pato@192.168.1.86` → `cd ERPGrafico` (`/home/pato/ERPGrafico`; Mutagen mirror, **no git**).
-- App: `http://192.168.1.86` (nginx) / `http://192.168.1.86:3000` (frontend).
-- Before any server command, `mutagen sync list` must show `erpgrafico-sync … Connected: Yes`.
-- If down → `mutagen project start`; if it still cannot connect → **warn the user and stop**.
-- Run app commands via `docker compose exec` from `~/ERPGrafico`.
-- Full contract + troubleshooting: [remote-dev-server.md](docs/30-playbooks/remote-dev-server.md).
+- Host: `ssh oracle-stg` (Tailscale must be on) → `cd ~/erpgrafico-dev` (Mutagen mirror, **no git**). Compose project `erpgrafico-dev`.
+- **Never touch** `~/erp` or the project `erpgrafico-prod` on that VM (it is **staging**), nor `oracle-prod` (production).
+- Before any server command, `mutagen sync list` must show `erpgrafico-oracle … Connected: Yes`.
+- If down → `mutagen project start -f mutagen-oracle.yml`; if it still cannot connect → **warn the user and stop**.
+- Run app commands via `docker compose -p erpgrafico-dev exec …` (logs: `… logs`) from `~/erpgrafico-dev`.
+- Playwright: `BASE_URL=https://dev.imprentapyp.com` plus the Access service token (`CF_ACCESS_CLIENT_ID/SECRET`).
+- Mutagen syncs only the main checkout: edits made in a git worktree are **not** visible on the dev server.
+- Full contract + troubleshooting: [remote-dev-server.md](docs/30-playbooks/remote-dev-server.md) §11.
 
 ## graphify (optional)
 

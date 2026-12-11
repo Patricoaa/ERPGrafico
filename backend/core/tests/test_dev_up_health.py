@@ -16,7 +16,8 @@ pytestmark = pytest.mark.ci_gate
 SCRIPT = Path(settings.BASE_DIR).parent / "scripts" / "dev-up.sh"
 
 
-def _run(tmp_path, api_code):
+def _run(tmp_path, api_code, access_code="302"):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     calls = tmp_path / "calls.log"
@@ -31,7 +32,10 @@ def _run(tmp_path, api_code):
             """,
         "curl": f"""\
             #!/bin/sh
-            printf '%s' {api_code}
+            case "$*" in
+              *"https://"*) printf '%s' {access_code} ;;
+              *) printf '%s' {api_code} ;;
+            esac
             """,
     }
     for name, body in stubs.items():
@@ -65,3 +69,16 @@ def test_dead_api_fails_and_shows_backend_log(tmp_path):
     assert "la API no responde" in result.stderr
     assert "LINEA-DEL-BACKEND: boom" in result.stderr
     assert "Dev server encendido" not in result.stdout
+
+
+def test_warns_loudly_when_the_public_domain_is_not_behind_access(tmp_path):
+    result, _ = _run(tmp_path, "400", access_code="200")
+    assert result.returncode == 0
+    assert "SIN Cloudflare Access" in result.stderr and "dev-down.sh" in result.stderr
+
+
+def test_reports_protected_and_unpublished_domains_without_alarm(tmp_path):
+    protected, _ = _run(tmp_path / "a", "400", access_code="302")
+    assert "protegido por Cloudflare Access" in protected.stdout and "SIN Cloudflare Access" not in protected.stderr
+    unpublished, _ = _run(tmp_path / "b", "400", access_code="530")
+    assert "aún sin publicar" in unpublished.stdout and "SIN Cloudflare Access" not in unpublished.stderr

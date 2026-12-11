@@ -20,6 +20,9 @@ forbidden:
 
 # Remote Dev Server — entorno de desarrollo siempre disponible
 
+> **Servidor por defecto: el dev de Oracle (§11).** Este documento describe además el servidor de casa (`192.168.1.86`), que queda como respaldo
+> y solo se usa si el usuario lo pide. Los agentes siguen las reglas de `AGENTS.md`.
+
 > **Contrato para agentes de IA:** existe un único entorno de desarrollo, corriendo en un servidor
 > dedicado en la LAN. Siempre está disponible (mientras el host esté encendido) y es el lugar donde se
 > **ejecutan** los contenedores, migraciones, tests y QA. **No existe entorno de producción todavía** —
@@ -314,7 +317,7 @@ Segundo destino para el mismo flujo, en la VM de pruebas de Oracle (2 núcleos, 
 | Acceso SSH | alias `oracle-stg` → IP de **Tailscale** de la VM (el SSH público está cerrado por `ufw`); **Tailscale debe estar encendido en tu PC** |
 | Carpeta en la VM | `/home/ubuntu/erpgrafico-dev` (espejo de Mutagen, **sin `.git`**, igual que §1) |
 | Compose | proyecto `erpgrafico-dev` = `docker-compose.yml` + `docker-compose.oracle-dev.yml` |
-| URL | `https://dev.imprentapyp.com` (Cloudflare Access) · o `http://<ip-tailscale>:8081` |
+| URL | `https://dev.imprentapyp.com` (Cloudflare Access). Por `http://<ip-tailscale>:8081` carga la portada, pero **el login no funciona**: el frontend llama a la API en `NEXT_PUBLIC_API_URL=https://dev.imprentapyp.com/api` |
 | Sesión Mutagen | `erpgrafico-oracle` (`mutagen-oracle.yml`) |
 
 Convive con pruebas (`erpgrafico-prod`, nginx en `:8080`): base de datos y volúmenes propios; solo nginx publica un
@@ -347,6 +350,44 @@ con él encendido quedan ~2 GB libres.
 | Terminar y liberar memoria | `scripts/dev-down.sh` (conserva datos y caché) |
 | Empezar de cero | `scripts/dev-down.sh --purge` (pide confirmación) |
 | Ver si pruebas sufre | `~/erp/scripts/staging-status.sh` (memoria y swap) |
+
+### Agentes (Claude Code, Codex…) y Playwright
+
+Desde la migración al dev de Oracle, los agentes usan **este** servidor (ver `AGENTS.md`), no el de casa:
+
+| Necesito… | Cómo |
+|---|---|
+| Logs y comandos | `ssh oracle-stg 'cd ~/erpgrafico-dev && docker compose -p erpgrafico-dev logs --tail 100 backend'` (Tailscale encendido en el PC donde corre el agente) |
+| Ver los cambios sin PR ni build | Ya ocurre: Mutagen copia el **checkout principal** a `~/erpgrafico-dev` en segundos y el dev corre con recarga en caliente (Next con HMR y Django con autoreload). Cambios en dependencias (`requirements`, `package.json`) piden reconstruir: `scripts/dev-up.sh` |
+| Migraciones | `docker compose -p erpgrafico-dev exec backend python manage.py migrate` (y `makemigrations`: Mutagen devuelve el archivo creado a tu PC) |
+| Probar con Playwright | `BASE_URL=https://dev.imprentapyp.com` + service token de Access (abajo) |
+
+**Límite importante:** Mutagen sincroniza **una sola carpeta**, el checkout principal. Lo que un agente edita dentro de un `git worktree` **no se ve** en el dev
+hasta que ese trabajo llegue al checkout principal. Para mirar en vivo lo que hace un agente, que trabaje en el checkout principal (decisión tuya, por la regla
+de no compartir el checkout) o usa la PR. Un espejo de worktrees exige una sesión `one-way-replica` y no se ha implementado: con la sesión de dos vías, un destino
+con archivos distintos los copia de vuelta a tu PC.
+
+**Guardas para agentes:** en la VM `oracle-stg`, `~/erp` y el proyecto `erpgrafico-prod` son **pruebas (staging)**, no el dev; `oracle-prod` es producción. Un agente solo opera
+`~/erpgrafico-dev` y el proyecto `erpgrafico-dev`.
+
+#### Service token de Cloudflare Access (para Playwright y otros agentes sin navegador interactivo)
+
+El dev está detrás de Access con código por correo, que un agente no puede recibir. Un **service token** entra por cabeceras:
+
+1. Zero Trust → **Access → Service Auth → Create Service Token**: nombre `agentes-dev`, duración 1 año. Copia *Client ID* y *Client Secret* (el secreto se muestra una vez).
+2. Zero Trust → Access → Applications → la aplicación de `dev.imprentapyp.com` → **Policies → Add a policy**: acción **Service Auth**, regla *Include → Service Token → agentes-dev*.
+   **No** lo agregues a las aplicaciones de pruebas ni de producción.
+3. Guárdalos **fuera del repositorio**, por ejemplo en `~/.config/erpgrafico/dev-access.env` (permisos 600):
+   `CF_ACCESS_CLIENT_ID=…` y `CF_ACCESS_CLIENT_SECRET=…`. Antes de correr Playwright: `set -a; . ~/.config/erpgrafico/dev-access.env; set +a`.
+4. `cd frontend && BASE_URL=https://dev.imprentapyp.com npx playwright test` (`playwright.config.ts` envía las cabeceras solo si hay token y el dominio es `*.imprentapyp.com`).
+5. Si el token se filtra: revócalo en el mismo panel; el dev tiene `DEBUG=1`, así que trátalo como una llave del dev.
+
+Comprobación rápida (debe dar **302** sin token y **200** con él):
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://dev.imprentapyp.com/
+curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" https://dev.imprentapyp.com/
+```
+`scripts/dev-up.sh` hace la primera comprobación al encender y **avisa en rojo** si el dominio responde 200 sin Access.
 
 ### Avisos
 
