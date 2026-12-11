@@ -255,6 +255,7 @@ AWS_S3_ADDRESSING_STYLE=path
 AWS_STORAGE_PUBLIC_BUCKET_NAME=erpgrafico-media-public-prod
 AWS_STORAGE_PRIVATE_BUCKET_NAME=erpgrafico-media-private-prod
 AWS_STORAGE_BUCKET_NAME=erpgrafico-media-private-prod
+AWS_S3_PUBLIC_CUSTOM_DOMAIN=media.${DOMAIN#*.}
 AWS_S3_CUSTOM_DOMAIN="
     extra_block="TUU_ENCRYPTION_KEY=$(python3 -c 'import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())')"
   else
