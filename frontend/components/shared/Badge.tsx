@@ -191,6 +191,20 @@ export function Badge({
     )
 }
 
+/** Dot colour per intent, shared by Badge.Dot (live indicator) and Badge.Quiet (status in lists). */
+const DOT_COLOR: Record<string, string> = {
+    neutral:     'bg-muted-foreground',
+    info:        'bg-info',
+    success:     'bg-success',
+    warning:     'bg-warning',
+    destructive: 'bg-destructive',
+    primary:     'bg-primary',
+    cyan:        'bg-cyan',
+    magenta:     'bg-magenta',
+    yellow:      'bg-yellow',
+    black:       'bg-foreground',
+}
+
 /**
  * Badge.Dot — animated dot + label. For live/real-time status indicators.
  *
@@ -198,22 +212,10 @@ export function Badge({
  * <Badge.Dot intent="success">En línea</Badge.Dot>
  */
 Badge.Dot = function BadgeDot({ intent = 'neutral', size = 'md', children, className }: BadgeDotProps) {
-    const dotColor: Record<string, string> = {
-        neutral:     'bg-muted-foreground',
-        info:        'bg-info',
-        success:     'bg-success',
-        warning:     'bg-warning',
-        destructive: 'bg-destructive',
-        primary:     'bg-primary',
-        cyan:        'bg-cyan',
-        magenta:     'bg-magenta',
-        yellow:      'bg-yellow',
-        black:       'bg-foreground',
-    }
 
     return (
         <div className={cn('inline-flex items-center gap-1.5', className)}>
-            <div className={cn('h-2 w-2 rounded-full animate-pulse', dotColor[intent ?? 'neutral'])} />
+            <div className={cn('h-2 w-2 rounded-full animate-pulse', DOT_COLOR[intent ?? 'neutral'])} />
             <span className={cn(
                 'font-sans font-medium tracking-tight leading-none',
                 size === 'xs' || size === 'sm' ? 'text-xs' : 'text-xs text-muted-foreground',
@@ -324,3 +326,19 @@ Badge.Hub = function BadgeHub({ intent = 'neutral', icon: Icon, tooltip, size = 
 
 // Export variants for consumers that need to extend (e.g. EntityBadge link styles)
 export { badgeVariants }
+
+/**
+ * Badge.Quiet — static dot + text, no fill and no pulse. For states that need no attention in a list
+ * (ADR-0207): the colour is carried by the dot, the text stays in the foreground tone.
+ *
+ * @example
+ * <Badge.Quiet intent="success">Confirmado</Badge.Quiet>
+ */
+Badge.Quiet = function BadgeQuiet({ intent = 'neutral', children, className }: BadgeDotProps) {
+    return (
+        <span className={cn('inline-flex items-center gap-1.5', className)}>
+            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOT_COLOR[intent ?? 'neutral'])} />
+            <span className="font-sans text-xs font-medium leading-none text-foreground">{children}</span>
+        </span>
+    )
+}

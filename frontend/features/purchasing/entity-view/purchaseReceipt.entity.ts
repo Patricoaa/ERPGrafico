@@ -35,7 +35,7 @@ export const purchaseReceiptEntity = defineEntity<PurchaseReceipt>()((f) => ({
             status: r.status,
             label: r.status_display,
             intent: r.status === "CONFIRMED" ? "success" : r.status === "CANCELLED" ? "destructive" : "info",
-        }), { label: "Estado", groupKey: "status" }),
+        }), { label: "Estado", groupKey: "status", emphasis: "exception" }),
         cost: f.money("total_cost", { label: "Costo", orderBy: "total_cost" }),
     },
     // ADR-0158 §3. Params match the backend FilterSet.

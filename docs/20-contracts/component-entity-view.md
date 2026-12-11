@@ -51,7 +51,7 @@ Este contrato rige **todo código nuevo o migrado** que presenta una colección 
 | `flow` | `number \| DecimalString \| null` | **`direction`** (`inflow` \| `outflow` \| `neutral`), `currency` | end | con signo |
 | `date` | `ISODate \| null` | `time` | start | ISO |
 | `dateRange` | `{ from, to } \| null` | — | start | `from` |
-| `status` | `StatusValue \| null` (StatusBadge) | — | center | `status` |
+| `status` | `StatusValue \| null` (StatusBadge) | `emphasis?: "exception"` (ADR-0207): los estados de atención (intent warning/destructive) conservan el relleno; el resto se dibuja en silencio (`StatusBadge variant="quiet"`, punto fijo + texto) | center | `status` |
 | `hubStatus` | fila del documento | **`entity`**, **`caption: StatusValue`** (obligatoria; alimenta texto, orden y exportación, no se dibuja) | start | texto de `caption` |
 | `contact` | `{ id, name } \| null` | — | start | `name` |
 | `tags` | `readonly string[] \| null` | `domain` | start | texto |

@@ -21,6 +21,7 @@ import { ALIGN_FLEX } from "../core/align"
 // After the core imports (see index.ts): the shared graph may re-enter this barrel.
 import { DataCell, DomainHubStatus, StatusBadge } from "@/components/shared"
 import { Blobatar } from "@/components/ui/blobatar"
+import { resolveStatus } from "@/lib/badge-resolvers"
 import { cn } from "@/lib/utils"
 
 /**
@@ -34,6 +35,12 @@ function Avatar({ seed }: { seed: string }) {
 
 /** Code content: `null` when missing so DataCell.Code renders its own empty marker. */
 const codeContent = (value: string | number | null | undefined, prefix?: string) => (isMissing(value) ? null : formatText(value, prefix))
+
+/** A state that asks for attention: its resolved intent is warning or destructive. */
+const isLoudStatus = (value: { status: string; intent?: string }): boolean => {
+    const intent = value.intent ?? resolveStatus(value.status).intent
+    return intent === "warning" || intent === "destructive"
+}
 
 let registered = false
 
@@ -143,10 +150,16 @@ export function registerCoreValueKinds(): void {
         format: (v) => formatStatus(v),
         sortValue: (v) => v?.status ?? null,
         align: "center",
-        render: ({ value, align }) =>
+        render: ({ value, options, align }) =>
             value ? (
                 <div className={cn("flex w-full", ALIGN_FLEX[align])}>
-                    <StatusBadge status={value.status} label={value.label} intent={value.intent} size="sm" />
+                    <StatusBadge
+                        status={value.status}
+                        label={value.label}
+                        intent={value.intent}
+                        variant={options.emphasis === "exception" && !isLoudStatus(value) ? "quiet" : undefined}
+                        size="sm"
+                    />
                 </div>
             ) : (
                 <DataCell.Empty align={align} />
