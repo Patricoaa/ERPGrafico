@@ -178,6 +178,11 @@ docker compose exec backend python manage.py migrate
 docker compose exec backend python manage.py setup_demo_data
 # Reinicia la base: vacía TODAS las tablas y pide escribir su nombre (solo con DEBUG)
 docker compose exec backend python manage.py setup_demo_data --purge
+# Además de lo base, crea operaciones (clientes, pedidos de venta de borrador a despachado, facturas,
+# cobros, OT, compras, POS, devolución y nota de crédito) por los servicios del dominio.
+# Equivale a DEMO_WITH_TRANSACTIONS=1; --transactions-scale N multiplica el volumen.
+# No se duplica: si ya hay pedidos no hace nada (usa --purge para empezar de cero).
+docker compose exec backend python manage.py setup_demo_data --purge --with-transactions
 docker compose exec backend python manage.py createsuperuser
 
 # Tests

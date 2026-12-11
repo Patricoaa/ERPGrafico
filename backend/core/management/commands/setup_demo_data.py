@@ -118,6 +118,23 @@ class Command(BaseCommand):
         )
 
         parser.add_argument(
+            "--with-transactions",
+            action="store_true",
+            default=os.environ.get("DEMO_WITH_TRANSACTIONS") == "1",
+            help=(
+                "Also create demo operations through the domain services: customers, sale orders "
+                "(draft to delivered), invoices, payments, work orders and purchases. "
+                "Also enabled by DEMO_WITH_TRANSACTIONS=1."
+            ),
+        )
+        parser.add_argument(
+            "--transactions-scale",
+            type=int,
+            default=int(os.environ.get("DEMO_TRANSACTIONS_SCALE", "1")),
+            help="Multiplies the volume of --with-transactions (default 1: ~30 sale orders).",
+        )
+
+        parser.add_argument(
             "--no-input",
             action="store_true",
             help="Purge without asking; also requires ALLOW_PURGE_WITHOUT_CONFIRM=1",
@@ -281,6 +298,18 @@ class Command(BaseCommand):
             self.stdout.write("  Demo Budget...")
             self._create_demo_budget(accounts)
             self.stdout.write(f"  ({time.time() - section_start:.1f}s)")
+
+            if options["with_transactions"]:
+                from core.demo_transactions import DemoTransactions
+
+                section_start = time.time()
+                self.stdout.write(f"\n{'─' * 50}")
+                self.stdout.write("  Demo Transactions (sales, invoices, payments, OT, purchases)...")
+                report = DemoTransactions(self.stdout, scale=options["transactions_scale"]).run()
+                summary = ", ".join(f"{n} {label}" for label, n in report.done.items())
+                self.stdout.write(f"  ✓ {summary} ({time.time() - section_start:.1f}s)")
+                for failure in report.failed:
+                    self.stdout.write(self.style.WARNING(f"  ! {failure}"))
 
             if not options["no_demo_flows"] and not options["only_infra"]:
                 section_start = time.time()
