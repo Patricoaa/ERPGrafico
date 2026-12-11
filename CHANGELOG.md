@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.192](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.191...v0.4.192) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 3 (tesorería) — maestros sin Estado y préstamo con banco apilado ([9b0999c](https://github.com/Patricoaa/ERPGrafico/commit/9b0999cf288c47d18059a8ed164cc071c3cd9843))
+
 ### [0.4.191](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.190...v0.4.191) (2026-12-11)
 
 
