@@ -410,6 +410,19 @@ El bucket público guarda URLs sin firma; R2 no las sirve por su endpoint de API
 4. El frontend acepta imágenes de cualquier subdominio del dominio de la API (`next.config.ts`), pero esa lista se fija **al construir la imagen**: hace falta una versión construida con este cambio.
 5. Comprueba con la prueba de almacenamiento: `PublicMediaStorage … lectura por URL: HTTP 200`.
 
+### 15b. Monitoreo externo de producción
+
+La VM de producción no tiene timer, así que nadie avisa si el sitio cae. Un monitor externo gratuito sobre `https://erp.imprentapyp.com/api/health/`
+(responde `{"status":"ok","database":"ok","cache":"ok"}` con HTTP 200, o **503** si falla la base o la caché; no requiere sesión ni expone datos):
+
+1. Crea una cuenta gratuita en [UptimeRobot](https://uptimerobot.com) (o Better Stack; ambos tienen plan gratis con chequeo cada 5 minutos).
+2. **Monitor 1 — API:** tipo *HTTP(s) – Keyword*, URL `https://erp.imprentapyp.com/api/health/`, palabra clave `"status":"ok"`, aviso si **no** aparece, intervalo 5 min.
+3. **Monitor 2 — sitio:** tipo *HTTP(s)*, URL `https://erp.imprentapyp.com/`, intervalo 5 min (confirma túnel + nginx + frontend).
+4. En *Alert Contacts* agrega tu correo (y un segundo medio, como la app móvil de UptimeRobot, para no depender de un solo canal).
+5. Prueba que avisa: detén nginx unos minutos (`docker compose -f ~/erp/docker-compose.prod.yml -p erpgrafico-prod stop nginx`), espera el correo y vuelve a levantarlo (`start nginx`).
+
+Qué NO detecta: un fallo de respaldos (eso lo vigila Healthchecks.io) ni una VM encendida pero con el sitio degradado pero «ok» (lentitud).
+
 ## 16. Qué falta
 
 Los respaldos cifrados de la base y los secretos ya están diseñados e implementados ([backup-and-restore-postgres.md](backup-and-restore-postgres.md)):
