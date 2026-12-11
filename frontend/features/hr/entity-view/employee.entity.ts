@@ -8,6 +8,13 @@ export const employeeEntity = defineEntity<Employee>()((f) => ({
         displayId: f.code("display_id", { label: "Código" }),
         name: f.text((e) => e.contact_detail?.name ?? null, { label: "Nombre" }),
         contact: f.contact((e) => (e.contact_detail ? { id: e.contact, name: e.contact_detail.name } : null), { label: "Contacto" }),
+        // One identity: the person leads; position and department qualify.
+        identity: f.stack(
+            (e) => ({ primary: e.contact_detail?.name ?? "", secondary: [e.position, e.department].filter(Boolean).join(" · ") || null }),
+            { label: "Empleado", orderBy: "contact__name" },
+        ),
+        // Pension fund and health plan are one coverage.
+        coverage: f.stack((e) => ({ primary: e.afp_detail?.name || "No disp.", secondary: e.salud_type_display || "No disp." }), { label: "Previsión y salud", sortable: false }),
         position: f.text("position", { label: "Cargo", tone: "secondary" }),
         department: f.text("department", { label: "Dpto.", tone: "secondary" }),
         afp: f.text((e) => e.afp_detail?.name || "No disp.", { label: "Previsión", tone: "secondary" }),
@@ -31,6 +38,6 @@ export const employeeEntity = defineEntity<Employee>()((f) => ({
 }))
 
 export const employeeViews = employeeEntity.views({
-    table: { columns: ["displayId", "contact", "position", "department", "afp", "salud", "baseSalary", "isActive"] },
+    table: { columns: ["displayId", "identity", "coverage", "baseSalary"] },
     card: { title: "name", subtitle: ["displayId", "position"], meta: ["department", "baseSalary"], trailing: ["isActive"], muted: (e) => !e.is_active },
 })

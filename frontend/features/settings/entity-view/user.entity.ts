@@ -12,6 +12,8 @@ const fullName = (u: AppUser): string => `${u.first_name ?? ""} ${u.last_name ??
 export const userEntity = defineEntity<AppUser>()((f) => ({
     label: "core.user",
     fields: {
+        // One identity: the name leads, the email qualifies (the username stays searchable and sortable).
+        identity: f.stack((u) => ({ primary: fullName(u) || u.username, secondary: u.email || u.username }), { label: "Usuario", sortable: false }),
         username: f.text("username", { label: "Usuario" }),
         email: f.text("email", { label: "Email" }),
         fullName: f.text((u) => fullName(u) || null, { label: "Nombre" }),
@@ -38,6 +40,6 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
 }))
 
 export const userViews = userEntity.views({
-    table: { columns: ["username", "email", "fullName", "role", "groups", "isActive", "contact"] },
+    table: { columns: ["identity", "role", "groups"] },
     card: { title: "username", subtitle: ["fullName", "email"], meta: ["role", "groups"], trailing: ["isActive"] },
 })

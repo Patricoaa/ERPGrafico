@@ -7,6 +7,8 @@ export const payrollEntity = defineEntity<Payroll>()((f) => ({
     fields: {
         folio: f.code("display_id", { label: "Folio" }),
         employeeName: f.text((p) => p.employee_name, { label: "Empleado" }),
+        // The employee leads; the period qualifies.
+        employee: f.stack((p) => ({ primary: p.employee_name ?? "", secondary: p.period_label }), { label: "Empleado", sortable: false }),
         period: f.text("period_label", { label: "Período", tone: "secondary" }),
         totalHaberes: f.money("total_haberes", { label: "Haberes" }),
         netSalary: f.money("net_salary", { label: "Líquido" }),
@@ -36,7 +38,7 @@ export const payrollEntity = defineEntity<Payroll>()((f) => ({
 
 export const payrollViews = payrollEntity.views({
     table: {
-        columns: ["folio", "employeeName", "period", "totalHaberes", "netSalary", "legalDeductionsWorker", "employerContribution", "otherDeductions", "advancesTotal", "status", "remunerationPaidStatus", "previredPaidStatus"],
+        columns: ["folio", "employee", "totalHaberes", "netSalary", "status", "remunerationPaidStatus", "previredPaidStatus"],
         primary: "folio",
     },
     card: {

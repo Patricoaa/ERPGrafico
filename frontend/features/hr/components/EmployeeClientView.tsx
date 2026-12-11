@@ -28,7 +28,7 @@ export function EmployeeClientView({ initialEmployees }: EmployeeClientViewProps
         employeeEntity,
         { rows: employees, isLoading: loading, isRefetching, error, refetch: fetchEmployees, isFiltered: search.isFiltered },
         // Groups span the whole list, not one page.
-        { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
     const panel = useCreatePanelRoute()
 
