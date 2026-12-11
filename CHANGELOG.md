@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.193](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.192...v0.4.193) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **entity-view:** lecturas de campos que el serializer no envía (KNOWN 18 → 8, todos falsos positivos) ([f652300](https://github.com/Patricoaa/ERPGrafico/commit/f6523006398199712ca1ed77666aa29a37c2ca2b))
+
 ### [0.4.192](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.191...v0.4.192) (2026-12-11)
 
 
