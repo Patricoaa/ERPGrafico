@@ -159,6 +159,33 @@ export function registerCoreValueKinds(): void {
             ),
     })
 
+    registerValueKind("stack", {
+        format: (v) => (v ? [v.primary, v.secondary, v.meta].filter(Boolean).join(" · ") : EMPTY),
+        sortValue: (v) => v?.primary ?? null,
+        shrink: true,
+        render: ({ value, align }) => {
+            if (!value || isMissing(value.primary)) return <DataCell.Empty align={align} />
+            const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
+            return (
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <DataCell.Text weight="semibold" align={align}><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
+                    {detail ? <DataCell.Secondary weight="normal" align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                </div>
+            )
+        },
+        // The row's primary cell sits inside a link: spans only, two lines, each one truncating.
+        inline: ({ value }) => {
+            if (!value || isMissing(value.primary)) return <DataCell.Empty inline />
+            const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
+            return (
+                <span className="flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left">
+                    <DataCell.Text inline weight="semibold" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
+                    {detail ? <DataCell.Secondary inline weight="normal" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                </span>
+            )
+        },
+    })
+
     registerValueKind("tags", {
         format: (v, o) => formatTags(v, o.domain),
         // DataCell.Category needs a domain (it renders "-" without one): free tags use neutral chips.

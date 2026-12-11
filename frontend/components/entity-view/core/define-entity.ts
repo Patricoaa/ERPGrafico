@@ -65,6 +65,7 @@ export interface FieldBuilders<T> {
     contact: (accessor: Accessor<T, KindValue<"contact">>, input: FieldInput<T, "contact">) => FieldDef<T, "contact">
     tags: (accessor: Accessor<T, KindValue<"tags">>, input: FieldInput<T, "tags">) => FieldDef<T, "tags">
     progress: (accessor: Accessor<T, KindValue<"progress">>, input: FieldInput<T, "progress">) => FieldDef<T, "progress">
+    stack: (accessor: Accessor<T, KindValue<"stack">>, input: FieldInput<T, "stack">) => FieldDef<T, "stack">
 }
 
 function makeBuilders<T>(): FieldBuilders<T> {
@@ -87,6 +88,7 @@ function makeBuilders<T>(): FieldBuilders<T> {
         contact: (a, i) => value("contact", a, i),
         tags: (a, i) => value("tags", a, i),
         progress: (a, i) => value("progress", a, i),
+        stack: (a, i) => value("stack", a, i),
     }
 }
 

@@ -99,7 +99,7 @@ export const salesInvoiceEntity = defineEntity<Invoice>()((f) => ({
 }))
 
 export const salesInvoiceViews = salesInvoiceEntity.views({
-    table: { columns: ["folio", "date", "customer", "dteType", "hub", "total"], primary: "folio" },
+    table: { columns: ["folio", "date", "customer", "hub", "total"], primary: "folio" },
     card: {
         rail: { status: (r) => (r.status === "CANCELLED" ? "CANCELLED" : r.status === "DRAFT" ? "DRAFT" : isInvoiceCompleted(r) ? "SUCCESS" : "CONFIRMED") },
         title: "folio",

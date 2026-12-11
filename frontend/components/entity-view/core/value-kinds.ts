@@ -54,6 +54,11 @@ export interface ValueKinds {
     contact: { value: { id: number; name: string } | null; options: Record<never, never> }
     tags: { value: readonly string[] | null; options: { domain?: CategoryDomain } }
     progress: { value: { done: number; total: number } | null; options: { format?: "percent" | "ratio" } }
+    /**
+     * One cell, one identity: the primary line carries the hierarchy, `secondary` and `meta` qualify it
+     * (who, how much). Replaces two or three columns that repeat the same row's context.
+     */
+    stack: { value: { primary: string; secondary?: string | null; meta?: string | null } | null; options: Record<never, never> }
 }
 
 export type ValueKind = keyof ValueKinds
