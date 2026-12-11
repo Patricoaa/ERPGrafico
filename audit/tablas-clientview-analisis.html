@@ -110,7 +110,12 @@ table.dt tr.mute td{opacity:.55}
 .callout{border-left:3px solid var(--fg);background:var(--card);border-radius:0 var(--r-atom) var(--r-atom) 0;padding:12px 16px;margin:16px 0;font-size:14px}
 .callout.w{border-color:var(--yellow)}
 footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--mut-fg)}
-@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}.kinds{grid-template-columns:1fr}.finding{grid-template-columns:1fr}.phase{grid-template-columns:1fr}h1{font-size:28px}}
+figure.shot{margin:0 0 22px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-box);overflow:hidden}
+figure.shot img{display:block;width:100%;height:auto}
+figure.shot figcaption{padding:12px 16px;font-size:13.5px;border-top:1px solid var(--border)}
+figure.shot figcaption b{display:block;font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}.kinds{grid-template-columns:1fr}.shots{grid-template-columns:1fr}.finding{grid-template-columns:1fr}.phase{grid-template-columns:1fr}h1{font-size:28px}}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
@@ -128,7 +133,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
 </div></header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#datos">Qué datos hay de verdad</a><a href="#antes-despues">Antes y después</a><a href="#vocabulario">Vocabulario nuevo</a><a href="#reglas">Reglas de jerarquía</a><a href="#plan">Plan</a><a href="#limites">Límites de este análisis</a>
+  <a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#real">Pantallas reales</a><a href="#datos">Qué datos hay de verdad</a><a href="#auditoria">Auditoría</a><a href="#antes-despues">Antes y después</a><a href="#vocabulario">Vocabulario nuevo</a><a href="#reglas">Reglas de jerarquía</a><a href="#plan">Plan</a><a href="#limites">Límites de este análisis</a>
 </div></nav>
 
 <main class="wrap">
@@ -181,7 +186,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
       <li><b>Facturas</b>: <code>InvoiceListSerializer</code> envía <code>pending_amount</code> y <code>payment_status</code>; <code>salesInvoice</code>/<code>purchaseInvoice</code> no los declaran. La tabla de facturas no muestra si están pagadas.</li>
       <li><b>Contactos</b>: <code>ContactListSerializer</code> envía <code>last_sale_date</code>, <code>credit_balance</code>, <code>partner_*</code>; el tipo <code>Contact</code> ni siquiera tiene <code>last_sale_date</code>.</li>
       <li><b>Órdenes de trabajo</b>: <code>WorkOrderListSerializer</code> envía <code>production_progress</code>, <code>outsourcing_status</code>, <code>estimated_completion_date</code>, <code>is_rectified</code>; ningún campo de <code>workOrder.entity.tsx</code> los usa.</li>
-      <li><b>Productos</b>: <code>image_thumbnail</code> solo se usa en card; la tabla no tiene miniatura. <code>cost_price</code> está en el tipo, no en la tabla.</li>
+      <li><b>Productos</b>: <code>image_thumbnail</code> solo se usa en card; la tabla no tiene miniatura. </li>
     </ul>
   </div></div>
 
@@ -203,6 +208,20 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
     <h3>Las tablas no priorizan por lo que hay que hacer <span class="tag p2">P2</span></h3>
     <p>Las <i>vistas</i> ya existen («Por cobrar», «Por despachar»), pero la fila de «Por cobrar» no muestra cuánto ni desde cuándo. Sin saldo ni antigüedad en la fila, la vista filtrada se ve igual que la lista completa.</p>
   </div></div>
+</section>
+
+<section id="real">
+  <h2><span class="n">02b</span>Lo que se ve en el dev server</h2>
+  <p class="sub">Capturas de <code>dev.imprentapyp.com</code> (1440 px de ancho, sesión de admin) con la siembra <code>--with-transactions</code>. Los datos son de demo: todos los documentos nacieron el mismo día, así que las fechas repetidas son un artefacto de la siembra y no las cuento como defecto.</p>
+  <div class="shots">
+    <figure class="shot"><img src="tablas-clientview-capturas/ordenes-de-venta.jpg" alt="Tabla de órdenes de venta"><figcaption><b>Órdenes de venta · 34</b>El estado son <b style="display:inline;font-size:inherit;font-family:inherit;text-transform:none">cinco iconos circulares sin texto</b>: hay que conocer el código para leerlos. «Punto de Venta (POS)» ocupa una píldora ancha en cada fila de ese canal. El total no dice cuánto falta cobrar, aunque el estado sí marca el cobro.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/documentos-tributarios.jpg" alt="Tabla de documentos tributarios"><figcaption><b>Documentos tributarios · 25</b>La columna «Tipo DTE» repite «Boleta Electrónica» seis veces cuando el folio ya dice <code>BOL-</code>. La nota de crédito <code>NC-1001</code> muestra <b style="display:inline;font-size:inherit;font-family:inherit;text-transform:none">+$7.140</b>, sin signo de abono.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/ordenes-de-trabajo.jpg" alt="Tabla de órdenes de trabajo"><figcaption><b>Órdenes de trabajo · 11</b>La descripción arrastra el pedido dentro del texto («… - OV-000021») y la columna siguiente lo repite como <code>OV-21</code>: dos formatos para el mismo dato. «Fecha entrega» es «—» en todas. Estado y Etapa son dos columnas de lo mismo, y no hay avance, cantidad ni cliente.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/productos.jpg" alt="Tabla de productos"><figcaption><b>Productos · 39</b>El nombre, que es la columna principal, se trunca («Comisión Terminal d…») mientras código, SKU y categoría ocupan su ancho completo. Stock es «—» en los servicios y el precio de las suscripciones es <code>$0</code>.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/contactos.jpg" alt="Tabla de contactos"><figcaption><b>Contactos · 28 (1440 px)</b>El nombre se <b style="display:inline;font-size:inherit;font-family:inherit;text-transform:none">recorta por la izquierda</b> cuando es largo («Agencia Publicitaria Norte», «…línica Veterinaria Patagonia»). Los roles se apilan en tres líneas y dan filas de alturas distintas, y el email se corta incluso a este ancho. Estado es «Activo» en todas las filas.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/plan-de-cuentas.jpg" alt="Tabla del plan de cuentas"><figcaption><b>Plan de cuentas · 150</b>Estado es «Activo» en todas las filas visibles y Debe, Haber y Saldo valen <code>$0</code>: cuatro de siete columnas sin información en ese tramo.</figcaption></figure>
+  </div>
+  <div class="callout"><b>Corrección a mi primera versión.</b> Las filas compactas reales miden unos <b>45 px</b>, no los 36 que supuse. Una celda de dos líneas a ~48 px casi no cuesta densidad, y quitar columnas la compensa. El riesgo de densidad es menor de lo que decía.</div>
 </section>
 
 <section id="datos">
@@ -231,10 +250,34 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
       <tr class="grp"><td colspan="5">Productos · <code>product</code></td></tr>
       <tr><td>image_thumbnail</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v wa">solo card</span></td><td>Miniatura en la columna principal.</td></tr>
       <tr><td>qty_available / qty_reserved</td><td><span class="v na">sin verificar</span></td><td><span class="v ok">sí</span></td><td><span class="v wa">solo disponible</span></td><td>Hoy una cifra; la proporción reservado/libre no se ve.</td></tr>
-      <tr><td>cost_price → margen</td><td><span class="v na">sin verificar</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no</span></td><td>Antes de mostrarlo: ¿quién puede ver costos? Falta confirmar permisos.</td></tr>
     </tbody>
   </table></div>
   <p class="legend-note">«Sin verificar» = no abrí el serializer de lista de ese campo en este análisis; hay que comprobarlo antes de prometerlo en la tabla.</p>
+</section>
+
+<section id="auditoria">
+  <h2><span class="n">03b</span>Auditoría de datos de las 139 entidades</h2>
+  <p class="sub">Un script (<code>scripts/audit_entity_data.py</code>) cruza cada <code>defineEntity</code> con su tipo TS y con el serializer de lista del backend. Informe completo: <code>audit/tablas-clientview-auditoria-datos.md</code>.</p>
+  <div class="stats">
+    <div class="stat"><b>58</b><span>entidades con serializer emparejado y campos resueltos</span></div>
+    <div class="stat"><b>81</b><span>sin emparejar: 61 son filas derivadas de analítica o reportes (sin serializer de modelo) y 20 se revisan a mano</span></div>
+    <div class="stat"><b>18</b><span>leen un campo que la lista nunca envía</span></div>
+    <div class="stat"><b>48</b><span>reciben del backend datos que su tipo TS ni declara</span></div>
+  </div>
+  <h3>Confirmación en pantalla de los candidatos</h3>
+  <div class="shots">
+    <figure class="shot"><img src="tablas-clientview-capturas/recepciones-compra.jpg" alt="Recepciones de compra con costo vacío"><figcaption><b>Confirmado · Recepciones de compra (10)</b>La columna «Costo» es «—» en las 10 recepciones confirmadas, que sí movieron stock y tienen costo. El script lo anticipó: la entidad lee <code>total_cost</code> y <code>PurchaseReceiptSerializer</code> no lo envía.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/despachos-y-devoluciones.jpg" alt="Despachos y devoluciones de venta"><figcaption><b>Confirmado · Despachos y devoluciones (4)</b>En <code>DEV-1</code> el cliente sale como texto plano, sin el icono de enlace que sí tienen los tres despachos. Coincide con el candidato <code>saleReturn.customer_id</code>: sin id, el tipo <code>contact</code> no enlaza.</figcaption></figure>
+  </div>
+  <ul class="ev" style="font-size:14px">
+    <li><b>Confirmados en pantalla (2):</b> costo de las recepciones de compra y cliente de las devoluciones de venta.</li>
+    <li><b>Falso positivo (1):</b> <code>treasuryMovement</code>. Las columnas «Responsable» y «Concepto» no están en la tabla de movimientos; se usan en la ficha de la sesión POS, que se alimenta de <code>TreasuryMovementSerializer</code> y sí envía <code>created_by_name</code>. El script emparejó por nombre el serializer equivocado para esa superficie.</li>
+    <li><b>Verificado en código, sin pantalla:</b> <code>terminalBatch.transaction_count</code> no existe ni en el modelo <code>TerminalBatch</code> ni en el serializer (este envía <code>payment_count</code>), así que la columna «Transacciones» no puede llenarse. No hay lotes en el dev server para verlo.</li>
+    <li><b>Con respaldo, no es error:</b> <code>workOrder.product_description</code> y <code>product.image</code> se leen con <code>||</code>/<code>??</code>.</li>
+    <li><b>Sin verificar (resto de los 18):</b> compras (<code>quantity_returned</code>, <code>uom_name</code> en líneas), suscripciones (<code>supplier_id</code>), atributos y categorías de producto, notas de compra, extractos bancarios.</li>
+    <li><b>Datos disponibles sin usar</b> (48 entidades): por ejemplo contactos con <code>last_sale_date</code>, pedidos con <code>production_progress</code>, OT con <code>estimated_completion_date</code>.</li>
+  </ul>
+  <div class="callout w"><b>Alcance del método.</b> Resultado de la confirmación: de 4 candidatos revisados, 2 se confirmaron en pantalla, 1 en código y 1 era falso positivo (la precisión ronda 3 de 4). Límite estructural: una entidad puede alimentarse de varios serializers (lista, ficha, sesión), y el script solo empareja uno por nombre.</div>
 </section>
 
 <section id="antes-despues">
@@ -296,7 +339,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
   <div class="ann">
     <div><b>Qué cambia</b>La píldora «Tipo» desaparece: el tipo es parte del folio (icono + prefijo, que ya existe) y la nota de crédito se lee por el signo, no por un chip rojo. La antigüedad sin pagar se vuelve visible.</div>
     <div><b>Datos usados</b><code>pending_amount</code>, <code>payment_status</code>, <code>partner_tax_id</code>, <code>corrected_invoice</code> (en el tipo; falta confirmar que la lista lo serialice).</div>
-    <div class="need"><b>No incluido: «Vence»</b><code>due_date</code> no existe en backend. La antigüedad mostrada es desde la emisión, no desde el vencimiento. Ver §07.</div>
+    <div class="need"><b>Fuera de alcance: «Vence»</b><code>due_date</code> no existe en backend. La antigüedad mostrada es desde la emisión, no desde el vencimiento. Decisión: no se aborda.</div>
   </div>
 
   <!-- C. Contactos -->
@@ -339,23 +382,23 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
       <tr><td class="num">P-0201</td><td>Lona banner 13oz m²</td><td class="num">LB-13</td><td>Gran formato</td><td>Almacenable</td><td class="r num">0 m²</td><td class="r num">$6.500</td></tr>
     </tbody></table></div></div>
 
-    <div><div class="cap"><b>Propuesta</b> 4 columnas · miniatura + nombre, clasificación, disponibilidad real, precio con margen</div>
-    <div class="box scroll"><table class="dt rich"><thead><tr><th>Producto</th><th>Clasificación</th><th>Disponibilidad</th><th class="r">Precio · margen</th></tr></thead><tbody>
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · miniatura + nombre, clasificación, disponibilidad real y precio</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Producto</th><th>Clasificación</th><th>Disponibilidad</th><th class="r">Precio</th></tr></thead><tbody>
       <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Tarjeta presentación 350g</span><span class="sec"><span class="num">P-0113</span> · TP-350-MT</span></div></div></td><td>Impresos<span class="sec">Fabricable</span></td>
         <td><span class="num pri">1.200 un</span><span class="sec">1.050 libres · 150 reservadas</span><div class="bar" style="width:120px"><i class="f" style="width:87%"></i><i class="w" style="width:13%"></i></div></td>
-        <td class="r"><span class="num pri">$18.900</span><span class="sec num okc">margen 38 %</span></td></tr>
+        <td class="r"><span class="num pri">$18.900</span></td></tr>
       <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Papel couché 150g 70×100</span><span class="sec"><span class="num">P-0045</span> · PC-150-70</span></div></div></td><td>Materia prima<span class="sec">Almacenable</span></td>
         <td><span class="num pri">86 pl</span><span class="sec warnc">80 libres · mínimo 100</span><div class="bar" style="width:120px"><i class="w" style="width:42%"></i></div></td>
-        <td class="r"><span class="num pri">$420</span><span class="sec num okc">margen 22 %</span></td></tr>
+        <td class="r"><span class="num pri">$420</span></td></tr>
       <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Lona banner 13oz m²</span><span class="sec"><span class="num">P-0201</span> · LB-13</span></div></div></td><td>Gran formato<span class="sec">Almacenable</span></td>
         <td><span class="num pri up">0 m²</span><span class="sec up">sin stock</span><div class="bar" style="width:120px"><i class="b" style="width:3%"></i></div></td>
-        <td class="r"><span class="num pri">$6.500</span><span class="sec num up">margen 4 %</span></td></tr>
+        <td class="r"><span class="num pri">$6.500</span></td></tr>
     </tbody></table></div></div>
   </div>
   <div class="ann">
     <div><b>Qué cambia</b>Código y SKU dejan de competir con el nombre. El stock pasa de «una cifra» a «cuánto puedo prometer hoy».</div>
-    <div><b>Datos usados</b><code>image_thumbnail</code>, <code>qty_available</code>, <code>qty_reserved</code>, <code>cost_price</code>.</div>
-    <div class="need"><b>A confirmar antes de construir</b>Existencia de «mínimo» de reposición en la lista (no lo verifiqué) y <b>quién puede ver costo y margen</b>: la tabla es visible para más roles que el detalle.</div>
+    <div><b>Datos usados</b><code>image_thumbnail</code>, <code>qty_available</code>, <code>qty_reserved</code>.</div>
+    <div class="need"><b>A confirmar antes de construir</b>Existencia de «mínimo» de reposición en la lista (no lo verifiqué).</div>
   </div>
 
   <!-- E. OT -->
@@ -408,7 +451,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
     <div class="kind"><h4>f.due</h4><div class="u">Fecha con urgencia relativa</div>
       <div class="demo"><div><span class="up">10 dic</span><span class="sec up">atrasada 1 día</span></div></div>
       <p>Fecha absoluta + «en N días / atrasada N». El tono solo aparece cuando hay acción pendiente (un documento ya cerrado no se pinta de rojo).</p>
-      <p><b>Cumple el umbral:</b> OT, órdenes de compra, cuotas, suscripciones, cheques, facturas (con <code>due_date</code>).</p></div>
+      <p><b>Cumple el umbral:</b> OT, órdenes de compra, cuotas, suscripciones, cheques, y la entrega de las OT.</p></div>
     <div class="kind"><h4>f.balance</h4><div class="u">Importe + saldo pendiente</div>
       <div class="demo"><div style="text-align:right"><span class="num pri">$1.250.000</span><span class="sec num warnc">$750.000 por cobrar</span></div></div>
       <p>Total como valor dominante y saldo como secundaria con barra de cobro. Recibe signo para notas de crédito.</p>
@@ -417,7 +460,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
       <p>Sparklines por fila, avatares con foto de usuarios, colores por categoría, gradientes de fondo. No aportan decisión y ensucian la densidad.</p>
       <p>Tampoco cambiar <code>status</code>/<code>StatusBadge</code> (I7): se reduce su uso, no se reemplaza.</p></div>
   </div>
-  <div class="callout w"><b>Costo real: densidad.</b> Una celda de dos líneas sube la fila de ~36 a ~48 px. Con el mantra «el operador debe ver más filas, no menos» eso es una pérdida de un 25 % de filas por pantalla. La compensación es quitar columnas (6 → 4) y mostrar el dato que antes exigía abrir el drawer; pero hay que medirlo con una tabla real y, si molesta, ofrecer el modo <code>compact</code> con la secundaria en línea («OV-1842 · hoy»). No lo he probado en el navegador.</div>
+  <div class="callout w"><b>Costo de densidad: bajo.</b> Las filas compactas reales miden ~45 px (ver §02b); una celda de dos líneas pasa a ~48 px. Sigue valiendo medirlo en un prototipo y, si molesta, ofrecer la secundaria en línea en modo <code>compact</code>.</div>
 </section>
 
 <section id="reglas">
@@ -439,13 +482,13 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
   <h2><span class="n">07</span>Plan propuesto</h2>
   <p class="sub">Orden pensado para que cada fase se pueda ver en el navegador antes de seguir y para no tocar backend hasta que haga falta.</p>
   <div class="phase"><div class="ph">FASE 0 · verificar</div><div><b>Auditoría de datos por entidad.</b>
-    <ul><li>Para las 5 entidades de §04: confirmar contra el serializer de lista cada campo marcado «sin verificar» (<code>production_progress</code>, <code>cost_price</code>, mínimo de stock, <code>corrected_invoice</code>).</li><li>Añadir un test de contrato que compare los campos que lee cada entidad con el serializer, para que un tipo como <code>Invoice.due_date</code> no vuelva a existir sin respaldo.</li><li>Revisar el tablero «ocultos» de las 26 entidades y decidir mostrar, mover a detalle o borrar.</li></ul></div></div>
+    <ul><li>Para las 5 entidades de §04: confirmar contra el serializer de lista cada campo marcado «sin verificar» (<code>production_progress</code>, mínimo de stock, <code>corrected_invoice</code>).</li><li>Añadir un test de contrato que compare los campos que lee cada entidad con el serializer, para que un tipo como <code>Invoice.due_date</code> no vuelva a existir sin respaldo.</li><li>Revisar el tablero «ocultos» de las 26 entidades y decidir mostrar, mover a detalle o borrar.</li></ul></div></div>
   <div class="phase"><div class="ph">FASE 1 · sin backend</div><div><b>Pedidos y órdenes de trabajo con datos que ya hay.</b>
     <ul><li>Implementar <code>f.stack</code> y <code>f.balance</code> en <code>components/entity-view</code>; ADR (I12: es API pública).</li><li>Migrar <code>saleOrder</code>, <code>purchaseOrder</code>, <code>salesInvoice</code>, <code>purchaseInvoice</code>.</li><li>Incluir stories y tests por estado: vacío, valor nulo, valor largo, ancho estrecho.</li></ul></div></div>
   <div class="phase"><div class="ph">FASE 2 · tipos de identidad</div><div><b><code>f.identity</code> y <code>f.meter</code>.</b>
     <ul><li>Contactos (añadir <code>last_sale_date</code> al tipo), productos, empleados, usuarios.</li><li>Cuidar I14: ningún campo nuevo debe disparar consultas en el serializer de lista; los anotados deben salir del <code>selector</code>.</li></ul></div></div>
   <div class="phase"><div class="ph">FASE 3 · backend</div><div><b>Datos que faltan de verdad.</b>
-    <ul><li><b>Vencimiento de facturas:</b> decidir modelo (<code>due_date</code> calculado desde <code>payment_terms</code>/<code>credit_days</code> del contacto) y migración. Es una decisión de negocio, no solo de UI. Hasta entonces, <code>f.due</code> no se usa en facturas.</li><li>Última compra en contactos proveedor.</li><li>Antigüedad de saldo por documento si se quiere cartera por tramos.</li></ul></div></div>
+    <ul><li>Última compra en contactos proveedor.</li><li>Antigüedad de saldo por documento si se quiere cartera por tramos.</li></ul></div></div>
   <div class="phase"><div class="ph">FASE 4 · generalizar</div><div><b>Revisión de las 111 entidades.</b>
     <ul><li>Aplicar las reglas de §06 a cada tabla con una lista de comprobación; registrar excepciones en el contrato <code>component-entity-view.md</code>.</li><li>Opcional: columnas opcionales por usuario.</li></ul></div></div>
 
@@ -454,7 +497,6 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
     <li><b>Densidad</b> (§05): puede empeorar la velocidad del operador. Mitigar midiendo filas por pantalla en una tabla real antes de la fase 2.</li>
     <li><b>Exportación y ordenación</b>: cada kind tiene que definir <code>format</code> y <code>sortValue</code>; si no, el CSV y el orden por la columna compuesta salen mal.</li>
     <li><b>Contrato</b>: añadir tipos al núcleo exige ADR y actualizar <code>component-entity-view.md</code>; es trabajo, no solo código.</li>
-    <li><b>Permisos</b>: costo y margen en la lista. Decidir antes de maquetar.</li>
   </ul>
 
   <h3>Pre-vuelo anti-slop (conteo mecánico del skill)</h3>
@@ -473,7 +515,7 @@ footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);fo
 <section id="limites">
   <h2><span class="n">08</span>Límites de este análisis</h2>
   <ul class="ev" style="font-size:14px">
-    <li><b>No vi la aplicación renderizada.</b> No hay capturas de las tablas reales; el diagnóstico sale de las definiciones de entidad, los tipos y los serializers. «Aspecto AI slop» está interpretado desde la estructura, no medido contra capturas.</li>
+    <li><b>Capturas parciales.</b> Vi pedidos, OT, documentos tributarios, productos, contactos y plan de cuentas en el dev server; el resto de las 111 entidades sigue solo por análisis estático. Los datos son de demo, con fechas concentradas en un día.</li>
     <li><b>Sin imagen objetivo generada.</b> El skill pide partir de una imagen realista; no tengo herramienta de generación en esta sesión. Las maquetas son HTML propio con los tokens del repo y datos inventados.</li>
     <li><b>Contrastes y accesibilidad no auditados.</b> Los tonos de texto secundario a 11,5 px hay que validarlos contra <code>intent-text-contrast.contract.test.ts</code>.</li>
     <li><b>Cobertura de serializers parcial.</b> Revisé en detalle <code>InvoiceListSerializer</code>, <code>ContactListSerializer</code>, <code>WorkOrderListSerializer</code> y el tipo de producto; el resto de entidades solo con el análisis estático de campos declarados vs columnas.</li>
