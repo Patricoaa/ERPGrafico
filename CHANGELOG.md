@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.198](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.197...v0.4.198) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 2b-1 — símbolo de moneda atenuado en DataCell.Currency ([109d2fc](https://github.com/Patricoaa/ERPGrafico/commit/109d2fccd4a807b1967476c337d92f6d75d06fcb))
+
+
+### 🧪 Testing
+
+* **entity-view:** CellOptions.wave2 lee el texto completo del monto ([fdc64fb](https://github.com/Patricoaa/ERPGrafico/commit/fdc64fbb67598b37a8542cea46bfcca47b7700b8)), closes [#666](https://github.com/Patricoaa/ERPGrafico/issues/666) [#663](https://github.com/Patricoaa/ERPGrafico/issues/663)
+
 ### [0.4.197](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.196...v0.4.197) (2026-12-11)
 
 
