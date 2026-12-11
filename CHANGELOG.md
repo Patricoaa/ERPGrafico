@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.185](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.184...v0.4.185) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **entity-view:** el kind stack renderiza dos líneas también en la celda principal ([1d82514](https://github.com/Patricoaa/ERPGrafico/commit/1d82514a0b5b6555a8cb7700152e508fbc5b4ecb))
+
+
+### ✨ Features
+
+* **entity-view:** kind stack en productos, folio vuelve a su columna y ADR-0206 ([67fa254](https://github.com/Patricoaa/ERPGrafico/commit/67fa254f2170476fbddb2004d5f0bca48c180834))
+* **entity-view:** prototipo de stack en documentos tributarios de venta y contactos ([25377d6](https://github.com/Patricoaa/ERPGrafico/commit/25377d64423d24fa71fb870c495e2e882e4d7d85))
+* **entity-view:** prototipo del kind stack, aplicado a la tabla de OT ([1957f76](https://github.com/Patricoaa/ERPGrafico/commit/1957f76b339d046df227f7a4af4f7ea905efd012))
+
 ### [0.4.184](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.183...v0.4.184) (2026-12-11)
 
 
