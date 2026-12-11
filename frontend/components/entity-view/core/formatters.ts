@@ -83,6 +83,22 @@ export function formatDateRange(range: { from: ISODate; to: ISODate | null } | n
     return `${formatDate(range.from)} – ${formatDate(range.to)}`
 }
 
+/**
+ * "hoy" / "ayer" / "hace N d" for a date within the last 7 calendar days; `null` for older, future or unreadable dates.
+ * Display only (the absolute date stays the audited truth). `now` is injectable for tests.
+ */
+export function formatRelativeDay(value: ISODate | null | undefined, now: Date = new Date()): string | null {
+    if (isMissing(value) || !value) return null
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value)
+    if (Number.isNaN(d.getTime())) return null
+    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+    const days = Math.round((startOf(now) - startOf(d)) / 86_400_000)
+    if (days < 0 || days > 7) return null
+    if (days === 0) return "hoy"
+    if (days === 1) return "ayer"
+    return `hace ${days} d`
+}
+
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 /**
