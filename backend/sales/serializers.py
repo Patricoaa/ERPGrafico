@@ -514,6 +514,7 @@ class SaleReturnSerializer(serializers.ModelSerializer):
     sale_order_number = serializers.CharField(source="sale_order.number", read_only=True)
     warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
     customer_name = serializers.CharField(source="sale_order.customer.name", read_only=True)
+    customer_id = serializers.IntegerField(source="sale_order.customer_id", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     # Orden de venta como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     sale_order_document = serializers.SerializerMethodField()
