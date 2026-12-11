@@ -46,7 +46,7 @@ export const purchaseInvoiceEntity = defineEntity<Invoice>()((f) => ({
             return `${getDtePrefix(inv.dte_type)}-${raw}`
         }, { label: "Folio" }),
         date: f.date("date", { label: "Fecha Emisión", groupKey: "date" }),
-        supplier: f.contact((inv) => (inv.partner_name ? { id: inv.partner_id ?? inv.supplier ?? 0, name: inv.partner_name } : null), { label: "Proveedor" }),
+        supplier: f.contact((inv) => (inv.partner_name ? { id: inv.partner_id ?? 0, name: inv.partner_name } : null), { label: "Proveedor" }),
         dteType: f.status((inv) => ({
             status: inv.dte_type,
             label: inv.dte_type_display,

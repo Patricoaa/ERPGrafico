@@ -177,10 +177,11 @@ export interface InventoryDocumentDetail {
     product_code: string
     product_internal_code?: string
     uom_name: string
-    warehouse: number
-    warehouse_name: string
-    source_warehouse?: number | null
-    source_warehouse_name?: string | null
+    // Where the stock goes (and, in a transfer, where it comes from): the serializer sends locations, not warehouses.
+    source_location: number | null
+    source_location_name: string | null
+    destination_location: number | null
+    destination_location_name: string | null
     quantity: string
     unit_cost: string
 }

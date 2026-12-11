@@ -2,13 +2,16 @@
 de su lista nunca envía (la columna sale vacía o el enlace no funciona).
 
 Usa `scripts/audit_entity_data.py`, que cruza cada `defineEntity` con su tipo TS y su serializer.
-Es un ratchet: `KNOWN` son los casos pendientes al 2026-12-11 y solo puede encogerse. Un caso nuevo
+Es un ratchet: `KNOWN` son los casos pendientes al 2026-12-11 (hoy todos son falsos positivos) y solo puede encogerse. Un caso nuevo
 falla; uno corregido también falla hasta borrarlo de la lista, para que no vuelva a colarse.
 
 Falsos positivos conocidos (el emparejamiento es por nombre y una entidad puede usar varios
 serializers): `treasuryMovementEntity.*` (se usa en la ficha de sesión POS, otro serializer),
 `productEntity.image` (la lectura tiene respaldo `||`/`??`),
 `productVariantEntity.has_active_bom` (las variantes salen del detalle del producto, que sí lo envía).
+También `attributeEntity.values` (el hook `useAttributes` une los valores desde `/attribute-values/`),
+`purchaseInvoiceEntity.supplier` y `statementEntity.lines` (son claves de campo de la entidad, no propiedades del
+serializer: sus accesores leen `partner_name` y `total_lines`, que sí se envían).
 
 El análisis es determinista: archivos ordenados y el tipo de cada entidad se resuelve por su `import`; si el tipo es un alias
 derivado (p. ej. de un hook) no se adivina con otro del mismo nombre, y la entidad queda fuera de la auditoría.
@@ -25,21 +28,11 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "audit_entity_data.py"
 
 KNOWN = {
-    "attributeEntity.code",
-    "attributeEntity.value_type",
     "attributeEntity.values",
-    "inventoryDocumentDetailEntity.source_warehouse_name",
-    "inventoryDocumentDetailEntity.warehouse",
-    "inventoryDocumentDetailEntity.warehouse_name",
     "productEntity.image",
     "productVariantEntity.has_active_bom",
     "purchaseInvoiceEntity.supplier",
-    "purchaseNoteEntity.supplier_name",
     "statementEntity.lines",
-    "statementLineEntity.matched_payment_info",
-    "terminalBatchEntity.batch_number",
-    "terminalBatchEntity.is_settled",
-    "terminalBatchEntity.transaction_count",
     "treasuryMovementEntity.created_by_name",
     "treasuryMovementEntity.justify_reason_display",
     "treasuryMovementEntity.notes",

@@ -8,9 +8,6 @@ import { staleTime } from '@/lib/query-config'
 export interface Attribute {
     id: number
     name: string
-    code: string
-    value_type: 'text' | 'number' | 'date' | 'boolean'
-    is_required: boolean
     is_active: boolean
     values?: AttributeValue[]
 }
