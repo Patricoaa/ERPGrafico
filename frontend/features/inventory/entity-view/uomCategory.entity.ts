@@ -23,6 +23,6 @@ export const uomCategoryEntity = defineEntity<UoMCategory>()((f) => ({
 }))
 
 export const uomCategoryViews = uomCategoryEntity.views({
-    table: { columns: ["code", "name", "isActive"], primary: "name" },
+    table: { columns: ["code", "name"], primary: "name" },
     card: { title: "name", trailing: ["code", "isActive"] },
 })

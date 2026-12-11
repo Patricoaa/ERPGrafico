@@ -35,6 +35,6 @@ export const uomEntity = defineEntity<UoM>()((f) => ({
 }))
 
 export const uomViews = uomEntity.views({
-    table: { columns: ["name", "abbreviation", "category", "type", "isActive", "ratio"] },
+    table: { columns: ["name", "abbreviation", "category", "type", "ratio"] },
     card: { rail: { status: (u) => (u.is_active ? "active" : "inactive"), icon: Ruler }, title: "name", subtitle: ["abbreviation", "category"], trailing: ["type", "isActive"] },
 })

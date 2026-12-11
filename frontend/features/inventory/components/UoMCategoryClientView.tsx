@@ -36,7 +36,7 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
     const collection = useEntityCollection(
         uomCategoryEntity,
         { rows, isLoading: isCategoriesLoading, error: isCategoriesError && categories.length === 0, refetch: refetchCategories, isFiltered: search.isFiltered },
-        { sorting: query.sorting },
+        { sorting: query.sorting, rowTone: (r) => (r.is_active ? null : "muted") },
     )
 
     const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })

@@ -47,7 +47,7 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
     const collection = useEntityCollection(
         accountEntity,
         { rows: accounts, isLoading, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "none" }, sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "none" }, sorting: query.sorting },
     )
 
     return (

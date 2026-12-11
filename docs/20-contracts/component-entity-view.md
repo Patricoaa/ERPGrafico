@@ -406,7 +406,7 @@ La entidad declara los campos una vez (§4) y el layout por superficie. Estas cu
 2. **Se apila lo de la misma naturaleza.** Título y cliente, nombre y categoría, email y teléfono. **Nunca** se apila un identificador con formato propio (folio, código, SKU como columna principal): va en su columna `f.code`.
 3. **Montos, fechas y estados tienen columna propia.** Se comparan entre filas, así que no se apilan. El monto va a la derecha y los estados a la izquierda del monto.
 4. **No se repite un dato.** Si el folio dice `BOL-`, no hay columna de tipo; si el título trae el folio de la OV, se quita (la columna OV ya lo muestra).
-5. **Estado por excepción.** Una columna cuyo valor es el mismo en casi todas las filas ("Activo") no va en la tabla por defecto: se filtra, o se marca solo el archivado.
+5. **Estado por excepción.** Una columna cuyo valor es el mismo en casi todas las filas ("Activo") no va en la tabla. El archivado se marca atenuando la fila: la pantalla pasa `rowTone: (r) => (r.is_active ? null : "muted")` a `useEntityCollection`, y el filtro «Archivado» sigue disponible. Quitar la columna sin añadir `rowTone` oculta qué filas están archivadas.
 6. **Ancho para quien manda.** La columna principal recibe el ancho sobrante; el resto, el justo. Un nombre no se trunca mientras un SKU ocupa ancho completo.
 7. **Entre 4 y 7 columnas.** Más de siete es señal de que sobra una columna o de que falta un stack. Costo del stack: la fila pasa de ~45 px a ~59 px; no se usa en tablas largas de datos numéricos.
 

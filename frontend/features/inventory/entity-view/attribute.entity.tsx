@@ -71,7 +71,7 @@ export const attributeEntity = defineEntity<Attribute>()((f) => ({
 }))
 
 export const attributeViews = attributeEntity.views({
-    table: { columns: ["name", "values", "isActive"] },
+    table: { columns: ["name", "values"] },
     card: {
         code: "code",
         title: "name",
