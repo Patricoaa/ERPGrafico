@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.200](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.199...v0.4.200) (2026-12-11)
+
+### [0.4.199](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.198...v0.4.199) (2026-12-11)
+
+
+### ⚙️ Refactors
+
+* **entity-view:** fase 2c — el leading avatar usa Blobatar estático, con avatarKey ([171f263](https://github.com/Patricoaa/ERPGrafico/commit/171f263c288b750c87bab769e0c490649278ac34))
+
+
+### ✨ Features
+
+* **entity-view:** fase 2b-2 — prefijo de folio atenuado y docRef en mono ([6f606fd](https://github.com/Patricoaa/ERPGrafico/commit/6f606fdddcb5b207217e847a433c453ff833b546))
+* **entity-view:** fase 2c — stack con leading avatar (empleados y usuarios) ([cb383ec](https://github.com/Patricoaa/ERPGrafico/commit/cb383ecf3cc7a061ab53165f0104873c46bedc88))
+* **entity-view:** fase 2d — date.relative y money.emphasis=total ([9448329](https://github.com/Patricoaa/ERPGrafico/commit/94483290e1b8e3e117da228358bdc4fa18f537cb))
+
 ### [0.4.198](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.197...v0.4.198) (2026-12-11)
 
 

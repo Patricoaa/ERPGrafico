@@ -175,7 +175,7 @@ export function rcvAttemptOutcome(outcome: RcvAttemptOutcome): StatusValue {
 export const rcvImportAttemptEntity = defineEntity<RcvImportAttempt>()((f) => ({
     title: "Intentos",
     fields: {
-        createdAt: f.date("created_at", { ...fixed, label: "Hora", time: true }),
+        createdAt: f.date("created_at", { ...fixed, label: "Hora", time: true, relative: true }),
         apiKey: f.code((a) => a.masked_key ?? "", { ...fixed, label: "API key" }),
         httpStatus: f.number("http_status", { ...fixed, label: "HTTP" }),
         outcome: f.status((a) => rcvAttemptOutcome(a.outcome), { ...fixed, label: "Resultado" }),

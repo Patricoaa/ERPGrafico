@@ -44,9 +44,9 @@ export interface ValueKinds {
     code: { value: string | number | null | undefined; options: { prefix?: string } }
     number: { value: Numeric; options: { suffix?: string; decimals?: number } }
     quantity: { value: Numeric; options: { uom?: string | null; decimals?: number } }
-    money: { value: Numeric; options: { currency?: CurrencyCode; sign?: "auto" | "always" | "never"; zero?: "show" | "dash" } }
+    money: { value: Numeric; options: { currency?: CurrencyCode; sign?: "auto" | "always" | "never"; zero?: "show" | "dash"; /** "total": the figure that leads the row is drawn bold. */ emphasis?: "total" } }
     flow: { value: Numeric; options: { direction: FlowDirection; currency?: CurrencyCode; showIcon?: boolean } }
-    date: { value: ISODate | null | undefined; options: { time?: boolean } }
+    date: { value: ISODate | null | undefined; options: { time?: boolean; /** Activity lists: a "hoy" / "ayer" / "hace N d" line under dates of the last 7 days. */ relative?: boolean } }
     dateRange: { value: { from: ISODate; to: ISODate | null } | null; options: Record<never, never> }
     status: {
         value: StatusValue | null
@@ -62,7 +62,7 @@ export interface ValueKinds {
      * One cell, one identity: the primary line carries the hierarchy, `secondary` and `meta` qualify it
      * (who, how much). Replaces two or three columns that repeat the same row's context.
      */
-    stack: { value: { primary: string; secondary?: string | null; meta?: string | null } | null; options: Record<never, never> }
+    stack: { value: { primary: string; secondary?: string | null; meta?: string | null; /** Seed of the `leading: "avatar"` picture; defaults to `primary`. Use the account name where the person also appears elsewhere. */ avatarKey?: string } | null; options: { leading?: "avatar" } }
 }
 
 export type ValueKind = keyof ValueKinds

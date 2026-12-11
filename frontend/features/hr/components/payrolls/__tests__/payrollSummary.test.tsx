@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Payroll, PayrollAllocation, PayrollItem } from "@/types/hr"
 import { payrollAdvances, payrollLines, payrollSettlements } from "../../../entity-view/payrollItem.entity"
 import { livePayrollTotals, payrollTotals, usePayrollSections } from "../payrollSummary"
+import { byFullText } from "@/lib/__tests__/helpers/byFullText"
 
 const item = (id: number, category: string, name: string, amount: string): PayrollItem => ({
     id, payroll: 9, concept: id, description: "", amount, is_previred: false,
@@ -97,8 +98,8 @@ describe("usePayrollSections (read only)", () => {
         expect(within(lines).getByText("AFP")).toBeInTheDocument()
         expect(screen.queryByText("Seguro de cesantía empleador")).not.toBeInTheDocument()
         const advances = screen.getByRole("region", { name: "Anticipos, préstamos y pagos" })
-        expect(within(advances).getByText("MOV-1")).toBeInTheDocument()
-        expect(within(advances).getByText("MOV-2")).toBeInTheDocument()
+        expect(within(advances).getByText(byFullText("MOV-1"))).toBeInTheDocument()
+        expect(within(advances).getByText(byFullText("MOV-2"))).toBeInTheDocument()
         // Estados con la etiqueta del modelo, no la del mapa global («Publicado»).
         expect(within(advances).getAllByText("Contabilizado").length).toBeGreaterThan(0)
         expect(within(advances).queryByText("Publicado")).not.toBeInTheDocument()

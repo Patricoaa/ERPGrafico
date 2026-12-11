@@ -11,7 +11,7 @@ export const employeeEntity = defineEntity<Employee>()((f) => ({
         // One identity: the person leads; position and department qualify.
         identity: f.stack(
             (e) => ({ primary: e.contact_detail?.name ?? "", secondary: [e.position, e.department].filter(Boolean).join(" · ") || null }),
-            { label: "Empleado", orderBy: "contact__name" },
+            { label: "Empleado", orderBy: "contact__name", leading: "avatar" },
         ),
         // Pension fund and health plan are one coverage.
         coverage: f.stack((e) => ({ primary: e.afp_detail?.name || "No disp.", secondary: e.salud_type_display || "No disp." }), { label: "Previsión y salud", sortable: false }),
