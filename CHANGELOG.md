@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.196](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.195...v0.4.196) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **dev:** no cachear /_next/ en nginx de desarrollo ([2f32dd7](https://github.com/Patricoaa/ERPGrafico/commit/2f32dd7b88121ee7df4d3de535d1e4dfb2dbefb3))
+
 ### [0.4.195](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.194...v0.4.195) (2026-12-11)
 
 
