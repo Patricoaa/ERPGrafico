@@ -27,18 +27,12 @@ const ATTRIBUTES: Attribute[] = [
     {
         id: 1,
         name: "Color",
-        code: "ATR-01",
-        value_type: "text",
-        is_required: true,
         is_active: true,
         values: [{ id: 1, attribute: 1, value: "Rojo", code: "ROJO", extra_price: 0 }],
     },
     {
         id: 2,
         name: "Gramaje",
-        code: "ATR-02",
-        value_type: "number",
-        is_required: false,
         is_active: false,
         values: [],
     },
@@ -300,9 +294,7 @@ describe("Catalog cards — remaining entities (ADR-0097)", () => {
     it("Attribute keeps values as read-only chips and shows status only when archived", () => {
         render(<AttributeHarness />)
         const [active, archived] = cards("Atributos")
-        expect(active).toHaveTextContent("ATR-01")
         expect(active).toHaveTextContent("Color")
-        expect(active).toHaveTextContent("Texto")
         expect(active).toHaveTextContent("Rojo")
         expect(active).toHaveTextContent("1 valor")
         expect(within(active).queryByTitle("Añadir valor")).toBeNull()

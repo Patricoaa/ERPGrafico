@@ -15,13 +15,6 @@ declare module "@/components/entity-view/core/value-kinds" {
     }
 }
 
-const VALUE_TYPE_LABELS: Record<Attribute["value_type"], string> = {
-    text: "Texto",
-    number: "Número",
-    date: "Fecha",
-    boolean: "Booleano",
-}
-
 function valuesLabel(attribute: Attribute): string {
     const count = attribute.values?.length ?? 0
     if (count === 0) return "Sin valores"
@@ -50,9 +43,7 @@ registerAttributeValueKinds()
 export const attributeEntity = defineEntity<Attribute>()((f) => ({
     label: "inventory.attribute",
     fields: {
-        code: f.code("code", { label: "Código" }),
         name: f.text("name", { label: "Atributo" }),
-        valueType: f.text((a) => VALUE_TYPE_LABELS[a.value_type] ?? a.value_type, { label: "Tipo", tone: "secondary" }),
         values: f.value("attributeValues", (a) => a, { label: "Valores", sortable: false }),
         isActive: f.status((a) => (a.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Archivado" }), { label: "Estado" }),
     },
@@ -60,8 +51,7 @@ export const attributeEntity = defineEntity<Attribute>()((f) => ({
     query: {
         search: { placeholder: "Buscar atributo…" },
         filters: { is_active: { field: "isActive", control: "single", options: [{ value: "true", label: "Activo" }, { value: "false", label: "Archivado" }] } },
-        sort: { fields: ["name", "code", "valueType", "isActive"], default: "name" },
-        groupBy: { fields: ["valueType"] },
+        sort: { fields: ["name", "isActive"], default: "name" },
         views: [
             { id: "all", label: "Todos" },
             { id: "active", label: "Activos", filters: { is_active: "true" } },
@@ -73,9 +63,7 @@ export const attributeEntity = defineEntity<Attribute>()((f) => ({
 export const attributeViews = attributeEntity.views({
     table: { columns: ["name", "values"] },
     card: {
-        code: "code",
         title: "name",
-        subtitle: ["valueType"],
         highlights: ["values"],
         muted: (a) => !a.is_active,
         media: {

@@ -10,7 +10,10 @@ export const inventoryDocumentDetailEntity = defineEntity<InventoryDocumentDetai
     title: "Productos",
     fields: {
         product: docRef(f, (d) => (d.product ? { label: "inventory.product", id: d.product, display: d.product_name } : null), { label: "Producto" }),
-        warehouse: f.text((d) => (d.source_warehouse_name ? `${d.source_warehouse_name} → ${d.warehouse_name}` : d.warehouse_name), { label: "Bodega" }),
+        warehouse: f.text(
+            (d) => (d.source_location_name && d.destination_location_name ? `${d.source_location_name} → ${d.destination_location_name}` : d.destination_location_name ?? d.source_location_name),
+            { label: "Ubicación" },
+        ),
         quantity: f.quantity((d) => d.quantity, { label: "Cantidad", uom: (d) => d.uom_name }),
         unitCost: f.money("unit_cost", { label: "Costo unit." }),
     },

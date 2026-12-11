@@ -12,7 +12,7 @@ export const purchaseNoteEntity = defineEntity<Invoice>()((f) => ({
         dteType: f.text("dte_type_display", { label: "Documento" }),
         folio: f.code((i) => i.display_id ?? i.number ?? null, { label: "Folio" }),
         date: f.date("date", { label: "Fecha", groupKey: "date" }),
-        partner: f.text((i) => i.supplier_name || i.partner_name, { label: "Proveedor" }),
+        partner: f.text((i) => i.partner_name, { label: "Proveedor" }),
         hub: f.hubStatus((i) => i, { label: "Estado", groupKey: "status", entity: "billing.invoice", caption: (i) => ({ status: i.status, label: i.status_display }) }),
         total: f.money(signed, { label: "Total" }),
     },

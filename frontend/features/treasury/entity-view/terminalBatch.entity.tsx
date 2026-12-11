@@ -43,18 +43,18 @@ export const terminalBatchEntity = defineEntity<TerminalBatch>()((f) => ({
     label: "treasury.terminalbatch",
     fields: {
         salesDate: f.dateRange((b) => ({ from: b.sales_date ?? "", to: b.sales_date_end ?? null }), { label: "Fecha Venta" }),
-        transactionCount: f.number("transaction_count", { label: "Transacciones" }),
+        transactionCount: f.number("payment_count", { label: "Transacciones" }),
         provider: f.value("terminalBatchProvider", (b) => b, { label: "Proveedor" }),
         netAmount: f.money("net_amount", { label: "Depósito Neto" }),
         commissionTotal: f.money((b) => (b.commission_total ? -Math.abs(toNumber(b.commission_total) ?? 0) : 0), { label: "Comisión" }),
-        status: f.status((b) => (b.is_settled ? { status: "settled", label: "Liquidado" } : { status: "pending", label: "Pendiente" }), { label: "Estado" }),
+        status: f.status((b) => ({ status: b.status ?? "PENDING", label: b.status_display }), { label: "Estado" }),
     },
     // ADR-0158 §3, client mode: the server filters by status and date; the scopes match in the browser.
     query: {
         search: {
             placeholder: "Buscar liquidación…",
             scopes: [
-                { label: "N° Liquidación", param: "batch_number", clientKey: "batch_number" },
+                { label: "N° Liquidación", param: "display_id", clientKey: "display_id" },
                 { label: "Proveedor", param: "provider_name", clientKey: "provider_name" },
             ],
         },

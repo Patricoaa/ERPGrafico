@@ -62,7 +62,14 @@ export const statementLineEntity = defineEntity<BankStatementLine>()((f) => ({
             { label: "Estado" },
         ),
         matchedPayment: f.code(
-            (l) => l.matched_payment_info?.display_id ?? null,
+            (l) => {
+                // The server sends the match as `reconciliation_group_data` (movements + terminal batches), never a single payment.
+                const refs = [...(l.reconciliation_group_data?.movements ?? []), ...(l.reconciliation_group_data?.batches ?? [])]
+                    .map((r) => r.display_id)
+                    .filter((id): id is string => Boolean(id))
+                if (refs.length === 0) return null
+                return refs.length <= 2 ? refs.join(", ") : `${refs[0]} y ${refs.length - 1} más`
+            },
             { label: "Pago Vinculado" },
         ),
     },

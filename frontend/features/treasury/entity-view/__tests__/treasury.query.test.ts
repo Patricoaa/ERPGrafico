@@ -55,7 +55,7 @@ describe("treasury entity queries", () => {
 
     it("browser-filtered lists keep the row keys they match", () => {
         expect(compileQuery(bankEntity, { sorting: "client" }).search.searchFields[0]).toMatchObject({ serverParam: "name", clientKey: ["name", "code"] })
-        expect(compileQuery(terminalBatchEntity, { sorting: "client" }).search.searchFields.map((f) => f.serverParam)).toEqual(["batch_number", "provider_name"])
+        expect(compileQuery(terminalBatchEntity, { sorting: "client" }).search.searchFields.map((f) => f.serverParam)).toEqual(["display_id", "provider_name"])
     })
 
     it("loans and unbilled charges load on their first view (active loans, this month's charges)", () => {
