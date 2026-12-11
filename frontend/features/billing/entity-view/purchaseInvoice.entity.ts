@@ -63,7 +63,7 @@ export const purchaseInvoiceEntity = defineEntity<Invoice>()((f) => ({
                 }
             })(),
         }), { label: "Tipo DTE" }),
-        hub: f.hubStatus((inv) => inv, { label: "Estado", groupKey: "status", entity: "billing.invoice", caption: (inv) => ({ status: inv.status, label: inv.status_display }) }),
+        hub: f.hubStatus((inv) => inv, { label: "Estado", groupKey: "status", entity: "billing.invoice", next: "purchases", caption: (inv) => ({ status: inv.status, label: inv.status_display }) }),
         total: f.money("total", { label: "Total", emphasis: "total" }),
     },
     // ADR-0158 §3. Free text goes to `search` (contact name / RUT). No `sort`: the invoices endpoint has no
