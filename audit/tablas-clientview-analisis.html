@@ -133,7 +133,7 @@ figure.shot figcaption b{display:block;font-size:12px;font-family:var(--mono);te
 </div></header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#real">Pantallas reales</a><a href="#datos">Qué datos hay de verdad</a><a href="#antes-despues">Antes y después</a><a href="#vocabulario">Vocabulario nuevo</a><a href="#reglas">Reglas de jerarquía</a><a href="#plan">Plan</a><a href="#limites">Límites de este análisis</a>
+  <a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#real">Pantallas reales</a><a href="#datos">Qué datos hay de verdad</a><a href="#auditoria">Auditoría</a><a href="#antes-despues">Antes y después</a><a href="#vocabulario">Vocabulario nuevo</a><a href="#reglas">Reglas de jerarquía</a><a href="#plan">Plan</a><a href="#limites">Límites de este análisis</a>
 </div></nav>
 
 <main class="wrap">
@@ -218,7 +218,7 @@ figure.shot figcaption b{display:block;font-size:12px;font-family:var(--mono);te
     <figure class="shot"><img src="tablas-clientview-capturas/documentos-tributarios.jpg" alt="Tabla de documentos tributarios"><figcaption><b>Documentos tributarios · 25</b>La columna «Tipo DTE» repite «Boleta Electrónica» seis veces cuando el folio ya dice <code>BOL-</code>. La nota de crédito <code>NC-1001</code> muestra <b style="display:inline;font-size:inherit;font-family:inherit;text-transform:none">+$7.140</b>, sin signo de abono.</figcaption></figure>
     <figure class="shot"><img src="tablas-clientview-capturas/ordenes-de-trabajo.jpg" alt="Tabla de órdenes de trabajo"><figcaption><b>Órdenes de trabajo · 11</b>La descripción arrastra el pedido dentro del texto («… - OV-000021») y la columna siguiente lo repite como <code>OV-21</code>: dos formatos para el mismo dato. «Fecha entrega» es «—» en todas. Estado y Etapa son dos columnas de lo mismo, y no hay avance, cantidad ni cliente.</figcaption></figure>
     <figure class="shot"><img src="tablas-clientview-capturas/productos.jpg" alt="Tabla de productos"><figcaption><b>Productos · 39</b>El nombre, que es la columna principal, se trunca («Comisión Terminal d…») mientras código, SKU y categoría ocupan su ancho completo. Stock es «—» en los servicios y el precio de las suscripciones es <code>$0</code>.</figcaption></figure>
-    <figure class="shot"><img src="tablas-clientview-capturas/contactos.jpg" alt="Tabla de contactos"><figcaption><b>Contactos · 16 (viewport de 1080 px)</b>Los roles se apilan en tres líneas y dan filas de alturas distintas; el email se corta («admin@…»); Teléfono es «—» y Estado es «Activo» en todo lo visible. Con 1080 px parte del truncado es del viewport.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/contactos.jpg" alt="Tabla de contactos"><figcaption><b>Contactos · 28 (1440 px)</b>El nombre se <b style="display:inline;font-size:inherit;font-family:inherit;text-transform:none">recorta por la izquierda</b> cuando es largo («Agencia Publicitaria Norte», «…línica Veterinaria Patagonia»). Los roles se apilan en tres líneas y dan filas de alturas distintas, y el email se corta incluso a este ancho. Estado es «Activo» en todas las filas.</figcaption></figure>
     <figure class="shot"><img src="tablas-clientview-capturas/plan-de-cuentas.jpg" alt="Tabla del plan de cuentas"><figcaption><b>Plan de cuentas · 150</b>Estado es «Activo» en todas las filas visibles y Debe, Haber y Saldo valen <code>$0</code>: cuatro de siete columnas sin información en ese tramo.</figcaption></figure>
   </div>
   <div class="callout"><b>Corrección a mi primera versión.</b> Las filas compactas reales miden unos <b>45 px</b>, no los 36 que supuse. Una celda de dos líneas a ~48 px casi no cuesta densidad, y quitar columnas la compensa. El riesgo de densidad es menor de lo que decía.</div>
@@ -253,6 +253,26 @@ figure.shot figcaption b{display:block;font-size:12px;font-family:var(--mono);te
     </tbody>
   </table></div>
   <p class="legend-note">«Sin verificar» = no abrí el serializer de lista de ese campo en este análisis; hay que comprobarlo antes de prometerlo en la tabla.</p>
+</section>
+
+<section id="auditoria">
+  <h2><span class="n">03b</span>Auditoría de datos de las 139 entidades</h2>
+  <p class="sub">Un script (<code>scripts/audit_entity_data.py</code>) cruza cada <code>defineEntity</code> con su tipo TS y con el serializer de lista del backend. Informe completo: <code>audit/tablas-clientview-auditoria-datos.md</code>.</p>
+  <div class="stats">
+    <div class="stat"><b>58</b><span>entidades con serializer emparejado y campos resueltos</span></div>
+    <div class="stat"><b>81</b><span>sin emparejar: 61 son filas derivadas de analítica o reportes (sin serializer de modelo) y 20 se revisan a mano</span></div>
+    <div class="stat"><b>18</b><span>leen un campo que la lista nunca envía</span></div>
+    <div class="stat"><b>48</b><span>reciben del backend datos que su tipo TS ni declara</span></div>
+  </div>
+  <h3>Lo que el script permite afirmar</h3>
+  <ul class="ev" style="font-size:14px">
+    <li><b>Tesorería, movimientos:</b> la entidad lee <code>created_by_name</code>, <code>justify_reason_display</code> y <code>notes</code> para las columnas «Responsable» y «Concepto», y <code>TreasuryMovementListSerializer</code> no los incluye. Verificado en el código del serializer; falta confirmarlo en pantalla.</li>
+    <li><b>Lotes de terminal:</b> <code>batch_number</code>, <code>is_settled</code> y <code>transaction_count</code> no están en <code>TerminalBatchSerializer</code>.</li>
+    <li><b>Documentos de compra y devoluciones</b> (<code>purchaseReceipt</code>, <code>saleReturn</code>, líneas de devolución): leen <code>total_cost</code>, <code>customer_id</code> y <code>quantity_returned</code> que su serializer no envía.</li>
+    <li><b>Con respaldo, no es error:</b> <code>workOrder.product_description</code> y <code>product.image</code> se leen con <code>||</code>/<code>??</code> y la columna no queda vacía.</li>
+    <li><b>Datos disponibles sin usar</b> (48 entidades): por ejemplo contactos con <code>last_sale_date</code>; pedidos con <code>production_progress</code>; OT con <code>estimated_completion_date</code>.</li>
+  </ul>
+  <div class="callout w"><b>Alcance del método.</b> El emparejamiento tipo→serializer es por nombre y por los serializers que usan los viewsets en <code>list</code>; los 18 casos son <b>candidatos</b>, no defectos confirmados. Verifiqué contra el código del serializer los de tesorería, pero no los 18 en pantalla.</div>
 </section>
 
 <section id="antes-despues">
