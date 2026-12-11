@@ -275,6 +275,8 @@ class PurchaseReceiptSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     receipt_type = serializers.SerializerMethodField()
     related_note_display = serializers.SerializerMethodField()
+    # Suma de las líneas, anotada por el selector (la recepción no guarda costo propio).
+    total_cost = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
     # Orden de compra como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     purchase_order_document = serializers.SerializerMethodField()
 
