@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.191](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.190...v0.4.191) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 2 (RR. HH. y usuarios) — stack en empleados, usuarios y liquidaciones ([1f0f1db](https://github.com/Patricoaa/ERPGrafico/commit/1f0f1dbddc9d50da33f64ddcfa721636c887c2ec))
+
 ### [0.4.190](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.189...v0.4.190) (2026-12-11)
 
 
