@@ -17,6 +17,8 @@ interface MoneyDisplayProps {
     currency?: string
     showColor?: boolean
     showZeroAsDash?: boolean
+    /** Table cells only: the currency symbol is drawn in the muted tone so the digits carry the weight. */
+    dimSymbol?: boolean
     className?: string
     digits?: number
     inline?: boolean
@@ -28,6 +30,7 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
     currency = "CLP",
     showColor = true,
     showZeroAsDash = false,
+    dimSymbol = false,
     className,
     digits = 0,
     inline = false,
@@ -49,12 +52,19 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
     const isNegative = numericAmount < 0
     const isPositive = numericAmount > 0
 
-    const formatted = new Intl.NumberFormat("es-CL", {
+    const formatter = new Intl.NumberFormat("es-CL", {
         style: "currency",
         currency: currency,
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
-    }).format(numericAmount)
+    })
+    const formatted = formatter.format(numericAmount)
+    const body = dimSymbol
+        ? formatter.formatToParts(numericAmount).map((part, i) =>
+            part.type === "currency"
+                ? <span key={i} className="text-muted-foreground">{part.value}</span>
+                : part.value)
+        : formatted
 
     return (
         <span
@@ -66,7 +76,7 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
                 className
             )}
         >
-            {formatted}
+            {body}
         </span>
     )
 }

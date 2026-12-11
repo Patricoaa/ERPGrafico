@@ -246,7 +246,7 @@ export const DataCell = {
     Currency: ({ value, currency = "CLP", className, digits = 0, showColor = false, showZeroAsDash = false, size, intent, weight, interactive, color, tooltip: tooltipContent, align, ...props }: ValueCellProps<number | string> & { currency?: string, digits?: number, showColor?: boolean, showZeroAsDash?: boolean, size?: DataCellSize, intent?: DataCellIntent, weight?: DataCellWeight, interactive?: boolean, color?: string, tooltip?: ReactNode, align?: DataCellAlign }) => {
         const cell = (
             <div className={cn("text-xs font-mono tracking-tight font-medium text-foreground flex justify-end items-center text-right tabular-nums w-full", alignClass(align), size && SIZE_MAP[size], intent && INTENT_MAP[intent], weight && WEIGHT_MAP[weight], interactive && "cursor-pointer hover:underline", color, className)} {...props}>
-                <MoneyDisplay amount={value} currency={currency} digits={digits} showColor={showColor} showZeroAsDash={showZeroAsDash} weight={weight} />
+                <MoneyDisplay amount={value} currency={currency} digits={digits} showColor={showColor} showZeroAsDash={showZeroAsDash} weight={weight} dimSymbol />
             </div>
         )
 
