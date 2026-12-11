@@ -19,7 +19,17 @@ import { registerValueKind } from "../core/value-kinds"
 import { ALIGN_FLEX } from "../core/align"
 // After the core imports (see index.ts): the shared graph may re-enter this barrel.
 import { DataCell, DomainHubStatus, StatusBadge } from "@/components/shared"
+import { Blobatar } from "@/components/ui/blobatar"
 import { cn } from "@/lib/utils"
+
+/**
+ * The product's avatar (Blobatar, as in profile, comments and contact cards), static: a list is the case the package
+ * keeps as a single <img>; the app wrapper animates by default, so it is switched off here. Decorative: the name is
+ * always written beside it.
+ */
+function Avatar({ seed }: { seed: string }) {
+    return <Blobatar name={seed} blobatar={{ animate: undefined }} className="size-6 shrink-0 rounded-md" />
+}
 
 /** Code content: `null` when missing so DataCell.Code renders its own empty marker. */
 const codeContent = (value: string | number | null | undefined, prefix?: string) => (isMissing(value) ? null : formatText(value, prefix))
@@ -165,26 +175,32 @@ export function registerCoreValueKinds(): void {
         format: (v) => (v ? [v.primary, v.secondary, v.meta].filter(Boolean).join(" · ") : EMPTY),
         sortValue: (v) => v?.primary ?? null,
         shrink: true,
-        render: ({ value, align }) => {
+        render: ({ value, options, align }) => {
             if (!value || isMissing(value.primary)) return <DataCell.Empty align={align} />
             const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
-            return (
+            const lines = (
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <DataCell.Text weight="semibold" align={align}><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
                     {detail ? <DataCell.Secondary size="2xs" weight="normal" align={align}><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </div>
             )
+            return options.leading === "avatar"
+                ? <div className="flex min-w-0 items-center gap-2"><Avatar seed={value.avatarKey ?? value.primary} />{lines}</div>
+                : lines
         },
         // The row's primary cell sits inside a link: spans only, two lines, each one truncating.
-        inline: ({ value }) => {
+        inline: ({ value, options }) => {
             if (!value || isMissing(value.primary)) return <DataCell.Empty inline />
             const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
-            return (
+            const lines = (
                 <span className="flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left">
                     <DataCell.Text inline weight="semibold" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
                     {detail ? <DataCell.Secondary inline size="2xs" weight="normal" align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
                 </span>
             )
+            return options.leading === "avatar"
+                ? <span className="flex min-w-0 max-w-full items-center gap-2"><Avatar seed={value.avatarKey ?? value.primary} />{lines}</span>
+                : lines
         },
     })
 
