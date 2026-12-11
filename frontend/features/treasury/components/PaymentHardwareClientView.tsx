@@ -133,7 +133,7 @@ function ProviderCollection({ createAction }: { createAction: React.ReactNode })
     const collection = useEntityCollection(
         terminalProviderEntity,
         { rows, isLoading, error: error && providers.length === 0, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     return (
         <>

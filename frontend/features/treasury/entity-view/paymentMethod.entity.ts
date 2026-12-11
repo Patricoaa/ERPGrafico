@@ -76,7 +76,7 @@ export const paymentMethodEntity = defineEntity<PaymentMethod>()((f) => ({
 }))
 
 export const paymentMethodViews = paymentMethodEntity.views({
-    table: { columns: ["name", "category", "treasuryAccount", "isActive", "usage"] },
+    table: { columns: ["name", "category", "treasuryAccount", "usage"] },
     card: {
         title: "name",
         subtitle: ["treasuryAccount"],

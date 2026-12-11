@@ -65,7 +65,7 @@ export function PaymentMethodClientView({ externalOpen, onOpenChange, createActi
     const collection = useEntityCollection(
         paymentMethodEntity,
         { rows: filteredMethods, isLoading, error: isError && methods.length === 0, refetch, isFiltered: search.isFiltered },
-        { sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting },
     )
 
     return (

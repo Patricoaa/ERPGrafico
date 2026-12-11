@@ -51,7 +51,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     const collection = useEntityCollection(
         posTerminalEntity,
         { rows: filteredTerminals, isLoading, error: isError && terminals.length === 0, refetch, isFiltered: query.search.isFiltered },
-        { pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     const toolbarAction = createAction || (
         <Button onClick={() => {

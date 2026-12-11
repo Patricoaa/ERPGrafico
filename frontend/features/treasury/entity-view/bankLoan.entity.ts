@@ -11,6 +11,8 @@ export const bankLoanEntity = defineEntity<BankLoan>()((f) => ({
     fields: {
         displayId: f.code("display_id", { label: "ID Interno" }),
         lenderName: f.text("lender_name", { label: "Banco" }),
+        // The bank leads; currency and term qualify it.
+        lender: f.stack((l) => ({ primary: l.lender_name, secondary: `${l.currency} · ${l.term_months} meses` }), { label: "Banco", orderBy: "lender_name" }),
         currency: f.text("currency", { label: "Moneda" }),
         principal: f.money("principal", { label: "Capital" }),
         interestRate: f.text(rate, { label: "Tasa", align: "end" }),
@@ -37,7 +39,7 @@ export const bankLoanEntity = defineEntity<BankLoan>()((f) => ({
 }))
 
 export const bankLoanViews = bankLoanEntity.views({
-    table: { columns: ["displayId", "lenderName", "currency", "principal", "interestRate", "outstandingBalance", "termMonths", "nextDueDate", "status"] },
+    table: { columns: ["displayId", "lender", "principal", "interestRate", "outstandingBalance", "nextDueDate", "status"] },
     card: {
         title: "displayId",
         subtitle: ["lenderName", "interestRate"],
