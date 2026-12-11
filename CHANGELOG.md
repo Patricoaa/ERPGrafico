@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.195](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.194...v0.4.195) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** oleada 2 de celdas — dateRange compacto, money zero=dash, stack con 2xs ([cd1780a](https://github.com/Patricoaa/ERPGrafico/commit/cd1780a985c47e92f3d29a1c530343d9865d04e9))
+
 ### [0.4.194](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.193...v0.4.194) (2026-12-11)
 
 
