@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.194](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.193...v0.4.194) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** oleada 1 de celdas — códigos y cifras en JetBrains Mono, tamaño 2xs ([f3646a7](https://github.com/Patricoaa/ERPGrafico/commit/f3646a70dd6876ee348fd9c59f1c28a1618c2b3a))
+
 ### [0.4.193](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.192...v0.4.193) (2026-12-11)
 
 
