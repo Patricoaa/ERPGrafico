@@ -83,6 +83,23 @@ export function formatDateRange(range: { from: ISODate; to: ISODate | null } | n
     return `${formatDate(range.from)} – ${formatDate(range.to)}`
 }
 
+const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+/**
+ * Compact on-screen range: "01 – 31 oct 2026" when both ends share month and year, "15 nov – 03 dic 2026" when they share the year.
+ * Display only: text, sort and export keep the full `formatDateRange`. Falls back to it when a date is not `YYYY-MM-DD`.
+ */
+export function formatDateRangeCompact(range: { from: ISODate; to: ISODate | null } | null): string {
+    if (!range) return EMPTY
+    if (!range.to || range.to === range.from) return formatDate(range.from)
+    const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(range.from)
+    const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(range.to)
+    if (!a || !b || a[1] !== b[1]) return formatDateRange(range)
+    const month = (m: string) => MONTHS_ES[Number(m) - 1] ?? m
+    if (a[2] === b[2]) return `${a[3]} – ${b[3]} ${month(b[2])} ${b[1]}`
+    return `${a[3]} ${month(a[2])} – ${b[3]} ${month(b[2])} ${b[1]}`
+}
+
 export function formatStatus(value: StatusValue | null): string {
     if (!value) return EMPTY
     return value.label ?? translateStatus(value.status)

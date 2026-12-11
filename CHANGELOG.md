@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.197](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.196...v0.4.197) (2026-12-11)
+
+
+### 📚 Documentation
+
+* **audit:** fases 2b-2d de las celdas pendientes, con inventario de consumidores y tests ([1b36148](https://github.com/Patricoaa/ERPGrafico/commit/1b361487e217c70fa11a43b7830551d14ab05610))
+
+### [0.4.196](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.195...v0.4.196) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **dev:** no cachear /_next/ en nginx de desarrollo ([2f32dd7](https://github.com/Patricoaa/ERPGrafico/commit/2f32dd7b88121ee7df4d3de535d1e4dfb2dbefb3))
+
+### [0.4.195](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.194...v0.4.195) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** oleada 2 de celdas — dateRange compacto, money zero=dash, stack con 2xs ([cd1780a](https://github.com/Patricoaa/ERPGrafico/commit/cd1780a985c47e92f3d29a1c530343d9865d04e9))
+
 ### [0.4.194](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.193...v0.4.194) (2026-12-11)
 
 
