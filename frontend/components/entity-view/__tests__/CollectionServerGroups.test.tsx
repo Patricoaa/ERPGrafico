@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Collection, defineEntity, useEntityCollection } from "@/components/entity-view"
 import type { ServerGroupState } from "@/lib/server-groups"
+import { byFullText } from "@/lib/__tests__/helpers/byFullText"
 
 interface Order {
     id: number
@@ -72,8 +73,8 @@ describe("Collection with server groups (ADR-0158 §7)", () => {
         expect(headers[0]).toHaveTextContent("$150")
         expect(headers[1]).toHaveTextContent("(7)")
         expect(headers[2]).toHaveTextContent("Sin fecha (1)")
-        expect(within(table).getByText("OV-1")).toBeInTheDocument()
-        expect(within(table).getByText("OV-2")).toBeInTheDocument()
+        expect(within(table).getByText(byFullText("OV-1"))).toBeInTheDocument()
+        expect(within(table).getByText(byFullText("OV-2"))).toBeInTheDocument()
     })
 
     it("formats a date key as a date, not the raw ISO text", () => {

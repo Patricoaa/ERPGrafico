@@ -71,6 +71,17 @@ const INLINE_CLASS = 'inline-flex w-auto'
 
 type TextCellProps = InlineCellProps & { size?: DataCellSize, intent?: DataCellIntent, weight?: DataCellWeight, color?: string }
 
+/**
+ * Folio with a letter prefix ("OV-34", "FACC-F1006"): the prefix is drawn muted so the number, the only part that tells
+ * rows apart, leads. The text content is unchanged. Anything else (no prefix, no digit, not a string) is returned as is.
+ */
+const FOLIO_PREFIX = /^([A-Za-z]{1,6}-)(?=.*\d)(.+)$/
+function dimFolioPrefix(children: React.ReactNode): React.ReactNode {
+    if (typeof children !== "string") return children
+    const m = FOLIO_PREFIX.exec(children)
+    return m ? <><span className="text-muted-foreground">{m[1]}</span>{m[2]}</> : children
+}
+
 /** Shared body of Text / Secondary / Code: a full-width `div`, or a `span` when `inline` (R1). */
 function TextCell({ tone, children, className, size, intent, weight, color, align, inline, ...props }: TextCellProps & { tone: string }) {
     const Tag = inline ? "span" : "div"
@@ -159,7 +170,7 @@ export const DataCell = {
     Code: ({ children, className, ...props }: TextCellProps) =>
         isMissing(children) || children === false
             ? <EmptyCell {...props} />
-            : <TextCell tone="text-foreground uppercase" className={cn("font-mono tracking-tight", className)} {...props}>{children}</TextCell>,
+            : <TextCell tone="text-foreground uppercase" className={cn("font-mono tracking-tight", className)} {...props}>{dimFolioPrefix(children)}</TextCell>,
 
     /** Standardized Entity ID with prefix and padding (Uses EntityBadge, matches Status badge typography/size) */
     Entity: ({ entityLabel, type, number, label, data, className, size = "sm", ...props }: { entityLabel?: string, type?: string, number?: string | number | null | undefined, label?: string, data?: object, className?: string, size?: 'sm' | 'md' | 'lg' | 'xl' }) => {

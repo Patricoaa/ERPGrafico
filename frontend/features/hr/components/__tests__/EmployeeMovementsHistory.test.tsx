@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EmployeeMovementsHistory } from "../EmployeeMovementsHistory"
+import { byFullText } from "@/lib/__tests__/helpers/byFullText"
 
 const m = vi.hoisted(() => ({ state: { movements: [] as unknown[], isLoading: false, isError: false } }))
 
@@ -62,7 +63,7 @@ describe("EmployeeMovementsHistory", () => {
     it("opens a movement and starts the new advance / loan flows", async () => {
         const onOpen = vi.fn()
         render(<EmployeeMovementsHistory employeeId={5} onOpen={onOpen} />)
-        await userEvent.click(screen.getByText("MOV-1"))
+        await userEvent.click(screen.getByText(byFullText("MOV-1")))
         expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
         await userEvent.click(screen.getByRole("button", { name: /Nuevo préstamo/ }))
         expect(screen.getByTestId("flow")).toHaveTextContent("LOAN")
