@@ -264,15 +264,20 @@ figure.shot figcaption b{display:block;font-size:12px;font-family:var(--mono);te
     <div class="stat"><b>18</b><span>leen un campo que la lista nunca envía</span></div>
     <div class="stat"><b>48</b><span>reciben del backend datos que su tipo TS ni declara</span></div>
   </div>
-  <h3>Lo que el script permite afirmar</h3>
+  <h3>Confirmación en pantalla de los candidatos</h3>
+  <div class="shots">
+    <figure class="shot"><img src="tablas-clientview-capturas/recepciones-compra.jpg" alt="Recepciones de compra con costo vacío"><figcaption><b>Confirmado · Recepciones de compra (10)</b>La columna «Costo» es «—» en las 10 recepciones confirmadas, que sí movieron stock y tienen costo. El script lo anticipó: la entidad lee <code>total_cost</code> y <code>PurchaseReceiptSerializer</code> no lo envía.</figcaption></figure>
+    <figure class="shot"><img src="tablas-clientview-capturas/despachos-y-devoluciones.jpg" alt="Despachos y devoluciones de venta"><figcaption><b>Confirmado · Despachos y devoluciones (4)</b>En <code>DEV-1</code> el cliente sale como texto plano, sin el icono de enlace que sí tienen los tres despachos. Coincide con el candidato <code>saleReturn.customer_id</code>: sin id, el tipo <code>contact</code> no enlaza.</figcaption></figure>
+  </div>
   <ul class="ev" style="font-size:14px">
-    <li><b>Tesorería, movimientos:</b> la entidad lee <code>created_by_name</code>, <code>justify_reason_display</code> y <code>notes</code> para las columnas «Responsable» y «Concepto», y <code>TreasuryMovementListSerializer</code> no los incluye. Verificado en el código del serializer; falta confirmarlo en pantalla.</li>
-    <li><b>Lotes de terminal:</b> <code>batch_number</code>, <code>is_settled</code> y <code>transaction_count</code> no están en <code>TerminalBatchSerializer</code>.</li>
-    <li><b>Documentos de compra y devoluciones</b> (<code>purchaseReceipt</code>, <code>saleReturn</code>, líneas de devolución): leen <code>total_cost</code>, <code>customer_id</code> y <code>quantity_returned</code> que su serializer no envía.</li>
-    <li><b>Con respaldo, no es error:</b> <code>workOrder.product_description</code> y <code>product.image</code> se leen con <code>||</code>/<code>??</code> y la columna no queda vacía.</li>
-    <li><b>Datos disponibles sin usar</b> (48 entidades): por ejemplo contactos con <code>last_sale_date</code>; pedidos con <code>production_progress</code>; OT con <code>estimated_completion_date</code>.</li>
+    <li><b>Confirmados en pantalla (2):</b> costo de las recepciones de compra y cliente de las devoluciones de venta.</li>
+    <li><b>Falso positivo (1):</b> <code>treasuryMovement</code>. Las columnas «Responsable» y «Concepto» no están en la tabla de movimientos; se usan en la ficha de la sesión POS, que se alimenta de <code>TreasuryMovementSerializer</code> y sí envía <code>created_by_name</code>. El script emparejó por nombre el serializer equivocado para esa superficie.</li>
+    <li><b>Verificado en código, sin pantalla:</b> <code>terminalBatch.transaction_count</code> no existe ni en el modelo <code>TerminalBatch</code> ni en el serializer (este envía <code>payment_count</code>), así que la columna «Transacciones» no puede llenarse. No hay lotes en el dev server para verlo.</li>
+    <li><b>Con respaldo, no es error:</b> <code>workOrder.product_description</code> y <code>product.image</code> se leen con <code>||</code>/<code>??</code>.</li>
+    <li><b>Sin verificar (resto de los 18):</b> compras (<code>quantity_returned</code>, <code>uom_name</code> en líneas), suscripciones (<code>supplier_id</code>), atributos y categorías de producto, notas de compra, extractos bancarios.</li>
+    <li><b>Datos disponibles sin usar</b> (48 entidades): por ejemplo contactos con <code>last_sale_date</code>, pedidos con <code>production_progress</code>, OT con <code>estimated_completion_date</code>.</li>
   </ul>
-  <div class="callout w"><b>Alcance del método.</b> El emparejamiento tipo→serializer es por nombre y por los serializers que usan los viewsets en <code>list</code>; los 18 casos son <b>candidatos</b>, no defectos confirmados. Verifiqué contra el código del serializer los de tesorería, pero no los 18 en pantalla.</div>
+  <div class="callout w"><b>Alcance del método.</b> Resultado de la confirmación: de 4 candidatos revisados, 2 se confirmaron en pantalla, 1 en código y 1 era falso positivo (la precisión ronda 3 de 4). Límite estructural: una entidad puede alimentarse de varios serializers (lista, ficha, sesión), y el script solo empareja uno por nombre.</div>
 </section>
 
 <section id="antes-despues">

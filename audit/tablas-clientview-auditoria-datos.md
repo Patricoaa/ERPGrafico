@@ -7,7 +7,7 @@
 - Con datos fantasma en el tipo TS (no necesariamente un error): **34**.
 - Con datos que el serializer envía y el tipo no declara: **48**.
 
-Generado por `scripts/audit_entity_data.py`. El emparejamiento tipo→serializer es por nombre: revisar a mano los dudosos.
+Generado por `scripts/audit_entity_data.py`. **Confirmación en pantalla** (dev.imprentapyp.com): `purchaseReceipt.total_cost` y `saleReturn.customer_id` confirmados; `treasuryMovement` es falso positivo (la ficha de sesión POS usa otro serializer); `terminalBatch.transaction_count` verificado solo en código. El resto de los candidatos sigue sin verificar. El emparejamiento tipo→serializer es por nombre: revisar a mano los dudosos.
 
 ## Campos que la entidad lee y la lista nunca envía (vacíos siempre)
 
