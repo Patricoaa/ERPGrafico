@@ -321,6 +321,17 @@
 <tr><td>3 · estados</td><td><code>status</code> quiet; <code>hubStatus</code> con etapa siguiente (#656); <code>progress.thresholds</code>; <code>flow</code> con signo</td><td><code>StatusBadge</code>, kinds, contrato <code>component-chip</code></td><td>Sí para <code>StatusBadge</code> (variante nueva)</td></tr>
 <tr><td>4 · nuevos</td><td><code>dueDate</code>, <code>delta</code> (y <code>ref</code> si se valida)</td><td>núcleo; <code>CORE_KINDS</code></td><td>Sí (Gate B + I12). Empezar como kind de feature</td></tr>
 </table>
+<h3 style="margin:28px 0 8px">Estado y fases de lo pendiente</h3>
+<p>Oleadas 1 (#662) y 2 (#663) entregadas. Lo que quedó fuera lleva fases propias, y cada una empieza con un inventario de consumidores y de tests, antes de tocar el render. Inventario medido en el repo el 2026-12-11:</p>
+<table class="tbl" style="width:100%">
+<thead><tr><th>Fase</th><th>Pieza</th><th>Consumidores medidos</th><th>Tests a ajustar</th><th>Dónde se toca</th></tr></thead>
+<tbody>
+<tr><td>2b-1</td><td><code>$</code> atenuado</td><td>69 archivos usan <code>DataCell.Currency</code> o <code>MoneyDisplay</code>; <code>MoneyDisplay</code> lo usan 58, incluidos drawers y KPIs fuera de tablas</td><td>13 archivos con montos literales</td><td>Solo <code>DataCell.Currency</code>. <code>MoneyDisplay</code> no se toca: afectaría pantallas que no son tablas</td></tr>
+<tr><td>2b-2</td><td>Prefijo de folio atenuado</td><td>62 usos de <code>f.code(</code> y el kind <code>docRef</code>; 1 uso directo de <code>DataCell.Code</code></td><td>9 archivos buscan folios (<code>OV-</code>, <code>FACC-</code>…)</td><td><code>DataCell.Code</code>; el texto completo debe seguir en <code>title</code> y en el texto accesible</td></tr>
+<tr><td>2c</td><td><code>leading</code> avatar (stack y contact)</td><td>10 usos de <code>f.stack(</code> y 15 de <code>f.contact(</code></td><td>Ninguno hoy: opción apagada por defecto</td><td><code>core-kinds.tsx</code>. Se enciende solo en empleados y usuarios; sube la fila ≈11&nbsp;%</td></tr>
+<tr><td>2d</td><td><code>date.relative</code> y <code>emphasis="total"</code></td><td>68 usos de <code>f.date(</code>; <code>relative</code> solo para listas de actividad</td><td>Ninguno hoy: opciones apagadas por defecto</td><td><code>core-kinds.tsx</code>, formateadores</td></tr>
+</tbody></table>
+<p><strong>Cada fase:</strong> (1) inventario y lista de tests afectados en la descripción del PR; (2) ajustar los tests para que busquen por texto accesible o por <code>title</code>, no por el nodo exacto; (3) cambio de render; (4) captura antes y después de una pantalla real. 2b-1 y 2b-2 son PR separados porque tocan primitivas distintas y se revisan distinto.</p>
 <p>Cada oleada es un PR chico desde <code>master</code>, con captura antes y después de una pantalla real y los tests de contrato (<code>typography</code>, <code>density-controls</code>, <code>entity-view</code>) en verde.</p>
 
 <div class="note"><strong>Lo que esta especificación no hizo.</strong>
