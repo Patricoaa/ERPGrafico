@@ -29,14 +29,14 @@ describe("formatDateRangeCompact (display only)", () => {
 describe("money zero option", () => {
     const render0 = (options: object) => {
         const kind = getValueKind("money")
-        render(createElement(kind.render, { value: 0, options, align: "end", surface: "table" } as never))
+        return render(createElement(kind.render, { value: 0, options, align: "end", surface: "table" } as never))
     }
     it('shows "—" for zero with zero: "dash"', () => {
         render0({ zero: "dash" })
         expect(screen.getByText("—")).toBeInTheDocument()
     })
     it("shows $0 by default (a zero balance is information)", () => {
-        render0({})
-        expect(screen.getByText("$0")).toBeInTheDocument()
+        const { container } = render0({})
+        expect(container.textContent).toBe("$0")
     })
 })
