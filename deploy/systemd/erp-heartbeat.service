@@ -1,0 +1,11 @@
+[Unit]
+Description=ERPGrafico: latido de producción hacia Healthchecks.io
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/erp
+ExecStart=/home/ubuntu/erp/scripts/erp-heartbeat.sh
+TimeoutStartSec=60

@@ -136,8 +136,12 @@ fi
 # ── Avisos ─────────────────────────────────────────────────────────────────────
 title "Avisos externos"
 if [ "$manual" = 1 ]; then
-  # Los pings a Healthchecks los envía el timer de autodespliegue, que producción no tiene.
-  warn "esta VM no envía pings de vida (sin timer): usa un monitor externo sobre https://<dominio> hasta tener el respaldo con aviso"
+  # Producción no tiene timer de despliegue: su latido es erp-heartbeat.timer.
+  if [ -n "${HEALTHCHECK_URL:-}" ] && systemctl is-active --quiet erp-heartbeat.timer 2>/dev/null; then
+    ok "latido a Healthchecks.io cada 5 min (erp-heartbeat.timer): te avisa si la API o un contenedor fallan, o si la VM deja de responder"
+  else
+    warn "sin latido: configura HEALTHCHECK_URL en ~/.erp-deploy.env y ejecuta ~/erp/scripts/erp-heartbeat.sh install (deploy-oracle-vm.md §12)"
+  fi
 elif [ -n "${HEALTHCHECK_URL:-}" ]; then
   ok "Healthchecks.io configurado: te avisará por correo si falla un despliegue o la VM deja de responder"
 else

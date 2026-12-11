@@ -1,0 +1,11 @@
+[Unit]
+Description=ERPGrafico: latido de producción cada 5 minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=20
+Unit=erp-heartbeat.service
+
+[Install]
+WantedBy=timers.target
