@@ -334,6 +334,7 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
 | Backend se detiene tras ~2 min con `ERROR: database not reachable` | El mensaje trae el motivo real. Típico: la clave de `DATABASE_URL` no coincide con la de `POSTGRES_PASSWORD` con que se creó el volumen | Alinear ambas en `.env.prod`; si la base está vacía, `docker compose ... down -v` y `up -d` (**borra los datos**) |
 | Cloudflare muestra «Bad gateway 502» y `docker logs cloudflared` dice `tls: first record does not look like a TLS handshake` | La ruta del túnel apunta a `https://localhost:8080` y nginx habla `http` | En Cloudflare: Túnel → Rutas → el servicio debe ser exactamente `http://localhost:8080` |
 | `sg: command not found` al ejecutar `bootstrap-vm.sh` | Ubuntu 26.04 no trae `sg` (corregido en el script) | Actualiza el script, o `exit` y entra de nuevo por SSH para que el grupo `docker` aplique |
+| Las imágenes de productos o el logo no cargan; la URL apunta a `….r2.cloudflarestorage.com/…-public-prod/…` (HTTP 400) | Falta el dominio público del bucket | «Dominio de media pública» (§15): `AWS_S3_PUBLIC_CUSTOM_DOMAIN` |
 | `ImproperlyConfigured: SECRET_KEY ...` | Se usó `DJANGO_SECRET_KEY` | La variable se llama `SECRET_KEY`; recrear backend y Celery |
 | 502 de nginx tras recrear el backend | nginx conserva la IP vieja | `docker compose ... restart nginx` (`deploy-staging.sh` ya lo hace) |
 | `setup_demo_data solo se ejecuta en desarrollo` | Protección del comando | `exec -e DEBUG=1 backend ...` (sección 7) |
@@ -380,7 +381,8 @@ Producción es **otra VM** con el mismo script y las mismas imágenes de backend
    ```
    Crea `.env.prod` con claves nuevas (`SECRET_KEY`, `TUU_ENCRYPTION_KEY`, base de datos) y **se detiene antes del primer despliegue** porque las claves de R2 están vacías.
 5. **Completar R2 en `~/erp/.env.prod`:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_ENDPOINT_URL` (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)
-   y, si usas dominio público del bucket, `AWS_S3_CUSTOM_DOMAIN`. **Copia todo `.env.prod` a tu gestor de contraseñas:** `SECRET_KEY` y
+   y `AWS_S3_PUBLIC_CUSTOM_DOMAIN` (dominio del bucket público, ver «Dominio de media pública» abajo; **no** uses `AWS_S3_CUSTOM_DOMAIN`, que es global
+   y rompe las URLs firmadas del bucket privado). **Copia todo `.env.prod` a tu gestor de contraseñas:** `SECRET_KEY` y
    `TUU_ENCRYPTION_KEY` no se pueden recuperar y sin ellas un respaldo de la base no devuelve los secretos cifrados.
 6. **Acceso: Tailscale y firewall.** Entra por Tailscale (`tailscale up --ssh` ya se ejecutó en el paso 4) y repite `bash bootstrap-vm.sh --env prod --domain erp.imprentapyp.com --ufw`.
    Como ya completaste R2, esta segunda vuelta hace el primer despliegue (con las mismas guardas que `deploy-prod.sh`, sin preguntar).
@@ -397,6 +399,16 @@ Producción es **otra VM** con el mismo script y las mismas imágenes de backend
   Resumen: `./scripts/deploy-prod.sh sha-<nueva>` (imprime qué cambia, avisa de migraciones y el comando para volver).
 - Volver atrás: `./scripts/deploy-prod.sh sha-<anterior>`. Ojo: las migraciones ya aplicadas **no** se revierten solas; antes de desplegar algo con migraciones, haz un respaldo.
 - `staging-status.sh` avisa cuando hay una versión más nueva que la desplegada.
+
+### Dominio de media pública (imágenes de productos y logo)
+
+El bucket público guarda URLs sin firma; R2 no las sirve por su endpoint de API (responde HTTP 400), así que necesita un dominio propio:
+
+1. Cloudflare → R2 → bucket `erpgrafico-media-public-prod` → **Settings → Custom Domains → Connect domain** → `media.imprentapyp.com` (el dominio ya está en Cloudflare; crea el DNS solo).
+2. En `~/erp/.env.prod`: `AWS_S3_PUBLIC_CUSTOM_DOMAIN=media.imprentapyp.com`.
+3. Recrea los servicios para que lean el archivo: `cd ~/erp && docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --force-recreate backend celery-worker celery-beat && docker compose -f docker-compose.prod.yml -p erpgrafico-prod restart nginx`.
+4. El frontend acepta imágenes de cualquier subdominio del dominio de la API (`next.config.ts`), pero esa lista se fija **al construir la imagen**: hace falta una versión construida con este cambio.
+5. Comprueba con la prueba de almacenamiento: `PublicMediaStorage … lectura por URL: HTTP 200`.
 
 ## 16. Qué falta
 

@@ -27,6 +27,10 @@ if grep -q '^USE_S3=True' .env.prod; then
   grep -Eq '^AWS_S3_ENDPOINT_URL=https://[a-z0-9]{10,}\.r2\.cloudflarestorage\.com' .env.prod \
     || die "AWS_S3_ENDPOINT_URL de .env.prod no parece un endpoint de R2 (cambia TU_ACCOUNT_ID)."
 fi
+if grep -q '^USE_S3=True' .env.prod && ! grep -Eq '^AWS_S3_PUBLIC_CUSTOM_DOMAIN=.+' .env.prod; then
+  echo "AVISO: falta AWS_S3_PUBLIC_CUSTOM_DOMAIN en .env.prod: las imágenes públicas (productos, logo) no cargarán." >&2
+  echo "       (docs/30-playbooks/deploy-oracle-vm.md §15, paso del dominio de media)" >&2
+fi
 grep -Eq '^TUU_ENCRYPTION_KEY=.+' .env.prod \
   || die "Falta TUU_ENCRYPTION_KEY en .env.prod: sin ella los secretos cifrados dependen de SECRET_KEY."
 

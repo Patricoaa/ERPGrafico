@@ -32,6 +32,13 @@ const backendHostname =
 // Hostname del bucket R2 para imágenes de productos
 const r2Hostname = process.env.AWS_S3_CUSTOM_DOMAIN ?? "pub-a723d7beee0f4252b2707f783af03a80.r2.dev";
 
+// Dominio de media pública (p. ej. media.imprentapyp.com): cuelga del mismo dominio que la API (erp.imprentapyp.com).
+// Se deriva de NEXT_PUBLIC_API_URL porque next/image fija sus hosts al construir y la imagen se construye en CI.
+const apiHost = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).hostname : "";
+const apiLabels = apiHost.split(".");
+const siblingDomain =
+  apiLabels.length >= 3 && !/^\d+(\.\d+){3}$/.test(apiHost) ? apiLabels.slice(1).join(".") : null;
+
 const nextConfig: NextConfig = {
   // standalone solo para Docker/self-hosted — Vercel gestiona el output por su cuenta
   output: process.env.VERCEL ? undefined : "standalone",
@@ -72,6 +79,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: r2Hostname,
       },
+      ...(siblingDomain ? [{ protocol: "https" as const, hostname: `**.${siblingDomain}` }] : []),
     ],
   },
   experimental: {

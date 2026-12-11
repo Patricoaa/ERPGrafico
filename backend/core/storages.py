@@ -17,8 +17,11 @@ class PublicMediaStorage(StorageBase):
     querystring_auth = False
     file_overwrite = False
 
-    # We optionally can set custom domain independently
-    # custom_domain = os.getenv('AWS_S3_PUBLIC_CUSTOM_DOMAIN', None)
+    # Dominio público del bucket (R2 → bucket → Settings → Custom Domains), p. ej. media.imprentapyp.com.
+    # Solo afecta a ESTE bucket: AWS_S3_CUSTOM_DOMAIN es global y rompería las URLs firmadas del privado.
+    # Sin dominio, la URL apunta al endpoint de la API de S3, que no sirve archivos sin firma (HTTP 400).
+    if os.getenv("AWS_S3_PUBLIC_CUSTOM_DOMAIN"):
+        custom_domain = os.getenv("AWS_S3_PUBLIC_CUSTOM_DOMAIN")
 
 
 class PrivateMediaStorage(StorageBase):
