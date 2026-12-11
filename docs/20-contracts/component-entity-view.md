@@ -395,3 +395,64 @@ La migración de `EntityCard` a `CardSurface` (ADR-0095, Fase 2d) trajo la anato
 | `TaskInbox` | — | `Card variant="flat"` (excepción declarada ADR-0095) |
 
 **Conclusión**: la **totalidad de las vistas Collection de entity-view** (102 pantallas) adoptan el kit actual. Los 3 usos directos de tesorería y los 53 archivos con `Card` directo quedan fuera por diseño (legacy o excepciones declaradas).
+
+## 12. Recetas de presentación por tipo de entidad (ADR-0206)
+
+La entidad declara los campos una vez (§4) y el layout por superficie. Estas cuatro recetas dicen **qué columnas van, en qué orden y qué se apila**, para que una tabla nueva parta de una estructura con jerarquía y no de una columna por campo. No son un generador: cada entidad las aplica a mano con sus datos. Antes de aplicar una, el contrato de datos (`test_entity_serializer_contract.py`) debe estar limpio para esa entidad.
+
+### 12.1 Reglas comunes
+
+1. **Una identidad por fila.** La columna principal (`primary`) lleva el nombre o folio. Lo que lo califica va debajo con `f.stack` (§2), no en columnas propias.
+2. **Se apila lo de la misma naturaleza.** Título y cliente, nombre y categoría, email y teléfono. **Nunca** se apila un identificador con formato propio (folio, código, SKU como columna principal): va en su columna `f.code`.
+3. **Montos, fechas y estados tienen columna propia.** Se comparan entre filas, así que no se apilan. El monto va a la derecha y los estados a la izquierda del monto.
+4. **No se repite un dato.** Si el folio dice `BOL-`, no hay columna de tipo; si el título trae el folio de la OV, se quita (la columna OV ya lo muestra).
+5. **Estado por excepción.** Una columna cuyo valor es el mismo en casi todas las filas ("Activo") no va en la tabla por defecto: se filtra, o se marca solo el archivado.
+6. **Ancho para quien manda.** La columna principal recibe el ancho sobrante; el resto, el justo. Un nombre no se trunca mientras un SKU ocupa ancho completo.
+7. **Entre 4 y 7 columnas.** Más de siete es señal de que sobra una columna o de que falta un stack. Costo del stack: la fila pasa de ~45 px a ~59 px; no se usa en tablas largas de datos numéricos.
+
+### 12.2 Documento (facturas, órdenes, despachos, recepciones, notas)
+
+| | |
+|---|---|
+| **Tabla** | `folio` (`f.code`, principal) · `date` · contraparte (`f.contact`) · estado (`status` / `hubStatus`) · `total` (`f.money`) |
+| **Stack** | Solo si hay un calificador útil de la contraparte (p. ej. condición de pago) |
+| **Card** | `rail` = estado · `title` = folio · `subtitle` = contraparte y fecha · `trailing` = estado/hub · `footer` = total |
+| **Ejemplo** | `salesInvoiceEntity` (el tipo DTE se oculta: lo dice el prefijo del folio) |
+
+### 12.3 Maestro (contactos, productos, cuentas, bodegas, categorías)
+
+| | |
+|---|---|
+| **Tabla** | identidad (`f.stack`, principal: nombre + calificador) · identificación (`f.stack` RUT + código) o código · dato de decisión (stock, saldo, roles) · estado **solo si hay archivados** |
+| **Stack** | Nombre arriba; debajo categoría, tipo o ubicación. Contacto: email arriba, teléfono debajo |
+| **Card** | `media` = identidad (avatar o icono) · `title` = nombre · `subtitle` = calificador · `meta` ≤ 2 pares · `muted` + badge para archivados · pie = métrica de decisión (§6.3) |
+| **Ejemplos** | `contactEntity` (7 → 5 columnas), `productEntity` (7 → 5) |
+
+### 12.4 Línea de detalle (líneas de documento, de devolución, de BOM)
+
+| | |
+|---|---|
+| **Tabla** | producto (`f.stack`: nombre + código) · `quantity` · `unitPrice` · estado de cumplimiento (entregado/facturado) · `subtotal` (`f.money`, a la derecha) |
+| **Stack** | Producto: nombre y código/SKU debajo |
+| **Card** | Rara vez: las líneas se muestran como tabla de solo lectura dentro de la ficha |
+| **Ejemplo** | `orderLineEntity` (`orderLineViews`); sin footer, los totales viven en `DocumentTotalsSummary` |
+
+### 12.5 Movimiento (tesorería, contabilidad, stock)
+
+| | |
+|---|---|
+| **Tabla** | folio (`f.code`, principal) · tipo · `date` · descripción o cuentas (`f.stack`: origen → destino) · `amount` (`f.flow`, con signo, a la derecha) |
+| **Stack** | Concepto arriba y método debajo, o las cuentas involucradas |
+| **Card** | `rail` = dirección (entrada, salida, traspaso) · `title` = folio · `subtitle` = método y fecha · `trailing` = monto |
+| **Ejemplo** | `treasuryMovementEntity` |
+
+### 12.6 Cómo migrar una entidad a su receta
+
+1. Elegir la receta (12.2–12.5) y abrir la entidad actual con una captura de la pantalla en el dev server.
+2. Confirmar que cada campo que la tabla leerá llega en la lista (el contrato de datos de la entidad no debe tener entradas `KNOWN`).
+3. Crear los campos `f.stack` que falten **sin borrar los campos originales**: siguen alimentando filtros, agrupación, búsqueda y cards.
+4. Cambiar `table.columns` y, si la entidad tiene card, `card` según la receta.
+5. Verificar en el dev server con refresco forzado (Ctrl+Shift+R), en tabla y en card, y guardar la captura nueva junto a la anterior.
+6. `npm run type-check`, `npm run lint` y los tests de la feature.
+
+**Estado:** las recetas se probaron en tabla en OT, contactos y productos. Las cards de maestro y la línea de detalle con `stack` están sin verificar en pantalla.
