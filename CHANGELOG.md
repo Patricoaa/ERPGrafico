@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.201](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.200...v0.4.201) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 3a — estado por excepción (StatusBadge quiet, status.emphasis, ADR-0207) ([598a41e](https://github.com/Patricoaa/ERPGrafico/commit/598a41eefbe651c4e3edbd67e10019c74e5f6123))
+* **entity-view:** fase 3c — progress con umbrales (lleno como alerta) ([c6185a1](https://github.com/Patricoaa/ERPGrafico/commit/c6185a1d457eb232307454b0ac751d538a35f804))
+
 ### [0.4.200](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.199...v0.4.200) (2026-12-11)
 
 ### [0.4.199](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.198...v0.4.199) (2026-12-11)
