@@ -23,7 +23,7 @@ from core.services.union_list import UnionSource
 from .filters import PurchaseReceiptFilter, PurchaseReturnFilter
 from .models import PurchaseOrder, PurchaseReturn
 from .return_services import PurchaseReturnService
-from .selectors import PurchaseOrderSelector, PurchaseReceiptSelector
+from .selectors import PurchaseOrderSelector, PurchaseReceiptSelector, receipt_cost_expression
 from .serializers import (
     PurchaseOrderSerializer,
     PurchaseReceiptSerializer,
@@ -348,24 +348,13 @@ class PurchaseReturnViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMix
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-def _receipt_cost():
-    """Receipts keep their cost on the lines: summed per receipt for the combined list's cost column."""
-    from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
-    from django.db.models.functions import Coalesce
-
-    from .models import PurchaseReceiptLine
-
-    lines = PurchaseReceiptLine.objects.filter(receipt=OuterRef("pk")).order_by().values("receipt").annotate(s=Sum("total_cost")).values("s")
-    return Coalesce(Subquery(lines), Value(0), output_field=DecimalField(max_digits=14, decimal_places=2))
-
-
 class PurchaseFulfillmentViewSet(UnionListViewSet):
     """Recepciones + devoluciones de compra in one list (ADR-0090, ADR-0158 §7): server pagination,
     order and grouping over both, each filtered and serialized by its own list."""
 
     union_sources = [
         UnionSource("RECEIPT", "Recepción", PurchaseReceiptViewSet, {
-            "date": "receipt_date", "number": "number", "party": "purchase_order__supplier__name", "cost": _receipt_cost(),
+            "date": "receipt_date", "number": "number", "party": "purchase_order__supplier__name", "cost": receipt_cost_expression(),
         }),
         UnionSource("RETURN", "Devolución", PurchaseReturnViewSet, {
             "date": "date", "number": "number", "party": "purchase_order__supplier__name", "cost": "total_cost",

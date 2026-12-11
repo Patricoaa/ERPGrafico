@@ -160,3 +160,11 @@ def test_needs_the_view_permission_of_each_source(db, docs):
     user.user_permissions.add(Permission.objects.get(codename="view_salereturn"))
     api.force_authenticate(user=User.objects.get(pk=user.pk))
     assert api.get(URL).status_code == 200
+
+
+def test_return_rows_carry_the_customer_id(client, docs):
+    rows = client.get(URL).json()["results"]
+    returns = [r for r in rows if r["fulfillment_type"] == "RETURN"]
+    assert returns
+    expected = {SaleOrder.objects.get(pk=r["sale_order"]).customer_id for r in returns}
+    assert {r["customer_id"] for r in returns} == expected

@@ -133,6 +133,17 @@ class PurchaseOrderSelector:
         return summary
 
 
+def receipt_cost_expression():
+    """Receipts keep their cost on the lines: summed per receipt in one subquery (no N+1)."""
+    from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+    from django.db.models.functions import Coalesce
+
+    from .models import PurchaseReceiptLine
+
+    lines = PurchaseReceiptLine.objects.filter(receipt=OuterRef("pk")).order_by().values("receipt").annotate(s=Sum("total_cost")).values("s")
+    return Coalesce(Subquery(lines), Value(0), output_field=DecimalField(max_digits=14, decimal_places=2))
+
+
 class PurchaseReceiptSelector:
     @staticmethod
     def get_base_queryset():
@@ -142,4 +153,4 @@ class PurchaseReceiptSelector:
             "purchase_order__supplier", "warehouse", "related_note"
         ).prefetch_related(
             "lines__product", "lines__uom", "lines__stock_move"
-        ).all()
+        ).annotate(total_cost=receipt_cost_expression())
