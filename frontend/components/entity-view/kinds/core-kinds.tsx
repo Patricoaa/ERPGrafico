@@ -10,6 +10,7 @@ import {
     formatNumber,
     formatRelativeDay,
     formatProgress,
+    progressTone,
     formatStatus,
     formatTags,
     formatText,
@@ -252,22 +253,25 @@ export function registerCoreValueKinds(): void {
         format: (v, o) => formatProgress(v, o.format),
         sortValue: (v) => (v && v.total > 0 ? v.done / v.total : null),
         // DataCell.Progress is visual only: the wrapper exposes the progressbar semantics (AX-7).
-        render: ({ value, options, label }) =>
-            value ? (
+        render: ({ value, options, label }) => {
+            if (!value) return <DataCell.Empty align="start" />
+            const tone = progressTone(value, options.thresholds)
+            // Not colour alone (AX-7): the alert is also in the accessible value text.
+            const alert = tone === "destructive" ? " (límite superado)" : tone === "warning" ? " (cerca del límite)" : ""
+            return (
                 <div
                     role="progressbar"
                     aria-label={label}
                     aria-valuemin={0}
                     aria-valuemax={value.total > 0 ? value.total : 1}
                     aria-valuenow={value.done}
-                    aria-valuetext={formatProgress(value, options.format)}
+                    aria-valuetext={`${formatProgress(value, options.format)}${alert}`}
                     className="w-full"
                 >
-                    <DataCell.Progress value={value.done} max={value.total > 0 ? value.total : 1} label={formatProgress(value, options.format)} />
+                    <DataCell.Progress value={value.done} max={value.total > 0 ? value.total : 1} label={formatProgress(value, options.format)} tone={tone} />
                 </div>
-            ) : (
-                <DataCell.Empty align="start" />
-            ),
+            )
+        },
     })
 }
 

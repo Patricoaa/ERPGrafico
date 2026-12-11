@@ -121,6 +121,13 @@ export function formatStatus(value: StatusValue | null): string {
     return value.label ?? translateStatus(value.status)
 }
 
+/** Alert tone of a progress value against `thresholds` (percent of the total); `"default"` when there are none or total is not positive. */
+export function progressTone(value: { done: number; total: number } | null, thresholds?: { warn: number; danger: number }): "default" | "warning" | "destructive" {
+    if (!value || !thresholds || value.total <= 0) return "default"
+    const pct = (value.done / value.total) * 100
+    return pct >= thresholds.danger ? "destructive" : pct >= thresholds.warn ? "warning" : "default"
+}
+
 export function formatProgress(value: { done: number; total: number } | null, format: "percent" | "ratio" = "percent"): string {
     if (!value) return EMPTY
     if (format === "ratio") return `${formatQuantity(value.done)}/${formatQuantity(value.total)}`
