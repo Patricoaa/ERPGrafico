@@ -50,7 +50,7 @@ export const posTerminalEntity = defineEntity<Terminal>()((f) => ({
 }))
 
 export const posTerminalViews = posTerminalEntity.views({
-    table: { columns: ["code", "name", "location", "device", "paymentMethods", "isActive"], primary: "name" },
+    table: { columns: ["code", "name", "location", "device", "paymentMethods"], primary: "name" },
     card: {
         code: "code",
         title: "name",

@@ -20,7 +20,7 @@ export const terminalProviderEntity = defineEntity<PaymentTerminalProvider>()((f
 }))
 
 export const terminalProviderViews = terminalProviderEntity.views({
-    table: { columns: ["name", "supplierName", "receivableAccount", "isActive"] },
+    table: { columns: ["name", "supplierName", "receivableAccount"] },
     card: {
         title: "name",
         subtitle: ["supplierName"],

@@ -80,7 +80,7 @@ export function BankCenterClientView({ externalOpen, onOpenChange, createAction 
     const collection = useEntityCollection(
         bankEntity,
         { rows, isLoading, error: isError && banks.length === 0, refetch, isFiltered: search.isFiltered },
-        { sorting: query.sorting },
+        { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting },
     )
 
     return (

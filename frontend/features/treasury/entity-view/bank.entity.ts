@@ -30,7 +30,7 @@ export const bankEntity = defineEntity<BankRow>()((f) => ({
 }))
 
 export const bankViews = bankEntity.views({
-    table: { columns: ["name", "code", "isActive"] },
+    table: { columns: ["name", "code"] },
     card: {
         title: "name",
         subtitle: ["code"],
