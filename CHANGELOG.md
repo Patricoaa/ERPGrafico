@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.187](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.186...v0.4.187) (2026-12-11)
+
+
+### 📚 Documentation
+
+* **entity-view:** recetas de presentación por tipo de entidad (ADR-0206) ([12ed1d1](https://github.com/Patricoaa/ERPGrafico/commit/12ed1d19530984414abf163b4ee13abd2f481469))
+* **plan:** migración completa a las recetas de entity-view ([2a30175](https://github.com/Patricoaa/ERPGrafico/commit/2a30175e950265535858bcebb42271cb0d882935))
+
 ### [0.4.186](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.185...v0.4.186) (2026-12-11)
 
 
