@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablas de los ClientView — análisis y propuesta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:oklch(.96 .005 240); --fg:oklch(.12 .02 240); --card:#fff; --muted:oklch(.95 .01 240);
+  --mut-fg:oklch(.40 .02 240); --border:oklch(.12 .02 240 / .15); --border-soft:oklch(.12 .02 240 / .08);
+  --cyan:oklch(.65 .18 235); --cyan-soft:oklch(.65 .18 235 / .12); --magenta:oklch(.55 .28 340);
+  --yellow:oklch(.90 .18 95); --ok:oklch(.45 .14 145); --ok-soft:oklch(.72 .17 145 / .16);
+  --warn:oklch(.45 .10 85); --warn-soft:oklch(.90 .18 95 / .35); --bad:oklch(.50 .21 27); --bad-soft:oklch(.60 .22 27 / .12);
+  --r-atom:8px; --r-box:12px;
+  --sans:"Onest",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+header.top{padding:56px 0 36px;border-bottom:1px solid var(--border)}
+.ribbon{display:flex;height:4px;width:96px;border-radius:2px;overflow:hidden;margin-bottom:20px}
+.ribbon i{flex:1}.ribbon i:nth-child(1){background:var(--cyan)}.ribbon i:nth-child(2){background:var(--magenta)}.ribbon i:nth-child(3){background:var(--yellow)}.ribbon i:nth-child(4){background:#111}
+h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em;font-weight:700;max-width:22ch}
+.lede{max-width:68ch;color:var(--mut-fg);font-size:17px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font:12px var(--mono);color:var(--mut-fg)}
+nav.toc{position:sticky;top:0;z-index:5;background:oklch(.96 .005 240 / .92);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+nav.toc .wrap{display:flex;gap:22px;overflow-x:auto;padding-top:11px;padding-bottom:11px}
+nav.toc a{color:var(--mut-fg);text-decoration:none;font-size:13px;white-space:nowrap;font-weight:500}
+nav.toc a:hover{color:var(--fg)}
+section{padding:52px 0 8px}
+h2{font-size:24px;letter-spacing:-.015em;margin:0 0 6px;font-weight:650}
+h2 .n{font:500 12px var(--mono);color:var(--mut-fg);margin-right:10px;vertical-align:middle}
+.sub{color:var(--mut-fg);margin:0 0 26px;max-width:72ch}
+h3{font-size:16px;margin:30px 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:74ch}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--muted);padding:1px 5px;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--r-box);padding:16px 18px}
+.stat b{display:block;font:600 30px/1.1 var(--mono);letter-spacing:-.03em}
+.stat span{display:block;margin-top:6px;font-size:13px;color:var(--mut-fg);line-height:1.4}
+.finding{display:grid;grid-template-columns:44px 1fr;gap:4px 16px;padding:22px 0;border-top:1px solid var(--border)}
+.finding:first-of-type{border-top:0}
+.finding .id{font:600 13px var(--mono);color:var(--mut-fg);padding-top:3px}
+.finding h3{margin:0 0 6px}
+.tag{display:inline-block;font:500 11px var(--mono);padding:2px 7px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.tag.p1{background:var(--bad-soft);color:var(--bad)}.tag.p2{background:var(--warn-soft);color:var(--warn)}.tag.p3{background:var(--muted);color:var(--mut-fg)}
+.ev{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--mut-fg)}
+.ev li{padding:3px 0 3px 16px;position:relative}
+.ev li:before{content:"";position:absolute;left:0;top:11px;width:6px;height:1px;background:var(--mut-fg)}
+.box{background:var(--card);border:1px solid var(--border);border-radius:var(--r-box)}
+table.matrix{width:100%;border-collapse:collapse;font-size:13.5px}
+table.matrix th{text-align:left;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mut-fg);padding:10px 14px;border-bottom:1px solid var(--border)}
+table.matrix td{padding:9px 14px;border-bottom:1px solid var(--border-soft);vertical-align:top}
+table.matrix tr:last-child td{border-bottom:0}
+table.matrix td:first-child{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+table.matrix tr.grp td{background:var(--muted);font:600 12px var(--sans);padding:7px 14px}
+.v{display:inline-block;font:500 11px var(--mono);padding:2px 7px;border-radius:999px;white-space:nowrap}
+.v.ok{background:var(--ok-soft);color:var(--ok)}.v.no{background:var(--bad-soft);color:var(--bad)}.v.wa{background:var(--warn-soft);color:var(--warn)}.v.na{background:var(--muted);color:var(--mut-fg)}
+/* mock tables */
+.pair{display:grid;gap:14px;margin:6px 0 10px}
+.cap{display:flex;align-items:baseline;gap:10px;font-size:12px;color:var(--mut-fg);margin:0 2px 6px}
+.cap b{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--fg)}
+.scroll{overflow-x:auto}
+table.dt{width:100%;border-collapse:collapse;font-size:13px;background:var(--card)}
+table.dt thead th{font:500 11.5px var(--sans);color:var(--mut-fg);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--card)}
+table.dt thead th.r,table.dt td.r{text-align:right}
+table.dt td{padding:7px 12px;border-bottom:1px solid var(--border-soft);vertical-align:middle;white-space:nowrap}
+table.dt tr:last-child td{border-bottom:0}
+table.dt.flat td{height:36px;padding-top:0;padding-bottom:0}
+table.dt.rich td{height:48px}
+table.dt tr.mute td{opacity:.55}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sec{display:block;font-size:11.5px;color:var(--mut-fg);line-height:1.3;margin-top:1px}
+.pri{font-weight:550;line-height:1.25}
+.fol{font:600 12.5px var(--mono)}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--muted);color:var(--mut-fg);border:1px solid var(--border-soft)}
+.sb{display:inline-block;font:500 11px var(--sans);padding:2px 8px;border-radius:999px;background:var(--muted);border:1px solid var(--border-soft)}
+.sb.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.sb.wa{background:var(--warn-soft);color:var(--warn);border-color:transparent}.sb.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}.sb.info{background:var(--cyan-soft);color:oklch(.42 .14 235);border-color:transparent}
+.rings{display:inline-flex;gap:3px;vertical-align:middle}
+.rings i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mut-fg);opacity:.5}
+.rings i.d{background:var(--fg);border-color:var(--fg);opacity:1}.rings i.h{background:linear-gradient(90deg,var(--fg) 50%,transparent 50%);border-color:var(--fg);opacity:1}
+.bar{height:4px;border-radius:2px;background:var(--border-soft);overflow:hidden;width:96px;margin-top:5px;display:flex}
+.bar i{display:block;height:100%}
+.bar .f{background:var(--fg)}.bar .r{background:var(--cyan)}.bar .w{background:var(--yellow)}.bar .b{background:var(--bad)}.bar .g{background:var(--ok)}
+.id-cell{display:flex;align-items:center;gap:10px}
+.av{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font:600 11px var(--mono);color:#fff}
+.th{width:34px;height:34px;border-radius:8px;flex:none;background:var(--muted);border:1px solid var(--border-soft);display:grid;place-items:center;font:500 9px var(--mono);color:var(--mut-fg)}
+.up{color:var(--bad)}.okc{color:var(--ok)}.warnc{color:var(--warn)}
+.legend-note{font-size:12.5px;color:var(--mut-fg);margin:2px 2px 0}
+.ann{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
+.ann div{background:var(--card);border:1px solid var(--border);border-radius:var(--r-atom);padding:11px 13px;font-size:13px}
+.ann div b{display:block;font-size:12px;margin-bottom:3px}
+.ann .need{border-style:dashed}
+.kinds{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.kind{background:var(--card);border:1px solid var(--border);border-radius:var(--r-box);padding:16px 18px}
+.kind h4{margin:0 0 2px;font:600 14px var(--mono)}
+.kind .u{font-size:12.5px;color:var(--mut-fg);margin-bottom:10px}
+.kind .demo{background:var(--bg);border-radius:var(--r-atom);padding:10px 12px;margin-bottom:10px;min-height:56px;display:flex;align-items:center}
+.kind p{font-size:13px;margin:0 0 6px}
+.rules{counter-reset:r;list-style:none;margin:0;padding:0}
+.rules li{counter-increment:r;display:grid;grid-template-columns:32px 1fr;padding:12px 0;border-top:1px solid var(--border)}
+.rules li:before{content:counter(r,decimal-leading-zero);font:500 12px var(--mono);color:var(--mut-fg);padding-top:3px}
+.rules b{font-weight:600}
+.phase{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--border)}
+.phase .ph{font:600 12px var(--mono);color:var(--mut-fg);padding-top:2px}
+.phase ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.callout{border-left:3px solid var(--fg);background:var(--card);border-radius:0 var(--r-atom) var(--r-atom) 0;padding:12px 16px;margin:16px 0;font-size:14px}
+.callout.w{border-color:var(--yellow)}
+footer{margin:64px 0 40px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--mut-fg)}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}.kinds{grid-template-columns:1fr}.finding{grid-template-columns:1fr}.phase{grid-template-columns:1fr}h1{font-size:28px}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="ribbon"><i></i><i></i><i></i><i></i></div>
+  <h1>Las tablas dicen poco de lo que el sistema sabe</h1>
+  <p class="lede">Análisis de las colecciones de los ClientView de ERPGrafico (111 entidades declaradas con <code>defineEntity</code>) y propuesta para pasar de columnas planas a filas con jerarquía, apoyada en los datos que el backend realmente entrega.</p>
+  <div class="meta">
+    <span>Revisión estática del código · 2026-12-11</span>
+    <span>Rama master @ f170c5536</span>
+    <span>Skill: ui-taste (Uizze) · playbooks audit + operate</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#resumen">Resumen</a><a href="#hallazgos">Hallazgos</a><a href="#datos">Qué datos hay de verdad</a><a href="#antes-despues">Antes y después</a><a href="#vocabulario">Vocabulario nuevo</a><a href="#reglas">Reglas de jerarquía</a><a href="#plan">Plan</a><a href="#limites">Límites de este análisis</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="resumen">
+  <h2><span class="n">01</span>Resumen</h2>
+  <p class="sub">El sistema de tablas es correcto en lo mecánico (orden, filtros, accesibilidad, tokens) pero pobre en lo informativo: cada celda es un solo valor y todas pesan igual.</p>
+  <div class="stats">
+    <div class="stat"><b>111</b><span>entidades con tabla; 5,7 columnas de media</span></div>
+    <div class="stat"><b>670</b><span>campos declarados. 25 % son <code>text</code>, 20 % <code>money</code>, 13 % <code>status</code></span></div>
+    <div class="stat"><b>26</b><span>entidades declaran campos que ninguna vista muestra</span></div>
+    <div class="stat"><b>0</b><span>tipos de celda con línea secundaria, avatar, medidor o vencimiento</span></div>
+  </div>
+  <div class="callout">
+    <b>Tesis.</b> El «aspecto AI slop» no viene de la estética (tokens, tipografía y radios están bien), viene de la <b>estructura de la fila</b>: una columna por dato, mismo peso visual, fecha y folio separados, estado en cada fila y los datos con más valor operativo (saldo, avance, crédito, vencimiento) ausentes. Se arregla en el vocabulario de celdas, no pintando columnas.
+  </div>
+</section>
+
+<section id="hallazgos">
+  <h2><span class="n">02</span>Hallazgos</h2>
+  <p class="sub">Cada uno tiene evidencia en el código. La prioridad es de impacto para el operador, no de esfuerzo.</p>
+
+  <div class="finding"><div class="id">H1</div><div>
+    <h3>Una columna por dato, ninguna agrupa <span class="tag p1">P1</span></h3>
+    <p>El catálogo de tipos del núcleo son 14 (<code>text</code>, <code>money</code>, <code>status</code>, <code>date</code>…) y todos pintan <b>un único valor</b>. No existe una celda «principal + secundaria». Por eso <code>saleOrder</code> reparte <i>fecha, folio, cliente, canal, estado, total</i> en seis columnas de igual peso, cuando fecha y folio son una sola identidad y canal es contexto del cliente.</p>
+    <ul class="ev"><li>Media de 5,7 columnas por tabla; <code>payroll</code> llega a 12 y <code>terminalSale</code> a 11, todas planas.</li><li><code>contact</code> separa <i>Nombre, RUT, Código interno, Email, Teléfono</i>: cinco columnas para describir una identidad y un canal de contacto.</li></ul>
+  </div></div>
+
+  <div class="finding"><div class="id">H2</div><div>
+    <h3>La jerarquía visual es plana <span class="tag p1">P1</span></h3>
+    <p>Texto, código, fecha y estado usan el mismo tamaño y casi el mismo peso. El único énfasis real es la columna <code>primary</code> (enlace al drawer). El dinero, que es lo que decide qué fila atender, no se distingue de una etiqueta: <code>total</code> y <code>pending</code> usan el mismo <code>money</code>.</p>
+    <ul class="ev"><li>Sin escala de énfasis por columna: no hay forma declarativa de decir «este valor es el importante de la fila».</li><li>El estado se repite como píldora en 84 campos <code>status</code> + 7 <code>hubStatus</code>; cuando todas las filas están «Activo» el color deja de informar.</li></ul>
+  </div></div>
+
+  <div class="finding"><div class="id">H3</div><div>
+    <h3>Campos declarados que nadie muestra <span class="tag p1">P1</span></h3>
+    <p>26 de 111 entidades definen campos que no entran en <code>columns</code>. En varios casos son justo el dato que da contexto.</p>
+    <ul class="ev">
+      <li><code>saleOrder</code>: <code>pending</code> (saldo por cobrar) y <code>lines</code> declarados, no visibles. La tabla de pedidos no dice cuánto falta cobrar.</li>
+      <li><code>purchaseOrder</code>: <code>pending</code>, <code>receiving</code>, <code>lines</code>. Mismo caso.</li>
+      <li><code>workOrder</code>: <code>customer</code> y <code>quantityLabel</code> solo viven en la card; la tabla muestra «descripción» sin cantidad ni cliente.</li>
+      <li><code>orderLine</code>: 9 de 16 campos ocultos (<code>received</code>, <code>pending</code>, <code>availability</code>…).</li>
+      <li><code>terminalSale</code>: <code>cardBrand</code>, <code>device</code>, <code>provider</code>, <code>sequenceNumber</code> ocultos; <code>treasuryMovement</code>: <code>createdBy</code>, <code>reason</code>.</li>
+    </ul>
+  </div></div>
+
+  <div class="finding"><div class="id">H4</div><div>
+    <h3>El backend entrega datos que ni siquiera se declaran <span class="tag p1">P1</span></h3>
+    <ul class="ev">
+      <li><b>Facturas</b>: <code>InvoiceListSerializer</code> envía <code>pending_amount</code> y <code>payment_status</code>; <code>salesInvoice</code>/<code>purchaseInvoice</code> no los declaran. La tabla de facturas no muestra si están pagadas.</li>
+      <li><b>Contactos</b>: <code>ContactListSerializer</code> envía <code>last_sale_date</code>, <code>credit_balance</code>, <code>partner_*</code>; el tipo <code>Contact</code> ni siquiera tiene <code>last_sale_date</code>.</li>
+      <li><b>Órdenes de trabajo</b>: <code>WorkOrderListSerializer</code> envía <code>production_progress</code>, <code>outsourcing_status</code>, <code>estimated_completion_date</code>, <code>is_rectified</code>; ningún campo de <code>workOrder.entity.tsx</code> los usa.</li>
+      <li><b>Productos</b>: <code>image_thumbnail</code> solo se usa en card; la tabla no tiene miniatura. <code>cost_price</code> está en el tipo, no en la tabla.</li>
+    </ul>
+  </div></div>
+
+  <div class="finding"><div class="id">H5</div><div>
+    <h3>Tipos del frontend que prometen datos que no existen <span class="tag p2">P2</span></h3>
+    <p>«No asumas que cada entidad expone los datos correctos» se confirma en dos sitios.</p>
+    <ul class="ev">
+      <li><code>Invoice.due_date?</code> existe en <code>billing/types/index.ts:9</code>, pero <b>no hay ningún <code>due_date</code> en el modelo ni en los serializers de billing</b> (solo <code>check_due_date</code> de pagos). Una columna «Vence» sobre ese campo mostraría vacío siempre.</li>
+      <li><code>Contact.address</code>, <code>city</code> y <code>payment_terms</code> están en el tipo; la lista no los serializa (solo el detalle). Útiles para ordenar por plazo, pero hoy son <code>undefined</code> en cada fila.</li>
+    </ul>
+  </div></div>
+
+  <div class="finding"><div class="id">H6</div><div>
+    <h3>Una categoría se pinta como si fuera un estado <span class="tag p2">P2</span></h3>
+    <p><code>dteType</code> (Factura, Boleta, Nota de crédito) se declara con <code>f.status</code> y ocupa una columna de píldora, igual que un estado de ciclo de vida. Es una <b>clase de documento</b>, no un estado: pertenece al folio (icono + prefijo), que además ya existe (<code>DTE_ICON</code>, <code>DTE_TONE</code> en <code>salesInvoice.entity.ts</code>). Tener dos «estados» por fila (tipo y hub) obliga a leer una píldora que no cambia.</p>
+  </div></div>
+
+  <div class="finding"><div class="id">H7</div><div>
+    <h3>Las tablas no priorizan por lo que hay que hacer <span class="tag p2">P2</span></h3>
+    <p>Las <i>vistas</i> ya existen («Por cobrar», «Por despachar»), pero la fila de «Por cobrar» no muestra cuánto ni desde cuándo. Sin saldo ni antigüedad en la fila, la vista filtrada se ve igual que la lista completa.</p>
+  </div></div>
+</section>
+
+<section id="datos">
+  <h2><span class="n">03</span>Qué datos hay de verdad</h2>
+  <p class="sub">Contraste de lo que serializa el endpoint de lista contra lo que declara el tipo TS y lo que muestra la tabla. Salió de leer los serializers, no de suponer.</p>
+  <div class="box scroll"><table class="matrix">
+    <thead><tr><th>Dato</th><th>API (lista)</th><th>Tipo TS</th><th>Tabla</th><th>Lectura</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="5">Pedidos de venta · <code>saleOrder</code></td></tr>
+      <tr><td>pending_amount</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">oculto</span></td><td>Declarado como <code>pending</code>. Basta añadirlo.</td></tr>
+      <tr><td>lines (n)</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">oculto</span></td><td>Útil como secundaria del cliente («3 ítems»).</td></tr>
+      <tr class="grp"><td colspan="5">Facturas · <code>salesInvoice</code> / <code>purchaseInvoice</code></td></tr>
+      <tr><td>pending_amount</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no declarado</span></td><td>Saldo de la factura.</td></tr>
+      <tr><td>payment_status</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no declarado</span></td><td>UNPAID · PARTIAL · PAID (ADR-0084).</td></tr>
+      <tr><td>partner_tax_id</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no declarado</span></td><td>RUT, secundaria natural del cliente.</td></tr>
+      <tr><td>due_date</td><td><span class="v no">no existe</span></td><td><span class="v wa">fantasma</span></td><td>—</td><td>Requiere modelo y migración (o derivarlo de plazos del contacto). Ver §07.</td></tr>
+      <tr class="grp"><td colspan="5">Contactos · <code>contact</code></td></tr>
+      <tr><td>credit_limit / credit_balance_used</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no declarado</span></td><td>Alimenta un medidor de crédito. Solo aplica a clientes con <code>credit_enabled</code>.</td></tr>
+      <tr><td>last_sale_date</td><td><span class="v ok">sí</span></td><td><span class="v no">falta</span></td><td><span class="v no">no declarado</span></td><td>Recencia de la relación. Hay que añadirlo al tipo.</td></tr>
+      <tr><td>payment_terms, city, address</td><td><span class="v no">no en lista</span></td><td><span class="v wa">fantasma</span></td><td>—</td><td>Añadir al serializer solo si se decide mostrarlos.</td></tr>
+      <tr class="grp"><td colspan="5">Órdenes de trabajo · <code>workOrder</code></td></tr>
+      <tr><td>production_progress</td><td><span class="v ok">sí</span></td><td><span class="v na">sin verificar</span></td><td><span class="v no">no declarado</span></td><td>Falta confirmar forma del valor (¿0-100? ¿etapas?).</td></tr>
+      <tr><td>estimated_completion_date</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no declarado</span></td><td>Permite comparar entrega prometida vs estimada.</td></tr>
+      <tr><td>quantity + uom_name, sale_customer_name</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v wa">solo card</span></td><td>Pasarlos a la tabla.</td></tr>
+      <tr><td>outsourcing_status</td><td><span class="v ok">sí</span></td><td><span class="v na">sin verificar</span></td><td><span class="v no">no declarado</span></td><td>Indicador de trabajo tercerizado.</td></tr>
+      <tr class="grp"><td colspan="5">Productos · <code>product</code></td></tr>
+      <tr><td>image_thumbnail</td><td><span class="v ok">sí</span></td><td><span class="v ok">sí</span></td><td><span class="v wa">solo card</span></td><td>Miniatura en la columna principal.</td></tr>
+      <tr><td>qty_available / qty_reserved</td><td><span class="v na">sin verificar</span></td><td><span class="v ok">sí</span></td><td><span class="v wa">solo disponible</span></td><td>Hoy una cifra; la proporción reservado/libre no se ve.</td></tr>
+      <tr><td>cost_price → margen</td><td><span class="v na">sin verificar</span></td><td><span class="v ok">sí</span></td><td><span class="v no">no</span></td><td>Antes de mostrarlo: ¿quién puede ver costos? Falta confirmar permisos.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="legend-note">«Sin verificar» = no abrí el serializer de lista de ese campo en este análisis; hay que comprobarlo antes de prometerlo en la tabla.</p>
+</section>
+
+<section id="antes-despues">
+  <h2><span class="n">04</span>Antes y después</h2>
+  <p class="sub">Maquetas con los tokens reales de <code>globals.css</code> (Onest, JetBrains Mono, K100, intents) y datos de ejemplo inventados. «Hoy» reproduce las columnas actuales de cada <code>*.entity.ts</code>; «Propuesta» solo usa datos de la sección 03 marcados como disponibles.</p>
+
+  <!-- A. Pedidos -->
+  <h3>A · Pedidos de venta <span class="chip">saleOrder</span></h3>
+  <div class="pair">
+    <div><div class="cap"><b>Hoy</b> 6 columnas · fecha, folio, cliente, canal, estado, total</div>
+    <div class="box scroll"><table class="dt flat"><thead><tr><th>Fecha</th><th>Folio</th><th>Cliente</th><th>Canal</th><th>Estado</th><th class="r">Total</th></tr></thead><tbody>
+      <tr><td>09-12-2026</td><td class="num">OV-1842</td><td>Imprenta Austral SpA</td><td><span class="chip">POS</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="h"></i><i></i></span></td><td class="r num">$1.250.000</td></tr>
+      <tr><td>09-12-2026</td><td class="num">OV-1841</td><td>Gráfica Los Andes Ltda.</td><td><span class="chip">Web</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span></td><td class="r num">$384.200</td></tr>
+      <tr><td>07-12-2026</td><td class="num">OV-1836</td><td>Constructora Pehuén</td><td><span class="chip">Mostrador</span></td><td><span class="rings"><i class="d"></i><i></i><i></i><i></i></span></td><td class="r num">$2.940.000</td></tr>
+      <tr><td>04-12-2026</td><td class="num">OV-1820</td><td>Colegio San Ignacio</td><td><span class="chip">Mostrador</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="d"></i><i class="h"></i></span></td><td class="r num">$612.500</td></tr>
+    </tbody></table></div></div>
+
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · identidad, cliente con contexto, estado con etapa, importe con saldo</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th class="r">Total · por cobrar</th></tr></thead><tbody>
+      <tr><td><span class="fol">OV-1842</span><span class="sec">hoy · 09 dic</span></td><td><span class="pri">Imprenta Austral SpA</span><span class="sec">3 ítems · POS</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="h"></i><i></i></span><span class="sec">En producción</span></td>
+        <td class="r"><span class="num pri">$1.250.000</span><span class="sec num warnc">$750.000 por cobrar</span><div class="bar" style="margin-left:auto"><i class="f" style="width:40%"></i></div></td></tr>
+      <tr><td><span class="fol">OV-1841</span><span class="sec">hoy · 09 dic</span></td><td><span class="pri">Gráfica Los Andes Ltda.</span><span class="sec">1 ítem · Web</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span><span class="sec">Completado</span></td>
+        <td class="r"><span class="num pri">$384.200</span><span class="sec okc">Pagado</span></td></tr>
+      <tr><td><span class="fol">OV-1836</span><span class="sec">hace 2 días</span></td><td><span class="pri">Constructora Pehuén</span><span class="sec">8 ítems · Mostrador</span></td><td><span class="rings"><i class="d"></i><i></i><i></i><i></i></span><span class="sec">Por despachar</span></td>
+        <td class="r"><span class="num pri">$2.940.000</span><span class="sec num warnc">$2.940.000 por cobrar</span><div class="bar" style="margin-left:auto"><i class="f" style="width:0"></i></div></td></tr>
+      <tr><td><span class="fol">OV-1820</span><span class="sec">hace 5 días</span></td><td><span class="pri">Colegio San Ignacio</span><span class="sec">2 ítems · Mostrador</span></td><td><span class="rings"><i class="d"></i><i class="d"></i><i class="d"></i><i class="h"></i></span><span class="sec">Por facturar</span></td>
+        <td class="r"><span class="num pri">$612.500</span><span class="sec okc">Pagado</span></td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="ann">
+    <div><b>Qué cambia</b>Fecha se funde con el folio (la fecha relativa ordena mejor que 09-12-2026). Canal baja a secundaria. «Por cobrar» aparece con su propio color solo cuando &gt; 0.</div>
+    <div><b>Datos usados</b><code>pending_amount</code> y <code>lines</code>, ya declarados en la entidad. Cero cambios de backend.</div>
+    <div class="need"><b>A confirmar</b>Que «por cobrar» tenga sentido en pedidos DRAFT/anulados (hoy se calcula en Python; no tiene conteos en facetas).</div>
+  </div>
+
+  <!-- B. Facturas -->
+  <h3>B · Facturas de venta <span class="chip">salesInvoice</span></h3>
+  <div class="pair">
+    <div><div class="cap"><b>Hoy</b> 6 columnas · el tipo de DTE ocupa una columna de píldora</div>
+    <div class="box scroll"><table class="dt flat"><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Estado</th><th class="r">Total</th></tr></thead><tbody>
+      <tr><td class="num">FACV-5821</td><td>03-12-2026</td><td>Imprenta Austral SpA</td><td><span class="sb info">Factura</span></td><td><span class="rings"><i class="d"></i><i class="d"></i></span></td><td class="r num">$1.487.500</td></tr>
+      <tr><td class="num">BOL-9034</td><td>03-12-2026</td><td>Cliente mostrador</td><td><span class="sb info">Boleta</span></td><td><span class="rings"><i class="d"></i><i class="d"></i></span></td><td class="r num">$14.990</td></tr>
+      <tr><td class="num">NC-0212</td><td>01-12-2026</td><td>Constructora Pehuén</td><td><span class="sb bad">Nota de crédito</span></td><td><span class="rings"><i class="d"></i><i class="d"></i></span></td><td class="r num">$218.000</td></tr>
+      <tr><td class="num">FACV-5790</td><td>14-11-2026</td><td>Colegio San Ignacio</td><td><span class="sb info">Factura</span></td><td><span class="rings"><i class="d"></i><i class="h"></i></span></td><td class="r num">$612.500</td></tr>
+    </tbody></table></div></div>
+
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · tipo dentro del folio, RUT bajo el cliente, saldo con estado de pago</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Documento</th><th>Cliente</th><th>Emisión</th><th class="r">Total · saldo</th></tr></thead><tbody>
+      <tr><td><span class="fol">▤ FACV-5821</span><span class="sec">Factura afecta</span></td><td><span class="pri">Imprenta Austral SpA</span><span class="sec num">76.123.456-7</span></td><td>03 dic<span class="sec">hace 8 días</span></td>
+        <td class="r"><span class="num pri">$1.487.500</span><span class="sec num warnc">saldo $487.500 · pago parcial</span><div class="bar" style="margin-left:auto"><i class="g" style="width:67%"></i></div></td></tr>
+      <tr><td><span class="fol">▭ BOL-9034</span><span class="sec">Boleta</span></td><td><span class="pri">Cliente mostrador</span><span class="sec">sin RUT</span></td><td>03 dic<span class="sec">hace 8 días</span></td>
+        <td class="r"><span class="num pri">$14.990</span><span class="sec okc">Pagada</span></td></tr>
+      <tr><td><span class="fol up">▭ NC-0212</span><span class="sec">Nota de crédito · anula FACV-5744</span></td><td><span class="pri">Constructora Pehuén</span><span class="sec num">77.654.321-0</span></td><td>01 dic<span class="sec">hace 10 días</span></td>
+        <td class="r"><span class="num pri up">−$218.000</span><span class="sec">abona a la factura origen</span></td></tr>
+      <tr><td><span class="fol">▤ FACV-5790</span><span class="sec">Factura afecta · folio pendiente</span></td><td><span class="pri">Colegio San Ignacio</span><span class="sec num">65.987.654-3</span></td><td>14 nov<span class="sec">hace 27 días</span></td>
+        <td class="r"><span class="num pri">$612.500</span><span class="sec num up">saldo $612.500 · impaga</span><div class="bar" style="margin-left:auto"><i class="b" style="width:100%"></i></div></td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="ann">
+    <div><b>Qué cambia</b>La píldora «Tipo» desaparece: el tipo es parte del folio (icono + prefijo, que ya existe) y la nota de crédito se lee por el signo, no por un chip rojo. La antigüedad sin pagar se vuelve visible.</div>
+    <div><b>Datos usados</b><code>pending_amount</code>, <code>payment_status</code>, <code>partner_tax_id</code>, <code>corrected_invoice</code> (en el tipo; falta confirmar que la lista lo serialice).</div>
+    <div class="need"><b>No incluido: «Vence»</b><code>due_date</code> no existe en backend. La antigüedad mostrada es desde la emisión, no desde el vencimiento. Ver §07.</div>
+  </div>
+
+  <!-- C. Contactos -->
+  <h3>C · Contactos <span class="chip">contact</span></h3>
+  <div class="pair">
+    <div><div class="cap"><b>Hoy</b> 7 columnas</div>
+    <div class="box scroll"><table class="dt flat"><thead><tr><th>Nombre</th><th>RUT / Identificación</th><th>Código</th><th>Estado</th><th>Email</th><th>Teléfono</th><th>Roles</th></tr></thead><tbody>
+      <tr><td>Imprenta Austral SpA</td><td class="num">76.123.456-7</td><td class="num">C-0042</td><td><span class="sb ok">Activo</span></td><td>compras@austral.cl</td><td class="num">+56 9 8765 4321</td><td><span class="chip">Cliente</span></td></tr>
+      <tr><td>Papeles del Sur S.A.</td><td class="num">96.555.210-K</td><td class="num">P-0007</td><td><span class="sb ok">Activo</span></td><td>ventas@papelsur.cl</td><td class="num">+56 2 2345 6789</td><td><span class="chip">Proveedor</span></td></tr>
+      <tr><td>Colegio San Ignacio</td><td class="num">65.987.654-3</td><td class="num">C-0108</td><td><span class="sb ok">Activo</span></td><td>—</td><td class="num">+56 2 2987 6543</td><td><span class="chip">Cliente</span></td></tr>
+      <tr><td>Taller Hermanos Rojas</td><td class="num">77.210.044-1</td><td class="num">C-0031</td><td><span class="sb">Archivado</span></td><td>—</td><td>—</td><td><span class="chip">Archivado</span></td></tr>
+    </tbody></table></div></div>
+
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · identidad, vías de contacto, relación comercial, crédito</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Contacto</th><th>Vías</th><th>Relación</th><th>Crédito</th></tr></thead><tbody>
+      <tr><td><div class="id-cell"><span class="av" style="background:oklch(.45 .12 235)">IA</span><div><span class="pri">Imprenta Austral SpA</span><span class="sec"><span class="num">76.123.456-7</span> · C-0042</span></div></div></td>
+        <td>compras@austral.cl<span class="sec num">+56 9 8765 4321</span></td><td><span class="chip">Cliente</span><span class="sec">última venta hace 2 días</span></td>
+        <td><span class="num pri" style="font-size:12px">$1,2 M <span style="color:var(--mut-fg);font-weight:400">/ $3 M</span></span><div class="bar" style="width:120px"><i class="f" style="width:40%"></i></div></td></tr>
+      <tr><td><div class="id-cell"><span class="av" style="background:oklch(.42 .10 150)">PS</span><div><span class="pri">Papeles del Sur S.A.</span><span class="sec"><span class="num">96.555.210-K</span> · P-0007</span></div></div></td>
+        <td>ventas@papelsur.cl<span class="sec num">+56 2 2345 6789</span></td><td><span class="chip">Proveedor</span><span class="sec">sin ventas</span></td><td><span class="sec">—</span></td></tr>
+      <tr><td><div class="id-cell"><span class="av" style="background:oklch(.45 .12 235)">CS</span><div><span class="pri">Colegio San Ignacio</span><span class="sec"><span class="num">65.987.654-3</span> · C-0108</span></div></div></td>
+        <td><span class="sec" style="margin:0">sin email</span><span class="sec num">+56 2 2987 6543</span></td><td><span class="chip">Cliente</span><span class="sec warnc">última venta hace 94 días</span></td>
+        <td><span class="num pri" style="font-size:12px">$0,6 M <span style="color:var(--mut-fg);font-weight:400">/ $0,6 M</span></span><div class="bar" style="width:120px"><i class="b" style="width:100%"></i></div><span class="sec up">Crédito bloqueado</span></td></tr>
+      <tr class="mute"><td><div class="id-cell"><span class="av" style="background:oklch(.55 .02 240)">TH</span><div><span class="pri">Taller Hermanos Rojas</span><span class="sec"><span class="num">77.210.044-1</span> · C-0031 · archivado</span></div></div></td><td><span class="sec">sin datos de contacto</span></td><td><span class="chip">Cliente</span></td><td></td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="ann">
+    <div><b>Qué cambia</b>De 7 a 4 columnas sin perder nada. «Activo» deja de ocupar una columna (casi todos lo están): solo se marca lo excepcional, archivado como fila atenuada y bloqueo como texto de riesgo.</div>
+    <div><b>Datos usados</b><code>credit_limit</code>, <code>credit_balance_used</code>, <code>credit_blocked</code>, <code>last_sale_date</code> (añadir al tipo). Todo está en <code>ContactListSerializer</code>.</div>
+    <div class="need"><b>A confirmar</b>«Última venta» no sirve para proveedores: habría que decidir si mostrar última compra, y si el backend la anota (hoy solo hay <code>last_sale_date</code>).</div>
+  </div>
+
+  <!-- D. Productos -->
+  <h3>D · Productos <span class="chip">product</span></h3>
+  <div class="pair">
+    <div><div class="cap"><b>Hoy</b> 7 columnas</div>
+    <div class="box scroll"><table class="dt flat"><thead><tr><th>Código</th><th>Nombre</th><th>SKU</th><th>Categoría</th><th>Tipo</th><th class="r">Stock</th><th class="r">Precio</th></tr></thead><tbody>
+      <tr><td class="num">P-0113</td><td>Tarjeta presentación 350g</td><td class="num">TP-350-MT</td><td>Impresos</td><td>Fabricable</td><td class="r num">1.200 un</td><td class="r num">$18.900</td></tr>
+      <tr><td class="num">P-0045</td><td>Papel couché 150g 70×100</td><td class="num">PC-150-70</td><td>Materia prima</td><td>Almacenable</td><td class="r num">86 pl</td><td class="r num">$420</td></tr>
+      <tr><td class="num">P-0201</td><td>Lona banner 13oz m²</td><td class="num">LB-13</td><td>Gran formato</td><td>Almacenable</td><td class="r num">0 m²</td><td class="r num">$6.500</td></tr>
+    </tbody></table></div></div>
+
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · miniatura + nombre, clasificación, disponibilidad real, precio con margen</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Producto</th><th>Clasificación</th><th>Disponibilidad</th><th class="r">Precio · margen</th></tr></thead><tbody>
+      <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Tarjeta presentación 350g</span><span class="sec"><span class="num">P-0113</span> · TP-350-MT</span></div></div></td><td>Impresos<span class="sec">Fabricable</span></td>
+        <td><span class="num pri">1.200 un</span><span class="sec">1.050 libres · 150 reservadas</span><div class="bar" style="width:120px"><i class="f" style="width:87%"></i><i class="w" style="width:13%"></i></div></td>
+        <td class="r"><span class="num pri">$18.900</span><span class="sec num okc">margen 38 %</span></td></tr>
+      <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Papel couché 150g 70×100</span><span class="sec"><span class="num">P-0045</span> · PC-150-70</span></div></div></td><td>Materia prima<span class="sec">Almacenable</span></td>
+        <td><span class="num pri">86 pl</span><span class="sec warnc">80 libres · mínimo 100</span><div class="bar" style="width:120px"><i class="w" style="width:42%"></i></div></td>
+        <td class="r"><span class="num pri">$420</span><span class="sec num okc">margen 22 %</span></td></tr>
+      <tr><td><div class="id-cell"><span class="th">img</span><div><span class="pri">Lona banner 13oz m²</span><span class="sec"><span class="num">P-0201</span> · LB-13</span></div></div></td><td>Gran formato<span class="sec">Almacenable</span></td>
+        <td><span class="num pri up">0 m²</span><span class="sec up">sin stock</span><div class="bar" style="width:120px"><i class="b" style="width:3%"></i></div></td>
+        <td class="r"><span class="num pri">$6.500</span><span class="sec num up">margen 4 %</span></td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="ann">
+    <div><b>Qué cambia</b>Código y SKU dejan de competir con el nombre. El stock pasa de «una cifra» a «cuánto puedo prometer hoy».</div>
+    <div><b>Datos usados</b><code>image_thumbnail</code>, <code>qty_available</code>, <code>qty_reserved</code>, <code>cost_price</code>.</div>
+    <div class="need"><b>A confirmar antes de construir</b>Existencia de «mínimo» de reposición en la lista (no lo verifiqué) y <b>quién puede ver costo y margen</b>: la tabla es visible para más roles que el detalle.</div>
+  </div>
+
+  <!-- E. OT -->
+  <h3>E · Órdenes de trabajo <span class="chip">workOrder</span></h3>
+  <div class="pair">
+    <div><div class="cap"><b>Hoy</b> 7 columnas</div>
+    <div class="box scroll"><table class="dt flat"><thead><tr><th>OT</th><th>OV</th><th>Inicio</th><th>Producto</th><th>Estado</th><th>Etapa</th><th>Entrega</th></tr></thead><tbody>
+      <tr><td class="num">OT-0731</td><td class="num">OV-1842</td><td>05-12-2026</td><td>Tarjeta presentación 350g</td><td><span class="sb info">En proceso</span></td><td>Impresión</td><td>12-12-2026</td></tr>
+      <tr><td class="num">OT-0728</td><td class="num">OV-1836</td><td>02-12-2026</td><td>Lona banner 3×1</td><td><span class="sb info">En proceso</span></td><td>Terminación</td><td>10-12-2026</td></tr>
+      <tr><td class="num">OT-0725</td><td class="num">OV-1820</td><td>30-11-2026</td><td>Cuadernos A5 ×500</td><td><span class="sb wa">Pausada</span></td><td>Encuadernación</td><td>15-12-2026</td></tr>
+    </tbody></table></div></div>
+
+    <div><div class="cap"><b>Propuesta</b> 4 columnas · qué es, avance real, entrega con urgencia, origen</div>
+    <div class="box scroll"><table class="dt rich"><thead><tr><th>Trabajo</th><th>Avance</th><th>Entrega</th><th>Origen</th></tr></thead><tbody>
+      <tr><td><span class="pri">Tarjeta presentación 350g</span><span class="sec"><span class="num">OT-0731</span> · 1.000 un · Imprenta Austral</span></td>
+        <td><span class="pri" style="font-size:12.5px">Impresión</span><span class="sec num">2 de 4 etapas · 50 %</span><div class="bar" style="width:140px"><i class="f" style="width:50%"></i></div></td>
+        <td>12 dic<span class="sec">en 1 día</span></td><td><span class="num">OV-1842</span><span class="sec">interno</span></td></tr>
+      <tr><td><span class="pri">Lona banner 3×1</span><span class="sec"><span class="num">OT-0728</span> · 4 un · Constructora Pehuén</span></td>
+        <td><span class="pri" style="font-size:12.5px">Terminación</span><span class="sec num">3 de 4 etapas · 75 %</span><div class="bar" style="width:140px"><i class="f" style="width:75%"></i></div></td>
+        <td><span class="up">10 dic</span><span class="sec up">atrasada 1 día</span></td><td><span class="num">OV-1836</span><span class="sec">interno</span></td></tr>
+      <tr><td><span class="pri">Cuadernos A5 ×500</span><span class="sec"><span class="num">OT-0725</span> · 500 un · Colegio San Ignacio</span></td>
+        <td><span class="pri" style="font-size:12.5px">Encuadernación <span class="sb wa" style="margin-left:4px">Pausada</span></span><span class="sec">tercerizada</span><div class="bar" style="width:140px"><i class="w" style="width:60%"></i></div></td>
+        <td>15 dic<span class="sec">en 4 días</span></td><td><span class="num">OV-1820</span><span class="sec">interno</span></td></tr>
+    </tbody></table></div></div>
+  </div>
+  <div class="ann">
+    <div><b>Qué cambia</b>«En proceso» se repite en todas las filas y no informa; el avance sí. La entrega pasa a decir cuánto falta o cuánto se pasó. La fecha de inicio sale de la tabla (queda en el detalle).</div>
+    <div><b>Datos usados</b><code>production_progress</code>, <code>quantity</code> + <code>uom_name</code>, <code>sale_customer_name</code>, <code>due_date</code>, <code>outsourcing_status</code>.</div>
+    <div class="need"><b>A confirmar</b>Semántica de <code>production_progress</code>. Si es el porcentaje por etapas, la barra es honesta; si no, mostraría un avance inventado. Los «2 de 4 etapas» de la maqueta son hipótesis.</div>
+  </div>
+  <p class="legend-note">Los iconos de documento (▤ ▭) y los avatares con iniciales son marcadores de la maqueta; en la implementación serían <code>lucide-react</code> y <code>Blobatar</code>, que ya existen.</p>
+</section>
+
+<section id="vocabulario">
+  <h2><span class="n">05</span>Vocabulario de celdas que haría falta</h2>
+  <p class="sub">Todo lo anterior se obtiene con cinco tipos de valor nuevos, no con JSX suelto: la invariante I13 prohíbe <code>computed</code>, columnas JSX en línea y <code>&lt;table&gt;</code> propias. La regla de gobierno dice que un tipo entra al núcleo si lo usan ≥3 entidades de ≥2 features.</p>
+  <div class="kinds">
+    <div class="kind"><h4>f.stack</h4><div class="u">Principal + secundaria (1 línea)</div>
+      <div class="demo"><div><span class="fol">OV-1842</span><span class="sec">hoy · 09 dic</span></div></div>
+      <p>Folio+fecha, cliente+RUT, producto+SKU, OT+cantidad+cliente. La secundaria es una lista de campos unidos con « · » (igual que <code>subtitle</code> en la card).</p>
+      <p><b>Cumple el umbral:</b> pedidos, facturas, entregas, devoluciones, notas, OT (≥6 entidades, 5 features).</p></div>
+    <div class="kind"><h4>f.identity</h4><div class="u">Avatar o miniatura + principal + secundaria</div>
+      <div class="demo"><div class="id-cell"><span class="av" style="background:oklch(.45 .12 235)">IA</span><div><span class="pri">Imprenta Austral</span><span class="sec"><span class="num">76.123.456-7</span> · C-0042</span></div></div></div>
+      <p>Hereda <code>media.image/avatar</code> de la card: la tabla y la card dejan de describir la misma cosa dos veces.</p>
+      <p><b>Cumple el umbral:</b> contactos, productos, empleados, usuarios, socios (5 entidades, 4 features).</p></div>
+    <div class="kind"><h4>f.meter</h4><div class="u">Valor frente a un tope, con intención</div>
+      <div class="demo"><div><span class="num pri" style="font-size:12px">$1,2 M <span style="color:var(--mut-fg);font-weight:400">/ $3 M</span></span><div class="bar" style="width:120px"><i class="f" style="width:40%"></i></div></div></div>
+      <p>Crédito usado/límite, stock libre/reservado, ejecución de presupuesto, capital pendiente. Sustituye a <code>progress</code> cuando hay un umbral que cambia el tono.</p>
+      <p><b>Cumple el umbral:</b> crédito, productos, presupuesto, socios, BOM.</p></div>
+    <div class="kind"><h4>f.due</h4><div class="u">Fecha con urgencia relativa</div>
+      <div class="demo"><div><span class="up">10 dic</span><span class="sec up">atrasada 1 día</span></div></div>
+      <p>Fecha absoluta + «en N días / atrasada N». El tono solo aparece cuando hay acción pendiente (un documento ya cerrado no se pinta de rojo).</p>
+      <p><b>Cumple el umbral:</b> OT, órdenes de compra, cuotas, suscripciones, cheques, facturas (con <code>due_date</code>).</p></div>
+    <div class="kind"><h4>f.balance</h4><div class="u">Importe + saldo pendiente</div>
+      <div class="demo"><div style="text-align:right"><span class="num pri">$1.250.000</span><span class="sec num warnc">$750.000 por cobrar</span></div></div>
+      <p>Total como valor dominante y saldo como secundaria con barra de cobro. Recibe signo para notas de crédito.</p>
+      <p><b>Cumple el umbral:</b> pedidos de venta y compra, facturas, estados de tarjeta, préstamos.</p></div>
+    <div class="kind" style="background:var(--muted);border-style:dashed"><h4>Fuera de alcance</h4><div class="u">Lo que no recomiendo</div>
+      <p>Sparklines por fila, avatares con foto de usuarios, colores por categoría, gradientes de fondo. No aportan decisión y ensucian la densidad.</p>
+      <p>Tampoco cambiar <code>status</code>/<code>StatusBadge</code> (I7): se reduce su uso, no se reemplaza.</p></div>
+  </div>
+  <div class="callout w"><b>Costo real: densidad.</b> Una celda de dos líneas sube la fila de ~36 a ~48 px. Con el mantra «el operador debe ver más filas, no menos» eso es una pérdida de un 25 % de filas por pantalla. La compensación es quitar columnas (6 → 4) y mostrar el dato que antes exigía abrir el drawer; pero hay que medirlo con una tabla real y, si molesta, ofrecer el modo <code>compact</code> con la secundaria en línea («OV-1842 · hoy»). No lo he probado en el navegador.</div>
+</section>
+
+<section id="reglas">
+  <h2><span class="n">06</span>Reglas de jerarquía para declarar una vista</h2>
+  <p class="sub">Para que cada entidad decida igual y no vuelva el aspecto genérico.</p>
+  <ol class="rules">
+    <li><div><b>Un valor dominante por fila.</b> El que contesta «¿qué hago con esta fila?»: saldo en cobros, avance en producción, stock libre en inventario. Solo ese lleva peso 600 y tamaño completo.</div></li>
+    <li><div><b>La secundaria es contexto, nunca decisión.</b> Una línea, 11,5 px, tono atenuado, máximo dos campos. Si necesita color, el dato era el dominante.</div></li>
+    <li><div><b>Cifras en JetBrains Mono, alineadas a la derecha y con el mismo número de decimales por columna.</b> Texto en Onest. Ya es el contrato; la propuesta lo usa también en las secundarias numéricas (RUT, folio, saldo).</div></li>
+    <li><div><b>Color solo con significado.</b> Rojo = requiere acción o riesgo, ámbar = atención, verde = resuelto. El «normal» no se pinta ni se rotula (nada de «Activo» en cada fila).</div></li>
+    <li><div><b>Un estado por fila como máximo.</b> Si hay tipo y estado, el tipo va al identificador. Si el 90 % de las filas comparten estado, bajar a señal de excepción.</div></li>
+    <li><div><b>Máximo 5 columnas en la vista por defecto.</b> El resto como columnas opcionales; hoy ninguna tabla permite elegirlas.</div></li>
+    <li><div><b>Cada columna debe responder a un uso real.</b> Si ningún filtro, orden ni vista guardada la usa y no se actúa sobre ella, es candidata a bajar al detalle.</div></li>
+    <li><div><b>Un dato que el backend no entrega no se maqueta.</b> Si hay duda, se anota en el tipo como <code>?</code> y se añade una prueba contra el serializer.</div></li>
+  </ol>
+</section>
+
+<section id="plan">
+  <h2><span class="n">07</span>Plan propuesto</h2>
+  <p class="sub">Orden pensado para que cada fase se pueda ver en el navegador antes de seguir y para no tocar backend hasta que haga falta.</p>
+  <div class="phase"><div class="ph">FASE 0 · verificar</div><div><b>Auditoría de datos por entidad.</b>
+    <ul><li>Para las 5 entidades de §04: confirmar contra el serializer de lista cada campo marcado «sin verificar» (<code>production_progress</code>, <code>cost_price</code>, mínimo de stock, <code>corrected_invoice</code>).</li><li>Añadir un test de contrato que compare los campos que lee cada entidad con el serializer, para que un tipo como <code>Invoice.due_date</code> no vuelva a existir sin respaldo.</li><li>Revisar el tablero «ocultos» de las 26 entidades y decidir mostrar, mover a detalle o borrar.</li></ul></div></div>
+  <div class="phase"><div class="ph">FASE 1 · sin backend</div><div><b>Pedidos y órdenes de trabajo con datos que ya hay.</b>
+    <ul><li>Implementar <code>f.stack</code> y <code>f.balance</code> en <code>components/entity-view</code>; ADR (I12: es API pública).</li><li>Migrar <code>saleOrder</code>, <code>purchaseOrder</code>, <code>salesInvoice</code>, <code>purchaseInvoice</code>.</li><li>Incluir stories y tests por estado: vacío, valor nulo, valor largo, ancho estrecho.</li></ul></div></div>
+  <div class="phase"><div class="ph">FASE 2 · tipos de identidad</div><div><b><code>f.identity</code> y <code>f.meter</code>.</b>
+    <ul><li>Contactos (añadir <code>last_sale_date</code> al tipo), productos, empleados, usuarios.</li><li>Cuidar I14: ningún campo nuevo debe disparar consultas en el serializer de lista; los anotados deben salir del <code>selector</code>.</li></ul></div></div>
+  <div class="phase"><div class="ph">FASE 3 · backend</div><div><b>Datos que faltan de verdad.</b>
+    <ul><li><b>Vencimiento de facturas:</b> decidir modelo (<code>due_date</code> calculado desde <code>payment_terms</code>/<code>credit_days</code> del contacto) y migración. Es una decisión de negocio, no solo de UI. Hasta entonces, <code>f.due</code> no se usa en facturas.</li><li>Última compra en contactos proveedor.</li><li>Antigüedad de saldo por documento si se quiere cartera por tramos.</li></ul></div></div>
+  <div class="phase"><div class="ph">FASE 4 · generalizar</div><div><b>Revisión de las 111 entidades.</b>
+    <ul><li>Aplicar las reglas de §06 a cada tabla con una lista de comprobación; registrar excepciones en el contrato <code>component-entity-view.md</code>.</li><li>Opcional: columnas opcionales por usuario.</li></ul></div></div>
+
+  <h3>Riesgos</h3>
+  <ul class="ev" style="font-size:14px">
+    <li><b>Densidad</b> (§05): puede empeorar la velocidad del operador. Mitigar midiendo filas por pantalla en una tabla real antes de la fase 2.</li>
+    <li><b>Exportación y ordenación</b>: cada kind tiene que definir <code>format</code> y <code>sortValue</code>; si no, el CSV y el orden por la columna compuesta salen mal.</li>
+    <li><b>Contrato</b>: añadir tipos al núcleo exige ADR y actualizar <code>component-entity-view.md</code>; es trabajo, no solo código.</li>
+    <li><b>Permisos</b>: costo y margen en la lista. Decidir antes de maquetar.</li>
+  </ul>
+
+  <h3>Pre-vuelo anti-slop (conteo mecánico del skill)</h3>
+  <div class="box scroll"><table class="matrix">
+    <thead><tr><th>Control</th><th>Meta</th><th>Maquetas de este informe</th></tr></thead>
+    <tbody>
+      <tr><td>Tonos de acento</td><td>1</td><td>K100 como primario + semánticos (cyan solo como intent «info»)</td></tr>
+      <tr><td>Radios distintos</td><td>escala declarada</td><td>8 px atómicos / 12 px contenedores (DESIGN.md §2.6)</td></tr>
+      <tr><td>Emoji en la interfaz</td><td>0</td><td>0 (los símbolos ▤ ▭ son marcadores de maqueta)</td></tr>
+      <tr><td>Gradientes sin motivo</td><td>0</td><td>0 (el único degradado es el semicírculo de «medio completado»)</td></tr>
+      <tr><td>Etiquetas duplicadas para la misma intención</td><td>0</td><td>«por cobrar» / «saldo»: unificar en la implementación</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="limites">
+  <h2><span class="n">08</span>Límites de este análisis</h2>
+  <ul class="ev" style="font-size:14px">
+    <li><b>No vi la aplicación renderizada.</b> No hay capturas de las tablas reales; el diagnóstico sale de las definiciones de entidad, los tipos y los serializers. «Aspecto AI slop» está interpretado desde la estructura, no medido contra capturas.</li>
+    <li><b>Sin imagen objetivo generada.</b> El skill pide partir de una imagen realista; no tengo herramienta de generación en esta sesión. Las maquetas son HTML propio con los tokens del repo y datos inventados.</li>
+    <li><b>Contrastes y accesibilidad no auditados.</b> Los tonos de texto secundario a 11,5 px hay que validarlos contra <code>intent-text-contrast.contract.test.ts</code>.</li>
+    <li><b>Cobertura de serializers parcial.</b> Revisé en detalle <code>InvoiceListSerializer</code>, <code>ContactListSerializer</code>, <code>WorkOrderListSerializer</code> y el tipo de producto; el resto de entidades solo con el análisis estático de campos declarados vs columnas.</li>
+    <li>Los números (111, 670, 26…) salen de un script sobre <code>*.entity.ts(x)</code>; los campos <code>f.value</code> de features cuentan como «value» sin distinguir su tipo concreto.</li>
+  </ul>
+</section>
+
+<footer>Informe generado para ERPGrafico · archivo local <code>audit/tablas-clientview-analisis.html</code>. No está publicado ni commiteado.</footer>
+</main>
+</body>
+</html>

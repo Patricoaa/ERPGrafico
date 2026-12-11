@@ -183,6 +183,7 @@ Descarga las imágenes, levanta el stack (las migraciones corren solas), reinici
 ```bash
 docker compose -f docker-compose.prod.yml -p erpgrafico-prod exec -e DEBUG=1 backend python manage.py setup_demo_data
 ```
+Con `--with-transactions` (o `DEMO_WITH_TRANSACTIONS=1`) también crea operaciones: pedidos, facturas, cobros, OT, compras y una caja POS.
 Crea usuarios (`admin`, `gerente`, `ventas`, …) con la clave **`111111`**. Por eso **Access (sección 8) va antes de publicar**.
 
 Prueba por túnel SSH: `ssh -L 8080:localhost:8080 oracle-stg` y abre `http://localhost:8080`.
