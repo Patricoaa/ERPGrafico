@@ -90,6 +90,8 @@ export const treasuryAccountEntity = defineEntity<TreasuryAccount>()((f) => ({
     label: "treasury.treasuryaccount",
     fields: {
         name: f.text("name", { label: "Nombre de Cuenta" }),
+        // The name leads; the type qualifies it instead of taking a column.
+        identity: f.stack((a) => ({ primary: a.name, secondary: a.account_type_display || a.account_type }), { label: "Cuenta", orderBy: "name" }),
         accountType: f.text((a) => a.account_type_display || a.account_type, { label: "Tipología", tone: "secondary" }),
         linkedAccount: f.text((a) => (a.account_name ? `${a.account_code} - ${a.account_name}` : "Sin vincular"), { label: "Cuenta Contable", tone: "secondary" }),
         ledgerAccount: f.text(ledgerAccountLabel, { label: "Cuenta Contable", tone: "secondary" }),
@@ -126,7 +128,7 @@ export const treasuryAccountEntity = defineEntity<TreasuryAccount>()((f) => ({
 }))
 
 export const treasuryAccountViews = treasuryAccountEntity.views({
-    table: { columns: ["name", "accountType", "isActive", "linkedAccount", "links", "balance"], primary: "name" },
+    table: { columns: ["identity", "linkedAccount", "links", "balance"], primary: "identity" },
     card: {
         code: "ledgerAccount",
         title: "name",

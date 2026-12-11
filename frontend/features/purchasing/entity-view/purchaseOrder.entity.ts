@@ -71,7 +71,7 @@ export const purchaseOrderEntity = defineEntity<PurchaseOrderAPI>()((f) => ({
 }))
 
 export const purchaseOrderViews = purchaseOrderEntity.views({
-    table: { primary: "folio", columns: ["date", "folio", "supplier", "expected", "warehouse", "hub", "total"] },
+    table: { primary: "folio", columns: ["folio", "date", "supplier", "expected", "hub", "total"] },
     card: {
         title: "folio",
         subtitle: ["supplier", "date"],
