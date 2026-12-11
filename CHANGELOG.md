@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.181](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.180...v0.4.181) (2026-12-11)
+
+
+### ✨ Features
+
+* **demo:** setup_demo_data --with-transactions siembra pedidos, facturas, cobros, OT, compras y POS ([f9f3b55](https://github.com/Patricoaa/ERPGrafico/commit/f9f3b553b5a44be432f4ab632e9ad2179b940d60))
+
+
+### ⚙️ Refactors
+
+* **inventory:** la nota de LdM de variantes pasa a Section.Note y SectionNote se compacta ([d6787f1](https://github.com/Patricoaa/ERPGrafico/commit/d6787f14dcd9859d7c63f91cd5dfc563d7a01b25))
+
+
+### 📚 Documentation
+
+* **audit:** borrador del análisis de tablas de los ClientView ([6db4340](https://github.com/Patricoaa/ERPGrafico/commit/6db43408c88c37fba0b7ba0f9f3c1ff489f7550d))
+
 ### [0.4.180](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.179...v0.4.180) (2026-12-11)
 
 
