@@ -173,6 +173,17 @@ export function registerCoreValueKinds(): void {
                 </div>
             )
         },
+        // The row's primary cell sits inside a link: spans only, two lines, each one truncating.
+        inline: ({ value }) => {
+            if (!value || isMissing(value.primary)) return <DataCell.Empty inline />
+            const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
+            return (
+                <span className="flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left">
+                    <DataCell.Text inline align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={value.primary}>{value.primary}</span></DataCell.Text>
+                    {detail ? <DataCell.Secondary inline align="start" className="min-w-0 max-w-full"><span className="min-w-0 truncate" title={detail}>{detail}</span></DataCell.Secondary> : null}
+                </span>
+            )
+        },
     })
 
     registerValueKind("tags", {
