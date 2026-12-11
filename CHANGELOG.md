@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.180](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.179...v0.4.180) (2026-12-11)
+
+
+### 📚 Documentation
+
+* **agents:** los agentes usan el dev de Oracle; service token para Playwright; salvaguarda de Access en dev-up ([713b72b](https://github.com/Patricoaa/ERPGrafico/commit/713b72be0cafafee1028eaafa449e9533b96fc9f))
+
+
+### 🐛 Bug Fixes
+
+* **heartbeat:** evitar falsa alarma por SIGPIPE con pipefail al comprobar contenedores ([6374b7e](https://github.com/Patricoaa/ERPGrafico/commit/6374b7e1d69090a5fe2518d3db62b2381fc1ca27))
+
 ### [0.4.179](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.178...v0.4.179) (2026-12-11)
 
 
