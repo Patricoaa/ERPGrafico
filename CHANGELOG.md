@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.182](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.181...v0.4.182) (2026-12-11)
+
+
+### ✨ Features
+
+* **audit:** script que cruza entidades, tipos TS y serializers, con su informe ([af3e416](https://github.com/Patricoaa/ERPGrafico/commit/af3e416b20263d45fe05b3c9d314e22687545196))
+
+
+### 📚 Documentation
+
+* **audit:** análisis de tablas con capturas reales del dev server y alcance acordado ([efbcc83](https://github.com/Patricoaa/ERPGrafico/commit/efbcc8317f69b2140c02a88f06054a92c34a7e5f))
+* **audit:** confirma en pantalla los candidatos de la auditoría de datos ([6ce1c87](https://github.com/Patricoaa/ERPGrafico/commit/6ce1c8755e0270efa25dba32f5351f13fdcb3a1d))
+
 ### [0.4.181](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.180...v0.4.181) (2026-12-11)
 
 
