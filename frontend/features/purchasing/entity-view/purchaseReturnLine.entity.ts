@@ -5,7 +5,7 @@ export interface PurchaseReturnLine {
     id: number
     product: number | null
     product_name: string | null
-    quantity_returned: number
+    quantity: number
     uom_name: string | null
     stock_move: number | null
     stock_move_document: DocumentRef | null
@@ -21,7 +21,7 @@ export const purchaseReturnLineEntity = defineEntity<PurchaseReturnLine>()((f) =
             (l) => l.product ? { label: "inventory.product", id: l.product, display: l.product_name ?? "" } : null,
             { ...fixed, label: "Producto", fallback: (l) => l.product_name ?? undefined },
         ),
-        quantity: f.quantity("quantity_returned", { ...fixed, label: "Cantidad devuelta", uom: (l) => l.uom_name }),
+        quantity: f.quantity("quantity", { ...fixed, label: "Cantidad devuelta", uom: (l) => l.uom_name }),
         stockMove: docRef(
             f,
             (l) => l.stock_move_document

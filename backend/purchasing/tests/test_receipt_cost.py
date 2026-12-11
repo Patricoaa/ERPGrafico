@@ -66,3 +66,12 @@ def test_cost_does_not_add_queries_per_row(client, db):
     with CaptureQueriesContext(connection) as many:
         client.get(URL)
     assert len(many) == len(few)
+
+
+def test_receipt_lines_send_their_uom_name(client, db):
+    warehouse = Warehouse.objects.create(name="Bodega", code="WH-D")
+    supplier = Contact.objects.create(name="Prov", tax_id="55555555-5")
+    receipt = _receipt(supplier, warehouse, ["3"])
+
+    row = next(r for r in client.get(URL).json()["results"] if r["id"] == receipt.id)
+    assert row["lines"][0]["uom_name"] == "unidad"

@@ -70,6 +70,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
     lines = serializers.SerializerMethodField()
     supplier_name = serializers.CharField(source="supplier.name", read_only=True)
     warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
     total_paid = serializers.SerializerMethodField()
     # ADR-0084: eje de pago separado del estado del documento (UNPAID · PARTIAL · PAID)
     payment_status = serializers.CharField(read_only=True)
@@ -106,6 +107,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             "warehouse_name",
             "date",
             "status",
+            "status_display",
             "receiving_status",
             "invoicing_status",
             "receipt_date",
@@ -249,6 +251,7 @@ class WritePurchaseOrderSerializer(serializers.ModelSerializer):
 class PurchaseReceiptLineSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
+    uom_name = serializers.CharField(source="uom.name", read_only=True)
     # Movimiento de stock como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     stock_move_document = serializers.SerializerMethodField()
 

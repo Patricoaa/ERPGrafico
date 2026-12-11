@@ -432,19 +432,21 @@ La entidad declara los campos una vez (§4) y el layout por superficie. Estas cu
 
 | | |
 |---|---|
-| **Tabla** | producto (`f.stack`: nombre + código) · `quantity` · `unitPrice` · estado de cumplimiento (entregado/facturado) · `subtotal` (`f.money`, a la derecha) |
-| **Stack** | Producto: nombre y código/SKU debajo |
+| **Tabla** | producto · `quantity` · `unitPrice` · estado de cumplimiento (entregado/facturado) · `subtotal` (`f.money`, a la derecha) |
+| **Producto** | Se mantiene como `docRef` (enlace a la ficha). **No se apila**: `f.stack` renderiza texto y perdería el enlace. El código del producto no se añade como columna salvo que la línea lo necesite. |
 | **Card** | Rara vez: las líneas se muestran como tabla de solo lectura dentro de la ficha |
 | **Ejemplo** | `orderLineEntity` (`orderLineViews`); sin footer, los totales viven en `DocumentTotalsSummary` |
+
+Hallazgos de la verificación en pantalla (OV-34 en el dev server): el nombre del producto ("Impresión B/N") se parte en dos líneas porque su columna queda angosta frente a las de cantidad, entregado y facturado; el ancho de columnas de las tablas de solo lectura de las fichas está pendiente de revisar.
 
 ### 12.5 Movimiento (tesorería, contabilidad, stock)
 
 | | |
 |---|---|
-| **Tabla** | folio (`f.code`, principal) · tipo · `date` · descripción o cuentas (`f.stack`: origen → destino) · `amount` (`f.flow`, con signo, a la derecha) |
-| **Stack** | Concepto arriba y método debajo, o las cuentas involucradas |
-| **Card** | `rail` = dirección (entrada, salida, traspaso) · `title` = folio · `subtitle` = método y fecha · `trailing` = monto |
-| **Ejemplo** | `treasuryMovementEntity` |
+| **Tabla** | folio (`f.code`, principal) · tipo · `date` · método · cuentas (origen → destino) · `amount` (`f.flow`, con signo, a la derecha) |
+| **Stack** | No hace falta: las cuentas ya son un valor propio y el método es un dato corto que se compara entre filas. Se apila solo un concepto largo bajo la descripción. |
+| **Card** | `rail` = dirección (entrada, salida, traspaso) · `title` = folio · `subtitle` = método y fecha · `trailing` = monto · `meta` = cuentas |
+| **Ejemplo** | `treasuryMovementEntity`: ya cumple la receta; no requirió cambios. |
 
 ### 12.6 Cómo migrar una entidad a su receta
 
@@ -455,4 +457,4 @@ La entidad declara los campos una vez (§4) y el layout por superficie. Estas cu
 5. Verificar en el dev server con refresco forzado (Ctrl+Shift+R), en tabla y en card, y guardar la captura nueva junto a la anterior.
 6. `npm run type-check`, `npm run lint` y los tests de la feature.
 
-**Estado:** las recetas se probaron en tabla en OT, contactos y productos. Las cards de maestro y la línea de detalle con `stack` están sin verificar en pantalla.
+**Estado:** las recetas de maestro y documento se probaron en tabla (OT, contactos, productos, documentos). La card de contactos y la de OT se verificaron en pantalla: las cards no usan `stack`, siguen declarándose con `title`/`subtitle`/`meta`, y por eso hay que cuidar que la tabla y la card muestren el mismo título (en OT se compartió con `jobTitle`).

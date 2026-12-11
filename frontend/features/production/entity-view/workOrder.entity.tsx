@@ -63,6 +63,11 @@ function quantityLabel(workOrder: WorkOrder): string {
     return workOrder.uom_name ? `${quantity} ${workOrder.uom_name}` : quantity
 }
 
+/** Title of the job without the `- OV-xx` suffix: the sale order has its own column (table) and meta (card). */
+function jobTitle(w: WorkOrder): string {
+    return (w.product_description || w.description || "").replace(/\s*-\s*OV-\d+\s*$/, "")
+}
+
 // ─── Entity definition ──────────────────────────────────────────────────────
 
 export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
@@ -76,12 +81,12 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
         ),
         startDate: f.date("start_date", { label: "Fecha Inicio" }),
         // stage_data.product_description is only set by the manufacturing dialog; `description` is the work order's own title.
-        productDescription: f.text((w) => w.product_description || w.description || "", { label: "Descripción del Trabajo" }),
+        productDescription: f.text(jobTitle, { label: "Descripción del Trabajo" }),
         // One identity per row: the title (without the `- OV-xx` suffix the sale order column already shows),
         // then who it is for and how much. Replaces the Descripción + Cliente + Cantidad trio.
         job: f.stack(
             (w) => ({
-                primary: (w.product_description || w.description || "").replace(/\s*-\s*OV-\d+\s*$/, ""),
+                primary: jobTitle(w),
                 secondary: w.sale_customer_name,
                 meta: quantityLabel(w) || null,
             }),

@@ -433,6 +433,15 @@ class DemoTransactions:
                 # Una OT que no puede seguir (aprobaciones pendientes) simplemente se queda en su etapa.
                 if not self._step(f"OT {work_order.number}", lambda w=work_order: self._advance(w), quiet=True):
                     break
+        self._schedule_work_orders(orders)
+
+    def _schedule_work_orders(self, orders: list[WorkOrder]) -> None:
+        """Fechas de entrega repartidas (atrasadas, próximas, lejanas y sin fecha) para que la lista no salga vacía."""
+        offsets = (-4, 2, 5, None, -1, 9, 3, 14, None, 1, -2)
+        for i, work_order in enumerate(orders):
+            offset = offsets[i % len(offsets)]
+            if offset is not None:
+                WorkOrder.objects.filter(pk=work_order.pk).update(estimated_completion_date=self.today + timedelta(days=offset))
 
     def _advance(self, work_order: WorkOrder) -> bool:
         work_order.refresh_from_db()

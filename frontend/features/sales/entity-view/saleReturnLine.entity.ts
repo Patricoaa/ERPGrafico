@@ -5,7 +5,7 @@ export interface SaleReturnLine {
     id: number
     product: number | null
     product_name: string | null
-    quantity_returned: number
+    quantity: number
     uom_name: string | null
 }
 
@@ -19,7 +19,7 @@ export const saleReturnLineEntity = defineEntity<SaleReturnLine>()((f) => ({
             (l) => l.product ? { label: "inventory.product", id: l.product, display: l.product_name ?? "" } : null,
             { ...fixed, label: "Producto", fallback: (l) => l.product_name ?? undefined },
         ),
-        quantity: f.quantity("quantity_returned", { ...fixed, label: "Cantidad devuelta", uom: (l) => l.uom_name }),
+        quantity: f.quantity("quantity", { ...fixed, label: "Cantidad devuelta", uom: (l) => l.uom_name }),
     },
 }))
 

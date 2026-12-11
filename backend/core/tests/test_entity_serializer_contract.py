@@ -7,7 +7,7 @@ falla; uno corregido también falla hasta borrarlo de la lista, para que no vuel
 
 Falsos positivos conocidos (el emparejamiento es por nombre y una entidad puede usar varios
 serializers): `treasuryMovementEntity.*` (se usa en la ficha de sesión POS, otro serializer),
-`workOrderEntity.product_description` y `productEntity.image` (la lectura tiene respaldo `||`/`??`),
+`productEntity.image` (la lectura tiene respaldo `||`/`??`),
 `productVariantEntity.has_active_bom` (las variantes salen del detalle del producto, que sí lo envía).
 
 El análisis es determinista: archivos ordenados y el tipo de cada entidad se resuelve por su `import`; si el tipo es un alias
@@ -35,10 +35,6 @@ KNOWN = {
     "productVariantEntity.has_active_bom",
     "purchaseInvoiceEntity.supplier",
     "purchaseNoteEntity.supplier_name",
-    "purchaseOrderEntity.status_display",
-    "purchaseReceiptLineEntity.uom_name",
-    "purchaseReturnLineEntity.quantity_returned",
-    "saleReturnLineEntity.quantity_returned",
     "statementEntity.lines",
     "statementLineEntity.matched_payment_info",
     "terminalBatchEntity.batch_number",
@@ -47,7 +43,6 @@ KNOWN = {
     "treasuryMovementEntity.created_by_name",
     "treasuryMovementEntity.justify_reason_display",
     "treasuryMovementEntity.notes",
-    "workOrderEntity.product_description",
 }
 
 
