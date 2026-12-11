@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.189](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.188...v0.4.189) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 1 de las recetas — columnas de las pantallas más usadas ([f6aec20](https://github.com/Patricoaa/ERPGrafico/commit/f6aec205eb92a62cefa77bf02b8c0929229ea1ad))
+
 ### [0.4.188](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.187...v0.4.188) (2026-12-11)
 
 
