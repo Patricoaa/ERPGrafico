@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.186](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.185...v0.4.186) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **audit:** el test de contrato deja de depender del orden de los archivos ([1eb086d](https://github.com/Patricoaa/ERPGrafico/commit/1eb086d8a9864c3d484bf055b6770932e1d093a4))
+
 ### [0.4.185](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.184...v0.4.185) (2026-12-11)
 
 
