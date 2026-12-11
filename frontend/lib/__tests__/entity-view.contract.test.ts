@@ -62,6 +62,7 @@ const SURFACE_FILES = collect("components/entity-view/surfaces")
 const CORE_KINDS = [
     "text", "code", "number", "quantity", "money", "flow", "date", "dateRange",
     "status", "hubStatus", "contact", "tags", "progress", "stack", // ADR-0206
+    "dueDate", // ADR-0208 (Gate B: treasury ×4, finance, purchasing)
 ]
 
 describe("entity-view core stays small", () => {

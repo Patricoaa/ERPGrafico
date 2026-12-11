@@ -43,7 +43,7 @@ export const checkEntity = defineEntity<Check>()((f) => ({
     fields: {
         folio: f.code("display_id", { label: "Folio" }),
         checkNumber: f.text("check_number", { label: "# Cheque" }),
-        dueDate: f.date("due_date", { label: "Vencimiento" }),
+        dueDate: f.value("dueDate", (c) => ({ date: c.due_date, open: ["RECEIVED", "ISSUED", "IN_PORTFOLIO", "DEPOSITED"].includes(c.status) }), { label: "Vencimiento", orderBy: "due_date" }),
         amount: f.money("amount", { label: "Monto" }),
         saleOrder: f.value("checkSaleOrder", (c) => c, { label: "OV Asociada" }),
         status: f.status((c) => ({ status: c.status, label: c.status_display }), { label: "Estado" }),

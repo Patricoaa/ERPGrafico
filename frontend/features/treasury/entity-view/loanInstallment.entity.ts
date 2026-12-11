@@ -13,7 +13,7 @@ export const loanInstallmentEntity = defineEntity<LoanInstallmentRow>()((f) => (
     rowId: (r) => String(r.id),
     fields: {
         num: f.number("number", { ...fixed, label: "#" }),
-        dueDate: f.date("due_date", { ...fixed, label: "Vencimiento" }),
+        dueDate: f.value("dueDate", (r) => ({ date: r.due_date, open: ["PENDING", "PARTIAL", "OVERDUE"].includes(r.status) }), { ...fixed, label: "Vencimiento" }),
         principal: f.money("principal_amount", { ...fixed, label: "Capital" }),
         interest: f.money("interest_amount", { ...fixed, label: "Interés" }),
         others: f.money(

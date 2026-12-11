@@ -30,7 +30,7 @@ export const cashFlowMaturityEntity = defineEntity<MaturityRow>()((f) => ({
             intent: m.direction === "INBOUND" ? "success" : "destructive",
         }), { label: "Tipo", sortable: false }),
         label: f.text("label", { label: "Descripción", sortable: false }),
-        dueDate: f.date("due_date", { label: "Vencimiento" }),
+        dueDate: f.value("dueDate", (m) => ({ date: m.due_date, open: true }), { label: "Vencimiento", orderBy: "due_date" }),
         amount: f.flow("amount", { label: "Monto", direction: (m) => (m.direction === "INBOUND" ? "inflow" : "outflow"), showIcon: false }),
     },
 }))

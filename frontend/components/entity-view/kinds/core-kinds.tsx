@@ -8,6 +8,7 @@ import {
     formatFlow,
     formatMoneyValue,
     formatNumber,
+    dueHint,
     formatRelativeDay,
     formatProgress,
     progressTone,
@@ -46,6 +47,12 @@ const isLoudStatus = (value: { status: string; intent?: string }): boolean => {
 let registered = false
 
 /** Registers the core kinds. Idempotent; called on module evaluation (barrel side-effect import). */
+const DUE_TONE = {
+    overdue: "text-destructive-text font-semibold",
+    soon: "text-warning-text",
+    later: "text-muted-foreground",
+} as const
+
 export function registerCoreValueKinds(): void {
     if (registered) return
     registered = true
@@ -136,6 +143,23 @@ export function registerCoreValueKinds(): void {
                 <div className="flex min-w-0 flex-col gap-0.5">
                     {cell}
                     <DataCell.Secondary size="2xs" weight="normal" align={align}>{relative}</DataCell.Secondary>
+                </div>
+            )
+        },
+    })
+
+    registerValueKind("dueDate", {
+        format: (v) => formatDate(v.date),
+        sortValue: (v) => v.date ?? null,
+        render: ({ value, align }) => {
+            const cell = <DataCell.Date value={value.date ?? null} align={align} />
+            const hint = dueHint(value.date, value.open)
+            if (!hint) return cell
+            // The words carry the state, colour only reinforces it (AX-7). Two lines: the row grows.
+            return (
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    {cell}
+                    <DataCell.Secondary size="2xs" weight="normal" align={align} className={DUE_TONE[hint.tone]}>{hint.text}</DataCell.Secondary>
                 </div>
             )
         },

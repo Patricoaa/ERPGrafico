@@ -57,6 +57,7 @@ Este contrato rige **todo código nuevo o migrado** que presenta una colección 
 | `tags` | `readonly string[] \| null` | `domain` | start | texto |
 | `progress` | `{ done, total } \| null` | `format: "percent" \| "ratio"` | start | `done/total` |
 | `stack` | `{ primary, secondary?, meta? } \| null` | — | start | título en semibold, debajo `secondary · meta` (ADR-0206) |
+| `dueDate` | `{ date, open }` | — | start | fecha; mientras `open`, debajo «vencido hace N d» / «vence en N d» / «en N d» (ADR-0208) |
 
 **Gobierno (Puerta B):** un kind entra al núcleo **solo** cuando lo usan ≥3 entidades de ≥2 features. Si no, es una **extensión de la feature** (§3). El conjunto del núcleo lo fija `lib/__tests__/entity-view.contract.test.ts` (`CORE_KINDS`).
 

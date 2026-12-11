@@ -17,7 +17,7 @@ export const creditCardStatementEntity = defineEntity<CreditCardStatement>()((f)
             { label: "Facturado" },
         ),
         cutOffDate: f.date("cut_off_date", { label: "Cierre" }),
-        dueDate: f.date("due_date", { label: "Vencimiento" }),
+        dueDate: f.value("dueDate", (s) => ({ date: s.due_date, open: ["OPEN", "PARTIALLY_PAID", "OVERDUE"].includes(s.status) }), { label: "Vencimiento", orderBy: "due_date" }),
         status: f.status(
             (s) => ({ status: s.status, label: s.status_display }),
             { label: "Estado" },
