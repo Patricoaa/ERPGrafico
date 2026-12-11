@@ -68,6 +68,15 @@ while :; do
 done
 echo "API respondiendo (HTTP $code)."
 echo
+# Salvaguarda: el dev tiene DEBUG=1 y usuarios de demostración con clave conocida; nunca debe quedar publicado sin Cloudflare Access.
+# Desde la VM no hay excepciones por IP: un 200 aquí significa que cualquiera en internet ve la aplicación.
+access=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://${DEV_DOMAIN}/" 2>/dev/null || true)
+case "$access" in
+  302|401|403) echo "Acceso público: protegido por Cloudflare Access (HTTP $access)." ;;
+  200) printf '\033[31m[AVISO GRAVE]\033[0m https://%s responde 200 SIN Cloudflare Access: cualquiera ve el dev (DEBUG=1, claves de demostración conocidas).\n  Crea la aplicación de Access (docs/30-playbooks/remote-dev-server.md §11) o apaga con scripts/dev-down.sh.\n' "$DEV_DOMAIN" >&2 ;;
+  *) echo "Acceso público: https://${DEV_DOMAIN} aún sin publicar o no comprobable (HTTP ${access:-sin respuesta})." ;;
+esac
+echo
 echo "Dev server encendido. La primera vez Next compila cada ruta al abrirla (lento)."
 echo "  Por Cloudflare: https://${DEV_DOMAIN}   ·   por Tailscale: http://<ip-tailscale>:8081"
 echo "  Datos de demostración (solo la primera vez):"
