@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.188](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.187...v0.4.188) (2026-12-11)
+
+
+### ✨ Features
+
+* **entity-view:** fase 0 de las recetas — datos que faltaban y evidencia de línea y movimiento ([101319e](https://github.com/Patricoaa/ERPGrafico/commit/101319e6db727604bf52611b37de12a55b02370d))
+
 ### [0.4.187](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.186...v0.4.187) (2026-12-11)
 
 
