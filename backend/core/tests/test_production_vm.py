@@ -76,7 +76,9 @@ def test_prod_has_no_autodeploy_timer_and_sets_erp_env(tmp_path):
     result = _bootstrap(tmp_path, "--dry-run", "--ref", FAKE_SHA, "--skip", "base,docker,swap,tailscale,firewall,files,env,tunnel")
     assert result.returncode == 0, result.stderr
     assert "ERP_ENV=prod" in result.stdout
-    assert "Timer omitido" in result.stdout and "enable --now erp-autodeploy.timer" not in result.stdout
+    assert "Timer de despliegue omitido" in result.stdout and "enable --now erp-autodeploy.timer" not in result.stdout
+    # En su lugar, producción instala el latido hacia Healthchecks.io
+    assert "instalar el timer erp-heartbeat" in result.stdout
 
 
 def test_images_workflow_builds_prod_frontend_only_with_its_variable():

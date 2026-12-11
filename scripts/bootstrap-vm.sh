@@ -196,12 +196,15 @@ DEPLOY_FILES=(
   scripts/erp-shell.sh
   scripts/install-shell.sh
   scripts/erp-backup.sh
+  scripts/erp-heartbeat.sh
   deploy/backup/env.backup.example
   deploy/backrest/docker-compose.yml
   deploy/systemd/erp-autodeploy.service
   deploy/systemd/erp-autodeploy.timer
   deploy/systemd/erp-backup.service
   deploy/systemd/erp-backup.timer
+  deploy/systemd/erp-heartbeat.service
+  deploy/systemd/erp-heartbeat.timer
 )
 
 step_files() {
@@ -352,7 +355,9 @@ step_tunnel() {
 step_timer() {
   log "Despliegue automático (timer de systemd)"
   if [ "$ENV_NAME" = "prod" ]; then
-    info "Producción NO se despliega sola: usa ./scripts/deploy-prod.sh sha-<7> (pide confirmación). Timer omitido."
+    info "Producción NO se despliega sola: usa ./scripts/deploy-prod.sh sha-<7> (pide confirmación). Timer de despliegue omitido."
+    log "Latido de producción (timer de systemd)"
+    if [ "$DRY" = 1 ]; then info "[dry-run] instalar el timer erp-heartbeat"; else DIR="$DIR" bash "$DIR/scripts/erp-heartbeat.sh" install || warn "no pude instalar el latido: ejecútalo a mano (erp-heartbeat.sh install)"; fi
     return 0
   fi
   local unit

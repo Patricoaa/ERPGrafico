@@ -298,6 +298,26 @@ Sin esto, un despliegue fallido o una VM caída solo se ven si miras. `staging-a
    ```
 4. Comprueba en la web del check que pasó a **Up**. Para probar el aviso de fallo, `curl -fsS https://hc-ping.com/<uuid>/fail` y espera el correo;
    después otro ping normal lo deja en verde.
+
+#### Latido de producción
+
+Producción no tiene timer de despliegue, así que tiene su propio **latido**: `erp-heartbeat.timer` ejecuta cada 5 minutos `scripts/erp-heartbeat.sh`, que comprueba que
+la API responde (el login contesta 400 a una petición vacía) y que los 7 contenedores están en marcha. Si todo está bien envía el ping; si algo falla envía `/fail`
+con el motivo («contenedor detenido: celery-worker»); si la VM cae o el timer muere, el ping simplemente no llega y Healthchecks avisa al vencer el margen.
+
+1. En Healthchecks crea un check **distinto** al de pruebas: nombre `erp-produccion`, **Period 5 minutes**, **Grace Time 15 minutes**. Copia su ping URL.
+2. En la VM de producción:
+   ```bash
+   echo 'HEALTHCHECK_URL=https://hc-ping.com/<uuid-de-produccion>' > ~/.erp-deploy.env && chmod 600 ~/.erp-deploy.env
+   cd ~/erp/scripts && for f in erp-heartbeat.sh staging-status.sh; do curl -fsSLO https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/$f; done; chmod +x *.sh
+   mkdir -p ~/erp/deploy/systemd && cd ~/erp/deploy/systemd && for f in erp-heartbeat.service erp-heartbeat.timer; do curl -fsSLO https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/deploy/systemd/$f; done
+   ~/erp/scripts/erp-heartbeat.sh install          # instala y activa el timer
+   ~/erp/scripts/staging-status.sh | tail -8       # «latido a Healthchecks.io cada 5 min»
+   ```
+3. En la web del check debe pasar a **Up** en unos minutos. Prueba el aviso: `docker stop erpgrafico-prod-celery-worker-1`, espera el correo del `/fail` (máx. 5 min) y
+   `docker start erpgrafico-prod-celery-worker-1`.
+
+El latido ve la VM por dentro: **no** detecta un túnel de Cloudflare caído ni un fallo de DNS o certificado. Eso lo cubre el monitor externo (§15b).
 5. Añade un monitor de disponibilidad externo (UptimeRobot, gratis) sobre la dirección pública. Detrás de Cloudflare Access solo
    verá la pantalla de acceso (HTTP 200/302), lo que sirve para saber que el túnel vive pero no que la API responda; eso lo cubre el check anterior.
    `/api/healthz/` no existe en este backend (da 404).
