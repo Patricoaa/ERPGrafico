@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { resolveStatus, type BadgeIntent } from "@/lib/badge-resolvers"
-import { ENTITY_REGISTRY, getEntityIcon, type ViewPolicy } from "@/lib/entity-registry"
+import { getEntityIcon } from "@/lib/entity-registry"
 import type { FacetCounts } from "@/lib/facets"
 import { cn } from "@/lib/utils"
 import {
@@ -80,6 +80,9 @@ interface CollectionContextValue<T extends CollectionRow> {
     facets: FacetCounts | null
     /** Columns of the mounted table layout (registered by the table surface) and the ones the user hid. */
     tableColumns: { ids: readonly string[]; primary: string } | null
+    /** `Collection.View` was given a `card` layout: the toolbar offers the card toggle (ADR-0210). */
+    hasCard: boolean
+    registerCard: (hasCard: boolean) => void
     registerTableColumns: (columns: { ids: readonly string[]; primary: string } | null) => void
     hiddenColumns: ReadonlySet<string>
     setColumnVisible: (id: string, visible: boolean) => void
@@ -164,6 +167,7 @@ function Root<T extends CollectionRow, F extends FieldMap<T>>({ collection, chil
         [controlledView, onViewChange],
     )
     const entity = collection.entity
+    const [hasCard, registerCard] = React.useState(false)
     const [tableColumns, registerTableColumns] = React.useState<{ ids: readonly string[]; primary: string } | null>(null)
     const [hiddenColumns, setColumnVisible] = useHiddenColumns(entity.label ?? entity.title)
     const flashId = useSavedRowFlash(entity.label, collection.table.getCoreRowModel().flatRows.map((row) => row.id))
@@ -197,6 +201,8 @@ function Root<T extends CollectionRow, F extends FieldMap<T>>({ collection, chil
         query: query ? eraseQuery(query) : null,
         facets: query?.facets ?? null,
         tableColumns,
+        hasCard,
+        registerCard,
         registerTableColumns,
         hiddenColumns,
         setColumnVisible,
@@ -290,7 +296,7 @@ export interface CollectionToolbarProps {
     children?: React.ReactNode
     /** Primary action: the only control after the divider. Wraps below search on narrow screens. */
     action?: React.ReactNode
-    /** Overrides the modes offered. Default: the entity's registry `viewPolicy.availableViews`. */
+    /** Overrides the modes offered. Default: table, plus cards when `Collection.View` has a `card` layout (ADR-0210). */
     views?: readonly CollectionViewMode[]
     /** Current filters, forwarded to the entity export hook (export-formats.md). */
     exportFilters?: Record<string, unknown>
@@ -298,27 +304,15 @@ export interface CollectionToolbarProps {
     extraActions?: readonly ToolbarExtraAction[]
 }
 
+const TABLE_MODES: readonly CollectionViewMode[] = ["table"]
+const CARD_MODES: readonly CollectionViewMode[] = ["table", "card"]
+
 const VIEW_BUTTONS = {
     table: { icon: Rows3, label: "Vista tabla", short: "Tabla" },
     card: { icon: LayoutGrid, label: "Vista tarjetas", short: "Tarjetas" },
     kanban: { icon: Kanban, label: "Vista kanban", short: "Kanban" },
     timeline: { icon: CalendarRange, label: "Vista cronograma", short: "Cronograma" },
 } as const
-
-const POLICY_TO_MODE: Record<ViewPolicy["availableViews"][number], CollectionViewMode> = {
-    list: "table",
-    card: "card",
-    grid: "card",
-    kanban: "kanban",
-    timeline: "timeline",
-}
-
-/** Modes the registry `viewPolicy` allows for an entity; unregistered (embedded) collections are table-only. */
-function policyModes(label: string | undefined): readonly CollectionViewMode[] {
-    const available = label !== undefined ? ENTITY_REGISTRY[label]?.viewPolicy?.availableViews : undefined
-    if (!available) return ["table"]
-    return [...new Set(available.map((view) => POLICY_TO_MODE[view]))]
-}
 
 function ExtraActionButton({ action }: { action: ToolbarExtraAction }) {
     const Icon = action.icon
@@ -374,7 +368,7 @@ function UtilityActions({ hasAnalytics, analyticsOpen, onAnalyticsOpen, exportSp
 
 function Toolbar({ children, action, views, exportFilters, extraActions = [] }: CollectionToolbarProps) {
     const ctx = useCollectionContext<CollectionRow>()
-    const allowed = views ?? policyModes(ctx.collection.entity.label)
+    const allowed = views ?? (ctx.hasCard ? CARD_MODES : TABLE_MODES)
     const exportSpec = ctx.collection.entity.export
     const resultCount = ctx.collection.status === "loading" ? null : ctx.collection.total
     const hasUtilities = ctx.hasAnalytics || !!exportSpec || extraActions.length > 0
@@ -638,6 +632,13 @@ function View<T extends CollectionRow, Id extends string>({ table, card, emptyTi
     const ctx = useCollectionContext<T>()
     const { status, truncated, total, table: model, paging, isFiltered } = ctx.collection
     const resolved = useResolvedSurface(surfaceOptions, paging)
+    // The toggle offers exactly the surfaces this view renders. Layout effect: no frame with a table-only toggle.
+    const { registerCard } = ctx
+    const declaresCard = !!card
+    React.useLayoutEffect(() => {
+        registerCard(declaresCard)
+        return () => registerCard(false)
+    }, [registerCard, declaresCard])
     // The page renders kanban / timeline itself.
     if (ctx.view === "kanban" || ctx.view === "timeline") return null
     const showsCards = ctx.view === "card" && !!card

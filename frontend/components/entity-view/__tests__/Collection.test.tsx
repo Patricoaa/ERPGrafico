@@ -349,3 +349,30 @@ describe("Collection.Toolbar export menu and result count", () => {
         expect(screen.getByText("total 2")).toBeInTheDocument()
     })
 })
+
+describe("Collection.Toolbar view toggle (ADR-0210)", () => {
+    function ToggleHarness({ card, toolbarViews }: { card: boolean; toolbarViews?: readonly ("table" | "card" | "kanban")[] }) {
+        const collection = useEntityCollection(entity, { rows })
+        return (
+            <Collection.Root collection={collection} label="Unidades de medida">
+                <Collection.Toolbar views={toolbarViews} />
+                <Collection.View table={views.table} card={card ? views.card : undefined} />
+            </Collection.Root>
+        )
+    }
+
+    it("offers cards when the view renders a card layout, whatever the registry says", () => {
+        render(<ToggleHarness card />)
+        expect(screen.getByRole("button", { name: "Vista tarjetas" })).toBeInTheDocument()
+    })
+
+    it("offers no card toggle when the view has no card layout, even if the registry policy allows cards", () => {
+        render(<ToggleHarness card={false} />)
+        expect(screen.queryByRole("button", { name: "Vista tarjetas" })).toBeNull()
+    })
+
+    it("an explicit `views` on the toolbar adds the page's own surfaces", () => {
+        render(<ToggleHarness card toolbarViews={["table", "card", "kanban"]} />)
+        expect(screen.getByRole("button", { name: "Vista kanban" })).toBeInTheDocument()
+    })
+})
