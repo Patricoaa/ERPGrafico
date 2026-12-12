@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.205](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.204...v0.4.205) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **dev:** apagar la caché persistente de Turbopack en el dev server de Oracle ([9f4b587](https://github.com/Patricoaa/ERPGrafico/commit/9f4b587a5a08d61f994c1077e2ba7a7ed69856d2))
+
 ### [0.4.204](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.203...v0.4.204) (2026-12-12)
 
 
