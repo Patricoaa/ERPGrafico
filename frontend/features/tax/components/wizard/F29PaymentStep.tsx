@@ -91,7 +91,7 @@ export function F29PaymentStep({ declaration, onChanged }: F29PaymentStepProps) 
                 <Banner
                     tone="info"
                     actions={
-                        <Button onClick={() => setIsRegisteringPayment(true)} className="bg-success hover:bg-success/90 text-success-foreground">
+                        <Button variant="ghost" onClick={() => setIsRegisteringPayment(true)}>
                             <Plus className="h-4 w-4 mr-2" />
                             Registrar Abono
                         </Button>

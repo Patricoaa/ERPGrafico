@@ -98,15 +98,15 @@ export function ApprovalRequestBanner({
                     {state === 'waiting' ? (
                         <>
                             {onCancel && (
-                                <Button variant="outline" onClick={onCancel} className={cn(btnBase, btnH)}>
+                                <Button variant="ghost" onClick={onCancel} className={cn(btnBase, btnH)}>
                                     Cancelar
                                 </Button>
                             )}
                             {approvalTaskId && onVerify && (
                                 <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     onClick={onVerify}
-                                    className={cn(btnBase, "border-border/60 shadow-card", btnH)}
+                                    className={cn(btnBase, btnH)}
                                 >
                                     Verificar
                                 </Button>
@@ -116,9 +116,9 @@ export function ApprovalRequestBanner({
                         <>
                             {onAdjust && (
                                 <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     onClick={onAdjust}
-                                    className={cn(btnBase, "border-border/60 shadow-card", btnH)}
+                                    className={cn(btnBase, btnH)}
                                 >
                                     Ajustar
                                 </Button>
@@ -133,9 +133,9 @@ export function ApprovalRequestBanner({
                             )}
                             {onRequest && (
                                 <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     onClick={onRequest}
-                                    className={cn(btnBase, "border-border/60 shadow-card", btnH)}
+                                    className={cn(btnBase, btnH)}
                                 >
                                     Solicitar
                                 </Button>

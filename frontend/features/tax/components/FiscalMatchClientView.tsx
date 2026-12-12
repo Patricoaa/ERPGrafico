@@ -112,7 +112,7 @@ function StartDateBanner() {
             className="shrink-0"
             title="Configure la fecha de inicio del cuadre"
             actions={
-                <Button asChild variant="outline">
+                <Button asChild variant="ghost">
                     <Link href="/accounting/rcv/cuadre?modal=settings&tab=cuadre">Ir a la configuración</Link>
                 </Button>
             }
