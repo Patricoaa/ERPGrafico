@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.217](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.216...v0.4.217) (2026-12-12)
+
+
+### ⚙️ Refactors
+
+* **entity-view:** retirar viewPolicy del registro (ADR-0210, [#682](https://github.com/Patricoaa/ERPGrafico/issues/682)) ([88bd1e0](https://github.com/Patricoaa/ERPGrafico/commit/88bd1e0b67267fab664be227ac1d674806f78c43))
+
 ### [0.4.216](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.215...v0.4.216) (2026-12-12)
 
 
