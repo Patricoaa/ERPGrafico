@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.228](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.227...v0.4.228) (2026-12-12)
+
+
+### ✨ Features
+
+* **layout:** muestra las iniciales de la empresa cuando no hay logo ([d40c982](https://github.com/Patricoaa/ERPGrafico/commit/d40c982bd8644cae7d46931a9de7f91eca6a15cc))
+* **layout:** mueve el botón de analítica a la barra de pestañas (ADR-0158 Enmienda 1) ([ccd1730](https://github.com/Patricoaa/ERPGrafico/commit/ccd1730f579860a71673c4c63d55ea6972eecc35))
+
+
+### 🐛 Bug Fixes
+
+* **media:** resolveMediaUrl devuelve cadena vacía y amplía los hosts de next/image ([840cffa](https://github.com/Patricoaa/ERPGrafico/commit/840cffaeba656053716aef2dee66d9b48386ccda))
+
+
+### 🚀 Maintenance
+
+* borra codemods de un solo uso de la raíz ([7be8b14](https://github.com/Patricoaa/ERPGrafico/commit/7be8b14bc1b836536196aacac39a5c7498ff1c81))
+
+
+### 📚 Documentation
+
+* **adr:** acepta ADR-0211 (Ruff fail-closed) ([b4a4c74](https://github.com/Patricoaa/ERPGrafico/commit/b4a4c74b463ab196bc4ae1741084aaf9d4600f8c)), closes [#705](https://github.com/Patricoaa/ERPGrafico/issues/705)
+
 ### [0.4.227](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.226...v0.4.227) (2026-12-12)
 
 
