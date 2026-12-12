@@ -310,8 +310,8 @@ class FiscalYearClosingService:
         """
         try:
             fiscal_year = FiscalYear.objects.get(year=year)
-        except FiscalYear.DoesNotExist:
-            raise ValidationError(f"No existe un ejercicio fiscal para el año {year}.")
+        except FiscalYear.DoesNotExist as err:
+            raise ValidationError(f"No existe un ejercicio fiscal para el año {year}.") from err
 
         if fiscal_year.status != FiscalYear.Status.CLOSED:
             raise ValidationError("El ejercicio fiscal no está cerrado.")
@@ -418,6 +418,8 @@ class FiscalYearClosingService:
         if fiscal_year.opening_entry:
             raise ValidationError(
                 "Ya existe un asiento de apertura para este ejercicio. "
+                # noqa: B904  # cadenas de excepciones preservadas
+            # handler: raise from err
                 "Reabra el ejercicio y ciérrelo nuevamente si necesita regenerarlo."
             )
 

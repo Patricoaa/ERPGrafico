@@ -172,7 +172,7 @@ class F29CalculationService:
             count = row["count"]
             dte_display = str(Invoice(dte_type=dte_type).get_dte_type_display())
 
-            def _add(store: dict[str, dict]) -> None:
+            def _add(store: dict[str, dict], dte_type: str, dte_display: str, total_net, count) -> None:
                 if dte_type not in store:
                     store[dte_type] = {"dte_type": dte_type, "dte_type_display": dte_display, "total": Decimal("0"), "count": 0}
                 store[dte_type]["total"] += total_net
@@ -187,10 +187,10 @@ class F29CalculationService:
                         debit_notes_taxed += total_net
                 elif is_exempt:
                     sales_exempt += total_net
-                    _add(sales_exempt_by_dte)
+                    _add(sales_exempt_by_dte, dte_type, dte_display, total_net, count)
                 else:
                     sales_taxed += total_net
-                    _add(sales_taxed_by_dte)
+                    _add(sales_taxed_by_dte, dte_type, dte_display, total_net, count)
             else:
                 if dte_type == Invoice.DTEType.NOTA_CREDITO:
                     if not is_exempt:
@@ -203,10 +203,10 @@ class F29CalculationService:
                     pass
                 elif is_exempt:
                     purchases_exempt += total_net
-                    _add(purchases_exempt_by_dte)
+                    _add(purchases_exempt_by_dte, dte_type, dte_display, total_net, count)
                 else:
                     purchases_taxed += total_net
-                    _add(purchases_taxed_by_dte)
+                    _add(purchases_taxed_by_dte, dte_type, dte_display, total_net, count)
 
         # Calculate net amounts
         net_taxed_sales = sales_taxed + debit_notes_taxed - credit_notes_taxed

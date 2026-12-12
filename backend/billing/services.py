@@ -245,15 +245,15 @@ class BillingService:
             from sales.models import SaleOrder
             try:
                 order = SaleOrder.objects.get(id=order_id)
-            except SaleOrder.DoesNotExist:
-                raise ValidationError("Order not found")
+            except SaleOrder.DoesNotExist as err:
+                raise ValidationError("Order not found") from err
             return BillingService.create_sale_invoice(order, dte_type, payment_method)
         else:
             from purchasing.models import PurchaseOrder
             try:
                 order = PurchaseOrder.objects.get(id=order_id)
-            except PurchaseOrder.DoesNotExist:
-                raise ValidationError("Order not found")
+            except PurchaseOrder.DoesNotExist as err:
+                raise ValidationError("Order not found") from err
 
             supplier_invoice_number = validated_data.get("supplier_invoice_number", "")
             document_attachment = validated_data.get("document_attachment")
@@ -1120,8 +1120,8 @@ class BillingService:
                     raise ValidationError(
                         f"La tarea de aprobación de crédito {task.id} aún no está completada."
                     )
-            except Task.DoesNotExist:
-                raise ValidationError("Tarea de aprobación de crédito no encontrada.")
+            except Task.DoesNotExist as err:
+                raise ValidationError("Tarea de aprobación de crédito no encontrada.") from err
         elif direct_credit_approval and user and user.has_perm("sales.approve_credit"):
             from workflow.services import WorkflowService
 

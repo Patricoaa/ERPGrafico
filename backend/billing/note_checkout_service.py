@@ -199,8 +199,8 @@ class NoteCheckoutService:
         # Get and validate corrected invoice
         try:
             corrected_invoice = Invoice.objects.get(id=corrected_invoice_id)
-        except Invoice.DoesNotExist:
-            raise ValidationError(f"Factura con ID {corrected_invoice_id} no existe.")
+        except Invoice.DoesNotExist as err:
+            raise ValidationError(f"Factura con ID {corrected_invoice_id} no existe.") from err
 
         # CRITICAL VALIDATION: Only from POSTED or PAID invoices
         if corrected_invoice.status != Invoice.Status.POSTED:
@@ -291,8 +291,8 @@ class NoteCheckoutService:
         for item in selected_items:
             try:
                 product = Product.objects.get(id=item["product_id"])
-            except Product.DoesNotExist:
-                raise ValidationError(f"Producto con ID {item['product_id']} no existe.")
+            except Product.DoesNotExist as err:
+                raise ValidationError(f"Producto con ID {item['product_id']} no existe.") from err
 
             quantity = Decimal(str(item["quantity"]))
 
@@ -423,8 +423,8 @@ class NoteCheckoutService:
         # Save logistics data
         try:
             warehouse = Warehouse.objects.get(id=warehouse_id)
-        except Warehouse.DoesNotExist:
-            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.")
+        except Warehouse.DoesNotExist as err:
+            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.") from err
 
         workflow.logistics_data = {
             "warehouse_id": warehouse_id,
@@ -1040,8 +1040,8 @@ class NoteCheckoutService:
         # 1. Validate Original Invoice
         try:
             corrected_invoice = Invoice.objects.get(id=original_invoice_id)
-        except Invoice.DoesNotExist:
-            raise ValidationError(f"Factura con ID {original_invoice_id} no existe.")
+        except Invoice.DoesNotExist as err:
+            raise ValidationError(f"Factura con ID {original_invoice_id} no existe.") from err
 
         if corrected_invoice.status != Invoice.Status.POSTED:
             raise ValidationError("Solo se pueden crear notas desde facturas Publicadas o Pagadas.")
