@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.202](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.201...v0.4.202) (2026-12-12)
+
+
+### ✨ Features
+
+* **entity-view:** fase 3b — hubStatus nombra la etapa siguiente ([#656](https://github.com/Patricoaa/ERPGrafico/issues/656)) ([3172eec](https://github.com/Patricoaa/ERPGrafico/commit/3172eec59145ead08185d5178f859a7593bf4404))
+
 ### [0.4.201](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.200...v0.4.201) (2026-12-11)
 
 
