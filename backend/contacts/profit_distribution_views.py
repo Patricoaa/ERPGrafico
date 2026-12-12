@@ -26,7 +26,7 @@ class ProfitDistributionResolutionViewSet(EditPolicyMixin, viewsets.ModelViewSet
     }
 
     def get_queryset(self):
-        qs = super().get_queryset().prefetch_related(
+        qs = super().get_queryset().select_related("approved_by", "executed_by").prefetch_related(
             "lines", "lines__partner", "lines__partner__equity_stakes", "lines__destinations", "payments"
         )
         qs = qs.annotate(result_snapshot_available=Case(

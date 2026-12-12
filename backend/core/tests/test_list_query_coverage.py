@@ -24,6 +24,141 @@ BACKEND = Path(settings.BASE_DIR)
 
 # vista → (test, URL del listado)
 COVERED: dict[str, tuple[str, str]] = {
+    "accounting.rcv_views.RCVApiKeyViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/rcv-api-keys/"
+    ),
+    "accounting.rcv_views.RCVImportViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/rcv-imports/"
+    ),
+    "accounting.views.AccountViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/accounts/"
+    ),
+    "accounting.views.BudgetViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/budgets/"
+    ),
+    "accounting.views.BudgetItemViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/budget-items/"
+    ),
+    "accounting.views.FiscalYearViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/accounting/fiscal-years/"
+    ),
+    "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/contacts/profit-distributions/"
+    ),
+    "core.views.GroupViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/core/groups/"
+    ),
+    "hr.views.AFPViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/afps/"
+    ),
+    "hr.views.EmployeeViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/employees/"
+    ),
+    "hr.views.AbsenceViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/absences/"
+    ),
+    "hr.views.EmployeeMovementViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/employee-movements/"
+    ),
+    "hr.views.PayrollConceptViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/concepts/"
+    ),
+    "hr.views.PayrollViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/payrolls/"
+    ),
+    "hr.views.PayrollItemViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/payrolls/1/items/"
+    ),
+    "hr.views.PayrollPaymentViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/hr/payroll-payments/"
+    ),
+    "inventory.subscription_views.SubscriptionViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/subscriptions/"
+    ),
+    "inventory.views.CategoryViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/categories/"
+    ),
+    "inventory.views.PricingRuleViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/pricing-rules/"
+    ),
+    "inventory.views.ProductAttributeViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/attributes/"
+    ),
+    "inventory.views.StockMoveViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/moves/"
+    ),
+    "inventory.views.UoMCategoryViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/uom-categories/"
+    ),
+    "inventory.views.WarehouseViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/inventory/warehouses/"
+    ),
+    "sales.draft_cart_views.DraftCartViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/sales/pos-drafts/"
+    ),
+    "tax.fiscal_match.views.FiscalMatchViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/tax/fiscal-matches/"
+    ),
+    "tax.views.AccountingPeriodViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/tax/accounting-periods/"
+    ),
+    "tax.views.F29DeclarationViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/tax/declarations/"
+    ),
+    "tax.views.F29PaymentViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/tax/payments/"
+    ),
+    "treasury.views.BankViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/banks/"
+    ),
+    "treasury.views.PaymentTerminalProviderViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/terminal-providers/"
+    ),
+    "treasury.views.PaymentTerminalDeviceViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/terminal-devices/"
+    ),
+    "treasury.views.TerminalSyncRunViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/terminal-sync-runs/"
+    ),
+    "workflow.comments.views.CommentViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/workflow/comments/"
+    ),
+    "workflow.views.ApprovalPolicyViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/workflow/approval-policies/"
+    ),
+    "workflow.views.TaskAssignmentRuleViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/workflow/assignment-rules/"
+    ),
+    "treasury.views.BankLoanViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/treasury/loans/"
+    ),
+    "treasury.views.LoanInstallmentViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/treasury/loan-installments/"
+    ),
+    "treasury.views.CreditCardStatementViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/treasury/card-statements/"
+    ),
+    "treasury.views.TerminalBatchViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/treasury/terminal-batches/"
+    ),
+    "inventory.views.InventoryCountViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/inventory/counts/"
+    ),
+    "sales.views.SaleReturnViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/sales/returns/"
+    ),
+    "purchasing.views.PurchaseReceiptViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/purchasing/receipts/"
+    ),
+    "purchasing.views.PurchaseReturnViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/purchasing/returns/"
+    ),
+    "purchasing.views.PurchaseFulfillmentViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/purchasing/fulfillment/"
+    ),
+    "billing.note_views.NoteWorkflowViewSet": (
+        "core/tests/test_document_list_queries.py", "/api/billing/note-workflows/"
+    ),
     "billing.views.InvoiceViewSet": (
         "core/tests/test_operation_list_queries.py", "/api/billing/invoices/"
     ),
@@ -104,61 +239,16 @@ COVERED: dict[str, tuple[str, str]] = {
 }
 
 PENDING: frozenset[str] = frozenset({
-    "accounting.rcv_views.RCVApiKeyViewSet",
-    "accounting.rcv_views.RCVImportViewSet",
-    "accounting.views.AccountViewSet",
     "accounting.views.AccountingSettingsViewSet",
-    "accounting.views.BudgetItemViewSet",
-    "accounting.views.BudgetViewSet",
-    "accounting.views.FiscalYearViewSet",
-    "billing.note_views.NoteWorkflowViewSet",
-    "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
     "core.views.CompanySettingsViewSet",
-    "core.views.GroupViewSet",
-    "hr.views.AFPViewSet",
-    "hr.views.AbsenceViewSet",
-    "hr.views.EmployeeMovementViewSet",
-    "hr.views.EmployeeViewSet",
-    "hr.views.PayrollConceptViewSet",
-    "hr.views.PayrollItemViewSet",
-    "hr.views.PayrollPaymentViewSet",
-    "hr.views.PayrollViewSet",
-    "inventory.subscription_views.SubscriptionViewSet",
-    "inventory.views.CategoryViewSet",
-    "inventory.views.InventoryCountViewSet",
-    "inventory.views.PricingRuleViewSet",
-    "inventory.views.ProductAttributeViewSet",
-    "inventory.views.StockMoveViewSet",
-    "inventory.views.UoMCategoryViewSet",
-    "inventory.views.WarehouseViewSet",
-    "purchasing.views.PurchaseFulfillmentViewSet",
-    "purchasing.views.PurchaseReceiptViewSet",
-    "purchasing.views.PurchaseReturnViewSet",
-    "sales.draft_cart_views.DraftCartViewSet",
-    "sales.views.SaleReturnViewSet",
     "sales.views.SalesSettingsViewSet",
-    "tax.fiscal_match.views.FiscalMatchViewSet",
-    "tax.views.AccountingPeriodViewSet",
-    "tax.views.F29DeclarationViewSet",
-    "tax.views.F29PaymentViewSet",
-    "treasury.views.BankLoanViewSet",
-    "treasury.views.BankViewSet",
-    "treasury.views.CreditCardStatementViewSet",
-    "treasury.views.LoanInstallmentViewSet",
-    "treasury.views.PaymentTerminalDeviceViewSet",
-    "treasury.views.PaymentTerminalProviderViewSet",
     "treasury.views.ReconciliationSettingsViewSet",
-    "treasury.views.TerminalBatchViewSet",
-    "treasury.views.TerminalSyncRunViewSet",
     "treasury.views.TreasuryDashboardViewSet",
-    "workflow.comments.views.CommentViewSet",
-    "workflow.views.ApprovalPolicyViewSet",
-    "workflow.views.TaskAssignmentRuleViewSet",
     "workflow.views.WorkflowSettingsViewSet",
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 51
+MAX_PENDING = 6
 
 
 def _list_views() -> set[str]:

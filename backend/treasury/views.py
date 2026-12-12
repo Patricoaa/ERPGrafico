@@ -379,7 +379,7 @@ class PaymentTerminalProviderViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
 
 
 class PaymentTerminalDeviceViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
-    queryset = PaymentTerminalDevice.objects.all().order_by("name")
+    queryset = PaymentTerminalDevice.objects.select_related("provider").order_by("name")
     serializer_class = PaymentTerminalDeviceSerializer
     pagination_class = None  # Master data
     filterset_fields = ["provider", "status"]
@@ -1370,6 +1370,15 @@ class TerminalBatchViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryM
         if raw := self.request.query_params.get("date_to"):
             if d := parse_date(raw):
                 qs = qs.filter(sales_date__lte=d)
+        if self.action in {"list", "retrieve"}:
+            # The settlement entry is serialized whole inside each batch.
+            qs = qs.prefetch_related(
+                "settlement_journal_entry__items__account",
+                "settlement_journal_entry__items__partner",
+                "settlement_journal_entry__reversal_of",
+                "settlement_journal_entry__source_content_type",
+                "settlement_journal_entry__source_document",
+            )
         return qs
 
     def create(self, request, *args, **kwargs):

@@ -2,6 +2,7 @@
 import django_filters
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Prefetch
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -359,9 +360,11 @@ class PayrollItemViewSet(EditPolicyMixin, viewsets.ModelViewSet):
     serializer_class = PayrollItemSerializer
 
     def get_queryset(self):
-        return PayrollItem.objects.filter(payroll_id=self.kwargs.get("payroll_pk")).select_related(
-            "concept", "payroll"
-        )
+        items = PayrollItem.objects.filter(payroll_id=self.kwargs.get("payroll_pk")).select_related("payroll")
+        if self.action not in {"list", "retrieve"}:
+            return items.select_related("concept")
+        concepts = annotate_edit_usage(PayrollConcept.objects.select_related("account"))
+        return items.prefetch_related(Prefetch("concept", queryset=concepts))
 
     def perform_create(self, serializer):
         payroll = Payroll.objects.get(pk=self.kwargs["payroll_pk"])

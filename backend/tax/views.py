@@ -175,7 +175,7 @@ class F29DeclarationViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory
 
 class F29PaymentViewSet(EditPolicyMixin, viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
-    queryset = F29Payment.objects.select_related("declaration", "treasury_account", "journal_entry").all()
+    queryset = F29Payment.objects.select_related("declaration__tax_period", "treasury_account", "journal_entry").all()
     serializer_class = F29PaymentSerializer
     filterset_fields = ["declaration", "payment_date", "payment_method"]
     ordering_fields = ["payment_date", "amount"]
