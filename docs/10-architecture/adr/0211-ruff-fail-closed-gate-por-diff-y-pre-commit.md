@@ -1,7 +1,7 @@
 ---
 id: 0211
 title: Ruff fail-closed, gate por diff y pre-commit
-status: Proposed
+status: Accepted
 date: 2026-12-12
 author: platform-team
 ---
