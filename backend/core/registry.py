@@ -449,14 +449,15 @@ class UniversalRegistry:
                 from django.contrib.postgres.search import SearchVector
 
                 try:
-                    with transaction.atomic():
-                        instance_with_vector = instance.__class__.objects.annotate(
-                            computed_vector=SearchVector(*fts_fields, config="spanish")
-                        ).get(pk=instance.pk)
+                    instance_with_vector = instance.__class__.objects.annotate(
+                        computed_vector=SearchVector(*fts_fields, config="spanish")
+                    ).get(pk=instance.pk)
 
-                        idx.search_vector = instance_with_vector.computed_vector
-                        idx.save()
+                    idx.search_vector = instance_with_vector.computed_vector
+                    idx.save()
                 except Exception:
+                    # Sin savepoint propio: sumaría 2 consultas por fila indexada (G43). Un error de
+                    # base aquí deja abortada la transacción que envuelva, como antes de #707.
                     # title/subtitle siguen sirviendo para la búsqueda icontains
                     logger.warning("Sin vector de búsqueda para %s", instance.pk, exc_info=True)
 
