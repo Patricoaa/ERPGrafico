@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.db import connection
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -202,12 +202,13 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def get_queryset(self):
         # List view filters active by default; allow ?is_active=all/false
         if self.action == "list":
+            users = User.objects.prefetch_related(
+                Prefetch("groups", queryset=Group.objects.select_related("profile"))
+            ).order_by("username", "id")
             is_active = self.request.query_params.get("is_active")
             if is_active == "all":
-                return User.objects.all().order_by("username", "id")
-            elif is_active == "false":
-                return User.objects.filter(is_active=False).order_by("username", "id")
-            return User.objects.filter(is_active=True).order_by("username", "id")
+                return users
+            return users.filter(is_active=is_active != "false")
         return super().get_queryset()
 
     def create(self, request, *args, **kwargs):

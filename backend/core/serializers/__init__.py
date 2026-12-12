@@ -77,7 +77,7 @@ class UserSerializer(EditLockDetailMixin, serializers.ModelSerializer):
                 "name": g.name,
                 "kind": g.profile.kind if hasattr(g, "profile") else None,
             }
-            for g in instance.groups.select_related("profile").all()
+            for g in instance.groups.all()
         ]
         return data
 

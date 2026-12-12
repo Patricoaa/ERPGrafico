@@ -52,11 +52,15 @@ from .reconciliation_service import ReconciliationService
 # from .rule_service import RuleService
 from .selectors import (
     BankStatementSelector,
+    annotate_credit_line_usage,
     last_terminal_sync_run,
+    payment_methods_for_read,
+    pos_terminals_for_read,
     terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
     terminal_sync_runs_queryset,
+    treasury_accounts_for_read,
 )
 from .serializers import (
     BankLoanSerializer,
@@ -211,7 +215,7 @@ class PaymentMethodViewSet(PosSessionLockMixin, EditPolicyMixin, viewsets.ModelV
     pagination_class = None  # Master data
 
     def get_queryset(self):
-        qs = annotate_edit_usage(super().get_queryset())
+        qs = payment_methods_for_read(super().get_queryset())
         treasury_account = self.request.query_params.get("treasury_account")
         if treasury_account:
             qs = qs.filter(treasury_account_id=treasury_account)
@@ -286,8 +290,9 @@ class TreasuryAccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditP
             super()
             .get_queryset()
             .select_related("bank", "account")
-            .prefetch_related("terminal_providers")
         )
+        if self.action in {"list", "retrieve"}:
+            qs = treasury_accounts_for_read(qs)
         exclude_id = self.request.query_params.get("exclude_id")
         if exclude_id:
             qs = qs.exclude(id=exclude_id)
@@ -386,11 +391,7 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
     Supports filtering by active status via `?is_active=true/false/all` query param.
     """
 
-    queryset = (
-        POSTerminal.objects.select_related("default_treasury_account")
-        .prefetch_related("allowed_treasury_accounts")
-        .all()
-    )
+    queryset = POSTerminal.objects.all()
     serializer_class = POSTerminalSerializer
     pagination_class = None  # Master data
 
@@ -415,6 +416,10 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
         else:
             qs = qs.filter(is_active=True)
 
+        if self.action in {"list", "retrieve"}:
+            qs = pos_terminals_for_read(qs)
+        else:
+            qs = qs.select_related("default_treasury_account").prefetch_related("allowed_treasury_accounts")
         return qs.order_by("code")
 
     def destroy(self, request, *args, **kwargs):
@@ -1525,6 +1530,8 @@ class CreditLineViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        if self.action in {"list", "retrieve"}:
+            qs = annotate_credit_line_usage(qs)
         qs = apply_archivo_is_active_filter(qs, self.request, self.action)
         treasury_account_id = self.request.query_params.get("treasury_account_id")
         if treasury_account_id:

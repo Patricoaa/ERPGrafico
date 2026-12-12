@@ -405,7 +405,7 @@ class ProductAttributeViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditH
 
 
 class ProductAttributeValueViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistory):
-    queryset = ProductAttributeValue.objects.all()
+    queryset = ProductAttributeValue.objects.select_related("attribute").all()
     serializer_class = ProductAttributeValueSerializer
     pagination_class = None  # Master data
     filterset_fields = ["attribute"]
@@ -467,7 +467,7 @@ class WarehouseViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistory)
 
 
 class UoMViewSet(NoDestroyModelMixin, EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
-    queryset = UoM.objects.all()
+    queryset = UoM.objects.select_related("category").all()
     serializer_class = UoMSerializer
     pagination_class = None  # Master data
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
@@ -602,6 +602,7 @@ class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHis
     ).prefetch_related(
         "details",
         "details__product",
+        "details__product__uom",
         "details__source_location",
         "details__destination_location",
     ).all()

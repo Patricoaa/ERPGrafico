@@ -116,6 +116,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "product",
         "sale_line",
         "sale_line__product",
+        "sale_line__uom",
         "warehouse",
     ).prefetch_related(
         "materials",

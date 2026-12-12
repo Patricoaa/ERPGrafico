@@ -224,12 +224,16 @@ def status_groups(qs):
 | Mecanismo | Qué comprueba |
 |-----------|---------------|
 | `backend/core/tests/test_list_query_coverage.py` (`ci_gate`) | Cada vista con listado apunta a su prueba de 1 contra N filas o figura como pendiente. La lista de pendientes solo se achica. |
+| `backend/core/tests/test_list_query_sweep.py` (`ci_gate`) | Con los datos demo, ningún listado repite una misma forma de consulta más de 2 veces. `KNOWN_REPEATS` solo se achica. |
 | Pruebas con marca `ci_gate` | El número de consultas de los listados cubiertos no crece con las filas. |
 | Revisión (checklist del PR) | Lo que el control no ve. |
 
 Límites del control: no obliga a cubrir un listado pendiente que se modifica, ni comprueba que la prueba
 pueble las relaciones que lee el serializador. No ve las acciones propias que devuelven filas
 (`@action(detail=False)`), y el tope no impide cambiar un pendiente por otro dentro de una misma PR.
+
+El barrido no reemplaza la prueba de cada listado: solo ve las relaciones que los datos demo pueblan y los
+listados que con ellos devuelven al menos 3 filas, e ignora las precargas por lista de ids.
 
 ---
 

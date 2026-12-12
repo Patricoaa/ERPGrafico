@@ -31,7 +31,7 @@ from .services import (
 
 class TaxPeriodViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     pagination_class = StandardResultsSetPagination
-    queryset = TaxPeriod.objects.select_related("closed_by").all()
+    queryset = TaxPeriod.objects.select_related("closed_by").prefetch_related("declarations__payments").all()
     serializer_class = TaxPeriodSerializer
     filterset_fields = ["year", "month", "status"]
     ordering_fields = ["year", "month", "status"]

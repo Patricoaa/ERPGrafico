@@ -196,7 +196,7 @@ class NotificationRuleViewSet(viewsets.ModelViewSet):
     Only admins should edit this.
     """
 
-    queryset = NotificationRule.objects.all()
+    queryset = NotificationRule.objects.select_related("assigned_user", "assigned_group").all()
     serializer_class = NotificationRuleSerializer
     pagination_class = None  # Master data
 

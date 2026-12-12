@@ -1,6 +1,7 @@
 import logging
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.functional import cached_property
 from rest_framework import serializers
 from rest_framework.fields import empty
 
@@ -934,13 +935,28 @@ class InventoryDocumentSerializer(serializers.ModelSerializer):
             "details",
         ]
 
+    @cached_property
+    def _source_documents(self):
+        """Source documents of every document being listed, resolved together."""
+        from core.documents import get_documents
+
+        rows = self.parent.instance if self.parent is not None else [self.instance]
+        return get_documents(
+            (row.source_document_type, row.source_document_id)
+            for row in rows
+            if row.source_document_type and row.source_document_id
+        )
+
     def get_source_document(self, obj):
         if not obj.source_document_type or not obj.source_document_id:
             return None
-        from core.documents import ref_for
+        from core.documents import build_ref, missing_ref
 
         user = getattr(self.context.get("request"), "user", None)
-        return ref_for(obj.source_document_type, obj.source_document_id, user, navigational=True)
+        source = self._source_documents.get((obj.source_document_type, obj.source_document_id))
+        if source is None:
+            return missing_ref(obj.source_document_type, obj.source_document_id)
+        return build_ref(source, user, obj.source_document_type, navigational=True)
 
     def create(self, validated_data):
         from .services import InventoryService

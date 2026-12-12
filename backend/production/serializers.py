@@ -1,3 +1,4 @@
+from django.utils.functional import cached_property
 from rest_framework import serializers
 
 from core.serializers import AttachmentSerializer
@@ -562,16 +563,21 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
                 return None
         return None
 
+    @cached_property
+    def _uom_names(self) -> dict[str, str]:
+        # Small catalogue: read once for the whole list when stage data names units only by id.
+        from inventory.models import UoM
+
+        return {str(pk): name for pk, name in UoM.objects.values_list("pk", "name")}
+
     def get_uom_name(self, obj):
         if obj.sale_line and obj.sale_line.uom:
             return obj.sale_line.uom.name
-        if obj.stage_data and obj.stage_data.get("uom_name"):
-            return obj.stage_data["uom_name"]
-        uom_id = obj.stage_data.get("uom_id") if obj.stage_data else None
-        if uom_id:
-            from inventory.services import UoMService
-            return UoMService.get_cached_uom_name(uom_id)
-        return None
+        stage_data = obj.stage_data or {}
+        if stage_data.get("uom_name"):
+            return stage_data["uom_name"]
+        uom_id = stage_data.get("uom_id")
+        return self._uom_names.get(str(uom_id)) if uom_id else None
 
     def get_main_product_id(self, obj):
         if obj.sale_line and obj.sale_line.product_id:

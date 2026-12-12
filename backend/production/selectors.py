@@ -1,7 +1,7 @@
 class ProductionSelectorExt:
     @staticmethod
     def get_bom_queryset(request):
-        from django.db.models import Q
+        from django.db.models import Prefetch, Q
 
         from .models import BillOfMaterials
 
@@ -12,10 +12,15 @@ class ProductionSelectorExt:
             qs = qs.filter(product_id=pid)
         elif parent:
             qs = qs.filter(Q(product_id=parent) | Q(product__parent_template_id=parent))
+        components = "lines__component"
+        if request.method == "GET":
+            from inventory.selectors import products_with_stock
+
+            components = Prefetch("lines__component", queryset=products_with_stock())
         return qs.select_related(
-            "product", "product__parent_template", "yield_uom"
+            "product", "product__parent_template", "product__category", "yield_uom"
         ).prefetch_related(
-            "lines", "lines__component", "lines__component__uom", "lines__uom", "lines__supplier"
+            "lines", components, "lines__component__uom", "lines__uom", "lines__supplier"
         )
     @staticmethod
     def get_stock_available(obj, context):

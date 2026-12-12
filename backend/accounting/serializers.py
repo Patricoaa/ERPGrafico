@@ -200,14 +200,19 @@ class JournalEntrySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     def get_source_document(self, obj):
         if not obj.source_content_type_id or not obj.source_object_id:
             return None
-        from core.documents import ref_for
+        from core.documents import build_ref, missing_ref
         from core.documents.types import DocumentTypeRegistry
 
         model = obj.source_content_type.model_class()
         if model is None:
             return None
+        label = DocumentTypeRegistry.label_for(model)
+        # Preloaded by the viewset (generic prefetch); the ref is only used to navigate (ADR-0118).
+        source = obj.source_document
+        if source is None:
+            return missing_ref(label, obj.source_object_id)
         request = self.context.get("request")
-        return ref_for(DocumentTypeRegistry.label_for(model), obj.source_object_id, getattr(request, "user", None))
+        return build_ref(source, getattr(request, "user", None), label, navigational=True)
 
     def get_reversal_of(self, obj):
         if obj.reversal_of_id:
