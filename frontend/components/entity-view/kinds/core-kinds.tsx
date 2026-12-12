@@ -213,14 +213,14 @@ export function registerCoreValueKinds(): void {
         format: (v) => (v ? v.name : EMPTY),
         shrink: true,
         sortValue: (v) => v?.name ?? null,
-        render: ({ value, options, align, surface }) => {
+        render: ({ value, options, align }) => {
             if (!value) return <DataCell.Empty align={align} />
+            const avatar = options.avatar !== false
             // Without an id there is nothing to open: plain text, not a link that does nothing.
-            const name = value.id ? <DataCell.ContactLink contactId={value.id} align={align}>{value.name}</DataCell.ContactLink> : <DataCell.Text align={align}>{value.name}</DataCell.Text>
-            // Same seed as the contact's own card, so a contact looks the same in every table.
-            return surface === "table" && options.avatar !== false
-                ? <div className="flex min-w-0 items-center gap-2"><Avatar seed={value.name} />{name}</div>
-                : name
+            if (value.id) return <DataCell.ContactLink contactId={value.id} align={align} avatar={avatar}>{value.name}</DataCell.ContactLink>
+            return avatar
+                ? <div className="flex min-w-0 items-center gap-1.5"><Avatar seed={value.name} /><DataCell.Text align={align}>{value.name}</DataCell.Text></div>
+                : <DataCell.Text align={align}>{value.name}</DataCell.Text>
         },
     })
 
@@ -229,7 +229,8 @@ export function registerCoreValueKinds(): void {
         sortValue: (v) => v?.primary ?? null,
         shrink: true,
         render: ({ value, options, align }) => {
-            if (!value || isMissing(value.primary)) return <DataCell.Empty align={align} />
+            // A lone dash is centred in the column, like the chips and badges of its neighbours.
+            if (!value || isMissing(value.primary)) return <DataCell.Empty align="center" />
             const detail = [value.secondary, value.meta].filter(Boolean).join(" · ")
             const lines = (
                 <div className="flex min-w-0 flex-col gap-0.5">
@@ -262,7 +263,7 @@ export function registerCoreValueKinds(): void {
         // DataCell.Category needs a domain (it renders "-" without one): free tags use neutral chips.
         render: ({ value, options, align, surface }) => {
             if (options.domain) return <DataCell.Category value={value ? [...value] : null} domain={options.domain} align={align} />
-            if (!value || value.length === 0) return <DataCell.Empty align={align} />
+            if (!value || value.length === 0) return <DataCell.Empty align={surface === "table" ? "center" : align} />
             // One line: the first two chips plus "+N" keep row height stable (full list in the title attribute).
             const shown = value.slice(0, 2)
             return (

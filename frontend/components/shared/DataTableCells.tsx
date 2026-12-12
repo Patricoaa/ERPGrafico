@@ -12,6 +12,7 @@ import { StatusBadge } from "./StatusBadge"
 import { EntityBadge } from "./EntityBadge"
 import { Chip as ChipComponent } from "./Chip"
 import { Button } from "@/components/ui/button"
+import { Blobatar } from "@/components/ui/blobatar"
 import { formatCurrency } from "@/lib/money"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
@@ -187,7 +188,7 @@ export const DataCell = {
     },
 
     /** Clickable contact/human identifier */
-    ContactLink: ({ children, contactId, onClick, className, align, ...props }: HTMLAttributes<HTMLButtonElement> & { contactId?: number | string, onClick?: (e: React.MouseEvent) => void, align?: DataCellAlign }) => {
+    ContactLink: ({ children, contactId, onClick, className, align, avatar = true, ...props }: HTMLAttributes<HTMLButtonElement> & { contactId?: number | string, onClick?: (e: React.MouseEvent) => void, align?: DataCellAlign, /** Leading Blobatar (the User icon when the label is not a string). `false` for secondary columns. */ avatar?: boolean }) => {
         const { openEntity } = useGlobalModals();
         return (
             <div className={cn("flex justify-center items-center w-full group", alignClass(align), className)}>
@@ -201,7 +202,12 @@ export const DataCell = {
                     className={cn("flex min-w-0 max-w-full justify-center items-center gap-1.5 text-xs font-sans font-medium hover:underline hover:text-cyan transition-colors text-foreground h-auto p-0 border-none bg-transparent hover:bg-transparent shadow-none")}
                     {...props}
                 >
-                    <User className="h-3 w-3 text-cyan/50 group-hover:text-cyan transition-colors flex-shrink-0" />
+                    {!avatar ? null : typeof children === "string" && children ? (
+                        // Same Blobatar as the contact's card and the table avatars; static (a list is the case it keeps as one <img>).
+                        <Blobatar name={children} blobatar={{ animate: undefined }} className="size-6 shrink-0 rounded-md" />
+                    ) : (
+                        <User className="h-3 w-3 text-cyan/50 group-hover:text-cyan transition-colors flex-shrink-0" />
+                    )}
                     <span className="truncate">{children}</span>
                 </Button>
             </div>
