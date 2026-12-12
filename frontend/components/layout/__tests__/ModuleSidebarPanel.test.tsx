@@ -19,6 +19,9 @@ vi.mock("@/contexts/BrandingProvider", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
     useAuth: () => ({ user: { username: "pato" }, can: mocks.can, logout: vi.fn() }),
 }))
+vi.mock("@/hooks/useThemeSync", () => ({
+    useThemeSync: () => ({ changeTheme: vi.fn(), isSyncing: false }),
+}))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({
     useGlobalModals: () => ({ tabs: [] }),
     useGlobalModalActions: () => ({ openEntity: vi.fn(), runGuarded: (action: () => void) => action() }),

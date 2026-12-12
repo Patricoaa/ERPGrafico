@@ -2,7 +2,6 @@ export { EmployeePayrollModal, PartnerProfileTab, ProfileView, ProfileSidePanel,
 
 export type { ProfileSidePanelProps } from './components'
 
-export { useThemeSync } from './hooks/useThemeSync'
 export { useProfile } from './hooks/useProfile'
 export { getMyProfile, getEmployeePayrollPreview, getUserPreferences, saveUserPreference } from './api/profileApi'
 export { ProfileProvider, useMyProfile } from './context/ProfileProvider'

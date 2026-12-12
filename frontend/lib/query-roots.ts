@@ -3,6 +3,7 @@
  * pueda invalidar a otra sin importarla en ejecución (ADR-0180); la feature dueña las usa como su `all`.
  */
 export const SALES_ROOT_KEY = ['sales'] as const
+export const PROFILE_ROOT_KEY = ['profile'] as const
 export const PURCHASING_ROOT_KEY = ['purchasing'] as const
 export const FINANCE_ROOT_KEY = ['finance'] as const
 export const INVOICES_ROOT_KEY = ['invoices'] as const

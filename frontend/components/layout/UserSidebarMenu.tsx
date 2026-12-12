@@ -1,7 +1,9 @@
 "use client"
 
-import { LogOut, User } from "lucide-react"
+import { LogOut, Monitor, Moon, Sun, User } from "lucide-react"
+import { useTheme } from "next-themes"
 import { useAuth } from "@/contexts/AuthContext"
+import { useThemeSync } from "@/hooks/useThemeSync"
 import {
     Tooltip,
     TooltipContent,
@@ -13,6 +15,8 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -26,15 +30,27 @@ interface UserSidebarMenuProps {
     variant?: "row" | "icon"
 }
 
+const THEME_OPTIONS = [
+    { value: "light", label: "Modo claro", Icon: Sun },
+    { value: "dark", label: "Modo oscuro", Icon: Moon },
+    { value: "system", label: "Preferencia del sistema", Icon: Monitor },
+] as const
+
 /**
  * Menú del avatar: perfil y sesión. En el panel se muestra como fila con el usuario real;
  * las notificaciones viven en la Bandeja de Entrada (pestaña Avisos).
  */
 export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: UserSidebarMenuProps) {
     const { logout, user } = useAuth()
+    const { theme } = useTheme()
+    const { changeTheme, isSyncing } = useThemeSync()
     const userLabel = user?.username || "Usuario"
     const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || userLabel
     const roleLabel = user?.groups?.[0]?.name || "Sin Rol"
+
+    const changeThemeIfValid = (value: string) => {
+        if (value === "light" || value === "dark" || value === "system") changeTheme(value)
+    }
 
     const rowTrigger = (
         <Button
@@ -95,6 +111,32 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                             <User className="mr-3 h-4 w-4 text-primary" />
                             <span className="text-xs">Perfil</span>
                         </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {/* Atajo de tema (ADR-0162 Enmienda 6). menuitemradio, no ToggleGroup: el menú de Radix
+                            bloquea Tab y su roving focus solo recorre ítems registrados. `onSelect` mantiene abierto. */}
+                        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                            <span className="text-xs text-muted-foreground">Tema</span>
+                            <DropdownMenuRadioGroup
+                                value={theme ?? ""}
+                                onValueChange={changeThemeIfValid}
+                                aria-label="Tema"
+                                className="flex items-center gap-0.5 rounded-sm border border-border bg-muted p-0.5"
+                            >
+                                {THEME_OPTIONS.map(({ value, label, Icon }) => (
+                                    <DropdownMenuRadioItem
+                                        key={value}
+                                        value={value}
+                                        disabled={isSyncing}
+                                        onSelect={(event) => event.preventDefault()}
+                                        aria-label={label}
+                                        title={label}
+                                        className="h-control-sm w-8 justify-center rounded-sm p-0 text-muted-foreground focus:bg-transparent focus:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm [&>span]:hidden"
+                                    >
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </div>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive cursor-pointer">
                             <LogOut className="mr-3 h-4 w-4" />
