@@ -276,7 +276,7 @@ El **encabezado de columna** usa el mismo estado: ordenar desde él reemplaza la
 
 | Estado | Barra | Superficie |
 |---|---|---|
-| loading inicial | Los botones se muestran deshabilitados con su valor (desde la URL). Los conteos se muestran como skeleton de ancho fijo | skeleton de `Collection.View` |
+| loading inicial | Los botones se muestran deshabilitados con su valor (desde la URL). Los conteos se muestran como skeleton de ancho fijo | skeleton de `Collection.View`: es el único dueño del cuerpo. El `loading.tsx` de la ruta dibuja solo chrome (ADR-0209, `component-skeleton.md`) |
 | refetch | La barra queda interactiva. El conteo conserva su ancho (sin CLS) | `isRefetching` atenúa la tabla |
 | vacío filtrado | `AppliedFilters` visible | `EmptyState` «Sin resultados» con «Limpiar filtros» (`onResetFilters`) |
 | vacío real | Sin `AppliedFilters` | `EmptyState` con `emptyAction` |

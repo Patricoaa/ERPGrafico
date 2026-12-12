@@ -3,7 +3,7 @@ layer: 20-contracts
 doc: component-skeleton
 status: active
 owner: frontend-team
-last_review: 2026-12-07
+last_review: 2026-12-12
 stability: contract-changes-require-ADR
 ---
 
@@ -20,8 +20,8 @@ Controla los **estados de carga** de la aplicación. Existen tres estrategias bi
 │
 ├─ Ruta nueva, sin datos previos (first load / Suspense boundary)
 │   └─ ¿Qué estructura se carga?
+│       ├─ Ruta cuyo contenido es una colección       → PageLayoutSkeleton contentType="none" (solo chrome; el cuerpo es de `Collection.View`, ADR-0209)
 │       ├─ Página completa (route `loading.tsx`)       → PageLayoutSkeleton
-│       ├─ Página con tabs + toolbar + tabla          → PageLayoutSkeleton
 │       ├─ Página con formulario                      → PageLayoutSkeleton contentType="form"
 │       ├─ Tabla de datos                             → `DataTable isLoading={true}` (skeleton de filas integrado)
 │       ├─ Tarjetas en grilla                         → CardSkeleton variant="grid"|"product"
@@ -54,6 +54,11 @@ export default function Loading() {
 ```
 
 ### Regla para `loading.tsx` de ruta
+
+- **Una región, un dueño (ADR-0209):** si el contenido de la ruta es una colección (la página renderiza una `*ClientView` con `Collection`), `loading.tsx` dibuja **solo chrome** (`PageLayoutSkeleton hasToolbar contentType="none"`, con `hasTabs` si la página tiene pestañas). El cuerpo de datos lo dibuja `Collection.View`, con la silueta de la vista ya resuelta (`?view=` o preferencia guardada); `loading.tsx` no recibe `searchParams` y no puede acertarla.
+- Next aplica el `loading.tsx` del ancestro más cercano: una ruta con colección bajo un módulo cuyo `loading.tsx` declara cuerpo se sombrea con su propia hoja solo de chrome. Un `loading.tsx` de módulo con rutas mixtas no debe declarar cuerpo.
+- Las rutas sin colección (formularios, informes, detalle) conservan su `contentType`.
+- Un test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`) lo exige; las páginas aún sin migrar figuran en su lista `LEGACY`, que solo puede encogerse.
 
 Las rutas usan `PageLayoutSkeleton` en sus archivos `loading.tsx`. `AppShellSkeleton` (sidebar + topbar completo) está disponible como fallback de último recurso para un `loading.tsx` de raíz absoluta — actualmente no hay ninguno en uso.
 
@@ -129,6 +134,8 @@ export const MyHeavyComponent = MyHeavyComponentBase
     <MyHeavyComponent data={data} />
 </Suspense>
 ```
+
+**Regla (ADR-0209):** el fallback de un `<Suspense>` de un drawer, modal o panel dentro de una `ClientView` nunca pinta cuerpo de tabla o tarjetas (`LoadingFallback`): `EntityPanelTab` renderiza siempre sus hijos, así que un `lazy` suspende al montar y el skeleton aparecería bajo la colección. Usar `fallback={null}` o no montar el `lazy` hasta que `open` sea verdadero. Lo comprueba el mismo test guardia.
 
 **Ventaja:** el skeleton vive en el mismo archivo que el componente. Un cambio estructural al componente lleva al desarrollador exactamente al lugar donde debe actualizar el skeleton.
 
@@ -284,7 +291,7 @@ Wrappers de alto nivel para rutas completas. Usar en `loading.tsx`.
 | `hasTabs` | `boolean` | `false` | Incluye `PageTabsSkeleton` |
 | `tabsCount` | `number` | `3` | Cantidad de pestañas |
 | `hasToolbar` | `boolean` | `false` | Incluye `ToolbarSkeleton` |
-| `contentType` | `'table' \| 'card' \| 'form' \| 'custom' \| 'none'` | `'table'` | Contenido del cuerpo. `'none'` dibuja solo el chrome (pestañas y barra): para rutas cuyo contenido es una colección, cuyo cuerpo lo dibuja `Collection.View` (ADR-0209, Proposed) |
+| `contentType` | `'table' \| 'card' \| 'form' \| 'custom' \| 'none'` | `'table'` | Contenido del cuerpo. `'none'` dibuja solo el chrome (pestañas y barra): para rutas cuyo contenido es una colección, cuyo cuerpo lo dibuja `Collection.View` (ADR-0209) |
 | `children` | `ReactNode` | — | Reemplaza el body cuando `contentType='custom'` |
 
 #### Sub-componentes (no usar directamente en `loading.tsx`)
