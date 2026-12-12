@@ -4,7 +4,7 @@ export default function HRAbsencesLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

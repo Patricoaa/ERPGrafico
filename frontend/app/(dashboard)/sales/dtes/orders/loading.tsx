@@ -4,7 +4,7 @@ export default function SalesOrdersLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

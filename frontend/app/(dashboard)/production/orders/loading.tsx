@@ -4,7 +4,7 @@ export default function WorkOrdersLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

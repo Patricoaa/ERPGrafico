@@ -18,21 +18,7 @@ const appDir = path.join(frontend, "app")
 const featuresDir = path.join(frontend, "features")
 
 /** Pages still on a route body skeleton, relative to `app/`. Shrink only. */
-const LEGACY: ReadonlySet<string> = new Set<string>([
-    "(dashboard)/hr/absences",
-    "(dashboard)/hr/employees",
-    "(dashboard)/hr/payrolls",
-    "(dashboard)/hr/payrolls/concepts",
-    "(dashboard)/production/boms",
-    "(dashboard)/production/orders",
-    "(dashboard)/purchasing/dtes",
-    "(dashboard)/sales/credits",
-    "(dashboard)/sales/credits/blacklist",
-    "(dashboard)/sales/credits/history",
-    "(dashboard)/sales/credits/portfolio",
-    "(dashboard)/sales/dtes",
-    "(dashboard)/sales/dtes/orders",
-])
+const LEGACY: ReadonlySet<string> = new Set<string>([])
 
 function walk(dir: string, match: (file: string) => boolean): string[] {
     const out: string[] = []
