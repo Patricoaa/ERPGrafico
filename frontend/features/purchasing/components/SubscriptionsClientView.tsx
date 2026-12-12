@@ -46,7 +46,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
     const query = useCollectionQuery(subscriptionEntity, { sorting: "client" })
     const { subscriptions, isLoading: loading, isError, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription } = useSubscriptions(query.params)
     const { groupBy } = query
-    const { view, onViewChange } = useCollectionViewMode("inventory.subscription")
+    const { view, onViewChange } = useCollectionViewMode("inventory.subscription", "card")
     const collection = useEntityCollection(
         subscriptionEntity,
         { rows: subscriptions, isLoading: loading, error: isError, refetch: fetchSubscriptions, isFiltered: query.search.isFiltered },

@@ -26,13 +26,14 @@ Se evaluó derivar el toggle de la **entidad** (que `views()` registre sus super
 1. **`Collection.Toolbar` ofrece las superficies que su `Collection.View` renderiza.** `View` registra en el `Root` si recibió `card` (`useLayoutEffect`, el mismo patrón que `registerTableColumns`; sin fotograma con el toggle incompleto) y el toggle muestra `table`, más `card` si está registrada. Declarar `card` y que el toggle no la ofrezca deja de ser posible.
 2. **`Collection.*` no lee `viewPolicy` ni `ENTITY_REGISTRY` para esto.** Se elimina `policyModes`.
 3. **`kanban` / `timeline`** (los renderiza la propia página, `View` cede el paso) se ofrecen con el prop existente `Collection.Toolbar views={[…]}`; no es un prop nuevo. Hoy lo usa `WorkOrdersClientView`.
-4. **`defaultView` queda donde está en este paso.** Lo sigue leyendo `useViewMode` del registro, o se pasa explícito (`useCollectionViewMode(label, "card")`). El default es propiedad de la página, no de la entidad, por la misma razón del punto de arriba.
+4. **El default es el argumento de la página:** `useCollectionViewMode(label, "card")`; omitido, es la tabla. `useViewMode` ya no lee el registro. El default es propiedad de la página, no de la entidad, por la misma razón del punto de arriba.
+5. **`viewPolicy` se retira.** Se borra `ViewPolicy`, `EntityMetadata.viewPolicy` (70 entradas), `getViewOptions` y `audit-views.ts`/`.md` (obsoletos; citaban `createDomainCardView`). Los campos `cardComponent`, `gridLayout` y `cardVariant` no los leía nadie.
 
 ## Consecuencias
 
 - El toggle y las superficies no pueden divergir. Sin cambios de comportamiento hoy: las 72 entradas del registro coinciden con los `Collection.View` que usan su label (verificado; el test de contrato del registro lo sigue exigiendo).
 - No cambia el contrato de `Collection.Root` (sigue en 12 props, I13).
-- `viewPolicy.availableViews` queda sin lectores en `Collection.*`. Retiro (siguiente PR): mover los 24 defaults `card` a las llamadas `useCollectionViewMode(label, "card")`, borrar `viewPolicy` del registro, los campos sin lector (`cardComponent`, `gridLayout`, `cardVariant`) y `audit-views.ts`.
+- Las 24 entradas con `defaultView: 'card'` pasaron a 18 llamadas explícitas `useCollectionViewMode(label, "card")` (6 entradas no tenían ninguna llamada). El test `collection-view-default.contract.test.ts` exige que no haya `viewPolicy` y que una página con default `card` renderice una tarjeta.
 
 ## Alternativas descartadas
 

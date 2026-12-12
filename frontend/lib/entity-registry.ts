@@ -1,30 +1,10 @@
 import type { ReactNode } from 'react';
-import { ReceiptText, Truck, Undo2, FileText, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen, Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt, List, LayoutDashboard, LayoutGrid, Kanban, CalendarDays, ClipboardCheck, Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat, Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck, BarChart3, Scale, ScrollText, FileSpreadsheet, Download, type LucideIcon } from 'lucide-react';
+import { ReceiptText, Truck, Undo2, FileText, Factory, Package, ArrowLeftRight, ArrowRightLeft, Landmark, BookOpen, Hash, Users, User, UserCheck, Book, ShoppingCart, Receipt, LayoutGrid, ClipboardCheck, Building2, Smartphone, CreditCard, Calendar, CalendarX2, Repeat, Tag, Percent, Ruler, PieChart, HandCoins, ClipboardList, PackageCheck, BarChart3, Scale, ScrollText, FileSpreadsheet, Download, type LucideIcon } from 'lucide-react';
 
 /**
  * EntityRegistry — Central source of truth for ERP entity identity.
  * Syncs with backend SearchableEntity registry.
  */
-
-/** Declarative view configuration for DataTable routes */
-export interface ViewPolicy {
-  /** Available view modes for this entity's list page */
-  /** Layouts only: analytics opens in a modal (`Collection.Analytics`, ADR-0158 §11). */
-  availableViews: ('list' | 'card' | 'grid' | 'kanban' | 'timeline')[];
-  /** Default view when no ?view= param is present */
-  defaultView: 'list' | 'card' | 'grid' | 'kanban';
-  /** Card component strategy: 'entity' = EntityCard, 'custom' = domain-specific */
-  cardComponent?: 'entity' | 'custom';
-  /** Grid layout for card/grid views */
-  gridLayout?: 'single-column' | 'multi-column';
-  /**
-   * Unified card variant — controls layout zones, field placement, and root styling.
-   * - 'highlights': dashboard/summary — header only, detail/metric fields hidden
-   * - 'summary': management, dense — header + metrics, detail hidden
-   * - 'full': management, complete — header + detail + metrics (DEFAULT)
-   */
-  cardVariant?: 'highlights' | 'summary' | 'full' | 'workflow';
-}
 
 export interface EntityMetadata {
   label: string;
@@ -45,8 +25,6 @@ export interface EntityMetadata {
   partnerField?: string | ((data: Record<string, unknown>) => string);
   /** Workflow status calculation strategy */
   workflowType?: 'order' | 'invoice' | 'note';
-  /** Declarative view mode policy */
-  viewPolicy?: ViewPolicy;
   /** Django codename that allows editing the entity (ADR-0170). Default: `{app}.change_{model}` from the label. */
   changePermission?: string;
   /** Card rendering configuration for workflow entities */
@@ -229,7 +207,6 @@ const REGISTRY = {
       return String(customerName ?? data.partner_name ?? '---')
     },
     workflowType: 'order',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'workflow' },
     cardConfig: {
       dateLabel: 'Entrega',
       workflow: {
@@ -252,7 +229,6 @@ const REGISTRY = {
     shortTemplate: 'DES-{number}',
     listUrl: '/sales/dtes/fulfillment',
     partnerField: 'partner_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'sales.salereturn': {
     label: 'sales.salereturn',
@@ -265,7 +241,6 @@ const REGISTRY = {
     shortTemplate: 'DEV-{number}',
     listUrl: '/sales/dtes/fulfillment',
     partnerField: 'partner_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'purchasing.purchaseorder': {
     label: 'purchasing.purchaseorder',
@@ -279,7 +254,6 @@ const REGISTRY = {
     listUrl: '/purchasing/dtes/orders',
     partnerField: 'supplier_name',
     workflowType: 'order',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'workflow' },
     cardConfig: {
       iconClassName: 'text-info bg-info/10',
       dateLabel: 'Recepción',
@@ -304,7 +278,6 @@ const REGISTRY = {
     listUrl: '/sales/dtes',
     partnerField: (data) => String(data.partner_name ?? data.customer_name ?? data.supplier_name ?? '---'),
     workflowType: 'invoice',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'workflow' },
     cardConfig: {
       iconClassName: (data) => ['NOTA_CREDITO', 'NOTA_DEBITO'].includes(String(data.dte_type ?? ''))
         ? 'text-warning-text bg-warning/10'
@@ -331,7 +304,6 @@ const REGISTRY = {
     listUrl: '/production/orders',
     partnerField: 'name',
     workflowType: 'order',
-    viewPolicy: { availableViews: ['list', 'card', 'kanban'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'workflow' },
   },
   'production.bom': {
     label: 'production.bom',
@@ -344,7 +316,6 @@ const REGISTRY = {
     shortTemplate: 'LDM-{id}',
     listUrl: '/production/boms',
     changePermission: 'production.change_billofmaterials',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.stockmove': {
     label: 'inventory.stockmove',
@@ -355,7 +326,6 @@ const REGISTRY = {
     description: 'Entrada o salida de existencias',
     shortTemplate: 'MOV-{id}',
     listUrl: '/inventory/operations/stock',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'inventory.inventorydocument': {
     label: 'inventory.inventorydocument',
@@ -367,7 +337,6 @@ const REGISTRY = {
     description: 'Recepción, entrega o transferencia de mercadería',
     shortTemplate: 'INV-{id}',
     listUrl: '/inventory/operations/manual-operations',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.product': {
     label: 'inventory.product',
@@ -379,7 +348,6 @@ const REGISTRY = {
 
     shortTemplate: 'PRD-{id}',
     listUrl: '/inventory/products',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'inventory.subscription': {
     label: 'inventory.subscription',
@@ -392,7 +360,6 @@ const REGISTRY = {
     shortTemplate: 'SUB-{id}',
     listUrl: '/purchasing/subscriptions',
     partnerField: 'customer_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'inventory.warehouse': {
     label: 'inventory.warehouse',
@@ -405,7 +372,6 @@ const REGISTRY = {
     shortTemplate: '{code}',
     listUrl: '/inventory/operations/warehouses',
     changePermission: 'inventory.change_warehouse',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.attribute': {
     label: 'inventory.attribute',
@@ -417,7 +383,6 @@ const REGISTRY = {
     description: 'Propiedad variable de un producto',
     shortTemplate: '{name}',
     listUrl: '/inventory/products/attributes',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'inventory.stockreport': {
     label: 'inventory.stockreport',
@@ -428,7 +393,6 @@ const REGISTRY = {
     description: 'Informe de existencias actuales',
     shortTemplate: '{name}',
     listUrl: '/inventory/operations/stock',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.loaninstallment': {
     label: 'treasury.loaninstallment',
@@ -441,7 +405,6 @@ const REGISTRY = {
     shortTemplate: 'CUO-{id}',
     listUrl: '/treasury/bank-center/loans',
     partnerField: (data) => String(data.loan_display_id ?? '---'),
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'treasury.cardpurchasegroup': {
     label: 'treasury.cardpurchasegroup',
@@ -453,7 +416,6 @@ const REGISTRY = {
     description: 'Compra fraccionada en cuotas',
     shortTemplate: '{group_display_id}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'treasury.creditcardstatement': {
     label: 'treasury.creditcardstatement',
@@ -465,7 +427,6 @@ const REGISTRY = {
     shortTemplate: 'EST-{id}',
     listUrl: '/treasury/bank-center',
     partnerField: (data) => String(data.card_account_name ?? '---'),
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'treasury.unbilled-charge': {
     label: 'treasury.unbilled-charge',
@@ -476,7 +437,6 @@ const REGISTRY = {
     description: 'Cargo pendiente de facturación en tarjeta',
     shortTemplate: 'CNF-{id}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.treasurymovement': {
     label: 'treasury.treasurymovement',
@@ -487,7 +447,6 @@ const REGISTRY = {
     description: 'Transacción de fondos',
     shortTemplate: 'TES-{id}',
     listUrl: '/treasury/operaciones/movements',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'accounting.fiscalyear': {
     label: 'accounting.fiscalyear',
@@ -498,7 +457,6 @@ const REGISTRY = {
     description: 'Período contable anual',
     shortTemplate: 'EJ-{year}',
     listUrl: '/accounting/closures',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'custom' },
   },
   'accounting.rcvdocument': {
     label: 'accounting.rcvdocument',
@@ -509,7 +467,6 @@ const REGISTRY = {
     feminine: false,
     description: 'Documento del Registro de Compras y Ventas del SII (solo lectura)',
     listUrl: '/accounting/rcv/purchases',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'accounting.rcvimport': {
     label: 'accounting.rcvimport',
@@ -520,7 +477,6 @@ const REGISTRY = {
     feminine: true,
     description: 'Importación del Registro de Compras y Ventas desde el SII (solo lectura)',
     listUrl: '/accounting/rcv/imports',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'accounting.account': {
     label: 'accounting.account',
@@ -532,7 +488,6 @@ const REGISTRY = {
     description: 'Código contable del plan de cuentas',
     shortTemplate: '{code}',
     listUrl: '/accounting/ledger',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'accounting.budget': {
     label: 'accounting.budget',
@@ -543,7 +498,6 @@ const REGISTRY = {
     description: 'Proyección financiera',
     shortTemplate: 'BUD-{id}',
     listUrl: '/finances/budgets/list',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'accounting.journalentry': {
     label: 'accounting.journalentry',
@@ -554,7 +508,6 @@ const REGISTRY = {
     description: 'Registro contable de movimientos',
     shortTemplate: 'AS-{number}',
     listUrl: '/accounting/entries',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'highlights' },
   },
   'tax.taxperiod': {
     label: 'tax.taxperiod',
@@ -565,7 +518,6 @@ const REGISTRY = {
     description: 'Período impositivo mensual',
     shortTemplate: '{month_display}-{year}',
     listUrl: '/accounting/closures',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'custom', gridLayout: 'single-column' },
   },
   'contacts.contact': {
     label: 'contacts.contact',
@@ -576,7 +528,6 @@ const REGISTRY = {
     description: 'Persona o entidad del registro de partners',
     shortTemplate: 'CON-{id}',
     listUrl: '/contacts',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'highlights' },
   },
   'hr.employee': {
     label: 'hr.employee',
@@ -587,7 +538,6 @@ const REGISTRY = {
     description: 'Trabajador registrado en RRHH',
     shortTemplate: 'EMP-{id}',
     listUrl: '/hr/employees',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'hr.absence': {
     label: 'hr.absence',
@@ -601,7 +551,6 @@ const REGISTRY = {
     shortTemplate: 'AUS-{id}',
     listUrl: '/hr/absences',
     partnerField: 'employee_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'highlights' },
   },
   'hr.payroll': {
     label: 'hr.payroll',
@@ -613,7 +562,6 @@ const REGISTRY = {
     description: 'Cálculo mensual de remuneraciones',
     shortTemplate: 'LIQ-{id}',
     listUrl: '/hr/payrolls',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'hr.employeemovement': {
     label: 'hr.employeemovement',
@@ -625,7 +573,6 @@ const REGISTRY = {
     description: 'Pago de remuneración, anticipo o préstamo al empleado',
     shortTemplate: 'MOV-{id}',
     listUrl: '/hr/movements',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'workflow.task': {
     label: 'workflow.task',
@@ -637,7 +584,6 @@ const REGISTRY = {
     description: 'Actividad pendiente de un flujo de trabajo',
     shortTemplate: 'TASK-{id}',
     listUrl: '/settings/workflow/tasks',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'finance.payment': {
     label: 'finance.payment',
@@ -648,7 +594,6 @@ const REGISTRY = {
     description: 'Transferencia o desembolso de fondos',
     shortTemplate: 'PAY-{id}',
     listUrl: '/finances',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
   'core.user': {
     label: 'core.user',
@@ -659,7 +604,6 @@ const REGISTRY = {
     description: 'Cuenta de acceso al sistema',
     shortTemplate: '{username}',
     listUrl: '/security/users',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'settings.group': {
     label: 'settings.group',
@@ -671,7 +615,6 @@ const REGISTRY = {
     description: 'Conjunto de usuarios con permisos comunes',
     shortTemplate: '{name}',
     listUrl: '/security/users/groups',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'contacts.partner': {
     label: 'contacts.partner',
@@ -682,7 +625,6 @@ const REGISTRY = {
     description: 'Socio colaborador con participación en resultados',
     shortTemplate: '{name}',
     listUrl: '/finances/partners',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
 
   // ── Purchasing (missing entities) ──────────────────────────────────────
@@ -697,7 +639,6 @@ const REGISTRY = {
     shortTemplate: 'REC-{number}',
     listUrl: '/purchasing/dtes/fulfillment',
     partnerField: 'supplier_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'purchasing.purchasereturn': {
     label: 'purchasing.purchasereturn',
@@ -710,7 +651,6 @@ const REGISTRY = {
     shortTemplate: 'DEV-{number}',
     listUrl: '/purchasing/dtes/fulfillment',
     partnerField: 'supplier_name',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
 
   // ── Tax ────────────────────────────────────────────────────────────────
@@ -723,7 +663,6 @@ const REGISTRY = {
     description: 'Período contable mensual',
     shortTemplate: 'PER-{id}',
     listUrl: '/accounting/closures',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'tax.fiscalmatch': {
     label: 'tax.fiscalmatch',
@@ -735,7 +674,6 @@ const REGISTRY = {
     description: 'Grupo de cuadre: documento ERP, pagos TUU y registro RCV del SII',
     listUrl: '/accounting/rcv/cuadre',
     changePermission: 'tax.change_taxperiod',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'tax.f29declaration': {
     label: 'tax.f29declaration',
@@ -747,7 +685,6 @@ const REGISTRY = {
     description: 'Declaración mensual de IVA',
     shortTemplate: 'F29-{id}',
     listUrl: '/accounting/closures',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
 
   // ── Contacts (partner entities) ────────────────────────────────────────
@@ -761,7 +698,6 @@ const REGISTRY = {
     description: 'Distribución de utilidades entre socios',
     shortTemplate: 'RD-{id}',
     listUrl: '/finances/partners',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
 
   // ── Treasury (missing entities) ────────────────────────────────────────
@@ -776,7 +712,6 @@ const REGISTRY = {
 
     shortTemplate: '{name}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', gridLayout: 'multi-column', cardVariant: 'full' },
   },
   'treasury.paymentmethod': {
     label: 'treasury.paymentmethod',
@@ -788,7 +723,6 @@ const REGISTRY = {
     description: 'Forma de pago configurada',
     shortTemplate: '{name}',
     listUrl: '/treasury/operaciones/methods',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', gridLayout: 'multi-column', cardVariant: 'full' },
   },
   'treasury.treasuryaccount': {
     label: 'treasury.treasuryaccount',
@@ -801,7 +735,6 @@ const REGISTRY = {
 
     shortTemplate: '{code}',
     listUrl: '/treasury/operaciones/accounts',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.bankstatement': {
     label: 'treasury.bankstatement',
@@ -813,7 +746,6 @@ const REGISTRY = {
     description: 'Extracto bancario importado',
     shortTemplate: 'CAR-{id}',
     listUrl: '/treasury/bank-center/reconciliation',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'custom' },
   },
   'treasury.check': {
     label: 'treasury.check',
@@ -824,7 +756,6 @@ const REGISTRY = {
     description: 'Documento de pago diferido',
     shortTemplate: 'CHQ-{number}',
     listUrl: '/treasury/operaciones/checks',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.bankloan': {
     label: 'treasury.bankloan',
@@ -835,7 +766,6 @@ const REGISTRY = {
     description: 'Préstamo otorgado por una entidad financiera',
     shortTemplate: 'CRE-{code}',
     listUrl: '/treasury/bank-center/loans',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'summary' },
   },
   'treasury.creditline': {
     label: 'treasury.creditline',
@@ -848,7 +778,6 @@ const REGISTRY = {
     description: 'Límite de financiamiento disponible',
     shortTemplate: 'CL-{code}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.cardpendingcharge': {
     label: 'treasury.cardpendingcharge',
@@ -859,7 +788,6 @@ const REGISTRY = {
     description: 'Cargo pendiente de facturación en tarjeta',
     shortTemplate: 'CHG-{id}',
     listUrl: '/treasury/bank-center/cards/unbilled',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminal': {
     label: 'treasury.terminal',
@@ -870,7 +798,6 @@ const REGISTRY = {
     description: 'Equipo POS o punto de venta',
     shortTemplate: '{name}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.posterminal': {
     label: 'treasury.posterminal',
@@ -892,7 +819,6 @@ const REGISTRY = {
     description: 'Periodo de apertura y cierre de una Caja POS',
     shortTemplate: '{id_display}',
     listUrl: '/sales/sessions',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminalprovider': {
     label: 'treasury.terminalprovider',
@@ -904,7 +830,6 @@ const REGISTRY = {
     description: 'Empresa de servicios de pago',
     shortTemplate: '{name}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminaldevice': {
     label: 'treasury.terminaldevice',
@@ -916,7 +841,6 @@ const REGISTRY = {
     description: 'Terminal de cobro con tarjeta vinculado a un proveedor',
     shortTemplate: 'DEV-{id}',
     listUrl: '/treasury/bank-center',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminalbatch': {
     label: 'treasury.terminalbatch',
@@ -927,7 +851,6 @@ const REGISTRY = {
     description: 'Lote de liquidación de transacciones',
     shortTemplate: 'LOT-{id}',
     listUrl: '/treasury/terminal-cobro/batches',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminalsyncrun': {
     label: 'treasury.terminalsyncrun',
@@ -938,7 +861,6 @@ const REGISTRY = {
     feminine: true,
     description: 'Ejecución de sincronización de ventas desde el proveedor del terminal de cobro (solo lectura)',
     listUrl: '/treasury/terminal-cobro/imports',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.terminalsale': {
     label: 'treasury.terminalsale',
@@ -949,7 +871,6 @@ const REGISTRY = {
     feminine: true,
     description: 'Venta sincronizada desde el proveedor del terminal de cobro (solo lectura)',
     listUrl: '/treasury/terminal-cobro/sales',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.transfer': {
     label: 'treasury.transfer',
@@ -960,7 +881,6 @@ const REGISTRY = {
     description: 'Movimiento de fondos entre cuentas',
     shortTemplate: 'TRF-{id}',
     listUrl: '/treasury/bank-center/movements',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
 
   // ── HR (missing entities) ──────────────────────────────────────────────
@@ -974,7 +894,6 @@ const REGISTRY = {
     description: 'Ítem configurable de liquidación',
     shortTemplate: 'CON-LIQ-{id}',
     listUrl: '/hr/payrolls/concepts',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
 
   // ── Inventory (missing entities) ───────────────────────────────────────
@@ -989,7 +908,6 @@ const REGISTRY = {
     description: 'Agrupación de productos',
     shortTemplate: 'CAT-{id}',
     listUrl: '/inventory/products/categories',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.uom': {
     label: 'inventory.uom',
@@ -1002,7 +920,6 @@ const REGISTRY = {
     shortTemplate: '{name}',
     listUrl: '/inventory/products/uoms/units',
     changePermission: 'inventory.change_uom',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.uomcategory': {
     label: 'inventory.uomcategory',
@@ -1015,7 +932,6 @@ const REGISTRY = {
     description: 'Agrupación de unidades de medida',
     shortTemplate: '{name}',
     listUrl: '/inventory/products/uoms/categories',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
   'inventory.pricingrule': {
     label: 'inventory.pricingrule',
@@ -1027,7 +943,6 @@ const REGISTRY = {
     description: 'Regla de cálculo de precio',
     shortTemplate: 'REG-{id}',
     listUrl: '/inventory/products',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'highlights' },
   },
 
   // ── Contacts (partner entities) ────────────────────────────────────────
@@ -1041,7 +956,6 @@ const REGISTRY = {
     description: 'Movimiento de capital de socio',
     shortTemplate: 'PT-{id}',
     listUrl: '/finances/partners',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
   },
 
   // ── POS ────────────────────────────────────────────────────────────────
@@ -1055,7 +969,6 @@ const REGISTRY = {
     description: 'Jornada de caja registradora',
     shortTemplate: 'POS-{id}',
     listUrl: '/sales/pos/cajas',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
 
   // ── Missing entity labels (subtitle centralization) ──────────────────────
@@ -1079,7 +992,6 @@ const REGISTRY = {
     description: 'Factura emitida por un proveedor',
     shortTemplate: 'FC-{id}',
     listUrl: '/purchasing/dtes',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'workflow' },
   },
   'treasury.cashmovement': {
     label: 'treasury.cashmovement',
@@ -1090,7 +1002,6 @@ const REGISTRY = {
     description: 'Entrada o salida de efectivo',
     shortTemplate: 'MC-{id}',
     listUrl: '/treasury/operaciones/movements',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'treasury.bankmovement': {
     label: 'treasury.bankmovement',
@@ -1101,7 +1012,6 @@ const REGISTRY = {
     description: 'Transacción bancaria registrada',
     shortTemplate: 'MB-{id}',
     listUrl: '/treasury/operaciones/movements',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', gridLayout: 'single-column', cardVariant: 'full' },
   },
   'inventory.inventorycount': {
     label: 'inventory.inventorycount',
@@ -1112,7 +1022,6 @@ const REGISTRY = {
     description: 'Conteo físico de existencias',
     shortTemplate: 'CI-{id}',
     listUrl: '/inventory/operations/counts',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.unbilledcharge': {
     label: 'treasury.unbilledcharge',
@@ -1123,7 +1032,6 @@ const REGISTRY = {
     description: 'Cargo pendiente de facturación en tarjeta',
     shortTemplate: 'CHG-{id}',
     listUrl: '/treasury/bank-center/cards/unbilled',
-    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'card', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.cardstatement': {
     label: 'treasury.cardstatement',
@@ -1341,32 +1249,6 @@ export function getPartnerName(label: string, data: Record<string, unknown>): st
   }
   
   return String(data[entity.partnerField] ?? '---');
-}
-
-/**
- * Icon and label map for canonical view types.
- */
-const VIEW_ICON_MAP: Record<string, { label: string; icon: LucideIcon }> = {
-  list:    { label: 'Lista',      icon: List },
-  card:    { label: 'Tarjeta',    icon: LayoutDashboard },
-  grid:    { label: 'Grilla',     icon: LayoutGrid },
-  kanban:  { label: 'Kanban',     icon: Kanban },
-  timeline:{ label: 'Cronograma', icon: CalendarDays },
-};
-
-/**
- * Generates the viewOptions array for DataTable toolbar from entity metadata.
- * Returns undefined if the entity only has one view (no selector needed).
- */
-export function getViewOptions(label: string) {
-  const policy = ENTITY_REGISTRY[label]?.viewPolicy;
-  if (!policy || policy.availableViews.length <= 1) return undefined;
-  
-  return policy.availableViews.map(v => ({
-    label: VIEW_ICON_MAP[v]?.label ?? v,
-    value: v,
-    icon: VIEW_ICON_MAP[v]?.icon ?? List,
-  }));
 }
 
 

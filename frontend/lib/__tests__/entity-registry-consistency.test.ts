@@ -93,38 +93,6 @@ describe('entity registry consistency', () => {
     expect(drawerLabels.length).toBeGreaterThan(0);
   });
 
-  it('every entity with card view has viewPolicy defined', () => {
-    const blocks = extractEntityBlocks(registrySrc);
-    const missing: string[] = [];
-    for (const [key, block] of blocks) {
-      if (block.includes("'card'") && !block.includes('viewPolicy:')) {
-        missing.push(key);
-      }
-    }
-    if (missing.length > 0) {
-      console.log('Entities with card view but no viewPolicy:', missing);
-    }
-    expect(missing).toEqual([]);
-  });
-
-  it('every viewPolicy has availableViews and defaultView', () => {
-    const blocks = extractEntityBlocks(registrySrc);
-    const invalid: Array<{ key: string; missing: string[] }> = [];
-    for (const [key, block] of blocks) {
-      if (!block.includes('viewPolicy:')) continue;
-      const missing: string[] = [];
-      if (!block.includes('availableViews:')) missing.push('availableViews');
-      if (!block.includes('defaultView:')) missing.push('defaultView');
-      if (missing.length > 0) {
-        invalid.push({ key, missing });
-      }
-    }
-    if (invalid.length > 0) {
-      console.log('Entities with incomplete viewPolicy:', invalid);
-    }
-    expect(invalid).toEqual([]);
-  });
-
   it('no entity has deprecated cardLayout or legacyCardVariant', () => {
     const blocks = extractEntityBlocks(registrySrc);
     const violations: string[] = [];

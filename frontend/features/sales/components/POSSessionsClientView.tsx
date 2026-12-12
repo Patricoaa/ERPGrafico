@@ -54,7 +54,7 @@ export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
     const query = useCollectionQuery(posSessionEntity, { sorting: "client" })
     const { sessions, isLoading, isError, refetch } = usePOSSessions(query.params)
     const { groupBy } = query
-    const { view, onViewChange } = useCollectionViewMode("pos.session")
+    const { view, onViewChange } = useCollectionViewMode("pos.session", "card")
     const collection = useEntityCollection(
         posSessionEntity,
         { rows: sessions, isLoading, error: isError, refetch, isFiltered: query.search.isFiltered },

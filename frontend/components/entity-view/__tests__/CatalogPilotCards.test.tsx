@@ -8,7 +8,6 @@ import { contactEntity, contactViews } from "@/features/contacts/entity-view/con
 import { categoryEntity, categoryViews } from "@/features/inventory/entity-view/category.entity"
 import { warehouseEntity, warehouseViews } from "@/features/inventory/entity-view/warehouse.entity"
 import { groupEntity, groupViews } from "@/features/settings/entity-view/group.entity"
-import { ENTITY_REGISTRY } from "@/lib/entity-registry"
 import type { WorkOrder, BOM } from "@/features/production/types"
 import type { TreasuryAccount } from "@/features/treasury/types"
 import type { Contact } from "@/features/contacts/types"
@@ -267,12 +266,6 @@ function GroupHarness() {
 }
 
 describe("Catalog card pilot (ADR-0097)", () => {
-    it("WorkOrder defaults to the card view in its registry policy", () => {
-        const policy = ENTITY_REGISTRY["production.workorder"].viewPolicy
-        expect(policy?.availableViews).toContain("card")
-        expect(policy?.defaultView).toBe("card")
-    })
-
     it("WorkOrder uses the display folio, leads with customer, stage, quantity and delivery, and mutes cancelled orders", () => {
         render(<WorkOrderHarness />)
         const [active, cancelled] = cards("Órdenes de trabajo")
