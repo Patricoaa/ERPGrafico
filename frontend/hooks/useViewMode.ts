@@ -32,17 +32,21 @@ export function useViewMode(entityLabel: string, overrideDefault?: string) {
   // Priority: URL param > saved preference > registry default
   const currentView = (urlView ?? savedView ?? defaultView) as string
 
-  // On first load, if no URL param but we have a saved preference, write it to URL
+  // Write the saved preference to the URL once. The preference arrives from a query, so it can
+  // resolve after mount: the effect reacts to `savedView`, not only to the first render. An explicit
+  // `?view=` always wins and also closes the window, so a later URL change never gets overwritten.
   useEffect(() => {
-    if (!hasInitialized.current && !urlView && savedView && isAuthenticated) {
+    if (hasInitialized.current) return
+    if (urlView) {
       hasInitialized.current = true
-      const params = new URLSearchParams(searchParams.toString())
-      params.set('view', savedView)
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      return
     }
-    // Intentionally runs only on mount — writes saved preference to URL once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!savedView || !isAuthenticated) return
+    hasInitialized.current = true
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('view', savedView)
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [urlView, savedView, isAuthenticated, searchParams, router, pathname])
 
   // Write to URL without scroll jump, preserving all other params
   const handleViewChange = useCallback((view: string) => {
