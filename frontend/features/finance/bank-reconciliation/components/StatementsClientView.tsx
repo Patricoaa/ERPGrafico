@@ -9,7 +9,7 @@ import type { BankStatement } from "../types"
 import StatementImportModal from "./StatementImportModal"
 import { useBanks, useTreasuryAccounts } from "@/features/treasury"
 import { ActionConfirmModal } from "@/components/shared"
-import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
+import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { statementEntity, statementViews } from "../entity-view/statement.entity"
 import type { MultiSelectOption } from "@/types/unified-search"
 import { bankStatementQueryEntity } from "../entity-view/statement.entity"
@@ -119,6 +119,8 @@ export function StatementsClientView({ externalOpen = false, createAction, bankI
         }
     }
 
+    // Conserva la tabla como vista de entrada; `?view=` y la preferencia guardada mandan.
+    const { view, onViewChange } = useCollectionViewMode("treasury.bankstatement", "table")
     const collection = useEntityCollection(
         statementEntity,
         { rows: isLoading ? [] : filteredStatements, isFiltered: search.isFiltered },
@@ -153,6 +155,8 @@ export function StatementsClientView({ externalOpen = false, createAction, bankI
                 <Collection.Root
                     collection={collection}
                     query={query}
+                    view={view}
+                    onViewChange={onViewChange}
                     onOpen={(stmt: BankStatement) => actionsCtx.onView(stmt)}
                     actions={statementActions.forCollection(actionsCtx)}
                 >

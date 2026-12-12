@@ -32,6 +32,7 @@ vi.mock("@/components/entity-view", async (importOriginal) => {
         },
     }
 })
+vi.mock("@/hooks/useViewMode", () => ({ useViewMode: () => ({ currentView: "list", handleViewChange: vi.fn() }) }))
 vi.mock("../../hooks/useFiscalMatches", () => ({
     useFiscalMatches: (filters: FiscalMatchFilters, page: number) => {
         m.listCalls.push([filters, page])

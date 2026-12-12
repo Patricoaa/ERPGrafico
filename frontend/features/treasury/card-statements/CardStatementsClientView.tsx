@@ -10,7 +10,7 @@ import {
     Metric, MetricStrip,
 } from '@/components/shared'
 import type { MultiSelectOption } from '@/types/unified-search'
-import { Collection, useCollectionAnalytics, useCollectionQuery, useEntityCollection } from '@/components/entity-view'
+import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from '@/components/entity-view'
 import { creditCardStatementEntity, creditCardStatementViews } from '../entity-view/creditCardStatement.entity'
 import { useCardStatements } from '../hooks/useCardStatements'
 import { useCardAccounts } from '../hooks/useCardAccounts'
@@ -91,6 +91,8 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
     }
 
 
+    // Conserva la tabla como vista de entrada; `?view=` y la preferencia guardada mandan.
+    const { view, onViewChange } = useCollectionViewMode("treasury.creditcardstatement", "table")
     const collection = useEntityCollection(
         creditCardStatementEntity,
         { rows: filteredStatements, isLoading, error: isError, isFiltered: search.isFiltered },
@@ -107,6 +109,8 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                 analytics={analyticsUi}
                 collection={collection}
                 query={query}
+                view={view}
+                onViewChange={onViewChange}
                 actions={statementActions.forCollection(actionsCtx)}
                 onOpen={(stmt: CreditCardStatement) => openStatement(stmt.id)}
             >

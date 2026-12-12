@@ -17,7 +17,7 @@ import {
     ToolbarCreateButton,
 } from '@/components/shared'
 import { formatMoney } from '@/lib/money'
-import { Collection, useCollectionAnalytics, useCollectionQuery, useEntityCollection } from '@/components/entity-view'
+import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from '@/components/entity-view'
 import { unbilledChargeEntity, unbilledChargeViews } from '../entity-view/unbilledCharge.entity'
 import { useCardAccounts } from '../hooks/useCardAccounts'
 import { useBanks } from '../hooks/useMasterData'
@@ -197,6 +197,8 @@ export function UnbilledChargesClientView({
 
     const usedPercent = forecast?.credit_limit ? (parseFloat(forecast.total_used) / parseFloat(forecast.credit_limit)) * 100 : 0
 
+    // Conserva la tabla como vista de entrada; `?view=` y la preferencia guardada mandan.
+    const { view, onViewChange } = useCollectionViewMode("treasury.unbilledcharge", "table")
     const collection = useEntityCollection(
         unbilledChargeEntity,
         { rows, isLoading, isFiltered: search.isFiltered },
@@ -221,6 +223,8 @@ export function UnbilledChargesClientView({
                 analytics={analyticsUi}
                 collection={collection}
                 query={query}
+                view={view}
+                onViewChange={onViewChange}
                 onOpen={(row: UnbilledItemRow) => {
                     if (isAllCards) return
                     if (row.source === 'pending' && row.originalPendingCharge) {

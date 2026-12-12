@@ -4,7 +4,7 @@ import type { CreditCardStatement } from "../card-statements/types"
 export type { CreditCardStatement }
 
 export const creditCardStatementEntity = defineEntity<CreditCardStatement>()((f) => ({
-    title: "Estados de Cuenta TC",
+    label: "treasury.creditcardstatement",
     fields: {
         displayId: f.code("display_id", { label: "Folio" }),
         cardAccountName: f.text("card_account_name", { label: "Tarjeta" }),
