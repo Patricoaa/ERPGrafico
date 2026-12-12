@@ -430,6 +430,7 @@ Promoted en `frontend/hooks/` y sin entrada extensa aquí. Detalle del shape de 
 | `usePeriodValidation()` | `() => ...` | Valida período contable abierto/cerrado |
 | ~~`useEntityRouteActions()`~~ | Eliminado (ADR-0168): registros con `openEntity`, acciones como estado de la página, enlaces con `useNavigator` | ver [component-row-actions.md §5.3](./component-row-actions.md) |
 | `useCombinedAutoSaveStatus(statuses)` | `(statuses: AutoSaveStatus[]) => AutoSaveStatus` | Badge consolidado multi-form — ver [autosave-contract.md](./autosave-contract.md) |
+| `useThemeSync()` | `() => { changeTheme(theme: 'light' \| 'dark' \| 'system'), isSyncing }` | Preferencia de tema de la cuenta: `next-themes` + PATCH `/core/auth/me/`, compartida por Configuración y el menú del avatar (ADR-0162 Enmienda 6) |
 
 > **Promoción:** cualquier hook nuevo promovido a `/hooks/` debe añadir una entrada a esta tabla (misma regla que el §Global hooks).
 

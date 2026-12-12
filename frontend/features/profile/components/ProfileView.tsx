@@ -32,7 +32,7 @@ import type { UnifiedPayment } from "../entity-view/unifiedPayment.entity"
 
 import { useTheme } from "next-themes"
 import { useDensityPreference } from "@/hooks/useDensityPreference"
-import { useThemeSync } from "../hooks/useThemeSync"
+import { useThemeSync } from "@/hooks/useThemeSync"
 import { passwordSchema } from "../schema"
 import type { PasswordFormValues } from "../schema"
 

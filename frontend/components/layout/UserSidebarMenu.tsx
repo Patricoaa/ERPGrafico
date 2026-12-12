@@ -1,7 +1,9 @@
 "use client"
 
-import { LogOut, User } from "lucide-react"
+import { LogOut, Monitor, Moon, Sun, User } from "lucide-react"
+import { useTheme } from "next-themes"
 import { useAuth } from "@/contexts/AuthContext"
+import { useThemeSync } from "@/hooks/useThemeSync"
 import {
     Tooltip,
     TooltipContent,
@@ -13,7 +15,8 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
-    DropdownMenuSeparator,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Blobatar } from "@/components/ui/blobatar"
@@ -26,15 +29,27 @@ interface UserSidebarMenuProps {
     variant?: "row" | "icon"
 }
 
+const THEME_OPTIONS = [
+    { value: "light", label: "Modo claro", Icon: Sun },
+    { value: "dark", label: "Modo oscuro", Icon: Moon },
+    { value: "system", label: "Preferencia del sistema", Icon: Monitor },
+] as const
+
 /**
  * Menú del avatar: perfil y sesión. En el panel se muestra como fila con el usuario real;
  * las notificaciones viven en la Bandeja de Entrada (pestaña Avisos).
  */
 export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: UserSidebarMenuProps) {
     const { logout, user } = useAuth()
+    const { theme } = useTheme()
+    const { changeTheme, isSyncing } = useThemeSync()
     const userLabel = user?.username || "Usuario"
     const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || userLabel
     const roleLabel = user?.groups?.[0]?.name || "Sin Rol"
+
+    const changeThemeIfValid = (value: string) => {
+        if (value === "light" || value === "dark" || value === "system") changeTheme(value)
+    }
 
     const rowTrigger = (
         <Button
@@ -76,7 +91,7 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                         </TooltipContent>
                     </Tooltip>
                 )}
-                <DropdownMenuContent className="w-64 border-sidebar-border shadow-overlay p-0" align="end" side="right" sideOffset={12}>
+                <DropdownMenuContent className="w-64 border-sidebar-border shadow-overlay p-0" align="start" side="top" sideOffset={8}>
                     <DropdownMenuLabel className="font-normal p-1.5">
                         <div className="flex items-center gap-2 rounded-lg bg-muted p-1.5">
                             <Blobatar name={userLabel} className="h-7 w-7 rounded-md" />
@@ -89,16 +104,39 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                         </div>
                     </DropdownMenuLabel>
 
-                    <DropdownMenuSeparator />
                     <div className="p-1">
-                        <DropdownMenuItem onClick={() => { onProfileOpen(); onNavigate?.() }} className="cursor-pointer">
-                            <User className="mr-3 h-4 w-4 text-primary" />
+                        <DropdownMenuItem onClick={() => { onProfileOpen(); onNavigate?.() }} className="cursor-pointer justify-between">
                             <span className="text-xs">Perfil</span>
+                            <User className="h-4 w-4 text-primary" />
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive cursor-pointer">
-                            <LogOut className="mr-3 h-4 w-4" />
+                        {/* Atajo de tema (ADR-0162 Enmienda 6). menuitemradio, no ToggleGroup: el menú de Radix
+                            bloquea Tab y su roving focus solo recorre ítems registrados. `onSelect` mantiene abierto. */}
+                        <div className="flex items-center justify-between gap-2 px-2 py-0.5">
+                            <span className="text-xs">Tema</span>
+                            <DropdownMenuRadioGroup
+                                value={theme ?? ""}
+                                onValueChange={changeThemeIfValid}
+                                aria-label="Tema"
+                                className="flex items-center gap-1"
+                            >
+                                {THEME_OPTIONS.map(({ value, label, Icon }) => (
+                                    <DropdownMenuRadioItem
+                                        key={value}
+                                        value={value}
+                                        disabled={isSyncing}
+                                        onSelect={(event) => event.preventDefault()}
+                                        aria-label={label}
+                                        title={label}
+                                        className="size-6 justify-center rounded-sm p-0 text-muted-foreground focus:bg-transparent focus:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=checked]:bg-accent data-[state=checked]:text-foreground [&>span]:hidden"
+                                    >
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </div>
+                        <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive cursor-pointer justify-between">
                             <span className="text-xs font-medium">Cerrar Sesión</span>
+                            <LogOut className="h-4 w-4" />
                         </DropdownMenuItem>
                     </div>
                 </DropdownMenuContent>

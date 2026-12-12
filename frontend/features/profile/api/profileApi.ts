@@ -8,11 +8,6 @@ export async function getMyProfile(): Promise<MyProfile> {
   return res.data
 }
 
-export async function updateThemePreference(theme: 'light' | 'dark' | 'system'): Promise<MyProfile['user']> {
-  const res = await api.patch<MyProfile['user']>('/core/auth/me/', { theme })
-  return res.data
-}
-
 export { getEmployeePayrollPreview } from '@/features/hr'
 
 export async function changePassword(data: ChangePasswordPayload): Promise<{ detail: string }> {
