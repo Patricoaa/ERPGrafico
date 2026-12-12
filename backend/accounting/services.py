@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
@@ -67,10 +69,14 @@ class JournalEntryService:
         (ProtectedError) y las referencias opcionales quedan vacías.
         """
         relations = [
-            rel for rel in JournalEntry._meta.related_objects
+            rel
+            for rel in JournalEntry._meta.related_objects
             if rel.related_model not in (JournalEntry, JournalItem)
         ]
-        references = [(rel, rel.related_model._base_manager.filter(**{rel.field.name: entry})) for rel in relations]
+        references = [
+            (rel, rel.related_model._base_manager.filter(**{rel.field.name: entry}))
+            for rel in relations
+        ]
         for rel, referencing in references:
             if rel.on_delete is models.PROTECT and referencing.exists():
                 raise models.ProtectedError(
@@ -199,8 +205,9 @@ class JournalEntryService:
 
     @staticmethod
     def validate_editable(entry):
-        if entry.status != 'DRAFT':
+        if entry.status != "DRAFT":
             raise ValidationError("Solo editar en Borrador.")
+
 
 class AccountingService:
     @staticmethod
@@ -296,7 +303,15 @@ class AccountingService:
                 None,
                 None,
             ),
-            ("1.1.04", "Impuestos por Recuperar", AccountType.ASSET, "1.1", None, CFCategory.OPERATING, None),
+            (
+                "1.1.04",
+                "Impuestos por Recuperar",
+                AccountType.ASSET,
+                "1.1",
+                None,
+                CFCategory.OPERATING,
+                None,
+            ),
             ("1.1.04.01", "IVA Crédito Fiscal", AccountType.ASSET, "1.1.04", None, None, None),
             (
                 "1.1.04.02",
@@ -317,7 +332,15 @@ class AccountingService:
                 None,
             ),
             ("1.1.04.04", "PPM por Recuperar", AccountType.ASSET, "1.1.04", None, None, None),
-            ("1.1.05", "Cuentas por Cobrar Socios", AccountType.ASSET, "1.1", None, CFCategory.FINANCING, None),
+            (
+                "1.1.05",
+                "Cuentas por Cobrar Socios",
+                AccountType.ASSET,
+                "1.1",
+                None,
+                CFCategory.FINANCING,
+                None,
+            ),
             (
                 "1.1.05.01",
                 "Capital por Cobrar (Activo)",
@@ -327,7 +350,15 @@ class AccountingService:
                 None,
                 None,
             ),
-            ("1.1.06", "Cuentas Puente Activo", AccountType.ASSET, "1.1", None, CFCategory.UNMAPPED, None),
+            (
+                "1.1.06",
+                "Cuentas Puente Activo",
+                AccountType.ASSET,
+                "1.1",
+                None,
+                CFCategory.UNMAPPED,
+                None,
+            ),
             (
                 "1.1.06.01",
                 "Salida de Stock (Pendiente de Facturar)",
@@ -573,7 +604,15 @@ class AccountingService:
                 None,
                 None,
             ),
-            ("2.1.06", "Cuentas Puente Pasivo", AccountType.LIABILITY, "2.1", None, CFCategory.OPERATING, None),
+            (
+                "2.1.06",
+                "Cuentas Puente Pasivo",
+                AccountType.LIABILITY,
+                "2.1",
+                None,
+                CFCategory.OPERATING,
+                None,
+            ),
             (
                 "2.1.06.01",
                 "Entrada de Stock (Pendiente de Recibir Factura)",
@@ -1128,9 +1167,6 @@ class AccountingService:
             )
 
 
-from decimal import Decimal
-
-
 class AccountingMapper:
     """
     Centralized mapper to generate standard Accounting Entries (JournalItems)
@@ -1249,12 +1285,14 @@ class AccountingMapper:
             tax_acc = (
                 settings.default_tax_receivable_account
             )  # For Purchases it is Usually Receivable (IVA Crédito)
-            items.append({
-                "account": tax_acc,
-                "debit": order.total_tax,
-                "credit": Decimal("0.00"),
-                "label": GlosaBuilder.item(Roles.IVA_CREDITO, doc_ref=doc_id),
-            })
+            items.append(
+                {
+                    "account": tax_acc,
+                    "debit": order.total_tax,
+                    "credit": Decimal("0.00"),
+                    "label": GlosaBuilder.item(Roles.IVA_CREDITO, doc_ref=doc_id),
+                }
+            )
 
         description = GlosaBuilder.build(GlosaBuilder.COMPRA, doc_id, supplier_name, order.total)
         return description, f"{EntityPrefix.PURCHASE_ORDER}-{order.id}", items
@@ -1403,7 +1441,9 @@ class AccountingMapper:
                 }
             )
 
-        description = GlosaBuilder.build(GlosaBuilder.COSTO_DE_VENTA, doc_id, partner, delivery.total_cost)
+        description = GlosaBuilder.build(
+            GlosaBuilder.COSTO_DE_VENTA, doc_id, partner, delivery.total_cost
+        )
         return description, f"{EntityPrefix.SALE_DELIVERY}-{delivery.id}", items
 
     @staticmethod
@@ -1459,7 +1499,9 @@ class AccountingMapper:
                             "account": acc,
                             "debit": Decimal("0.00"),
                             "credit": gross_amount,
-                            "label": GlosaBuilder.item(Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id),
+                            "label": GlosaBuilder.item(
+                                Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id
+                            ),
                         }
                     )
         else:
@@ -1502,7 +1544,10 @@ class AccountingMapper:
                 )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         return description, f"{invoice.dte_type[:3]}-{order.number}", items
@@ -1563,12 +1608,19 @@ class AccountingMapper:
                             if account is not None:
                                 label = GlosaBuilder.item(Roles.IVA_CAPITALIZADO, doc_ref=doc_id)
                             else:
-                                account = strategy.get_expense_account(line.product) or settings.default_expense_account
+                                account = (
+                                    strategy.get_expense_account(line.product)
+                                    or settings.default_expense_account
+                                )
                                 label = GlosaBuilder.item(Roles.IVA_NO_RECUPERABLE, doc_ref=doc_id)
                             if account:
                                 key = account.pk
                                 if key not in tax_by_account:
-                                    tax_by_account[key] = {"account": account, "debit": Decimal("0"), "label": label}
+                                    tax_by_account[key] = {
+                                        "account": account,
+                                        "debit": Decimal("0"),
+                                        "label": label,
+                                    }
                                 tax_by_account[key]["debit"] += line_tax
 
                     for entry in tax_by_account.values():
@@ -1587,7 +1639,10 @@ class AccountingMapper:
                     )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.COMPRA, doc_id, supplier_name, invoice.total,
+            GlosaBuilder.COMPRA,
+            doc_id,
+            supplier_name,
+            invoice.total,
             extra=[f"OC {order.display_id}"],
         )
         return description, f"{EntityPrefix.INVOICE_COMPRA}-{invoice.id}", items
@@ -1648,7 +1703,10 @@ class AccountingMapper:
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.RECEPCION, doc_id, supplier_name, total_amount,
+            GlosaBuilder.RECEPCION,
+            doc_id,
+            supplier_name,
+            total_amount,
             extra=[f"OC {order.display_id}"],
         )
         return description, f"{EntityPrefix.PURCHASE_RECEIPT}-{receipt.id}", items
@@ -1849,9 +1907,7 @@ class BudgetService:
 
         # Start from top-level accounts in our relevant set
         tree = []
-        for root in sorted(
-            (a for a in relevant_list if a.parent_id is None), key=lambda a: a.code
-        ):
+        for root in sorted((a for a in relevant_list if a.parent_id is None), key=lambda a: a.code):
             tree.append(build_recursive_tree(root.id))
 
         return tree

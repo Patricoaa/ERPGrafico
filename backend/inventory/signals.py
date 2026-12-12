@@ -1,7 +1,7 @@
 import logging
 
 from django.db.models import Exists, OuterRef
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -65,7 +65,9 @@ def pricing_rule_post_save(sender, instance, **kwargs):
     own_price = PricingRule.objects.filter(
         layer=PricingRule.Layer.BASE, active=True, product_id=OuterRef("pk")
     ).exclude(base_mode=PricingRule.BaseMode.SURCHARGE)
-    dependents = Product.objects.filter(parent_template_id=instance.product_id).exclude(Exists(own_price))
+    dependents = Product.objects.filter(parent_template_id=instance.product_id).exclude(
+        Exists(own_price)
+    )
     _queue_margin_check([instance.product_id, *dependents.values_list("id", flat=True)])
 
 
@@ -89,12 +91,19 @@ def handle_stock_move_updates(sender, instance, created, **kwargs):
     if created and product.track_inventory and product.strategy.allows_stock_moves:
         # Phase 3: Update based on Location
         # Add to destination if internal
-        if instance.destination_location and instance.destination_location.location_type == "INTERNAL":
-            InventoryService.actualizar_stock(product.id, instance.destination_location.warehouse_id, instance.quantity)
+        if (
+            instance.destination_location
+            and instance.destination_location.location_type == "INTERNAL"
+        ):
+            InventoryService.actualizar_stock(
+                product.id, instance.destination_location.warehouse_id, instance.quantity
+            )
 
         # Subtract from source if internal
         if instance.source_location and instance.source_location.location_type == "INTERNAL":
-            InventoryService.actualizar_stock(product.id, instance.source_location.warehouse_id, -instance.quantity)
+            InventoryService.actualizar_stock(
+                product.id, instance.source_location.warehouse_id, -instance.quantity
+            )
 
     if not product.track_inventory:
         return
@@ -104,9 +113,6 @@ def handle_stock_move_updates(sender, instance, created, **kwargs):
     if product.qty_on_hand <= 0 and product.cost_price != 0:
         product.cost_price = 0
         product.save(update_fields=["cost_price"])
-
-
-from django.db.models.signals import post_delete
 
 
 @receiver(post_delete, sender=StockMove)
@@ -119,10 +125,14 @@ def handle_stock_move_delete(sender, instance, **kwargs):
 
     # Reverse the quantity changes
     if instance.destination_location and instance.destination_location.location_type == "INTERNAL":
-        InventoryService.actualizar_stock(instance.product.id, instance.destination_location.warehouse_id, -instance.quantity)
+        InventoryService.actualizar_stock(
+            instance.product.id, instance.destination_location.warehouse_id, -instance.quantity
+        )
 
     if instance.source_location and instance.source_location.location_type == "INTERNAL":
-        InventoryService.actualizar_stock(instance.product.id, instance.source_location.warehouse_id, instance.quantity)
+        InventoryService.actualizar_stock(
+            instance.product.id, instance.source_location.warehouse_id, instance.quantity
+        )
 
 
 @receiver(post_save, sender=Product)

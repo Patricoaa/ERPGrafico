@@ -8,7 +8,7 @@ class InventoryConfig(AppConfig):
     def ready(self):
         # Register signals
         try:
-            import inventory.signals
+            import inventory.signals  # noqa: F401  (registra las señales)
         except ImportError:
             pass
 

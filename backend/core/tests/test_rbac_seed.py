@@ -2,12 +2,14 @@
 
 Spec §2.1 — 11 puestos de trabajo (seeded roles).
 """
+
 import pytest
 from django.contrib.auth.models import Group
 
 # ---------------------------------------------------------------------------
 # 1. All 11 seeded roles are present in SEEDED_ROLES
 # ---------------------------------------------------------------------------
+
 
 def test_seeded_roles_count():
     """SEEDED_ROLES must define exactly 11 roles."""
@@ -41,7 +43,12 @@ def test_sysadmin_is_system_and_has_only_core_security():
     assert "core.read" in bundles, "sysadmin must have core.read"
     assert "core.security" in bundles, "sysadmin must have core.security"
     # Must NOT include any business-module bundles (outside core)
-    business_bundles = {f"{app}.{level}" for app in _ALL_MODULE_APPS if app != "core" for level in ("read", "operate", "manage")}
+    business_bundles = {
+        f"{app}.{level}"
+        for app in _ALL_MODULE_APPS
+        if app != "core"
+        for level in ("read", "operate", "manage")
+    }
     overlap = bundles & business_bundles
     assert not overlap, f"sysadmin must not have business-module bundles: {sorted(overlap)}"
 
@@ -61,35 +68,44 @@ def test_auditor_has_only_read_bundles():
 # 2. Parametric permission membership test per spec §2.1
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "role_key, perm_in, perms_out",
     [
         (
             "ventas",
-            "contacts.view_contact",       # contacts.read → should be IN (I1 fix)
-            ["billing.annul_invoice",      # destructive → out of billing.operate
-             "hr.view_payroll"],           # sensitive → never in ventas
+            "contacts.view_contact",  # contacts.read → should be IN (I1 fix)
+            [
+                "billing.annul_invoice",  # destructive → out of billing.operate
+                "hr.view_payroll",
+            ],  # sensitive → never in ventas
             # treasury.view_treasurymovement IS now in ventas (treasury.payments bundle)
         ),
         (
             "auditor",
-            "sales.view_saleorder",       # read perm → IN for auditor
-            ["sales.add_saleorder",        # operate perm → NOT in auditor
-             "hr.view_payroll",            # sensitive → NOT in auditor
-             "treasury.add_treasurymovement"],  # not in read bundles
+            "sales.view_saleorder",  # read perm → IN for auditor
+            [
+                "sales.add_saleorder",  # operate perm → NOT in auditor
+                "hr.view_payroll",  # sensitive → NOT in auditor
+                "treasury.add_treasurymovement",
+            ],  # not in read bundles
         ),
         (
             "gerencia",
-            "sales.view_saleorder",       # should be IN
-            ["hr.view_payroll",            # sensitive, excluded from gerencia
-             "treasury.add_treasurymovement"],  # treasury.payments is sensitive
+            "sales.view_saleorder",  # should be IN
+            [
+                "hr.view_payroll",  # sensitive, excluded from gerencia
+                "treasury.add_treasurymovement",
+            ],  # treasury.payments is sensitive
         ),
         (
             "rrhh",
-            "hr.view_payroll",            # hr.payroll sensitive bundle → IN
-            ["accounting.view_account",    # not in rrhh bundles
-             "sales.view_saleorder"],      # not in rrhh bundles
+            "hr.view_payroll",  # hr.payroll sensitive bundle → IN
+            [
+                "accounting.view_account",  # not in rrhh bundles
+                "sales.view_saleorder",
+            ],  # not in rrhh bundles
         ),
     ],
 )
@@ -103,8 +119,7 @@ def test_seeded_roles_match_spec(role_key, perm_in, perms_out):
 
     app, codename = perm_in.split(".", 1)
     assert perm_in in expanded, (
-        f"Role '{role_key}' should include '{perm_in}' but does not. "
-        f"Role bundles: {bundles}"
+        f"Role '{role_key}' should include '{perm_in}' but does not. Role bundles: {bundles}"
     )
 
     for perm_out in perms_out:
@@ -116,6 +131,7 @@ def test_seeded_roles_match_spec(role_key, perm_in, perms_out):
 # ---------------------------------------------------------------------------
 # 3. sync_permissions creates all 11 seeded role groups
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_sync_permissions_creates_seeded_groups():
@@ -144,9 +160,7 @@ def test_sync_permissions_sets_role_profiles():
     for key, role_data in SEEDED_ROLES.items():
         group = Group.objects.get(name=role_data["name"])
         profile = group.profile
-        assert profile.kind == "ROLE", (
-            f"Seeded role '{key}' has kind={profile.kind}, expected ROLE"
-        )
+        assert profile.kind == "ROLE", f"Seeded role '{key}' has kind={profile.kind}, expected ROLE"
         assert profile.is_system == role_data["is_system"], (
             f"Seeded role '{key}' has is_system={profile.is_system}, "
             f"expected {role_data['is_system']}"
@@ -203,6 +217,7 @@ def test_sync_permissions_materializes_permissions():
 # 4. Additional spec-required tests (Fix 5)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_seed_creates_missing_roles_only():
     """sync_permissions run twice must not overwrite manually-configured profiles."""
@@ -216,7 +231,6 @@ def test_seed_creates_missing_roles_only():
     # Manually change the 'produccion' role bundles to simulate admin customization
     produccion_group = Group.objects.get(name=SEEDED_ROLES["produccion"]["name"])
     profile = produccion_group.profile
-    original_bundles = list(profile.bundles)
     profile.bundles = ["inventory.read"]  # narrowed by admin
     profile.save()
 
@@ -250,9 +264,7 @@ def test_auditor_reads_finances_but_not_payroll_or_security():
     expanded = expand(auditor_bundles)
 
     # Auditor should NOT have sensitive perms
-    assert "hr.view_payroll" not in expanded, (
-        "Auditor should NOT have hr.view_payroll (sensitive)"
-    )
+    assert "hr.view_payroll" not in expanded, "Auditor should NOT have hr.view_payroll (sensitive)"
     assert "core.change_user" not in expanded, (
         "Auditor should NOT have core.change_user (sensitive)"
     )
@@ -287,9 +299,7 @@ def test_plan_does_not_write():
     assert groups_before == groups_after, (
         f"--plan created/deleted groups: before={groups_before}, after={groups_after}"
     )
-    assert profiles_before == profiles_after, (
-        "--plan modified GroupProfile records"
-    )
+    assert profiles_before == profiles_after, "--plan modified GroupProfile records"
 
 
 @pytest.mark.django_db
@@ -379,9 +389,7 @@ def test_apply_leaves_no_active_user_without_role():
     )
 
     # With --allow-unassigned must succeed
-    call_command(
-        "rbac_migrate_legacy_roles", "--apply", "--allow-unassigned", verbosity=0
-    )
+    call_command("rbac_migrate_legacy_roles", "--apply", "--allow-unassigned", verbosity=0)
     assert not Group.objects.filter(name="OPERATOR").exists(), (
         "OPERATOR group should have been deleted after --apply --allow-unassigned"
     )

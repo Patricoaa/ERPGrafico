@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from accounting.models import Account
 from treasury.models import BankStatement, TreasuryAccount
 from treasury.reconciliation_service import ReconciliationService
 
@@ -10,9 +11,6 @@ from treasury.reconciliation_service import ReconciliationService
 @pytest.fixture
 def user(db, django_user_model):
     return django_user_model.objects.create_user(username="tester", password="pwd")
-
-
-from accounting.models import Account
 
 
 @pytest.fixture

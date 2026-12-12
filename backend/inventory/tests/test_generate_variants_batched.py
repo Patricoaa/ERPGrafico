@@ -1,6 +1,5 @@
 """ProductService.generate_variants: producto cartesiano acotado y lecturas en memoria."""
 
-
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -19,15 +18,24 @@ from inventory.services import MAX_VARIANT_COMBINATIONS, ProductService
 
 @pytest.fixture
 def template_setup(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     category = ProductCategory.objects.create(name="Gen")
     template = Product.objects.create(
-        name="Plantilla", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-        product_type="STORABLE", has_variants=True,
+        name="Plantilla",
+        category=category,
+        uom=uom,
+        sale_uom=uom,
+        purchase_uom=uom,
+        product_type="STORABLE",
+        has_variants=True,
     )
     color = ProductAttribute.objects.create(name="Color")
     size = ProductAttribute.objects.create(name="Talla")
-    colors = [ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(3)]
+    colors = [
+        ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(3)
+    ]
     sizes = [ProductAttributeValue.objects.create(attribute=size, value=f"T{i}") for i in range(2)]
     return template, color, size, colors, sizes
 
@@ -76,16 +84,20 @@ def test_partial_match_with_fewer_attributes_is_not_a_duplicate(template_setup):
 @pytest.mark.django_db
 def test_rejects_selection_over_the_cap(template_setup):
     template, color, size, colors, sizes = template_setup
-    big_values = [ProductAttributeValue.objects.create(attribute=ProductAttribute.objects.create(name=f"A{i}"), value="x") for i in range(10)]
-    selection = [
-        {"attribute": v.attribute_id, "values": [v.pk]} for v in big_values[:1]
-    ]
     # Build a selection whose product exceeds the cap without creating that many rows.
     attrs = []
     for i in range(3):
         a = ProductAttribute.objects.create(name=f"Cap{i}")
-        attrs.append({"attribute": a.pk, "values": [ProductAttributeValue.objects.create(attribute=a, value=f"v{j}").pk for j in range(10)]})
-    assert 10 ** 3 > MAX_VARIANT_COMBINATIONS
+        attrs.append(
+            {
+                "attribute": a.pk,
+                "values": [
+                    ProductAttributeValue.objects.create(attribute=a, value=f"v{j}").pk
+                    for j in range(10)
+                ],
+            }
+        )
+    assert 10**3 > MAX_VARIANT_COMBINATIONS
 
     with pytest.raises(ValidationError):
         ProductService.generate_variants(template, attrs)
@@ -103,7 +115,9 @@ def test_read_queries_do_not_grow_with_combinations(template_setup):
         ProductService.generate_variants(template, small_selection)
 
     # 10 x 2 = 20 combinations, all created up front (outside the measured block).
-    more_colors = colors + [ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(3, 10)]
+    more_colors = colors + [
+        ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(3, 10)
+    ]
     big_selection = _selection(color, size, more_colors, sizes)
     ProductService.generate_variants(template, big_selection)
     assert Product.objects.filter(parent_template=template).count() == 20

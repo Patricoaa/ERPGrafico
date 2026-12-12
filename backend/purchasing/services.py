@@ -10,6 +10,7 @@ from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, AccountType, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
+from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import StockMove, Warehouse
 from inventory.services import StockService
 from treasury.models import TreasuryAccount, TreasuryMovement
@@ -31,6 +32,7 @@ class PurchasingService:
         pm_ref = None
         if payment_method_id:
             from treasury.models import PaymentMethod as TreasuryPM
+
             pm_ref = TreasuryPM.objects.filter(id=payment_method_id).first()
 
         order = PurchaseOrder.objects.create(**validated_data, payment_method_ref=pm_ref)
@@ -47,6 +49,7 @@ class PurchasingService:
 
         if payment_method_id:
             from treasury.models import PaymentMethod as TreasuryPM
+
             pm_ref = TreasuryPM.objects.filter(id=payment_method_id).first()
             if pm_ref:
                 instance.payment_method_ref = pm_ref
@@ -90,6 +93,7 @@ class PurchasingService:
         if order.status != "DRAFT":
             raise ValidationError("La orden no está en estado borrador.")
         from core.services.document import DocumentRegistry
+
         DocumentRegistry.for_instance(order).confirm(order, user=user)
         return order
 
@@ -477,7 +481,11 @@ class PurchasingService:
             )
 
             # VALIDATION: Prevent negative stock during purchase return
-            if base_qty < 0 and line.product.track_inventory and line.product.qty_on_hand < abs(base_qty):
+            if (
+                base_qty < 0
+                and line.product.track_inventory
+                and line.product.qty_on_hand < abs(base_qty)
+            ):
                 raise ValidationError(
                     f"Stock insuficiente para devolver '{line.product.name}'. "
                     f"Disponible: {line.product.qty_on_hand} {line.product.uom.name}, "
@@ -517,7 +525,8 @@ class PurchasingService:
                     debit=0,
                     credit=line_total,
                     label=GlosaBuilder.item(
-                        Roles.INVENTARIO, f"{line.product.code} x {abs(line.quantity_received)}",
+                        Roles.INVENTARIO,
+                        f"{line.product.code} x {abs(line.quantity_received)}",
                     ),
                 )
 
@@ -538,7 +547,10 @@ class PurchasingService:
 
         # Update entry description
         entry.description = GlosaBuilder.build(
-            GlosaBuilder.DEVOLUCION, doc_id, supplier_name, total_amount,
+            GlosaBuilder.DEVOLUCION,
+            doc_id,
+            supplier_name,
+            total_amount,
         )
         entry.save()
 
@@ -999,7 +1011,9 @@ class PurchasingService:
             for receipt in confirmed_receipts:
                 for receipt_line in receipt.lines.all():
                     if receipt_line.purchase_line_id not in warehouse_by_purchase_line:
-                        warehouse_by_purchase_line[receipt_line.purchase_line_id] = receipt.warehouse
+                        warehouse_by_purchase_line[receipt_line.purchase_line_id] = (
+                            receipt.warehouse
+                        )
 
             for item in return_items:
                 product_id = item.get("product_id")
@@ -1077,6 +1091,7 @@ class PurchasingService:
     @staticmethod
     def purchase_checkout_response(result: dict) -> dict:
         from workflow.services import WorkflowService
+
         WorkflowService.sync_hub_tasks(result["order"])
         from billing.serializers import InvoiceSerializer
         from treasury.serializers import TreasuryMovementSerializer
@@ -1086,8 +1101,12 @@ class PurchasingService:
         return {
             "order": PurchaseOrderSerializer(result["order"]).data,
             "invoice": InvoiceSerializer(result["invoice"]).data if result["invoice"] else None,
-            "payment": TreasuryMovementSerializer(result["payment"]).data if result["payment"] else None,
-            "receipt": PurchaseReceiptSerializer(result["receipt"]).data if result["receipt"] else None,
+            "payment": TreasuryMovementSerializer(result["payment"]).data
+            if result["payment"]
+            else None,
+            "receipt": PurchaseReceiptSerializer(result["receipt"]).data
+            if result["receipt"]
+            else None,
         }
 
     @staticmethod
@@ -1492,14 +1511,21 @@ class PurchasingService:
                 from tax.fiscal_match import services as match_services
                 from tax.models import FiscalMatch
 
-                match_group = FiscalMatch.objects.filter(pk=fiscal_match_id, invoice__isnull=True).first()
+                match_group = FiscalMatch.objects.filter(
+                    pk=fiscal_match_id, invoice__isnull=True
+                ).first()
                 if match_group:
-                    match_services.apply_changes(match_group, [{"op": "link", "part": "erp", "id": invoice.id}])
+                    match_services.apply_changes(
+                        match_group, [{"op": "link", "part": "erp", "id": invoice.id}]
+                    )
             except Exception as e:
                 import logging
 
                 logging.getLogger(__name__).warning(
-                    "No se pudo vincular FiscalMatch %s a la factura %s: %s", fiscal_match_id, invoice.id, e
+                    "No se pudo vincular FiscalMatch %s a la factura %s: %s",
+                    fiscal_match_id,
+                    invoice.id,
+                    e,
                 )
 
         return {"order": order, "invoice": invoice, "payment": payment, "receipt": receipt}
@@ -1572,9 +1598,6 @@ class PurchasingService:
             DocumentRegistry.for_instance(order).cancel(order, user=user, reason=reason)
 
         return order
-
-
-from core.services.document import DocumentRegistry, DocumentService
 
 
 @DocumentRegistry.register("purchasing.purchaseorder")

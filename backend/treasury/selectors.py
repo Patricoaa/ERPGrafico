@@ -55,7 +55,8 @@ def annotate_credit_line_usage(queryset: QuerySet[CreditLine]) -> QuerySet[Credi
     draws = movements.filter(movement_type=TreasuryMovement.Type.CREDIT_LINE_DRAW)
     repays = movements.filter(movement_type=TreasuryMovement.Type.CREDIT_LINE_REPAY)
     return queryset.annotate(
-        annotated_used_amount=_total_of(draws, "credit_line", "amount") - _total_of(repays, "credit_line", "amount")
+        annotated_used_amount=_total_of(draws, "credit_line", "amount")
+        - _total_of(repays, "credit_line", "amount")
     )
 
 
@@ -63,7 +64,9 @@ def payment_methods_for_read(queryset: QuerySet[PaymentMethod]) -> QuerySet[Paym
     """Everything `PaymentMethodSerializer` reads, at a fixed number of queries."""
     return annotate_edit_usage(
         queryset.select_related(
-            "treasury_account", "settlement_account", "linked_terminal_device__provider__bank_treasury_account"
+            "treasury_account",
+            "settlement_account",
+            "linked_terminal_device__provider__bank_treasury_account",
         )
     )
 
@@ -73,9 +76,14 @@ def pos_terminals_for_read(queryset: QuerySet[POSTerminal]) -> QuerySet[POSTermi
     accounts = treasury_accounts_for_read(
         annotate_edit_usage(TreasuryAccount.objects.select_related("bank", "account"))
     )
-    return queryset.select_related("default_treasury_account__account", "payment_terminal_device").prefetch_related(
+    return queryset.select_related(
+        "default_treasury_account__account", "payment_terminal_device"
+    ).prefetch_related(
         Prefetch("allowed_treasury_accounts", queryset=accounts),
-        Prefetch("allowed_payment_methods", queryset=payment_methods_for_read(PaymentMethod.objects.all())),
+        Prefetch(
+            "allowed_payment_methods",
+            queryset=payment_methods_for_read(PaymentMethod.objects.all()),
+        ),
     )
 
 
@@ -385,16 +393,21 @@ class BankSelector:
             "issued_checks_list": issued_checks_list_data,
         }
 
+
 class TreasuryDashboardSelector:
     @staticmethod
     def get_stats():
         bank_balance = sum(
             a.current_balance
-            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CHECKING).select_related("account")
+            for a in TreasuryAccount.objects.filter(
+                account_type=TreasuryAccount.Type.CHECKING
+            ).select_related("account")
         )
         cash_balance = sum(
             a.current_balance
-            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CASH).select_related("account")
+            for a in TreasuryAccount.objects.filter(
+                account_type=TreasuryAccount.Type.CASH
+            ).select_related("account")
         )
         return {
             "bank_total": bank_balance,
@@ -408,6 +421,7 @@ class TreasuryDashboardSelector:
             annotate_edit_usage(TreasuryAccount.objects.select_related("bank", "account"))
         ).order_by("account_type", "name")
         from .serializers import TreasuryAccountSerializer
+
         return TreasuryAccountSerializer(accounts, many=True).data
 
     @staticmethod
@@ -527,7 +541,9 @@ class TreasuryDashboardSelector:
         }
 
     @staticmethod
-    def get_cash_flows(flow_type: str = "all", date_from=None, date_to=None, treasury_account_id=None) -> list:
+    def get_cash_flows(
+        flow_type: str = "all", date_from=None, date_to=None, treasury_account_id=None
+    ) -> list:
         # Build Query
         query = TreasuryMovement.objects.select_related(
             "from_account", "to_account", "contact", "invoice__contact"
@@ -657,7 +673,11 @@ class POSSelector:
         )
         from contacts.models import Contact
 
-        partners = Contact.objects.filter(is_active=True, is_partner=True).order_by("name").values("id", "name")
+        partners = (
+            Contact.objects.filter(is_active=True, is_partner=True)
+            .order_by("name")
+            .values("id", "name")
+        )
         return {
             "reasons": POSSelector._reason_availability(settings),
             # ADR-0131: socios que pueden retirar efectivo (solo id y nombre).
@@ -669,7 +689,9 @@ class POSSelector:
                     "account_type": acc.account_type,
                     # Solo el saldo de cajas físicas: el de bancos no le corresponde al cajero.
                     "current_balance": (
-                        float(acc.current_balance) if acc.account_type == TreasuryAccount.Type.CASH else None
+                        float(acc.current_balance)
+                        if acc.account_type == TreasuryAccount.Type.CASH
+                        else None
                     ),
                 }
                 for acc in accounts
@@ -706,12 +728,25 @@ class POSSelector:
         from .models import TreasuryMovement
 
         return queryset.prefetch_related(
-            Prefetch("movements", queryset=TreasuryMovement.objects.select_related(
-                "account", "payment_method_new", "contact", "sale_order__customer", "invoice__contact",
-                "invoice__sale_order__customer", "purchase_order__supplier", "invoice__purchase_order__supplier",
-                "terminal_batch", "journal_entry", "card_purchase_group__partner", "bank_statement_line__statement",
-                "reconciled_by", "created_by",
-            ))
+            Prefetch(
+                "movements",
+                queryset=TreasuryMovement.objects.select_related(
+                    "account",
+                    "payment_method_new",
+                    "contact",
+                    "sale_order__customer",
+                    "invoice__contact",
+                    "invoice__sale_order__customer",
+                    "purchase_order__supplier",
+                    "invoice__purchase_order__supplier",
+                    "terminal_batch",
+                    "journal_entry",
+                    "card_purchase_group__partner",
+                    "bank_statement_line__statement",
+                    "reconciled_by",
+                    "created_by",
+                ),
+            )
         )
 
     @staticmethod
@@ -723,7 +758,9 @@ class POSSelector:
         from .models import POSSessionDevice
 
         return queryset.prefetch_related(
-            Prefetch("devices", queryset=POSSessionDevice.objects.filter(user=user), to_attr="my_devices"),
+            Prefetch(
+                "devices", queryset=POSSessionDevice.objects.filter(user=user), to_attr="my_devices"
+            ),
             Prefetch(
                 "devices",
                 queryset=POSSessionDevice.objects.filter(user_id=F("session__user_id")),
@@ -904,6 +941,7 @@ class POSSelector:
             "out_of_session_movements": serialize_out_of_session_entries(entries),
         }
 
+
 class CardSelector:
     @staticmethod
     def get_unbilled_charges_data(
@@ -918,9 +956,7 @@ class CardSelector:
         - Sin `card_account_id`: agrega todas las tarjetas (opcionalmente
           las de un `bank_id`).
         """
-        accounts_qs = TreasuryAccount.objects.filter(
-            account_type=TreasuryAccount.Type.CREDIT_CARD
-        )
+        accounts_qs = TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CREDIT_CARD)
         if card_account_id:
             accounts_qs = accounts_qs.filter(pk=card_account_id)
         elif bank_id:
@@ -928,9 +964,7 @@ class CardSelector:
         accounts = list(accounts_qs)
 
         if card_account_id and not accounts:
-            raise TreasuryAccount.DoesNotExist(
-                f"Cuenta de tarjeta {card_account_id} no existe."
-            )
+            raise TreasuryAccount.DoesNotExist(f"Cuenta de tarjeta {card_account_id} no existe.")
 
         chunks = [
             CardSelector._get_unbilled_for_account(acc, cut_off_date=cut_off_date)
@@ -1046,6 +1080,7 @@ class CardSelector:
     @staticmethod
     def _merge_unbilled_chunks(chunks: list[dict]) -> dict:
         """Agrega los cargos no facturados de varias tarjetas de crédito."""
+
         def _sum(values) -> Decimal:
             return sum((Decimal(str(v)) for v in values if v not in (None, "")), Decimal("0"))
 
@@ -1086,8 +1121,7 @@ class CardSelector:
                 _sum(c["forecast"].get("installments_until_next_statement") for c in chunks)
             ),
             "by_month": {
-                m: {"total": str(v["total"]), "count": v["count"]}
-                for m, v in by_month.items()
+                m: {"total": str(v["total"]), "count": v["count"]} for m, v in by_month.items()
             },
             "credit_limit": str(_sum(limits)) if has_limit else None,
             "total_used": str(_sum(c["forecast"].get("total_used") for c in chunks)),
@@ -1183,6 +1217,7 @@ class CardSelector:
             "pending_charges": CardPendingChargeSerializer(pending, many=True).data,
         }
 
+
 class PaymentSelector:
     """
     Single source for "amount paid" of a commercial document (GAP-04, document audit).
@@ -1212,13 +1247,24 @@ class PaymentSelector:
 
         value = Decimal(str(amount))
         inbound, outbound = TreasuryMovement.Type.INBOUND, TreasuryMovement.Type.OUTBOUND
-        if movement.movement_type in (inbound, outbound) and (movement.movement_type == inbound) != sale_side:
+        if (
+            movement.movement_type in (inbound, outbound)
+            and (movement.movement_type == inbound) != sale_side
+        ):
             value = -value
         return value
 
     @staticmethod
-    def paid_amount(movements, *, sale_side: bool, allocations=(), exclude_note_payments: bool = False,
-                    fk_field: str | None = None, document=None, fk_remainder: bool = False):
+    def paid_amount(
+        movements,
+        *,
+        sale_side: bool,
+        allocations=(),
+        exclude_note_payments: bool = False,
+        fk_field: str | None = None,
+        document=None,
+        fk_remainder: bool = False,
+    ):
         from .models import TreasuryMovement
 
         cancelled = TreasuryMovement.MovementStatus.CANCELLED
@@ -1226,7 +1272,11 @@ class PaymentSelector:
         for m in movements:
             if m.status == cancelled:
                 continue
-            if exclude_note_payments and m.invoice_id and m.invoice.dte_type in PaymentSelector.NOTE_DTE_TYPES:
+            if (
+                exclude_note_payments
+                and m.invoice_id
+                and m.invoice.dte_type in PaymentSelector.NOTE_DTE_TYPES
+            ):
                 continue
             amount = Decimal(str(m.amount))
             if fk_remainder:
@@ -1236,7 +1286,12 @@ class PaymentSelector:
             movement = a.treasury_movement
             if movement.status == cancelled:
                 continue
-            if not fk_remainder and fk_field and document is not None and getattr(movement, f"{fk_field}_id") == document.pk:
+            if (
+                not fk_remainder
+                and fk_field
+                and document is not None
+                and getattr(movement, f"{fk_field}_id") == document.pk
+            ):
                 continue  # ya contado por la FK (importe completo)
             total += PaymentSelector._signed(a.amount, movement, sale_side)
         return total
@@ -1244,11 +1299,21 @@ class PaymentSelector:
 
 # Everything TreasuryMovementSerializer reads beyond the movement itself.
 MOVEMENT_SERIALIZER_RELATIONS = (
-    "account", "from_account__account", "to_account__account",
-    "payment_method_new", "reconciled_by", "created_by", "terminal_batch",
-    "contact", "invoice__contact", "invoice__sale_order__customer",
-    "invoice__purchase_order__supplier", "sale_order__customer",
-    "purchase_order__supplier", "journal_entry", "card_purchase_group__partner",
+    "account",
+    "from_account__account",
+    "to_account__account",
+    "payment_method_new",
+    "reconciled_by",
+    "created_by",
+    "terminal_batch",
+    "contact",
+    "invoice__contact",
+    "invoice__sale_order__customer",
+    "invoice__purchase_order__supplier",
+    "sale_order__customer",
+    "purchase_order__supplier",
+    "journal_entry",
+    "card_purchase_group__partner",
     "bank_statement_line__statement",
 )
 
@@ -1257,6 +1322,7 @@ class TreasuryMovementSelector:
     @staticmethod
     def get_cancel_impact(movement) -> dict:
         from .models import TreasuryMovement
+
         return {
             "document_type": "TreasuryMovement",
             "document_id": movement.id,
@@ -1278,13 +1344,15 @@ class TreasuryMovementSelector:
 
         bank_id = params.get("bank")
         if bank_id:
-            bank_accounts = TreasuryAccount.objects.filter(bank_id=bank_id).values_list("id", flat=True)
-            qs = qs.filter(Q(from_account_id__in=bank_accounts) | Q(to_account_id__in=bank_accounts))
+            bank_accounts = TreasuryAccount.objects.filter(bank_id=bank_id).values_list(
+                "id", flat=True
+            )
+            qs = qs.filter(
+                Q(from_account_id__in=bank_accounts) | Q(to_account_id__in=bank_accounts)
+            )
         elif str(params.get("bank_only", "")).lower() == "true":
             # Agregado de todos los bancos: solo movimientos de cuentas bancarias.
-            qs = qs.filter(
-                Q(from_account__bank__isnull=False) | Q(to_account__bank__isnull=False)
-            )
+            qs = qs.filter(Q(from_account__bank__isnull=False) | Q(to_account__bank__isnull=False))
 
         treasury_account = params.get("treasury_account")
         if treasury_account:
@@ -1294,22 +1362,28 @@ class TreasuryMovementSelector:
             qs = qs.filter(is_reconciled=str(is_rec).lower() not in ("false", "0", "no"))
 
         from django.utils.dateparse import parse_date
+
         if raw := params.get("date"):
-            if d := parse_date(raw): qs = qs.filter(date=d)
+            if d := parse_date(raw):
+                qs = qs.filter(date=d)
         if raw := params.get("date_from"):
-            if d := parse_date(raw): qs = qs.filter(date__gte=d)
+            if d := parse_date(raw):
+                qs = qs.filter(date__gte=d)
         if raw := params.get("date_to"):
-            if d := parse_date(raw): qs = qs.filter(date__lte=d)
-        if amin := params.get("amount_min"): qs = qs.filter(amount__gte=amin)
-        if amax := params.get("amount_max"): qs = qs.filter(amount__lte=amax)
+            if d := parse_date(raw):
+                qs = qs.filter(date__lte=d)
+        if amin := params.get("amount_min"):
+            qs = qs.filter(amount__gte=amin)
+        if amax := params.get("amount_max"):
+            qs = qs.filter(amount__lte=amax)
 
         if val_str := params.get("terminal_batch__isnull"):
             qs = qs.filter(terminal_batch__isnull=(val_str.lower() == "true"))
 
         if provider := params.get("terminal_provider"):
             qs = qs.filter(
-                Q(terminal_device__provider_id=provider) |
-                Q(payment_method_new__linked_terminal_device__provider_id=provider),
+                Q(terminal_device__provider_id=provider)
+                | Q(payment_method_new__linked_terminal_device__provider_id=provider),
                 payment_method_new__method_type=PaymentMethod.Type.CARD_TERMINAL,
             ).distinct()
 
@@ -1329,15 +1403,15 @@ class TreasuryMovementSelector:
         if (direction := params.get("direction")) and treasury_account:
             if direction == "IN":
                 qs = qs.filter(
-                    Q(movement_type="INBOUND") |
-                    Q(movement_type="TRANSFER", to_account_id=treasury_account) |
-                    Q(movement_type="ADJUSTMENT", amount__gt=0)
+                    Q(movement_type="INBOUND")
+                    | Q(movement_type="TRANSFER", to_account_id=treasury_account)
+                    | Q(movement_type="ADJUSTMENT", amount__gt=0)
                 )
             elif direction == "OUT":
                 qs = qs.filter(
-                    Q(movement_type="OUTBOUND") |
-                    Q(movement_type="TRANSFER", from_account_id=treasury_account) |
-                    Q(movement_type="ADJUSTMENT", amount__lt=0)
+                    Q(movement_type="OUTBOUND")
+                    | Q(movement_type="TRANSFER", from_account_id=treasury_account)
+                    | Q(movement_type="ADJUSTMENT", amount__lt=0)
                 )
 
         if display_id := params.get("display_id"):
@@ -1345,63 +1419,104 @@ class TreasuryMovementSelector:
                 qs = qs.filter(id=match.group(1))
 
         if search := params.get("search"):
-            q = (Q(contact__name__icontains=search) | Q(contact__tax_id__icontains=search) |
-                 Q(reference__icontains=search) | Q(description__icontains=search) |
-                 Q(notes__icontains=search))
-            if search.isdigit(): q |= Q(id=search)
+            q = (
+                Q(contact__name__icontains=search)
+                | Q(contact__tax_id__icontains=search)
+                | Q(reference__icontains=search)
+                | Q(description__icontains=search)
+                | Q(notes__icontains=search)
+            )
+            if search.isdigit():
+                q |= Q(id=search)
             qs = qs.filter(q)
 
         return qs
 
+
 class BankStatementSelector:
     @staticmethod
     def list_statement_lines(qs, params: dict):
-        if st := params.get('statement'): qs = qs.filter(statement_id=st)
-        if rs := (params.get('reconciliation_status') or params.get('reconciliation_state')):
-            qs = qs.filter(reconciliation_status__in=rs.split(',')) if ',' in rs else qs.filter(reconciliation_status=rs)
+        if st := params.get("statement"):
+            qs = qs.filter(statement_id=st)
+        if rs := (params.get("reconciliation_status") or params.get("reconciliation_state")):
+            qs = (
+                qs.filter(reconciliation_status__in=rs.split(","))
+                if "," in rs
+                else qs.filter(reconciliation_status=rs)
+            )
         from django.utils.dateparse import parse_date
-        if (df := params.get('date_from')) and (d := parse_date(df)): qs = qs.filter(transaction_date__gte=d)
-        if (dt := params.get('date_to')) and (d := parse_date(dt)): qs = qs.filter(transaction_date__lte=d)
-        if search := params.get('search'):
+
+        if (df := params.get("date_from")) and (d := parse_date(df)):
+            qs = qs.filter(transaction_date__gte=d)
+        if (dt := params.get("date_to")) and (d := parse_date(dt)):
+            qs = qs.filter(transaction_date__lte=d)
+        if search := params.get("search"):
             from django.db.models import Q
+
             qs = qs.filter(Q(description__icontains=search) | Q(reference__icontains=search))
-        if d := params.get('direction'):
-            qs = qs.filter(credit__gt=0) if d == 'IN' else qs.filter(debit__gt=0) if d == 'OUT' else qs
+        if d := params.get("direction"):
+            qs = (
+                qs.filter(credit__gt=0)
+                if d == "IN"
+                else qs.filter(debit__gt=0)
+                if d == "OUT"
+                else qs
+            )
         from django.db.models import Q
-        if amin := params.get('amount_min'): qs = qs.filter(Q(credit__gte=amin) | Q(debit__gte=amin))
-        if amax := params.get('amount_max'): qs = qs.filter(Q(credit__lte=amax) | Q(debit__lte=amax))
+
+        if amin := params.get("amount_min"):
+            qs = qs.filter(Q(credit__gte=amin) | Q(debit__gte=amin))
+        if amax := params.get("amount_max"):
+            qs = qs.filter(Q(credit__lte=amax) | Q(debit__lte=amax))
         return qs
 
     @staticmethod
     def list_bank_statements(qs, params: dict):
         qs = qs.select_related("treasury_account", "treasury_account__bank")
 
-        if acc := params.get("treasury_account"): qs = qs.filter(treasury_account_id=acc)
-        if bank := params.get("bank"): qs = qs.filter(treasury_account__bank_id=bank)
-        if dt := params.get("statement_date"): qs = qs.filter(statement_date=dt)
-        if df := params.get("date_from"): qs = qs.filter(statement_date__gte=df)
-        if d_to := params.get("date_to"): qs = qs.filter(statement_date__lte=d_to)
-        if s := params.get("status"): qs = qs.filter(status=s)
+        if acc := params.get("treasury_account"):
+            qs = qs.filter(treasury_account_id=acc)
+        if bank := params.get("bank"):
+            qs = qs.filter(treasury_account__bank_id=bank)
+        if dt := params.get("statement_date"):
+            qs = qs.filter(statement_date=dt)
+        if df := params.get("date_from"):
+            qs = qs.filter(statement_date__gte=df)
+        if d_to := params.get("date_to"):
+            qs = qs.filter(statement_date__lte=d_to)
+        if s := params.get("status"):
+            qs = qs.filter(status=s)
 
         # "Reconciling" en UI significa UNRECONCILED u OPEN (en el modelo puede estar mapeado a varios)
         if ui_status := params.get("ui_status"):
             from .models import BankStatement
+
             if ui_status == "reconciling":
-                qs = qs.filter(status__in=[
-                    BankStatement.Status.DRAFT, BankStatement.Status.OPEN, BankStatement.Status.UNRECONCILED
-                ])
+                qs = qs.filter(
+                    status__in=[
+                        BankStatement.Status.DRAFT,
+                        BankStatement.Status.OPEN,
+                        BankStatement.Status.UNRECONCILED,
+                    ]
+                )
             elif ui_status == "reconciled":
                 qs = qs.filter(status=BankStatement.Status.RECONCILED)
 
         # Match exact month/year
-        if m := params.get("month"): qs = qs.filter(statement_date__month=m)
-        if y := params.get("year"): qs = qs.filter(statement_date__year=y)
+        if m := params.get("month"):
+            qs = qs.filter(statement_date__month=m)
+        if y := params.get("year"):
+            qs = qs.filter(statement_date__year=y)
 
         # Líneas ya trabajadas (conciliadas, en match o excluidas): decide si la cartola
         # puede eliminarse. Anotado aquí para no consultar por fila (zero N+1).
         qs = qs.annotate(
-            touched_lines_count=Count("lines", filter=~Q(lines__reconciliation_status="UNRECONCILED")),
-            reconciled_lines_count=Count("lines", filter=Q(lines__reconciliation_status="RECONCILED")),
+            touched_lines_count=Count(
+                "lines", filter=~Q(lines__reconciliation_status="UNRECONCILED")
+            ),
+            reconciled_lines_count=Count(
+                "lines", filter=Q(lines__reconciliation_status="RECONCILED")
+            ),
             excluded_lines_count=Count("lines", filter=Q(lines__reconciliation_status="EXCLUDED")),
         )
 
@@ -1418,38 +1533,83 @@ class BankStatementSelector:
         if obj.terminal_batch:
             contact_prefix = obj.contact.name if obj.contact else "Liquidación"
             return f"{contact_prefix} (Lote: {obj.terminal_batch.display_id})"
-        if obj.contact: return obj.contact.name
+        if obj.contact:
+            return obj.contact.name
         if obj.invoice:
-            if obj.invoice.contact: return obj.invoice.contact.name
-            if obj.invoice.sale_order and obj.invoice.sale_order.customer: return obj.invoice.sale_order.customer.name
-            if obj.invoice.purchase_order and obj.invoice.purchase_order.supplier: return obj.invoice.purchase_order.supplier.name
-        if obj.sale_order and obj.sale_order.customer: return obj.sale_order.customer.name
-        if obj.purchase_order and obj.purchase_order.supplier: return obj.purchase_order.supplier.name
+            if obj.invoice.contact:
+                return obj.invoice.contact.name
+            if obj.invoice.sale_order and obj.invoice.sale_order.customer:
+                return obj.invoice.sale_order.customer.name
+            if obj.invoice.purchase_order and obj.invoice.purchase_order.supplier:
+                return obj.invoice.purchase_order.supplier.name
+        if obj.sale_order and obj.sale_order.customer:
+            return obj.sale_order.customer.name
+        if obj.purchase_order and obj.purchase_order.supplier:
+            return obj.purchase_order.supplier.name
         return "Particular"
 
     @staticmethod
     def get_partner_id(obj):
-        if obj.contact: return obj.contact.id
+        if obj.contact:
+            return obj.contact.id
         if obj.invoice:
-            if obj.invoice.contact: return obj.invoice.contact.id
-            if obj.invoice.sale_order and obj.invoice.sale_order.customer: return obj.invoice.sale_order.customer.id
-            if obj.invoice.purchase_order and obj.invoice.purchase_order.supplier: return obj.invoice.purchase_order.supplier.id
-        if obj.sale_order and obj.sale_order.customer: return obj.sale_order.customer.id
-        if obj.purchase_order and obj.purchase_order.supplier: return obj.purchase_order.supplier.id
+            if obj.invoice.contact:
+                return obj.invoice.contact.id
+            if obj.invoice.sale_order and obj.invoice.sale_order.customer:
+                return obj.invoice.sale_order.customer.id
+            if obj.invoice.purchase_order and obj.invoice.purchase_order.supplier:
+                return obj.invoice.purchase_order.supplier.id
+        if obj.sale_order and obj.sale_order.customer:
+            return obj.sale_order.customer.id
+        if obj.purchase_order and obj.purchase_order.supplier:
+            return obj.purchase_order.supplier.id
         return None
 
     @staticmethod
     def get_document_info(obj) -> dict | None:
         info = {"type": None, "id": None, "number": None, "label": None, "display_id": None}
         if obj.invoice:
-            info.update({"type": "invoice", "id": obj.invoice.id, "number": obj.invoice.number, "display_id": obj.invoice.display_id, "label": obj.invoice.display_id})
+            info.update(
+                {
+                    "type": "invoice",
+                    "id": obj.invoice.id,
+                    "number": obj.invoice.number,
+                    "display_id": obj.invoice.display_id,
+                    "label": obj.invoice.display_id,
+                }
+            )
         elif obj.purchase_order:
-            info.update({"type": "purchase_order", "id": obj.purchase_order.id, "number": obj.purchase_order.number, "display_id": obj.purchase_order.display_id, "label": obj.purchase_order.display_id})
+            info.update(
+                {
+                    "type": "purchase_order",
+                    "id": obj.purchase_order.id,
+                    "number": obj.purchase_order.number,
+                    "display_id": obj.purchase_order.display_id,
+                    "label": obj.purchase_order.display_id,
+                }
+            )
         elif obj.sale_order:
-            info.update({"type": "sale_order", "id": obj.sale_order.id, "number": obj.sale_order.number, "display_id": obj.sale_order.display_id, "label": obj.sale_order.display_id})
+            info.update(
+                {
+                    "type": "sale_order",
+                    "id": obj.sale_order.id,
+                    "number": obj.sale_order.number,
+                    "display_id": obj.sale_order.display_id,
+                    "label": obj.sale_order.display_id,
+                }
+            )
         elif obj.journal_entry:
-            info.update({"type": "journal_entry", "id": obj.journal_entry.id, "number": obj.journal_entry.number, "display_id": obj.journal_entry.display_id, "label": obj.journal_entry.display_id})
+            info.update(
+                {
+                    "type": "journal_entry",
+                    "id": obj.journal_entry.id,
+                    "number": obj.journal_entry.number,
+                    "display_id": obj.journal_entry.display_id,
+                    "label": obj.journal_entry.display_id,
+                }
+            )
         return info if info["type"] else None
+
 
 class ReconciliationMatchSelector:
     @staticmethod
@@ -1472,6 +1632,7 @@ class ReconciliationMatchSelector:
         standalone_movements = [m for m in movements if m.terminal_batch is None]
 
         from .serializers import TerminalBatchSerializer, TreasuryMovementSerializer
+
         return {
             "id": match.id,
             "movements": TreasuryMovementSerializer(standalone_movements, many=True).data,

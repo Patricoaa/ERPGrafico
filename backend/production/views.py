@@ -1,21 +1,33 @@
 import logging
+from decimal import Decimal
 
-from rest_framework import filters, status, viewsets
-
-from core.api.pagination import StandardResultsSetPagination
-from core.services.grouping import GroupField
-
-logger = logging.getLogger(__name__)
 import django_filters
+from django.core.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
+from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+
+from core.api.pagination import StandardResultsSetPagination
+from core.idempotency import idempotent_endpoint
+from core.mixins import AuditHistoryMixin, GroupedListMixin
+from core.services.grouping import GroupField
 
 from .models import (
     BillOfMaterials,
     WorkOrder,
     WorkOrderMaterial,
 )
+from .selectors import ProductionSelectorExt, work_order_customer_name
+from .serializers import (
+    BillOfMaterialsSerializer,
+    WorkOrderListSerializer,
+    WorkOrderSerializer,
+    WorkOrderWriteSerializer,
+)
+from .services import WorkOrderMetricsService, WorkOrderService
+
+logger = logging.getLogger(__name__)
 
 
 class WorkOrderFilterSet(FilterSet):
@@ -35,36 +47,27 @@ class WorkOrderFilterSet(FilterSet):
     def filter_customer_name(self, queryset, name, value):
         from .selectors import work_order_customer_name
 
-        return queryset.annotate(_customer_name=work_order_customer_name()).filter(_customer_name=value)
+        return queryset.annotate(_customer_name=work_order_customer_name()).filter(
+            _customer_name=value
+        )
 
     def filter_my_tasks(self, queryset, name, value):
-        if not (value and self.request and self.request.user.is_authenticated): return queryset
+        if not (value and self.request and self.request.user.is_authenticated):
+            return queryset
         from django.contrib.contenttypes.models import ContentType
         from django.db.models import Q
 
         from workflow.models import Task
+
         u = self.request.user
-        tasks = Task.objects.filter(content_type=ContentType.objects.get_for_model(queryset.model), status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS])
+        tasks = Task.objects.filter(
+            content_type=ContentType.objects.get_for_model(queryset.model),
+            status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
+        )
         q = Q(assigned_to=u)
-        if u.groups.exists(): q |= Q(assigned_group__in=u.groups.all())
-        return queryset.filter(id__in=tasks.filter(q).values_list('object_id', flat=True))
-
-
-from decimal import Decimal
-
-from django.core.exceptions import ValidationError
-
-from core.idempotency import idempotent_endpoint
-from core.mixins import AuditHistoryMixin, GroupedListMixin
-
-from .selectors import ProductionSelectorExt, work_order_customer_name
-from .serializers import (
-    BillOfMaterialsSerializer,
-    WorkOrderListSerializer,
-    WorkOrderSerializer,
-    WorkOrderWriteSerializer,
-)
-from .services import WorkOrderMetricsService, WorkOrderService
+        if u.groups.exists():
+            q |= Q(assigned_group__in=u.groups.all())
+        return queryset.filter(id__in=tasks.filter(q).values_list("object_id", flat=True))
 
 
 def _error_message(exc):
@@ -86,6 +89,36 @@ def _error_message(exc):
     return str(exc)
 
 
+def _remove_attachment_response(work_order, attachment_id):
+    from django.contrib.contenttypes.models import ContentType
+
+    from core.models import Attachment
+
+    try:
+        ct = ContentType.objects.get_for_model(work_order)
+        attachment = Attachment.objects.get(
+            id=attachment_id, content_type=ct, object_id=work_order.id
+        )
+        attachment.delete()
+        return Response(WorkOrderSerializer(work_order).data)
+    except Attachment.DoesNotExist:
+        return Response({"error": "Adjunto no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _material_changes(data):
+    return dict(
+        material_id=data.get("material_id"),
+        quantity=Decimal(str(data.get("quantity"))),
+        uom_id=data.get("uom_id") or None,
+        is_outsourced=data.get("is_outsourced") if "is_outsourced" in data else None,
+        supplier_id=data.get("supplier_id") if "supplier_id" in data else None,
+        unit_price=Decimal(str(data.get("unit_price", 0))) if "unit_price" in data else None,
+        document_type=data.get("document_type") if "document_type" in data else None,
+    )
+
+
 class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
     # deletion-policy: a WorkOrder is annulled (POST annul/), never hard-deleted
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
@@ -97,7 +130,9 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     group_fields = {
         "status": GroupField("status"),
         "current_stage": GroupField("current_stage"),
-        "customer": GroupField("customer_label", param="customer_name", expression=work_order_customer_name()),
+        "customer": GroupField(
+            "customer_label", param="customer_name", expression=work_order_customer_name()
+        ),
     }
     search_fields = [
         "description",
@@ -266,22 +301,13 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     @action(detail=True, methods=["post"], url_path="remove_attachment")
     def remove_attachment(self, request, pk=None):
         """Remove a design-file attachment from the work order."""
-        from django.contrib.contenttypes.models import ContentType
-
-        from core.models import Attachment
         work_order = self.get_object()
         attachment_id = request.data.get("attachment_id")
         if not attachment_id:
-            return Response({"error": "attachment_id es requerido."}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            ct = ContentType.objects.get_for_model(work_order)
-            attachment = Attachment.objects.get(id=attachment_id, content_type=ct, object_id=work_order.id)
-            attachment.delete()
-            return Response(WorkOrderSerializer(work_order).data)
-        except Attachment.DoesNotExist:
-            return Response({"error": "Adjunto no encontrado."}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "attachment_id es requerido."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        return _remove_attachment_response(work_order, attachment_id)
 
     @action(detail=True, methods=["patch"], url_path="update_section")
     def update_section(self, request, pk=None):
@@ -344,20 +370,14 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         """Update a manually added material"""
         work_order = self.get_object()
         try:
-            material = WorkOrderService.update_material(
-                work_order=work_order,
-                material_id=request.data.get("material_id"),
-                quantity=Decimal(str(request.data.get("quantity"))),
-                uom_id=request.data.get("uom_id") or None,
-                is_outsourced=request.data.get("is_outsourced") if "is_outsourced" in request.data else None,
-                supplier_id=request.data.get("supplier_id") if "supplier_id" in request.data else None,
-                unit_price=Decimal(str(request.data.get("unit_price", 0))) if "unit_price" in request.data else None,
-                document_type=request.data.get("document_type") if "document_type" in request.data else None,
-                user=request.user,
+            WorkOrderService.update_material(
+                work_order=work_order, user=request.user, **_material_changes(request.data)
             )
             return Response(WorkOrderSerializer(work_order).data)
         except WorkOrderMaterial.DoesNotExist:
-            return Response({"error": "Material no encontrado en esta orden."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "Material no encontrado en esta orden."}, status=status.HTTP_404_NOT_FOUND
+            )
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -365,7 +385,9 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     def remove_material(self, request, pk=None):
         work_order = self.get_object()
         try:
-            WorkOrderService.remove_material(work_order, request.data.get("material_id"), user=request.user)
+            WorkOrderService.remove_material(
+                work_order, request.data.get("material_id"), user=request.user
+            )
             return Response(WorkOrderSerializer(work_order).data)
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -384,6 +406,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     @action(detail=True, methods=["get", "post"], url_path="comments")
     def comments(self, request, pk=None):
         from workflow.serializers import CommentSerializer
+
         order = self.get_object()
         if request.method == "GET":
             qs = WorkOrderService.get_comments_queryset(order)

@@ -198,7 +198,7 @@ jobs:
         # The count comes from Ruff's JSON output. A broken Ruff, an invalid
         # config or unparsable output fails the job instead of reporting 0.
         env:
-          RUFF_BASELINE: "178"
+          RUFF_BASELINE: "0"
         run: python ../.github/scripts/ruff_ratchet.py --baseline "$RUFF_BASELINE"
 
       - name: Ruff diff gate (PR only, blocking)

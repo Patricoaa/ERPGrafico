@@ -5,6 +5,13 @@ from rest_framework import serializers
 from core.serializers.mixins import EditLockDetailMixin
 
 from .models import Contact
+from .partner_models import (
+    PartnerEquityStake,
+    PartnerTransaction,
+    ProfitDistributionLine,
+    ProfitDistributionLineDestination,
+    ProfitDistributionResolution,
+)
 
 
 class ContactSerializer(EditLockDetailMixin, serializers.ModelSerializer):
@@ -96,6 +103,7 @@ class ContactSerializer(EditLockDetailMixin, serializers.ModelSerializer):
 
 class ContactWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views."""
+
     class Meta:
         model = Contact
         fields = [
@@ -309,15 +317,6 @@ class PartnerListSerializer(serializers.ModelSerializer):
         ]
 
 
-from .partner_models import (
-    PartnerEquityStake,
-    PartnerTransaction,
-    ProfitDistributionLine,
-    ProfitDistributionLineDestination,
-    ProfitDistributionResolution,
-)
-
-
 class PartnerTransactionSerializer(serializers.ModelSerializer):
     partner_name = serializers.CharField(source="partner.name", read_only=True)
     transaction_type_display = serializers.CharField(
@@ -410,20 +409,21 @@ class ProfitDistributionLineSerializer(serializers.ModelSerializer):
         if resolution.status != "EXECUTED":
             return None
         # Usa los stakes precargados por el viewset (sin consulta por línea).
-        stakes = [s for s in obj.partner.equity_stakes.all() if s.effective_from == resolution.resolution_date]
+        stakes = [
+            s
+            for s in obj.partner.equity_stakes.all()
+            if s.effective_from == resolution.resolution_date
+        ]
         if not stakes:
             return None
         return str(max(stakes, key=lambda s: s.id).percentage)
 
     def get_paid_dividend_amount(self, obj):
         from decimal import Decimal
+
         # Avoid DB hit by using prefetched data
         payments = obj.resolution.payments.all()
-        total = sum(
-            (p.amount or Decimal("0"))
-            for p in payments
-            if p.partner_id == obj.partner_id
-        )
+        total = sum((p.amount or Decimal("0")) for p in payments if p.partner_id == obj.partner_id)
         return total or Decimal("0")
 
 
@@ -483,4 +483,5 @@ class ProfitDistributionResolutionSerializer(serializers.ModelSerializer):
     def get_provisional_offset_total(self, obj):
         # Usa las líneas prefetched (sin consultas extra por fila).
         from decimal import Decimal
+
         return sum((line.provisional_withdrawals_offset for line in obj.lines.all()), Decimal("0"))

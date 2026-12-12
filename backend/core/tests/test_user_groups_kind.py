@@ -1,4 +1,5 @@
 """Tests for Task 1: group kind in UserSerializer + kind on group create + sod_warnings in response."""
+
 import pytest
 from django.contrib.auth.models import Group, Permission
 from rest_framework.test import APIClient
@@ -8,6 +9,7 @@ from core.models import User
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_user(username, *perms, superuser=False):
     if superuser:
@@ -39,6 +41,7 @@ def _role_group(name, bundles=None, is_system=False):
 
 def _contact(name="Test Contact", tax_id="76.000.001-1"):
     from contacts.models import Contact
+
     return Contact.objects.create(name=name, tax_id=tax_id)
 
 
@@ -46,11 +49,12 @@ def _contact(name="Test Contact", tax_id="76.000.001-1"):
 # 1. GET /users/{id}/ returns groups as [{id, name, kind}]
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_get_user_returns_groups_with_kind():
     """GET /users/{id}/ returns groups as [{id, name, kind}], not [name]."""
     role = _role_group("KindTestRole")
-    contact = _contact()
+    _contact()
     user = User.objects.create_user(username="kind_target", password="x")
     user.groups.add(role)
 
@@ -72,6 +76,7 @@ def test_get_user_returns_groups_with_kind():
 # ---------------------------------------------------------------------------
 # 2. POST /users/ still accepts groups as [name] strings
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_create_user_accepts_group_names_as_before():
@@ -100,6 +105,7 @@ def test_create_user_accepts_group_names_as_before():
 # 3. POST /groups/ {name, kind: ROLE} creates a ROLE GroupProfile
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_create_group_with_kind_role():
     """POST /groups/ {name, kind: ROLE} creates a ROLE GroupProfile."""
@@ -122,6 +128,7 @@ def test_create_group_with_kind_role():
 # 4. POST /groups/ without kind defaults to TEAM
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_create_group_defaults_to_team():
     """POST /groups/ without kind defaults to TEAM."""
@@ -143,6 +150,7 @@ def test_create_group_defaults_to_team():
 # ---------------------------------------------------------------------------
 # 5. POST /users/ response includes sod_warnings
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_create_user_response_includes_sod_warnings():
@@ -170,11 +178,12 @@ def test_create_user_response_includes_sod_warnings():
 # 6. PATCH /users/{id}/ response includes sod_warnings (empty when no conflict)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_update_user_response_includes_sod_warnings():
     """PATCH /users/{id}/ returns sod_warnings (empty list when no conflict)."""
     role = _role_group("SodUpdateRole")
-    contact = _contact("SoD Update Contact", "76.000.004-4")
+    _contact("SoD Update Contact", "76.000.004-4")
     target = User.objects.create_user(username="sod_update_target", password="x")
     target.groups.add(role)
 

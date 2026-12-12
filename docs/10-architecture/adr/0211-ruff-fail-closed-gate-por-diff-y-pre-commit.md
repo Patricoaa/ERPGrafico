@@ -22,10 +22,10 @@ Además, el ruleset era mínimo (`E, F, I, W`): no cubría `B` (bugbear) ni `S` 
 
 ## Decisión
 
-1. **Ratchet fail-closed.** El conteo sale de `ruff check --output-format json`; si Ruff sale con código ≥2 o el JSON no parsea, el paso falla. El baseline vive en el workflow (`RUFF_BASELINE`) y se fija en **212**.
+1. **Ratchet fail-closed.** El conteo sale de `ruff check --output-format json`; si Ruff sale con código ≥2 o el JSON no parsea, el paso falla. El baseline vive en el workflow (`RUFF_BASELINE`) y se fija en **0**.
 2. **Gate por diff en PRs.** `.github/scripts/ruff_diff_gate.py` cruza el JSON de Ruff con los rangos añadidos de `git diff -U0` y solo bloquea hallazgos en líneas nuevas. Se ejecuta con `cwd=backend` y `git diff --relative`: Ruff clasifica los imports (`I001`) según el directorio de trabajo, y ejecutarlo desde la raíz produce cientos de falsos positivos.
 3. **`E501` solo en líneas nuevas.** Se mantiene ignorado globalmente (3.555 hallazgos legacy); el diff gate ejecuta una segunda pasada con `--select E501 --config "lint.ignore = []"` y filtra a líneas añadidas.
-4. **`B` y `S` fix-first.** No se añaden a `extend-select` hasta que su conteo sea 0 (156 y 54 hallazgos fuera de tests, respectivamente), de modo que el baseline sigue siendo 212.
+4. **`B` y `S` fix-first.** Una familia se activa cuando su conteo es 0. `B` queda activa; `S` sigue fuera (54 hallazgos fuera de tests), de modo que el baseline es 0.
 5. **Pre-commit con Ruff pinneado.** `.pre-commit-config.yaml` ejecuta `ruff-check --fix` y `ruff-format` sobre archivos backend staged, con `rev: v0.17.6`, la misma versión que CI.
 6. **Formato bloqueante en archivos tocados.** `ruff format --check` se ejecuta sobre los archivos del PR. El primer cambio en un archivo legacy puede incluir su reformateo completo; se separa en un commit propio.
 7. **Configuración sin muertos.** `exclude` pasa a `extend-exclude` para conservar las exclusiones por defecto de Ruff; se eliminan los `per-file-ignores` de migraciones.

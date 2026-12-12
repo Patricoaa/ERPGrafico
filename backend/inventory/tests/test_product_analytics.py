@@ -40,7 +40,12 @@ def product_analytics_setup(db):
         is_active=False,
     )
 
-    for product, gross in ((product_a, 9_520), (product_b, 35_700), (product_c, 178_500), (archived, 2_380)):
+    for product, gross in (
+        (product_a, 9_520),
+        (product_b, 35_700),
+        (product_c, 178_500),
+        (archived, 2_380),
+    ):
         set_base_price(product, gross)
 
     warehouse_main = Warehouse.objects.create(name="Bodega Principal", code="BP01")
@@ -127,10 +132,18 @@ class TestCatalogDistributions:
         from inventory.product_analytics import ProductAnalyticsService
 
         category = ProductCategory.objects.create(name="Categoría Disponibilidad")
-        Product.objects.create(name="Ambos", category=category, can_be_sold=True, can_be_purchased=True)
-        Product.objects.create(name="Solo Venta", category=category, can_be_sold=True, can_be_purchased=False)
-        Product.objects.create(name="Solo Compra", category=category, can_be_sold=False, can_be_purchased=True)
-        Product.objects.create(name="Ninguno", category=category, can_be_sold=False, can_be_purchased=False)
+        Product.objects.create(
+            name="Ambos", category=category, can_be_sold=True, can_be_purchased=True
+        )
+        Product.objects.create(
+            name="Solo Venta", category=category, can_be_sold=True, can_be_purchased=False
+        )
+        Product.objects.create(
+            name="Solo Compra", category=category, can_be_sold=False, can_be_purchased=True
+        )
+        Product.objects.create(
+            name="Ninguno", category=category, can_be_sold=False, can_be_purchased=False
+        )
 
         dist = ProductAnalyticsService.get_availability_distribution(is_active=None)
         by_id = {row["id"]: row["value"] for row in dist}
@@ -158,7 +171,6 @@ class TestCatalogDistributions:
 @pytest.mark.django_db
 class TestStockAggregation:
     def test_value_is_quantity_times_cost_price(self, product_analytics_setup):
-        s = product_analytics_setup
         from inventory.product_analytics import ProductAnalyticsService
 
         summary = ProductAnalyticsService.get_stock_summary()
@@ -170,7 +182,6 @@ class TestStockAggregation:
         assert summary["total_products"] == 3  # solo activos, sin variantes
 
     def test_services_excluded_from_stock_kpis(self, product_analytics_setup):
-        s = product_analytics_setup
         from inventory.product_analytics import ProductAnalyticsService
 
         summary = ProductAnalyticsService.get_stock_summary()
@@ -206,9 +217,7 @@ class TestFilters:
         s = product_analytics_setup
         from inventory.product_analytics import ProductAnalyticsService
 
-        dist = ProductAnalyticsService.get_catalog_type_distribution(
-            category_id=s["category_b"].id
-        )
+        dist = ProductAnalyticsService.get_catalog_type_distribution(category_id=s["category_b"].id)
         by_id = {row["id"]: row for row in dist}
         assert by_id["SERVICE"]["value"] == 1
         assert "STORABLE" not in by_id
@@ -262,7 +271,9 @@ class TestEndpoint:
         assert by_availability["Venta y compra"]["value"] == 3
 
     def test_endpoint_price_field_param(self, auth_client, product_analytics_setup):
-        response = auth_client.get("/api/inventory/products/analytics/?price_field=cost&is_active=all")
+        response = auth_client.get(
+            "/api/inventory/products/analytics/?price_field=cost&is_active=all"
+        )
         assert response.status_code == 200
         data = response.json()
         by_id = {row["id"]: row["value"] for row in data["price_range_distribution"]}

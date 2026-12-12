@@ -8,9 +8,11 @@ Uses Django's cache framework (Redis DB 2) configured in settings.py.
 """
 
 import logging
+from contextlib import contextmanager
 from typing import Type, TypeVar
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -203,11 +205,6 @@ class DistributedLock:
     def release(resource: str) -> None:
         """Release the lock for the given resource."""
         cache.delete(f"lock:{resource}")
-
-
-from contextlib import contextmanager
-
-from django.core.exceptions import ValidationError
 
 
 @contextmanager

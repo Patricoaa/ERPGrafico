@@ -110,7 +110,10 @@ class UoMCategory(TimeStampedModel):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la categoría de medida; las unidades históricas la siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la categoría de medida; "
+            "las unidades históricas la siguen referenciando."
+        ),
     )
     history = HistoricalRecords()
 
@@ -123,17 +126,25 @@ class UoMCategory(TimeStampedModel):
         return self.name
 
 
-_UOM_HISTORY_MODELS = frozenset({
-    "inventory.StockMove",
-    "sales.SaleLine", "sales.SaleDeliveryLine", "sales.SaleReturnLine",
-    "purchasing.PurchaseLine", "purchasing.PurchaseReceiptLine", "purchasing.PurchaseReturnLine",
-    "billing.InvoiceLine", "production.WorkOrderMaterial",
-})
+_UOM_HISTORY_MODELS = frozenset(
+    {
+        "inventory.StockMove",
+        "sales.SaleLine",
+        "sales.SaleDeliveryLine",
+        "sales.SaleReturnLine",
+        "purchasing.PurchaseLine",
+        "purchasing.PurchaseReceiptLine",
+        "purchasing.PurchaseReturnLine",
+        "billing.InvoiceLine",
+        "production.WorkOrderMaterial",
+    }
+)
 
 
 def _uom_history_relations(uom_model):
     return [
-        rel for rel in uom_model._meta.related_objects
+        rel
+        for rel in uom_model._meta.related_objects
         if rel.related_model._meta.label in _UOM_HISTORY_MODELS and not rel.many_to_many
     ]
 
@@ -156,8 +167,8 @@ def _uom_has_history(uom) -> bool:
         if rel.related_model._meta.label in _UOM_HISTORY_MODELS and not rel.many_to_many
     )
 
-class UoM(TimeStampedModel):
 
+class UoM(TimeStampedModel):
     # ADR-0091 (clase C): conversions of recorded quantities depend on these fields.
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"ratio", "category", "uom_type"}),
@@ -166,6 +177,7 @@ class UoM(TimeStampedModel):
         deletable=True,
         used_message="La unidad ya se usó en movimientos o documentos; su factor, categoría y tipo no se pueden cambiar.",
     )
+
     # NOTE: created_at / updated_at heredados de TimeStampedModel (T-14).
     class Type(models.TextChoices):
         REFERENCE = "REFERENCE", _("Referencia para esta categoría")
@@ -186,7 +198,10 @@ class UoM(TimeStampedModel):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la unidad de medida; los productos históricos la siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la unidad de medida; "
+            "los productos históricos la siguen referenciando."
+        ),
     )
     history = HistoricalRecords()
 
@@ -196,7 +211,17 @@ class UoM(TimeStampedModel):
                 {
                     "id": "main",
                     "label": "General",
-                    "fields": ["name", "name_singular", "name_plural", "abbreviation", "category", "uom_type", "ratio", "rounding", "is_active"],
+                    "fields": [
+                        "name",
+                        "name_singular",
+                        "name_plural",
+                        "abbreviation",
+                        "category",
+                        "uom_type",
+                        "ratio",
+                        "rounding",
+                        "is_active",
+                    ],
                 }
             ]
         }
@@ -235,7 +260,10 @@ class ProductAttribute(TimeStampedModel):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar el atributo; los productos históricos lo siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar el atributo; los "
+            "productos históricos lo siguen referenciando."
+        ),
     )
     history = HistoricalRecords()
 
@@ -266,7 +294,6 @@ class ProductAttributeValue(TimeStampedModel):
 
 
 class Product(models.Model):
-
     # ADR-0091 (clase C): stock quantities are expressed in these settings.
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"uom", "product_type", "track_inventory"}),
@@ -275,6 +302,7 @@ class Product(models.Model):
         deletable=True,
         used_message="El producto ya tiene movimientos de stock; su unidad base, tipo y control de inventario no se pueden cambiar.",
     )
+
     class Type(models.TextChoices):
         CONSUMABLE = "CONSUMABLE", _("Consumible")
         STORABLE = "STORABLE", _("Almacenable")
@@ -856,15 +884,17 @@ class Product(models.Model):
 
     def _normalize_manufacturing_mode(self):
         """Only a manufacturable may allow immediate delivery (#402, ADR-0204)."""
-        self.allows_immediate_delivery = (
-            self.product_type == self.Type.MANUFACTURABLE and bool(self.allows_immediate_delivery)
+        self.allows_immediate_delivery = self.product_type == self.Type.MANUFACTURABLE and bool(
+            self.allows_immediate_delivery
         )
 
     @property
     def allows_immediate(self):
         """Whether a sale of this product may be delivered on the spot (ADR-0204): the
         single reader of ``allows_immediate_delivery``; each sale line then decides."""
-        return self.product_type == self.Type.MANUFACTURABLE and bool(self.allows_immediate_delivery)
+        return self.product_type == self.Type.MANUFACTURABLE and bool(
+            self.allows_immediate_delivery
+        )
 
     # BOM-related helpers
     def has_active_bom(self):
@@ -1003,9 +1033,7 @@ class Product(models.Model):
             if hasattr(component, "annotated_current_stock"):
                 component_stock = float(component.annotated_current_stock or 0.0)
             else:
-                component_stock = (
-                    component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
-                )
+                component_stock = component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
                 component_stock = float(component_stock)
 
             # Unit Conversion Logic using UoMService
@@ -1067,7 +1095,6 @@ class Product(models.Model):
         """
         if not exclude_draft_id and hasattr(self, "annotated_qty_reserved"):
             return self.annotated_qty_reserved
-
 
         from production.models import WorkOrder, WorkOrderMaterial
         from sales.models import DraftCart, SaleLine, SaleOrder
@@ -1149,7 +1176,6 @@ class Warehouse(models.Model):
 
 
 class Location(models.Model):
-
     # ADR-0091 (clase C): stock balances are computed by location type.
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"location_type", "warehouse"}),
@@ -1162,6 +1188,7 @@ class Location(models.Model):
         deletable=True,
         used_message="La ubicación ya tiene movimientos de stock; su tipo y bodega no se pueden cambiar.",
     )
+
     class Type(models.TextChoices):
         VENDOR = "VENDOR", "Proveedor"
         CUSTOMER = "CUSTOMER", "Cliente"
@@ -1170,19 +1197,31 @@ class Location(models.Model):
 
     name = models.CharField(_("Nombre"), max_length=255)
     location_type = models.CharField(_("Tipo"), max_length=20, choices=Type.choices)
-    warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, null=True, blank=True, related_name="locations")
-    partner = models.ForeignKey("contacts.Contact", on_delete=models.CASCADE, null=True, blank=True, related_name="locations")
+    warehouse = models.ForeignKey(
+        Warehouse, on_delete=models.CASCADE, null=True, blank=True, related_name="locations"
+    )
+    partner = models.ForeignKey(
+        "contacts.Contact",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="locations",
+    )
     account = models.ForeignKey(
         "accounting.Account",
         on_delete=models.RESTRICT,
-        null=True, blank=True,
-        help_text="Cuenta contable de contrapartida para ubicaciones virtuales."
+        null=True,
+        blank=True,
+        help_text="Cuenta contable de contrapartida para ubicaciones virtuales.",
     )
     is_active = models.BooleanField(
         _("Activa"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la ubicación; los movimientos de stock históricos la siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la ubicación; los "
+            "movimientos de stock históricos la siguen referenciando."
+        ),
     )
 
     class Meta:
@@ -1199,7 +1238,9 @@ class Stock(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="stocks")
     warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, related_name="stocks")
     quantity = models.DecimalField(_("Existencia"), max_digits=12, decimal_places=4, default=0)
-    reserved_quantity = models.DecimalField(_("Reservado"), max_digits=12, decimal_places=4, default=0)
+    reserved_quantity = models.DecimalField(
+        _("Reservado"), max_digits=12, decimal_places=4, default=0
+    )
 
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1338,6 +1379,7 @@ class StockMove(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.STOCK_MOVE}-{self.id}"
 
     @property
@@ -1369,13 +1411,16 @@ class StockMove(models.Model):
         if not is_new:
             # Only allow update if it's internal system flag
             if not getattr(self, "_allow_update", False):
-                raise ValidationError("Los movimientos de inventario son inmutables y no pueden ser modificados.")
+                raise ValidationError(
+                    "Los movimientos de inventario son inmutables y no pueden ser modificados."
+                )
 
         if is_new and not getattr(self, "_is_internal_creation", False):
             # Enforce that StockMove is created via InventoryService
             pass  # For now we won't raise to not break generic tests, but in strict mode we should.
 
         from tax.models import AccountingPeriod
+
         try:
             period = AccountingPeriod.objects.filter(
                 year=self.date.year, month=self.date.month
@@ -1408,7 +1453,9 @@ class StockMove(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValidationError("Los movimientos de inventario son inmutables y no pueden ser eliminados.")
+        raise ValidationError(
+            "Los movimientos de inventario son inmutables y no pueden ser eliminados."
+        )
 
 
 class InventoryDocument(TimeStampedModel):
@@ -1428,23 +1475,41 @@ class InventoryDocument(TimeStampedModel):
         CANCELLED = "CANCELLED", _("Anulado")
 
     document_type = models.CharField(_("Tipo"), max_length=20, choices=Type.choices)
-    status = models.CharField(_("Estado"), max_length=20, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(
+        _("Estado"), max_length=20, choices=Status.choices, default=Status.DRAFT
+    )
     date = models.DateField(_("Fecha"), default=get_current_date)
     partner = models.ForeignKey(
         "contacts.Contact",
         on_delete=models.PROTECT,
         null=True,
         blank=True,
-        related_name="inventory_documents"
+        related_name="inventory_documents",
     )
     reference = models.CharField(_("Referencia"), max_length=100, blank=True)
-    source_document_type = models.CharField(_("Tipo documento fuente"), max_length=50, blank=True, default="")
-    source_document_id = models.PositiveIntegerField(_("ID documento fuente"), null=True, blank=True)
+    source_document_type = models.CharField(
+        _("Tipo documento fuente"), max_length=50, blank=True, default=""
+    )
+    source_document_id = models.PositiveIntegerField(
+        _("ID documento fuente"), null=True, blank=True
+    )
     notes = models.TextField(_("Notas"), blank=True)
 
     # Audit fields
-    created_by = models.ForeignKey("core.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="created_inventory_docs")
-    confirmed_by = models.ForeignKey("core.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="confirmed_inventory_docs")
+    created_by = models.ForeignKey(
+        "core.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_inventory_docs",
+    )
+    confirmed_by = models.ForeignKey(
+        "core.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="confirmed_inventory_docs",
+    )
 
     history = HistoricalRecords()
 
@@ -1459,6 +1524,7 @@ class InventoryDocument(TimeStampedModel):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.INVENTORY_DOCUMENT}-{self.id}"
 
 
@@ -1472,10 +1538,14 @@ class InventoryDocumentDetailManager(models.Manager):
         internal_locs = {}
 
         def get_internal(warehouse):
-            if not warehouse: return None
+            if not warehouse:
+                return None
             if warehouse.id not in internal_locs:
                 from inventory.models import Location
-                loc = Location.objects.filter(location_type="INTERNAL", warehouse_id=warehouse.id).first()
+
+                loc = Location.objects.filter(
+                    location_type="INTERNAL", warehouse_id=warehouse.id
+                ).first()
                 internal_locs[warehouse.id] = loc
             return internal_locs[warehouse.id]
 
@@ -1483,26 +1553,37 @@ class InventoryDocumentDetailManager(models.Manager):
             nonlocal vendor_loc
             if not vendor_loc:
                 from inventory.models import Location
-                vendor_loc, _ = Location.objects.get_or_create(location_type="VENDOR", defaults={"name": "Proveedor (Virtual)"})
+
+                vendor_loc, _ = Location.objects.get_or_create(
+                    location_type="VENDOR", defaults={"name": "Proveedor (Virtual)"}
+                )
             return vendor_loc
 
         def get_customer():
             nonlocal customer_loc
             if not customer_loc:
                 from inventory.models import Location
-                customer_loc, _ = Location.objects.get_or_create(location_type="CUSTOMER", defaults={"name": "Cliente (Virtual)"})
+
+                customer_loc, _ = Location.objects.get_or_create(
+                    location_type="CUSTOMER", defaults={"name": "Cliente (Virtual)"}
+                )
             return customer_loc
 
         def get_virtual(name=None):
             from inventory.models import Location
+
             if name:
                 loc, _ = Location.objects.get_or_create(location_type="VIRTUAL", name=name)
                 return loc
-            loc, _ = Location.objects.get_or_create(location_type="VIRTUAL", defaults={"name": "Virtual Default"})
+            loc, _ = Location.objects.get_or_create(
+                location_type="VIRTUAL", defaults={"name": "Virtual Default"}
+            )
             return loc
 
         for obj in objs:
-            if getattr(obj, "source_location_id", None) and getattr(obj, "destination_location_id", None):
+            if getattr(obj, "source_location_id", None) and getattr(
+                obj, "destination_location_id", None
+            ):
                 continue
 
             warehouse = getattr(obj, "_legacy_warehouse", None)
@@ -1538,17 +1619,17 @@ class InventoryDocumentDetailManager(models.Manager):
                 obj.source_location = get_internal(warehouse)
                 obj.destination_location = get_virtual("Capital de Socios")
             elif doc_type == InventoryDocument.Type.PRODUCTION:
-                if getattr(obj, "quantity", 0) > 0: # Finished product
+                if getattr(obj, "quantity", 0) > 0:  # Finished product
                     obj.source_location = get_virtual("Producción")
                     obj.destination_location = get_internal(warehouse)
-                else: # Consumption
+                else:  # Consumption
                     obj.source_location = get_internal(warehouse)
                     obj.destination_location = get_virtual("Producción")
             elif doc_type == InventoryDocument.Type.ADJUSTMENT:
-                if getattr(obj, "quantity", 0) > 0: # Gain
+                if getattr(obj, "quantity", 0) > 0:  # Gain
                     obj.source_location = get_virtual("Ajuste por Sobrante/Ganancia")
                     obj.destination_location = get_internal(warehouse)
-                else: # Loss
+                else:  # Loss
                     obj.source_location = get_internal(warehouse)
                     obj.destination_location = get_virtual("Ajuste por Merma/Pérdida")
 
@@ -1557,7 +1638,9 @@ class InventoryDocumentDetailManager(models.Manager):
 
 class InventoryDocumentDetail(models.Model):
     objects = InventoryDocumentDetailManager()
-    document = models.ForeignKey(InventoryDocument, on_delete=models.CASCADE, related_name="details")
+    document = models.ForeignKey(
+        InventoryDocument, on_delete=models.CASCADE, related_name="details"
+    )
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="document_details")
     quantity = models.DecimalField(_("Cantidad"), max_digits=12, decimal_places=4)
     unit_cost = models.DecimalField(_("Costo Unitario"), max_digits=12, decimal_places=2, default=0)
@@ -1584,15 +1667,17 @@ class InventoryDocumentDetail(models.Model):
 
     def __init__(self, *args, **kwargs):
         # Allow legacy kwarg 'warehouse' and 'source_warehouse' during object instantiation (e.g. from tests or legacy services)
-        _warehouse = kwargs.pop('warehouse', None)
-        _source_warehouse = kwargs.pop('source_warehouse', None)
+        _warehouse = kwargs.pop("warehouse", None)
+        _source_warehouse = kwargs.pop("source_warehouse", None)
         super().__init__(*args, **kwargs)
         # Store them in private attributes in case they need to be resolved before save
         self._legacy_warehouse = _warehouse
         self._legacy_source_warehouse = _source_warehouse
 
     def save(self, *args, **kwargs):
-        if not getattr(self, "source_location_id", None) or not getattr(self, "destination_location_id", None):
+        if not getattr(self, "source_location_id", None) or not getattr(
+            self, "destination_location_id", None
+        ):
             warehouse = getattr(self, "_legacy_warehouse", None)
             if warehouse:
                 doc = getattr(self, "document", None)
@@ -1605,9 +1690,16 @@ class InventoryDocumentDetail(models.Model):
                         is_return_or_annul = True
 
                 from inventory.models import InventoryDocument, Location
-                internal_loc = Location.objects.filter(location_type="INTERNAL", warehouse_id=warehouse.id).first()
-                vendor_loc, _ = Location.objects.get_or_create(location_type="VENDOR", defaults={"name": "Proveedor (Virtual)"})
-                customer_loc, _ = Location.objects.get_or_create(location_type="CUSTOMER", defaults={"name": "Cliente (Virtual)"})
+
+                internal_loc = Location.objects.filter(
+                    location_type="INTERNAL", warehouse_id=warehouse.id
+                ).first()
+                vendor_loc, _ = Location.objects.get_or_create(
+                    location_type="VENDOR", defaults={"name": "Proveedor (Virtual)"}
+                )
+                customer_loc, _ = Location.objects.get_or_create(
+                    location_type="CUSTOMER", defaults={"name": "Cliente (Virtual)"}
+                )
 
                 def get_virtual(name):
                     loc, _ = Location.objects.get_or_create(location_type="VIRTUAL", name=name)
@@ -1622,7 +1714,9 @@ class InventoryDocumentDetail(models.Model):
                 elif doc_type == InventoryDocument.Type.TRANSFER:
                     src_warehouse = getattr(self, "_legacy_source_warehouse", None)
                     if src_warehouse:
-                        self.source_location = Location.objects.filter(location_type="INTERNAL", warehouse_id=src_warehouse.id).first()
+                        self.source_location = Location.objects.filter(
+                            location_type="INTERNAL", warehouse_id=src_warehouse.id
+                        ).first()
                     self.destination_location = internal_loc
                 elif doc_type == InventoryDocument.Type.PARTNER_CONTRIBUTION:
                     self.source_location = get_virtual("Capital de Socios")
@@ -1920,21 +2014,13 @@ class InventoryCount(models.Model):
 class InventoryCountLine(models.Model):
     """Linea individual de conteo: producto + stock teorico + cantidad real."""
 
-    count = models.ForeignKey(
-        InventoryCount, on_delete=models.CASCADE, related_name="lines"
-    )
-    product = models.ForeignKey(
-        Product, on_delete=models.PROTECT, related_name="count_lines"
-    )
-    theoretical_qty = models.DecimalField(
-        _("Cantidad Teorica"), max_digits=12, decimal_places=4
-    )
+    count = models.ForeignKey(InventoryCount, on_delete=models.CASCADE, related_name="lines")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="count_lines")
+    theoretical_qty = models.DecimalField(_("Cantidad Teorica"), max_digits=12, decimal_places=4)
     counted_qty = models.DecimalField(
         _("Cantidad Contada"), max_digits=12, decimal_places=4, null=True, blank=True
     )
-    unit_cost = models.DecimalField(
-        _("Costo Unitario"), max_digits=12, decimal_places=2, default=0
-    )
+    unit_cost = models.DecimalField(_("Costo Unitario"), max_digits=12, decimal_places=2, default=0)
     uom_name = models.CharField(_("Unidad"), max_length=50, blank=True, default="")
     history = HistoricalRecords()
 

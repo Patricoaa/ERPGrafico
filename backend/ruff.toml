@@ -7,9 +7,8 @@ target-version = "py312"
 extend-exclude = ["migrations"]
 
 [lint]
-select = ["E", "F", "I", "W"]
-# B (bugbear) and S (bandit) are added in follow-up PRs, once their count is 0.
-# extend-select = ["B", "S"]  # Se activarán en PRs posteriores cuando B=0 y S=0 de forma confirmada.
+select = ["E", "F", "I", "W", "B"]
+# S (bandit) is added in a follow-up PR, once its count is 0.
 # E501 has 3,555 legacy findings. New lines are enforced by the PR diff gate
 # (.github/scripts/ruff_diff_gate.py), which re-enables E501 for added lines only.
 ignore = ["E501"]

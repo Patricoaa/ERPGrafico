@@ -4,7 +4,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from .draft_cart_serializers import DraftCartSerializer
-from .models import DraftCart
+from .models import DraftCart, SaleOrder
 
 
 @receiver(post_save, sender=DraftCart)
@@ -39,9 +39,6 @@ def notify_draft_delete(sender, instance, **kwargs):
             },
         },
     )
-
-
-from .models import SaleOrder
 
 
 @receiver(post_save, sender=SaleOrder)
