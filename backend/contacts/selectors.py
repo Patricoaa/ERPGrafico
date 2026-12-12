@@ -92,6 +92,12 @@ def list_contacts(*, params: dict) -> QuerySet:
     from sales.models import SaleOrder
     from treasury.models import TreasuryMovement as _TM
 
+    # Orders behind `credit_balance_used`: preloaded for the page, not queried contact by contact.
+    credit_orders = SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
+        "payments", "invoices"
+    )
+    queryset = queryset.prefetch_related(Prefetch("sale_orders", queryset=credit_orders, to_attr="credit_orders"))
+
     credit_additions_sq = (
         _TM.objects.filter(
             contact_id=OuterRef("pk"),
@@ -776,6 +782,14 @@ def _partner_metrics_map(partner_ids) -> dict:
             "partner_net_equity": paid_in - provisional + earnings,
         }
     return result
+
+
+def attach_list_figures(contacts) -> None:
+    """Figures the contact list reads, computed for the whole page (needs `list_contacts`' prefetch)."""
+    metrics = _partner_metrics_map([c.id for c in contacts if c.is_partner])
+    for contact in contacts:
+        contact.list_credit_balance_used = _credit_balance_used_from_orders(contact.credit_orders)
+        contact.list_partner_metrics = metrics.get(contact.id, {})
 
 
 def _order_balance(order) -> Decimal:

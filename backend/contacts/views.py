@@ -9,7 +9,7 @@ from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin
 
 from .models import Contact
-from .selectors import ContactSelector, list_contacts
+from .selectors import ContactSelector, attach_list_figures, list_contacts
 from .serializers import (
     ContactListSerializer,
     ContactSerializer,
@@ -51,6 +51,12 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             return list_contacts(params=self.request.query_params)
         # Detail/update/retrieve use full queryset (allows accessing archived)
         return super().get_queryset()
+
+    def paginate_queryset(self, queryset):
+        page = super().paginate_queryset(queryset)
+        if page is not None and self.action == "list":
+            attach_list_figures(page)
+        return page
 
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use archive (is_active=false) instead

@@ -24,6 +24,49 @@ BACKEND = Path(settings.BASE_DIR)
 
 # vista → (test, URL del listado)
 COVERED: dict[str, tuple[str, str]] = {
+    "core.views.UserViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/core/users/"
+    ),
+    "hr.views.EmployeeConceptAmountViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/hr/employee-concept-amounts/"
+    ),
+    "inventory.views.ProductAttributeValueViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/inventory/attribute-values/"
+    ),
+    "inventory.views.UoMViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/inventory/uoms/"
+    ),
+    "workflow.views.NotificationRuleViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/workflow/notification-rules/"
+    ),
+    "inventory.views.InventoryDocumentViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/inventory/documents/"
+    ),
+    "tax.views.TaxPeriodViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/tax/periods/"
+    ),
+    "production.views.BillOfMaterialsViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/production/boms/"
+    ),
+    "production.views.WorkOrderViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/production/orders/"
+    ),
+    "treasury.views.PaymentMethodViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/treasury/payment-methods/"
+    ),
+    "treasury.views.POSTerminalViewSet": (
+        "core/tests/test_catalog_list_queries.py", "/api/treasury/pos-terminals/"
+    ),
+    "accounting.views.JournalEntryViewSet": (
+        "accounting/tests/test_journal_entry_list_queries.py", "/api/accounting/entries/"
+    ),
+    "contacts.views.ContactViewSet": ("contacts/tests/test_contact_list_queries.py", "/api/contacts/"),
+    "treasury.views.CreditLineViewSet": (
+        "treasury/tests/test_treasury_account_list_queries.py", "/api/treasury/credit-lines/"
+    ),
+    "treasury.views.TreasuryAccountViewSet": (
+        "treasury/tests/test_treasury_account_list_queries.py", "/api/treasury/accounts/"
+    ),
     "core.views.ActionLogViewSet": ("core/tests/test_audit_queries.py", "/api/core/action-logs/"),
     "inventory.views.ProductViewSet": ("inventory/tests/test_product_list_joins.py", "/api/inventory/products/"),
     "purchasing.views.PurchaseOrderViewSet": ("purchasing/tests/test_order_list_queries.py", "/api/purchasing/orders/"),
@@ -42,17 +85,13 @@ PENDING: frozenset[str] = frozenset({
     "accounting.views.BudgetItemViewSet",
     "accounting.views.BudgetViewSet",
     "accounting.views.FiscalYearViewSet",
-    "accounting.views.JournalEntryViewSet",
     "billing.note_views.NoteWorkflowViewSet",
     "billing.views.InvoiceViewSet",
     "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
-    "contacts.views.ContactViewSet",
     "core.views.CompanySettingsViewSet",
     "core.views.GroupViewSet",
-    "core.views.UserViewSet",
     "hr.views.AFPViewSet",
     "hr.views.AbsenceViewSet",
-    "hr.views.EmployeeConceptAmountViewSet",
     "hr.views.EmployeeMovementViewSet",
     "hr.views.EmployeeViewSet",
     "hr.views.PayrollConceptViewSet",
@@ -62,16 +101,11 @@ PENDING: frozenset[str] = frozenset({
     "inventory.subscription_views.SubscriptionViewSet",
     "inventory.views.CategoryViewSet",
     "inventory.views.InventoryCountViewSet",
-    "inventory.views.InventoryDocumentViewSet",
     "inventory.views.PricingRuleViewSet",
-    "inventory.views.ProductAttributeValueViewSet",
     "inventory.views.ProductAttributeViewSet",
     "inventory.views.StockMoveViewSet",
     "inventory.views.UoMCategoryViewSet",
-    "inventory.views.UoMViewSet",
     "inventory.views.WarehouseViewSet",
-    "production.views.BillOfMaterialsViewSet",
-    "production.views.WorkOrderViewSet",
     "purchasing.views.PurchaseFulfillmentViewSet",
     "purchasing.views.PurchaseReceiptViewSet",
     "purchasing.views.PurchaseReturnViewSet",
@@ -83,36 +117,30 @@ PENDING: frozenset[str] = frozenset({
     "tax.views.AccountingPeriodViewSet",
     "tax.views.F29DeclarationViewSet",
     "tax.views.F29PaymentViewSet",
-    "tax.views.TaxPeriodViewSet",
     "treasury.views.BankLoanViewSet",
     "treasury.views.BankStatementLineViewSet",
     "treasury.views.BankStatementViewSet",
     "treasury.views.BankViewSet",
     "treasury.views.CheckViewSet",
     "treasury.views.CreditCardStatementViewSet",
-    "treasury.views.CreditLineViewSet",
     "treasury.views.LoanInstallmentViewSet",
-    "treasury.views.POSTerminalViewSet",
-    "treasury.views.PaymentMethodViewSet",
     "treasury.views.PaymentTerminalDeviceViewSet",
     "treasury.views.PaymentTerminalProviderViewSet",
     "treasury.views.ReconciliationSettingsViewSet",
     "treasury.views.TerminalBatchViewSet",
     "treasury.views.TerminalSaleViewSet",
     "treasury.views.TerminalSyncRunViewSet",
-    "treasury.views.TreasuryAccountViewSet",
     "treasury.views.TreasuryDashboardViewSet",
     "treasury.views.TreasuryMovementViewSet",
     "workflow.comments.views.CommentViewSet",
     "workflow.views.ApprovalPolicyViewSet",
-    "workflow.views.NotificationRuleViewSet",
     "workflow.views.NotificationViewSet",
     "workflow.views.TaskAssignmentRuleViewSet",
     "workflow.views.WorkflowSettingsViewSet",
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 75
+MAX_PENDING = 60
 
 
 def _list_views() -> set[str]:

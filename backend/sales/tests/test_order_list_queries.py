@@ -16,6 +16,7 @@ from production.serializers import WorkOrderListSerializer
 from sales.models import SaleLine, SaleOrder
 from sales.selectors import SaleOrderSelector
 from sales.serializers import SaleLineSerializer
+from treasury.models import POSSession
 
 pytestmark = pytest.mark.ci_gate
 
@@ -58,7 +59,11 @@ def _make_order(index: int, catalog: dict) -> SaleOrder:
     )
     BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("2000"), uom=gram)
 
-    order = SaleOrder.objects.create(customer=catalog["customer"], status=SaleOrder.Status.CONFIRMED)
+    cashier = User.objects.create_user(username=f"cashier{index}", password="x")
+    order = SaleOrder.objects.create(
+        customer=catalog["customer"], status=SaleOrder.Status.CONFIRMED,
+        pos_session=POSSession.objects.create(user=cashier),
+    )
     SaleLine.objects.create(order=order, product=storable, uom=kilo, quantity=Decimal("3"), unit_price=Decimal("100"))
     manufactured_line = SaleLine.objects.create(
         order=order, product=manufactured, uom=kilo, quantity=Decimal("1"), unit_price=Decimal("100")

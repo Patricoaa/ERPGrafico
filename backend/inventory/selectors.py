@@ -42,6 +42,11 @@ def _current_stock():
     )
 
 
+def products_with_stock() -> QuerySet:
+    """Products with `qty_on_hand` preloaded. A snapshot: for responses, never to validate stock."""
+    return Product.objects.annotate(annotated_current_stock=_current_stock()).select_related("uom")
+
+
 def products_with_availability_data() -> QuerySet:
     """
     Products preloaded for read-only serialization of `qty_on_hand` and `get_manufacturable_quantity`.

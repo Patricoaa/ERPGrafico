@@ -51,7 +51,7 @@ class SaleOrderSelector:
             "related_contact",
         ).prefetch_related("consumptions", "materials")
         return SaleOrder.objects.select_related(
-            "customer", "credit_approval_task__completed_by", "pos_session"
+            "customer", "credit_approval_task__completed_by", "pos_session__user"
         ).prefetch_related(
             Prefetch("lines", queryset=lines),
             Prefetch("work_orders", queryset=work_orders),

@@ -1182,14 +1182,17 @@ class TreasuryAccount(models.Model):
 
         current_debt = abs(self.current_balance) if self.current_balance else Decimal("0")
 
-        unbilled_charges = CardPendingCharge.objects.filter(
-            card_account=self, is_billed=False
-        ).aggregate(total=models.Sum("amount"))["total"] or Decimal("0")
-        unbilled_installments = CardPurchaseInstallment.objects.filter(
-            card_purchase_group__card_account=self, is_billed=False
-        ).aggregate(total=models.Sum("principal_amount"))["total"] or Decimal("0")
+        unbilled = getattr(self, "annotated_unbilled_amount", None)
+        if unbilled is None:
+            unbilled_charges = CardPendingCharge.objects.filter(
+                card_account=self, is_billed=False
+            ).aggregate(total=models.Sum("amount"))["total"] or Decimal("0")
+            unbilled_installments = CardPurchaseInstallment.objects.filter(
+                card_purchase_group__card_account=self, is_billed=False
+            ).aggregate(total=models.Sum("principal_amount"))["total"] or Decimal("0")
+            unbilled = unbilled_charges + unbilled_installments
 
-        used = current_debt + unbilled_charges + unbilled_installments
+        used = current_debt + unbilled
         return max(self.credit_limit - used, Decimal("0"))
 
     history = HistoricalRecords()
@@ -1286,7 +1289,7 @@ class POSTerminal(models.Model):
         Sustituye DEBIT_CARD y CREDIT_CARD por 'CARD' para agrupar en la UI.
         """
         types = set()
-        for mt in self.allowed_payment_methods.values_list("method_type", flat=True):
+        for mt in (method.method_type for method in self.allowed_payment_methods.all()):
             if mt in ["DEBIT_CARD", "CREDIT_CARD"]:
                 types.add("CARD")
             else:
@@ -3058,6 +3061,10 @@ class CreditLine(models.Model):
         menos CREDIT_LINE_REPAY.
         """
         from django.db.models import Sum
+
+        annotated = getattr(self, "annotated_used_amount", None)
+        if annotated is not None:
+            return annotated
 
         draws = self.movements.filter(
             movement_type=TreasuryMovement.Type.CREDIT_LINE_DRAW,

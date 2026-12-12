@@ -134,13 +134,15 @@ class ContactTinySerializer(serializers.ModelSerializer):
 
 
 class ContactListSerializer(serializers.ModelSerializer):
-    """Lightweight serializer for list views — reads from queryset annotations
-    instead of triggering per-contact DB queries via model properties."""
+    """Lightweight serializer for list views — reads from queryset annotations and from
+    `selectors.attach_list_figures` instead of triggering per-contact DB queries via model properties."""
 
     contact_type = serializers.SerializerMethodField()
     active_roles = serializers.SerializerMethodField()
     credit_balance_used = serializers.SerializerMethodField()
     credit_balance = serializers.SerializerMethodField()
+    credit_available = serializers.SerializerMethodField()
+    partner_pending_capital = serializers.SerializerMethodField()
     partner_balance = serializers.SerializerMethodField()
     partner_total_contributions = serializers.SerializerMethodField()
     partner_provisional_withdrawals_balance = serializers.SerializerMethodField()
@@ -221,9 +223,12 @@ class ContactListSerializer(serializers.ModelSerializer):
         return list(roles) if roles else ["NONE"]
 
     def get_credit_balance_used(self, obj):
-        if not self._bool(obj, "_has_sales"):
+        return obj.list_credit_balance_used
+
+    def get_credit_available(self, obj):
+        if not obj.credit_limit:
             return Decimal("0")
-        return obj.credit_balance_used
+        return max(obj.credit_limit - obj.list_credit_balance_used, Decimal("0"))
 
     def get_credit_balance(self, obj):
         additions = getattr(obj, "_credit_balance_additions", Decimal("0")) or Decimal("0")
@@ -231,39 +236,28 @@ class ContactListSerializer(serializers.ModelSerializer):
         return additions - consumptions
 
     def get_partner_balance(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_balance
+        return obj.list_partner_metrics.get("partner_balance", Decimal("0"))
 
     def get_partner_total_contributions(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_total_contributions
+        return obj.list_partner_metrics.get("partner_total_contributions", Decimal("0"))
 
-    def get_partner_provisional_withdrawals_balance(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_provisional_withdrawals_balance
-
-    def get_partner_earnings_balance(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_earnings_balance
-
-    def get_partner_dividends_payable_balance(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_dividends_payable_balance
-
-    def get_partner_net_equity(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_net_equity
+    def get_partner_pending_capital(self, obj):
+        return obj.list_partner_metrics.get("partner_pending_capital", Decimal("0"))
 
     def get_partner_excess_capital(self, obj):
-        if not getattr(obj, "is_partner", False):
-            return Decimal("0")
-        return obj.partner_excess_capital
+        return obj.list_partner_metrics.get("partner_excess_capital", Decimal("0"))
+
+    def get_partner_provisional_withdrawals_balance(self, obj):
+        return obj.list_partner_metrics.get("partner_provisional_withdrawals_balance", Decimal("0"))
+
+    def get_partner_earnings_balance(self, obj):
+        return obj.list_partner_metrics.get("partner_earnings_balance", Decimal("0"))
+
+    def get_partner_dividends_payable_balance(self, obj):
+        return obj.list_partner_metrics.get("partner_dividends_payable_balance", Decimal("0"))
+
+    def get_partner_net_equity(self, obj):
+        return obj.list_partner_metrics.get("partner_net_equity", Decimal("0"))
 
 
 class PartnerListSerializer(serializers.ModelSerializer):

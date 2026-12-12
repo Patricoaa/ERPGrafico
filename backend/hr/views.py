@@ -381,7 +381,7 @@ class PayrollItemViewSet(EditPolicyMixin, viewsets.ModelViewSet):
 
 class EmployeeConceptAmountViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
-    queryset = EmployeeConceptAmount.objects.all()
+    queryset = EmployeeConceptAmount.objects.select_related("concept").all()
     serializer_class = EmployeeConceptAmountSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["employee", "concept"]

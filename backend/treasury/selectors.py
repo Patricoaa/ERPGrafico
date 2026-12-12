@@ -2,9 +2,21 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import Permission
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import (
+    Count,
+    DecimalField,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from core.edit_policy import annotate_edit_usage
 from core.prefix_registry import EntityPrefix
 
 from .models import (
@@ -12,17 +24,76 @@ from .models import (
     BankLoan,
     BankStatement,
     BankStatementLine,
+    CardPendingCharge,
+    CardPurchaseInstallment,
     Check,
     CreditCardStatement,
+    CreditLine,
     LoanInstallment,
+    PaymentMethod,
     PaymentTerminalProvider,
     POSSession,
+    POSTerminal,
     TerminalSale,
     TerminalSyncRun,
     TreasuryAccount,
     TreasuryMovement,
 )
 from .serializers import BankSerializer
+
+
+def _total_of(queryset: QuerySet, group_by: str, amount: str) -> Coalesce:
+    """Correlated SUM of ``amount`` for the outer row (0 when there are no rows)."""
+    money = DecimalField(max_digits=20, decimal_places=2)
+    total = queryset.order_by().values(group_by).annotate(total=Sum(amount)).values("total")
+    return Coalesce(Subquery(total, output_field=money), Value(Decimal("0"), output_field=money))
+
+
+def annotate_credit_line_usage(queryset: QuerySet[CreditLine]) -> QuerySet[CreditLine]:
+    """``CreditLine.used_amount`` precomputed. For read responses only: writes must query it."""
+    movements = TreasuryMovement.objects.filter(credit_line=OuterRef("pk"))
+    draws = movements.filter(movement_type=TreasuryMovement.Type.CREDIT_LINE_DRAW)
+    repays = movements.filter(movement_type=TreasuryMovement.Type.CREDIT_LINE_REPAY)
+    return queryset.annotate(
+        annotated_used_amount=_total_of(draws, "credit_line", "amount") - _total_of(repays, "credit_line", "amount")
+    )
+
+
+def payment_methods_for_read(queryset: QuerySet[PaymentMethod]) -> QuerySet[PaymentMethod]:
+    """Everything `PaymentMethodSerializer` reads, at a fixed number of queries."""
+    return annotate_edit_usage(
+        queryset.select_related(
+            "treasury_account", "settlement_account", "linked_terminal_device__provider__bank_treasury_account"
+        )
+    )
+
+
+def pos_terminals_for_read(queryset: QuerySet[POSTerminal]) -> QuerySet[POSTerminal]:
+    """Everything `POSTerminalSerializer` reads, nested accounts and methods included."""
+    accounts = treasury_accounts_for_read(
+        annotate_edit_usage(TreasuryAccount.objects.select_related("bank", "account"))
+    )
+    return queryset.select_related("default_treasury_account__account", "payment_terminal_device").prefetch_related(
+        Prefetch("allowed_treasury_accounts", queryset=accounts),
+        Prefetch("allowed_payment_methods", queryset=payment_methods_for_read(PaymentMethod.objects.all())),
+    )
+
+
+def treasury_accounts_for_read(queryset: QuerySet[TreasuryAccount]) -> QuerySet[TreasuryAccount]:
+    """Everything `TreasuryAccountSerializer` reads, at a fixed number of queries. Read responses only."""
+    charges = CardPendingCharge.objects.filter(card_account=OuterRef("pk"), is_billed=False)
+    installments = CardPurchaseInstallment.objects.filter(
+        card_purchase_group__card_account=OuterRef("pk"), is_billed=False
+    )
+    methods = payment_methods_for_read(PaymentMethod.objects.all())
+    return queryset.annotate(
+        annotated_unbilled_amount=_total_of(charges, "card_account", "amount")
+        + _total_of(installments, "card_purchase_group__card_account", "principal_amount")
+    ).prefetch_related(
+        Prefetch("payment_methods", queryset=methods),
+        Prefetch("credit_line", queryset=annotate_credit_line_usage(CreditLine.objects.all())),
+        "terminal_providers__bank_treasury_account",
+    )
 
 
 def terminal_providers_with_usage(

@@ -1,3 +1,4 @@
+from django.utils.functional import cached_property
 from rest_framework import serializers
 
 from core.crypto import CryptoError
@@ -133,12 +134,15 @@ class TreasuryAccountSerializer(EditLockDetailMixin, serializers.ModelSerializer
 
     reconciliation_settings = serializers.SerializerMethodField()
 
-    def get_reconciliation_settings(self, obj):
-        # We use a method field to ensure it exists or returns default (Global fallback)
+    @cached_property
+    def _reconciliation_settings_data(self):
+        # One global configuration for every account: read and serialized once per response.
         from .models import ReconciliationSettings
 
-        settings = ReconciliationSettings.get_for_account(obj)
-        return ReconciliationSettingsSerializer(settings).data
+        return ReconciliationSettingsSerializer(ReconciliationSettings.get_for_account()).data
+
+    def get_reconciliation_settings(self, obj):
+        return self._reconciliation_settings_data
 
     class Meta:
         model = TreasuryAccount

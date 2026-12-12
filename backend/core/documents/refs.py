@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from django.db import models
@@ -145,6 +146,19 @@ def get_document(label: str, pk: Any) -> models.Model | None:
     if queryset is None:
         return None
     return queryset.filter(pk=pk).first()
+
+
+def get_documents(keys: Iterable[tuple[str, Any]]) -> dict[tuple[str, Any], models.Model]:
+    """`(label, pk)` → document, one query per label: what a list needs instead of `get_document` per row."""
+    wanted: dict[str, set[Any]] = {}
+    for label, pk in keys:
+        wanted.setdefault(label, set()).add(pk)
+    found: dict[tuple[str, Any], models.Model] = {}
+    for label, pks in wanted.items():
+        queryset = DocumentTypeRegistry.queryset_for(label)
+        if queryset is not None:
+            found.update({(label, obj.pk): obj for obj in queryset.filter(pk__in=pks)})
+    return found
 
 
 def ref_for(label: str, pk: Any, user, navigational: bool = False) -> dict:

@@ -162,7 +162,7 @@ class WorkflowSettingsSerializer(serializers.ModelSerializer):
 
 
 class NotificationRuleSerializer(serializers.ModelSerializer):
-    assigned_user_data = UserSerializer(source="assigned_user", read_only=True)
+    assigned_user_data = TaskUserSerializer(source="assigned_user", read_only=True)
     assigned_group_name = serializers.ReadOnlyField(source="assigned_group.name")
 
     class Meta:
