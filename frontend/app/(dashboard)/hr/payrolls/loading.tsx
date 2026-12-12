@@ -4,7 +4,7 @@ export default function HRPayrollsLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }
