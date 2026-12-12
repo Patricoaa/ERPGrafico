@@ -61,7 +61,7 @@ registerValueKind("unbilledPurchaseRef", {
 })
 
 export const unbilledChargeEntity = defineEntity<UnbilledItemRow>()((f) => ({
-    title: "Cargos No Facturados",
+    label: "treasury.unbilledcharge",
     fields: {
         chargeType: f.status(
             (i) => ({ status: i.chargeType ?? i.source, label: i.chargeTypeDisplay ?? i.source }),

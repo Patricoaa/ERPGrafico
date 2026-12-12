@@ -54,7 +54,7 @@ const fixed = { sortable: false } as const
 
 /** Grupo de cuadre: documento ERP ↔ pagos TUU ↔ registro RCV del SII (ADR-0141). */
 export const fiscalMatchEntity = defineEntity<FiscalMatchListItem>()((f) => ({
-    title: "Cuadre",
+    label: "tax.fiscalmatch",
     fields: {
         erp: fiscalMatchPart(f, erpPart, { ...fixed, label: "Documento ERP" }),
         direction: f.text((r) => (r.direction === "purchase" ? "Compra" : "Venta"), { ...fixed, label: "Dirección", tone: "secondary" }),

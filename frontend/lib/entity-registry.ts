@@ -735,7 +735,7 @@ const REGISTRY = {
     description: 'Grupo de cuadre: documento ERP, pagos TUU y registro RCV del SII',
     listUrl: '/accounting/rcv/cuadre',
     changePermission: 'tax.change_taxperiod',
-    viewPolicy: { availableViews: ['list'], defaultView: 'list' },
+    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'tax.f29declaration': {
     label: 'tax.f29declaration',

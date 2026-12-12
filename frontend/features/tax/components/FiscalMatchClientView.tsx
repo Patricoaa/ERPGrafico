@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
-import { Collection, useCollectionQuery, useEntityCollection, useServerPage } from "@/components/entity-view"
+import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { Banner, Skeleton } from "@/components/shared"
 import { EntityPanelTab } from "@/components/providers"
 import { Button } from "@/components/ui/button"
@@ -59,6 +59,7 @@ export function FiscalMatchClientView() {
         () => ({ status: counts.counts ? fiscalMatchStatusOptions(counts.counts) : FISCAL_MATCH_STATUS_OPTIONS }),
         [counts.counts],
     )
+    const { view, onViewChange } = useCollectionViewMode(GROUP_LABEL)
     const collectionQuery = useCollectionQuery(fiscalMatchEntity, { filterOptions: statusOptions })
     const { search } = collectionQuery
     const filters = useMemo(() => toFiscalMatchFilters(collectionQuery.params), [collectionQuery.params])
@@ -83,6 +84,8 @@ export function FiscalMatchClientView() {
                     label="Cuadre"
                     selection="panel"
                     selectedId={groupId}
+                    view={view}
+                    onViewChange={onViewChange}
                     onOpen={(group) => openGroup(group.id)}
                 >
                     <Collection.Toolbar />
