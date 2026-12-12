@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.215](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.214...v0.4.215) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **skeleton:** barrido de RR. HH., producción, compras y ventas a loading.tsx solo chrome (ADR-0209) ([9ed871f](https://github.com/Patricoaa/ERPGrafico/commit/9ed871ff6b58994ca594d58e443dc9bfca76215c))
+
+
+### 🧪 Testing
+
+* **skeleton:** quitar LEGACY, la regla de loading.tsx de colecciones no admite excepciones ([4f74d57](https://github.com/Patricoaa/ERPGrafico/commit/4f74d571ea31549f5d431255e00faca4986dabad)), closes [#689](https://github.com/Patricoaa/ERPGrafico/issues/689) [#693](https://github.com/Patricoaa/ERPGrafico/issues/693)
+
 ### [0.4.214](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.213...v0.4.214) (2026-12-12)
 
 
