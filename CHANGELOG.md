@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.208](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.207...v0.4.208) (2026-12-12)
+
+
+### ✨ Features
+
+* **entity-view:** Blobatar dentro de ContactLink y tabla de contactos con stack de identidad ([60af0b2](https://github.com/Patricoaa/ERPGrafico/commit/60af0b2d93907b747675be0b0726d8d15b6e7da8))
+
 ### [0.4.207](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.206...v0.4.207) (2026-12-12)
 
 
