@@ -4,7 +4,7 @@ export default function TreasuryTerminalCobroLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

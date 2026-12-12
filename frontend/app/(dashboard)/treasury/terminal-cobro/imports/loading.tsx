@@ -4,7 +4,7 @@ export default function TreasuryTerminalImportsLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

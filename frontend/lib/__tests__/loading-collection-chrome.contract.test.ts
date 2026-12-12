@@ -32,21 +32,6 @@ const LEGACY: ReadonlySet<string> = new Set<string>([
     "(dashboard)/sales/credits/portfolio",
     "(dashboard)/sales/dtes",
     "(dashboard)/sales/dtes/orders",
-    "(dashboard)/treasury/bank-center",
-    "(dashboard)/treasury/bank-center/checks",
-    "(dashboard)/treasury/bank-center/loans",
-    "(dashboard)/treasury/bank-center/movements",
-    "(dashboard)/treasury/bank-center/reconciliation",
-    "(dashboard)/treasury/operaciones",
-    "(dashboard)/treasury/operaciones/accounts",
-    "(dashboard)/treasury/operaciones/checks",
-    "(dashboard)/treasury/operaciones/methods",
-    "(dashboard)/treasury/operaciones/movements",
-    "(dashboard)/treasury/terminal-cobro/batches",
-    "(dashboard)/treasury/terminal-cobro/devices",
-    "(dashboard)/treasury/terminal-cobro/imports",
-    "(dashboard)/treasury/terminal-cobro/providers",
-    "(dashboard)/treasury/terminal-cobro/sales",
 ])
 
 function walk(dir: string, match: (file: string) => boolean): string[] {
