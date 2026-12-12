@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.209](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.208...v0.4.209) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **hooks:** useViewMode escribe ?view= cuando la preferencia llega tarde ([3530ae0](https://github.com/Patricoaa/ERPGrafico/commit/3530ae0120b83ebd0ea546945daed5bf5153b132))
+
 ### [0.4.208](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.207...v0.4.208) (2026-12-12)
 
 
