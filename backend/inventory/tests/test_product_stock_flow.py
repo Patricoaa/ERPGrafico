@@ -1,4 +1,5 @@
 """ProductSelector._stock_flow: flujo y evolución de stock agregados en la BD, sin tope de 100 movimientos."""
+
 from datetime import date
 from decimal import Decimal
 
@@ -21,19 +22,31 @@ from inventory.selectors import ProductSelector
 
 @pytest.fixture
 def env(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     category = ProductCategory.objects.create(name="Impresos")
     warehouse = Warehouse.objects.create(name="Bodega", code="B1")
     other = Warehouse.objects.create(name="Bodega 2", code="B2")
     locs = {
-        "internal": Location.objects.create(name="Interno", location_type="INTERNAL", warehouse=warehouse),
-        "internal2": Location.objects.create(name="Interno 2", location_type="INTERNAL", warehouse=other),
+        "internal": Location.objects.create(
+            name="Interno", location_type="INTERNAL", warehouse=warehouse
+        ),
+        "internal2": Location.objects.create(
+            name="Interno 2", location_type="INTERNAL", warehouse=other
+        ),
         "vendor": Location.objects.create(name="Proveedor", location_type="VENDOR"),
         "customer": Location.objects.create(name="Cliente", location_type="CUSTOMER"),
-        "adjust": Location.objects.create(name=ADJUSTMENT_VIRTUAL_NAMES[0], location_type="VIRTUAL"),
+        "adjust": Location.objects.create(
+            name=ADJUSTMENT_VIRTUAL_NAMES[0], location_type="VIRTUAL"
+        ),
     }
     product = Product.objects.create(
-        name="Resma", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
+        name="Resma",
+        category=category,
+        uom=uom,
+        sale_uom=uom,
+        purchase_uom=uom,
         product_type="STORABLE",
     )
     return {"product": product, "locs": locs, "uom": uom, "category": category}
@@ -41,14 +54,21 @@ def env(db):
 
 def _move(env, src, dst, qty, cost="100", on=date(2026, 1, 15), product=None):
     return StockMove.objects.create(
-        product=product or env["product"], source_location=env["locs"][src], destination_location=env["locs"][dst],
-        quantity=Decimal(qty), unit_cost=Decimal(cost), date=on, description="t",
+        product=product or env["product"],
+        source_location=env["locs"][src],
+        destination_location=env["locs"][dst],
+        quantity=Decimal(qty),
+        unit_cost=Decimal(cost),
+        date=on,
+        description="t",
     )
 
 
 def _insights(env):
     product = env["product"]
-    ids = [product.id] + (list(product.variants.values_list("id", flat=True)) if product.has_variants else [])
+    ids = [product.id] + (
+        list(product.variants.values_list("id", flat=True)) if product.has_variants else []
+    )
     flow, history = ProductSelector._stock_flow(ids)
     return {"stock_flow": flow, "stock_history": history}
 
@@ -75,8 +95,13 @@ def test_stock_flow_includes_variants(env):
     template.has_variants = True
     template.save()
     variant = Product.objects.create(
-        name="Resma Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
+        name="Resma Roja",
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        parent_template=template,
     )
     _move(env, "vendor", "internal", "7", product=variant)
     assert _insights(env)["stock_flow"]["totals"]["in_qty"] == 7.0
@@ -99,7 +124,7 @@ def test_transfers_and_adjustments_excluded_from_flow(env):
 
 
 def test_stock_history_uses_every_move_not_only_the_last_100(env):
-    for i in range(120):
+    for _i in range(120):
         _move(env, "vendor", "internal", "1", on=date(2026, 1, 1))
     assert _insights(env)["stock_history"][-1]["stock"] == 120.0
 

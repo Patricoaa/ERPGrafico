@@ -65,7 +65,7 @@ class SaleTrackingService:
         if len(old_items) != len(new_items):
             steps.add(Step.CART)
             return steps
-        for before, after in zip(old_items, new_items):
+        for before, after in zip(old_items, new_items, strict=True):
             (b_rest, b_mfg), (a_rest, a_mfg) = _split_item(before), _split_item(after)
             if b_rest != a_rest:
                 steps.add(Step.CART)
@@ -97,7 +97,9 @@ class SaleTrackingService:
         if draft_id is not None:
             rows = SaleTrackingEvent.objects.filter(draft_ref=draft_id, sale_order__isnull=True)
             if getattr(order, "pos_session_id", None) is not None:
-                rows = rows.filter(pos_session_id=order.pos_session_id)  # nunca el seguimiento de otra caja
+                rows = rows.filter(
+                    pos_session_id=order.pos_session_id
+                )  # nunca el seguimiento de otra caja
             rows.update(sale_order=order)
         SaleTrackingEvent.objects.create(
             draft_ref=draft_id,

@@ -40,7 +40,9 @@ def _check_non_negative_amounts(values: dict) -> None:
         if value is not None and value < 0:
             negative.append(str(field.verbose_name))
     if negative:
-        raise ValidationError(f"Estos montos del F29 no pueden ser negativos: {', '.join(negative)}.")
+        raise ValidationError(
+            f"Estos montos del F29 no pueden ser negativos: {', '.join(negative)}."
+        )
 
 
 def _check_period_closed(period_model, document_date) -> bool:
@@ -73,8 +75,8 @@ def _parse_and_check_period_closed(period_model, date_str) -> dict:
         raise ValidationError("Date required")
     try:
         parsed = _datetime.strptime(date_str, "%Y-%m-%d").date()
-    except (ValueError, TypeError):
-        raise ValidationError("Invalid date")
+    except (ValueError, TypeError) as err:
+        raise ValidationError("Invalid date") from err
     return {"is_closed": _check_period_closed(period_model, parsed), "date": date_str}
 
 
@@ -149,7 +151,12 @@ class F29CalculationService:
             store: dict[str, dict], dte_type: str, dte_type_display: str, total_net: Decimal
         ) -> None:
             if dte_type not in store:
-                store[dte_type] = {"dte_type": dte_type, "dte_type_display": dte_type_display, "total": Decimal("0"), "count": 0}
+                store[dte_type] = {
+                    "dte_type": dte_type,
+                    "dte_type_display": dte_type_display,
+                    "total": Decimal("0"),
+                    "count": 0,
+                }
             store[dte_type]["total"] += total_net
             store[dte_type]["count"] += 1
 
@@ -172,9 +179,16 @@ class F29CalculationService:
             count = row["count"]
             dte_display = str(Invoice(dte_type=dte_type).get_dte_type_display())
 
-            def _add(store: dict[str, dict]) -> None:
+            def _add(
+                store: dict[str, dict], dte_type: str, dte_display: str, total_net, count
+            ) -> None:
                 if dte_type not in store:
-                    store[dte_type] = {"dte_type": dte_type, "dte_type_display": dte_display, "total": Decimal("0"), "count": 0}
+                    store[dte_type] = {
+                        "dte_type": dte_type,
+                        "dte_type_display": dte_display,
+                        "total": Decimal("0"),
+                        "count": 0,
+                    }
                 store[dte_type]["total"] += total_net
                 store[dte_type]["count"] += count
 
@@ -187,10 +201,10 @@ class F29CalculationService:
                         debit_notes_taxed += total_net
                 elif is_exempt:
                     sales_exempt += total_net
-                    _add(sales_exempt_by_dte)
+                    _add(sales_exempt_by_dte, dte_type, dte_display, total_net, count)
                 else:
                     sales_taxed += total_net
-                    _add(sales_taxed_by_dte)
+                    _add(sales_taxed_by_dte, dte_type, dte_display, total_net, count)
             else:
                 if dte_type == Invoice.DTEType.NOTA_CREDITO:
                     if not is_exempt:
@@ -203,10 +217,10 @@ class F29CalculationService:
                     pass
                 elif is_exempt:
                     purchases_exempt += total_net
-                    _add(purchases_exempt_by_dte)
+                    _add(purchases_exempt_by_dte, dte_type, dte_display, total_net, count)
                 else:
                     purchases_taxed += total_net
-                    _add(purchases_taxed_by_dte)
+                    _add(purchases_taxed_by_dte, dte_type, dte_display, total_net, count)
 
         # Calculate net amounts
         net_taxed_sales = sales_taxed + debit_notes_taxed - credit_notes_taxed
@@ -379,7 +393,10 @@ class F29CalculationService:
     @staticmethod
     @transaction.atomic
     def register_declaration(
-        declaration_id: int, folio_number: str = "", declaration_date: date = None, notes: str | None = None
+        declaration_id: int,
+        folio_number: str = "",
+        declaration_date: date = None,
+        notes: str | None = None,
     ) -> F29Declaration:
         """
         Officially register an F29 declaration and create accounting entry.
@@ -433,7 +450,12 @@ class F29CalculationService:
             )
 
         from core.prefix_registry import EntityPrefix
-        doc_ref = f"{EntityPrefix.F29_DECLARATION}-{folio_number}" if folio_number else str(EntityPrefix.F29_DECLARATION)
+
+        doc_ref = (
+            f"{EntityPrefix.F29_DECLARATION}-{folio_number}"
+            if folio_number
+            else str(EntityPrefix.F29_DECLARATION)
+        )
         period_label = f"{declaration.tax_period.get_month_display()} {declaration.tax_period.year}"
 
         items = []
@@ -524,7 +546,9 @@ class F29CalculationService:
                     "account": settings.vat_carryforward_account,
                     "debit": Decimal("0"),
                     "credit": total_remanente_to_use,
-                    "label": GlosaBuilder.item(Roles.IVA_REMANENTE, "Uso nominal+reajuste", doc_ref),
+                    "label": GlosaBuilder.item(
+                        Roles.IVA_REMANENTE, "Uso nominal+reajuste", doc_ref
+                    ),
                 }
             )
 
@@ -561,7 +585,9 @@ class F29CalculationService:
                     "account": settings.loan_retention_account,
                     "debit": declaration.loan_retention,
                     "credit": Decimal("0"),
-                    "label": GlosaBuilder.item(Roles.CIERRE_RETENCIONES, "Prestamo Solidario", doc_ref),
+                    "label": GlosaBuilder.item(
+                        Roles.CIERRE_RETENCIONES, "Prestamo Solidario", doc_ref
+                    ),
                 }
             )
 
@@ -585,7 +611,9 @@ class F29CalculationService:
                     "account": settings.vat_withholding_account,
                     "debit": declaration.vat_withholding,
                     "credit": Decimal("0"),
-                    "label": GlosaBuilder.item(Roles.CIERRE_RETENCIONES, "IVA Cambio Sujeto", doc_ref),
+                    "label": GlosaBuilder.item(
+                        Roles.CIERRE_RETENCIONES, "IVA Cambio Sujeto", doc_ref
+                    ),
                 }
             )
 
@@ -629,7 +657,11 @@ class F29CalculationService:
             journal_entry = JournalEntry.objects.create(
                 date=accrual_date,
                 description=GlosaBuilder.build(
-                    GlosaBuilder.CIERRE_F29, "F29", "", declaration.total_amount_due, extra=[period_label],
+                    GlosaBuilder.CIERRE_F29,
+                    "F29",
+                    "",
+                    declaration.total_amount_due,
+                    extra=[period_label],
                 ),
                 reference=f"{EntityPrefix.F29_DECLARATION}-{folio_number}" if folio_number else "",
             )
@@ -718,14 +750,16 @@ class TaxPeriodService:
                 raise ValidationError(
                     "Debe registrar la declaración F29 antes de cerrar el período."
                 )
-        except F29Declaration.DoesNotExist:
+        except F29Declaration.DoesNotExist as err:
             raise ValidationError(
                 "Debe crear y registrar una declaración F29 antes de cerrar el período."
-            )
+            ) from err
 
         # Validate payment if amount due
         if declaration.total_amount_due > 0:
-            total_paid = sum(p.amount for p in declaration.payments.all() if p.status == F29Payment.Status.POSTED)
+            total_paid = sum(
+                p.amount for p in declaration.payments.all() if p.status == F29Payment.Status.POSTED
+            )
             if total_paid < declaration.total_amount_due:
                 pending = declaration.total_amount_due - total_paid
                 raise ValidationError(
@@ -846,7 +880,9 @@ class TaxPeriodService:
 
         # Check if taxes are paid (if owed)
         if declaration and declaration.vat_to_pay > 0:
-            total_paid = sum(p.amount for p in declaration.payments.all() if p.status == F29Payment.Status.POSTED)
+            total_paid = sum(
+                p.amount for p in declaration.payments.all() if p.status == F29Payment.Status.POSTED
+            )
             checklist["has_payment"] = total_paid >= declaration.vat_to_pay
         else:
             checklist["has_payment"] = True  # No payment needed
@@ -921,8 +957,10 @@ class F29PaymentService:
         elif treasury_account_id:
             try:
                 treasury_account = TreasuryAccount.objects.get(id=treasury_account_id)
-            except (ValueError, TypeError, TreasuryAccount.DoesNotExist):
-                raise ValidationError(f"Cuenta de tesorería inválida: {treasury_account_id}")
+            except (ValueError, TypeError, TreasuryAccount.DoesNotExist) as err:
+                raise ValidationError(
+                    f"Cuenta de tesorería inválida: {treasury_account_id}"
+                ) from err
         else:
             raise ValidationError(
                 "Se requiere una cuenta de tesorería (treasury_account o treasury_account_id)"
@@ -1038,11 +1076,11 @@ class AccountingPeriodService:
                     "porque el Ciclo Tributario (F29) no ha sido cerrado. "
                     "Debe registrar el F29 y cerrar el Periodo Tributario primero."
                 )
-        except TaxPeriod.DoesNotExist:
+        except TaxPeriod.DoesNotExist as err:
             raise ValidationError(
                 f"No se ha inicializado el Periodo Tributario para {month}/{year}. "
                 "Debe realizar el proceso de F29 primero."
-            )
+            ) from err
 
         # Close the period
         period.status = AccountingPeriod.Status.CLOSED
@@ -1167,20 +1205,22 @@ class AccountingPeriodService:
 
         # Payroll check
         from hr.models import Payroll
-        payroll_count = Payroll.objects.filter(
-            period_year=year, period_month=month
-        ).count()
+
+        payroll_count = Payroll.objects.filter(period_year=year, period_month=month).count()
         payroll_posted_count = Payroll.objects.filter(
             period_year=year, period_month=month, status=Payroll.Status.POSTED
         ).count()
 
         # Bank reconciliation check (CONFIRMED bank statements for the date range)
         from treasury.models import BankStatement
+
         reconciliation_count = BankStatement.objects.filter(
-            statement_date__gte=start_date, statement_date__lt=end_date,
+            statement_date__gte=start_date,
+            statement_date__lt=end_date,
         ).count()
         reconciliation_confirmed_count = BankStatement.objects.filter(
-            statement_date__gte=start_date, statement_date__lt=end_date,
+            statement_date__gte=start_date,
+            statement_date__lt=end_date,
             status=BankStatement.Status.CONFIRMED,
         ).count()
 
@@ -1205,7 +1245,9 @@ class AccountingPeriodService:
             _item(i.pk, f"{i.get_dte_type_display()} {i.number}".strip(), i.total, i.date)
             for i in Invoice.objects.filter(
                 date__gte=start_date, date__lt=end_date, status=Invoice.Status.DRAFT
-            ).only("id", "dte_type", "number", "total", "date").order_by("date", "id")[:cap]
+            )
+            .only("id", "dte_type", "number", "total", "date")
+            .order_by("date", "id")[:cap]
         ]
         unposted_payrolls = [
             _item(

@@ -123,7 +123,9 @@ class WorkOrderService:
             related_note=getattr(sale_line, "related_note", None),
             status=WorkOrder.Status.DRAFT,
             current_stage=WorkOrder.Stage.MATERIAL_ASSIGNMENT,
-            warehouse=delivery_with_wh.warehouse if delivery_with_wh else WorkOrderService._default_warehouse(),
+            warehouse=delivery_with_wh.warehouse
+            if delivery_with_wh
+            else WorkOrderService._default_warehouse(),
             stage_data={},
             start_date=timezone.localdate(),
         )
@@ -171,7 +173,9 @@ class WorkOrderService:
                     )
             except Exception as e:
                 # Log error but keep OT created
-                logger.exception("Auto-finalize failed for %s-%s", EntityPrefix.WORK_ORDER, work_order.number)
+                logger.exception(
+                    "Auto-finalize failed for %s-%s", EntityPrefix.WORK_ORDER, work_order.number
+                )
                 WorkOrderHistory.objects.create(
                     work_order=work_order,
                     stage=work_order.current_stage,
@@ -185,7 +189,12 @@ class WorkOrderService:
     @staticmethod
     @transaction.atomic
     def create_manual(
-        product, quantity, description, uom=None, warehouse=None, stage_data=None,
+        product,
+        quantity,
+        description,
+        uom=None,
+        warehouse=None,
+        stage_data=None,
         origin_notes="OT creada manualmente.",
     ):
         """
@@ -465,10 +474,16 @@ class WorkOrderService:
         if is_linked:
             sale_line = SaleLine.objects.select_related("order", "product").get(pk=sale_line_id)
             sale_order_id = data.get("sale_order")
-            if sale_order_id not in (None, "", *_EMPTY_SALE_LINE) and str(sale_line.order_id) != str(sale_order_id):
-                raise ValidationError("La línea seleccionada no pertenece a la Orden de Venta indicada.")
+            if sale_order_id not in (None, "", *_EMPTY_SALE_LINE) and str(
+                sale_line.order_id
+            ) != str(sale_order_id):
+                raise ValidationError(
+                    "La línea seleccionada no pertenece a la Orden de Venta indicada."
+                )
 
-            work_order = WorkOrderService.create_from_sale_line(sale_line, files=parsed_files or None)
+            work_order = WorkOrderService.create_from_sale_line(
+                sale_line, files=parsed_files or None
+            )
             if work_order is None:
                 raise ValidationError(
                     f"El producto '{sale_line.product.name if sale_line.product else ''}' no es fabricable."
@@ -480,7 +495,12 @@ class WorkOrderService:
             # identity fields are fixed by the line itself.
             fields = {
                 key: data.get(key)
-                for key in ("description", "start_date", "estimated_completion_date", "related_contact")
+                for key in (
+                    "description",
+                    "start_date",
+                    "estimated_completion_date",
+                    "related_contact",
+                )
                 if data.get(key) not in (None, "")
             }
             if stage_data:
@@ -498,7 +518,9 @@ class WorkOrderService:
             wh_id = data.get("warehouse_id")
             desc = data.get("description", "")
 
-            warehouse = Warehouse.objects.get(pk=wh_id) if wh_id else WorkOrderService._default_warehouse()
+            warehouse = (
+                Warehouse.objects.get(pk=wh_id) if wh_id else WorkOrderService._default_warehouse()
+            )
             if not uom_id:
                 raise ValidationError(
                     "La unidad de medida es requerida para fabricaciones manuales."
@@ -516,7 +538,9 @@ class WorkOrderService:
             WorkOrderService._attach_creation_files(work_order, parsed_files, user)
 
         else:
-            raise ValidationError("Indique un producto o una línea de Orden de Venta para crear la OT.")
+            raise ValidationError(
+                "Indique un producto o una línea de Orden de Venta para crear la OT."
+            )
 
         if initial_materials:
             from .models import WorkOrderMaterial
@@ -555,13 +579,9 @@ class WorkOrderService:
     def get_annul_impact(work_order):
         affected_pos = [
             {"id": po.id, "display_id": po.display_id, "status": po.status}
-            for po in work_order.purchase_orders.exclude(
-                status=PurchaseOrder.Status.CANCELLED
-            )
+            for po in work_order.purchase_orders.exclude(status=PurchaseOrder.Status.CANCELLED)
         ]
-        open_tasks_count = work_order.tasks.filter(
-            status__in=["PENDING", "IN_PROGRESS"]
-        ).count()
+        open_tasks_count = work_order.tasks.filter(status__in=["PENDING", "IN_PROGRESS"]).count()
         has_consumptions = work_order.consumptions.exists()
         return {
             "is_cancellable": work_order.is_cancellable,
@@ -630,7 +650,9 @@ class WorkOrderService:
         for po in work_order.purchase_orders.all():
             if po.status in [PurchaseOrder.Status.DRAFT, PurchaseOrder.Status.CONFIRMED]:
                 PurchasingService.cancel_purchase_order(po)
-                po.notes += f"\nAnulado por anulación de {EntityPrefix.WORK_ORDER}-{work_order.number}"
+                po.notes += (
+                    f"\nAnulado por anulación de {EntityPrefix.WORK_ORDER}-{work_order.number}"
+                )
                 po.save(update_fields=["notes"])
 
         # 3. Finalize Annulment
@@ -675,7 +697,11 @@ class WorkOrderService:
             category=Task.Category.APPROVAL,
         ).first()
         if existing is None:
-            ot_id = getattr(work_order, "display_id", None) or getattr(work_order, "number", None) or str(work_order.id)
+            ot_id = (
+                getattr(work_order, "display_id", None)
+                or getattr(work_order, "number", None)
+                or str(work_order.id)
+            )
             title = kwargs.pop("title", f"Aprobación: {task_type}")
             description = kwargs.pop(
                 "description",
@@ -788,8 +814,8 @@ class WorkOrderService:
                 try:
                     validate_file_size(file_obj)
                     validate_file_extension(file_obj)
-                except ValidationError as e:
-                    raise ValidationError(f"Archivo '{file_obj.name}': {str(e)}")
+                except ValidationError as err:
+                    raise ValidationError(f"Archivo '{file_obj.name}': {str(err)}") from err
 
                 # Create attachment after validation
                 Attachment.objects.create(
@@ -982,7 +1008,9 @@ class WorkOrderService:
                     task_type__in=skipped_types,
                     category=Task.Category.APPROVAL,
                     status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
-                ).update(status=Task.Status.CANCELLED, completed_at=timezone.now(), completed_by=user)
+                ).update(
+                    status=Task.Status.CANCELLED, completed_at=timezone.now(), completed_by=user
+                )
             if old_stage == WorkOrder.Stage.RECTIFICATION:
                 WorkOrderService._restore_planned_quantities(work_order)
 
@@ -993,7 +1021,9 @@ class WorkOrderService:
             work_order=work_order,
             stage=next_stage,
             status=work_order.status,
-            event=WorkOrderHistory.Event.REOPENED if next_idx < old_idx else WorkOrderHistory.Event.ENTERED,
+            event=WorkOrderHistory.Event.REOPENED
+            if next_idx < old_idx
+            else WorkOrderHistory.Event.ENTERED,
             notes=notes,
             user=user,
         )
@@ -1077,7 +1107,9 @@ class WorkOrderService:
             )
 
             # Calculate cost of this material usage (cost_price is per base unit)
-            total_material_cost += (base_comp_qty * mat.component.cost_price).quantize(Decimal("0.01"))
+            total_material_cost += (base_comp_qty * mat.component.cost_price).quantize(
+                Decimal("0.01")
+            )
 
             # VALIDATION: Prevent negative stock during production consumption
             if mat.component.track_inventory and mat.component.qty_on_hand < base_comp_qty:
@@ -1093,7 +1125,7 @@ class WorkOrderService:
                     product=mat.component,
                     warehouse=work_order.warehouse,
                     quantity=-base_comp_qty,  # Consumption in base units
-                    unit_cost=mat.component.cost_price
+                    unit_cost=mat.component.cost_price,
                 )
             )
             mat_consumptions_data.append((mat, base_comp_qty))
@@ -1155,7 +1187,7 @@ class WorkOrderService:
                         product=product,
                         warehouse=work_order.warehouse,
                         quantity=base_qty,
-                        unit_cost=unit_production_cost
+                        unit_cost=unit_production_cost,
                     )
                 )
 
@@ -1364,10 +1396,10 @@ class WorkOrderService:
 
                 try:
                     material = WorkOrderMaterial.objects.get(pk=material_id, work_order=work_order)
-                except WorkOrderMaterial.DoesNotExist:
+                except WorkOrderMaterial.DoesNotExist as err:
                     raise ValidationError(
                         f"Material con ID {material_id} no encontrado en esta OT."
-                    )
+                    ) from err
 
                 actual_qty = Decimal(str(actual_qty_raw))
                 if actual_qty < Decimal("0"):
@@ -1397,10 +1429,10 @@ class WorkOrderService:
                     material = WorkOrderMaterial.objects.get(
                         pk=material_id, work_order=work_order, is_outsourced=True
                     )
-                except WorkOrderMaterial.DoesNotExist:
+                except WorkOrderMaterial.DoesNotExist as err:
                     raise ValidationError(
                         f"Servicio tercerizado con ID {material_id} no encontrado en esta OT."
-                    )
+                    ) from err
 
                 updates = []
                 if actual_qty_raw is not None:
@@ -1514,16 +1546,27 @@ class WorkOrderService:
     # Production stages in order. CANCELLED is not part of the sequence: it is reached
     # through annul_work_order from any stage up to the cancellation limit.
     STAGE_SEQUENCE = [
-        "MATERIAL_ASSIGNMENT", "MATERIAL_APPROVAL", "OUTSOURCING_ASSIGNMENT", "PREPRESS",
-        "PRESS", "POSTPRESS", "OUTSOURCING_VERIFICATION", "RECTIFICATION", "FINISHED",
+        "MATERIAL_ASSIGNMENT",
+        "MATERIAL_APPROVAL",
+        "OUTSOURCING_ASSIGNMENT",
+        "PREPRESS",
+        "PRESS",
+        "POSTPRESS",
+        "OUTSOURCING_VERIFICATION",
+        "RECTIFICATION",
+        "FINISHED",
     ]
 
     # Stock movements (ProductionConsumption) block reopening any stage that preceded
     # or includes the production execution.  All stages from MATERIAL_ASSIGNMENT onward
     # (except OUTSOURCING_VERIFICATION and later) are blocked once consumption records exist.
     _STOCK_BLOCKED_STAGES = {
-        "MATERIAL_ASSIGNMENT", "MATERIAL_APPROVAL", "OUTSOURCING_ASSIGNMENT",
-        "PREPRESS", "PRESS", "POSTPRESS",
+        "MATERIAL_ASSIGNMENT",
+        "MATERIAL_APPROVAL",
+        "OUTSOURCING_ASSIGNMENT",
+        "PREPRESS",
+        "PRESS",
+        "POSTPRESS",
     }
 
     @staticmethod
@@ -1551,7 +1594,7 @@ class WorkOrderService:
             return []
         materials = list(work_order.materials.all())
         allowed = []
-        for stage in sequence[sequence.index(work_order.current_stage) + 1:]:
+        for stage in sequence[sequence.index(work_order.current_stage) + 1 :]:
             if WorkOrderService._stage_is_reachable(work_order, stage):
                 allowed.append(stage)
             if WorkOrderService._stage_is_mandatory(work_order, stage, materials):
@@ -1578,7 +1621,8 @@ class WorkOrderService:
             return None
         current = sequence.index(work_order.current_stage)
         return next(
-            (s for s in WorkOrderService.stage_plan(work_order) if sequence.index(s) > current), None
+            (s for s in WorkOrderService.stage_plan(work_order) if sequence.index(s) > current),
+            None,
         )
 
     @staticmethod
@@ -1628,7 +1672,7 @@ class WorkOrderService:
         if line is not None and line.order.status != PurchaseOrder.Status.CANCELLED:
             raise ValidationError(
                 f"'{material.component.name}' ya tiene la Orden de Compra "
-                f"OC-{line.order.number}. Modifique la OC o use \"Crear OT corregida\"."
+                f'OC-{line.order.number}. Modifique la OC o use "Crear OT corregida".'
             )
 
     @staticmethod
@@ -1693,7 +1737,8 @@ class WorkOrderService:
         from django.db.models import Q
 
         outsourced_mats = work_order.materials.filter(
-            Q(purchase_line__isnull=True) | Q(purchase_line__order__status=PurchaseOrder.Status.CANCELLED),
+            Q(purchase_line__isnull=True)
+            | Q(purchase_line__order__status=PurchaseOrder.Status.CANCELLED),
             is_outsourced=True,
             supplier__isnull=False,
         )
@@ -1988,7 +2033,9 @@ class WorkOrderService:
         for idx, stage in enumerate(sequence[: sequence.index(work_order.current_stage)]):
             blockers = []
             if has_confirmed_pos and idx <= outsourcing_idx:
-                blockers.append("Existen Órdenes de Compra confirmadas para servicios tercerizados.")
+                blockers.append(
+                    "Existen Órdenes de Compra confirmadas para servicios tercerizados."
+                )
             if has_stock_movements and stage in WorkOrderService._STOCK_BLOCKED_STAGES:
                 blockers.append("Existen movimientos de stock asociados a la OT.")
             result[stage] = blockers
@@ -2024,7 +2071,10 @@ class WorkOrderService:
         reopens_material_stage = (
             target_stage is None or target_stage in WorkOrderService._STOCK_BLOCKED_STAGES
         )
-        if reopens_material_stage and ProductionConsumption.objects.filter(work_order=work_order).exists():
+        if (
+            reopens_material_stage
+            and ProductionConsumption.objects.filter(work_order=work_order).exists()
+        ):
             blockers.append("Existen movimientos de stock asociados a la OT.")
         return blockers
 
@@ -2399,7 +2449,9 @@ class WorkOrderService:
         WorkOrderService.validate_update_allowed(work_order, data.keys())
         raw_stage_data = data.get("stage_data")
         if raw_stage_data:
-            parsed = json.loads(raw_stage_data) if isinstance(raw_stage_data, str) else raw_stage_data
+            parsed = (
+                json.loads(raw_stage_data) if isinstance(raw_stage_data, str) else raw_stage_data
+            )
             if isinstance(parsed, dict):
                 WorkOrderService.validate_stage_data_edit(work_order, parsed)
 
@@ -2446,19 +2498,18 @@ class WorkOrderService:
 
         if isinstance(data, str):
             import json
+
             try:
                 data = json.loads(data)
             except Exception:
                 data = {}
 
-        if not str(notes or "").strip() and WorkOrderService._is_backward(
-            work_order, next_stage
-        ):
+        if not str(notes or "").strip() and WorkOrderService._is_backward(work_order, next_stage):
             raise ValidationError("Indica el motivo para reabrir la etapa.")
 
         # Validate stage
         stage_match = None
-        for choice, label in WorkOrder.Stage.choices:
+        for choice, _label in WorkOrder.Stage.choices:
             if choice == next_stage:
                 stage_match = choice
                 break
@@ -2532,6 +2583,7 @@ class WorkOrderService:
         uom = UoM.objects.get(pk=uom_id) if uom_id else None
 
         from contacts.models import Contact
+
         supplier = Contact.objects.get(pk=supplier_id) if supplier_id else None
 
         WorkOrderService.add_material(
@@ -2594,6 +2646,7 @@ class WorkOrderService:
         qs = Comment.objects.filter(content_type=wo_ct, object_id=work_order.pk)
         if work_order.sale_order_id:
             from sales.models import SaleOrder
+
             so_ct = ContentType.objects.get_for_model(SaleOrder)
             so_qs = Comment.objects.filter(content_type=so_ct, object_id=work_order.sale_order_id)
             qs = (qs | so_qs).order_by("created_at")
@@ -2608,6 +2661,7 @@ class WorkOrderService:
             raise ValidationError("text es requerido")
 
         from workflow.services import WorkflowService
+
         return WorkflowService.add_comment(
             content_object=work_order,
             user=request.user,
@@ -2617,6 +2671,7 @@ class WorkOrderService:
     @staticmethod
     def create_manual_from_request(request):
         import json
+
         product_id = request.data.get("product_id")
         quantity = Decimal(str(request.data.get("quantity")))
         description = request.data.get("description", "")

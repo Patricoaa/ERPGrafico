@@ -2,13 +2,25 @@
 line-length = 100
 target-version = "py312"
 
-# Migrations are frozen; don't lint them.
-exclude = ["migrations"]
+# Migrations are frozen; don't lint them. `extend-exclude` keeps Ruff's default
+# exclusions (.venv, venv, build, dist, node_modules, site-packages, ...).
+extend-exclude = ["migrations"]
 
 [lint]
 select = ["E", "F", "I", "W"]
-ignore = ["E501"] # Line too long (handled by black/prettier if used, but we relax it here)
+# B (bugbear) and S (bandit) are added in follow-up PRs, once their count is 0.
+# extend-select = ["B", "S"]  # Se activarán en PRs posteriores cuando B=0 y S=0 de forma confirmada.
+# E501 has 3,555 legacy findings. New lines are enforced by the PR diff gate
+# (.github/scripts/ruff_diff_gate.py), which re-enables E501 for added lines only.
+ignore = ["E501"]
 
 [lint.per-file-ignores]
-"__init__.py" = ["F401"] # Unused import
-"migrations/*" = ["E501", "I001"] # Line too long / import order in migrations
+"__init__.py" = ["F401"] # Re-export pattern
+
+# Ignores de S (bandit) en archivos de tests: estos ruidos están excluidos
+# del conteo global para no bloquear cambios legítimos en código de producción.
+"**/tests/**" = ["S101", "S106", "S105"]
+"**/test_*.py" = ["S101", "S106", "S105"]
+"**/tests_*.py" = ["S101", "S106", "S105"]
+"**/tests.py" = ["S101", "S106"]
+"**/conftest.py" = ["S101", "S106"]

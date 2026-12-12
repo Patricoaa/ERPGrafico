@@ -68,11 +68,13 @@ class ContactPartnerService:
 
         return contact
 
+
 class ContactService:
     @staticmethod
     def validate_deletion(contact):
         if contact.is_default_customer or contact.is_default_vendor:
             from rest_framework.exceptions import ValidationError
+
             raise ValidationError(
                 "No se puede eliminar un cliente o proveedor por defecto del sistema."
             )
@@ -80,21 +82,30 @@ class ContactService:
     @classmethod
     def write_off_debt_from_request(cls, request, contact):
         total, entry = cls.write_off_debt(contact)
-        return {'message': f'Castigo procesado. Se han regularizado {total} a pérdidas.', 'journal_entry': entry.display_id, 'amount': str(total)}
+        return {
+            "message": f"Castigo procesado. Se han regularizado {total} a pérdidas.",
+            "journal_entry": entry.display_id,
+            "amount": str(total),
+        }
 
     @classmethod
     def recover_written_off_debt_from_request(cls, request, contact):
         from decimal import Decimal, InvalidOperation
 
         from rest_framework.exceptions import ValidationError
-        amount_str = request.data.get('amount')
-        if not amount_str: raise ValidationError('Debe especificar el monto recuperado.')
+
+        amount_str = request.data.get("amount")
+        if not amount_str:
+            raise ValidationError("Debe especificar el monto recuperado.")
         try:
             amount = Decimal(str(amount_str))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
+        except InvalidOperation as err:
+            raise ValidationError("Monto inválido.") from err
         entry = cls.recover_written_off_debt(contact, amount)
-        return {'message': f'Recuperación procesada por {amount}.', 'journal_entry': entry.display_id}
+        return {
+            "message": f"Recuperación procesada por {amount}.",
+            "journal_entry": entry.display_id,
+        }
 
     @classmethod
     def individual_dividend_payment_from_request(cls, request, contact):
@@ -104,37 +115,46 @@ class ContactService:
 
         from contacts.partner_service import PartnerService
         from treasury.models import TreasuryAccount
+
         v = request.data
-        if 'amount' not in v or 'treasury_account_id' not in v: raise ValidationError('Monto y cuenta requeridos.')
-        ta = TreasuryAccount.objects.filter(pk=v['treasury_account_id']).first()
+        if "amount" not in v or "treasury_account_id" not in v:
+            raise ValidationError("Monto y cuenta requeridos.")
+        ta = TreasuryAccount.objects.filter(pk=v["treasury_account_id"]).first()
         if ta is None:
-            raise ValidationError('La cuenta de tesorería no existe.')
+            raise ValidationError("La cuenta de tesorería no existe.")
         try:
-            amount = Decimal(str(v['amount']))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
+            amount = Decimal(str(v["amount"]))
+        except InvalidOperation as err:
+            raise ValidationError("Monto inválido.") from err
         ptx = PartnerService.record_dividend_payment(
             partner=contact,
             amount=amount,
             treasury_account_id=ta.id,
-            date=v.get('date'),
+            date=v.get("date"),
             created_by=request.user,
         )
-        return {'message': 'Pago de dividendos procesado.', 'journal_entry': ptx.journal_entry.display_id}
+        return {
+            "message": "Pago de dividendos procesado.",
+            "journal_entry": ptx.journal_entry.display_id,
+        }
 
     @classmethod
     def mass_mobilize_retained_earnings_from_request(cls, request):
         from decimal import Decimal, InvalidOperation
 
         from rest_framework.exceptions import ValidationError
-        amount = request.data.get('amount')
-        if not amount: raise ValidationError('Monto requerido.')
+
+        amount = request.data.get("amount")
+        if not amount:
+            raise ValidationError("Monto requerido.")
         try:
             amount = Decimal(str(amount))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
-        cls.mass_mobilize_retained_earnings(amount=amount, date=request.data.get('date'), created_by=request.user)
-        return {'message': 'Utilidades retenidas movilizadas exitosamente.'}
+        except InvalidOperation as err:
+            raise ValidationError("Monto inválido.") from err
+        cls.mass_mobilize_retained_earnings(
+            amount=amount, date=request.data.get("date"), created_by=request.user
+        )
+        return {"message": "Utilidades retenidas movilizadas exitosamente."}
 
     @staticmethod
     @transaction.atomic
@@ -174,14 +194,24 @@ class ContactService:
 
         settings = AccountingSettings.get_solo()
         if not settings or not settings.default_uncollectible_expense_account:
-            raise ValidationError("No hay una cuenta de gasto por incobrabilidad configurada en Contabilidad.")
+            raise ValidationError(
+                "No hay una cuenta de gasto por incobrabilidad configurada en Contabilidad."
+            )
 
         receivable_account = settings.default_receivable_account
         if not receivable_account:
-            raise ValidationError("No se encontró una cuenta por cobrar configurada para este contacto o sistema.")
+            raise ValidationError(
+                "No se encontró una cuenta por cobrar configurada para este contacto o sistema."
+            )
 
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.CASTIGO, contact.display_id, contact.name, total_balance, extra=[contact.tax_id]),
+            description=GlosaBuilder.build(
+                GlosaBuilder.CASTIGO,
+                contact.display_id,
+                contact.name,
+                total_balance,
+                extra=[contact.tax_id],
+            ),
             reference=f"CASTIGO-{contact.code}",
             source_content_type=ContentType.objects.get_for_model(Contact),
             source_object_id=contact.id,
@@ -238,7 +268,9 @@ class ContactService:
 
         from treasury.models import TreasuryMovement
 
-        totals = TreasuryMovement.objects.filter(contact=contact, is_pending_registration=False).aggregate(
+        totals = TreasuryMovement.objects.filter(
+            contact=contact, is_pending_registration=False
+        ).aggregate(
             written_off=Sum("amount", filter=Q(payment_method="WRITE_OFF")),
             recovered=Sum("amount", filter=Q(reference="RECUPERACION")),
         )
@@ -261,7 +293,9 @@ class ContactService:
         Contact.objects.select_for_update().get(pk=contact.pk)
         pending = ContactService.pending_written_off_debt(contact)
         if amount > pending:
-            raise ValidationError(f"El monto supera la deuda castigada pendiente de recuperar ({pending}).")
+            raise ValidationError(
+                f"El monto supera la deuda castigada pendiente de recuperar ({pending})."
+            )
 
         settings = AccountingSettings.get_solo()
 
@@ -284,7 +318,9 @@ class ContactService:
             raise ValidationError("No hay una cuenta de tesorería activa para recibir el pago.")
 
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.RECUPERACION_CASTIGO, contact.display_id, contact.name, amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.RECUPERACION_CASTIGO, contact.display_id, contact.name, amount
+            ),
             reference=f"RECUP-{contact.code}",
             source_content_type=ContentType.objects.get_for_model(Contact),
             source_object_id=contact.id,
@@ -293,7 +329,9 @@ class ContactService:
         JournalItem.objects.create(
             entry=entry,
             account=target_account.account,
-            label=GlosaBuilder.item(Roles.RECUPERACION_INCOBRABLE, contact.tax_id, contact.display_id),
+            label=GlosaBuilder.item(
+                Roles.RECUPERACION_INCOBRABLE, contact.tax_id, contact.display_id
+            ),
             debit=amount,
             credit=0,
         )
@@ -345,11 +383,7 @@ class ContactService:
 
         from workflow.services import WorkflowService
 
-        actor = (
-            unblocked_by.get_full_name() or unblocked_by.username
-            if unblocked_by
-            else "sistema"
-        )
+        actor = unblocked_by.get_full_name() or unblocked_by.username if unblocked_by else "sistema"
         WorkflowService.send_notification(
             notification_type="CREDIT_UNBLOCK",
             title=f"Crédito Rehabilitado: {contact.name}",

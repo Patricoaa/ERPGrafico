@@ -84,12 +84,13 @@ class DTEStrategy(ABC):
         """
         return set()
 
+    @abstractmethod
     def validate(self, invoice: "Invoice") -> None:
         """
         Validaciones de negocio antes de hacer POSTED.
         Lanza ``django.core.exceptions.ValidationError`` si falla.
         """
-        pass  # Por defecto no hay validación adicional
+        ...
 
     @abstractmethod
     def make_journal_entry(
@@ -210,7 +211,9 @@ class FacturaStrategy(DTEStrategy):
         from django.core.exceptions import ValidationError
 
         if not invoice.sale_order_id and not invoice.purchase_order_id:
-            raise ValidationError("FACTURA requiere una Orden de Venta o una Orden de Compra asociada.")
+            raise ValidationError(
+                "FACTURA requiere una Orden de Venta o una Orden de Compra asociada."
+            )
         if invoice.total <= Decimal("0"):
             raise ValidationError("El total de la FACTURA debe ser mayor a cero.")
 
@@ -272,7 +275,10 @@ class FacturaStrategy(DTEStrategy):
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         reference = f"{invoice.dte_type[:3]}-{order.number}"
@@ -324,7 +330,10 @@ class FacturaStrategy(DTEStrategy):
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.COMPRA, doc_id, supplier_name, invoice.total,
+            GlosaBuilder.COMPRA,
+            doc_id,
+            supplier_name,
+            invoice.total,
             extra=[f"OC {order.display_id}"],
         )
         reference = f"{EntityPrefix.INVOICE_COMPRA}-{invoice.id}"
@@ -407,7 +416,10 @@ class BoletaStrategy(DTEStrategy):
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         reference = f"{invoice.dte_type[:3]}-{order.number}"
@@ -465,12 +477,17 @@ class FacturaExentaStrategy(DTEStrategy):
                         "account": acc,
                         "debit": Decimal("0.00"),
                         "credit": gross_amount,
-                        "label": GlosaBuilder.item(Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id),
+                        "label": GlosaBuilder.item(
+                            Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id
+                        ),
                     }
                 )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         reference = f"{invoice.dte_type[:3]}-{order.number}"
@@ -529,12 +546,17 @@ class BoletaExentaStrategy(DTEStrategy):
                         "account": acc,
                         "debit": Decimal("0.00"),
                         "credit": gross_amount,
-                        "label": GlosaBuilder.item(Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id),
+                        "label": GlosaBuilder.item(
+                            Roles.INGRESO, f"Exenta {invoice.number or ''}", doc_id
+                        ),
                     }
                 )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         reference = f"{invoice.dte_type[:3]}-{order.number}"
@@ -605,7 +627,10 @@ class ComprobantePagoStrategy(DTEStrategy):
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.VENTA, doc_id, customer_name, invoice.total,
+            GlosaBuilder.VENTA,
+            doc_id,
+            customer_name,
+            invoice.total,
             extra=[f"Pedido {order.display_id}"],
         )
         reference = f"{invoice.dte_type[:3]}-{order.number}"
@@ -674,7 +699,10 @@ class PurchaseInvStrategy(DTEStrategy):
             )
 
         description = GlosaBuilder.build(
-            GlosaBuilder.COMPRA, doc_id, supplier_name, invoice.total,
+            GlosaBuilder.COMPRA,
+            doc_id,
+            supplier_name,
+            invoice.total,
             extra=[f"OC {order.display_id}"],
         )
         reference = f"{EntityPrefix.INVOICE_COMPRA}-{invoice.id}"

@@ -29,8 +29,8 @@ class PurchaseReturnService:
         """
         try:
             doc = PurchaseReturn.objects.get(id=return_doc_id)
-        except PurchaseReturn.DoesNotExist:
-            raise ValidationError("Devolución no encontrada.")
+        except PurchaseReturn.DoesNotExist as err:
+            raise ValidationError("Devolución no encontrada.") from err
 
         if doc.status == PurchaseReturn.Status.CANCELLED:
             return doc
@@ -70,8 +70,8 @@ class PurchaseReturnService:
 
         try:
             warehouse = Warehouse.objects.get(id=warehouse_id)
-        except Warehouse.DoesNotExist:
-            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.")
+        except Warehouse.DoesNotExist as err:
+            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.") from err
 
         # Create Return Header
         ret_doc = PurchaseReturn.objects.create(
@@ -214,7 +214,10 @@ class PurchaseReturnService:
                     {
                         "date": return_doc.date,
                         "description": GlosaBuilder.build(
-                            GlosaBuilder.DEVOLUCION_FISICA, doc_id, supplier_name, total_inventory_reversal,
+                            GlosaBuilder.DEVOLUCION_FISICA,
+                            doc_id,
+                            supplier_name,
+                            total_inventory_reversal,
                         ),
                         "reference": return_doc.display_id,
                         "status": JournalEntry.State.DRAFT,

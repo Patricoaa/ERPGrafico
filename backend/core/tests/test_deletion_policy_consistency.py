@@ -226,7 +226,7 @@ class TestDeletionPolicyConsistency:
         Every model referenced in the deletion policy table must exist in the backend.
         """
         failures = []
-        for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
+        for entity_key, (app, model_name, _pattern) in DELETION_POLICY.items():
             try:
                 apps.get_model(app, model_name)
             except LookupError:
@@ -240,7 +240,7 @@ class TestDeletionPolicyConsistency:
         to perform the cancellation, registered in CANCEL_SERVICE_MAP.
         """
         failures = []
-        for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
+        for entity_key, (_app, _model_name, pattern) in DELETION_POLICY.items():
             if pattern != "cancelacion":
                 continue
             if entity_key not in CANCEL_SERVICE_MAP:
@@ -303,9 +303,9 @@ class TestDeletionPolicyConsistency:
                 for vname in viewset_candidates:
                     if hasattr(views_module, vname):
                         viewset = getattr(views_module, vname)
-                        if hasattr(viewset, 'get_serializer_class'):
+                        if hasattr(viewset, "get_serializer_class"):
                             # El serializer puede ser dinámico, buscar serializer_class
-                            if hasattr(viewset, 'serializer_class'):
+                            if hasattr(viewset, "serializer_class"):
                                 serializer_class = viewset.serializer_class
                                 serializer_module = f"{app}.views"
                                 break
@@ -320,7 +320,7 @@ class TestDeletionPolicyConsistency:
                     for attr_name in dir(serializers_module):
                         attr = getattr(serializers_module, attr_name)
                         if isinstance(attr, type) and issubclass(attr, serializers.Serializer):
-                            if hasattr(attr, 'Meta') and hasattr(attr.Meta, 'model'):
+                            if hasattr(attr, "Meta") and hasattr(attr.Meta, "model"):
                                 if attr.Meta.model == model:
                                     serializer_class = attr
                                     serializer_module = f"{app}.serializers"
@@ -333,7 +333,7 @@ class TestDeletionPolicyConsistency:
                 continue
 
             # Verificar que is_active está en los fields
-            if hasattr(serializer_class, 'Meta') and hasattr(serializer_class.Meta, 'fields'):
+            if hasattr(serializer_class, "Meta") and hasattr(serializer_class.Meta, "fields"):
                 fields = serializer_class.Meta.fields
                 if fields == "__all__":
                     # __all__ incluye is_active automáticamente
@@ -395,15 +395,15 @@ class TestDeletionPolicyConsistency:
 
             # 1) Preferir inspeccionar get_queryset: el patrón Archivo filtra
             #    is_active en el listado (directamente o delegando al selector).
-            if hasattr(viewset, 'get_queryset'):
+            if hasattr(viewset, "get_queryset"):
                 source = inspect.getsource(viewset.get_queryset)
                 if "is_active" in source:
                     continue
 
             # 2) Fallback: verificar el atributo queryset de clase
-            if hasattr(viewset, 'queryset') and viewset.queryset is not None:
+            if hasattr(viewset, "queryset") and viewset.queryset is not None:
                 queryset = viewset.queryset
-                if hasattr(queryset, 'query'):
+                if hasattr(queryset, "query"):
                     where_clause = str(queryset.query.where)
                     if "is_active" not in where_clause:
                         failures.append(
@@ -412,7 +412,7 @@ class TestDeletionPolicyConsistency:
                         )
                 else:
                     # Queryset es un Manager, verificar el modelo
-                    if hasattr(queryset, 'model') and queryset.model == model:
+                    if hasattr(queryset, "model") and queryset.model == model:
                         # Es el manager por defecto (objects.all()) - no filtra
                         failures.append(
                             f"{entity_key}: get_queryset sin is_active y queryset base "
@@ -424,7 +424,9 @@ class TestDeletionPolicyConsistency:
                     f"en get_queryset ni en queryset base"
                 )
 
-        assert not failures, "Archivo viewsets not filtering is_active by default:\n" + "\n".join(failures)
+        assert not failures, "Archivo viewsets not filtering is_active by default:\n" + "\n".join(
+            failures
+        )
 
     def test_archivo_delete_blocked(self):
         """
@@ -452,23 +454,34 @@ class TestDeletionPolicyConsistency:
                 kwargs = {"name": "Test AFP", "percentage": "10.00"}
             elif app == "hr" and model_name == "payrollconcept":
                 from accounting.models import Account
+
                 acc = Account.objects.first()
                 if acc is None:
                     return None
                 kwargs = {"name": "Test Concept", "category": "ALLOWANCE", "account": acc}
             elif app == "hr" and model_name == "employee":
                 from contacts.models import Contact
+
                 contact = Contact.objects.create(name="Test Employee", tax_id="11111111-1")
                 kwargs = {"contact": contact, "base_salary": 500000}
             elif app == "accounting" and model_name == "account":
                 kwargs = {"code": "TSTACC", "name": "Test Account", "account_type": "ASSET"}
             elif app == "accounting" and model_name == "closingchecklisttemplate":
-                kwargs = {"code": "test-template", "name": "Test Template",
-                          "description": "-", "category": "GENERAL"}
+                kwargs = {
+                    "code": "test-template",
+                    "name": "Test Template",
+                    "description": "-",
+                    "category": "GENERAL",
+                }
             elif app == "contacts":
-                kwargs = {"name": "Test Contact", "tax_id": "00000000-0",
-                          "contact_name": "Test", "email": "t@t.cl",
-                          "phone": "+56000000000", "address": "-"}
+                kwargs = {
+                    "name": "Test Contact",
+                    "tax_id": "00000000-0",
+                    "contact_name": "Test",
+                    "email": "t@t.cl",
+                    "phone": "+56000000000",
+                    "address": "-",
+                }
             elif app == "inventory" and model_name == "productcategory":
                 kwargs = {"name": "Test Category"}
             elif app == "inventory" and model_name == "productattribute":
@@ -477,11 +490,15 @@ class TestDeletionPolicyConsistency:
                 kwargs = {"name": "Test UoM Category"}
             elif app == "inventory" and model_name == "uom":
                 from inventory.models import UoMCategory
+
                 cat = UoMCategory.objects.first() or UoMCategory.objects.create(name="Test UoM Cat")
                 kwargs = {"name": "Test UoM", "category": cat}
             elif app == "inventory" and model_name == "product":
                 from inventory.models import ProductCategory
-                cat = ProductCategory.objects.first() or ProductCategory.objects.create(name="Test Prod Cat")
+
+                cat = ProductCategory.objects.first() or ProductCategory.objects.create(
+                    name="Test Prod Cat"
+                )
                 kwargs = {"name": "Test Product", "category": cat}
             elif app == "inventory" and model_name == "warehouse":
                 kwargs = {"name": "Test WH", "code": "TWH", "address": "-"}
@@ -493,12 +510,19 @@ class TestDeletionPolicyConsistency:
                 kwargs = {"name": "Test Treasury Account"}
             elif app == "treasury" and model_name == "creditline":
                 from treasury.models import TreasuryAccount
+
                 ta = TreasuryAccount.objects.first()
                 if ta is None:
                     return None
-                kwargs = {"treasury_account": ta, "code": "CL-TEST",
-                          "credit_limit": "1000", "rate_basis": "MONTHLY",
-                          "valid_from": "2026-01-01", "collateral_notes": "-", "notes": "-"}
+                kwargs = {
+                    "treasury_account": ta,
+                    "code": "CL-TEST",
+                    "credit_limit": "1000",
+                    "rate_basis": "MONTHLY",
+                    "valid_from": "2026-01-01",
+                    "collateral_notes": "-",
+                    "notes": "-",
+                }
             else:
                 return None
             try:
@@ -548,8 +572,12 @@ class TestDeletionPolicyConsistency:
             # Buscar la URL de detail vía reverse del basename del router
             basename = getattr(viewset, "basename", None) or f"{model_name}-detail"
             url = None
-            for candidate in (f"{basename}-detail", f"{model_name}-detail",
-                              f"{model_name}s-detail", f"{app}-{model_name}-detail"):
+            for candidate in (
+                f"{basename}-detail",
+                f"{model_name}-detail",
+                f"{model_name}s-detail",
+                f"{app}-{model_name}-detail",
+            ):
                 try:
                     url = reverse(candidate, args=[obj.pk])
                     break
@@ -590,9 +618,7 @@ class TestDeletionPolicyConsistency:
 
         User = get_user_model()
         client = APIClient()
-        user = User.objects.create_superuser(
-            username="test_guard_admin", password="testpass"
-        )
+        user = User.objects.create_superuser(username="test_guard_admin", password="testpass")
         client.force_authenticate(user=user)
 
         # Una cuenta NO gestionada por el sistema (fuera de los tipos no-cash).

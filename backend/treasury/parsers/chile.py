@@ -107,7 +107,7 @@ class BancoChileParser(BaseParser):
             # Balance[t-1] = Balance[t] - Credit[t] + Debit[t]
             opening_balance = first_balance - first_credit + first_debit
 
-            for index, row in df.iterrows():
+            for _index, row in df.iterrows():
                 # Ignorar filas vacías o de totales
                 if pd.isna(row[mapped_cols["transaction_date"]]):
                     continue
@@ -149,5 +149,5 @@ class BancoChileParser(BaseParser):
                 "metadata": {"bank": "BANCO_CHILE", "original_filename": file.name},
             }
 
-        except Exception as e:
-            raise ValueError(f"Error parseando archivo Banco de Chile: {str(e)}")
+        except Exception as err:
+            raise ValueError(f"Error parseando archivo Banco de Chile: {str(err)}") from err

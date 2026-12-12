@@ -36,14 +36,26 @@ class TreasuryService:
     @classmethod
     def create_movement_from_request(cls, request, data):
         from .models import TreasuryMovement
+
         return cls.create_movement(
-            movement_type=data.get('movement_type'), amount=data.get('amount'), created_by=request.user,
-            date=data.get('date'), from_account=data.get('from_account'), to_account=data.get('to_account'),
-            payment_method=data.get('payment_method', TreasuryMovement.Method.CASH), payment_method_new=data.get('payment_method_new'),
-            reference=data.get('reference', ''), notes=data.get('notes', ''), justify_reason=data.get('justify_reason'),
-            partner=data.get('contact'), invoice=data.get('invoice'), sale_order=data.get('sale_order'),
-            purchase_order=data.get('purchase_order'), pos_session=data.get('pos_session'),
-            transaction_number=data.get('transaction_number'), is_pending_registration=data.get('is_pending_registration', False)
+            movement_type=data.get("movement_type"),
+            amount=data.get("amount"),
+            created_by=request.user,
+            date=data.get("date"),
+            from_account=data.get("from_account"),
+            to_account=data.get("to_account"),
+            payment_method=data.get("payment_method", TreasuryMovement.Method.CASH),
+            payment_method_new=data.get("payment_method_new"),
+            reference=data.get("reference", ""),
+            notes=data.get("notes", ""),
+            justify_reason=data.get("justify_reason"),
+            partner=data.get("contact"),
+            invoice=data.get("invoice"),
+            sale_order=data.get("sale_order"),
+            purchase_order=data.get("purchase_order"),
+            pos_session=data.get("pos_session"),
+            transaction_number=data.get("transaction_number"),
+            is_pending_registration=data.get("is_pending_registration", False),
         )
 
     @classmethod
@@ -52,19 +64,27 @@ class TreasuryService:
         from decimal import Decimal
 
         from .models import TreasuryAccount
-        fa = TreasuryAccount.objects.get(pk=request.data['from_account_id'])
-        ta = TreasuryAccount.objects.get(pk=request.data['to_account_id'])
-        am = Decimal(str(request.data.get('amount', 0)))
-        if am <= 0: raise ValueError('Invalid amount')
-        ds = request.data.get('date')
+
+        fa = TreasuryAccount.objects.get(pk=request.data["from_account_id"])
+        ta = TreasuryAccount.objects.get(pk=request.data["to_account_id"])
+        am = Decimal(str(request.data.get("amount", 0)))
+        if am <= 0:
+            raise ValueError("Invalid amount")
+        ds = request.data.get("date")
         return cls.register_internal_transfer(
-            fa, ta, am, request.user, notes=request.data.get('notes', ''),
+            fa,
+            ta,
+            am,
+            request.user,
+            notes=request.data.get("notes", ""),
             date=datetime.fromisoformat(ds).date() if ds else None,
         )
 
     @staticmethod
     @transaction.atomic
-    def register_internal_transfer(from_account, to_account, amount, created_by, notes='', date=None):
+    def register_internal_transfer(
+        from_account, to_account, amount, created_by, notes="", date=None
+    ):
         """
         Traspaso entre dos cuentas de tesorería (INT-16: el método se había eliminado
         en un refactor y el endpoint `register_transfer` fallaba con AttributeError).
@@ -85,6 +105,7 @@ class TreasuryService:
     @staticmethod
     def get_or_create_reconciliation_settings():
         from .models import ReconciliationSettings
+
         settings, _ = ReconciliationSettings.objects.get_or_create(treasury_account=None)
         return settings
 
@@ -476,13 +497,21 @@ class TreasuryService:
         if mtype == TreasuryMovement.Type.TRANSFER:
             if from_acc and to_acc:
                 JournalItem.objects.create(
-                    entry=entry, account=from_acc, debit=0, credit=movement.amount,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=from_acc,
+                    debit=0,
+                    credit=movement.amount,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(Roles.BANCO, "Origen", doc_ref),
                 )
                 JournalItem.objects.create(
-                    entry=entry, account=to_acc, debit=movement.amount, credit=0,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=to_acc,
+                    debit=movement.amount,
+                    credit=0,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(Roles.BANCO, "Destino", doc_ref),
                 )
 
@@ -506,8 +535,12 @@ class TreasuryService:
 
             if debit_acc:
                 JournalItem.objects.create(
-                    entry=entry, account=debit_acc, debit=movement.amount, credit=0,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=debit_acc,
+                    debit=movement.amount,
+                    credit=0,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(Roles.INGRESO, partner_name, doc_ref),
                 )
 
@@ -525,13 +558,15 @@ class TreasuryService:
                 if partner.partner_pending_capital > 0:
                     source_acc = (
                         PartnerService._resolve_partner_receivable_account(partner)
-                        if settings.partner_capital_receivable_account else None
+                        if settings.partner_capital_receivable_account
+                        else None
                     )
                     inbound_role = Roles.CAPITAL_COBRAR
                 else:
                     source_acc = (
                         PartnerService._resolve_partner_contribution_account(partner)
-                        if settings.partner_capital_contribution_account else None
+                        if settings.partner_capital_contribution_account
+                        else None
                     )
                     inbound_role = Roles.CAPITAL_SOCIAL
 
@@ -550,8 +585,12 @@ class TreasuryService:
 
             if source_acc:
                 JournalItem.objects.create(
-                    entry=entry, account=source_acc, debit=0, credit=movement.amount,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=source_acc,
+                    debit=0,
+                    credit=movement.amount,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(inbound_role, partner_name, doc_ref),
                 )
 
@@ -559,8 +598,12 @@ class TreasuryService:
         elif mtype == TreasuryMovement.Type.OUTBOUND:
             if from_acc:
                 JournalItem.objects.create(
-                    entry=entry, account=from_acc, debit=0, credit=movement.amount,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=from_acc,
+                    debit=0,
+                    credit=movement.amount,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(Roles.BANCO, partner_name, doc_ref),
                 )
 
@@ -578,7 +621,8 @@ class TreasuryService:
                 if partner.partner_dividends_payable_balance > 0:
                     target_acc = (
                         PartnerService._resolve_partner_dividends_account(partner)
-                        if settings.partner_dividends_payable_account else None
+                        if settings.partner_dividends_payable_account
+                        else None
                     )
                     outbound_role = Roles.DIVIDENDO_PAGAR
                 else:
@@ -593,16 +637,20 @@ class TreasuryService:
 
             payroll_target = {
                 TreasuryMovement.PayrollPaymentType.SALARY: (
-                    settings.account_remuneraciones_por_pagar, Roles.REMUNERACION_PAGAR
+                    settings.account_remuneraciones_por_pagar,
+                    Roles.REMUNERACION_PAGAR,
                 ),
                 TreasuryMovement.PayrollPaymentType.PREVIRED: (
-                    settings.account_previred_por_pagar, Roles.OBLIGACIONES_PREVIRED
+                    settings.account_previred_por_pagar,
+                    Roles.OBLIGACIONES_PREVIRED,
                 ),
                 TreasuryMovement.PayrollPaymentType.ADVANCE: (
-                    settings.account_anticipos, Roles.ANTICIPO
+                    settings.account_anticipos,
+                    Roles.ANTICIPO,
                 ),
                 TreasuryMovement.PayrollPaymentType.LOAN: (
-                    settings.account_prestamos_trabajadores, Roles.PRESTAMO_TRABAJADOR
+                    settings.account_prestamos_trabajadores,
+                    Roles.PRESTAMO_TRABAJADOR,
                 ),
             }.get(movement.payroll_payment_type)
             if not target_acc and payroll_target and payroll_target[0]:
@@ -627,8 +675,12 @@ class TreasuryService:
 
             if target_acc:
                 JournalItem.objects.create(
-                    entry=entry, account=target_acc, debit=movement.amount, credit=0,
-                    partner=movement.contact, partner_name=partner_name,
+                    entry=entry,
+                    account=target_acc,
+                    debit=movement.amount,
+                    credit=0,
+                    partner=movement.contact,
+                    partner_name=partner_name,
                     label=GlosaBuilder.item(outbound_role, partner_name, doc_ref),
                 )
 
@@ -656,6 +708,7 @@ class TreasuryService:
         ]
         use_movement = group.movements.order_by("id").first()
         from .serializers import TreasuryMovementSerializer
+
         return {
             "group": {
                 "uuid": str(group.uuid),
@@ -683,9 +736,10 @@ class TreasuryService:
 
         try:
             from .models import TreasuryAccount
+
             from_account = TreasuryAccount.objects.get(pk=from_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("from_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("from_account no existe.") from err
 
         if from_account.account_type != TreasuryAccount.Type.CREDIT_CARD:
             raise ValidationError("card-purchase requiere from_account de tipo CREDIT_CARD.")
@@ -694,10 +748,11 @@ class TreasuryService:
         partner_id = data.get("partner")
         if partner_id:
             from contacts.models import Contact
+
             try:
                 partner = Contact.objects.get(pk=partner_id)
-            except Contact.DoesNotExist:
-                raise ValidationError("partner no existe.")
+            except Contact.DoesNotExist as err:
+                raise ValidationError("partner no existe.") from err
 
         installments = int(data.get("installments", 1))
         monthly_rate = data.get("monthly_rate", "0") or "0"
@@ -706,24 +761,28 @@ class TreasuryService:
         date_value = data.get("date")
         if date_value and isinstance(date_value, str):
             from datetime import date as _date
+
             date_value = _date.fromisoformat(date_value)
 
         invoice = None
         invoice_id = data.get("invoice")
         if invoice_id:
             from billing.models import Invoice
+
             invoice = Invoice.objects.filter(pk=invoice_id).first()
 
         sale_order = None
         sale_order_id = data.get("sale_order")
         if sale_order_id:
             from sales.models import SaleOrder
+
             sale_order = SaleOrder.objects.filter(pk=sale_order_id).first()
 
         purchase_order = None
         purchase_order_id = data.get("purchase_order")
         if purchase_order_id:
             from purchasing.models import PurchaseOrder
+
             purchase_order = PurchaseOrder.objects.filter(pk=purchase_order_id).first()
 
         group = TreasuryService.create_card_purchase(
@@ -1095,8 +1154,8 @@ class TreasuryService:
 
             try:
                 treasury_acc = TreasuryAccount.objects.get(pk=treasury_account_id)
-            except TreasuryAccount.DoesNotExist:
-                raise ValidationError("La cuenta de tesorería seleccionada no existe.")
+            except TreasuryAccount.DoesNotExist as err:
+                raise ValidationError("La cuenta de tesorería seleccionada no existe.") from err
 
             check = getattr(movement, "check_receipt", None)
             if check:
@@ -1235,8 +1294,17 @@ class TerminalBatchService:
     @classmethod
     def generate_monthly_invoice_from_request(cls, request):
         from .models import PaymentTerminalProvider
-        prov = PaymentTerminalProvider.objects.get(pk=request.data['provider_id'])
-        return cls.generate_monthly_invoice(prov, int(request.data['year']), int(request.data['month']), request.user, request.data.get('number'), request.data.get('date'), request.FILES.get('document_attachment'))
+
+        prov = PaymentTerminalProvider.objects.get(pk=request.data["provider_id"])
+        return cls.generate_monthly_invoice(
+            prov,
+            int(request.data["year"]),
+            int(request.data["month"]),
+            request.user,
+            request.data.get("number"),
+            request.data.get("date"),
+            request.FILES.get("document_attachment"),
+        )
 
     @staticmethod
     def create_batch_from_request(request) -> "TerminalBatch":
@@ -1405,7 +1473,10 @@ class TerminalBatchService:
         entry = JournalEntry.objects.create(
             date=batch.settlement_date,
             description=GlosaBuilder.build(
-                GlosaBuilder.LIQUIDACION_TC, doc_ref, provider.name, gross_amount,
+                GlosaBuilder.LIQUIDACION_TC,
+                doc_ref,
+                provider.name,
+                gross_amount,
             ),
             reference=f"LIQ-JE-{batch.id}",
             status=JournalEntry.State.DRAFT,
@@ -1415,25 +1486,37 @@ class TerminalBatchService:
 
         # A. Commission Expense - Net (Debit)
         JournalItem.objects.create(
-            entry=entry, account=comm_acc, debit=commission_base, credit=0,
+            entry=entry,
+            account=comm_acc,
+            debit=commission_base,
+            credit=0,
             label=GlosaBuilder.item(Roles.COMISION, doc_ref=doc_ref),
         )
 
         # B. IVA Commission (Debit)
         JournalItem.objects.create(
-            entry=entry, account=iva_acc, debit=commission_tax, credit=0,
+            entry=entry,
+            account=iva_acc,
+            debit=commission_tax,
+            credit=0,
             label=GlosaBuilder.item(Roles.IVA_CREDITO, "Comisión TC", doc_ref),
         )
 
         # C. Bank Check/Transfer (Debit) <-- Net Amount received
         JournalItem.objects.create(
-            entry=entry, account=bank_acc, debit=net_amount, credit=0,
+            entry=entry,
+            account=bank_acc,
+            debit=net_amount,
+            credit=0,
             label=GlosaBuilder.item(Roles.BANCO, "Liquidación TC", doc_ref),
         )
 
         # D. Receivable Offset (Credit) <-- Gross Amount was previously debited here
         JournalItem.objects.create(
-            entry=entry, account=receivable_acc, debit=0, credit=gross_amount,
+            entry=entry,
+            account=receivable_acc,
+            debit=0,
+            credit=gross_amount,
             label=GlosaBuilder.item(Roles.CXC, "Liquidación TC", doc_ref),
         )
 
@@ -1543,7 +1626,7 @@ class TerminalBatchService:
         BillingService.create_purchase_bill(
             po,
             supplier_invoice_number=number or f"COM-{po.number}",
-            date=date or timezone.localdate()
+            date=date or timezone.localdate(),
         )
 
         # Re-fetch invoice linked to PO
@@ -1587,7 +1670,10 @@ class TerminalBatchService:
         bridge_entry = JournalEntry.objects.create(
             date=date or timezone.localdate(),
             description=GlosaBuilder.build(
-                GlosaBuilder.TRASPASO_CONCILIACION, doc_ref, provider.name, bridge_total,
+                GlosaBuilder.TRASPASO_CONCILIACION,
+                doc_ref,
+                provider.name,
+                bridge_total,
             ),
             reference=f"BRIDGE-{invoice.display_id}",
             status=JournalEntry.State.DRAFT,
@@ -1595,16 +1681,25 @@ class TerminalBatchService:
             source_object_id=invoice.id,
         )
         JournalItem.objects.create(
-            entry=bridge_entry, account=payable_acc, debit=bridge_total, credit=0,
+            entry=bridge_entry,
+            account=payable_acc,
+            debit=bridge_total,
+            credit=0,
             label=GlosaBuilder.item(Roles.CXP, "Comisiones TC", doc_ref),
         )
         JournalItem.objects.create(
-            entry=bridge_entry, account=comm_bridge, debit=0, credit=total_commission_net,
+            entry=bridge_entry,
+            account=comm_bridge,
+            debit=0,
+            credit=total_commission_net,
             label=GlosaBuilder.item(Roles.COMISION, "Puente", doc_ref),
         )
         if total_commission_tax > 0:
             JournalItem.objects.create(
-                entry=bridge_entry, account=iva_bridge, debit=0, credit=total_commission_tax,
+                entry=bridge_entry,
+                account=iva_bridge,
+                debit=0,
+                credit=total_commission_tax,
                 label=GlosaBuilder.item(Roles.IVA_CREDITO, "Puente TC", doc_ref),
             )
         JournalEntryService.post_entry(bridge_entry)
@@ -1689,9 +1784,11 @@ class BankStatementService:
         from accounting.services import JournalEntryService
 
         from .models import ReconciliationMatch
+
         draft_matches = (
-            ReconciliationMatch.objects
-            .filter(lines__statement=statement, difference_journal_entry__isnull=False)
+            ReconciliationMatch.objects.filter(
+                lines__statement=statement, difference_journal_entry__isnull=False
+            )
             .select_related("difference_journal_entry")
             .distinct()
         )
@@ -1746,7 +1843,9 @@ class BankStatementService:
         if not line_ids:
             raise ValueError("line_ids requerido")
 
-        excluded = BankStatementLine.objects.filter(id__in=line_ids, reconciliation_status="EXCLUDED")
+        excluded = BankStatementLine.objects.filter(
+            id__in=line_ids, reconciliation_status="EXCLUDED"
+        )
         if not excluded.exists():
             raise ValueError("Ninguna línea excluida en la selección")
         if excluded.filter(statement__status="CONFIRMED").exists():

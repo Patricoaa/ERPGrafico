@@ -37,27 +37,59 @@ def client(db):
 
 @pytest.fixture
 def inventory(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     papers = ProductCategory.objects.create(name="Papeles")
     inks = ProductCategory.objects.create(name="Tintas")
     warehouse = Warehouse.objects.create(name="Bodega", code="B1")
-    internal = Location.objects.create(name="Interno", location_type="INTERNAL", warehouse=warehouse)
+    internal = Location.objects.create(
+        name="Interno", location_type="INTERNAL", warehouse=warehouse
+    )
     vendor = Location.objects.create(name="Proveedor", location_type="VENDOR")
     products = [
-        Product.objects.create(name=name, category=cat, uom=uom, sale_uom=uom, purchase_uom=uom, product_type=kind)
-        for name, cat, kind in [("Resma", papers, "STORABLE"), ("Bond", papers, "STORABLE"), ("Tinta", inks, "CONSUMABLE")]
+        Product.objects.create(
+            name=name, category=cat, uom=uom, sale_uom=uom, purchase_uom=uom, product_type=kind
+        )
+        for name, cat, kind in [
+            ("Resma", papers, "STORABLE"),
+            ("Bond", papers, "STORABLE"),
+            ("Tinta", inks, "CONSUMABLE"),
+        ]
     ]
-    for product, day in zip(products, DAYS):
-        StockMove.objects.create(product=product, source_location=vendor, destination_location=internal, quantity=Decimal("1"), unit_cost=Decimal("1"), date=day, description="t")
-    for day, kind in zip(DAYS, [InventoryDocument.Type.RECEIPT, InventoryDocument.Type.RECEIPT, InventoryDocument.Type.ADJUSTMENT]):
-        InventoryDocument.objects.create(document_type=kind, status=InventoryDocument.Status.DRAFT, date=day, reference="R")
+    for product, day in zip(products, DAYS, strict=True):
+        StockMove.objects.create(
+            product=product,
+            source_location=vendor,
+            destination_location=internal,
+            quantity=Decimal("1"),
+            unit_cost=Decimal("1"),
+            date=day,
+            description="t",
+        )
+    for day, kind in zip(
+        DAYS,
+        [
+            InventoryDocument.Type.RECEIPT,
+            InventoryDocument.Type.RECEIPT,
+            InventoryDocument.Type.ADJUSTMENT,
+        ],
+        strict=True,
+    ):
+        InventoryDocument.objects.create(
+            document_type=kind, status=InventoryDocument.Status.DRAFT, date=day, reference="R"
+        )
 
     # Create valid journal entries for POSTED entries
     account = Account.objects.create(name="Caja", code="1.1.01.001", account_type=AccountType.ASSET)
-    cash = TreasuryAccount.objects.create(name="Caja", account=account, account_type=TreasuryAccount.Type.CASH)
+    cash = TreasuryAccount.objects.create(
+        name="Caja", account=account, account_type=TreasuryAccount.Type.CASH
+    )
 
-    for i, (day, status) in enumerate(zip(DAYS, ["DRAFT", "POSTED", "POSTED"])):
-        entry = JournalEntry.objects.create(description=f"t{i}", date=day, status=JournalEntry.State.DRAFT)
+    for i, (day, status) in enumerate(zip(DAYS, ["DRAFT", "POSTED", "POSTED"], strict=True)):
+        entry = JournalEntry.objects.create(
+            description=f"t{i}", date=day, status=JournalEntry.State.DRAFT
+        )
         if status == "POSTED":
             # Add balancing items for POSTED entries
             JournalItem.objects.create(entry=entry, account=account, debit=Decimal("10"), credit=0)
@@ -67,8 +99,14 @@ def inventory(db):
             entry.status = status
             entry.save()
 
-    for day, kind in zip(DAYS, ["INBOUND", "INBOUND", "OUTBOUND"]):
-        TreasuryMovement.objects.create(movement_type=kind, to_account=cash if kind == "INBOUND" else None, from_account=cash if kind == "OUTBOUND" else None, amount=Decimal("10"), date=day)
+    for day, kind in zip(DAYS, ["INBOUND", "INBOUND", "OUTBOUND"], strict=True):
+        TreasuryMovement.objects.create(
+            movement_type=kind,
+            to_account=cash if kind == "INBOUND" else None,
+            from_account=cash if kind == "OUTBOUND" else None,
+            amount=Decimal("10"),
+            date=day,
+        )
 
 
 CASES = [
@@ -95,7 +133,15 @@ def test_groups_count_exactly_their_rows(client, inventory, url, group_by):
         assert client.get(url, group["params"]).json()["count"] == group["count"], group
 
 
-@pytest.mark.parametrize("url", ["/api/inventory/moves/", "/api/inventory/documents/", "/api/accounting/entries/", "/api/treasury/movements/"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/inventory/moves/",
+        "/api/inventory/documents/",
+        "/api/accounting/entries/",
+        "/api/treasury/movements/",
+    ],
+)
 def test_date_groups_newest_first(client, inventory, url):
     groups = client.get(f"{url}groups/", {"group_by": "date"}).json()
 

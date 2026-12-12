@@ -190,18 +190,27 @@ jobs:
         run: pip-audit --progress-spinner off
 
       - name: Ruff undefined names (blocking)
-        run: ruff check . --select F821
+        # `extend-select` in the config must be cleared, otherwise the CLI
+        # `--select F821` still enables B/S once those rules are adopted.
+        run: ruff check . --no-cache --select F821 --config "lint.extend-select = []"
 
-      - name: Ruff Check (ratchet)
-        run: |
-          out=$(ruff check . 2>&1 || true)
-          count=$(echo "$out" | grep -oE 'Found [0-9]+ error' | grep -oE '[0-9]+' || echo 0)
-          echo "Ruff findings: ${count} (baseline 213)"
-          echo "$out" | grep -vE 'Found [0-9]+ error' | tail -40 || true
-          if [ "${count:-0}" -gt 213 ]; then
-            echo "::error::New Ruff findings introduced. Run 'cd backend && ruff check . --fix' locally."
-            exit 1
-          fi
+      - name: Ruff ratchet (blocking, fail-closed)
+        # The count comes from Ruff's JSON output. A broken Ruff, an invalid
+        # config or unparsable output fails the job instead of reporting 0.
+        env:
+          RUFF_BASELINE: "178"
+        run: python ../.github/scripts/ruff_ratchet.py --baseline "$RUFF_BASELINE"
+
+      - name: Ruff diff gate (PR only, blocking)
+        # Only findings on lines added by the PR (plus ruff format on touched
+        # files). Legacy findings in the same file do not block unrelated edits.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python ../.github/scripts/ruff_diff_gate.py --base "origin/${BASE_REF}" --head HEAD
+
+      - name: Ruff gate self-tests
+        run: python -m unittest discover -s ../.github/scripts/tests -v
       
       - name: Django Check
         run: python manage.py check

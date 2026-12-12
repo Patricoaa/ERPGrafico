@@ -75,25 +75,23 @@ class InventoryService:
         in_qty = StockMove.objects.filter(
             product_id=product_id,
             destination_location__warehouse_id=warehouse_id,
-            destination_location__location_type="INTERNAL"
-        ).aggregate(total=Sum('quantity'))['total'] or Decimal('0')
+            destination_location__location_type="INTERNAL",
+        ).aggregate(total=Sum("quantity"))["total"] or Decimal("0")
 
         out_qty = StockMove.objects.filter(
             product_id=product_id,
             source_location__warehouse_id=warehouse_id,
-            source_location__location_type="INTERNAL"
-        ).aggregate(total=Sum('quantity'))['total'] or Decimal('0')
+            source_location__location_type="INTERNAL",
+        ).aggregate(total=Sum("quantity"))["total"] or Decimal("0")
 
         total_qty = in_qty - out_qty
 
         stock, _ = Stock.objects.get_or_create(
-            product_id=product_id,
-            warehouse_id=warehouse_id,
-            defaults={"quantity": total_qty}
+            product_id=product_id, warehouse_id=warehouse_id, defaults={"quantity": total_qty}
         )
         if stock.quantity != total_qty:
             stock.quantity = total_qty
-            stock.save(update_fields=['quantity', 'updated_at'])
+            stock.save(update_fields=["quantity", "updated_at"])
 
         return stock
 
@@ -108,14 +106,12 @@ class InventoryService:
         from .models import Stock
 
         stock, created = Stock.objects.get_or_create(
-            product_id=product_id,
-            warehouse_id=warehouse_id,
-            defaults={"quantity": quantity_change}
+            product_id=product_id, warehouse_id=warehouse_id, defaults={"quantity": quantity_change}
         )
         if not created:
-            stock.quantity = F('quantity') + quantity_change
-            stock.save(update_fields=['quantity', 'updated_at'])
-            stock.refresh_from_db(fields=['quantity'])
+            stock.quantity = F("quantity") + quantity_change
+            stock.save(update_fields=["quantity", "updated_at"])
+            stock.refresh_from_db(fields=["quantity"])
 
         return stock
 
@@ -126,8 +122,13 @@ class InventoryService:
 
         from .models import InventoryDocument, InventoryDocumentDetail, Location
 
-        if document.status not in [InventoryDocument.Status.DRAFT, InventoryDocument.Status.APPROVED]:
-            raise ValidationError("Solo se pueden confirmar documentos en estado borrador o aprobado.")
+        if document.status not in [
+            InventoryDocument.Status.DRAFT,
+            InventoryDocument.Status.APPROVED,
+        ]:
+            raise ValidationError(
+                "Solo se pueden confirmar documentos en estado borrador o aprobado."
+            )
 
         # Antes de cargar los detalles: sus ubicaciones deben leerse ya con la cuenta.
         if generate_accounting and not journal_entry:
@@ -146,16 +147,21 @@ class InventoryService:
                         ).update(account=acc_field)
 
         generated_moves = []
-        for detail in document.details.select_related('product', 'source_location', 'destination_location'):
-
+        for detail in document.details.select_related(
+            "product", "source_location", "destination_location"
+        ):
             # Infer Locations if they are missing (Dual-Write Support)
             src_loc = detail.source_location
             dst_loc = detail.destination_location
 
             if not src_loc or not dst_loc:
-                internal_loc = Location.objects.filter(location_type="INTERNAL", warehouse=detail.warehouse).first()
+                internal_loc = Location.objects.filter(
+                    location_type="INTERNAL", warehouse=detail.warehouse
+                ).first()
                 if document.document_type == InventoryDocument.Type.TRANSFER:
-                    src_internal = Location.objects.filter(location_type="INTERNAL", warehouse=detail.source_warehouse).first()
+                    src_internal = Location.objects.filter(
+                        location_type="INTERNAL", warehouse=detail.source_warehouse
+                    ).first()
                     src_loc = src_internal
                     dst_loc = internal_loc
                 elif document.document_type == InventoryDocument.Type.RECEIPT:
@@ -165,25 +171,49 @@ class InventoryService:
                     src_loc = internal_loc
                     dst_loc = Location.objects.filter(location_type="CUSTOMER").first()
                 elif document.document_type == InventoryDocument.Type.PARTNER_CONTRIBUTION:
-                    src_loc = Location.objects.filter(location_type="VIRTUAL", name="Capital de Socios").first()
+                    src_loc = Location.objects.filter(
+                        location_type="VIRTUAL", name="Capital de Socios"
+                    ).first()
                     dst_loc = internal_loc
                 elif document.document_type == InventoryDocument.Type.PARTNER_WITHDRAWAL:
                     src_loc = internal_loc
-                    dst_loc = Location.objects.filter(location_type="VIRTUAL", name="Capital de Socios").first()
+                    dst_loc = Location.objects.filter(
+                        location_type="VIRTUAL", name="Capital de Socios"
+                    ).first()
                 elif document.document_type == InventoryDocument.Type.PRODUCTION:
                     if detail.quantity > 0:
-                        src_loc = Location.objects.filter(location_type="VIRTUAL", name="Producción").first() or Location.objects.filter(location_type="VIRTUAL").first()
+                        src_loc = (
+                            Location.objects.filter(
+                                location_type="VIRTUAL", name="Producción"
+                            ).first()
+                            or Location.objects.filter(location_type="VIRTUAL").first()
+                        )
                         dst_loc = internal_loc
                     else:
                         src_loc = internal_loc
-                        dst_loc = Location.objects.filter(location_type="VIRTUAL", name="Producción").first() or Location.objects.filter(location_type="VIRTUAL").first()
-                else: # ADJUSTMENT
+                        dst_loc = (
+                            Location.objects.filter(
+                                location_type="VIRTUAL", name="Producción"
+                            ).first()
+                            or Location.objects.filter(location_type="VIRTUAL").first()
+                        )
+                else:  # ADJUSTMENT
                     if detail.quantity > 0:
-                        src_loc = Location.objects.filter(location_type="VIRTUAL", name="Ajuste por Sobrante/Ganancia").first() or Location.objects.filter(location_type="VIRTUAL").first()
+                        src_loc = (
+                            Location.objects.filter(
+                                location_type="VIRTUAL", name="Ajuste por Sobrante/Ganancia"
+                            ).first()
+                            or Location.objects.filter(location_type="VIRTUAL").first()
+                        )
                         dst_loc = internal_loc
                     else:
                         src_loc = internal_loc
-                        dst_loc = Location.objects.filter(location_type="VIRTUAL", name="Ajuste por Merma/Pérdida").first() or Location.objects.filter(location_type="VIRTUAL").first()
+                        dst_loc = (
+                            Location.objects.filter(
+                                location_type="VIRTUAL", name="Ajuste por Merma/Pérdida"
+                            ).first()
+                            or Location.objects.filter(location_type="VIRTUAL").first()
+                        )
 
             if document.document_type == InventoryDocument.Type.TRANSFER:
                 if not src_loc:
@@ -222,46 +252,69 @@ class InventoryService:
                 total_value += value
 
                 # Determine Accounts
-                credit_account = move.product.get_asset_account if src.location_type == 'INTERNAL' else src.account
-                debit_account = move.product.get_asset_account if dst.location_type == 'INTERNAL' else dst.account
+                credit_account = (
+                    move.product.get_asset_account
+                    if src.location_type == "INTERNAL"
+                    else src.account
+                )
+                debit_account = (
+                    move.product.get_asset_account
+                    if dst.location_type == "INTERNAL"
+                    else dst.account
+                )
 
                 if not credit_account or not debit_account:
                     missing = []
                     if not credit_account:
-                        if src.location_type == 'INTERNAL':
-                            missing.append(f"cuenta de inventario para el producto '{move.product.name}'")
+                        if src.location_type == "INTERNAL":
+                            missing.append(
+                                f"cuenta de inventario para el producto '{move.product.name}'"
+                            )
                         else:
-                            missing.append(f"cuenta contable asociada a la ubicación origen '{src.name}'")
+                            missing.append(
+                                f"cuenta contable asociada a la ubicación origen '{src.name}'"
+                            )
                     if not debit_account:
-                        if dst.location_type == 'INTERNAL':
-                            missing.append(f"cuenta de inventario para el producto '{move.product.name}'")
+                        if dst.location_type == "INTERNAL":
+                            missing.append(
+                                f"cuenta de inventario para el producto '{move.product.name}'"
+                            )
                         else:
-                            missing.append(f"cuenta contable asociada a la ubicación destino '{dst.name}'")
+                            missing.append(
+                                f"cuenta contable asociada a la ubicación destino '{dst.name}'"
+                            )
 
                     error_msg = f"No se pudieron resolver las cuentas contables: Falta {', y '.join(missing)}."
                     raise ValidationError(error_msg)
 
                 if credit_account != debit_account:
-                    items.append(JournalItem(
-                        account=debit_account,
-                        debit=value,
-                        credit=0,
-                        label=f"{document.get_document_type_display()} {move.product.name}"
-                    ))
-                    items.append(JournalItem(
-                        account=credit_account,
-                        debit=0,
-                        credit=value,
-                        label=f"{document.get_document_type_display()} {move.product.name}"
-                    ))
+                    items.append(
+                        JournalItem(
+                            account=debit_account,
+                            debit=value,
+                            credit=0,
+                            label=f"{document.get_document_type_display()} {move.product.name}",
+                        )
+                    )
+                    items.append(
+                        JournalItem(
+                            account=credit_account,
+                            debit=0,
+                            credit=value,
+                            label=f"{document.get_document_type_display()} {move.product.name}",
+                        )
+                    )
 
             if items:
                 entry = JournalEntry.objects.create(
                     date=timezone.localdate(),
                     description=GlosaBuilder.build(
-                        GlosaBuilder.AJUSTE_STOCK, document.reference or str(document.id), document.notes, total_value
+                        GlosaBuilder.AJUSTE_STOCK,
+                        document.reference or str(document.id),
+                        document.notes,
+                        total_value,
                     ),
-                    is_manual=False
+                    is_manual=False,
                 )
                 for item in items:
                     item.entry = entry
@@ -273,12 +326,12 @@ class InventoryService:
                 for move in generated_moves:
                     move.journal_entry = entry
                     move._allow_update = True
-                    move.save(update_fields=['journal_entry'])
+                    move.save(update_fields=["journal_entry"])
 
         document.status = InventoryDocument.Status.CONFIRMED
         if user:
             document.confirmed_by = user
-        document.save(update_fields=['status', 'confirmed_by'])
+        document.save(update_fields=["status", "confirmed_by"])
         return document, generated_moves
 
     @staticmethod
@@ -289,7 +342,9 @@ class InventoryService:
         if document.status != InventoryDocument.Status.CONFIRMED:
             raise ValidationError("Solo se pueden anular documentos confirmados.")
 
-        for detail in document.details.select_related('product', 'source_location', 'destination_location'):
+        for detail in document.details.select_related(
+            "product", "source_location", "destination_location"
+        ):
             StockService.create_move(
                 product=detail.product,
                 quantity=detail.quantity,
@@ -297,11 +352,11 @@ class InventoryService:
                 destination_location=detail.source_location,
                 unit_cost=detail.unit_cost,
                 description=f"Anulación {document.get_document_type_display()} {document.display_id}"
-                + (f" - {document.reference}" if document.reference else "")
+                + (f" - {document.reference}" if document.reference else ""),
             )
 
         document.status = InventoryDocument.Status.CANCELLED
-        document.save(update_fields=['status'])
+        document.save(update_fields=["status"])
         return document
 
 
@@ -464,7 +519,7 @@ class StockService:
             product=product,
             warehouse=warehouse,
             quantity=quantity,
-            unit_cost=unit_cost
+            unit_cost=unit_cost,
         )
 
         # We confirm the document which creates the StockMove natively
@@ -474,8 +529,12 @@ class StockService:
         # Get the generated move for returning
         move = generated_moves[0] if generated_moves else None
 
-        if not move: # Fallback if move_type was something else
-            move = StockMove.objects.filter(product=product, warehouse=warehouse).order_by('-id').first()
+        if not move:  # Fallback if move_type was something else
+            move = (
+                StockMove.objects.filter(product=product, warehouse=warehouse)
+                .order_by("-id")
+                .first()
+            )
 
         return move
 
@@ -599,7 +658,11 @@ class StockService:
         unit_cost = product.cost_price
 
         # 1. Create Document
-        doc_type = InventoryDocument.Type.PARTNER_CONTRIBUTION if is_contribution else InventoryDocument.Type.PARTNER_WITHDRAWAL
+        doc_type = (
+            InventoryDocument.Type.PARTNER_CONTRIBUTION
+            if is_contribution
+            else InventoryDocument.Type.PARTNER_WITHDRAWAL
+        )
 
         doc = InventoryDocument.objects.create(
             document_type=doc_type,
@@ -608,7 +671,7 @@ class StockService:
             reference="Aporte en Especie" if is_contribution else "Retiro en Especie",
             notes=description,
             partner=partner_contact,
-            created_by=user
+            created_by=user,
         )
 
         InventoryDocumentDetail.objects.create(
@@ -616,7 +679,7 @@ class StockService:
             product=product,
             warehouse=warehouse,
             quantity=quantity,
-            unit_cost=unit_cost
+            unit_cost=unit_cost,
         )
 
         # 2. Build Accounting Context manually (Decoupled from Virtual Location)
@@ -639,7 +702,10 @@ class StockService:
             debit_account = asset_account
             # The partner gives capital
             if not settings.partner_capital_contribution_account:
-                raise ValidationError("Falta configurar la cuenta 'Aportes de Capital' en los ajustes de contabilidad.")
+                raise ValidationError(
+                    "Falta configurar la cuenta 'Aportes de "
+                    "Capital' en los ajustes de contabilidad."
+                )
             from contacts.partner_service import PartnerService
 
             credit_account = PartnerService._resolve_partner_contribution_account(partner_contact)
@@ -654,7 +720,10 @@ class StockService:
             # The partner withdraws capital
             if target_tx_type == PartnerTransaction.Type.DIVIDEND_PAYMENT:
                 if not settings.partner_dividends_payable_account:
-                    raise ValidationError("Falta configurar la cuenta 'Dividendos por Pagar' en ajustes de contabilidad.")
+                    raise ValidationError(
+                        "Falta configurar la cuenta 'Dividendos "
+                        "por Pagar' en ajustes de contabilidad."
+                    )
                 from contacts.partner_service import PartnerService
 
                 debit_account = PartnerService._resolve_partner_dividends_account(partner_contact)
@@ -662,11 +731,18 @@ class StockService:
                 from contacts.partner_service import PartnerService
 
                 if settings.partner_provisional_withdrawal_account:
-                    debit_account = PartnerService._resolve_partner_withdrawal_account(partner_contact)
+                    debit_account = PartnerService._resolve_partner_withdrawal_account(
+                        partner_contact
+                    )
                 elif settings.partner_capital_contribution_account:
-                    debit_account = PartnerService._resolve_partner_contribution_account(partner_contact)
+                    debit_account = PartnerService._resolve_partner_contribution_account(
+                        partner_contact
+                    )
                 else:
-                    raise ValidationError("Falta configurar la cuenta 'Retiros Provisionales' o 'Aportes de Capital' en ajustes contables.")
+                    raise ValidationError(
+                        "Falta configurar la cuenta 'Retiros Provisionales' "
+                        "o 'Aportes de Capital' en ajustes contables."
+                    )
 
         total_value = abs(quantity * unit_cost)
 
@@ -674,6 +750,7 @@ class StockService:
         entry = None
         if total_value > 0:
             from django.contrib.contenttypes.models import ContentType
+
             entry_data = {
                 "date": timezone.localdate(),
                 "description": GlosaBuilder.build(
@@ -695,7 +772,7 @@ class StockService:
                     "debit": Decimal("0.00"),
                     "credit": total_value,
                     "label": f"{doc.get_document_type_display()} {product.name}",
-                }
+                },
             ]
             entry = JournalEntryService.create_entry(entry_data, items_data)
             JournalEntryService.post_entry(entry)
@@ -763,7 +840,9 @@ class PricingService:
 
         Lanza `NoBasePrice` si el producto no tiene base.
         """
-        return PricingService.resolve_product_price(product, quantity, date=date, uom=uom).price_gross
+        return PricingService.resolve_product_price(
+            product, quantity, date=date, uom=uom
+        ).price_gross
 
     @staticmethod
     def resolve_product_price(
@@ -778,11 +857,11 @@ class PricingService:
         line_uom = uom_ref(uom) if uom is not None else ctx.base_uom
         try:
             return resolve_price(ctx, rules, Decimal(str(quantity)), line_uom, on_date)
-        except IncompatibleUoM:
+        except IncompatibleUoM as err:
             raise ValidationError(
                 f"No se puede convertir de '{uom.name}' a '{product.uom.name}'. "
                 f"Las unidades deben pertenecer a la misma categoría."
-            )
+            ) from err
 
     class ProductNotFound(Exception):
         pass
@@ -795,8 +874,8 @@ class PricingService:
 
         try:
             product = Product.objects.get(pk=product_id)
-        except Product.DoesNotExist:
-            raise PricingService.ProductNotFound(f"Product {product_id} not found")
+        except Product.DoesNotExist as err:
+            raise PricingService.ProductNotFound(f"Product {product_id} not found") from err
 
         uom = None
         if uom_id:
@@ -807,7 +886,13 @@ class PricingService:
 
         resolution = PricingService.resolve_product_price(product, Decimal(str(quantity)), uom=uom)
         if resolution.source == "OPEN":
-            return {"price": None, "price_gross": None, "price_net": None, "source": "OPEN", "rule_id": None}
+            return {
+                "price": None,
+                "price_gross": None,
+                "price_net": None,
+                "source": "OPEN",
+                "rule_id": None,
+            }
         price_net = net_from_gross(resolution.price_gross)
         return {
             "price": float(price_net),
@@ -1069,7 +1154,7 @@ class UoMService:
         # (ej: Decimal('100').normalize() → '1E+2'). Para evitarlo,
         # usamos quantize(1) en cantidades enteras.
         qty_str = str(
-            display_qty.quantize(Decimal('1.'))
+            display_qty.quantize(Decimal("1."))
             if display_qty == display_qty.to_integral()
             else display_qty.normalize()
         )
@@ -1108,15 +1193,17 @@ class UoMService:
             converted_qty = UoMService.convert_quantity(qty, from_uom, to_uom)
             from_label = from_uom.display_abbr
             to_label = to_uom.display_abbr
+
             def _fmt_no_sci(val: Decimal) -> str:
-                return str(val.quantize(Decimal('1.')) if val == val.to_integral() else val.normalize())
+                return str(
+                    val.quantize(Decimal("1.")) if val == val.to_integral() else val.normalize()
+                )
 
             from_str = f"{_fmt_no_sci(qty)} {from_label}"
             to_str = f"{_fmt_no_sci(converted_qty)} {to_label}"
             return f"{from_str} = {to_str} (stock)"
         except ValidationError:
             return ""
-
 
 
 # Límite de variantes por operación de generate_variants (Big O: producto cartesiano).
@@ -1379,12 +1466,16 @@ class ProductService:
         for p in products:
             ctx, rules = inputs[p.id]
             try:
-                gross = resolve_price(ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult).price_gross
+                gross = resolve_price(
+                    ctx, rules, Decimal("1"), ctx.base_uom, today, vat_mult
+                ).price_gross
             except NoBasePrice:
                 logger.warning("Producto %s sin precio base", p.id)
                 gross = None
             p.annotated_effective_price = gross
-            p.annotated_effective_price_net = net_from_gross(gross, vat_mult) if gross is not None else None
+            p.annotated_effective_price_net = (
+                net_from_gross(gross, vat_mult) if gross is not None else None
+            )
 
     @staticmethod
     def check_archiving_restrictions(product: Product):
@@ -1717,7 +1808,9 @@ class ProductService:
                     )
                 )
                 if len(values) != len(normalized_ids):
-                    raise ValidationError("Uno o más valores no pertenecen al atributo seleccionado.")
+                    raise ValidationError(
+                        "Uno o más valores no pertenecen al atributo seleccionado."
+                    )
                 if values:
                     attr_values_lists.append(values)
 
@@ -1846,7 +1939,10 @@ class InventoryCountService:
         """El conteo empieza vacío: las líneas las elige el usuario."""
         warehouse = Warehouse.objects.get(id=warehouse_id)
         return InventoryCount.objects.create(
-            warehouse=warehouse, created_by=user, notes=notes, status=InventoryCount.Status.IN_PROGRESS
+            warehouse=warehouse,
+            created_by=user,
+            notes=notes,
+            status=InventoryCount.Status.IN_PROGRESS,
         )
 
     @staticmethod
@@ -1860,7 +1956,10 @@ class InventoryCountService:
     @staticmethod
     def _countable_products():
         return Product.objects.filter(
-            product_type=Product.Type.STORABLE, track_inventory=True, is_active=True, has_variants=False
+            product_type=Product.Type.STORABLE,
+            track_inventory=True,
+            is_active=True,
+            has_variants=False,
         )
 
     @staticmethod
@@ -1874,14 +1973,16 @@ class InventoryCountService:
             )
         )
         bulk_create_with_history(
-            [InventoryCountLine(
-                count=count,
-                product=product,
-                theoretical_qty=stock.get(product.id, 0),
-                unit_cost=product.cost_price or 0,
-                uom_name=product.uom.name if product.uom else "",
-            )
-            for product in products],
+            [
+                InventoryCountLine(
+                    count=count,
+                    product=product,
+                    theoretical_qty=stock.get(product.id, 0),
+                    unit_cost=product.cost_price or 0,
+                    uom_name=product.uom.name if product.uom else "",
+                )
+                for product in products
+            ],
             InventoryCountLine,
         )
         return len(products)
@@ -1894,7 +1995,9 @@ class InventoryCountService:
             raise ValidationError("El producto ya está en el conteo.")
         products = InventoryCountService._countable_products().filter(id=product_id)
         if not InventoryCountService._create_lines(count, products):
-            raise ValidationError("Solo se pueden contar productos almacenables activos con control de inventario.")
+            raise ValidationError(
+                "Solo se pueden contar productos almacenables activos con control de inventario."
+            )
 
     @staticmethod
     @transaction.atomic
@@ -2007,7 +2110,9 @@ class WarehouseService:
         """Sin ubicación interna la bodega no puede recibir stock (#489)."""
         from inventory.models import Location
 
-        if not Location.objects.filter(warehouse=warehouse, location_type=Location.Type.INTERNAL).exists():
+        if not Location.objects.filter(
+            warehouse=warehouse, location_type=Location.Type.INTERNAL
+        ).exists():
             Location.objects.create(
                 warehouse=warehouse, location_type=Location.Type.INTERNAL, name=warehouse.name
             )

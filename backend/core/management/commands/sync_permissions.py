@@ -38,7 +38,7 @@ class Command(BaseCommand):
         if verbosity >= 1:
             self.stdout.write("Syncing seeded roles...")
 
-        for key, role_data in SEEDED_ROLES.items():
+        for _key, role_data in SEEDED_ROLES.items():
             group, group_created = Group.objects.get_or_create(name=role_data["name"])
 
             if group_created:
@@ -68,9 +68,7 @@ class Command(BaseCommand):
                         bundles=list(role_data["bundles"]),
                     )
                     if verbosity >= 2:
-                        self.stdout.write(
-                            f"  Created missing profile for: {role_data['name']}"
-                        )
+                        self.stdout.write(f"  Created missing profile for: {role_data['name']}")
                 else:
                     if profile.kind == GroupProfile.TEAM:
                         # I3: a TEAM group shares the target name — never convert
@@ -86,9 +84,7 @@ class Command(BaseCommand):
                     else:
                         # Already a ROLE — preserve admin customisations
                         if verbosity >= 2:
-                            self.stdout.write(
-                                f"  Preserved existing profile: {role_data['name']}"
-                            )
+                            self.stdout.write(f"  Preserved existing profile: {role_data['name']}")
 
         # ------------------------------------------------------------------ #
         # 3. Materialize permissions for all ROLE groups                      #

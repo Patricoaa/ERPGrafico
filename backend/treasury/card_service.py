@@ -64,43 +64,65 @@ class CardService:
         from rest_framework.exceptions import ValidationError
 
         from .models import TreasuryAccount
+
         v = request.data
         try:
-            pa = TreasuryAccount.objects.get(pk=v['payment_account'])
-        except TreasuryAccount.DoesNotExist: raise ValidationError('payment_account no existe.')
-        return cls.pay_statement(stmt, payment_account=pa, amount=v.get('amount'), date=v.get('date'), created_by=request.user)
+            pa = TreasuryAccount.objects.get(pk=v["payment_account"])
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("payment_account no existe.") from err
+        return cls.pay_statement(
+            stmt,
+            payment_account=pa,
+            amount=v.get("amount"),
+            date=v.get("date"),
+            created_by=request.user,
+        )
 
     @classmethod
     def apply_charges_from_request(cls, request, stmt):
         from rest_framework.exceptions import ValidationError
 
         from accounting.models import Account
+
         v = request.data
         ie = None
         fe = None
-        if v.get('interest_expense_account'):
-            try: ie = Account.objects.get(pk=v['interest_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('interest_expense_account no existe.')
-        if v.get('fees_expense_account'):
-            try: fe = Account.objects.get(pk=v['fees_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('fees_expense_account no existe.')
-        return cls.apply_charges(stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user)
+        if v.get("interest_expense_account"):
+            try:
+                ie = Account.objects.get(pk=v["interest_expense_account"])
+            except Account.DoesNotExist as err:
+                raise ValidationError("interest_expense_account no existe.") from err
+        if v.get("fees_expense_account"):
+            try:
+                fe = Account.objects.get(pk=v["fees_expense_account"])
+            except Account.DoesNotExist as err:
+                raise ValidationError("fees_expense_account no existe.") from err
+        return cls.apply_charges(
+            stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user
+        )
 
     @classmethod
     def reapply_charges_from_request(cls, request, stmt):
         from rest_framework.exceptions import ValidationError
 
         from accounting.models import Account
+
         v = request.data
         ie = None
         fe = None
-        if v.get('interest_expense_account'):
-            try: ie = Account.objects.get(pk=v['interest_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('interest_expense_account no existe.')
-        if v.get('fees_expense_account'):
-            try: fe = Account.objects.get(pk=v['fees_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('fees_expense_account no existe.')
-        return cls.reapply_charges(stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user)
+        if v.get("interest_expense_account"):
+            try:
+                ie = Account.objects.get(pk=v["interest_expense_account"])
+            except Account.DoesNotExist as err:
+                raise ValidationError("interest_expense_account no existe.") from err
+        if v.get("fees_expense_account"):
+            try:
+                fe = Account.objects.get(pk=v["fees_expense_account"])
+            except Account.DoesNotExist as err:
+                raise ValidationError("fees_expense_account no existe.") from err
+        return cls.reapply_charges(
+            stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user
+        )
 
     @classmethod
     def update_charge_from_request(cls, request):
@@ -108,11 +130,17 @@ class CardService:
 
         from .models import CardPendingCharge
         from .serializers import CardPendingChargeSerializer
-        cid = request.data.get('id')
-        if not cid: raise ValidationError('id del cargo requerido.')
-        try: charge = CardPendingCharge.objects.get(pk=cid)
-        except CardPendingCharge.DoesNotExist: raise ValidationError('Cargo no encontrado.')
-        serializer = CardPendingChargeSerializer(charge, data=request.data, partial=True, context={'request': request})
+
+        cid = request.data.get("id")
+        if not cid:
+            raise ValidationError("id del cargo requerido.")
+        try:
+            charge = CardPendingCharge.objects.get(pk=cid)
+        except CardPendingCharge.DoesNotExist as err:
+            raise ValidationError("Cargo no encontrado.") from err
+        serializer = CardPendingChargeSerializer(
+            charge, data=request.data, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         assert_editable(charge, changed_fields(charge, serializer.validated_data))
         serializer.save()
@@ -123,10 +151,14 @@ class CardService:
         from rest_framework.exceptions import ValidationError
 
         from .models import CardPendingCharge
-        cid = request.data.get('id')
-        if not cid: raise ValidationError('id del cargo requerido.')
-        try: charge = CardPendingCharge.objects.get(pk=cid)
-        except CardPendingCharge.DoesNotExist: raise ValidationError('Cargo no encontrado.')
+
+        cid = request.data.get("id")
+        if not cid:
+            raise ValidationError("id del cargo requerido.")
+        try:
+            charge = CardPendingCharge.objects.get(pk=cid)
+        except CardPendingCharge.DoesNotExist as err:
+            raise ValidationError("Cargo no encontrado.") from err
         charge.edit_policy.assert_deletable(charge)
         charge.delete()
 
@@ -150,16 +182,17 @@ class CardService:
 
         try:
             card_account = TreasuryAccount.objects.get(pk=card_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("card_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("card_account no existe.") from err
 
         charge_date = None
         if date_str:
             from datetime import date as _date_type
+
             try:
                 charge_date = _date_type.fromisoformat(date_str)
-            except ValueError:
-                raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.")
+            except ValueError as err:
+                raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.") from err
 
         movement = CardService.add_unbilled_charge(
             card_account=card_account,
@@ -207,14 +240,14 @@ class CardService:
 
         try:
             card_account = TreasuryAccount.objects.get(pk=card_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("card_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("card_account no existe.") from err
 
         try:
             cut_off_date = _date_type.fromisoformat(cut_off_date_str)
             due_date = _date_type.fromisoformat(due_date_str)
-        except ValueError:
-            raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.")
+        except ValueError as err:
+            raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.") from err
 
         statement = CardService.bill_unbilled_charges(
             card_account=card_account,
@@ -228,6 +261,7 @@ class CardService:
         )
 
         from .serializers import CreditCardStatementSerializer
+
         result = CreditCardStatementSerializer(statement).data
         breakdown = getattr(statement, "_purchase_group_breakdown", None)
         if breakdown:
@@ -409,12 +443,16 @@ class CardService:
         from accounting.models import JournalEntry, JournalItem
         from accounting.services import JournalEntryService
         from core.prefix_registry import EntityPrefix
+
         doc_ref = f"{EntityPrefix.CARD_PENDING_CHARGE}-{statement.display_id}"
         entry = JournalEntry.objects.create(
             date=apply_date,
             description=GlosaBuilder.build(
-                GlosaBuilder.CARGOS_FINANCIEROS, statement.display_id, "",
-                total, extra=[f"{statement.period_month:02d}/{statement.period_year}"],
+                GlosaBuilder.CARGOS_FINANCIEROS,
+                statement.display_id,
+                "",
+                total,
+                extra=[f"{statement.period_month:02d}/{statement.period_year}"],
             ),
             reference=doc_ref,
             status=JournalEntry.Status.DRAFT,
@@ -1394,8 +1432,11 @@ class CardService:
         entry = JournalEntry.objects.create(
             date=statement.cut_off_date,
             description=GlosaBuilder.build(
-                GlosaBuilder.CARGOS_DIFERIDOS, doc_ref, statement.card_account.name,
-                total, extra=[f"{statement.period_year}-{statement.period_month:02d}"],
+                GlosaBuilder.CARGOS_DIFERIDOS,
+                doc_ref,
+                statement.card_account.name,
+                total,
+                extra=[f"{statement.period_year}-{statement.period_month:02d}"],
             ),
             reference=doc_ref,
             status=JournalEntry.State.DRAFT,

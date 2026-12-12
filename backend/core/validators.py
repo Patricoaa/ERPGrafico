@@ -52,7 +52,8 @@ def validate_image_extension(value):
     ext = os.path.splitext(value.name)[1].lower()
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise ValidationError(
-            _("Extensión de imagen no permitida. Permitidos: ") + ", ".join(sorted(ALLOWED_IMAGE_EXTENSIONS))
+            _("Extensión de imagen no permitida. Permitidos: ")
+            + ", ".join(sorted(ALLOWED_IMAGE_EXTENSIONS))
         )
 
     # Verify actual image content using PIL (reads header bytes)
@@ -66,7 +67,8 @@ def validate_image_extension(value):
             raise ValidationError(
                 _("Formato de imagen inválido. Solo se permiten JPEG, PNG y WEBP.")
             )
-    except (OSError, ValueError, Exception):
-        raise ValidationError(
-            _("El archivo no es una imagen válida o está corrupto.")
-        )
+    except ValidationError:
+        raise
+    # Pillow also raises SyntaxError and DecompressionBombError on bad files.
+    except Exception as err:
+        raise ValidationError(_("El archivo no es una imagen válida o está corrupto.")) from err

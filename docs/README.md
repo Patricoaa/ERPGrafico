@@ -78,6 +78,7 @@ last_review: 2026-06-19
 | “logs”, “metrics”, “traces”, “alerting” | [observability.md](40-quality/observability.md) | 40 |
 | “slow”, “optimize”, “query N+1”, “bundle size” | [performance.md](40-quality/performance.md) | 40 |
 | “deploy”, “pipeline”, “CI failure” | [ci-cd.md](40-quality/ci-cd.md) | 40 |
+| “lint backend”, “ruff”, “pre-commit”, “formato Python” | [ci-cd.md](40-quality/ci-cd.md) | 40 |
 | "N+1", "select_related", "prefetch_related", "queries en serializer", "slow list endpoint", "assertNumQueries" | [zero-n-plus-one-policy.md](90-governance/zero-n-plus-one-policy.md) | 90 |
 | "any type", "TypeScript unknown", "type escape hatch" | [zero-any-policy.md](90-governance/zero-any-policy.md) | 90 |
 | “versioning”, “release process”, “SemVer”, “how to version” | [versioning-policy.md](90-governance/versioning-policy.md) | 90 |

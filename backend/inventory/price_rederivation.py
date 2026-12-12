@@ -55,7 +55,13 @@ def _rederive_model(model, multiplier: Decimal, apply: bool) -> ModelSummary:
             continue
         summary.changed += 1
         if len(summary.samples) < SAMPLE_LIMIT:
-            summary.samples.append((obj.pk, dict(zip(fields, before)), dict(zip(fields, after))))
+            summary.samples.append(
+                (
+                    obj.pk,
+                    dict(zip(fields, before, strict=True)),
+                    dict(zip(fields, after, strict=True)),
+                )
+            )
         pending.append(obj)
         if len(pending) >= BATCH_SIZE:
             flush()

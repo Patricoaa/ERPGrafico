@@ -50,7 +50,7 @@ def _pair_fifo_anonymous(
             groups[key].append(s)
 
     fifo_matched: dict[int, TreasuryMovement] = {}
-    for key, group_sales in groups.items():
+    for group_sales in groups.values():
         other_sale_cands = {
             m_id
             for other in unmatched_sales
@@ -68,9 +68,13 @@ def _pair_fifo_anonymous(
         if len(group_sales) != len(pool_ids):
             continue
         sorted_sales = sorted(group_sales, key=lambda s: (s.transaction_at, s.id))
-        sorted_movements = sorted([by_id[mid] for mid in pool_ids], key=lambda m: (m.created_at, m.id))
-        if all(m.id in candidates[s.id] for s, m in zip(sorted_sales, sorted_movements)):
-            for s, m in zip(sorted_sales, sorted_movements):
+        sorted_movements = sorted(
+            [by_id[mid] for mid in pool_ids], key=lambda m: (m.created_at, m.id)
+        )
+        if all(
+            m.id in candidates[s.id] for s, m in zip(sorted_sales, sorted_movements, strict=True)
+        ):
+            for s, m in zip(sorted_sales, sorted_movements, strict=True):
                 fifo_matched[s.id] = m
                 taken_m_ids.add(m.id)
 
@@ -150,9 +154,7 @@ def link_terminal_sales(lo: datetime, hi: datetime, *, rematch_ids: set[int]) ->
     rival_m_ids = {m for cands in rivals.values() for m in cands}
     unmatched_sales = [s for s in sales if s.id not in unique]
 
-    fifo_unique = _pair_fifo_anonymous(
-        unmatched_sales, candidates, by_id, taken_m_ids, rival_m_ids
-    )
+    fifo_unique = _pair_fifo_anonymous(unmatched_sales, candidates, by_id, taken_m_ids, rival_m_ids)
     unique.update(fifo_unique)
 
     # Varios cobros, o un cobro que otra venta también reclama: no se elige por cercanía.

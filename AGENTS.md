@@ -36,6 +36,7 @@ All are mandatory. [GOVERNANCE.md](docs/90-governance/GOVERNANCE.md) holds every
 ## Definition of done
 
 - Frontend: `npm run type-check` and `npm run lint` pass.
+- Backend: `ruff check` and `ruff format --check` pass on the files you touched.
 - Tests: run at least the scope affected by the change.
 - Invariants respected.
 - If a contract changed, update it (and write the ADR, I12).
@@ -53,6 +54,8 @@ npm run test                 # or: npm run test -- <path>
 
 # Backend
 cd backend && pytest         # or one file: pytest sales/tests/test_views.py::test_create_order
+ruff check .                 # lint (uvx ruff@0.17.6 if Ruff is not installed)
+ruff format <archivos>       # format only what you touch
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8100
 python manage.py setup_demo_data

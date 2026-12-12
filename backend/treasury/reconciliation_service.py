@@ -33,6 +33,7 @@ class ReconciliationService:
 
         if custom_config and isinstance(custom_config, str):
             import json
+
             try:
                 custom_config = json.loads(custom_config)
             except Exception:
@@ -57,11 +58,20 @@ class ReconciliationService:
         except (ValueError, TypeError):
             pass
 
-        return file, treasury_account_id, bank_format, custom_config, statement_month, statement_year
+        return (
+            file,
+            treasury_account_id,
+            bank_format,
+            custom_config,
+            statement_month,
+            statement_year,
+        )
 
     @staticmethod
     def import_statement_from_request(request):
-        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = ReconciliationService._parse_import_request(request)
+        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = (
+            ReconciliationService._parse_import_request(request)
+        )
         return ReconciliationService.import_statement(
             file=file,
             treasury_account_id=treasury_account_id,
@@ -74,7 +84,9 @@ class ReconciliationService:
 
     @staticmethod
     def dry_run_from_request(request):
-        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = ReconciliationService._parse_import_request(request)
+        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = (
+            ReconciliationService._parse_import_request(request)
+        )
         return ReconciliationService.dry_run_import(
             file=file,
             treasury_account_id=treasury_account_id,
@@ -120,8 +132,8 @@ class ReconciliationService:
         # Validar cuenta de tesorería
         try:
             treasury_account = TreasuryAccount.objects.get(id=treasury_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValueError(f"Cuenta de tesorería {treasury_account_id} no encontrada")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValueError(f"Cuenta de tesorería {treasury_account_id} no encontrada") from err
 
         # Obtener configuración del formato
         try:
@@ -129,7 +141,7 @@ class ReconciliationService:
             if custom_config:
                 parser_config.update(custom_config)
         except ValueError as e:
-            raise ValueError(f"Formato inválido: {e}")
+            raise ValueError(f"Formato inválido: {e}") from e
 
         # Calcular hash del archivo para evitar duplicados
         file.seek(0)
@@ -137,7 +149,9 @@ class ReconciliationService:
         file_hash = hashlib.sha256(file_content).hexdigest()
         file.seek(0)  # Reset para que el parser pueda leerlo
 
-        existing = BankStatement.objects.filter(file_hash=file_hash).exclude(status="CANCELLED").first()
+        existing = (
+            BankStatement.objects.filter(file_hash=file_hash).exclude(status="CANCELLED").first()
+        )
         if existing:
             if existing.status == "DRAFT":
                 raise ValueError(
@@ -152,8 +166,8 @@ class ReconciliationService:
         # Parsear archivo
         try:
             parsed_data = ReconciliationService.parse_file(file, parser_config)
-        except Exception as e:
-            raise ValueError(f"Error al parsear archivo: {e}")
+        except Exception as err:
+            raise ValueError(f"Error al parsear archivo: {err}") from err
 
         # Sobrescribir statement_date si el operador indicó mes/año explícitamente
         if statement_month and statement_year:
@@ -270,8 +284,8 @@ class ReconciliationService:
         # Validar cuenta de tesorería
         try:
             treasury_account = TreasuryAccount.objects.get(id=treasury_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValueError(f"Cuenta de tesorería {treasury_account_id} no encontrada")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValueError(f"Cuenta de tesorería {treasury_account_id} no encontrada") from err
 
         # Obtener configuración del formato
         try:
@@ -279,7 +293,7 @@ class ReconciliationService:
             if custom_config:
                 parser_config.update(custom_config)
         except ValueError as e:
-            raise ValueError(f"Formato inválido: {e}")
+            raise ValueError(f"Formato inválido: {e}") from e
 
         # Calcular hash del archivo para evitar duplicados
         file.seek(0)
@@ -299,8 +313,8 @@ class ReconciliationService:
         # Parsear archivo
         try:
             parsed_data = ReconciliationService.parse_file(file, parser_config)
-        except Exception as e:
-            raise ValueError(f"Error al parsear archivo: {e}")
+        except Exception as err:
+            raise ValueError(f"Error al parsear archivo: {err}") from err
 
         # Sobrescribir statement_date si el operador indicó mes/año explícitamente
         if statement_month and statement_year:
@@ -511,7 +525,7 @@ class ReconciliationService:
             # Los parsers deberían garantizar esto.
 
             current_balance = opening_balance
-            for i, line in enumerate(lines):
+            for _i, line in enumerate(lines):
                 expected = current_balance + line["credit"] - line["debit"]
                 actual = line["balance"]
 
@@ -565,8 +579,8 @@ class ReconciliationService:
         """
         try:
             statement = BankStatement.objects.get(id=statement_id)
-        except BankStatement.DoesNotExist:
-            raise ValueError(f"Cartola {statement_id} no encontrada")
+        except BankStatement.DoesNotExist as err:
+            raise ValueError(f"Cartola {statement_id} no encontrada") from err
 
         lines = statement.lines.all()
 
@@ -657,8 +671,8 @@ class ReconciliationService:
                 "filename": file.name,
             }
 
-        except Exception as e:
-            raise ValueError(f"No se pudo generar vista previa: {str(e)}")
+        except Exception as err:
+            raise ValueError(f"No se pudo generar vista previa: {str(err)}") from err
 
     @staticmethod
     def kickoff_auto_match(statement_id: int, confidence_threshold: float = 90.0) -> str:
@@ -681,7 +695,13 @@ class ReconciliationService:
 
         task = AsyncResult(task_id)
         if task.state == "PENDING":
-            return {"status": "PENDING", "processed": 0, "total": 0, "matched": 0, "percent": 0}, 200
+            return {
+                "status": "PENDING",
+                "processed": 0,
+                "total": 0,
+                "matched": 0,
+                "percent": 0,
+            }, 200
         if task.state == "PROGRESS":
             meta = task.info or {}
             return {

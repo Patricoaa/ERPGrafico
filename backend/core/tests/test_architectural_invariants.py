@@ -33,13 +33,12 @@ DRAWER_ENTITIES: set[str] = {
 }
 
 
-
 @pytest.mark.django_db
 class TestArchitecturalInvariants:
     def get_backend_python_files(self):
         backend_dir = settings.BASE_DIR
         py_files = []
-        for root, dirs, files in os.walk(backend_dir):
+        for root, _dirs, files in os.walk(backend_dir):
             if ".venv" in root or "venv" in root or "__pycache__" in root:
                 continue
             if "migrations" in root or "tests" in root:
@@ -185,7 +184,9 @@ class TestArchitecturalInvariants:
                         if isinstance(node, ast.FunctionDef):
                             if hasattr(node, "end_lineno") and node.end_lineno:
                                 lines_of_code = node.end_lineno - node.lineno
-                                if lines_of_code > 20 and not f"{filepath}:{node.name}".endswith(VIEW_DEBT_WHITELIST):
+                                if lines_of_code > 20 and not f"{filepath}:{node.name}".endswith(
+                                    VIEW_DEBT_WHITELIST
+                                ):
                                     violations.append(
                                         f"{filepath}:{node.lineno} -> def {node.name}() tiene {lines_of_code} líneas."
                                     )
@@ -222,11 +223,15 @@ class TestArchitecturalInvariants:
 
         text = registry_file.read_text(encoding="utf-8")
         frontend_routes: dict[str, str] = {}
-        for block in re.finditer(r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL):
+        for block in re.finditer(
+            r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL
+        ):
             url = re.search(r"listUrl: '([^']*)'", block.group(2))
             if url:
                 frontend_routes[block.group(1)] = url.group(1)
-        assert frontend_routes, "No se pudo parsear entity-registry.ts (formato `'label': { … listUrl: '…' }`)."
+        assert frontend_routes, (
+            "No se pudo parsear entity-registry.ts (formato `'label': { … listUrl: '…' }`)."
+        )
 
         violations: list[str] = []
         for label, entity in UniversalRegistry._entities.items():
@@ -234,9 +239,13 @@ class TestArchitecturalInvariants:
                 continue
             frontend_url = frontend_routes.get(label)
             if frontend_url is None:
-                violations.append(f"  {label}: list_url='{entity.list_url}' sin listUrl en entity-registry.ts")
+                violations.append(
+                    f"  {label}: list_url='{entity.list_url}' sin listUrl en entity-registry.ts"
+                )
             elif entity.list_url != frontend_url:
-                violations.append(f"  {label}: backend '{entity.list_url}' ≠ frontend '{frontend_url}'")
+                violations.append(
+                    f"  {label}: backend '{entity.list_url}' ≠ frontend '{frontend_url}'"
+                )
 
         assert not violations, (
             f"T-103/ADR-0022 — {len(violations)} entidad(es) con list_url divergente "
@@ -279,12 +288,18 @@ class TestArchitecturalInvariants:
             pytest.skip(f"entity-drawers.tsx no encontrado: {drawers_file}")
 
         drawer_labels = set(
-            re.findall(r"""^\s*["']([a-z_]+\.[a-z_]+)["']\s*:""", drawers_file.read_text(encoding="utf-8"), re.MULTILINE)
+            re.findall(
+                r"""^\s*["']([a-z_]+\.[a-z_]+)["']\s*:""",
+                drawers_file.read_text(encoding="utf-8"),
+                re.MULTILINE,
+            )
         )
         assert drawer_labels, "No se pudo parsear ENTITY_DRAWERS en entity-drawers.tsx"
 
         missing = sorted(
-            label for label, entity in UniversalRegistry._entities.items() if entity.in_search and label not in drawer_labels
+            label
+            for label, entity in UniversalRegistry._entities.items()
+            if entity.in_search and label not in drawer_labels
         )
         assert not missing, (
             "Entidades buscables sin drawer en ENTITY_DRAWERS (registrar drawer o in_search=False):\n  "
@@ -319,8 +334,16 @@ class TestArchitecturalInvariants:
         """
         ORM_MANAGER_ATTRS = {"objects"}
         ORM_CALL_NAMES = {
-            "create", "get", "filter", "all", "update", "delete",
-            "update_or_create", "get_or_create", "bulk_create", "bulk_update",
+            "create",
+            "get",
+            "filter",
+            "all",
+            "update",
+            "delete",
+            "update_or_create",
+            "get_or_create",
+            "bulk_create",
+            "bulk_update",
         }
         serializer_files = self._get_serializer_files()
         violations = []
@@ -388,8 +411,16 @@ class TestArchitecturalInvariants:
         WATCHED_METHODS = {"create", "update"}
         ORM_MANAGER_ATTRS = {"objects"}
         ORM_CALL_NAMES = {
-            "create", "get", "filter", "all", "update", "delete",
-            "update_or_create", "get_or_create", "bulk_create", "bulk_update",
+            "create",
+            "get",
+            "filter",
+            "all",
+            "update",
+            "delete",
+            "update_or_create",
+            "get_or_create",
+            "bulk_create",
+            "bulk_update",
         }
         serializer_files = self._get_serializer_files()
         violations = []
@@ -432,7 +463,6 @@ class TestArchitecturalInvariants:
             + "\n\nFix: move ORM calls to services.py and delegate from the serializer. "
             "See docs/90-governance/zero-transaction-in-serializer-policy.md"
         )
-
 
 
 def test_naive_datetime_is_an_error_in_tests():

@@ -57,8 +57,8 @@ class PartnerService:
 
         try:
             contact = Contact.objects.get(id=contact_id)
-        except Contact.DoesNotExist:
-            raise ValidationError("Socio no encontrado.")
+        except Contact.DoesNotExist as err:
+            raise ValidationError("Socio no encontrado.") from err
 
         # Ensure partner setup via service (promoción automática si no es socio aún)
         PartnerService.ensure_partner_setup(contact=contact, as_of_date=date)
@@ -113,8 +113,10 @@ class PartnerService:
 
             try:
                 partner = Contact.objects.get(id=partner_id, is_partner=True)
-            except Contact.DoesNotExist:
-                raise ValidationError(f"Socio con ID {partner_id} no encontrado o no es socio.")
+            except Contact.DoesNotExist as err:
+                raise ValidationError(
+                    f"Socio con ID {partner_id} no encontrado o no es socio."
+                ) from err
 
             if dividend_amount == 0 and reinvest_amount == 0:
                 continue
@@ -217,7 +219,13 @@ class PartnerService:
 
         # 1. Journal Entry
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.APORTE_CAPITAL, partner.display_id, partner.name, amount, extra=[description] if description else None),
+            description=GlosaBuilder.build(
+                GlosaBuilder.APORTE_CAPITAL,
+                partner.display_id,
+                partner.name,
+                amount,
+                extra=[description] if description else None,
+            ),
             date=date,
         )
 
@@ -373,7 +381,9 @@ class PartnerService:
         if treasury_account_id:
             from treasury.models import TreasuryAccount
 
-            treasury_account = TreasuryAccount.objects.select_for_update().get(id=treasury_account_id)
+            treasury_account = TreasuryAccount.objects.select_for_update().get(
+                id=treasury_account_id
+            )
             PartnerService._assert_sufficient_funds(treasury_account, amount)
             cash_account = treasury_account.account
             is_bank = treasury_account.account_type != TreasuryAccount.Type.CASH
@@ -386,7 +396,9 @@ class PartnerService:
 
         # 1. Journal Entry
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.PAGO_DIVIDENDOS, partner.display_id, partner.name, amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.PAGO_DIVIDENDOS, partner.display_id, partner.name, amount
+            ),
             date=date,
         )
 
@@ -414,7 +426,9 @@ class PartnerService:
         JournalItem.objects.create(
             entry=entry,
             account=cash_account,
-            label=GlosaBuilder.item(Roles.BANCO if is_bank else Roles.EFECTIVO, partner.name, partner.display_id),
+            label=GlosaBuilder.item(
+                Roles.BANCO if is_bank else Roles.EFECTIVO, partner.name, partner.display_id
+            ),
             debit=0,
             credit=amount,
         )
@@ -508,7 +522,9 @@ class PartnerService:
 
         # Journal Entry
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.SUSCRIPCION_CAPITAL, partner.display_id, partner.name, amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.SUSCRIPCION_CAPITAL, partner.display_id, partner.name, amount
+            ),
             date=date,
         )
         # Dr: Receivable Account (the partner now "owes" this to the company)
@@ -590,7 +606,9 @@ class PartnerService:
         social_account = PartnerService._resolve_partner_social_account(partner)
 
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.REDUCCION_CAPITAL, partner.display_id, partner.name, amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.REDUCCION_CAPITAL, partner.display_id, partner.name, amount
+            ),
             date=date,
         )
 
@@ -599,7 +617,9 @@ class PartnerService:
             entry=entry,
             account=social_account,
             partner=partner,
-            label=GlosaBuilder.item(Roles.CAPITAL_SOCIAL, f"Reducción {partner.name}", partner.display_id),
+            label=GlosaBuilder.item(
+                Roles.CAPITAL_SOCIAL, f"Reducción {partner.name}", partner.display_id
+            ),
             debit=amount,
             credit=0,
         )
@@ -608,7 +628,11 @@ class PartnerService:
             entry=entry,
             account=receivable_account,
             partner=partner,
-            label=GlosaBuilder.item(Roles.CAPITAL_COBRAR, f"Pago reducción {partner.name}" if is_payment else f"Reducción {partner.name}", partner.display_id),
+            label=GlosaBuilder.item(
+                Roles.CAPITAL_COBRAR,
+                f"Pago reducción {partner.name}" if is_payment else f"Reducción {partner.name}",
+                partner.display_id,
+            ),
             debit=0,
             credit=amount,
         )
@@ -642,8 +666,8 @@ class PartnerService:
     def _parse_amount(raw, default=None) -> Decimal:
         try:
             return Decimal(str(raw if raw not in (None, "") else default))
-        except (InvalidOperation, TypeError):
-            raise ValidationError("Monto inválido.")
+        except (InvalidOperation, TypeError) as err:
+            raise ValidationError("Monto inválido.") from err
 
     @staticmethod
     @transaction.atomic
@@ -660,7 +684,9 @@ class PartnerService:
         seller_tx, _buyer_tx = PartnerService.equity_transfer_from_request(request)
         return {
             "message": "Transferencia completada.",
-            "journal_entry": seller_tx.journal_entry.display_id if seller_tx.journal_entry else None,
+            "journal_entry": seller_tx.journal_entry.display_id
+            if seller_tx.journal_entry
+            else None,
         }
 
     @staticmethod
@@ -679,8 +705,8 @@ class PartnerService:
         try:
             seller = Contact.objects.get(id=from_id)
             buyer = Contact.objects.get(id=to_id)
-        except Contact.DoesNotExist:
-            raise ValidationError("Uno o ambos contactos no existen.")
+        except Contact.DoesNotExist as err:
+            raise ValidationError("Uno o ambos contactos no existen.") from err
 
         return PartnerService.record_equity_transfer(
             seller=seller,
@@ -778,14 +804,21 @@ class PartnerService:
         buyer_social_account = PartnerService._resolve_partner_social_account(buyer)
 
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.TRANSFERENCIA_CAPITAL, seller.display_id, f"{seller.name} → {buyer.name}", amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.TRANSFERENCIA_CAPITAL,
+                seller.display_id,
+                f"{seller.name} → {buyer.name}",
+                amount,
+            ),
             date=date,
         )
         JournalItem.objects.create(
             entry=entry,
             account=seller_social_account,
             partner=seller,
-            label=GlosaBuilder.item(Roles.CAPITAL_SOCIAL, f"{seller.name} → {buyer.name}", seller.display_id),
+            label=GlosaBuilder.item(
+                Roles.CAPITAL_SOCIAL, f"{seller.name} → {buyer.name}", seller.display_id
+            ),
             debit=amount,
             credit=0,
         )
@@ -793,7 +826,9 @@ class PartnerService:
             entry=entry,
             account=buyer_social_account,
             partner=buyer,
-            label=GlosaBuilder.item(Roles.CAPITAL_SOCIAL, f"{seller.name} → {buyer.name}", seller.display_id),
+            label=GlosaBuilder.item(
+                Roles.CAPITAL_SOCIAL, f"{seller.name} → {buyer.name}", seller.display_id
+            ),
             debit=0,
             credit=amount,
         )
@@ -895,19 +930,24 @@ class PartnerService:
                 f"retenidas disponibles del socio ({current_retained:,.0f})."
             )
 
-
         # Accounts (subcuentas del socio bajo las cuentas globales)
         retained_account = PartnerService._resolve_partner_retained_account(partner)
         dividends_payable_account = (
-            PartnerService._resolve_partner_dividends_account(partner) if amount_dividend > 0 else None
+            PartnerService._resolve_partner_dividends_account(partner)
+            if amount_dividend > 0
+            else None
         )
         contribution_account = (
-            PartnerService._resolve_partner_contribution_account(partner) if amount_reinvest > 0 else None
+            PartnerService._resolve_partner_contribution_account(partner)
+            if amount_reinvest > 0
+            else None
         )
 
         # 1. Journal Entry
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.MOVILIZACION_RETENIDAS, partner.display_id, partner.name, total_amount),
+            description=GlosaBuilder.build(
+                GlosaBuilder.MOVILIZACION_RETENIDAS, partner.display_id, partner.name, total_amount
+            ),
             date=date,
         )
 
@@ -1049,12 +1089,25 @@ class PartnerService:
         metrics = _partner_metrics_map([p.id for p in partners])
         totals = metrics.values()
 
-        total_subscribed = sum((m.get("partner_total_contributions", Decimal("0")) for m in totals), Decimal("0"))
-        total_paid_in = sum((m.get("partner_total_paid_in", Decimal("0")) for m in totals), Decimal("0"))
-        total_pending = sum((m.get("partner_pending_capital", Decimal("0")) for m in totals), Decimal("0"))
-        total_prov_withdrawals = sum((m.get("partner_provisional_withdrawals_balance", Decimal("0")) for m in totals), Decimal("0"))
-        total_earnings = sum((m.get("partner_earnings_balance", Decimal("0")) for m in totals), Decimal("0"))
-        total_net_equity = sum((m.get("partner_net_equity", Decimal("0")) for m in totals), Decimal("0"))
+        total_subscribed = sum(
+            (m.get("partner_total_contributions", Decimal("0")) for m in totals), Decimal("0")
+        )
+        total_paid_in = sum(
+            (m.get("partner_total_paid_in", Decimal("0")) for m in totals), Decimal("0")
+        )
+        total_pending = sum(
+            (m.get("partner_pending_capital", Decimal("0")) for m in totals), Decimal("0")
+        )
+        total_prov_withdrawals = sum(
+            (m.get("partner_provisional_withdrawals_balance", Decimal("0")) for m in totals),
+            Decimal("0"),
+        )
+        total_earnings = sum(
+            (m.get("partner_earnings_balance", Decimal("0")) for m in totals), Decimal("0")
+        )
+        total_net_equity = sum(
+            (m.get("partner_net_equity", Decimal("0")) for m in totals), Decimal("0")
+        )
 
         return {
             "total_capital": total_subscribed,
@@ -1136,7 +1189,8 @@ class PartnerService:
     def _resolve_partner_receivable_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_capital_receivable_account,
+            partner,
+            settings.partner_capital_receivable_account,
             "La cuenta de Aportes por Cobrar Socios no está configurada.",
         )
 
@@ -1144,7 +1198,8 @@ class PartnerService:
     def _resolve_partner_social_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_capital_social_account,
+            partner,
+            settings.partner_capital_social_account,
             "No se ha configurado la cuenta de Capital Social.",
         )
 
@@ -1152,7 +1207,8 @@ class PartnerService:
     def _resolve_partner_contribution_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_capital_contribution_account,
+            partner,
+            settings.partner_capital_contribution_account,
             "La cuenta de Aportes de Capital no está configurada globalmente.",
         )
 
@@ -1160,7 +1216,8 @@ class PartnerService:
     def _resolve_partner_withdrawal_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_provisional_withdrawal_account,
+            partner,
+            settings.partner_provisional_withdrawal_account,
             "La cuenta de Retiros Provisorios no está configurada.",
         )
 
@@ -1168,7 +1225,8 @@ class PartnerService:
     def _resolve_partner_retained_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_retained_earnings_account,
+            partner,
+            settings.partner_retained_earnings_account,
             "La cuenta de Utilidades Retenidas no está configurada globalmente.",
         )
 
@@ -1176,7 +1234,8 @@ class PartnerService:
     def _resolve_partner_dividends_account(partner: Contact):
         settings = PartnerService._get_settings()
         return PartnerService._partner_account(
-            partner, settings.partner_dividends_payable_account,
+            partner,
+            settings.partner_dividends_payable_account,
             "La cuenta de Dividendos por Pagar no está configurada.",
         )
 

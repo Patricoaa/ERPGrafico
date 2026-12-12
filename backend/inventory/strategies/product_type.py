@@ -52,9 +52,9 @@ class ProductTypeStrategy(ABC):
         """Retorna la cuenta de costos/gastos por defecto, o None."""
         ...
 
-    def validate(self, product) -> None:
+    def validate(self, product) -> None:  # noqa: B027  # hook opcional
         """Lanza ValidationError si el producto tiene datos inconsistentes para su tipo."""
-        pass  # Por defecto sin restricciones; subclases pueden sobreescribir.
+        pass
 
     @staticmethod
     def _get_settings():
@@ -279,8 +279,8 @@ def get_product_type_strategy(product_type: str) -> ProductTypeStrategy:
     """
     try:
         return PRODUCT_TYPE_STRATEGIES[product_type]
-    except KeyError:
+    except KeyError as err:
         raise NotImplementedError(
             f"No ProductTypeStrategy registered for type: '{product_type}'. "
             f"Available: {list(PRODUCT_TYPE_STRATEGIES.keys())}"
-        )
+        ) from err

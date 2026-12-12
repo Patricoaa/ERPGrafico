@@ -22,29 +22,38 @@ N = 5
 #  INVENTORY
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestInventoryNPlusOne:
-
     def test_product_list(self, api_client, django_assert_max_num_queries):
         from inventory.models import Product, ProductCategory, UoM, UoMCategory
+
         uom_cat = UoMCategory.objects.create(name="Unidades")
         uom = UoM.objects.create(name="Und", category=uom_cat, ratio=Decimal("1"))
         cat = ProductCategory.objects.create(name="Cat", prefix="C")
         for i in range(N):
             Product.objects.create(
-                name=f"Prod {i}", code=f"P-{i:03d}",
-                category=cat, product_type="STORABLE",
-                uom=uom, sale_uom=uom, purchase_uom=uom,
+                name=f"Prod {i}",
+                code=f"P-{i:03d}",
+                category=cat,
+                product_type="STORABLE",
+                uom=uom,
+                sale_uom=uom,
+                purchase_uom=uom,
             )
         with django_assert_max_num_queries(35):
             resp = api_client.get("/api/inventory/products/")
         assert resp.status_code == 200
 
-    def test_stock_move_list(self, api_client, product, warehouse, internal_location, django_assert_max_num_queries):
+    def test_stock_move_list(
+        self, api_client, product, warehouse, internal_location, django_assert_max_num_queries
+    ):
         from inventory.models import StockMove
-        for i in range(N):
+
+        for _i in range(N):
             StockMove.objects.create(
-                product=product, uom=product.uom,
+                product=product,
+                uom=product.uom,
                 source_location=internal_location,
                 destination_location=internal_location,
                 quantity=Decimal("10"),
@@ -53,26 +62,39 @@ class TestInventoryNPlusOne:
             resp = api_client.get("/api/inventory/moves/")
         assert resp.status_code == 200
 
-    def test_pricing_rule_list(self, api_client, product, product_category, uom, django_assert_max_num_queries):
+    def test_pricing_rule_list(
+        self, api_client, product, product_category, uom, django_assert_max_num_queries
+    ):
         from inventory.models import PricingRule
+
         for i in range(N):
             PricingRule.objects.create(
-                name=f"Rule {i}", rule_type="FIXED",
-                product=product, category=product_category, uom=uom,
-                min_quantity=Decimal("1"), max_quantity=Decimal("100"),
+                name=f"Rule {i}",
+                rule_type="FIXED",
+                product=product,
+                category=product_category,
+                uom=uom,
+                min_quantity=Decimal("1"),
+                max_quantity=Decimal("100"),
                 fixed_price=Decimal("1000"),
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/inventory/pricing-rules/")
         assert resp.status_code == 200
 
-    def test_subscription_list(self, api_client, product, supplier_contact, django_assert_max_num_queries):
+    def test_subscription_list(
+        self, api_client, product, supplier_contact, django_assert_max_num_queries
+    ):
         from inventory.models import Subscription
-        for i in range(N):
+
+        for _i in range(N):
             Subscription.objects.create(
-                product=product, supplier=supplier_contact,
-                status="ACTIVE", recurrence_period="MONTHLY",
-                start_date=date.today(), amount=Decimal("10000"),
+                product=product,
+                supplier=supplier_contact,
+                status="ACTIVE",
+                recurrence_period="MONTHLY",
+                start_date=date.today(),
+                amount=Decimal("10000"),
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/inventory/subscriptions/")
@@ -80,9 +102,11 @@ class TestInventoryNPlusOne:
 
     def test_inventory_count_list(self, api_client, warehouse, django_assert_max_num_queries):
         from inventory.models import InventoryCount
-        for i in range(N):
+
+        for _i in range(N):
             InventoryCount.objects.create(
-                warehouse=warehouse, status="DRAFT",
+                warehouse=warehouse,
+                status="DRAFT",
             )
         with django_assert_max_num_queries(10):
             resp = api_client.get("/api/inventory/counts/")
@@ -93,10 +117,12 @@ class TestInventoryNPlusOne:
 #  SALES
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestSalesNPlusOne:
-
-    def test_sale_order_list(self, api_client, sale_order_with_lines, django_assert_max_num_queries):
+    def test_sale_order_list(
+        self, api_client, sale_order_with_lines, django_assert_max_num_queries
+    ):
         from contacts.models import Contact
         from inventory.models import Product, ProductCategory, UoM, UoMCategory
         from sales.models import SaleLine, SaleOrder
@@ -105,42 +131,66 @@ class TestSalesNPlusOne:
         uom = UoM.objects.create(name="Ud", category=uom_cat, ratio=Decimal("1"))
         cat = ProductCategory.objects.create(name="C", prefix="C")
         prod = Product.objects.create(
-            name="P", code="P-999", category=cat,
-            product_type="CONSUMABLE", uom=uom, sale_uom=uom, purchase_uom=uom,
+            name="P",
+            code="P-999",
+            category=cat,
+            product_type="CONSUMABLE",
+            uom=uom,
+            sale_uom=uom,
+            purchase_uom=uom,
         )
         for i in range(N - 1):
             c = Contact.objects.create(name=f"Cliente {i}", tax_id=f"76.{i:06d}-K")
             so = SaleOrder.objects.create(status="CONFIRMED", customer=c)
             SaleLine.objects.create(
-                order=so, product=prod, description="L",
-                quantity=Decimal("1"), unit_price=Decimal("1000"), uom=uom,
+                order=so,
+                product=prod,
+                description="L",
+                quantity=Decimal("1"),
+                unit_price=Decimal("1000"),
+                uom=uom,
             )
         with django_assert_max_num_queries(25):
             resp = api_client.get("/api/sales/orders/")
         assert resp.status_code == 200
 
     def test_sale_delivery_list(
-        self, api_client, sale_order, warehouse, product, uom,
+        self,
+        api_client,
+        sale_order,
+        warehouse,
+        product,
+        uom,
         django_assert_max_num_queries,
     ):
         from sales.models import SaleDelivery
-        for i in range(N):
+
+        for _i in range(N):
             SaleDelivery.objects.create(
-                sale_order=sale_order, warehouse=warehouse,
-                delivery_date=date.today(), status="CONFIRMED",
+                sale_order=sale_order,
+                warehouse=warehouse,
+                delivery_date=date.today(),
+                status="CONFIRMED",
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/sales/deliveries/")
         assert resp.status_code == 200
 
     def test_sale_return_list(
-        self, api_client, sale_order, warehouse, django_assert_max_num_queries,
+        self,
+        api_client,
+        sale_order,
+        warehouse,
+        django_assert_max_num_queries,
     ):
         from sales.models import SaleReturn
-        for i in range(N):
+
+        for _i in range(N):
             SaleReturn.objects.create(
-                sale_order=sale_order, warehouse=warehouse,
-                date=date.today(), status="DRAFT",
+                sale_order=sale_order,
+                warehouse=warehouse,
+                date=date.today(),
+                status="DRAFT",
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/sales/returns/")
@@ -151,9 +201,9 @@ class TestSalesNPlusOne:
 #  BILLING
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestBillingNPlusOne:
-
     def test_invoice_list(self, api_client, django_assert_max_num_queries):
         from billing.models import Invoice
         from contacts.models import Contact
@@ -163,7 +213,10 @@ class TestBillingNPlusOne:
             c = Contact.objects.create(name=f"Contact {i}", tax_id=f"87.{i:06d}-K")
             so = SaleOrder.objects.create(status="CONFIRMED", customer=c)
             Invoice.objects.create(
-                dte_type="FACTURA", status="POSTED", contact=c, sale_order=so,
+                dte_type="FACTURA",
+                status="POSTED",
+                contact=c,
+                sale_order=so,
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/billing/invoices/")
@@ -174,19 +227,28 @@ class TestBillingNPlusOne:
 #  TREASURY
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestTreasuryNPlusOne:
-
     def test_treasury_movement_list(
-        self, api_client, treasury_account, account_asset, contact, sale_order,
+        self,
+        api_client,
+        treasury_account,
+        account_asset,
+        contact,
+        sale_order,
         django_assert_max_num_queries,
     ):
         from treasury.models import TreasuryMovement
-        for i in range(N):
+
+        for _i in range(N):
             TreasuryMovement.objects.create(
-                movement_type="INBOUND", amount=Decimal("10000"),
-                to_account=treasury_account, account=account_asset,
-                contact=contact, sale_order=sale_order,
+                movement_type="INBOUND",
+                amount=Decimal("10000"),
+                to_account=treasury_account,
+                account=account_asset,
+                contact=contact,
+                sale_order=sale_order,
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/treasury/movements/")
@@ -213,10 +275,14 @@ class TestTreasuryNPlusOne:
 
         for i in range(N):
             acc = Account.objects.create(
-                code=f"1.1.01.{100 + i:03d}", name=f"Caja {i}", account_type=AccountType.ASSET,
+                code=f"1.1.01.{100 + i:03d}",
+                name=f"Caja {i}",
+                account_type=AccountType.ASSET,
             )
             TreasuryAccount.objects.create(
-                name=f"Cta {i}", account_type="CASH", account=acc,
+                name=f"Cta {i}",
+                account_type="CASH",
+                account=acc,
             )
         with django_assert_max_num_queries(40):
             resp = api_client.get("/api/treasury/accounts/")
@@ -233,29 +299,44 @@ class TestTreasuryNPlusOne:
         )
 
         supplier = Contact.objects.create(name="Transbank", tax_id="76.000.000-0")
-        recv_acc = Account.objects.create(code="1.1.02.001", name="Cobro Terminal", account_type=AccountType.ASSET)
-        comm_acc = Account.objects.create(code="5.1.02.001", name="Comisión Terminal", account_type=AccountType.EXPENSE)
-        iva_acc = Account.objects.create(code="1.1.03.001", name="IVA Comisión", account_type=AccountType.ASSET)
+        recv_acc = Account.objects.create(
+            code="1.1.02.001", name="Cobro Terminal", account_type=AccountType.ASSET
+        )
+        comm_acc = Account.objects.create(
+            code="5.1.02.001", name="Comisión Terminal", account_type=AccountType.EXPENSE
+        )
+        iva_acc = Account.objects.create(
+            code="1.1.03.001", name="IVA Comisión", account_type=AccountType.ASSET
+        )
         provider = PaymentTerminalProvider.objects.create(
-            name="Transbank", supplier=supplier,
-            receivable_account=recv_acc, commission_expense_account=comm_acc,
+            name="Transbank",
+            supplier=supplier,
+            receivable_account=recv_acc,
+            commission_expense_account=comm_acc,
             commission_iva_account=iva_acc,
         )
         device = PaymentTerminalDevice.objects.create(
-            name="Terminal 1", serial_number="SN-001", provider=provider,
+            name="Terminal 1",
+            serial_number="SN-001",
+            provider=provider,
         )
         pm = PaymentMethod.objects.create(
-            name="TC", method_type="CARD_TERMINAL",
+            name="TC",
+            method_type="CARD_TERMINAL",
             treasury_account=treasury_account,
             linked_terminal_device=device,
         )
-        for i in range(N):
+        for _i in range(N):
             TerminalBatch.objects.create(
                 payment_method=pm,
-                sales_date=date.today(), settlement_date=date.today(),
-                gross_amount=Decimal("50000"), commission_base=Decimal("50000"),
-                commission_tax=Decimal("5000"), commission_total=Decimal("5000"),
-                net_amount=Decimal("45000"), status="PENDING",
+                sales_date=date.today(),
+                settlement_date=date.today(),
+                gross_amount=Decimal("50000"),
+                commission_base=Decimal("50000"),
+                commission_tax=Decimal("5000"),
+                commission_total=Decimal("5000"),
+                net_amount=Decimal("45000"),
+                status="PENDING",
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/treasury/terminal-batches/")
@@ -271,11 +352,17 @@ class TestTreasuryNPlusOne:
         provider = make_terminal_provider()
         for i in range(N):
             device = PaymentTerminalDevice.objects.create(
-                name=f"Caja {i}", serial_number=f"SNX-{i}", provider=provider,
+                name=f"Caja {i}",
+                serial_number=f"SNX-{i}",
+                provider=provider,
             )
             TerminalSale.objects.create(
-                provider=provider, device=device, natural_key=f"nk-{i}",
-                serial_number=f"SNX-{i}", sale_id=f"S{i}", sequence_number=str(i),
+                provider=provider,
+                device=device,
+                natural_key=f"nk-{i}",
+                serial_number=f"SNX-{i}",
+                sale_id=f"S{i}",
+                sequence_number=str(i),
                 transaction_at=datetime(2026, 11, 10, 15, 0, tzinfo=dt_tz.utc),
             )
         with django_assert_max_num_queries(5):
@@ -289,22 +376,31 @@ class TestTreasuryNPlusOne:
 
         bank_obj = Bank.objects.create(name="Banco", code="B")
         cta = TreasuryAccount.objects.create(
-            name="Disbursement", account_type="CHECKING",
-            bank=bank_obj, account_number="123",
+            name="Disbursement",
+            account_type="CHECKING",
+            bank=bank_obj,
+            account_number="123",
         )
         liab_acc = Account.objects.create(
-            code="2.1.01.001", name="Loan Acc", account_type=AccountType.LIABILITY,
+            code="2.1.01.001",
+            name="Loan Acc",
+            account_type=AccountType.LIABILITY,
         )
         liab_cta = TreasuryAccount.objects.create(
-            name="Loan Cta", account_type="LOAN", account=liab_acc,
+            name="Loan Cta",
+            account_type="LOAN",
+            account=liab_acc,
         )
-        for i in range(N):
+        for _i in range(N):
             BankLoan.objects.create(
-                lender=bank_obj, principal=Decimal("1000000"),
+                lender=bank_obj,
+                principal=Decimal("1000000"),
                 interest_rate=Decimal("0.01"),
-                term_months=12, start_date=date.today(),
+                term_months=12,
+                start_date=date.today(),
                 first_due_date=date(2026, 8, 15),
-                disbursement_account=cta, liability_account=liab_cta,
+                disbursement_account=cta,
+                liability_account=liab_cta,
                 status="ACTIVE",
             )
         with django_assert_max_num_queries(5):
@@ -316,18 +412,26 @@ class TestTreasuryNPlusOne:
 #  PRODUCTION
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestProductionNPlusOne:
-
     def test_work_order_list(
-        self, api_client, sale_order, product, warehouse,
+        self,
+        api_client,
+        sale_order,
+        product,
+        warehouse,
         django_assert_max_num_queries,
     ):
         from production.models import WorkOrder
+
         for i in range(N):
             WorkOrder.objects.create(
-                description=f"OT {i}", status="DRAFT",
-                sale_order=sale_order, product=product, warehouse=warehouse,
+                description=f"OT {i}",
+                status="DRAFT",
+                sale_order=sale_order,
+                product=product,
+                warehouse=warehouse,
             )
         with django_assert_max_num_queries(10):
             resp = api_client.get("/api/production/orders/")
@@ -338,16 +442,21 @@ class TestProductionNPlusOne:
 #  PURCHASING
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestPurchasingNPlusOne:
-
     def test_purchase_order_list(
-        self, api_client, supplier_contact, django_assert_max_num_queries,
+        self,
+        api_client,
+        supplier_contact,
+        django_assert_max_num_queries,
     ):
         from purchasing.models import PurchaseOrder
-        for i in range(N):
+
+        for _i in range(N):
             PurchaseOrder.objects.create(
-                status="CONFIRMED", supplier=supplier_contact,
+                status="CONFIRMED",
+                supplier=supplier_contact,
             )
         with django_assert_max_num_queries(10):
             resp = api_client.get("/api/purchasing/orders/")
@@ -358,19 +467,27 @@ class TestPurchasingNPlusOne:
 #  HR
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestHrNPlusOne:
-
     def test_payroll_list(
-        self, api_client, employee, payroll_concept, django_assert_max_num_queries,
+        self,
+        api_client,
+        employee,
+        payroll_concept,
+        django_assert_max_num_queries,
     ):
         from hr.models import Payroll, PayrollItem
+
         for i in range(N):
             p = Payroll.objects.create(
-                employee=employee, period_year=2026, period_month=i + 1,
+                employee=employee,
+                period_year=2026,
+                period_month=i + 1,
             )
             PayrollItem.objects.create(
-                payroll=p, concept=payroll_concept,
+                payroll=p,
+                concept=payroll_concept,
                 amount=Decimal("500000"),
             )
         with django_assert_max_num_queries(10):
@@ -378,13 +495,20 @@ class TestHrNPlusOne:
         assert resp.status_code == 200
 
     def test_employee_movement_list(
-        self, api_client, employee, django_assert_max_num_queries,
+        self,
+        api_client,
+        employee,
+        django_assert_max_num_queries,
     ):
         from hr.models import EmployeeMovement
-        for i in range(N):
+
+        for _i in range(N):
             EmployeeMovement.objects.create(
-                employee=employee, kind="ADVANCE", amount=Decimal("100000"),
-                date=date.today(), status="POSTED",
+                employee=employee,
+                kind="ADVANCE",
+                amount=Decimal("100000"),
+                date=date.today(),
+                status="POSTED",
             )
         with django_assert_max_num_queries(8):
             resp = api_client.get("/api/hr/employee-movements/")
@@ -395,14 +519,16 @@ class TestHrNPlusOne:
 #  CONTACTS
 # ===================================================================
 
+
 @pytest.mark.django_db
 class TestContactsNPlusOne:
-
     def test_contact_list(self, api_client, django_assert_max_num_queries):
         from contacts.models import Contact
+
         for i in range(N):
             Contact.objects.create(
-                name=f"Contacto {i}", tax_id=f"77.{i:06d}-K",
+                name=f"Contacto {i}",
+                tax_id=f"77.{i:06d}-K",
             )
         with django_assert_max_num_queries(5):
             resp = api_client.get("/api/contacts/")

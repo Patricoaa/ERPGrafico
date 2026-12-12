@@ -1,5 +1,6 @@
 # ruff: noqa: F811  (the env fixture is imported from test_sales_impact_selector)
 """ProductionAnalysisSelector: rol fabricado (OT, unidades, rectificación, insumos) y rol insumo (consumo, uso en BOM)."""
+
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -24,7 +25,9 @@ RANGE = {"date_from": date(2026, 1, 1), "date_to": date(2026, 12, 31)}
 
 
 def _analysis(env, product=None, **overrides):
-    return ProductionAnalysisSelector.get_analysis(product or env["product"], ProductionAnalysisParams(**{**RANGE, **overrides}))
+    return ProductionAnalysisSelector.get_analysis(
+        product or env["product"], ProductionAnalysisParams(**{**RANGE, **overrides})
+    )
 
 
 def _manufactured(env):
@@ -37,11 +40,12 @@ def _at(year, month, day):
     return datetime(year, month, day, 12, tzinfo=timezone.utc)
 
 
-def _finished(env, units="10", on=_at(2026, 3, 10), rectified=False):
-    return _ot(env, qty=units, finished_on=on, rectified=rectified)
+def _finished(env, units="10", on=None, rectified=False):
+    return _ot(env, qty=units, finished_on=on or _at(2026, 3, 10), rectified=rectified)
 
 
 # ── Rol fabricado ────────────────────────────────────────────────────────────
+
 
 def test_made_only_for_manufactured(env):
     assert _analysis(env)["made"] is None
@@ -67,8 +71,12 @@ def test_made_previous_and_aligned_points(env):
     made = _analysis(env, date_from=date(2026, 4, 1), date_to=date(2026, 6, 30))["made"]
     assert made["kpis"]["units"] == pytest.approx(3.0)
     assert made["kpis"]["previous"] == {"orders": 1, "units": 7.0}
-    assert [(p["period"], p["units"], p["orders"]) for p in made["series"]["points"]] == [("2026-04", 3.0, 1)]
-    assert [(p["period"], p["units"]) for p in made["series"]["previous_points"]] == [("2026-04", 7.0)]
+    assert [(p["period"], p["units"], p["orders"]) for p in made["series"]["points"]] == [
+        ("2026-04", 3.0, 1)
+    ]
+    assert [(p["period"], p["units"]) for p in made["series"]["previous_points"]] == [
+        ("2026-04", 7.0)
+    ]
 
 
 def test_made_previous_none_without_date_from(env):
@@ -87,7 +95,11 @@ def test_made_materials_quantity_deviation(env):
     _consume(env, wo, paper, "12", cost="50")
     material = _analysis(env)["made"]["materials"][0]
     assert material["name"] == "Papel"
-    assert (material["planned_qty"], material["consumed_qty"], material["deviation_qty"]) == (10.0, 12.0, 2.0)
+    assert (material["planned_qty"], material["consumed_qty"], material["deviation_qty"]) == (
+        10.0,
+        12.0,
+        2.0,
+    )
     assert material["deviation_pct"] == pytest.approx(20.0)
     assert "real_cost" not in material
 
@@ -96,7 +108,9 @@ def test_made_orders_list_with_rectified(env):
     _manufactured(env)
     wo = _finished(env, "4", rectified=True)
     orders = _analysis(env)["made"]["orders"]
-    assert orders == [{"id": wo.id, "number": wo.number, "date": "2026-03-10", "units": 4.0, "rectified": True}]
+    assert orders == [
+        {"id": wo.id, "number": wo.number, "date": "2026-03-10", "units": 4.0, "rectified": True}
+    ]
 
 
 def test_made_history_without_date_from(env):
@@ -135,23 +149,28 @@ def test_made_query_count_constant(env):
 
 # ── Rol insumo ───────────────────────────────────────────────────────────────
 
+
 def _parent(env, name="Tarjeta", price="1000"):
     """`price` es el neto de lista; la BASE guarda el bruto (ADR-0151, ADR-0163)."""
     from accounting.vat import gross_from_net
     from inventory.testing import set_base_price
 
     parent = Product.objects.create(
-        name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
+        name=name,
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
         product_type="MANUFACTURABLE",
     )
     set_base_price(parent, gross_from_net(Decimal(price)))
     return parent
 
 
-def _used_in_ot(env, qty, parent, on=_at(2026, 3, 10), consumed_on=date(2026, 3, 5), component=None):
+def _used_in_ot(env, qty, parent, on=None, consumed_on=date(2026, 3, 5), component=None):
     from production.models import ProductionConsumption
 
-    wo = _ot(env, qty="1", finished_on=on, product=parent)
+    wo = _ot(env, qty="1", finished_on=on or _at(2026, 3, 10), product=parent)
     consumption = _consume(env, wo, component or env["product"], qty, cost="10")
     ProductionConsumption.objects.filter(pk=consumption.pk).update(date=consumed_on)
     return wo
@@ -161,7 +180,9 @@ def _in_bom(env, parent, qty="2"):
     from production.models import BillOfMaterials, BillOfMaterialsLine
 
     bom = BillOfMaterials.objects.create(product=parent, name="BOM", active=True)
-    BillOfMaterialsLine.objects.create(bom=bom, component=env["product"], quantity=Decimal(qty), uom=env["uom"])
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=env["product"], quantity=Decimal(qty), uom=env["uom"]
+    )
 
 
 def test_input_only_when_used_in_production(env):
@@ -185,7 +206,9 @@ def test_input_previous_and_aligned_points(env):
     data = _analysis(env, date_from=date(2026, 4, 1), date_to=date(2026, 6, 30))["input"]
     assert data["kpis"]["previous"] == {"consumed": 7.0, "orders": 1}
     assert [(p["period"], p["consumed"]) for p in data["series"]["points"]] == [("2026-04", 3.0)]
-    assert [(p["period"], p["consumed"]) for p in data["series"]["previous_points"]] == [("2026-04", 7.0)]
+    assert [(p["period"], p["consumed"]) for p in data["series"]["previous_points"]] == [
+        ("2026-04", 7.0)
+    ]
 
 
 def test_input_by_product_share(env):
@@ -201,8 +224,13 @@ def test_input_by_product_share(env):
 def test_input_includes_variant_consumption(env):
     parent = env["product"]
     variant = Product.objects.create(
-        name="Tarjeta v2", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", parent_template=parent,
+        name="Tarjeta v2",
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        parent_template=parent,
     )
     Product.objects.filter(pk=parent.pk).update(has_variants=True)
     parent.refresh_from_db()

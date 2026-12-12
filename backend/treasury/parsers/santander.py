@@ -170,5 +170,5 @@ class SantanderParser(BaseParser):
                 "metadata": {"bank": "SANTANDER", "original_filename": file.name},
             }
 
-        except Exception as e:
-            raise ValueError(f"Error parseando Santander: {str(e)}")
+        except Exception as err:
+            raise ValueError(f"Error parseando Santander: {str(err)}") from err

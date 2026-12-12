@@ -1,7 +1,7 @@
 """Tests for DraftCart session_local_id numbering (sequential per POS session)."""
 
 import pytest
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import User
@@ -53,7 +53,9 @@ class TestDraftCartNumbering:
         d1 = DraftCartService.save_draft(
             pos_session_id=session.id,
             user=self.user,
-            items=[{"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}],
+            items=[
+                {"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}
+            ],
             name="Draft 1",
         )
         assert d1.session_local_id == 1
@@ -61,7 +63,9 @@ class TestDraftCartNumbering:
         d2 = DraftCartService.save_draft(
             pos_session_id=session.id,
             user=self.user,
-            items=[{"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}],
+            items=[
+                {"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}
+            ],
             name="Draft 2",
         )
         assert d2.session_local_id == 2
@@ -69,7 +73,9 @@ class TestDraftCartNumbering:
         d3 = DraftCartService.save_draft(
             pos_session_id=session.id,
             user=self.user,
-            items=[{"product_id": 3, "quantity": 1, "unit_price_net": 300, "unit_price_gross": 357}],
+            items=[
+                {"product_id": 3, "quantity": 1, "unit_price_net": 300, "unit_price_gross": 357}
+            ],
             name="Draft 3",
         )
         assert d3.session_local_id == 3
@@ -82,7 +88,9 @@ class TestDraftCartNumbering:
         d1 = DraftCartService.save_draft(
             pos_session_id=session1.id,
             user=self.user,
-            items=[{"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}],
+            items=[
+                {"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}
+            ],
         )
         assert d1.session_local_id == 1
 
@@ -94,7 +102,9 @@ class TestDraftCartNumbering:
         d2 = DraftCartService.save_draft(
             pos_session_id=session2.id,
             user=self.user,
-            items=[{"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}],
+            items=[
+                {"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}
+            ],
         )
         assert d2.session_local_id == 1
 
@@ -102,7 +112,7 @@ class TestDraftCartNumbering:
         """UniqueConstraint(pos_session, session_local_id) prevents duplicates."""
         session = self._open_session()
         self._create_draft(session, session_local_id=5)
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             with transaction.atomic():
                 self._create_draft(session, session_local_id=5)
 
@@ -116,12 +126,16 @@ class TestDraftCartNumbering:
         d1 = DraftCartService.save_draft(
             pos_session_id=session1.id,
             user=self.user,
-            items=[{"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}],
+            items=[
+                {"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}
+            ],
         )
         d2 = DraftCartService.save_draft(
             pos_session_id=session2.id,
             user=self.user,
-            items=[{"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}],
+            items=[
+                {"product_id": 2, "quantity": 1, "unit_price_net": 200, "unit_price_gross": 238}
+            ],
         )
 
         assert d1.session_local_id == 1
@@ -136,7 +150,9 @@ class TestDraftCartNumbering:
         DraftCartService.save_draft(
             pos_session_id=session.id,
             user=self.user,
-            items=[{"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}],
+            items=[
+                {"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}
+            ],
             name="Test Draft",
         )
 
@@ -174,7 +190,9 @@ class TestDraftCartNumbering:
         draft = DraftCartService.save_draft(
             pos_session_id=session.id,
             user=self.user,
-            items=[{"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}],
+            items=[
+                {"product_id": 1, "quantity": 1, "unit_price_net": 100, "unit_price_gross": 119}
+            ],
             wizard_state={"step": 3, "phaseId": "manufacturing", "isWaitingApproval": True},
         )
 
@@ -183,6 +201,7 @@ class TestDraftCartNumbering:
         assert draft_reloaded.wizard_state.get("isWaitingApproval") is True
 
         from sales.draft_cart_serializers import DraftCartSerializer
+
         serializer = DraftCartSerializer(draft_reloaded)
         assert serializer.data["wizard_state"]["phaseId"] == "manufacturing"
 

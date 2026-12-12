@@ -147,14 +147,14 @@ class PayrollService:
                 pos[0] += 1
             if pos[0] == start:
                 raise ValueError(f"Expected number at position {start}")
-            return float(f[start:pos[0]])
+            return float(f[start : pos[0]])
 
         def parse_func_or_var():
             skip_spaces()
             start = pos[0]
             while pos[0] < len(f) and (f[pos[0]].isalnum() or f[pos[0]] == "_"):
                 pos[0] += 1
-            name = f[start:pos[0]].upper()
+            name = f[start : pos[0]].upper()
             skip_spaces()
             if pos[0] < len(f) and f[pos[0]] == "(":
                 pos[0] += 1
@@ -236,7 +236,7 @@ class PayrollService:
         result = parse_expression()
         skip_spaces()
         if pos[0] != len(f):
-            raise ValueError(f"Unexpected trailing characters: {f[pos[0]:]}")
+            raise ValueError(f"Unexpected trailing characters: {f[pos[0] :]}")
         return result
 
     @staticmethod
@@ -272,10 +272,21 @@ class PayrollService:
         if not cond_str:
             return False
 
-        binops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-                  ast.Div: operator.truediv, ast.Mod: operator.mod}
-        cmpops = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt,
-                  ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge}
+        binops = {
+            ast.Add: operator.add,
+            ast.Sub: operator.sub,
+            ast.Mult: operator.mul,
+            ast.Div: operator.truediv,
+            ast.Mod: operator.mod,
+        }
+        cmpops = {
+            ast.Eq: operator.eq,
+            ast.NotEq: operator.ne,
+            ast.Lt: operator.lt,
+            ast.LtE: operator.le,
+            ast.Gt: operator.gt,
+            ast.GtE: operator.ge,
+        }
 
         def ev(node):
             if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
@@ -285,12 +296,16 @@ class PayrollService:
                 return all(values) if isinstance(node.op, ast.And) else any(values)
             if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Not, ast.USub, ast.UAdd)):
                 v = ev(node.operand)
-                return (not v) if isinstance(node.op, ast.Not) else (-v if isinstance(node.op, ast.USub) else +v)
+                return (
+                    (not v)
+                    if isinstance(node.op, ast.Not)
+                    else (-v if isinstance(node.op, ast.USub) else +v)
+                )
             if isinstance(node, ast.BinOp) and type(node.op) in binops:
                 return binops[type(node.op)](ev(node.left), ev(node.right))
             if isinstance(node, ast.Compare) and all(type(op) in cmpops for op in node.ops):
                 left = ev(node.left)
-                for op, comparator in zip(node.ops, node.comparators):
+                for op, comparator in zip(node.ops, node.comparators, strict=True):
                     right = ev(comparator)
                     if not cmpops[type(op)](left, right):
                         return False
@@ -386,6 +401,7 @@ class PayrollService:
             PayrollService.generate_proforma_payroll(payroll=payroll)
         except Exception as exc:
             import logging
+
             logging.getLogger(__name__).warning(
                 "Error generando proforma automática para payroll %s: %s", payroll.id, exc
             )
@@ -414,9 +430,7 @@ class PayrollService:
             month = payroll.period_month
             created = False
         else:
-            employee = (
-                Employee.objects.select_related("afp").get(pk=employee_id)
-            )
+            employee = Employee.objects.select_related("afp").get(pk=employee_id)
             settings = GlobalHRSettings.get_solo()
 
             # 1. Crear o limpiar Payroll borrador
@@ -511,11 +525,7 @@ class PayrollService:
         # Primero, el Sueldo Base si no está como concepto explícito
         # Buscamos si existe un concepto de sistema para Sueldo Base
         sb_concept = next(
-            (
-                c
-                for c in concepts
-                if c.is_system and "sueldo base" in c.name.lower()
-            ),
+            (c for c in concepts if c.is_system and "sueldo base" in c.name.lower()),
             None,
         )
         if not sb_concept:
@@ -633,10 +643,7 @@ class PayrollService:
                 description=item_data["concept"].name,
             )
             for item_data in (
-                haberes_imponibles
-                + haberes_no_imponibles
-                + descuentos_legales
-                + otros_descuentos
+                haberes_imponibles + haberes_no_imponibles + descuentos_legales + otros_descuentos
             )
         ]
         PayrollItem.objects.bulk_create(items_to_create)
@@ -664,7 +671,9 @@ def post_payroll(payroll):
     from .models import EmployeeMovement
 
     allocations = list(
-        payroll.allocations.select_related("movement", "installment").exclude(movement__kind=EmployeeMovement.Kind.PAYMENT)
+        payroll.allocations.select_related("movement", "installment").exclude(
+            movement__kind=EmployeeMovement.Kind.PAYMENT
+        )
     )
     if any(a.movement.status != EmployeeMovement.Status.POSTED for a in allocations):
         raise ValidationError(_("Solo se pueden descontar anticipos y préstamos contabilizados."))
@@ -690,7 +699,11 @@ def post_payroll(payroll):
 
         entry = JournalEntry.objects.create(
             description=GlosaBuilder.build(
-                GlosaBuilder.REMUNERACIONES, doc_ref, employee_name, gross_amount, extra=[period_str],
+                GlosaBuilder.REMUNERACIONES,
+                doc_ref,
+                employee_name,
+                gross_amount,
+                extra=[period_str],
             ),
             reference=payroll.display_id,
             source_content_type=ContentType.objects.get_for_model(Payroll),
@@ -774,16 +787,32 @@ def post_payroll(payroll):
             movement = alloc.movement
             if movement.kind == EmployeeMovement.Kind.ADVANCE:
                 if not settings.account_anticipos:
-                    raise ValidationError(_("Falta configurar la cuenta Anticipos de Remuneraciones."))
+                    raise ValidationError(
+                        _("Falta configurar la cuenta Anticipos de Remuneraciones.")
+                    )
                 credits = [(settings.account_anticipos, Roles.ANTICIPO, alloc.principal_part)]
             else:
                 if not settings.account_prestamos_trabajadores:
                     raise ValidationError(_("Falta configurar la cuenta Préstamos a Trabajadores."))
-                credits = [(settings.account_prestamos_trabajadores, Roles.PRESTAMO_TRABAJADOR, alloc.principal_part)]
+                credits = [
+                    (
+                        settings.account_prestamos_trabajadores,
+                        Roles.PRESTAMO_TRABAJADOR,
+                        alloc.principal_part,
+                    )
+                ]
                 if alloc.interest_part > 0:
                     if not settings.account_intereses_prestamos:
-                        raise ValidationError(_("Falta configurar la cuenta Intereses de Préstamos."))
-                    credits.append((settings.account_intereses_prestamos, Roles.INTERES_GANADO, alloc.interest_part))
+                        raise ValidationError(
+                            _("Falta configurar la cuenta Intereses de Préstamos.")
+                        )
+                    credits.append(
+                        (
+                            settings.account_intereses_prestamos,
+                            Roles.INTERES_GANADO,
+                            alloc.interest_part,
+                        )
+                    )
             for account, role, credit in credits:
                 if credit > 0:
                     JournalItem.objects.create(
@@ -796,7 +825,13 @@ def post_payroll(payroll):
             total_allocated += alloc.amount
         if total_allocated > payroll.net_salary:
             # El líquido pudo bajar tras asignar (ítems editados, recálculo): no se contabiliza un pasivo negativo.
-            raise ValidationError(_("Las asignaciones (%(a)s) superan el sueldo líquido (%(n)s); ajústelas antes de contabilizar.") % {"a": total_allocated, "n": payroll.net_salary})
+            raise ValidationError(
+                _(
+                    "Las asignaciones (%(a)s) superan el sueldo "
+                    "líquido (%(n)s); ajústelas antes de contabilizar."
+                )
+                % {"a": total_allocated, "n": payroll.net_salary}
+            )
 
         # 7. Pasivo Sueldo Líquido Ajustado (CREDIT)
         rem_por_pagar = payroll.net_salary - total_allocated
@@ -862,8 +897,8 @@ class PayrollPaymentService:
         if amount_raw is not None:
             try:
                 amount = Decimal(str(amount_raw))
-            except (ValueError, TypeError):
-                raise ValidationError("Monto inválido.")
+            except (ValueError, TypeError) as err:
+                raise ValidationError("Monto inválido.") from err
 
         return {
             "treasury_account_id": int(treasury_account_id),

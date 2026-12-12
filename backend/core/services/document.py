@@ -103,11 +103,15 @@ class DocumentService(ABC):
         WorkflowService.log_transition(order, "annul", user=user, reason=reason)
         return order
 
-    def _cancel_physical_documents(self, order, *, user, reason: str, force: bool = False):
+    def _cancel_physical_documents(  # noqa: B027  # hook opcional
+        self, order, *, user, reason: str, force: bool = False
+    ):
         """Hook para documentos físicos asociados (despachos o recepciones)."""
         pass
 
-    def _cancel_auxiliary_documents(self, order, *, user, reason: str, force: bool = False):
+    def _cancel_auxiliary_documents(  # noqa: B027  # hook opcional
+        self, order, *, user, reason: str, force: bool = False
+    ):
         """Hook opcional para documentos auxiliares (OTs de producción)."""
         pass
 
@@ -132,12 +136,12 @@ class DocumentRegistry:
         label = instance._meta.label_lower
         try:
             return cls._services[label]()
-        except KeyError:
-            raise NotImplementedError(f"No DocumentService registered for {label}")
+        except KeyError as err:
+            raise NotImplementedError(f"No DocumentService registered for {label}") from err
 
     @classmethod
     def for_label(cls, label: str) -> DocumentService:
         try:
             return cls._services[label.lower()]()
-        except KeyError:
-            raise NotImplementedError(f"No DocumentService registered for {label}")
+        except KeyError as err:
+            raise NotImplementedError(f"No DocumentService registered for {label}") from err
