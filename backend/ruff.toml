@@ -7,19 +7,22 @@ target-version = "py312"
 extend-exclude = ["migrations"]
 
 [lint]
-select = ["E", "F", "I", "W", "B"]
-# S (bandit) is added in a follow-up PR, once its count is 0.
+select = ["E", "F", "I", "W", "B", "S"]
 # E501 has 3,555 legacy findings. New lines are enforced by the PR diff gate
 # (.github/scripts/ruff_diff_gate.py), which re-enables E501 for added lines only.
-ignore = ["E501"]
+# S110 / S112 (swallowed exceptions) are ignored only until #707 reviews each one.
+ignore = ["E501", "S110", "S112"]
 
 [lint.per-file-ignores]
 "__init__.py" = ["F401"] # Re-export pattern
 
-# Ignores de S (bandit) en archivos de tests: estos ruidos están excluidos
-# del conteo global para no bloquear cambios legítimos en código de producción.
-"**/tests/**" = ["S101", "S106", "S105"]
-"**/test_*.py" = ["S101", "S106", "S105"]
-"**/tests_*.py" = ["S101", "S106", "S105"]
+# Tests: asserts, credenciales de prueba, subprocess contra scripts del repo y aleatorios.
+"**/tests/**" = ["S101", "S105", "S106", "S311", "S603", "S607"]
+"**/test_*.py" = ["S101", "S105", "S106", "S311", "S603", "S607"]
+"**/tests_*.py" = ["S101", "S105", "S106", "S311", "S603", "S607"]
 "**/tests.py" = ["S101", "S106"]
 "**/conftest.py" = ["S101", "S106"]
+# Datos de demostración y benchmark: el azar no protege nada.
+"core/demo_transactions.py" = ["S311"]
+"core/management/commands/seed_benchmark_data.py" = ["S311"]
+"core/management/commands/setup_demo_data.py" = ["S311"]
