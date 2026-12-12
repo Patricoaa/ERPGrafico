@@ -1,10 +1,10 @@
 """
-G43 — barrido de todos los listados con los datos demo (#583).
+G43 — barrido de los listados y acciones GET con los datos demo (#583).
 
 Complementa las pruebas de 1 contra N filas de ``test_list_query_coverage.py``: no las reemplaza.
 Falla cuando la respuesta de un listado repite una misma forma de consulta, también en listados que
 todavía no tienen prueba propia. Solo ve las relaciones que los datos demo pueblan y los listados que
-con ellos devuelven al menos ``MIN_ROWS`` filas; no ve rutas con parámetros ni ``@action``.
+con ellos devuelven al menos ``MIN_ROWS`` filas; no ve rutas con parámetros (``detail=True``).
 
 ``KNOWN_REPEATS`` solo se achica: al arreglar un listado, se quita y se le escribe su prueba.
 """
@@ -41,15 +41,29 @@ def _walk(patterns, prefix=""):
 
 
 def _list_urls() -> dict[str, str]:
+    """Listados y ``@action`` GET propias sin parámetros en la ruta."""
     urls: dict[str, str] = {}
     for route, callback in _walk(get_resolver().url_patterns):
         cls = getattr(callback, "cls", None)
-        if cls is None or (getattr(callback, "actions", None) or {}).get("get") != "list":
+        action = (getattr(callback, "actions", None) or {}).get("get")
+        if cls is None or action in (None, "retrieve"):
             continue
         url = "/" + route.replace("^", "").replace("$", "").replace("\\Z", "")
         if "(?P" not in url and "<" not in url:
-            urls.setdefault(f"{cls.__module__}.{cls.__name__}", url)
+            name = f"{cls.__module__}.{cls.__name__}"
+            urls.setdefault(name if action == "list" else f"{name}.{action}", url)
     return urls
+
+
+def _row_count(data) -> int:
+    """Filas de una respuesta: la lista, ``results`` o la lista más larga de un resumen."""
+    if isinstance(data, list):
+        return len(data)
+    if not isinstance(data, dict):
+        return 0
+    if "results" in data:
+        return len(data["results"])
+    return max((len(value) for value in data.values() if isinstance(value, list)), default=0)
 
 
 def _shape(sql: str) -> str:
@@ -71,10 +85,9 @@ def _repeated_queries(client: APIClient, url: str) -> tuple[int, list[tuple[int,
         response = client.get(url, {"page_size": 50})
     if response.status_code != 200:
         return 0, []
-    data = response.json()
-    rows = data["results"] if isinstance(data, dict) and "results" in data else data
-    count = len(rows) if isinstance(rows, list) else 0
-    return count, [(n, sql) for sql, n in shapes.most_common() if n > MAX_REPEATS and not BATCHED.search(sql)]
+    if not response.get("content-type", "").startswith("application/json"):
+        return 0, []
+    return _row_count(response.json()), [(n, sql) for sql, n in shapes.most_common() if n > MAX_REPEATS and not BATCHED.search(sql)]
 
 
 def test_no_list_repeats_queries_with_demo_data(db, settings):

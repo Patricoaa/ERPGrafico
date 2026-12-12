@@ -288,19 +288,11 @@ def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:
 
     product_ids = [p.id for p in products]
 
-    uom_cache: dict[tuple[int, Decimal], list[UoM]] = {}
+    # The unit catalogue is small: read once instead of once per unit found in the report.
+    active_uoms = list(UoM.objects.filter(is_active=True).order_by("-ratio"))
 
     def preloaded_smaller_uoms(uom: UoM) -> list[UoM]:
-        key = (uom.category_id, uom.ratio)
-        cached = uom_cache.get(key)
-        if cached is None:
-            cached = list(
-                UoM.objects.filter(
-                    category_id=uom.category_id, ratio__lt=uom.ratio, is_active=True
-                ).order_by("-ratio")
-            )
-            uom_cache[key] = cached
-        return cached
+        return [u for u in active_uoms if u.category_id == uom.category_id and u.ratio < uom.ratio]
 
     stock_qs = Stock.objects.filter(product_id__in=product_ids)
     moves_qs = StockMove.objects.filter(product_id__in=product_ids)

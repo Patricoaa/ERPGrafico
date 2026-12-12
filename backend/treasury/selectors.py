@@ -390,11 +390,11 @@ class TreasuryDashboardSelector:
     def get_stats():
         bank_balance = sum(
             a.current_balance
-            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.BANK)
+            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CHECKING).select_related("account")
         )
         cash_balance = sum(
             a.current_balance
-            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CASH)
+            for a in TreasuryAccount.objects.filter(account_type=TreasuryAccount.Type.CASH).select_related("account")
         )
         return {
             "bank_total": bank_balance,
@@ -404,7 +404,9 @@ class TreasuryDashboardSelector:
 
     @staticmethod
     def list_dashboard_accounts():
-        accounts = TreasuryAccount.objects.all().order_by("account_type", "name")
+        accounts = treasury_accounts_for_read(
+            annotate_edit_usage(TreasuryAccount.objects.select_related("bank", "account"))
+        ).order_by("account_type", "name")
         from .serializers import TreasuryAccountSerializer
         return TreasuryAccountSerializer(accounts, many=True).data
 
@@ -1397,7 +1399,11 @@ class BankStatementSelector:
 
         # Líneas ya trabajadas (conciliadas, en match o excluidas): decide si la cartola
         # puede eliminarse. Anotado aquí para no consultar por fila (zero N+1).
-        qs = qs.annotate(touched_lines_count=Count("lines", filter=~Q(lines__reconciliation_status="UNRECONCILED")))
+        qs = qs.annotate(
+            touched_lines_count=Count("lines", filter=~Q(lines__reconciliation_status="UNRECONCILED")),
+            reconciled_lines_count=Count("lines", filter=Q(lines__reconciliation_status="RECONCILED")),
+            excluded_lines_count=Count("lines", filter=Q(lines__reconciliation_status="EXCLUDED")),
+        )
 
         # Ordering
         if order := params.get("ordering"):

@@ -1424,10 +1424,14 @@ class BankStatement(models.Model):
     @property
     def reconciliation_progress(self):
         """Porcentaje de reconciliación; las líneas excluidas no cuentan como pendientes."""
-        active = self.total_lines - self.excluded_lines
+        return self.progress_percentage(self.total_lines, self.reconciled_lines, self.excluded_lines)
+
+    @staticmethod
+    def progress_percentage(total: int, reconciled: int, excluded: int) -> float:
+        active = total - excluded
         if active == 0:
-            return 100 if self.total_lines > 0 else 0
-        return round((self.reconciled_lines / active) * 100, 1)
+            return 100 if total > 0 else 0
+        return round((reconciled / active) * 100, 1)
 
 
 class BankStatementLine(models.Model):
