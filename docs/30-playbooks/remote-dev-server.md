@@ -407,3 +407,23 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Access-Client-Id: $CF_ACCESS_CLI
 - En ARM **no** hace falta el parche de Next 16.1.1 de §10 (eso es solo del servidor de casa).
 - Si apagar el dev no basta y pruebas se resiente, el dev se separa a su propia VM (se rebalancean los núcleos de la capa gratuita).
 
+
+## 12. Dev server atascado tras cada cambio (caché persistente de Turbopack)
+
+**Síntoma (2026-12-12):** el frontend de `erpgrafico-dev` se queda «Compiling…» uno o varios minutos tras cada cambio sincronizado. Los logs muestran `Slow filesystem detected. The benchmark took 3979ms`, `Finished writing to filesystem cache in 10–13s` y `Finished filesystem cache database compaction in 10–33s`, una y otra vez.
+
+**Causa (medida):** la VM de Oracle tiene 2 vCPU compartidas con el stack de staging, y su disco escribe ~66 MB/s con presión de CPU/IO alta. Next 16 guarda en disco la caché persistente de Turbopack en dev (`.next/dev/cache`, **3,5 GB** acumulados): tras cada cambio la escribe y la compacta, compitiendo por CPU y disco con la propia compilación. El disco además estaba al 88 %.
+
+**Solución:** `experimental.turbopackFileSystemCacheForDev` se controla con `NEXT_DEV_FS_CACHE` (`frontend/next.config.ts`); por defecto sigue activa (desarrollo local sin cambios). En la VM se apaga con `NEXT_DEV_FS_CACHE=0` en su `.env.dev` (la plantilla `deploy/oracle-dev/env.dev.example` ya lo trae). Para aplicarlo en un servidor existente:
+
+```bash
+cd ~/erpgrafico-dev
+printf '\nNEXT_DEV_FS_CACHE=0\n' >> .env.dev
+docker compose -p erpgrafico-dev --env-file .env.dev stop frontend
+docker run --rm -v erpgrafico-dev_next_cache:/n alpine sh -c 'rm -rf /n/* /n/.[!.]*'   # libera los ~4 GB
+docker compose -p erpgrafico-dev --env-file .env.dev up -d --force-recreate frontend    # restart no relee el .env
+```
+
+**Antes / después (medido en la VM):** compactación 10–33 s tras cada cambio → ninguna; recompilación tras editar un archivo: dentro de los 12 s de la sincronización; disco 88 % → 80 %.
+
+**Costo:** sin caché en disco, cada reinicio del contenedor compila las rutas en frío (~20–50 s la primera vez por ruta, igual que antes con la caché vaciada) y el `next-server` usa más RAM (~3,2 GiB tras visitar dos rutas, frente a ~1,2 GiB). El techo del contenedor es 6 GiB y la guardia `server-cleanup.sh ram` reinicia al 88 %; si se vuelve habitual, subir el techo o revisar `--max-old-space-size`.

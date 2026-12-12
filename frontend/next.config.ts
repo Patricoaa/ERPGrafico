@@ -83,6 +83,10 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
+    // Dev en discos lentos (VM de Oracle: ~66 MB/s, 2 vCPU): la caché persistente de Turbopack llega a
+    // 3,5 GB y tras cada cambio escribe 10-13 s y compacta 10-33 s, compitiendo con la compilación.
+    // NEXT_DEV_FS_CACHE=0 la apaga (solo en ese servidor, ver remote-dev-server.md §12). Por defecto sigue activa.
+    turbopackFileSystemCacheForDev: process.env.NEXT_DEV_FS_CACHE !== "0",
     // Dev: reduce el grafo de módulos por ruta en Turbopack. El dev server remoto
     // (192.168.1.86) tiene techo de memoria — ver remote-dev-server.md §OOM.
     // (lucide-react y date-fns ya vienen en los defaults de Next.)
