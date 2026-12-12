@@ -1,10 +1,10 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { Calculator, Inbox, Search, Settings, type LucideIcon } from "lucide-react"
+import { BarChart3, Calculator, Inbox, Search, Settings, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useHeader } from "@/components/providers/HeaderProvider"
+import { useAnalyticsAction, useHeader } from "@/components/providers/HeaderProvider"
 import { cn } from "@/lib/utils"
 
 interface WorkspaceToolsProps {
@@ -20,9 +20,11 @@ interface ToolButtonProps {
     onClick: () => void
     badge?: number
     padded?: boolean
+    /** Solo para botones que abren un diálogo: refleja si está abierto. */
+    expanded?: boolean
 }
 
-function ToolButton({ label, icon: Icon, onClick, badge, padded = false }: ToolButtonProps) {
+function ToolButton({ label, icon: Icon, onClick, badge, padded = false, expanded }: ToolButtonProps) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -30,6 +32,8 @@ function ToolButton({ label, icon: Icon, onClick, badge, padded = false }: ToolB
                     variant="ghost"
                     size="icon-sm"
                     aria-label={label}
+                    aria-haspopup={expanded === undefined ? undefined : "dialog"}
+                    aria-expanded={expanded}
                     onClick={onClick}
                     className={cn(
                         "relative text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
@@ -50,12 +54,14 @@ function ToolButton({ label, icon: Icon, onClick, badge, padded = false }: ToolB
 }
 
 /**
- * Cuatro herramientas de apoyo al final de la barra de pestañas: Buscar, Calculadora,
- * Bandeja y la configuración del módulo activo. Las cuatro abren modales (ADR-0162 Enmienda 5).
+ * Herramientas de apoyo al final de la barra de pestañas: Buscar, Calculadora, Bandeja, la
+ * configuración del módulo activo (ADR-0162 Enmienda 5) y la analítica de la colección en
+ * pantalla (ADR-0158 Enmienda 1). Todas abren modales.
  */
 export function WorkspaceTools({ onSearchOpen, onCalculatorOpen, onInboxOpen, pendingTasksCount }: WorkspaceToolsProps) {
     const pathname = usePathname()
     const { moduleSettings } = useHeader()
+    const analytics = useAnalyticsAction()
     const currentModuleId = pathname.split("/").filter(Boolean)[0] || "dashboard"
     const settings = moduleSettings?.moduleId === currentModuleId ? moduleSettings.settings : null
 
@@ -70,11 +76,10 @@ export function WorkspaceTools({ onSearchOpen, onCalculatorOpen, onInboxOpen, pe
                 <ToolButton label="Buscar (Ctrl K)" icon={Search} onClick={onSearchOpen} />
                 <ToolButton label="Calculadora de Costos" icon={Calculator} onClick={onCalculatorOpen} padded />
                 <ToolButton label="Bandeja de entrada" icon={Inbox} badge={pendingTasksCount} onClick={onInboxOpen} padded />
-                {settings && (
-                    <>
-                        <span className="mx-0.5 h-5 w-px bg-border/60" aria-hidden />
-                        <ToolButton label={settings.label} icon={Settings} onClick={settings.open} />
-                    </>
+                {(settings || analytics) && <span className="mx-0.5 h-5 w-px bg-border/60" aria-hidden />}
+                {settings && <ToolButton label={settings.label} icon={Settings} onClick={settings.open} />}
+                {analytics && (
+                    <ToolButton label="Analítica" icon={BarChart3} onClick={analytics.onOpen} expanded={analytics.open} />
                 )}
             </div>
         </TooltipProvider>

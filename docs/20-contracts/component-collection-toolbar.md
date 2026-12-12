@@ -66,7 +66,7 @@ Una sola barra para toda colección de entidad. **Fuente:** [ADR-0158](../10-arc
 ## 1. Anatomía
 
 ```
-┌ ViewTabs ──────────────────────────────────── [📊] [⤓] [⚙ acciones extra] ┐ ← fila superior, siempre con acciones
+┌ ViewTabs ───────────────────────────────────────── [⤓] [⚙ acciones extra] ┐ ← fila superior, siempre con acciones
 │ [Search────────────] [⛛ 3] [⇅ Fecha ↓] [◇ Estado] [▦ Tabla] │ [+ Nueva nota] │
 └ AppliedFilters: (Estado: 2 ×) (Fecha: Este mes ×)  Limpiar todo  1–38 de 38 ┘
 ```
@@ -76,7 +76,7 @@ Las piezas tienen orden fijo. Cada una aparece solo si la entidad la declara:
 | Pieza | Aparece si | Etapa |
 |---|---|---|
 | `ViewTabs` | `query.views` tiene ≥ 2 vistas (izquierda de la fila superior) | E3 |
-| `AnalyticsButton` | hay un hijo `Collection.Analytics` (fila superior, ghost icono) | E2 |
+| `AnalyticsButton` | hay un hijo `Collection.Analytics` (herramientas de la barra de pestañas; fuera del shell, fila superior — ADR-0158 Enmienda 1) | E2 |
 | `ExportMenu` | `entity.export` (fila superior, ghost icono) | E1 |
 | `extraActions` | prop de `Collection.Toolbar` (fila superior, ghost iconos) | — |
 | `Search` | `query.search` | E3 (antes: `UnifiedSearchBar`) |

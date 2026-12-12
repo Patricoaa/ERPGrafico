@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }))
-vi.mock("@/components/providers/HeaderProvider", () => ({ useHeader: () => ({ moduleSettings: mocks.moduleSettings }) }))
+vi.mock("@/components/providers/HeaderProvider", () => ({ useHeader: () => ({ moduleSettings: mocks.moduleSettings }), useAnalyticsAction: () => null }))
 
 function renderTools(props: Partial<React.ComponentProps<typeof WorkspaceTools>> = {}) {
     const handlers = { onSearchOpen: vi.fn(), onCalculatorOpen: vi.fn(), onInboxOpen: vi.fn() }

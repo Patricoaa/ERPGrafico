@@ -238,3 +238,13 @@ Mientras dura la migración, una vista usa `unifiedSearchDef` (vía el adaptador
 - ADRs: [0087](0087-entity-view-system.md), [0120](0120-filter-label-domain-values.md), [0058](0058-analytics-server-side-high-volume.md), [0137](0137-variante-embebida-collection.md).
 - Código: `frontend/components/shared/UnifiedSearchBar/`, `frontend/components/entity-view/surfaces/Collection.tsx`, `frontend/components/entity-view/core/use-entity-collection.ts` (`GROUP_ROW_LIMIT`, `groupItems`), `frontend/lib/entity-registry.ts` (`viewPolicy`).
 - Externas: Eleken, «Table Design UX» (https://www.eleken.co/blog-posts/table-design-ux); Pencil & Paper, «Filter UX Design Patterns» (https://www.pencilandpaper.io/articles/ux-pattern-analysis-enterprise-filtering).
+
+## Enmienda 1 (2026-12-12): el botón de analítica vive en la barra de pestañas
+
+El botón de analítica deja la fila superior de la colección y pasa a las herramientas de la barra de pestañas (`WorkspaceTools`), junto a la configuración del módulo. Sustituye lo que §1 y §2 dicen sobre la posición de «Analítica»; Exportar y `extraActions` no cambian.
+
+- `Collection.Root` registra su analítica en `HeaderProvider` mientras está montada; la barra muestra el botón solo entonces. Si hay varias, gana la última registrada.
+- Fuera del shell (sin `HeaderProvider`), la colección sigue dibujando su propio botón.
+- El modal, `?analytics=` y el alcance (§11) no cambian.
+- Límite conocido: una colección con analítica dentro de un drawer o modal registraría un botón que queda detrás de la superposición. Hoy no hay ninguna.
+

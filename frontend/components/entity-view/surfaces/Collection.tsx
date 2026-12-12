@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, BarChart3, CalendarRange, ChevronDown, ChevronRight, Download, FileText, Kanban, LayoutGrid, Rows3, type LucideIcon } from "lucide-react"
+import { useRegisterAnalytics } from "@/components/providers/HeaderProvider"
 import { AnalyticsDrillDownProvider, AppliedFilters, BaseModal, BulkActionButtons, Banner, CardRail, DataTablePagination, EmptyState, EntityCard, ResultCountProvider, SelectionDock, SelectionRing, UnifiedSearchBar, bindUnifiedSearch, formatResultCount, useEmbeddedSurface, useRegisterRecordCount, type AnalyticsDrillDownFilter, type BulkAction, type CardRailTone } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -68,8 +69,10 @@ interface CollectionContextValue<T extends CollectionRow> {
     view: CollectionViewMode
     setView: (view: CollectionViewMode) => void
     label: string
-    /** The Root has a `Collection.Analytics` child: the toolbar offers the analytics button. */
+    /** The Root has a `Collection.Analytics` child. */
     hasAnalytics: boolean
+    /** The toolbar draws the analytics button only when there is no tab bar to host it. */
+    showsAnalyticsButton: boolean
     analyticsOpen: boolean
     setAnalyticsOpen: (open: boolean) => void
     /** Scope of the analytics modal, when the screen lets the user switch it («Analizar sin filtros»). */
@@ -159,6 +162,17 @@ function Root<T extends CollectionRow, F extends FieldMap<T>>({ collection, chil
         },
         [isAnalyticsControlled, onAnalyticsOpenChange],
     )
+    // Inside the shell the analytics button lives in the tab bar tools (ADR-0158, Enmienda 1).
+    const registerAnalytics = useRegisterAnalytics()
+    const analyticsId = React.useId()
+    const setAnalyticsOpenRef = React.useRef(setAnalyticsOpen)
+    React.useEffect(() => {
+        setAnalyticsOpenRef.current = setAnalyticsOpen
+    })
+    React.useEffect(() => {
+        if (!registerAnalytics || !hasAnalytics) return
+        return registerAnalytics(analyticsId, { open: analyticsOpen, onOpen: () => setAnalyticsOpenRef.current(true) })
+    }, [registerAnalytics, hasAnalytics, analyticsId, analyticsOpen])
     const setView = React.useCallback(
         (next: CollectionViewMode) => {
             if (controlledView === undefined) setLocalView(next)
@@ -195,6 +209,7 @@ function Root<T extends CollectionRow, F extends FieldMap<T>>({ collection, chil
         view,
         setView,
         hasAnalytics,
+        showsAnalyticsButton: hasAnalytics && !registerAnalytics,
         analyticsOpen,
         setAnalyticsOpen,
         analyticsScope: controlledAnalytics?.scope !== undefined && controlledAnalytics.onScopeChange ? { value: controlledAnalytics.scope, onChange: controlledAnalytics.onScopeChange } : null,
@@ -337,7 +352,7 @@ function ExtraActionButton({ action }: { action: ToolbarExtraAction }) {
 }
 
 interface UtilityActionsProps {
-    hasAnalytics: boolean
+    showsAnalytics: boolean
     analyticsOpen: boolean
     onAnalyticsOpen: () => void
     exportSpec: Entity<unknown, FieldMap<unknown>>["export"]
@@ -347,10 +362,10 @@ interface UtilityActionsProps {
 }
 
 /** Icon-only actions that used to sit after the divider, now in the top utility row (ADR-0158 §1). */
-function UtilityActions({ hasAnalytics, analyticsOpen, onAnalyticsOpen, exportSpec, exportFilters, count, extraActions }: UtilityActionsProps) {
+function UtilityActions({ showsAnalytics, analyticsOpen, onAnalyticsOpen, exportSpec, exportFilters, count, extraActions }: UtilityActionsProps) {
     return (
         <div className="flex items-center gap-1" role="group" aria-label="Acciones de la colección">
-            {hasAnalytics && (
+            {showsAnalytics && (
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon-sm" aria-label="Analítica" title="Analítica" aria-haspopup="dialog" aria-expanded={analyticsOpen} onClick={onAnalyticsOpen}>
@@ -371,10 +386,10 @@ function Toolbar({ children, action, views, exportFilters, extraActions = [] }: 
     const allowed = views ?? (ctx.hasCard ? CARD_MODES : TABLE_MODES)
     const exportSpec = ctx.collection.entity.export
     const resultCount = ctx.collection.status === "loading" ? null : ctx.collection.total
-    const hasUtilities = ctx.hasAnalytics || !!exportSpec || extraActions.length > 0
+    const hasUtilities = ctx.showsAnalyticsButton || !!exportSpec || extraActions.length > 0
     const utilities = (
         <UtilityActions
-            hasAnalytics={ctx.hasAnalytics}
+            showsAnalytics={ctx.showsAnalyticsButton}
             analyticsOpen={ctx.analyticsOpen}
             onAnalyticsOpen={() => ctx.setAnalyticsOpen(true)}
             exportSpec={exportSpec}
@@ -756,7 +771,7 @@ function BulkBar<T extends CollectionRow>({ actions = [], choice }: CollectionBu
 
 /**
  * Analytics of the collection (ADR-0158 §11). As a direct child of `Root` it adds an analytics button to the
- * toolbar; its children open in a large modal over the table, which keeps its scroll and selection. The content
+ * tab bar tools (or to its toolbar outside the shell); its children open in a large modal over the table, which keeps its scroll and selection. The content
  * (tabs, Metrics, feature hooks) belongs to the feature, e.g. `<AnalyticsPanelContent … />`. Fetch the
  * analytics only while the modal is open (`useCollectionAnalytics().open`).
  */
