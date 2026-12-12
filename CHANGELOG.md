@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.212](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.211...v0.4.212) (2026-12-12)
+
+
+### 📚 Documentation
+
+* aceptar ADR-0209 y enmendar contratos de skeleton y barra de colección ([4f033a1](https://github.com/Patricoaa/ERPGrafico/commit/4f033a184a8a9f313c5c99448d68fb6a00250735)), closes [#687](https://github.com/Patricoaa/ERPGrafico/issues/687)
+* **skeleton:** las fronteras ancestras de loading.tsx también son solo chrome ([d1119e9](https://github.com/Patricoaa/ERPGrafico/commit/d1119e98248a422035a23ca46a7bab2f2a05eda2))
+
+
+### 🐛 Bug Fixes
+
+* **skeleton:** loading.tsx del dashboard y de los módulos pasan a solo chrome (ADR-0209) ([a39e0d0](https://github.com/Patricoaa/ERPGrafico/commit/a39e0d03385d6cd87b080aa9622f1d73f8bc66f9))
+
 ### [0.4.211](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.210...v0.4.211) (2026-12-12)
 
 ### [0.4.210](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.209...v0.4.210) (2026-12-12)
