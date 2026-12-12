@@ -35,9 +35,15 @@ class SaleLineSerializer(serializers.ModelSerializer):
     allows_immediate_delivery = serializers.BooleanField(
         source="product.allows_immediate_delivery", read_only=True, default=False
     )
-    mfg_enable_prepress = serializers.BooleanField(source="product.mfg_enable_prepress", read_only=True, default=False)
-    mfg_enable_press = serializers.BooleanField(source="product.mfg_enable_press", read_only=True, default=False)
-    mfg_enable_postpress = serializers.BooleanField(source="product.mfg_enable_postpress", read_only=True, default=False)
+    mfg_enable_prepress = serializers.BooleanField(
+        source="product.mfg_enable_prepress", read_only=True, default=False
+    )
+    mfg_enable_press = serializers.BooleanField(
+        source="product.mfg_enable_press", read_only=True, default=False
+    )
+    mfg_enable_postpress = serializers.BooleanField(
+        source="product.mfg_enable_postpress", read_only=True, default=False
+    )
     has_bom = serializers.SerializerMethodField()
 
     product_code = serializers.CharField(source="product.code", read_only=True, allow_null=True)
@@ -241,7 +247,12 @@ class SaleOrderSerializer(serializers.ModelSerializer):
     def get_document(self, obj):
         from core.documents import build_ref
 
-        return build_ref(obj, getattr(self.context.get("request"), "user", None), "sales.saleorder", navigational=True)
+        return build_ref(
+            obj,
+            getattr(self.context.get("request"), "user", None),
+            "sales.saleorder",
+            navigational=True,
+        )
 
     class Meta:
         model = SaleOrder
@@ -354,7 +365,9 @@ class SaleOrderSerializer(serializers.ModelSerializer):
         for line, row in zip(lines, data, strict=True):
             net = nets.get(line.pk, Decimal("0"))
             row["subtotal_net"] = str(net)
-            row["unit_price_net"] = str((net / line.quantity).quantize(Decimal("0.01"))) if line.quantity else "0"
+            row["unit_price_net"] = (
+                str((net / line.quantity).quantize(Decimal("0.01"))) if line.quantity else "0"
+            )
         return data
 
     def get_work_orders(self, obj):
@@ -362,7 +375,11 @@ class SaleOrderSerializer(serializers.ModelSerializer):
         return [self._work_order_serializer.to_representation(ot) for ot in ots]
 
     def get_has_pending_work_orders(self, obj):
-        ots = [ot for ot in obj.work_orders.all() if getattr(ot, "related_note_id", None) is None and ot.status != "FINISHED"]
+        ots = [
+            ot
+            for ot in obj.work_orders.all()
+            if getattr(ot, "related_note_id", None) is None and ot.status != "FINISHED"
+        ]
         return len(ots) > 0
 
     def get_total_paid(self, obj):
@@ -373,6 +390,7 @@ class SaleOrderSerializer(serializers.ModelSerializer):
 
     def get_production_progress(self, obj):
         from production.models import WorkOrder
+
         _WEIGHTS = {
             WorkOrder.Stage.MATERIAL_ASSIGNMENT.value: 0,
             WorkOrder.Stage.MATERIAL_APPROVAL.value: 15,
@@ -386,9 +404,9 @@ class SaleOrderSerializer(serializers.ModelSerializer):
             WorkOrder.Stage.CANCELLED.value: 0,
         }
         wos = [
-            ot for ot in obj.work_orders.all()
-            if getattr(ot, "related_note_id", None) is None
-            and ot.status != "CANCELLED"
+            ot
+            for ot in obj.work_orders.all()
+            if getattr(ot, "related_note_id", None) is None and ot.status != "CANCELLED"
         ]
         if not wos:
             return 0
@@ -545,8 +563,14 @@ class SaleTrackingEventSerializer(serializers.ModelSerializer):
 
         model = SaleTrackingEvent
         fields = [
-            "step", "step_display", "operator_name", "device_user_name",
-            "entity_type", "entity_id", "detail", "occurred_at",
+            "step",
+            "step_display",
+            "operator_name",
+            "device_user_name",
+            "entity_type",
+            "entity_id",
+            "detail",
+            "occurred_at",
         ]
 
     def get_operator_name(self, obj):

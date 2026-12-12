@@ -32,7 +32,9 @@ class DraftCartService:
     # ── Actor (operador en cajas MULTI) ──────────────────────────────
 
     @staticmethod
-    def _actor_for(request, pos_session_id, *, target_id: Optional[int] = None, purpose: str = "DRAFT") -> Actor:
+    def _actor_for(
+        request, pos_session_id, *, target_id: Optional[int] = None, purpose: str = "DRAFT"
+    ) -> Actor:
         """Actor de la acción: el operador del pase en cajas MULTI, la cuenta logueada si no."""
         session = POSSession.objects.filter(id=pos_session_id).first()
         if session is None or not session.is_multi_user_for(request.user):
@@ -63,7 +65,9 @@ class DraftCartService:
     @staticmethod
     def _tab_operator(request, pos_session_id, draft_id: int, session_key: str):
         """(operador, pase) de la pestaña en cajas MULTI; (request.user, None) si no aplica."""
-        return DraftCartService._tab_operator_for(request.user, pos_session_id, draft_id, session_key)
+        return DraftCartService._tab_operator_for(
+            request.user, pos_session_id, draft_id, session_key
+        )
 
     @staticmethod
     def _tab_operator_for(user, pos_session_id, draft_id: int, session_key: str):
@@ -71,8 +75,11 @@ class DraftCartService:
         if session is None or not session.is_multi_user_for(user):
             return user, None
         op_pass = POSOperatorService.live_pass_for_tab(
-            session=session, device_user=user, tab_key=session_key,
-            purpose="DRAFT", target_id=draft_id,
+            session=session,
+            device_user=user,
+            tab_key=session_key,
+            purpose="DRAFT",
+            target_id=draft_id,
         )
         return (op_pass.operator, op_pass) if op_pass else (user, None)
 
@@ -142,7 +149,10 @@ class DraftCartService:
         if not session_key:
             raise ValueError("Se requiere session_key")
         return DraftCartService.heartbeat(
-            draft_id=draft_id, pos_session_id=int(pos_session_id), user=request.user, session_key=session_key
+            draft_id=draft_id,
+            pos_session_id=int(pos_session_id),
+            user=request.user,
+            session_key=session_key,
         )
 
     @staticmethod
@@ -152,7 +162,9 @@ class DraftCartService:
         En cajas MULTI renueva el bloqueo del operador del pase. Un bloqueo ya vencido no se
         revive: el pase termina y la siguiente operación pide identificar de nuevo.
         """
-        operator, op_pass = DraftCartService._tab_operator_for(user, pos_session_id, draft_id, session_key)
+        operator, op_pass = DraftCartService._tab_operator_for(
+            user, pos_session_id, draft_id, session_key
+        )
         if op_pass is not None:
             draft = DraftCart.objects.filter(id=draft_id, pos_session_id=pos_session_id).first()
             if draft is None or not DraftCartService._holds_live_lock(draft, operator, session_key):
@@ -171,9 +183,14 @@ class DraftCartService:
         pos_session_id = data.get("pos_session_id")
         session_key = data.get("session_key", "")
         DraftCartService.validate_pos_session_id(pos_session_id)
-        operator, op_pass = DraftCartService._tab_operator(request, int(pos_session_id), draft_id, session_key)
+        operator, op_pass = DraftCartService._tab_operator(
+            request, int(pos_session_id), draft_id, session_key
+        )
         released = DraftCartService.release_lock(
-            draft_id=draft_id, pos_session_id=int(pos_session_id), user=operator, session_key=session_key
+            draft_id=draft_id,
+            pos_session_id=int(pos_session_id),
+            user=operator,
+            session_key=session_key,
         )
         if op_pass is not None and released:
             POSOperatorService.end(op_pass, POSOperatorPass.EndReason.RELEASED)
@@ -197,7 +214,9 @@ class DraftCartService:
         SaleTrackingService.record_partner_withdrawal(
             actor=actor,
             pos_session_id=int(pos_session_id),
-            detail=f"{result.get('customer_name', '')}: {result.get('moves_count', 0)} producto(s)".strip(": "),
+            detail=(
+                f"{result.get('customer_name', '')}: {result.get('moves_count', 0)} producto(s)"
+            ).strip(": "),
         )
         if actor.operator_pass is not None:  # el retiro cierra el borrador: el pase termina con él
             POSOperatorService.end(actor.operator_pass, POSOperatorPass.EndReason.CONSUMED)
@@ -487,7 +506,10 @@ class DraftCartService:
                     )
                 # Solo wizard_state cambió — aplicar y retornar sin tocar items ni totales
                 steps = SaleTrackingService.changed_steps(
-                    draft, items=draft.items, customer_id=draft.customer_id, wizard_state=wizard_state
+                    draft,
+                    items=draft.items,
+                    customer_id=draft.customer_id,
+                    wizard_state=wizard_state,
                 )
                 draft.wizard_state = wizard_state
                 draft.save(update_fields=["wizard_state", "updated_at"])
@@ -523,9 +545,12 @@ class DraftCartService:
             draft.last_modified_by = user
         else:
             # Crear nuevo borrador con ID secuencial dentro de la sesión
-            max_local_id = DraftCart.objects.filter(
-                pos_session_id=pos_session_id,
-            ).aggregate(m=models.Max("session_local_id"))["m"] or 0
+            max_local_id = (
+                DraftCart.objects.filter(
+                    pos_session_id=pos_session_id,
+                ).aggregate(m=models.Max("session_local_id"))["m"]
+                or 0
+            )
 
             if not name:
                 name = f"Borrador {timezone.now().strftime('%d/%m/%Y %H:%M')}"

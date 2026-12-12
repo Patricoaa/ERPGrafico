@@ -97,12 +97,17 @@ class FiscalYearClosingService:
         from django.core.serializers.json import DjangoJSONEncoder
 
         statement = FinanceService.get_income_statement(start_date, end_date)
-        return json.loads(json.dumps({
-            "start_date": start_date,
-            "end_date": end_date,
-            "captured_at": timezone.now(),
-            "statement": statement,
-        }, cls=DjangoJSONEncoder))
+        return json.loads(
+            json.dumps(
+                {
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "captured_at": timezone.now(),
+                    "statement": statement,
+                },
+                cls=DjangoJSONEncoder,
+            )
+        )
 
     # ---------------------------------------------------------------
     # 2. CLOSE — Execute fiscal year closing
@@ -185,7 +190,9 @@ class FiscalYearClosingService:
 
         # Copia congelada del estado de resultados: se toma antes del asiento de cierre, que lleva las
         # cuentas de resultado a cero. Es la fuente del PDF del resultado del periodo.
-        income_statement_snapshot = FiscalYearClosingService._build_income_statement_snapshot(start_date, end_date)
+        income_statement_snapshot = FiscalYearClosingService._build_income_statement_snapshot(
+            start_date, end_date
+        )
 
         # ------- Generate Closing Entry -------
         closing_entry = JournalEntry(
@@ -361,7 +368,7 @@ class FiscalYearClosingService:
                 JournalEntryService.reverse_entry(
                     fiscal_year.opening_entry,
                     description=f"Reverso Apertura {year + 1} (por reapertura Ej. {year})",
-                    allow_automatic=True
+                    allow_automatic=True,
                 )
             fiscal_year.opening_entry = None
 
@@ -371,7 +378,7 @@ class FiscalYearClosingService:
                 JournalEntryService.reverse_entry(
                     fiscal_year.closing_entry,
                     description=f"Reverso Cierre Ejercicio {year}",
-                    allow_automatic=True
+                    allow_automatic=True,
                 )
             fiscal_year.closing_entry = None
 
@@ -419,7 +426,7 @@ class FiscalYearClosingService:
             raise ValidationError(
                 "Ya existe un asiento de apertura para este ejercicio. "
                 # noqa: B904  # cadenas de excepciones preservadas
-            # handler: raise from err
+                # handler: raise from err
                 "Reabra el ejercicio y ciérrelo nuevamente si necesita regenerarlo."
             )
 
@@ -480,7 +487,11 @@ class FiscalYearClosingService:
             if total_debit == 0 and total_credit == 0:
                 continue
 
-            target_account = retained_earnings_acc if account == current_earnings_acc and retained_earnings_acc else account
+            target_account = (
+                retained_earnings_acc
+                if account == current_earnings_acc and retained_earnings_acc
+                else account
+            )
 
             label = f"Apertura {target_account.code} {target_account.name}"
             if account == current_earnings_acc and retained_earnings_acc:
@@ -705,7 +716,6 @@ class FiscalYearClosingService:
             "message": _periods_msg,
         }
 
-
         # 3. Check no DRAFT journal entries in the year
         draft_count = JournalEntry.objects.filter(
             date__gte=start_date,
@@ -739,9 +749,7 @@ class FiscalYearClosingService:
 
         # 5. Check all TaxPeriods for the year are CLOSED (warning only — not a hard block)
         tax_total = TaxPeriod.objects.filter(year=year).count()
-        tax_closed = TaxPeriod.objects.filter(
-            year=year, status=TaxPeriod.Status.CLOSED
-        ).count()
+        tax_closed = TaxPeriod.objects.filter(year=year, status=TaxPeriod.Status.CLOSED).count()
         tax_all_closed = tax_total == 0 or (tax_closed == tax_total)
 
         if tax_total == 0:
@@ -767,7 +775,7 @@ class FiscalYearClosingService:
 
     @staticmethod
     def validate_can_close(user, year):
-        if not user.has_perm('accounting.can_close_fiscal_year'):
+        if not user.has_perm("accounting.can_close_fiscal_year"):
             raise ValidationError("Sin permisos para cerrar ejercicio fiscal.")
 
     @staticmethod

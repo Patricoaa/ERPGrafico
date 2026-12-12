@@ -29,11 +29,17 @@ class ExpectedCashChanged(APIException):
 
     status_code = 409
     default_code = "pos_expected_cash_changed"
-    default_detail = "El efectivo esperado cambió mientras contabas. Revisa el nuevo monto y confirma de nuevo."
+    default_detail = (
+        "El efectivo esperado cambió mientras contabas. Revisa el nuevo monto y confirma de nuevo."
+    )
 
     def __init__(self, expected_cash: Decimal):
         super().__init__(
-            detail={"detail": self.default_detail, "code": self.default_code, "expected_cash": str(expected_cash)}
+            detail={
+                "detail": self.default_detail,
+                "code": self.default_code,
+                "expected_cash": str(expected_cash),
+            }
         )
 
 
@@ -251,7 +257,9 @@ class POSService:
             kind, to_account = withdrawal
             is_transfer = kind == "TRANSFER"
             TreasuryService.create_movement(
-                movement_type=TreasuryMovement.Type.TRANSFER if is_transfer else TreasuryMovement.Type.OUTBOUND,
+                movement_type=TreasuryMovement.Type.TRANSFER
+                if is_transfer
+                else TreasuryMovement.Type.OUTBOUND,
                 from_account=pos_treasury,
                 to_account=to_account,
                 amount=withdrawal_amount,
@@ -407,7 +415,10 @@ class POSService:
                 raise ValidationError(f"Cuenta contable no configurada para {lbl}")
 
         if not is_inflow and amount > session.expected_cash:
-            raise ValidationError(f"Saldo insuficiente en efectivo. Máximo disponible para retiro: ${session.expected_cash:,.0f}")
+            raise ValidationError(
+                "Saldo insuficiente en efectivo. Máximo disponible "
+                f"para retiro: ${session.expected_cash:,.0f}"
+            )
 
         treasury_account_obj = _get_session_treasury(session)
         if not treasury_account_obj:
@@ -534,7 +545,9 @@ def _validate_close_withdrawal(*, pos_treasury, actual_cash, amount, kind, desti
     if amount == 0:
         return None
     if amount > actual_cash:
-        raise ValidationError(f"No puede retirar más que el efectivo contado (${actual_cash:,.0f}).")
+        raise ValidationError(
+            f"No puede retirar más que el efectivo contado (${actual_cash:,.0f})."
+        )
     if kind == "TRANSFER":
         if not destination_id:
             raise ValidationError("Elija la cuenta de destino del traspaso.")
@@ -549,7 +562,9 @@ def _validate_close_withdrawal(*, pos_treasury, actual_cash, amount, kind, desti
         from accounting.models import AccountingSettings
 
         if not TreasuryService._get_reason_account(AccountingSettings.get_solo(), kind, "OUT"):
-            raise ValidationError(f"Cuenta contable no configurada para {_LABEL_MAP.get(kind, kind)}.")
+            raise ValidationError(
+                f"Cuenta contable no configurada para {_LABEL_MAP.get(kind, kind)}."
+            )
         return kind, None
     raise ValidationError("Tipo de retiro inválido.")
 
@@ -600,7 +615,11 @@ def _apply_opening_fund_adjustment(
             from_account, to_account = pos_treasury, None
             movement_type = TreasuryMovement.Type.OUTBOUND
         partner = _partner_for_difference(justify_reason, justify_target_id)
-        counterpart = None if partner else _difference_counterpart(justify_reason, "IN" if diff > 0 else "OUT")
+        counterpart = (
+            None
+            if partner
+            else _difference_counterpart(justify_reason, "IN" if diff > 0 else "OUT")
+        )
 
     full_notes = f"Ajuste de Apertura POS #{session.id}. Fondo: {opening_balance}, Libros: {book_balance}. Motivo: {label}"
     if notes:
@@ -649,7 +668,11 @@ def _create_difference_movement(
             from_account, to_account = None, pos_treasury
             movement_type = TreasuryMovement.Type.INBOUND
         partner = _partner_for_difference(justify_reason, justify_target_id)
-        counterpart = None if partner else _difference_counterpart(justify_reason, "IN" if difference > 0 else "OUT")
+        counterpart = (
+            None
+            if partner
+            else _difference_counterpart(justify_reason, "IN" if difference > 0 else "OUT")
+        )
 
     return TreasuryService.create_movement(
         movement_type=movement_type,

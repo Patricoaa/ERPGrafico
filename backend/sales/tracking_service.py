@@ -97,7 +97,9 @@ class SaleTrackingService:
         if draft_id is not None:
             rows = SaleTrackingEvent.objects.filter(draft_ref=draft_id, sale_order__isnull=True)
             if getattr(order, "pos_session_id", None) is not None:
-                rows = rows.filter(pos_session_id=order.pos_session_id)  # nunca el seguimiento de otra caja
+                rows = rows.filter(
+                    pos_session_id=order.pos_session_id
+                )  # nunca el seguimiento de otra caja
             rows.update(sale_order=order)
         SaleTrackingEvent.objects.create(
             draft_ref=draft_id,

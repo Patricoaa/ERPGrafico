@@ -11,9 +11,11 @@ pytestmark = pytest.mark.ci_gate
 def api_client():
     return APIClient()
 
+
 @pytest.fixture
 def sales_setup(db):
     from django.contrib.auth import get_user_model
+
     User = get_user_model()
     user = User.objects.create_superuser(username="salesuser", password="password")
 
@@ -21,13 +23,11 @@ def sales_setup(db):
 
     orders = []
     for _i in range(5):
-        order = SaleOrder.objects.create(
-            customer=customer,
-            status="DRAFT"
-        )
+        order = SaleOrder.objects.create(customer=customer, status="DRAFT")
         orders.append(order)
 
     return {"user": user, "orders": orders}
+
 
 @pytest.mark.django_db(transaction=True)
 def test_sale_order_list_queries(api_client, sales_setup, django_assert_max_num_queries):

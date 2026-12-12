@@ -50,7 +50,9 @@ def _allocations(payroll):
 def payroll_balance(payroll) -> Decimal:
     """Saldo a pagar = líquido − descuentos asignados (anticipo/préstamo) − pagos de remuneración vigentes."""
     # Sobre `allocations.all()` (con `movement` precargado): sin consultas por liquidación.
-    allocated = sum((a.amount for a in _allocations(payroll) if a.movement.status in _ACTIVE), Decimal("0"))
+    allocated = sum(
+        (a.amount for a in _allocations(payroll) if a.movement.status in _ACTIVE), Decimal("0")
+    )
     return payroll.net_salary - allocated
 
 
@@ -65,8 +67,13 @@ def _monthly_rate(movement) -> Decimal:
 def _specs_to_rows(movement, specs) -> list[LoanInstallment]:
     return [
         LoanInstallment(
-            movement=movement, number=s.number, year=s.year, month=s.month,
-            principal=s.principal, interest=s.interest, amount=s.amount,
+            movement=movement,
+            number=s.number,
+            year=s.year,
+            month=s.month,
+            principal=s.principal,
+            interest=s.interest,
+            amount=s.amount,
         )
         for s in specs
     ]
@@ -94,7 +101,9 @@ def _rebuild_pending(movement) -> None:
     first = pending[0]
     movement.installments.filter(pk__in=[p.pk for p in pending]).delete()
     if capital > 0:
-        specs = loans.reschedule(capital, _monthly_rate(movement), len(pending), (first.year, first.month), first.number)
+        specs = loans.reschedule(
+            capital, _monthly_rate(movement), len(pending), (first.year, first.month), first.number
+        )
         # Cada cuota nueva ocupa el lugar (número y período) de la cuota pendiente que reemplaza: puede haber
         # cuotas asignadas entre medio y sus números no se reutilizan.
         # `reschedule` puede devolver menos cuotas que pendientes si el saldo es menor que el plazo.
@@ -111,7 +120,9 @@ def _next_free_installment(movement):
 
 class EmployeeMovementService:
     @staticmethod
-    def preview_schedule(amount: int, rate: Decimal, rate_period: str, installments: int, first: tuple[int, int]):
+    def preview_schedule(
+        amount: int, rate: Decimal, rate_period: str, installments: int, first: tuple[int, int]
+    ):
         principal = _to_amount(amount)
         try:
             rate_value = Decimal(str(rate))
@@ -119,7 +130,9 @@ class EmployeeMovementService:
             raise ValidationError(_("La tasa no es un número válido.")) from None
         if rate_value < 0 or installments < 1 or not 1 <= first[1] <= 12:
             raise ValidationError(_("Tasa, cuotas o mes de primera cuota inválidos."))
-        return loans.build_schedule(int(principal), loans.monthly_rate(rate_value, rate_period), installments, first)
+        return loans.build_schedule(
+            int(principal), loans.monthly_rate(rate_value, rate_period), installments, first
+        )
 
     @staticmethod
     def create_from_request(validated: dict, raw: dict, user) -> EmployeeMovement:
@@ -127,8 +140,11 @@ class EmployeeMovementService:
         loan = None
         if validated["kind"] == EmployeeMovement.Kind.LOAN:
             loan = LoanTerms(
-                rate=validated["rate"], rate_period=validated["rate_period"], installments=validated["installments_count"],
-                first_year=validated["first_installment_year"], first_month=validated["first_installment_month"],
+                rate=validated["rate"],
+                rate_period=validated["rate_period"],
+                installments=validated["installments_count"],
+                first_year=validated["first_installment_year"],
+                first_month=validated["first_installment_month"],
             )
         treasury = None
         if raw.get("treasury_account_id"):
@@ -139,29 +155,51 @@ class EmployeeMovementService:
                 transaction_number=raw.get("transaction_number"),
             )
         return EmployeeMovementService.create(
-            validated["employee"], validated["kind"], validated["date"], validated["amount"],
-            notes=validated.get("notes", ""), loan=loan, treasury=treasury, user=user,
+            validated["employee"],
+            validated["kind"],
+            validated["date"],
+            validated["amount"],
+            notes=validated.get("notes", ""),
+            loan=loan,
+            treasury=treasury,
+            user=user,
         )
 
     @staticmethod
     @transaction.atomic
     def sync_schedule(movement) -> None:
         """Regenera el plan de un préstamo en borrador tras editar monto, tasa, plazo o primera cuota."""
-        if movement.kind != EmployeeMovement.Kind.LOAN or movement.status != EmployeeMovement.Status.DRAFT:
+        if (
+            movement.kind != EmployeeMovement.Kind.LOAN
+            or movement.status != EmployeeMovement.Status.DRAFT
+        ):
             return
         movement.installments.all().delete()
         specs = loans.build_schedule(
-            int(movement.amount), loans.monthly_rate(movement.rate, movement.rate_period), movement.installments_count,
+            int(movement.amount),
+            loans.monthly_rate(movement.rate, movement.rate_period),
+            movement.installments_count,
             (movement.first_installment_year, movement.first_installment_month),
         )
         LoanInstallment.objects.bulk_create(_specs_to_rows(movement, specs))
 
     @staticmethod
     @transaction.atomic
-    def create(employee, kind, date, amount, *, notes="", loan: LoanTerms | None = None,
-               treasury: TreasuryPayload | None = None, user=None) -> EmployeeMovement:
+    def create(
+        employee,
+        kind,
+        date,
+        amount,
+        *,
+        notes="",
+        loan: LoanTerms | None = None,
+        treasury: TreasuryPayload | None = None,
+        user=None,
+    ) -> EmployeeMovement:
         if not employee.is_active:
-            raise ValidationError(_("El empleado está archivado y no puede recibir movimientos nuevos."))
+            raise ValidationError(
+                _("El empleado está archivado y no puede recibir movimientos nuevos.")
+            )
         if kind not in (EmployeeMovement.Kind.ADVANCE, EmployeeMovement.Kind.LOAN):
             raise ValidationError(_("Los pagos de remuneración se registran desde la liquidación."))
         if kind == EmployeeMovement.Kind.LOAN and loan is None:
@@ -170,15 +208,20 @@ class EmployeeMovementService:
         fields = {}
         if kind == EmployeeMovement.Kind.LOAN:
             fields = dict(
-                rate=loan.rate, rate_period=loan.rate_period, installments_count=loan.installments,
-                first_installment_year=loan.first_year, first_installment_month=loan.first_month,
+                rate=loan.rate,
+                rate_period=loan.rate_period,
+                installments_count=loan.installments,
+                first_installment_year=loan.first_year,
+                first_installment_month=loan.first_month,
             )
         movement = EmployeeMovement.objects.create(
             employee=employee, kind=kind, date=date, amount=amount, notes=notes, **fields
         )
         if kind == EmployeeMovement.Kind.LOAN:
             specs = loans.build_schedule(
-                int(amount), loans.monthly_rate(loan.rate, loan.rate_period), loan.installments,
+                int(amount),
+                loans.monthly_rate(loan.rate, loan.rate_period),
+                loan.installments,
                 (loan.first_year, loan.first_month),
             )
             LoanInstallment.objects.bulk_create(_specs_to_rows(movement, specs))
@@ -192,14 +235,28 @@ class EmployeeMovementService:
         from treasury.services import TreasuryService
 
         settings = AccountingSettings.get_solo()
-        if movement.kind == EmployeeMovement.Kind.LOAN and not settings.account_prestamos_trabajadores:
-            raise ValidationError(_("Configure la cuenta Préstamos a Trabajadores antes de desembolsar un préstamo."))
+        if (
+            movement.kind == EmployeeMovement.Kind.LOAN
+            and not settings.account_prestamos_trabajadores
+        ):
+            raise ValidationError(
+                _("Configure la cuenta Préstamos a Trabajadores antes de desembolsar un préstamo.")
+            )
         if movement.kind == EmployeeMovement.Kind.ADVANCE and not settings.account_anticipos:
-            raise ValidationError(_("Configure la cuenta Anticipos de Remuneraciones antes de desembolsar un anticipo."))
+            raise ValidationError(
+                _(
+                    "Configure la cuenta Anticipos de "
+                    "Remuneraciones antes de desembolsar un anticipo."
+                )
+            )
         account = TreasuryAccount.objects.filter(pk=treasury.treasury_account_id).first()
         if account is None:
             raise ValidationError(_("La cuenta de tesorería no existe."))
-        method = PaymentMethod.objects.filter(pk=treasury.payment_method_id).first() if treasury.payment_method_id else None
+        method = (
+            PaymentMethod.objects.filter(pk=treasury.payment_method_id).first()
+            if treasury.payment_method_id
+            else None
+        )
         is_loan = movement.kind == EmployeeMovement.Kind.LOAN
         label = "Préstamo" if is_loan else "Anticipo de sueldo"
         result = TreasuryService.create_movement(
@@ -213,7 +270,9 @@ class EmployeeMovementService:
             date=movement.date,
             partner=movement.employee.contact,
             payroll_payment_type=(
-                TreasuryMovement.PayrollPaymentType.LOAN if is_loan else TreasuryMovement.PayrollPaymentType.ADVANCE
+                TreasuryMovement.PayrollPaymentType.LOAN
+                if is_loan
+                else TreasuryMovement.PayrollPaymentType.ADVANCE
             ),
             created_by=user,
         )
@@ -234,7 +293,9 @@ class EmployeeMovementService:
         if movement.status != EmployeeMovement.Status.POSTED:
             raise ValidationError(_("Solo se pueden asignar movimientos contabilizados con saldo."))
         if payroll.status != Payroll.Status.DRAFT:
-            raise ValidationError(_("La liquidación está contabilizada; no se pueden cambiar sus asignaciones."))
+            raise ValidationError(
+                _("La liquidación está contabilizada; no se pueden cambiar sus asignaciones.")
+            )
         if payroll.employee_id != movement.employee_id:
             raise ValidationError(_("La liquidación pertenece a otro empleado."))
 
@@ -243,25 +304,39 @@ class EmployeeMovementService:
         if movement.kind == EmployeeMovement.Kind.ADVANCE:
             value = _to_amount(amount) if amount is not None else free
             if value <= 0 or value > free:
-                raise ValidationError(_("El monto debe ser mayor a cero y no exceder el saldo del anticipo."))
+                raise ValidationError(
+                    _("El monto debe ser mayor a cero y no exceder el saldo del anticipo.")
+                )
             principal_part, interest_part = value, Decimal("0")
         else:
             installment = _next_free_installment(movement)
             if installment is None:
                 raise ValidationError(_("El préstamo no tiene cuotas pendientes."))
             value = _to_amount(amount) if amount is not None else installment.amount
-            principal_part, interest_part = EmployeeMovementService._split_loan(movement, free, value)
+            principal_part, interest_part = EmployeeMovementService._split_loan(
+                movement, free, value
+            )
 
         assigned = payroll.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0")
         if assigned + value > payroll.net_salary:
-            raise ValidationError(_("Las asignaciones no pueden exceder el sueldo líquido de la liquidación."))
+            raise ValidationError(
+                _("Las asignaciones no pueden exceder el sueldo líquido de la liquidación.")
+            )
 
         if installment is not None:
-            installment.principal, installment.interest, installment.amount = principal_part, interest_part, value
+            installment.principal, installment.interest, installment.amount = (
+                principal_part,
+                interest_part,
+                value,
+            )
             installment.save(update_fields=["principal", "interest", "amount"])
         allocation = PayrollAllocation.objects.create(
-            movement=movement, payroll=payroll, amount=value,
-            principal_part=principal_part, interest_part=interest_part, installment=installment,
+            movement=movement,
+            payroll=payroll,
+            amount=value,
+            principal_part=principal_part,
+            interest_part=interest_part,
+            installment=installment,
         )
         if installment is not None:
             _rebuild_pending(movement)
@@ -286,7 +361,9 @@ class EmployeeMovementService:
         lock_document(allocation.movement)
         payroll = lock_document(allocation.payroll)
         if payroll.status != Payroll.Status.DRAFT:
-            raise ValidationError(_("La liquidación está contabilizada; no se pueden cambiar sus asignaciones."))
+            raise ValidationError(
+                _("La liquidación está contabilizada; no se pueden cambiar sus asignaciones.")
+            )
         allocation.delete()  # el post_delete reconstruye las cuotas pendientes
 
     @staticmethod
@@ -301,7 +378,9 @@ class EmployeeMovementService:
         if movement.status != EmployeeMovement.Status.POSTED:
             raise ValidationError(_("Solo se pueden anular movimientos contabilizados."))
         if movement.kind != EmployeeMovement.Kind.PAYMENT and movement.allocations.exists():
-            raise ValidationError(_("Quite las asignaciones a liquidaciones antes de anular el movimiento."))
+            raise ValidationError(
+                _("Quite las asignaciones a liquidaciones antes de anular el movimiento.")
+            )
         treasury_movement = getattr(movement.journal_entry, "treasury_movement", None)
         if treasury_movement is None:
             raise ValidationError(_("El movimiento no tiene un pago de tesorería asociado."))
@@ -314,13 +393,30 @@ class EmployeeMovementService:
     def cap_warning(payroll, cap: Decimal | None = None) -> str | None:
         """Alerta si anticipos y cuotas superan el tope; `cap` evita releer la configuración por cada liquidación."""
         if cap is None:
-            configured = GlobalHRSettings.objects.filter(pk=1).first()  # un GET no escribe: sin fila rige el valor por defecto
-            cap = configured.loan_deduction_cap_percent if configured else GlobalHRSettings._meta.get_field("loan_deduction_cap_percent").default
+            configured = GlobalHRSettings.objects.filter(
+                pk=1
+            ).first()  # un GET no escribe: sin fila rige el valor por defecto
+            cap = (
+                configured.loan_deduction_cap_percent
+                if configured
+                else GlobalHRSettings._meta.get_field("loan_deduction_cap_percent").default
+            )
         deductions = sum(
-            (a.amount for a in _allocations(payroll) if a.movement.kind != EmployeeMovement.Kind.PAYMENT), Decimal("0")
+            (
+                a.amount
+                for a in _allocations(payroll)
+                if a.movement.kind != EmployeeMovement.Kind.PAYMENT
+            ),
+            Decimal("0"),
         )
         if payroll.total_haberes and deductions > payroll.total_haberes * cap / Decimal("100"):
-            return str(_("Los descuentos por anticipos y préstamos superan el %(cap)s %% de la remuneración total.") % {"cap": cap.normalize()})
+            return str(
+                _(
+                    "Los descuentos por anticipos y préstamos "
+                    "superan el %(cap)s %% de la remuneración total."
+                )
+                % {"cap": cap.normalize()}
+            )
         return None
 
     @staticmethod
@@ -346,24 +442,35 @@ class EmployeeMovementService:
 
         lock_document(payroll)
         if payroll.status != Payroll.Status.POSTED:
-            raise ValidationError(_("Solo se puede registrar pago de liquidaciones contabilizadas."))
+            raise ValidationError(
+                _("Solo se puede registrar pago de liquidaciones contabilizadas.")
+            )
         settings = AccountingSettings.get_solo()
         if not settings or not settings.account_remuneraciones_por_pagar:
-            raise ValidationError(_("Falta configurar la cuenta Remuneraciones por Pagar en ajustes globales."))
+            raise ValidationError(
+                _("Falta configurar la cuenta Remuneraciones por Pagar en ajustes globales.")
+            )
 
         remaining = payroll_balance(payroll)
         if remaining <= 0:
-            raise ValidationError(_("El sueldo líquido ya ha sido pagado en su totalidad (incluyendo anticipos)."))
+            raise ValidationError(
+                _("El sueldo líquido ya ha sido pagado en su totalidad (incluyendo anticipos).")
+            )
         payment_amount = amount if amount is not None else remaining
         if payment_amount <= 0:
             raise ValidationError(_("El monto a pagar debe ser mayor a cero."))
         if payment_amount > remaining:
             raise ValidationError(
-                _("El monto a pagar (%(a)s) excede el saldo pendiente (%(r)s).") % {"a": payment_amount, "r": remaining}
+                _("El monto a pagar (%(a)s) excede el saldo pendiente (%(r)s).")
+                % {"a": payment_amount, "r": remaining}
             )
 
         account = TreasuryAccount.objects.get(pk=treasury_account_id)
-        method = PaymentMethod.objects.filter(pk=payment_method_id).first() if payment_method_id else None
+        method = (
+            PaymentMethod.objects.filter(pk=payment_method_id).first()
+            if payment_method_id
+            else None
+        )
         treasury_movement = TreasuryService.create_movement(
             amount=payment_amount,
             movement_type=TreasuryMovement.Type.OUTBOUND,
@@ -381,11 +488,20 @@ class EmployeeMovementService:
             created_by=created_by,
         )
         movement = EmployeeMovement.objects.create(
-            employee=payroll.employee, kind=EmployeeMovement.Kind.PAYMENT, date=payment_date, amount=payment_amount,
-            notes=notes, status=EmployeeMovement.Status.POSTED, journal_entry=treasury_movement.journal_entry,
+            employee=payroll.employee,
+            kind=EmployeeMovement.Kind.PAYMENT,
+            date=payment_date,
+            amount=payment_amount,
+            notes=notes,
+            status=EmployeeMovement.Status.POSTED,
+            journal_entry=treasury_movement.journal_entry,
         )
         PayrollAllocation.objects.create(
-            movement=movement, payroll=payroll, amount=payment_amount, principal_part=payment_amount, interest_part=0
+            movement=movement,
+            payroll=payroll,
+            amount=payment_amount,
+            principal_part=payment_amount,
+            interest_part=0,
         )
         return movement
 

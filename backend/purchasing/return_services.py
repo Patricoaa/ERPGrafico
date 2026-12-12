@@ -214,7 +214,10 @@ class PurchaseReturnService:
                     {
                         "date": return_doc.date,
                         "description": GlosaBuilder.build(
-                            GlosaBuilder.DEVOLUCION_FISICA, doc_id, supplier_name, total_inventory_reversal,
+                            GlosaBuilder.DEVOLUCION_FISICA,
+                            doc_id,
+                            supplier_name,
+                            total_inventory_reversal,
                         ),
                         "reference": return_doc.display_id,
                         "status": JournalEntry.State.DRAFT,

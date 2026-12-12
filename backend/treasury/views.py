@@ -158,6 +158,7 @@ class BankViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def overview(self, request, pk=None):
         """Centro de Bancos: vista unificada por banco (F5.2)."""
         from .selectors import BankSelector
+
         bank = self.get_object()
         return Response(BankSelector.get_overview(bank))
 
@@ -209,7 +210,9 @@ class BankViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         return super().partial_update(request, *args, **kwargs)
 
 
-class PaymentMethodViewSet(PosSessionLockMixin, EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class PaymentMethodViewSet(
+    PosSessionLockMixin, EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin
+):
     queryset = PaymentMethod.objects.all().order_by("name")
     serializer_class = PaymentMethodSerializer
     pagination_class = None  # Master data
@@ -258,7 +261,12 @@ class PaymentMethodViewSet(PosSessionLockMixin, EditPolicyMixin, viewsets.ModelV
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use PATCH is_active=false to archive
         return Response(
-            {"detail": "Hard delete not allowed for PaymentMethods. Use PATCH is_active=false to archive."},
+            {
+                "detail": (
+                    "Hard delete not allowed for PaymentMethods. "
+                    "Use PATCH is_active=false to archive."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -273,7 +281,13 @@ class TreasuryAccountFilterSet(FilterSet):
         fields = ["name", "account_type", "bank_id"]
 
 
-class TreasuryAccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class TreasuryAccountViewSet(
+    PosSessionLockMixin,
+    OptionalPaginationMixin,
+    EditPolicyMixin,
+    viewsets.ModelViewSet,
+    AuditHistoryMixin,
+):
     queryset = TreasuryAccount.objects.all().order_by("account_type", "name")
     serializer_class = TreasuryAccountSerializer
     pagination_class = StandardResultsSetPagination  # Master data, opt-in (ADR-0112)
@@ -286,11 +300,7 @@ class TreasuryAccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditP
     }
 
     def get_queryset(self):
-        qs = annotate_edit_usage(
-            super()
-            .get_queryset()
-            .select_related("bank", "account")
-        )
+        qs = annotate_edit_usage(super().get_queryset().select_related("bank", "account"))
         if self.action in {"list", "retrieve"}:
             qs = treasury_accounts_for_read(qs)
         exclude_id = self.request.query_params.get("exclude_id")
@@ -304,7 +314,12 @@ class TreasuryAccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditP
         if err:
             return err
         return Response(
-            {"detail": "Hard delete not allowed for TreasuryAccounts. Use PATCH is_active=false to archive."},
+            {
+                "detail": (
+                    "Hard delete not allowed for TreasuryAccounts. "
+                    "Use PATCH is_active=false to archive."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -373,7 +388,12 @@ class PaymentTerminalProviderViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
 
     def destroy(self, request, *args, **kwargs):
         return Response(
-            {"detail": "Hard delete not allowed for PaymentTerminalProviders. Use PATCH is_active=false to archive."},
+            {
+                "detail": (
+                    "Hard delete not allowed for PaymentTerminalProviders. "
+                    "Use PATCH is_active=false to archive."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -419,7 +439,9 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
         if self.action in {"list", "retrieve"}:
             qs = pos_terminals_for_read(qs)
         else:
-            qs = qs.select_related("default_treasury_account").prefetch_related("allowed_treasury_accounts")
+            qs = qs.select_related("default_treasury_account").prefetch_related(
+                "allowed_treasury_accounts"
+            )
         return qs.order_by("code")
 
     def destroy(self, request, *args, **kwargs):
@@ -427,15 +449,22 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
         Archivo pattern: hard DELETE not allowed, use PATCH is_active=false to archive.
         """
         return Response(
-            {"detail": "Hard delete not allowed for POSTerminals. Use PATCH is_active=false to archive."},
+            {
+                "detail": (
+                    "Hard delete not allowed for POSTerminals. "
+                    "Use PATCH is_active=false to archive."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def available_accounts(self, request, pk=None):
         terminal = self.get_object()
-        pm = request.query_params.get('payment_method')
-        accounts = terminal.get_accounts_for_method(pm) if pm else terminal.allowed_treasury_accounts.all()
+        pm = request.query_params.get("payment_method")
+        accounts = (
+            terminal.get_accounts_for_method(pm) if pm else terminal.allowed_treasury_accounts.all()
+        )
         return Response(TreasuryAccountSerializer(accounts, many=True).data)
 
     @action(detail=True, methods=["get"], url_path="allowed_payment_methods")
@@ -450,7 +479,9 @@ class POSTerminalViewSet(PosSessionLockMixin, viewsets.ModelViewSet, AuditHistor
         return Response(serializer.data)
 
 
-class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class TreasuryMovementViewSet(
+    EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixin
+):
     queryset = TreasuryMovement.objects.all().order_by("-date", "-created_at")
     serializer_class = TreasuryMovementSerializer
     # ADR-0158 §7: groups/ (the selector reads the same params as the list).
@@ -483,7 +514,9 @@ class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelV
     def get_queryset(self):
         from .selectors import TreasuryMovementSelector
 
-        return TreasuryMovementSelector.list_treasury_movements(self.queryset, self.request.query_params)
+        return TreasuryMovementSelector.list_treasury_movements(
+            self.queryset, self.request.query_params
+        )
 
     @action(detail=False, methods=["get"])
     def analytics(self, request):
@@ -509,18 +542,23 @@ class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelV
         super().perform_update(serializer)
         TreasuryService.update_related_document_status(serializer.instance)
 
-    @idempotent_endpoint(scope='treasury.movement.create')
+    @idempotent_endpoint(scope="treasury.movement.create")
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
             from .services import TreasuryService
-            instance = TreasuryService.create_movement_from_request(request, serializer.validated_data)
-            return Response(TreasuryMovementSerializer(instance).data, status=status.HTTP_201_CREATED)
+
+            instance = TreasuryService.create_movement_from_request(
+                request, serializer.validated_data
+            )
+            return Response(
+                TreasuryMovementSerializer(instance).data, status=status.HTTP_201_CREATED
+            )
         except ValidationError as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
 
     @idempotent_endpoint(scope="treasury.movement.register")
     @action(detail=False, methods=["post"])
@@ -554,6 +592,7 @@ class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelV
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -572,6 +611,7 @@ class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelV
     @action(detail=True, methods=["get"])
     def cancel_impact(self, request, pk=None):
         from .selectors import TreasuryMovementSelector
+
         movement = self.get_object()
         return Response(TreasuryMovementSelector.get_cancel_impact(movement))
 
@@ -596,15 +636,23 @@ class TreasuryMovementViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelV
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def register_return(self, request, pk=None):
         try:
             from treasury.return_services import TreasuryReturnService
+
             payment = self.get_object()
             rp = TreasuryReturnService.register_payment_return_from_request(request, payment)
-            return Response({'message': 'Devolución de pago registrada exitosamente', 'return_payment_id': rp.id, 'return_payment': TreasuryMovementSerializer(rp).data}, status=201)
+            return Response(
+                {
+                    "message": "Devolución de pago registrada exitosamente",
+                    "return_payment_id": rp.id,
+                    "return_payment": TreasuryMovementSerializer(rp).data,
+                },
+                status=201,
+            )
         except Exception as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
 
     @action(detail=True, methods=["get"])
     def suggestions(self, request, pk=None):
@@ -678,6 +726,7 @@ class BankStatementViewSet(
 
     def get_queryset(self):
         return BankStatementSelector.list_bank_statements(self.queryset, self.request.query_params)
+
     def get_serializer_class(self):
         if self.action == "list":
             return BankStatementListSerializer
@@ -696,7 +745,9 @@ class BankStatementViewSet(
         if not statement.file:
             raise NotFound("La cartola no tiene archivo original.")
         return FileResponse(
-            statement.file.open("rb"), as_attachment=True, filename=os.path.basename(statement.file.name)
+            statement.file.open("rb"),
+            as_attachment=True,
+            filename=os.path.basename(statement.file.name),
         )
 
     @action(detail=False, methods=["post"])
@@ -732,6 +783,7 @@ class BankStatementViewSet(
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             return Response(
                 {"error": f"Error al validar cartola: {str(e)}"},
@@ -791,23 +843,25 @@ class BankStatementViewSet(
         data, http_status = ReconciliationService.get_task_status_data(task_id)
         return Response(data, status=http_status)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:
             from .services import BankStatementService
+
             stmt = self.get_object()
             BankStatementService.confirm_from_request(request, stmt)
             return Response(BankStatementSerializer(stmt).data)
         except ValueError as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
         except ValidationError as e:
-            return Response({'error': ' '.join(e.messages)}, status=400)
+            return Response({"error": " ".join(e.messages)}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
 
 
 class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
     """ViewSet for bank statement lines"""
+
     action_permissions = {
         "confirm": "treasury.confirm_bankstatement",
         # Edit via POST → change_*
@@ -818,66 +872,78 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
         "bulk_restore": "treasury.change_bankstatementline",
     }
 
-    queryset = BankStatementLine.objects.all().select_related(
-        "statement", "reconciled_by", "reconciliation_match", "reconciliation_match__difference_journal_entry"
-    ).prefetch_related(
-        "reconciliation_match__movements__terminal_batch",
-        "reconciliation_match__movements__contact",
-        "reconciliation_match__movements__invoice__contact",
-        "reconciliation_match__movements__invoice__sale_order__customer",
-        "reconciliation_match__movements__invoice__purchase_order__supplier",
-        "reconciliation_match__movements__sale_order__customer",
-        "reconciliation_match__movements__purchase_order__supplier",
-        "reconciliation_match__movements__journal_entry",
-        "reconciliation_match__movements__account",
-        "reconciliation_match__movements__from_account__account",
-        "reconciliation_match__movements__to_account__account",
-        "reconciliation_match__movements__payment_method_new",
-        "reconciliation_match__movements__reconciled_by",
-        "reconciliation_match__movements__created_by",
-        "reconciliation_match__movements__bank_statement_line__statement",
-        "reconciliation_match__movements__card_purchase_group__partner",
-        "matched_movements__terminal_batch",
-        "matched_movements__contact",
-        "matched_movements__invoice__contact",
-        "matched_movements__invoice__sale_order__customer",
-        "matched_movements__invoice__purchase_order__supplier",
-        "matched_movements__sale_order__customer",
-        "matched_movements__purchase_order__supplier",
-        "matched_movements__journal_entry",
-        "matched_movements__account",
-        "matched_movements__from_account__account",
-        "matched_movements__to_account__account",
-        "matched_movements__payment_method_new",
-        "matched_movements__reconciled_by",
-        "matched_movements__created_by",
-        "matched_movements__bank_statement_line__statement",
-        "matched_movements__card_purchase_group__partner",
+    queryset = (
+        BankStatementLine.objects.all()
+        .select_related(
+            "statement",
+            "reconciled_by",
+            "reconciliation_match",
+            "reconciliation_match__difference_journal_entry",
+        )
+        .prefetch_related(
+            "reconciliation_match__movements__terminal_batch",
+            "reconciliation_match__movements__contact",
+            "reconciliation_match__movements__invoice__contact",
+            "reconciliation_match__movements__invoice__sale_order__customer",
+            "reconciliation_match__movements__invoice__purchase_order__supplier",
+            "reconciliation_match__movements__sale_order__customer",
+            "reconciliation_match__movements__purchase_order__supplier",
+            "reconciliation_match__movements__journal_entry",
+            "reconciliation_match__movements__account",
+            "reconciliation_match__movements__from_account__account",
+            "reconciliation_match__movements__to_account__account",
+            "reconciliation_match__movements__payment_method_new",
+            "reconciliation_match__movements__reconciled_by",
+            "reconciliation_match__movements__created_by",
+            "reconciliation_match__movements__bank_statement_line__statement",
+            "reconciliation_match__movements__card_purchase_group__partner",
+            "matched_movements__terminal_batch",
+            "matched_movements__contact",
+            "matched_movements__invoice__contact",
+            "matched_movements__invoice__sale_order__customer",
+            "matched_movements__invoice__purchase_order__supplier",
+            "matched_movements__sale_order__customer",
+            "matched_movements__purchase_order__supplier",
+            "matched_movements__journal_entry",
+            "matched_movements__account",
+            "matched_movements__from_account__account",
+            "matched_movements__to_account__account",
+            "matched_movements__payment_method_new",
+            "matched_movements__reconciled_by",
+            "matched_movements__created_by",
+            "matched_movements__bank_statement_line__statement",
+            "matched_movements__card_purchase_group__partner",
+        )
     )
     serializer_class = BankStatementLineSerializer
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
         from .selectors import BankStatementSelector
-        return BankStatementSelector.list_statement_lines(super().get_queryset(), self.request.query_params)
 
-    @idempotent_endpoint(scope='treasury.reconciliation.match')
-    @action(detail=False, methods=['post'])
+        return BankStatementSelector.list_statement_lines(
+            super().get_queryset(), self.request.query_params
+        )
+
+    @idempotent_endpoint(scope="treasury.reconciliation.match")
+    @action(detail=False, methods=["post"])
     def match_group(self, request):
         try:
             from .matching_service import MatchingService
+
             group = MatchingService.create_match_group_from_request(request)
-            return Response({'message': 'Grupo creado', 'group_id': group.id})
+            return Response({"message": "Grupo creado", "group_id": group.id})
         except ValueError as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
 
     @action(detail=False, methods=["post"])
     def bulk_restore(self, request):
         """Vuelve a incluir en la conciliación las líneas excluidas de la selección."""
         try:
             from treasury.services import BankStatementService
+
             count = BankStatementService.bulk_restore_from_request(request)
             return Response({"message": f"{count} movimientos incluidos"})
         except ValueError as e:
@@ -888,6 +954,7 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
         """Exclude multiple lines from reconciliation"""
         try:
             from treasury.services import BankStatementService
+
             count = BankStatementService.bulk_exclude_from_request(request)
             return Response({"message": f"{count} movimientos excluidos"})
         except ValueError as e:
@@ -924,16 +991,17 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
         try:
             from .matching_service import MatchingService
+
             confirmed_line = MatchingService.confirm_match_from_request(request, self.get_object())
             return Response(BankStatementLineSerializer(confirmed_line).data)
         except ValueError as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
 
     @action(detail=True, methods=["post"])
     def unmatch(self, request, pk=None):
@@ -974,6 +1042,7 @@ class ReconciliationSettingsViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def for_account(self, request):
         from .services import TreasuryService
+
         settings = TreasuryService.get_or_create_reconciliation_settings()
         return Response(ReconciliationSettingsSerializer(settings).data)
 
@@ -1039,14 +1108,16 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["get"])
     def current(self, request):
         from .selectors import POSSelector
+
         session = POSSelector.get_current_session(request.user)
         if session:
-            return Response(POSSessionSerializer(session, context={'request': request}).data)
+            return Response(POSSessionSerializer(session, context={"request": request}).data)
         return Response({"session": None})
 
     @action(detail=False, methods=["get"])
     def justify_options(self, request):
         from .selectors import POSSelector
+
         return Response(POSSelector.get_justify_options())
 
     @action(detail=True, methods=["post"])
@@ -1098,24 +1169,37 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
     def open_session(self, request):
         try:
             from .pos_service import POSService
+
             session = POSService.open_session_from_request(request)
-            return Response(POSSessionSerializer(session, context={'request': request}).data, status=status.HTTP_201_CREATED)
+            return Response(
+                POSSessionSerializer(session, context={"request": request}).data,
+                status=status.HTTP_201_CREATED,
+            )
         except ValidationError as e:
-            return Response({'error': str(getattr(e, 'message', e))}, status=400)
+            return Response({"error": str(getattr(e, "message", e))}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
-    @action(detail=True, methods=['post'])
+            return Response({"error": str(e)}, status=500)
+
+    @action(detail=True, methods=["post"])
     def close_session(self, request, pk=None):
         try:
             from .pos_service import POSService
+
             session, audit = POSService.close_session_from_request(request, self.get_object())
-            return Response({'session': POSSessionSerializer(session, context={'request': request}).data, 'audit': POSSessionAuditSerializer(audit).data, 'message': 'Sesión de POS cerrada correctamente'})
+            return Response(
+                {
+                    "session": POSSessionSerializer(session, context={"request": request}).data,
+                    "audit": POSSessionAuditSerializer(audit).data,
+                    "message": "Sesión de POS cerrada correctamente",
+                }
+            )
         except APIException:
             raise
         except ValidationError as e:
-            return Response({'error': str(getattr(e, 'message', e))}, status=400)
+            return Response({"error": str(getattr(e, "message", e))}, status=400)
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
+
     @action(detail=True, methods=["get"])
     def summary(self, request, pk=None):
         """Get detailed summary of sales in this session (X/Z Report data)"""
@@ -1145,17 +1229,25 @@ class POSSessionViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(build_activity(self.get_object()))
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def register_manual_movement(self, request, pk=None):
         try:
             from .pos_service import POSService
+
             session = self.get_object()
             POSService.register_manual_movement_from_request(request, session)
-            return Response({'session': POSSessionSerializer(session, context={'request': request}).data, 'message': 'Movimiento registrado correctamente'})
+            return Response(
+                {
+                    "session": POSSessionSerializer(session, context={"request": request}).data,
+                    "message": "Movimiento registrado correctamente",
+                }
+            )
         except APIException:
             raise
         except Exception as e:
-            return Response({'error': str(e)}, status=500)
+            return Response({"error": str(e)}, status=500)
+
+
 class CheckViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
     pagination_class = StandardResultsSetPagination
     """CRUD + transiciones de estado para cheques recibidos."""
@@ -1209,7 +1301,9 @@ class CheckViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
 
         check = self.get_object()
         try:
-            check = CheckService.deposit(check, request.data["deposit_account"], created_by=request.user)
+            check = CheckService.deposit(
+                check, request.data["deposit_account"], created_by=request.user
+            )
         except (ValidationError, TreasuryAccount.DoesNotExist, KeyError) as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(self.get_serializer(check).data)
@@ -1291,11 +1385,13 @@ class TreasuryDashboardViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get"])
     def stats(self, request):
         from .selectors import TreasuryDashboardSelector
+
         return Response(TreasuryDashboardSelector.get_stats())
 
     @action(detail=False, methods=["get"])
     def accounts(self, request):
         from .selectors import TreasuryDashboardSelector
+
         return Response(TreasuryDashboardSelector.list_dashboard_accounts())
 
     @action(detail=False, methods=["get"])
@@ -1319,6 +1415,7 @@ class TreasuryDashboardViewSet(viewsets.ViewSet):
 
         from .selectors import TreasuryDashboardSelector
         from .serializers import CashFlowSerializer
+
         ft = request.query_params.get("flow_type", "all")
         df_str = request.query_params.get("date_from")
         dt_str = request.query_params.get("date_to")
@@ -1327,15 +1424,17 @@ class TreasuryDashboardViewSet(viewsets.ViewSet):
         dt = _date.fromisoformat(dt_str) if dt_str else None
         res = TreasuryDashboardSelector.get_cash_flows(ft, df, dt, acc_id)
         return Response(CashFlowSerializer(res, many=True).data)
-    @idempotent_endpoint(scope='treasury.transfer.register')
-    @action(detail=False, methods=['post'])
+
+    @idempotent_endpoint(scope="treasury.transfer.register")
+    @action(detail=False, methods=["post"])
     def register_transfer(self, request):
         try:
             from .services import TreasuryService
+
             movement = TreasuryService.register_internal_transfer_from_request(request)
-            return Response({'message': 'Traspaso registrado correctamente', 'id': movement.id})
+            return Response({"message": "Traspaso registrado correctamente", "id": movement.id})
         except Exception as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
 
 
 class TerminalBatchViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
@@ -1364,6 +1463,7 @@ class TerminalBatchViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryM
         qs = super().get_queryset()
 
         from django.utils.dateparse import parse_date
+
         if raw := self.request.query_params.get("date_from"):
             if d := parse_date(raw):
                 qs = qs.filter(sales_date__gte=d)
@@ -1397,16 +1497,20 @@ class TerminalBatchViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryM
             traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def generate_invoice(self, request):
         try:
             from .services import TerminalBatchService
+
             invoice = TerminalBatchService.generate_monthly_invoice_from_request(request)
             if not invoice:
-                return Response({'message': 'No hay lotes para facturar.'}, status=404)
-            return Response({'message': 'Factura generada', 'invoice_id': invoice.id, 'number': invoice.number}, status=201)
+                return Response({"message": "No hay lotes para facturar."}, status=404)
+            return Response(
+                {"message": "Factura generada", "invoice_id": invoice.id, "number": invoice.number},
+                status=201,
+            )
         except Exception as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
 
 
 # ── F2.11: Créditos bancarios (BankLoan + LoanInstallment) ──────────────────
@@ -1461,10 +1565,15 @@ class BankLoanViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin)
         from rest_framework.exceptions import ValidationError
 
         from .loan_service import LoanService
+
         try:
-            self._just_created = LoanService.create_loan_from_request(self.request.user, serializer.validated_data)
+            self._just_created = LoanService.create_loan_from_request(
+                self.request.user, serializer.validated_data
+            )
         except DjangoValidationError as e:
-            raise ValidationError(e.message_dict if hasattr(e, 'message_dict') else e.messages) from e
+            raise ValidationError(
+                e.message_dict if hasattr(e, "message_dict") else e.messages
+            ) from e
 
     def create(self, request, *args, **kwargs):
         write_serializer = self.get_serializer(data=request.data)
@@ -1483,29 +1592,35 @@ class BankLoanViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin)
                 e.message_dict if hasattr(e, "message_dict") else e.messages
             ) from e
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def disburse(self, request, pk=None):
         from .loan_service import LoanService
+
         payload = DisburseLoanActionSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         try:
-            loan = LoanService.disburse_from_request(request, self.get_object(), payload.validated_data)
+            loan = LoanService.disburse_from_request(
+                request, self.get_object(), payload.validated_data
+            )
             loan = self.get_queryset().get(pk=loan.pk)
             return Response(self.get_serializer(loan).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def prepay(self, request, pk=None):
         from .loan_service import LoanService
+
         payload = PrepayLoanActionSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         try:
-            loan = LoanService.prepay_from_request(request, self.get_object(), payload.validated_data)
+            loan = LoanService.prepay_from_request(
+                request, self.get_object(), payload.validated_data
+            )
             loan = self.get_queryset().get(pk=loan.pk)
             return Response(self.get_serializer(loan).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
     @action(detail=True, methods=["get"])
     def schedule(self, request, pk=None):
@@ -1553,7 +1668,11 @@ class CreditLineViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use PATCH is_active=false to archive
         return Response(
-            {"detail": "Hard delete not allowed for CreditLines. Use PATCH is_active=false to archive."},
+            {
+                "detail": (
+                    "Hard delete not allowed for CreditLines. Use PATCH is_active=false to archive."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -1604,14 +1723,15 @@ class LoanInstallmentViewSet(EditPolicyMixin, viewsets.ModelViewSet):
             "loan", "loan__lender", "payment_movement"
         ).order_by("loan", "number")
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
         from .loan_service import LoanService
+
         try:
             inst = LoanService.pay_installment_from_request(request, self.get_object())
             return Response(self.get_serializer(inst).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
 
 # ── F3.5: Tarjeta de crédito propia — estados de cuenta ─────────────────────
@@ -1691,23 +1811,25 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
                 e.message_dict if hasattr(e, "message_dict") else e.messages
             ) from e
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
         from .card_service import CardService
+
         try:
             stmt = CardService.pay_statement_from_request(request, self.get_object())
             return Response(self.get_serializer(stmt).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
-    @action(detail=True, methods=['post'], url_path='apply-charges')
+    @action(detail=True, methods=["post"], url_path="apply-charges")
     def apply_charges(self, request, pk=None):
         from .card_service import CardService
+
         try:
             stmt = CardService.apply_charges_from_request(request, self.get_object())
             return Response(self.get_serializer(stmt).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
@@ -1735,23 +1857,25 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
         stmt.refresh_from_db()
         return Response(self.get_serializer(stmt).data)
 
-    @action(detail=True, methods=['post'], url_path='reapply-charges')
+    @action(detail=True, methods=["post"], url_path="reapply-charges")
     def reapply_charges(self, request, pk=None):
         from .card_service import CardService
+
         try:
             stmt = CardService.reapply_charges_from_request(request, self.get_object())
             return Response(self.get_serializer(stmt).data)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
-    @action(detail=False, methods=['get'], url_path='unbilled-charges')
+    @action(detail=False, methods=["get"], url_path="unbilled-charges")
     def unbilled_charges(self, request):
         from datetime import date as _date
 
         from .selectors import CardSelector
-        acc_id = request.query_params.get('card_account')
-        bank_id = request.query_params.get('bank')
-        c_date_str = request.query_params.get('cut_off_date')
+
+        acc_id = request.query_params.get("card_account")
+        bank_id = request.query_params.get("bank")
+        c_date_str = request.query_params.get("cut_off_date")
         c_date = _date.fromisoformat(c_date_str) if c_date_str else None
         return Response(
             CardSelector.get_unbilled_charges_data(
@@ -1765,51 +1889,70 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
     def add_charge(self, request):
         """Agrega un cargo no facturado a una tarjeta de crédito."""
         from .card_service import CardService
+
         try:
             data = CardService.add_unbilled_charge_from_payload(request.data, request.user)
             return Response(data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['post'], url_path='update-charge')
+    @action(detail=False, methods=["post"], url_path="update-charge")
     def update_charge(self, request):
         from .card_service import CardService
+
         try:
             data = CardService.update_charge_from_request(request)
-            return Response({'id': data['id'], 'amount': str(data['amount']), 'date': data['date'], 'charge_type': data['charge_type'], 'charge_type_display': data['charge_type_display'], 'description': data.get('description', ''), 'reference': '', 'source': 'pending', 'from_account_name': None, 'partner_name': None})
+            return Response(
+                {
+                    "id": data["id"],
+                    "amount": str(data["amount"]),
+                    "date": data["date"],
+                    "charge_type": data["charge_type"],
+                    "charge_type_display": data["charge_type_display"],
+                    "description": data.get("description", ""),
+                    "reference": "",
+                    "source": "pending",
+                    "from_account_name": None,
+                    "partner_name": None,
+                }
+            )
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
-    @action(detail=False, methods=['post'], url_path='delete-charge')
+    @action(detail=False, methods=["post"], url_path="delete-charge")
     def delete_charge(self, request):
         from .card_service import CardService
+
         try:
             CardService.delete_charge_from_request(request)
             return Response(status=204)
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
     @action(detail=False, methods=["post"], url_path="bill-charges")
     def bill_charges(self, request):
         """Factura los cargos no facturados de una tarjeta de crédito."""
         from .card_service import CardService
+
         try:
             result = CardService.bill_charges_from_payload(request.data, request.user)
             return Response(result, status=status.HTTP_201_CREATED)
         except ValidationError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def analytics(self, request):
         from .card_analytics import CardAnalyticsService
-        acc_id = request.query_params.get('card_account')
-        months = int(request.query_params.get('months', '12'))
-        gran = request.query_params.get('granularity', 'month')
+
+        acc_id = request.query_params.get("card_account")
+        months = int(request.query_params.get("months", "12"))
+        gran = request.query_params.get("granularity", "month")
         return Response(CardAnalyticsService.get_consolidated_hub_data(acc_id, months, gran))
 
-    @action(detail=True, methods=['get'], url_path='charges')
+    @action(detail=True, methods=["get"], url_path="charges")
     def charges(self, request, pk=None):
         from .selectors import CardSelector
+
         return Response(CardSelector.get_statement_charges(self.get_object()))
 
     @action(detail=True, methods=["post"], url_path="reverse")
@@ -1875,7 +2018,9 @@ class TerminalSaleViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(terminal_sales_summary(self.get_queryset()))
 
 
-class TerminalSyncRunViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class TerminalSyncRunViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
     """Historial de ejecuciones de sincronización y disparo manual."""
 
     pagination_class = StandardResultsSetPagination
@@ -1900,7 +2045,9 @@ class TerminalSyncRunViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, v
         body.is_valid(raise_exception=True)
         try:
             runs = terminal_sync_service.start_manual_runs(
-                request.user, body.validated_data.get("start_date"), body.validated_data.get("end_date")
+                request.user,
+                body.validated_data.get("start_date"),
+                body.validated_data.get("end_date"),
             )
         except ValidationError as e:
             return Response({"detail": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)

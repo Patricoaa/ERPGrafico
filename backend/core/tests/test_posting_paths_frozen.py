@@ -155,7 +155,9 @@ def test_names_methods_with_their_class():
 
 BASELINE = Path(__file__).parent / "data" / "posting_paths.txt"
 SANCTIONED = "accounting/services.py::JournalEntryService.post_entry"
-SKIPPED_RE = re.compile(r"(^|/)(venv|\.venv|tests|migrations)/|(^|/)tests?[_.][^/]*py$|(^|/)tests\.py$")
+SKIPPED_RE = re.compile(
+    r"(^|/)(venv|\.venv|tests|migrations)/|(^|/)tests?[_.][^/]*py$|(^|/)tests\.py$"
+)
 
 
 def current_posting_paths() -> set[str]:

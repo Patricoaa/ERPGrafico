@@ -29,7 +29,9 @@ def _creates_stock_move_for_note(
     if include_advanced:
         return bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
     # Workshop manufacturables get their OT instead (ADR-0204).
-    is_advanced_mfg = product.product_type == "MANUFACTURABLE" and not product.allows_immediate_delivery
+    is_advanced_mfg = (
+        product.product_type == "MANUFACTURABLE" and not product.allows_immediate_delivery
+    )
     return (
         bool(product.track_inventory) or product.strategy.requires_manufacturing_profile
     ) and not is_advanced_mfg
@@ -58,6 +60,7 @@ class NoteCheckoutService:
         notes = request.data.get("notes", "")
 
         from django.core.exceptions import ValidationError
+
         if not all([warehouse_id, date, line_data]):
             raise ValidationError("Faltan datos requeridos (bodega, fecha o líneas)")
 
@@ -104,7 +107,11 @@ class NoteCheckoutService:
                 continue
 
             product = Product.objects.get(id=product_id)
-            if is_credit and is_sale and not (product.track_inventory and product.strategy.allows_stock_moves):
+            if (
+                is_credit
+                and is_sale
+                and not (product.track_inventory and product.strategy.allows_stock_moves)
+            ):
                 raise ValidationError(
                     f"El producto '{product.name}' no controla stock y no puede devolverse físicamente."
                 )
@@ -131,7 +138,9 @@ class NoteCheckoutService:
             )
 
         if not items_for_logistics:
-            raise ValidationError("Debe especificar al menos una línea válida para procesar logística.")
+            raise ValidationError(
+                "Debe especificar al menos una línea válida para procesar logística."
+            )
 
         if is_credit:
             if is_sale:
@@ -327,7 +336,11 @@ class NoteCheckoutService:
 
             if tax_amount == 0 and not is_exempt:
                 # Tasa de la línea original si existe; si no, IVA por defecto (antes: NameError)
-                orig_line = workflow.sale_order.lines.filter(product=product).first() if workflow.sale_order else None
+                orig_line = (
+                    workflow.sale_order.lines.filter(product=product).first()
+                    if workflow.sale_order
+                    else None
+                )
                 tax_rate = getattr(orig_line, "tax_rate", None) or Decimal("19.00")
 
                 tax_amount = (unit_price * (tax_rate / 100)).quantize(
@@ -763,8 +776,12 @@ class NoteCheckoutService:
         entry = JournalEntry.objects.create(
             date=invoice.date,
             description=GlosaBuilder.build(
-                GlosaBuilder.NOTA_CREDITO if invoice.dte_type == Invoice.DTEType.NOTA_CREDITO else GlosaBuilder.NOTA_DEBITO,
-                doc_ref, partner_name, total_amount,
+                GlosaBuilder.NOTA_CREDITO
+                if invoice.dte_type == Invoice.DTEType.NOTA_CREDITO
+                else GlosaBuilder.NOTA_DEBITO,
+                doc_ref,
+                partner_name,
+                total_amount,
             ),
             reference=f"WORKFLOW-{workflow.id}",
             status=JournalEntry.State.DRAFT,

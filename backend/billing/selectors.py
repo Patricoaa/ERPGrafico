@@ -25,59 +25,78 @@ class InvoiceSelectorExt:
     @staticmethod
     def get_queryset_from_request(view, request):
 
-
         from .models import Invoice
 
         # groups/ (ADR-0158 §7) must see the same filtered list as `list`.
-        is_list = view.action in ['list', 'groups', 'debit_notes_list', 'credit_notes_list', 'unpaid_invoices', 'dashboard_stats']
+        is_list = view.action in [
+            "list",
+            "groups",
+            "debit_notes_list",
+            "credit_notes_list",
+            "unpaid_invoices",
+            "dashboard_stats",
+        ]
 
         if is_list:
             qs = Invoice.objects.select_related(
-                'contact',
-                'sale_order__customer',
-                'purchase_order__supplier',
-                'journal_entry',
+                "contact",
+                "sale_order__customer",
+                "purchase_order__supplier",
+                "journal_entry",
             ).prefetch_related(
-                'payments__allocations',
-                'payment_allocations__treasury_movement',
-                'lines__product',
+                "payments__allocations",
+                "payment_allocations__treasury_movement",
+                "lines__product",
             )
         else:
             qs = Invoice.objects.select_related(
-                'contact',
-                'journal_entry',
-                'sale_order__customer',
-                'purchase_order__supplier',
-                'corrected_invoice',
+                "contact",
+                "journal_entry",
+                "sale_order__customer",
+                "purchase_order__supplier",
+                "corrected_invoice",
             )
         if is_list:
-            d_type = request.query_params.get('document_type')
-            inv_type = request.query_params.get('invoice_type')
-            is_purch = request.query_params.get('is_purchase')
-            stat = request.query_params.get('status')
-            part = request.query_params.get('partner')
-            df = request.query_params.get('date_from')
-            dt = request.query_params.get('date_to')
-            is_boleta = request.query_params.get('is_boleta')
-            if d_type: qs = qs.filter(document_type=d_type)
-            if inv_type: qs = qs.filter(invoice_type=inv_type)
+            d_type = request.query_params.get("document_type")
+            inv_type = request.query_params.get("invoice_type")
+            is_purch = request.query_params.get("is_purchase")
+            stat = request.query_params.get("status")
+            part = request.query_params.get("partner")
+            df = request.query_params.get("date_from")
+            dt = request.query_params.get("date_to")
+            is_boleta = request.query_params.get("is_boleta")
+            if d_type:
+                qs = qs.filter(document_type=d_type)
+            if inv_type:
+                qs = qs.filter(invoice_type=inv_type)
             if is_purch:
-                if is_purch.lower() == 'true':
+                if is_purch.lower() == "true":
                     qs = qs.filter(purchase_order__isnull=False)
                 else:
                     qs = qs.filter(sale_order__isnull=False)
-            if stat: qs = qs.filter(status=stat)
-            if part: qs = qs.filter(partner_id=part)
+            if stat:
+                qs = qs.filter(status=stat)
+            if part:
+                qs = qs.filter(partner_id=part)
             from django.utils.dateparse import parse_date
-            if df and (d := parse_date(df)): qs = qs.filter(date__gte=d)
-            if dt and (d := parse_date(dt)): qs = qs.filter(date__lte=d)
-            if is_boleta: qs = qs.filter(document_type__in=['39', '41']) if is_boleta.lower() == 'true' else qs.exclude(document_type__in=['39', '41'])
-        return qs.order_by('-date', '-id')
+
+            if df and (d := parse_date(df)):
+                qs = qs.filter(date__gte=d)
+            if dt and (d := parse_date(dt)):
+                qs = qs.filter(date__lte=d)
+            if is_boleta:
+                qs = (
+                    qs.filter(document_type__in=["39", "41"])
+                    if is_boleta.lower() == "true"
+                    else qs.exclude(document_type__in=["39", "41"])
+                )
+        return qs.order_by("-date", "-id")
 
     @staticmethod
     def get_serialized_payments(invoice):
         from treasury.serializers import TreasuryMovementSerializer
-        payments = invoice.payments.select_related('journal_entry', 'account').order_by('date')
+
+        payments = invoice.payments.select_related("journal_entry", "account").order_by("date")
         return TreasuryMovementSerializer(payments, many=True).data
 
     @staticmethod
@@ -98,7 +117,9 @@ class InvoiceSelectorExt:
         for il, item in zip(invoice_lines, data, strict=True):
             net = nets.get(il.pk, Decimal("0"))
             item["subtotal_net"] = str(net)
-            item["unit_price_net"] = str((net / il.quantity).quantize(Decimal("0.01"))) if il.quantity else "0"
+            item["unit_price_net"] = (
+                str((net / il.quantity).quantize(Decimal("0.01"))) if il.quantity else "0"
+            )
 
     @staticmethod
     def get_lines(invoice):
@@ -110,7 +131,9 @@ class InvoiceSelectorExt:
         from purchasing.serializers import PurchaseLineSerializer
         from sales.serializers import SaleLineSerializer
 
-        invoice_lines = list(invoice.lines.select_related("sale_line__order", "purchase_line__order", "product"))
+        invoice_lines = list(
+            invoice.lines.select_related("sale_line__order", "purchase_line__order", "product")
+        )
         if invoice_lines:
             data = []
             for il in invoice_lines:
@@ -123,42 +146,72 @@ class InvoiceSelectorExt:
                     if order:
                         order_id = order.id
                         order_display = order.display_id
-                        order_ref = {"label": "sales.saleorder", "id": order.id, "display": order.display_id}
+                        order_ref = {
+                            "label": "sales.saleorder",
+                            "id": order.id,
+                            "display": order.display_id,
+                        }
                 elif il.purchase_line_id:
                     item = dict(PurchaseLineSerializer(il.purchase_line).data)
                     order = il.purchase_line.order
                     if order:
                         order_id = order.id
                         order_display = order.display_id
-                        order_ref = {"label": "purchasing.purchaseorder", "id": order.id, "display": order.display_id}
+                        order_ref = {
+                            "label": "purchasing.purchaseorder",
+                            "id": order.id,
+                            "display": order.display_id,
+                        }
                 else:
                     prod = il.product
-                    item = {"id": il.id, "product": il.product_id, "product_id": il.product_id,
-                            "product_name": il.description, "description": il.description,
-                            "product_type": prod.product_type if prod else None,
-                            "track_inventory": bool(prod and prod.track_inventory and prod.strategy.allows_stock_moves),
-                            "unit_price": il.unit_price, "tax_rate": il.tax_rate}
+                    item = {
+                        "id": il.id,
+                        "product": il.product_id,
+                        "product_id": il.product_id,
+                        "product_name": il.description,
+                        "description": il.description,
+                        "product_type": prod.product_type if prod else None,
+                        "track_inventory": bool(
+                            prod and prod.track_inventory and prod.strategy.allows_stock_moves
+                        ),
+                        "unit_price": il.unit_price,
+                        "tax_rate": il.tax_rate,
+                    }
                     if invoice.sale_order_id:
                         order_id = invoice.sale_order_id
                         order_display = invoice.sale_order.display_id
-                        order_ref = {"label": "sales.saleorder", "id": order_id, "display": order_display}
+                        order_ref = {
+                            "label": "sales.saleorder",
+                            "id": order_id,
+                            "display": order_display,
+                        }
                     elif invoice.purchase_order_id:
                         order_id = invoice.purchase_order_id
                         order_display = invoice.purchase_order.display_id
-                        order_ref = {"label": "purchasing.purchaseorder", "id": order_id, "display": order_display}
-                item.update({
-                    "id": item.get("id") or il.id,
-                    "unit_price": item.get("unit_price") if item.get("unit_price") is not None else (il.unit_price if il.unit_price is not None else item.get("unit_cost")),
-                    "invoice_line_id": il.id,
-                    "corrected_line": il.corrected_line_id,
-                    "quantity": il.quantity,
-                    "subtotal": il.subtotal,
-                    "delivery_line": il.delivery_line_id,
-                    "receipt_line": il.receipt_line_id,
-                    "order": order_ref,
-                    "order_id": order_id,
-                    "order_display": order_display,
-                })
+                        order_ref = {
+                            "label": "purchasing.purchaseorder",
+                            "id": order_id,
+                            "display": order_display,
+                        }
+                item.update(
+                    {
+                        "id": item.get("id") or il.id,
+                        "unit_price": item.get("unit_price")
+                        if item.get("unit_price") is not None
+                        else (
+                            il.unit_price if il.unit_price is not None else item.get("unit_cost")
+                        ),
+                        "invoice_line_id": il.id,
+                        "corrected_line": il.corrected_line_id,
+                        "quantity": il.quantity,
+                        "subtotal": il.subtotal,
+                        "delivery_line": il.delivery_line_id,
+                        "receipt_line": il.receipt_line_id,
+                        "order": order_ref,
+                        "order_id": order_id,
+                        "order_display": order_display,
+                    }
+                )
                 data.append(item)
             InvoiceSelectorExt._add_net_amounts(invoice, invoice_lines, data)
             if invoice.dte_type == invoice.DTEType.NOTA_CREDITO:
@@ -169,9 +222,17 @@ class InvoiceSelectorExt:
         is_note = invoice.dte_type in (invoice.DTEType.NOTA_CREDITO, invoice.DTEType.NOTA_DEBITO)
         if invoice.sale_order_id:
             lines = invoice.sale_order.lines.all()
-            lines = lines.filter(related_note=invoice) if is_note else lines.filter(related_note__isnull=True)
+            lines = (
+                lines.filter(related_note=invoice)
+                if is_note
+                else lines.filter(related_note__isnull=True)
+            )
             data = SaleLineSerializer(lines, many=True).data
-            order_ref = {"label": "sales.saleorder", "id": invoice.sale_order_id, "display": invoice.sale_order.display_id}
+            order_ref = {
+                "label": "sales.saleorder",
+                "id": invoice.sale_order_id,
+                "display": invoice.sale_order.display_id,
+            }
             for row in data:
                 row["order"] = order_ref
                 row["order_id"] = invoice.sale_order_id
@@ -179,9 +240,17 @@ class InvoiceSelectorExt:
             return data
         if invoice.purchase_order_id:
             lines = invoice.purchase_order.lines.all()
-            lines = lines.filter(related_note=invoice) if is_note else lines.filter(related_note__isnull=True)
+            lines = (
+                lines.filter(related_note=invoice)
+                if is_note
+                else lines.filter(related_note__isnull=True)
+            )
             data = PurchaseLineSerializer(lines, many=True).data
-            order_ref = {"label": "purchasing.purchaseorder", "id": invoice.purchase_order_id, "display": invoice.purchase_order.display_id}
+            order_ref = {
+                "label": "purchasing.purchaseorder",
+                "id": invoice.purchase_order_id,
+                "display": invoice.purchase_order.display_id,
+            }
             for row in data:
                 row["order"] = order_ref
                 row["order_id"] = invoice.purchase_order_id
@@ -198,13 +267,17 @@ class InvoiceSelectorExt:
 
         if note.sale_order_id:
             from sales.models import SaleReturnLine as ReturnLine
+
             field, related = "quantity_delivered", "return_doc__credit_note"
         else:
             from purchasing.models import PurchaseReturnLine as ReturnLine
+
             field, related = "quantity_received", "return_doc__credit_note"
         returned = dict(
-            ReturnLine.objects.filter(**{related: note}).exclude(return_doc__status="CANCELLED")
-            .values_list("product_id").annotate(t=Sum("quantity"))
+            ReturnLine.objects.filter(**{related: note})
+            .exclude(return_doc__status="CANCELLED")
+            .values_list("product_id")
+            .annotate(t=Sum("quantity"))
         )
         for item in data:
             product_id = item.get("product_id") or item.get("product")
@@ -295,13 +368,25 @@ class InvoiceableLinesSelector:
         if is_sale:
             from sales.models import SaleDeliveryLine as FulfilLine
             from sales.models import SaleOrder as Order
+
             partner_field, line_field, fulfil_field, doc_field, qty_field = (
-                "customer", "sale_line", "delivery_line", "delivery", "quantity")
+                "customer",
+                "sale_line",
+                "delivery_line",
+                "delivery",
+                "quantity",
+            )
         else:
             from purchasing.models import PurchaseOrder as Order
             from purchasing.models import PurchaseReceiptLine as FulfilLine
+
             partner_field, line_field, fulfil_field, doc_field, qty_field = (
-                "supplier", "purchase_line", "receipt_line", "receipt", "quantity_received")
+                "supplier",
+                "purchase_line",
+                "receipt_line",
+                "receipt",
+                "quantity_received",
+            )
 
         orders = Order.objects.exclude(status__in=["DRAFT", "CANCELLED"]).exclude(
             invoicing_status=Order.InvoicingStatus.INVOICED
@@ -325,37 +410,50 @@ class InvoiceableLinesSelector:
                     continue
                 invoiced_by_fulfil = dict(
                     active.filter(**{f"{fulfil_field}__{line_field}": line})
-                    .values_list(fulfil_field).annotate(t=Sum("quantity"))
+                    .values_list(fulfil_field)
+                    .annotate(t=Sum("quantity"))
                 )
                 fulfillments = []
-                for fulfil in FulfilLine.objects.filter(**{line_field: line, f"{doc_field}__status": "CONFIRMED"}).select_related(doc_field):
+                for fulfil in FulfilLine.objects.filter(
+                    **{line_field: line, f"{doc_field}__status": "CONFIRMED"}
+                ).select_related(doc_field):
                     delivered = abs(getattr(fulfil, qty_field))
                     invoiced = invoiced_by_fulfil.get(fulfil.pk, 0)
-                    fulfillments.append({
-                        "id": fulfil.pk,
-                        "document_id": getattr(fulfil, f"{doc_field}_id"),
-                        "document_display": getattr(fulfil, doc_field).display_id,
-                        "date": getattr(getattr(fulfil, doc_field), f"{doc_field}_date", None),
-                        "delivered": delivered,
-                        "invoiced": invoiced,
-                        "pending": delivered - invoiced,
-                    })
-                lines.append({
-                    "id": line.pk,
-                    "product_id": line.product_id,
-                    "description": getattr(line, "description", "") or (line.product.name if line.product else ""),
-                    "quantity": line.quantity,
-                    "quantity_invoiced": line.quantity_invoiced,
-                    "pending": pending,
-                    "deliverable": bool(line.product and line.product.product_type not in ("SERVICE", "SUBSCRIPTION")),
-                    "fulfillments": fulfillments,
-                })
+                    fulfillments.append(
+                        {
+                            "id": fulfil.pk,
+                            "document_id": getattr(fulfil, f"{doc_field}_id"),
+                            "document_display": getattr(fulfil, doc_field).display_id,
+                            "date": getattr(getattr(fulfil, doc_field), f"{doc_field}_date", None),
+                            "delivered": delivered,
+                            "invoiced": invoiced,
+                            "pending": delivered - invoiced,
+                        }
+                    )
+                lines.append(
+                    {
+                        "id": line.pk,
+                        "product_id": line.product_id,
+                        "description": getattr(line, "description", "")
+                        or (line.product.name if line.product else ""),
+                        "quantity": line.quantity,
+                        "quantity_invoiced": line.quantity_invoiced,
+                        "pending": pending,
+                        "deliverable": bool(
+                            line.product
+                            and line.product.product_type not in ("SERVICE", "SUBSCRIPTION")
+                        ),
+                        "fulfillments": fulfillments,
+                    }
+                )
             if lines:
-                result.append({
-                    "order_id": order.pk,
-                    "display_id": order.display_id,
-                    "partner_id": getattr(order, f"{partner_field}_id"),
-                    "invoicing_status": order.invoicing_status,
-                    "lines": lines,
-                })
+                result.append(
+                    {
+                        "order_id": order.pk,
+                        "display_id": order.display_id,
+                        "partner_id": getattr(order, f"{partner_field}_id"),
+                        "invoicing_status": order.invoicing_status,
+                        "lines": lines,
+                    }
+                )
         return result

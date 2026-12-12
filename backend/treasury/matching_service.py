@@ -40,18 +40,28 @@ except ImportError:
 class MatchingService:
     @classmethod
     def create_match_group_from_request(cls, request):
-        lid = request.data.get('line_ids', [])
-        pid = request.data.get('payment_ids', [])
-        if not lid or not pid: raise ValueError('line_ids and payment_ids required')
-        return cls.create_match_group(lid, pid, request.user, request.data.get('difference_reason'), request.data.get('notes'))
+        lid = request.data.get("line_ids", [])
+        pid = request.data.get("payment_ids", [])
+        if not lid or not pid:
+            raise ValueError("line_ids and payment_ids required")
+        return cls.create_match_group(
+            lid, pid, request.user, request.data.get("difference_reason"), request.data.get("notes")
+        )
 
     @classmethod
     def confirm_match_from_request(cls, request, line):
-        dt = request.data.get('difference_type')
+        dt = request.data.get("difference_type")
         group = line.reconciliation_match
         if dt and group and group.difference_amount != 0:
             from .difference_service import DifferenceService
-            DifferenceService.create_difference_adjustment(group, dt, request.user, request.data.get('notes', ''), request.data.get('accounting_date'))
+
+            DifferenceService.create_difference_adjustment(
+                group,
+                dt,
+                request.user,
+                request.data.get("notes", ""),
+                request.data.get("accounting_date"),
+            )
         return cls.confirm_match(line.id, request.user)
 
     """
@@ -624,7 +634,12 @@ class MatchingService:
                 transfer_entry = JournalEntry.objects.create(
                     date=line.transaction_date,
                     reference=f"Transferencia Conciliación {line.statement.display_id}",
-                    description=GlosaBuilder.build(GlosaBuilder.TRASPASO_CONCILIACION, line.statement.display_id, p.contact.name if p.contact else "", p.amount),
+                    description=GlosaBuilder.build(
+                        GlosaBuilder.TRASPASO_CONCILIACION,
+                        line.statement.display_id,
+                        p.contact.name if p.contact else "",
+                        p.amount,
+                    ),
                     status=JournalEntry.State.DRAFT,
                     source_content_type=ContentType.objects.get_for_model(
                         line.statement._meta.model
@@ -640,7 +655,11 @@ class MatchingService:
                     credit=abs(p.amount) if p.movement_type == "OUTBOUND" else 0,
                     partner=p.contact,
                     partner_name=p.contact.name if p.contact else "",
-                    label=GlosaBuilder.item(Roles.BANCO, line.statement.treasury_account.name or "", line.statement.display_id),
+                    label=GlosaBuilder.item(
+                        Roles.BANCO,
+                        line.statement.treasury_account.name or "",
+                        line.statement.display_id,
+                    ),
                 )
 
                 # Cr Original Account (Source/Bridge)
@@ -651,7 +670,11 @@ class MatchingService:
                     credit=abs(p.amount) if p.movement_type == "INBOUND" else 0,
                     partner=p.contact,
                     partner_name=p.contact.name if p.contact else "",
-                    label=GlosaBuilder.item(Roles.TRANSFERENCIA, p.contact.name if p.contact else "", line.statement.display_id),
+                    label=GlosaBuilder.item(
+                        Roles.TRANSFERENCIA,
+                        p.contact.name if p.contact else "",
+                        line.statement.display_id,
+                    ),
                 )
 
                 # Link entry to match group for explicit tracking
@@ -708,6 +731,7 @@ class MatchingService:
         if group.difference_journal_entry_id:
             from accounting.models import JournalEntry
             from accounting.services import JournalEntryService
+
             entry = group.difference_journal_entry
             if entry:
                 if entry.status != JournalEntry.State.DRAFT:

@@ -33,6 +33,7 @@ class ReconciliationService:
 
         if custom_config and isinstance(custom_config, str):
             import json
+
             try:
                 custom_config = json.loads(custom_config)
             except Exception:
@@ -57,11 +58,20 @@ class ReconciliationService:
         except (ValueError, TypeError):
             pass
 
-        return file, treasury_account_id, bank_format, custom_config, statement_month, statement_year
+        return (
+            file,
+            treasury_account_id,
+            bank_format,
+            custom_config,
+            statement_month,
+            statement_year,
+        )
 
     @staticmethod
     def import_statement_from_request(request):
-        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = ReconciliationService._parse_import_request(request)
+        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = (
+            ReconciliationService._parse_import_request(request)
+        )
         return ReconciliationService.import_statement(
             file=file,
             treasury_account_id=treasury_account_id,
@@ -74,7 +84,9 @@ class ReconciliationService:
 
     @staticmethod
     def dry_run_from_request(request):
-        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = ReconciliationService._parse_import_request(request)
+        file, treasury_account_id, bank_format, custom_config, statement_month, statement_year = (
+            ReconciliationService._parse_import_request(request)
+        )
         return ReconciliationService.dry_run_import(
             file=file,
             treasury_account_id=treasury_account_id,
@@ -137,7 +149,9 @@ class ReconciliationService:
         file_hash = hashlib.sha256(file_content).hexdigest()
         file.seek(0)  # Reset para que el parser pueda leerlo
 
-        existing = BankStatement.objects.filter(file_hash=file_hash).exclude(status="CANCELLED").first()
+        existing = (
+            BankStatement.objects.filter(file_hash=file_hash).exclude(status="CANCELLED").first()
+        )
         if existing:
             if existing.status == "DRAFT":
                 raise ValueError(
@@ -681,7 +695,13 @@ class ReconciliationService:
 
         task = AsyncResult(task_id)
         if task.state == "PENDING":
-            return {"status": "PENDING", "processed": 0, "total": 0, "matched": 0, "percent": 0}, 200
+            return {
+                "status": "PENDING",
+                "processed": 0,
+                "total": 0,
+                "matched": 0,
+                "percent": 0,
+            }, 200
         if task.state == "PROGRESS":
             meta = task.info or {}
             return {

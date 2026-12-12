@@ -85,6 +85,24 @@ def health(request):
     )
 
 
+def _complete_login(request, response):
+    """Sets the access cookie and logs the login. A failure here must not break the login."""
+    try:
+        if response.data.get("access"):
+            response.set_cookie(
+                "access_token",
+                response.data["access"],
+                httponly=True,
+                secure=not settings.DEBUG,
+                samesite="Strict",
+                max_age=1800,
+                path="/",
+            )
+        ActionLoggingService.log_successful_login(request.data.get("username"), request)
+    except Exception:
+        pass
+
+
 class CustomTokenObtainPairView(TokenObtainPairView):
     # Límite propio de intentos de login por IP (scope "login" en REST_FRAMEWORK.DEFAULT_THROTTLE_RATES).
     throttle_classes = [ScopedRateThrottle]
@@ -95,18 +113,11 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             response = super().post(request, *args, **kwargs)
         except Exception as e:
             ActionLoggingService.log_failed_login(
-                request.data.get('username') or 'unknown', request
+                request.data.get("username") or "unknown", request
             )
             raise e
         if response.status_code == 200:
-            try:
-                if response.data.get('access'):
-                    response.set_cookie('access_token', response.data['access'], httponly=True, secure=not settings.DEBUG, samesite='Strict', max_age=1800, path='/')
-                ActionLoggingService.log_successful_login(
-                    request.data.get('username'), request
-                )
-            except Exception:
-                pass
+            _complete_login(request, response)
         return response
 
 
@@ -142,7 +153,37 @@ class MyProfileView(APIView):
 
     def get(self, request):
         from .user_service import UserServiceExt
+
         return Response(UserServiceExt.get_my_profile_data(request.user))
+
+
+_PAYSLIP_PREFETCH = (
+    "items",
+    "items__concept",
+    "allocations__movement",
+    "allocations__installment",
+    "payments",
+)
+
+
+def _posted_payroll_for_contact(payroll_id, contact_id):
+    from rest_framework.exceptions import NotFound
+
+    from hr.models import Payroll
+
+    try:
+        p = (
+            Payroll.objects.select_related("employee", "employee__contact")
+            .prefetch_related(*_PAYSLIP_PREFETCH)
+            .get(
+                id=payroll_id,
+                employee__contact_id=contact_id,
+                status=Payroll.Status.POSTED,
+            )
+        )
+    except Payroll.DoesNotExist as err:
+        raise NotFound("Payroll not found") from err
+    return p
 
 
 class MyProfilePayrollPreviewView(APIView):
@@ -151,20 +192,13 @@ class MyProfilePayrollPreviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, payroll_id):
-        from rest_framework.exceptions import NotFound, PermissionDenied
+        from rest_framework.exceptions import PermissionDenied
 
-        from hr.models import Payroll
         from hr.serializers import EmployeePayrollPreviewSerializer
+
         if not request.user.contact_id:
-            raise PermissionDenied('User is not linked to an employee contact')
-        try:
-            p = (
-                Payroll.objects.select_related('employee', 'employee__contact')
-                .prefetch_related('items', 'items__concept', 'allocations__movement', 'allocations__installment', 'payments')
-                .get(id=payroll_id, employee__contact_id=request.user.contact_id, status=Payroll.Status.POSTED)
-            )
-        except Payroll.DoesNotExist as err:
-            raise NotFound('Payroll not found') from err
+            raise PermissionDenied("User is not linked to an employee contact")
+        p = _posted_payroll_for_contact(payroll_id, request.user.contact_id)
         return Response(EmployeePayrollPreviewSerializer(p).data)
 
 
@@ -177,10 +211,11 @@ class ChangePasswordView(APIView):
         from rest_framework.exceptions import ValidationError
 
         from .user_service import UserServiceExt
+
         try:
             return Response(UserServiceExt.change_password_from_request(request))
         except ValidationError as e:
-            return Response({'detail': str(e)}, status=400)
+            return Response({"detail": str(e)}, status=400)
 
 
 class UserPreferenceView(APIView):
@@ -233,6 +268,7 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         from django.db import transaction
 
         from core.rbac.services import RoleService
+
         actor = self.request.user
         new_groups = list(serializer.validated_data.get("groups") or [])
         RoleService.validate_new_user_groups(actor, new_groups)
@@ -240,13 +276,18 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         with transaction.atomic():
             instance = serializer.save()
             if new_groups:
-                sod_warnings = RoleService.audit_new_user_groups(instance, new_groups, actor, self.request)
-        self.request._rbac_sod_warnings = [{"rule": w["rule"], "label": w["label"]} for w in sod_warnings]
+                sod_warnings = RoleService.audit_new_user_groups(
+                    instance, new_groups, actor, self.request
+                )
+        self.request._rbac_sod_warnings = [
+            {"rule": w["rule"], "label": w["label"]} for w in sod_warnings
+        ]
 
     def perform_update(self, serializer):
         from rest_framework.exceptions import PermissionDenied
 
         from core.rbac.services import RoleService
+
         actor = self.request.user
         instance = self.get_object()
 
@@ -269,7 +310,9 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             return
 
         new_groups = serializer.validated_data.get("groups")
-        before_groups = set(instance.groups.values_list("name", flat=True)) if new_groups is not None else None
+        before_groups = (
+            set(instance.groups.values_list("name", flat=True)) if new_groups is not None else None
+        )
         sod_warnings: list = []
         if new_groups is not None:
             sod_warnings = RoleService.validate_role_assignment(actor, instance, list(new_groups))
@@ -279,12 +322,20 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
 
         if new_groups is not None:
             after_groups = set(instance.groups.values_list("name", flat=True))
-            RoleService.log_user_roles_change(instance, before_groups, after_groups, actor, self.request, sod_warnings=sod_warnings)
+            RoleService.log_user_roles_change(
+                instance,
+                before_groups,
+                after_groups,
+                actor,
+                self.request,
+                sod_warnings=sod_warnings,
+            )
 
         # Log superuser flag changes
         if new_superuser is not None and new_superuser != super_before:
             from .models import ActionLog
             from .services import ActionLoggingService
+
             verb = "concedido" if new_superuser else "revocado"
             ActionLoggingService.log_action(
                 user=actor,
@@ -294,7 +345,9 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
                 metadata={"target_user_id": instance.pk, "granted": new_superuser},
             )
 
-        self.request._rbac_sod_warnings = [{"rule": w["rule"], "label": w["label"]} for w in sod_warnings]
+        self.request._rbac_sod_warnings = [
+            {"rule": w["rule"], "label": w["label"]} for w in sod_warnings
+        ]
 
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use PATCH is_active=false to archive
@@ -315,7 +368,9 @@ class GroupViewSet(viewsets.ModelViewSet):
     Expose user groups (roles) with full CRUD.
     """
 
-    queryset = Group.objects.select_related("profile").annotate(user_count=Count("user")).order_by("name")
+    queryset = (
+        Group.objects.select_related("profile").annotate(user_count=Count("user")).order_by("name")
+    )
     serializer_class = GroupSerializer
     pagination_class = None  # Master data
     action_permissions = {
@@ -426,7 +481,9 @@ class DocumentSettingsViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
         brand_color = data.pop("brand_color", None)
-        content = render_preview_pdf(DocumentSettings(**data), request.user, brand_color=brand_color)
+        content = render_preview_pdf(
+            DocumentSettings(**data), request.user, brand_color=brand_color
+        )
         response = HttpResponse(content, content_type="application/pdf")
         response["Content-Disposition"] = 'inline; filename="vista-previa.pdf"'
         return response
@@ -449,11 +506,11 @@ class GlobalAuditLogView(APIView):
 
     def get(self, request):
         try:
-            limit = int(request.query_params.get('limit', 100))
+            limit = int(request.query_params.get("limit", 100))
         except (TypeError, ValueError):
             limit = 100
         limit = min(max(limit, 1), GLOBAL_AUDIT_LOG_MAX_LIMIT)
-        category = request.query_params.get('category') or None
+        category = request.query_params.get("category") or None
         VALID_CATEGORIES = {"business", "security", "technical", "config"}
         if category and category not in VALID_CATEGORIES:
             category = None
@@ -505,6 +562,7 @@ def server_time(request):
 def system_status(request):
     """Return system information: version, git hash, and environment status"""
     from .services import CoreService
+
     return Response(CoreService.get_system_status())
 
 
@@ -513,6 +571,7 @@ def system_status(request):
 def entity_prefixes(request):
     """Return the canonical EntityPrefix enum as {name: prefix}."""
     from .prefix_registry import EntityPrefix
+
     return Response(EntityPrefix.as_dict())
 
 
@@ -521,5 +580,5 @@ def entity_prefixes(request):
 def entity_config(request):
     """Return all registered SearchableEntity configs with templates and prefixes."""
     from .registry import UniversalRegistry
-    return Response(UniversalRegistry.all_entities_serializable())
 
+    return Response(UniversalRegistry.all_entities_serializable())

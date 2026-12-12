@@ -131,9 +131,7 @@ class MeSerializer(UserSerializer):
     `theme` is writable (prevents self role/status escalation)."""
 
     class Meta(UserSerializer.Meta):
-        read_only_fields = [
-            f for f in UserSerializer.Meta.fields if f != "theme"
-        ]
+        read_only_fields = [f for f in UserSerializer.Meta.fields if f != "theme"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -256,7 +254,14 @@ class DocumentSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DocumentSettings
-        fields = ["template", "paper_size", "footer_text", "sale_order_terms", "purchase_order_terms", "work_order_terms"]
+        fields = [
+            "template",
+            "paper_size",
+            "footer_text",
+            "sale_order_terms",
+            "purchase_order_terms",
+            "work_order_terms",
+        ]
 
 
 class DocumentPreviewSerializer(DocumentSettingsSerializer):
@@ -332,4 +337,3 @@ class UserPreferenceSerializer(serializers.ModelSerializer):
         model = UserPreference
         fields = ["id", "key", "value", "updated_at"]
         read_only_fields = ["id", "updated_at"]
-

@@ -307,20 +307,31 @@ class ProfitDistributionService:
             eq = p.partner_net_equity
             rows.append(
                 {
-                    "partner": p.id, "partner_name": p.name,
-                    "percentage_before": PartnerService.get_equity_percentage_at_date(p, resolution.resolution_date),
-                    "gross_amount": zero, "provisional_withdrawals_offset": zero,
+                    "partner": p.id,
+                    "partner_name": p.name,
+                    "percentage_before": PartnerService.get_equity_percentage_at_date(
+                        p, resolution.resolution_date
+                    ),
+                    "gross_amount": zero,
+                    "provisional_withdrawals_offset": zero,
                     "provisional_balance_before": p.partner_provisional_withdrawals_balance,
                     "provisional_balance_after": p.partner_provisional_withdrawals_balance,
-                    "net_amount": zero, "dividend": zero, "reinvest": zero, "retained": zero, "loss": zero,
-                    "equity_before": eq, "equity_after": eq,
+                    "net_amount": zero,
+                    "dividend": zero,
+                    "reinvest": zero,
+                    "retained": zero,
+                    "loss": zero,
+                    "equity_before": eq,
+                    "equity_after": eq,
                 }
             )
 
         total_after = sum((r["equity_after"] for r in rows), zero)
         for r in rows:
             r["percentage_after"] = (
-                (r["equity_after"] / total_after * 100).quantize(Decimal("0.01")) if total_after > 0 else zero
+                (r["equity_after"] / total_after * 100).quantize(Decimal("0.01"))
+                if total_after > 0
+                else zero
             )
             r["percentage_changes"] = r["percentage_after"] != r["percentage_before"]
         rows.sort(key=lambda r: r["partner_name"])
@@ -332,15 +343,20 @@ class ProfitDistributionService:
             "resolution": resolution.id,
             "is_profit": resolution.is_profit,
             "partners": [as_str(r) for r in rows],
-            "totals": {k: str(v) for k, v in {
-                "gross": sum((r["gross_amount"] for r in rows), zero),
-                "provisional_offset": sum((r["provisional_withdrawals_offset"] for r in rows), zero),
-                "net": sum((r["net_amount"] for r in rows), zero),
-                "dividend": sum((r["dividend"] for r in rows), zero),
-                "reinvest": sum((r["reinvest"] for r in rows), zero),
-                "retained": sum((r["retained"] for r in rows), zero),
-                "loss": sum((r["loss"] for r in rows), zero),
-            }.items()},
+            "totals": {
+                k: str(v)
+                for k, v in {
+                    "gross": sum((r["gross_amount"] for r in rows), zero),
+                    "provisional_offset": sum(
+                        (r["provisional_withdrawals_offset"] for r in rows), zero
+                    ),
+                    "net": sum((r["net_amount"] for r in rows), zero),
+                    "dividend": sum((r["dividend"] for r in rows), zero),
+                    "reinvest": sum((r["reinvest"] for r in rows), zero),
+                    "retained": sum((r["retained"] for r in rows), zero),
+                    "loss": sum((r["loss"] for r in rows), zero),
+                }.items()
+            },
             "percentages_change": any(r["percentage_changes"] for r in rows),
         }
 
@@ -415,7 +431,9 @@ class ProfitDistributionService:
         JournalItem.objects.create(
             entry=entry,
             account=settings.partner_current_year_earnings_account,
-            label=GlosaBuilder.item(Roles.RESULTADO, f"Ejercicio {resolution.fiscal_year}", resolution.display_id),
+            label=GlosaBuilder.item(
+                Roles.RESULTADO, f"Ejercicio {resolution.fiscal_year}", resolution.display_id
+            ),
             debit=abs(resolution.net_result) if resolution.is_profit else 0,
             credit=0 if resolution.is_profit else abs(resolution.net_result),
         )
@@ -450,7 +468,9 @@ class ProfitDistributionService:
                     entry=entry,
                     account=PartnerService._resolve_partner_withdrawal_account(partner),
                     partner=partner,
-                    label=GlosaBuilder.item(Roles.RETIRO_PROVISORIO, partner.name, resolution.display_id),
+                    label=GlosaBuilder.item(
+                        Roles.RETIRO_PROVISORIO, partner.name, resolution.display_id
+                    ),
                     debit=0,
                     credit=line.provisional_withdrawals_offset,
                 )
@@ -480,7 +500,9 @@ class ProfitDistributionService:
                         entry=entry,
                         account=PartnerService._resolve_partner_retained_account(partner),
                         partner=partner,
-                        label=GlosaBuilder.item(Roles.RETENIDAS, partner.name, resolution.display_id),
+                        label=GlosaBuilder.item(
+                            Roles.RETENIDAS, partner.name, resolution.display_id
+                        ),
                         debit=0,
                         credit=abs_net,
                     )
@@ -510,7 +532,9 @@ class ProfitDistributionService:
                         entry=entry,
                         account=div_account,
                         partner=partner,
-                        label=GlosaBuilder.item(Roles.DIVIDENDO_PAGAR, partner.name, resolution.display_id),
+                        label=GlosaBuilder.item(
+                            Roles.DIVIDENDO_PAGAR, partner.name, resolution.display_id
+                        ),
                         debit=0,
                         credit=abs_net,
                     )
@@ -535,7 +559,9 @@ class ProfitDistributionService:
                         entry=entry,
                         account=PartnerService._resolve_partner_contribution_account(partner),
                         partner=partner,
-                        label=GlosaBuilder.item(Roles.REINVERSION, partner.name, resolution.display_id),
+                        label=GlosaBuilder.item(
+                            Roles.REINVERSION, partner.name, resolution.display_id
+                        ),
                         debit=0,
                         credit=abs_net,
                     )
@@ -563,7 +589,11 @@ class ProfitDistributionService:
                         entry=entry,
                         account=PartnerService._resolve_partner_retained_account(partner),
                         partner=partner,
-                        label=GlosaBuilder.item(Roles.RESULTADO, f"Absorción pérdida {partner.name}", resolution.display_id),
+                        label=GlosaBuilder.item(
+                            Roles.RESULTADO,
+                            f"Absorción pérdida {partner.name}",
+                            resolution.display_id,
+                        ),
                         debit=abs_net,
                         credit=0,
                     )
@@ -632,7 +662,9 @@ class ProfitDistributionService:
             amount = Decimal(str(p_data.get("amount", 0)))
             if amount > 0:
                 partner_id = p_data.get("partner_id")
-                amounts_by_partner[partner_id] = amounts_by_partner.get(partner_id, Decimal("0")) + amount
+                amounts_by_partner[partner_id] = (
+                    amounts_by_partner.get(partner_id, Decimal("0")) + amount
+                )
 
         # Verify and Aggregate total payment
         total_payment = Decimal("0")
@@ -666,7 +698,9 @@ class ProfitDistributionService:
         from treasury.models import TreasuryAccount, TreasuryMovement
 
         try:
-            treasury_account = TreasuryAccount.objects.select_for_update().get(id=treasury_account_id)
+            treasury_account = TreasuryAccount.objects.select_for_update().get(
+                id=treasury_account_id
+            )
         except TreasuryAccount.DoesNotExist as err:
             raise ValidationError("Cuenta de tesorería no válida.") from err
 
@@ -679,7 +713,13 @@ class ProfitDistributionService:
 
         # Create Journal Entry
         entry = JournalEntry.objects.create(
-            description=GlosaBuilder.build(GlosaBuilder.PAGO_DIVIDENDOS, resolution.display_id, "", total_payment, extra=[f"Acta: {resolution.acta_number}"]),
+            description=GlosaBuilder.build(
+                GlosaBuilder.PAGO_DIVIDENDOS,
+                resolution.display_id,
+                "",
+                total_payment,
+                extra=[f"Acta: {resolution.acta_number}"],
+            ),
             date=payment_date,
             source_content_type=ContentType.objects.get_for_model(ProfitDistributionResolution),
             source_object_id=resolution.id,
@@ -696,7 +736,9 @@ class ProfitDistributionService:
             entry=entry,
             account=bank_account,
             label=GlosaBuilder.item(
-                Roles.BANCO if is_bank else Roles.EFECTIVO, f"Ej. {resolution.fiscal_year}", resolution.display_id
+                Roles.BANCO if is_bank else Roles.EFECTIVO,
+                f"Ej. {resolution.fiscal_year}",
+                resolution.display_id,
             ),
             debit=0,
             credit=total_payment,

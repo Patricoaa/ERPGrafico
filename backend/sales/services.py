@@ -35,12 +35,15 @@ class SalesService:
         pm_ref = None
         if payment_method_id:
             from treasury.models import PaymentMethod as TreasuryPM
+
             pm_ref = TreasuryPM.objects.filter(id=payment_method_id).first()
 
         order = SaleOrder.objects.create(**validated_data, payment_method_ref=pm_ref)
 
         for line_data in lines_data:
-            SaleLine.objects.create(order=order, **line_data, **SalesService._price_provenance(line_data))
+            SaleLine.objects.create(
+                order=order, **line_data, **SalesService._price_provenance(line_data)
+            )
 
         order.recalculate_totals()
         order.save()
@@ -78,7 +81,11 @@ class SalesService:
             product, Decimal(str(line_data.get("quantity", 1))), uom=line_data.get("uom")
         )
         if resolution.source == SaleLine.PriceSource.OPEN:
-            return {"pricing_rule": None, "list_unit_price_gross": None, "price_source": SaleLine.PriceSource.OPEN}
+            return {
+                "pricing_rule": None,
+                "list_unit_price_gross": None,
+                "price_source": SaleLine.PriceSource.OPEN,
+            }
         rule = resolution.rule
         sent_gross = line_data.get("unit_price_gross")
         if sent_gross is not None:
@@ -111,7 +118,10 @@ class SalesService:
             return POSService.assert_can_operate(session, user)
         session = POSSession.objects.filter(user=user, status="OPEN").last()
         if not session:
-            raise ValidationError("Debe tener una sesión de caja activa para crear ventas (o seleccionar una compartida).")
+            raise ValidationError(
+                "Debe tener una sesión de caja activa para "
+                "crear ventas (o seleccionar una compartida)."
+            )
         return POSService.assert_can_operate(session, user)
 
     @staticmethod
@@ -124,12 +134,16 @@ class SalesService:
         from sales.models import DraftCart
         from treasury.pos_operator_service import Actor, POSOperatorService
 
-        session = SalesService._resolve_pos_session(request.user, request.data.get("pos_session_id"))
+        session = SalesService._resolve_pos_session(
+            request.user, request.data.get("pos_session_id")
+        )
         if not session.is_multi_user_for(request.user):
             return Actor(request.user, request.user, None)
         draft_id = request.data.get("draft_id")
         if not draft_id:
-            raise ValidationError("Se requiere el borrador (draft_id) para cobrar en una caja multiusuario.")
+            raise ValidationError(
+                "Se requiere el borrador (draft_id) para cobrar en una caja multiusuario."
+            )
         draft_id = int(draft_id)
         actor = POSOperatorService.actor_from_request(request, session, "DRAFT", target_id=draft_id)
         draft = DraftCart.objects.filter(id=draft_id, pos_session_id=session.id).first()
@@ -226,7 +240,10 @@ class SalesService:
         Contact.objects.select_for_update().get(pk=order.customer_id)
 
         payments = order.payments.filter(is_pending_registration=False)
-        paid_in = sum((p.amount for p in payments if p.movement_type in ["INBOUND", "ADJUSTMENT"]), Decimal("0"))
+        paid_in = sum(
+            (p.amount for p in payments if p.movement_type in ["INBOUND", "ADJUSTMENT"]),
+            Decimal("0"),
+        )
         paid_out = sum((p.amount for p in payments if p.movement_type == "OUTBOUND"), Decimal("0"))
         balance = order.effective_total - (paid_in - paid_out)
 
@@ -1041,7 +1058,9 @@ class SalesService:
         from inventory.models import Product, Warehouse
 
         # 0. Initial Validations
-        settings = BaseNoteService.get_accounting_settings("Debe configurar la contabilidad primero.")
+        settings = BaseNoteService.get_accounting_settings(
+            "Debe configurar la contabilidad primero."
+        )
         original_invoice = BaseNoteService.resolve_original_invoice(order, original_invoice_id)
 
         # 1. Business Logic Validations
@@ -1199,6 +1218,7 @@ class SalesService:
 
             from inventory.models import InventoryDocument, InventoryDocumentDetail
             from inventory.services import InventoryService
+
             doc_inv = InventoryDocument.objects.create(
                 document_type=InventoryDocument.Type.RECEIPT,
                 status=InventoryDocument.Status.DRAFT,
@@ -1237,7 +1257,7 @@ class SalesService:
                             product=product,
                             warehouse=default_warehouse,
                             quantity=quantity,
-                            unit_cost=product.cost_price
+                            unit_cost=product.cost_price,
                         )
                     )
 
@@ -1354,7 +1374,11 @@ class SaleOrderService(DocumentService):
                 for line in order.lines.all():
                     product = line.product
                     # Manufacturables are produced when short (ADR-0204): never blocked here.
-                    if product and product.track_inventory and not product.strategy.requires_manufacturing_profile:
+                    if (
+                        product
+                        and product.track_inventory
+                        and not product.strategy.requires_manufacturing_profile
+                    ):
                         # Convert requested qty to Product UoM
                         qty_needed = UoMService.convert_quantity(
                             line.quantity, from_uom=line.uom, to_uom=product.uom
@@ -1391,7 +1415,12 @@ class SaleOrderService(DocumentService):
             from production.services import WorkOrderService
 
             jobs = [
-                (line, lambda line=line, missing=missing: WorkOrderService.create_stock_replenishment(line, missing))
+                (
+                    line,
+                    lambda line=line, missing=missing: WorkOrderService.create_stock_replenishment(
+                        line, missing
+                    ),
+                )
                 for line, missing in shortfalls
             ]
             for i, line in enumerate(lines):
@@ -1399,7 +1428,12 @@ class SaleOrderService(DocumentService):
                     continue
                 current_line_files = line_files.get(i) if line_files else None
                 jobs.append(
-                    (line, lambda line=line, files=current_line_files: WorkOrderService.create_from_sale_line(line, files=files))
+                    (
+                        line,
+                        lambda line=line, files=current_line_files: (
+                            WorkOrderService.create_from_sale_line(line, files=files)
+                        ),
+                    )
                 )
             for line, create in jobs:
                 try:

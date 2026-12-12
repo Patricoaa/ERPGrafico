@@ -28,7 +28,9 @@ def _drawers() -> set[str]:
 def _list_urls() -> dict[str, str]:
     text = REGISTRY_FILE.read_text()
     found = {}
-    for block in re.finditer(r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL):
+    for block in re.finditer(
+        r"^  '([a-z_]+\.[a-z_]+)': \{(.*?)^  \},", text, re.MULTILINE | re.DOTALL
+    ):
         url = re.search(r"listUrl: '([^']*)'", block.group(2))
         if url:
             found[block.group(1)] = url.group(1)
@@ -61,16 +63,24 @@ def test_every_referenced_type_can_be_opened_in_the_frontend():
     drawers, list_urls = _drawers(), _list_urls()
     # Un tipo con `open_as` no se abre a sí mismo: se exige su destino.
     own = {label for label, t in DocumentTypeRegistry._types.items() if t.open_as}
-    labels = (set(UniversalRegistry.all_labels()) | set(DocumentTypeRegistry._types) | _open_as_targets()) - own
+    labels = (
+        set(UniversalRegistry.all_labels()) | set(DocumentTypeRegistry._types) | _open_as_targets()
+    ) - own
     missing = sorted(label for label in labels if label not in drawers and not list_urls.get(label))
-    assert not missing, f"Tipos sin ficha ni página de fondo en el frontend (no se pueden abrir): {missing}"
+    assert not missing, (
+        f"Tipos sin ficha ni página de fondo en el frontend (no se pueden abrir): {missing}"
+    )
 
 
 @frontend_available
 def test_list_urls_have_frontend_routes():
     routes = set()
     for page in APP_DIR.rglob("page.tsx"):
-        parts = [p for p in page.parent.relative_to(APP_DIR).parts if not (p.startswith("(") and p.endswith(")"))]
+        parts = [
+            p
+            for p in page.parent.relative_to(APP_DIR).parts
+            if not (p.startswith("(") and p.endswith(")"))
+        ]
         routes.add("/" + "/".join(parts))
 
     def has_route(path: str) -> bool:
@@ -87,15 +97,30 @@ def test_list_urls_have_frontend_routes():
 
 def test_open_ref_is_the_record_itself_by_default():
     order = SimpleNamespace(pk=5)
-    assert DocumentTypeRegistry.open_ref("sales.saleorder", order) == {"label": "sales.saleorder", "id": 5}
+    assert DocumentTypeRegistry.open_ref("sales.saleorder", order) == {
+        "label": "sales.saleorder",
+        "id": 5,
+    }
 
 
 @pytest.mark.parametrize(
     ("label", "obj", "expected"),
     [
-        ("hr.payrollpayment", SimpleNamespace(pk=3, payroll_id=911), {"label": "hr.payroll", "id": 911}),
-        ("contacts.partnertransaction", SimpleNamespace(pk=4, partner_id=12), {"label": "contacts.partner", "id": 12}),
-        ("treasury.loaninstallment", SimpleNamespace(pk=6, loan_id=8), {"label": "treasury.bankloan", "id": 8}),
+        (
+            "hr.payrollpayment",
+            SimpleNamespace(pk=3, payroll_id=911),
+            {"label": "hr.payroll", "id": 911},
+        ),
+        (
+            "contacts.partnertransaction",
+            SimpleNamespace(pk=4, partner_id=12),
+            {"label": "contacts.partner", "id": 12},
+        ),
+        (
+            "treasury.loaninstallment",
+            SimpleNamespace(pk=6, loan_id=8),
+            {"label": "treasury.bankloan", "id": 8},
+        ),
         (
             "treasury.cardpurchaseinstallment",
             SimpleNamespace(pk=7, card_purchase_group_id=9),

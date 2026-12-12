@@ -118,7 +118,10 @@ def mark_overdue_loan_installments(days_ahead: int = 5, notify: bool = True):
                     notification_type="LOAN_INSTALLMENT_UPCOMING",
                     content_type=ct,
                     object_id=inst.id,
-                    data={"target_date": target_iso, "target": {"label": "treasury.bankloan", "id": inst.loan_id}},
+                    data={
+                        "target_date": target_iso,
+                        "target": {"label": "treasury.bankloan", "id": inst.loan_id},
+                    },
                 )
                 notified += 1
 
@@ -215,7 +218,10 @@ def mark_overdue_credit_card_statements(days_ahead: int = 5, notify: bool = True
                     notification_type="CARD_STATEMENT_UPCOMING",
                     content_type=ct,
                     object_id=stmt.id,
-                    data={"target_date": target_iso, "target": {"label": "treasury.creditcardstatement", "id": stmt.id}},
+                    data={
+                        "target_date": target_iso,
+                        "target": {"label": "treasury.creditcardstatement", "id": stmt.id},
+                    },
                 )
                 notified += 1
 
@@ -301,7 +307,13 @@ def accrue_monthly_loan_interest(year: int = None, month: int = None):
 
         entry = JournalEntry.objects.create(
             date=timezone.localdate(),
-            description=GlosaBuilder.build(GlosaBuilder.DEVENGO_INTERESES, inst.loan.display_id, "", total_interest_clp, extra=[f"{month:02d}/{year}"]),
+            description=GlosaBuilder.build(
+                GlosaBuilder.DEVENGO_INTERESES,
+                inst.loan.display_id,
+                "",
+                total_interest_clp,
+                extra=[f"{month:02d}/{year}"],
+            ),
             reference=ref,
             status=JournalEntry.Status.DRAFT,
         )
@@ -661,7 +673,10 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_PORTFOLIO_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
+                    data={
+                        "target_date": target_iso,
+                        "target": {"label": "treasury.check", "id": check.id},
+                    },
                 )
                 notified += 1
 
@@ -686,7 +701,10 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_TRANSIT_STALE",
                     content_type=ct,
                     object_id=check.id,
-                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
+                    data={
+                        "target_date": target_iso,
+                        "target": {"label": "treasury.check", "id": check.id},
+                    },
                 )
                 notified += 1
 
@@ -711,7 +729,10 @@ def check_alerts(days_ahead: int = 5, transit_max_days: int = 10, notify: bool =
                     notification_type="CHECK_ISSUED_UPCOMING",
                     content_type=ct,
                     object_id=check.id,
-                    data={"target_date": target_iso, "target": {"label": "treasury.check", "id": check.id}},
+                    data={
+                        "target_date": target_iso,
+                        "target": {"label": "treasury.check", "id": check.id},
+                    },
                 )
                 notified += 1
 

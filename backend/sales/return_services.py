@@ -24,7 +24,9 @@ def is_stock_returnable(product) -> bool:
     return bool(product and product.track_inventory and product.strategy.allows_stock_moves)
 
 
-def _engine_return_price(product, quantity: Decimal, item: dict, index: int, on_date) -> tuple[Decimal, Decimal]:
+def _engine_return_price(
+    product, quantity: Decimal, item: dict, index: int, on_date
+) -> tuple[Decimal, Decimal]:
     """(neto, bruto) del motor a la fecha de la devolución (ADR-0163).
 
     Sin precio de lista (base OPEN o sin base) el payload debe traer ``unit_price_gross``.
@@ -39,14 +41,19 @@ def _engine_return_price(product, quantity: Decimal, item: dict, index: int, on_
         on_date = date_type.fromisoformat(str(on_date))
     uom = UoM.objects.filter(pk=item.get("uom_id")).first() if item.get("uom_id") else None
     try:
-        gross = PricingService.resolve_product_price(product, quantity, date=on_date, uom=uom).price_gross
+        gross = PricingService.resolve_product_price(
+            product, quantity, date=on_date, uom=uom
+        ).price_gross
     except PricingService.NoBasePrice:
         gross = None
     if gross is None:
         raise ValidationError(
-            {f"items.{index}.unit_price_gross": [
-                f"El producto {product.name} no tiene precio de lista: indique el precio de la devolución."
-            ]}
+            {
+                f"items.{index}.unit_price_gross": [
+                    f"El producto {product.name} no tiene precio "
+                    "de lista: indique el precio de la devolución."
+                ]
+            }
         )
     return net_from_gross(gross), gross
 
@@ -176,7 +183,9 @@ class ReturnService:
                 unit_price = original_delivery_line.unit_price
                 unit_price_gross = original_delivery_line.unit_price_gross
             elif unit_price is None:
-                unit_price, unit_price_gross = _engine_return_price(product, quantity, item, index, date)
+                unit_price, unit_price_gross = _engine_return_price(
+                    product, quantity, item, index, date
+                )
 
             # Create Line
             SaleReturnLine.objects.create(
@@ -259,7 +268,9 @@ class ReturnService:
         # 1. Stock Moves (ADR-0085): devolución de venta es una recepción a cliente (IN a inventario) → MOVIMIENTO IN (CUSTOMER→INTERNAL)
         from inventory.models import Location
 
-        customer_loc, _ = Location.objects.get_or_create(location_type="CUSTOMER", defaults={"name": "Clientes"})
+        customer_loc, _ = Location.objects.get_or_create(
+            location_type="CUSTOMER", defaults={"name": "Clientes"}
+        )
         internal_loc, _ = Location.objects.get_or_create(
             location_type="INTERNAL",
             warehouse=return_doc.warehouse,
@@ -290,7 +301,6 @@ class ReturnService:
                 line_cogs = qty_base * line.unit_cost
                 total_cogs_reversal += line_cogs
 
-
         # 2. Accounting Entry (COGS Reversal)
         if total_cogs_reversal > 0 and settings:
             doc_id = return_doc.display_id
@@ -299,7 +309,10 @@ class ReturnService:
             entry = JournalEntry.objects.create(
                 date=return_doc.date,
                 description=GlosaBuilder.build(
-                    GlosaBuilder.DEVOLUCION_FISICA, doc_id, customer_name, total_cogs_reversal,
+                    GlosaBuilder.DEVOLUCION_FISICA,
+                    doc_id,
+                    customer_name,
+                    total_cogs_reversal,
                 ),
                 reference=return_doc.display_id,
                 status=JournalEntry.State.DRAFT,
@@ -352,7 +365,9 @@ class SalesReturnService:
     """Alias/facade for merchandise return operations called from views."""
 
     @staticmethod
-    def register_merchandise_return(order: SaleOrder, return_items: list, warehouse, notes: str = ""):
+    def register_merchandise_return(
+        order: SaleOrder, return_items: list, warehouse, notes: str = ""
+    ):
         """
         Creates and immediately confirms a merchandise return for a sale order.
         Called from the register_merchandise_return view action.
@@ -380,4 +395,3 @@ class SalesReturnService:
 
         warehouse = Warehouse.objects.get(id=warehouse_id)
         return SalesReturnService.register_merchandise_return(order, return_items, warehouse, notes)
-

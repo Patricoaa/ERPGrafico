@@ -79,12 +79,16 @@ def _company_context(company) -> dict[str, Any]:
     contact = [company.phone, company.email, company.website]
     return {
         "name": company.trade_name or company.name,
-        "legal_name": company.name if company.trade_name and company.trade_name != company.name else "",
+        "legal_name": company.name
+        if company.trade_name and company.trade_name != company.name
+        else "",
         "details": " · ".join(part for part in details if part),
         "address": company.address,
         "contact": " · ".join(part for part in contact if part),
         "logo": _logo_data_uri(company),
-        "initials": "".join(word[0] for word in (company.trade_name or company.name or "").split()[:2]).upper(),
+        "initials": "".join(
+            word[0] for word in (company.trade_name or company.name or "").split()[:2]
+        ).upper(),
     }
 
 
@@ -102,7 +106,11 @@ def _table_context(block: TableBlock) -> dict[str, Any]:
         "columns": [{"header": c.header, "align": c.align} for c in block.columns],
         "rows": [row(r) for r in block.rows],
         "sections": [
-            {"title": s.title, "rows": [row(r) for r in s.rows], "subtotal": row(s.subtotal) if s.subtotal else None}
+            {
+                "title": s.title,
+                "rows": [row(r) for r in s.rows],
+                "subtotal": row(s.subtotal) if s.subtotal else None,
+            }
             for s in block.sections
         ],
     }
@@ -110,21 +118,48 @@ def _table_context(block: TableBlock) -> dict[str, Any]:
 
 def _block_context(block: Block) -> dict[str, Any]:
     if isinstance(block, PartiesBlock):
-        return {"parties": [{"title": p.title, "name": p.name, "lines": [line for line in p.lines if line]} for p in block.parties]}
+        return {
+            "parties": [
+                {"title": p.title, "name": p.name, "lines": [line for line in p.lines if line]}
+                for p in block.parties
+            ]
+        }
     if isinstance(block, ContextBlock):
-        return {"fields": [{"label": f.label, "value": format_value(f.value, f.value_kind)} for f in block.fields]}
+        return {
+            "fields": [
+                {"label": f.label, "value": format_value(f.value, f.value_kind)}
+                for f in block.fields
+            ]
+        }
     if isinstance(block, TableBlock):
         return _table_context(block)
     if isinstance(block, IndicatorsBlock):
-        return {"items": [{"label": i.label, "value": format_value(i.value, i.value_kind)} for i in block.items]}
+        return {
+            "items": [
+                {"label": i.label, "value": format_value(i.value, i.value_kind)}
+                for i in block.items
+            ]
+        }
     if isinstance(block, AmountBlock):
-        return {"label": block.label, "amount": format_money(block.amount), "words": amount_in_words(block.amount)}
+        return {
+            "label": block.label,
+            "amount": format_money(block.amount),
+            "words": amount_in_words(block.amount),
+        }
     if isinstance(block, TotalsBlock):
-        return {"rows": [{"label": r.label, "amount": format_money(r.amount), "grand": r.grand} for r in block.rows]}
+        return {
+            "rows": [
+                {"label": r.label, "amount": format_money(r.amount), "grand": r.grand}
+                for r in block.rows
+            ]
+        }
     if isinstance(block, (NotesBlock, TermsBlock)):
         return {"title": block.title, "text": block.text}
     if isinstance(block, SpecificationsBlock):
-        return {"title": block.title, "specs": [{"label": s.label, "text": s.text} for s in block.specs if s.text]}
+        return {
+            "title": block.title,
+            "specs": [{"label": s.label, "text": s.text} for s in block.specs if s.text],
+        }
     if isinstance(block, SignaturesBlock):
         return {"roles": list(block.roles)}
     raise TypeError(f"Bloque desconocido: {type(block).__name__}")
@@ -144,10 +179,19 @@ def render_html(doc: PrintDocument, *, company, settings, generated_by: str = ""
             "footer_note": doc.footer_note,
             "scan_code_image": document_code_data_uri(doc.scan_code) if doc.scan_code else None,
         },
-        "blocks": [{"kind": block.kind, "template": f"documents/blocks/{block.kind}.html", **_block_context(block)} for block in doc.blocks],
+        "blocks": [
+            {
+                "kind": block.kind,
+                "template": f"documents/blocks/{block.kind}.html",
+                **_block_context(block),
+            }
+            for block in doc.blocks
+        ],
         "company": _company_context(company),
         "footer_text": settings.footer_text,
-        "generated": " · ".join(part for part in (format_date(timezone.now()), generated_by) if part),
+        "generated": " · ".join(
+            part for part in (format_date(timezone.now()), generated_by) if part
+        ),
         "page_size": PAGE_SIZES.get(settings.paper_size, "letter"),
         "fonts_url": FONTS_DIR.as_uri(),
         "template_css": f"documents/css/{template}.css",

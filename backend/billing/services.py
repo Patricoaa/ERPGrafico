@@ -32,17 +32,13 @@ def _compute_cart_snapshot_hash(customer_id, lines) -> str:
             {
                 "product_id": str(line.get("product") or line.get("product_id") or ""),
                 "qty": str(Decimal(str(line.get("quantity", line.get("qty", 0))))),
-                "price": str(
-                    Decimal(str(line.get("unit_price_gross", line.get("unit_price", 0))))
-                ),
+                "price": str(Decimal(str(line.get("unit_price_gross", line.get("unit_price", 0))))),
             }
             for line in lines
         ],
         key=lambda x: (x["product_id"], x["qty"], x["price"]),
     )
-    payload = _json.dumps(
-        {"customer_id": str(customer_id), "lines": canonical}, sort_keys=True
-    )
+    payload = _json.dumps({"customer_id": str(customer_id), "lines": canonical}, sort_keys=True)
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -71,6 +67,7 @@ class BillingService:
         immediate_lines = data.get("immediate_lines")
         if isinstance(immediate_lines, str):
             import json
+
             try:
                 immediate_lines = json.loads(immediate_lines)
             except Exception:
@@ -112,6 +109,7 @@ class BillingService:
         payments = None
         if payments_raw:
             import json
+
             if isinstance(payments_raw, str):
                 try:
                     payments_raw = json.loads(payments_raw)
@@ -168,6 +166,7 @@ class BillingService:
             if payment_method_id:
                 try:
                     from treasury.models import PaymentMethod
+
                     pm = PaymentMethod.objects.filter(id=payment_method_id).first()
                     if pm:
                         # Map to legacy enum values used by SaleOrder
@@ -243,6 +242,7 @@ class BillingService:
 
         if order_type == "sale":
             from sales.models import SaleOrder
+
             try:
                 order = SaleOrder.objects.get(id=order_id)
             except SaleOrder.DoesNotExist as err:
@@ -250,6 +250,7 @@ class BillingService:
             return BillingService.create_sale_invoice(order, dte_type, payment_method)
         else:
             from purchasing.models import PurchaseOrder
+
             try:
                 order = PurchaseOrder.objects.get(id=order_id)
             except PurchaseOrder.DoesNotExist as err:
@@ -543,7 +544,9 @@ class BillingService:
                 f"no iguala su monto ({amount})."
             )
         if amount is not None and link_advances:
-            unlinked = sum((p.amount for p in order.payments.filter(invoice__isnull=True)), Decimal(0))
+            unlinked = sum(
+                (p.amount for p in order.payments.filter(invoice__isnull=True)), Decimal(0)
+            )
             if unlinked > amount:
                 raise ValidationError(
                     "Los anticipos de la orden superan el monto del documento; regístrelo sin dividir."
@@ -578,7 +581,9 @@ class BillingService:
 
         if amount is None:
             total_net, total_tax, total_discount = (
-                order.total_net, order.total_tax, order.total_discount_amount,
+                order.total_net,
+                order.total_tax,
+                order.total_discount_amount,
             )
             total = order.total
         else:
@@ -641,7 +646,10 @@ class BillingService:
             recon_entry = JournalEntry.objects.create(
                 date=timezone.localdate(),
                 description=GlosaBuilder.build(
-                    GlosaBuilder.CONCILIACION_ANTICIPOS, doc_id, customer_name, total_advanced,
+                    GlosaBuilder.CONCILIACION_ANTICIPOS,
+                    doc_id,
+                    customer_name,
+                    total_advanced,
                 ),
                 reference=f"RECO-{invoice.id}",
                 status=JournalEntry.State.DRAFT,
@@ -811,7 +819,10 @@ class BillingService:
             recon_entry = JournalEntry.objects.create(
                 date=timezone.localdate(),
                 description=GlosaBuilder.build(
-                    GlosaBuilder.CONCILIACION_ANTICIPOS, doc_id, supplier_name, total_prepaid,
+                    GlosaBuilder.CONCILIACION_ANTICIPOS,
+                    doc_id,
+                    supplier_name,
+                    total_prepaid,
                 ),
                 reference=f"RECO-{invoice.id}",  # Reconciliation
                 status=JournalEntry.State.DRAFT,
@@ -867,8 +878,12 @@ class BillingService:
         """Todos los documentos del checkout (ADR-0138 D3); el principal va primero."""
         places = Decimal(1).scaleb(-Invoice._meta.get_field("total").decimal_places)
         return [
-            {"id": doc.id, "display_id": doc.display_id, "dte_type": doc.dte_type,
-             "total": str(Decimal(doc.total).quantize(places))}
+            {
+                "id": doc.id,
+                "display_id": doc.display_id,
+                "dte_type": doc.dte_type,
+                "total": str(Decimal(doc.total).quantize(places)),
+            }
             for doc in getattr(invoice, "checkout_documents", [invoice])
         ]
 
@@ -1004,6 +1019,7 @@ class BillingService:
             pos_session = None
             if pos_session_id:
                 from treasury.models import POSSession
+
                 pos_session = POSSession.objects.filter(id=pos_session_id, status="OPEN").first()
             order = order_serializer.save(channel=channel, pos_session=pos_session)
 
@@ -1047,9 +1063,7 @@ class BillingService:
         if use_multi_payment:
             # Multi-payment: sum amounts from all allocations (exclude CREDIT)
             paid_amount = sum(
-                Decimal(str(p.get("amount", 0)))
-                for p in payments
-                if p.get("method") != "CREDIT"
+                Decimal(str(p.get("amount", 0))) for p in payments if p.get("method") != "CREDIT"
             )
         else:
             paid_amount = (
@@ -1103,9 +1117,7 @@ class BillingService:
                     approved_hash = task_data.get("cart_snapshot_hash")
                     if approved_hash and isinstance(order_data, dict) and "id" not in order_data:
                         current_lines = order_data.get("lines", [])
-                        current_hash = _compute_cart_snapshot_hash(
-                            order.customer_id, current_lines
-                        )
+                        current_hash = _compute_cart_snapshot_hash(order.customer_id, current_lines)
                         if current_hash != approved_hash:
                             raise ValidationError(
                                 "El carrito ha cambiado desde que se solicitó la aprobación de crédito. "
@@ -1282,16 +1294,16 @@ class BillingService:
                 order.save()
 
         elif delivery_type == "SCHEDULED":
-            service_lines = order.lines.filter(
-                product__product_type="SERVICE"
-            ).annotate(
-                qty_pending=F('quantity') - F('quantity_delivered')
-            ).filter(qty_pending__gt=0)
-            non_service_pending = order.lines.exclude(
-                product__product_type="SERVICE"
-            ).annotate(
-                qty_pending=F('quantity') - F('quantity_delivered')
-            ).filter(qty_pending__gt=0)
+            service_lines = (
+                order.lines.filter(product__product_type="SERVICE")
+                .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
+                .filter(qty_pending__gt=0)
+            )
+            non_service_pending = (
+                order.lines.exclude(product__product_type="SERVICE")
+                .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
+                .filter(qty_pending__gt=0)
+            )
 
             if service_lines.exists() and not non_service_pending.exists():
                 warehouse = Warehouse.objects.first()
@@ -1331,14 +1343,21 @@ class BillingService:
             invoice_by_payment = {}
         else:
             portions = checkout_docs.checkout_portions(
-                allocations, methods, order_total=order.total,
-                single_amount=paid_amount, single_method_id=payment_method_id,
+                allocations,
+                methods,
+                order_total=order.total,
+                single_amount=paid_amount,
+                single_method_id=payment_method_id,
             )
             plans = plan_sale_documents(dte_type, portions, order.total)
             documents = checkout_docs.create_checkout_documents(
-                order, plans, payment_method=payment_method,
+                order,
+                plans,
+                payment_method=payment_method,
                 status=Invoice.Status.DRAFT if is_pending_registration else Invoice.Status.POSTED,
-                number=document_number, date=document_date, attachment=document_attachment,
+                number=document_number,
+                date=document_date,
+                attachment=document_attachment,
             )
             invoice = documents[0]
             invoice.checkout_documents = documents
@@ -1405,7 +1424,10 @@ class BillingService:
                     p_inst = methods.get(checkout_docs.payment_method_key(p_payment_method_id))
 
                     if p_inst is not None:
-                        if p_inst.method_type == "CREDIT_CARD" and payment_type == TreasuryMovement.Type.INBOUND:
+                        if (
+                            p_inst.method_type == "CREDIT_CARD"
+                            and payment_type == TreasuryMovement.Type.INBOUND
+                        ):
                             raise ValidationError(
                                 "La tarjeta de crédito propia no es un medio de cobro de "
                                 "ventas. Para cobros con tarjeta use un medio de tipo "
@@ -1439,9 +1461,15 @@ class BillingService:
                             else None
                         )
                         from_acc = (
-                            treasury_account if payment_type != TreasuryMovement.Type.INBOUND else None
+                            treasury_account
+                            if payment_type != TreasuryMovement.Type.INBOUND
+                            else None
                         )
-                        to_acc = treasury_account if payment_type == TreasuryMovement.Type.INBOUND else None
+                        to_acc = (
+                            treasury_account
+                            if payment_type == TreasuryMovement.Type.INBOUND
+                            else None
+                        )
                         TreasuryService.create_movement(
                             amount=p_amount,
                             movement_type=payment_type,
@@ -1464,11 +1492,15 @@ class BillingService:
             single_invoice = invoice_by_payment.get(None, invoice)
             if payment_method not in ("CREDIT", "CREDIT_BALANCE"):
                 received_amount = (
-                    Decimal(str(amount)) if amount is not None and str(amount) != "" else order.total
+                    Decimal(str(amount))
+                    if amount is not None and str(amount) != ""
+                    else order.total
                 )
                 payment_amount = min(received_amount, order.total)
 
-                payment_method_inst = methods.get(checkout_docs.payment_method_key(payment_method_id))
+                payment_method_inst = methods.get(
+                    checkout_docs.payment_method_key(payment_method_id)
+                )
 
                 if not isinstance(installments, int):
                     try:
@@ -1516,7 +1548,9 @@ class BillingService:
                     from_acc = (
                         treasury_account if payment_type != TreasuryMovement.Type.INBOUND else None
                     )
-                    to_acc = treasury_account if payment_type == TreasuryMovement.Type.INBOUND else None
+                    to_acc = (
+                        treasury_account if payment_type == TreasuryMovement.Type.INBOUND else None
+                    )
                     TreasuryService.create_movement(
                         amount=payment_amount,
                         movement_type=payment_type,
@@ -1537,7 +1571,9 @@ class BillingService:
                 has_credit_balance = True
                 contact = order.customer
                 received_amount = (
-                    Decimal(str(amount)) if amount is not None and str(amount) != "" else order.total
+                    Decimal(str(amount))
+                    if amount is not None and str(amount) != ""
+                    else order.total
                 )
                 payment_amount = min(received_amount, order.total)
 
@@ -1550,14 +1586,14 @@ class BillingService:
                     amount=payment_amount,
                     movement_type="INBOUND",
                     payment_method="CREDIT_BALANCE",
-                        reference=f"Consumo Saldo {order.display_id}",
-                        partner=contact,
-                        invoice=single_invoice,
-                        date=movement_date,
-                        sale_order=order,
-                        from_account=None,
-                        to_account=None,
-                        transaction_number=transaction_number,
+                    reference=f"Consumo Saldo {order.display_id}",
+                    partner=contact,
+                    invoice=single_invoice,
+                    date=movement_date,
+                    sale_order=order,
+                    from_account=None,
+                    to_account=None,
+                    transaction_number=transaction_number,
                     is_pending_registration=payment_is_pending,
                     pos_session_id=pos_session_id,
                     created_by=user,
@@ -1599,14 +1635,21 @@ class BillingService:
                 from tax.fiscal_match import services as match_services
                 from tax.models import FiscalMatch
 
-                match_group = FiscalMatch.objects.filter(pk=fiscal_match_id, invoice__isnull=True).first()
+                match_group = FiscalMatch.objects.filter(
+                    pk=fiscal_match_id, invoice__isnull=True
+                ).first()
                 if match_group:
-                    match_services.apply_changes(match_group, [{"op": "link", "part": "erp", "id": invoice.id}])
+                    match_services.apply_changes(
+                        match_group, [{"op": "link", "part": "erp", "id": invoice.id}]
+                    )
             except Exception as e:
                 import logging
 
                 logging.getLogger(__name__).warning(
-                    "No se pudo vincular FiscalMatch %s al invoice %s: %s", fiscal_match_id, invoice.id, e
+                    "No se pudo vincular FiscalMatch %s al invoice %s: %s",
+                    fiscal_match_id,
+                    invoice.id,
+                    e,
                 )
 
         return invoice
@@ -1725,16 +1768,16 @@ class BillingService:
     def check_folio_from_request(request):
         from .selectors import InvoiceSelectorExt
 
-        num = request.query_params.get('number')
-        dte = request.query_params.get('dte_type')
+        num = request.query_params.get("number")
+        dte = request.query_params.get("dte_type")
         if not num or not dte:
-            raise ValidationError('Faltan parametros')
+            raise ValidationError("Faltan parametros")
         return InvoiceSelectorExt.check_folio_uniqueness(
             number=num,
             dte_type=dte,
-            exclude_id=request.query_params.get('exclude_id'),
-            contact_id=request.query_params.get('contact_id'),
-            is_purchase=request.query_params.get('is_purchase', 'false').lower() == 'true',
+            exclude_id=request.query_params.get("exclude_id"),
+            contact_id=request.query_params.get("contact_id"),
+            is_purchase=request.query_params.get("is_purchase", "false").lower() == "true",
         )
 
     @staticmethod
@@ -1897,9 +1940,12 @@ class BillingService:
         from .invoicing import PRIMARY_DTE_TYPES
 
         for order in InvoicingService.orders_of(invoice):
-            others = InvoicingService.invoices_of(order).exclude(pk=invoice.pk).exclude(
-                status=Invoice.Status.CANCELLED
-            ).filter(dte_type__in=PRIMARY_DTE_TYPES)
+            others = (
+                InvoicingService.invoices_of(order)
+                .exclude(pk=invoice.pk)
+                .exclude(status=Invoice.Status.CANCELLED)
+                .filter(dte_type__in=PRIMARY_DTE_TYPES)
+            )
             if not others.exists():
                 order.revert_after_invoice_cancellation()
 

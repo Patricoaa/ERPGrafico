@@ -9,14 +9,18 @@ from treasury.models import TreasuryAccount, TreasuryMovement
 def api_client():
     return APIClient()
 
+
 @pytest.fixture
 def treasury_setup(db):
     from django.contrib.auth import get_user_model
+
     User = get_user_model()
     user = User.objects.create_superuser(username="treasuryuser", password="password")
 
     contact = Contact.objects.create(name="Test Contact", tax_id="12345678-9")
-    account = TreasuryAccount.objects.create(name="Test Account", currency="CLP", account_type="CASH")
+    account = TreasuryAccount.objects.create(
+        name="Test Account", currency="CLP", account_type="CASH"
+    )
 
     movements = []
     for _i in range(5):
@@ -26,11 +30,12 @@ def treasury_setup(db):
             amount=1000,
             contact=contact,
             to_account=account,
-            status="DRAFT"
+            status="DRAFT",
         )
         movements.append(mov)
 
     return {"user": user, "contact": contact, "account": account, "movements": movements}
+
 
 @pytest.mark.django_db(transaction=True)
 def test_treasury_movements_list_queries(api_client, treasury_setup, django_assert_max_num_queries):

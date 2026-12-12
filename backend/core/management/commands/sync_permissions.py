@@ -68,9 +68,7 @@ class Command(BaseCommand):
                         bundles=list(role_data["bundles"]),
                     )
                     if verbosity >= 2:
-                        self.stdout.write(
-                            f"  Created missing profile for: {role_data['name']}"
-                        )
+                        self.stdout.write(f"  Created missing profile for: {role_data['name']}")
                 else:
                     if profile.kind == GroupProfile.TEAM:
                         # I3: a TEAM group shares the target name — never convert
@@ -86,9 +84,7 @@ class Command(BaseCommand):
                     else:
                         # Already a ROLE — preserve admin customisations
                         if verbosity >= 2:
-                            self.stdout.write(
-                                f"  Preserved existing profile: {role_data['name']}"
-                            )
+                            self.stdout.write(f"  Preserved existing profile: {role_data['name']}")
 
         # ------------------------------------------------------------------ #
         # 3. Materialize permissions for all ROLE groups                      #
