@@ -39,6 +39,7 @@ const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[
 export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen }: ModuleSidebarPanelProps) {
     const { logo, company } = useBranding()
     const companyName = company?.trade_name || company?.name || "ERP"
+    const initials = companyName?.substring(0, 2).toUpperCase() || "ERP"
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
     // Solo uno abierto a la vez; el activo arranca abierto (`undefined` = aún sin interacción).
     const [openModule, setOpenModule] = useState<string | null | undefined>(undefined)
@@ -62,7 +63,11 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                                     <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-sm">
                                         <Image src={logo} alt={companyName} fill className="object-contain" />
                                     </div>
-                                ) : null}
+                                ) : (
+                                    <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary">
+                                        <span className="text-xs font-bold text-primary-foreground">{initials}</span>
+                                    </div>
+                                )}
                                 <span className="flex min-w-0 flex-col">
                                     <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">{companyName}</span>
                                     <span className="min-w-0 truncate text-2xs text-muted-foreground">ERP Gráfico</span>
