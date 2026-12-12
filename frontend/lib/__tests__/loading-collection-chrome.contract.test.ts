@@ -19,14 +19,6 @@ const featuresDir = path.join(frontend, "features")
 
 /** Pages still on a route body skeleton, relative to `app/`. Shrink only. */
 const LEGACY: ReadonlySet<string> = new Set<string>([
-    "(dashboard)/accounting/closures",
-    "(dashboard)/accounting/entries",
-    "(dashboard)/accounting/ledger",
-    "(dashboard)/accounting/rcv/cuadre",
-    "(dashboard)/accounting/rcv/imports",
-    "(dashboard)/accounting/rcv/purchases",
-    "(dashboard)/accounting/rcv/sales",
-    "(dashboard)/finances/budgets/list",
     "(dashboard)/hr/absences",
     "(dashboard)/hr/employees",
     "(dashboard)/hr/payrolls",
