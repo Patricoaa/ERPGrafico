@@ -1,0 +1,15 @@
+# Local quality hooks. CI is still the enforcement point; these hooks just move
+# the feedback earlier. Keep `rev` in sync with the pinned Ruff version in
+# .github/workflows/pipeline.yml (the findings ratchet is version-sensitive).
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        name: ruff check (backend)
+        args: [--fix, --config=backend/ruff.toml]
+        files: ^backend/.*\.py$
+      - id: ruff-format
+        name: ruff format (backend)
+        args: [--config=backend/ruff.toml]
+        files: ^backend/.*\.py$

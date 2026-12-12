@@ -167,7 +167,7 @@ Changes to this document require an ADR and the repository owner's approval.
 `master` requires a PR with these checks green (`.github/workflows/pipeline.yml`):
 
 - **Frontend:** `npm audit` (high), ESLint errors, type check, tests with coverage minimum, build.
-- **Backend:** `pip-audit`, Ruff (undefined names, plus a total-findings ratchet), Django checks, migration check, `pytest` (including the `ci_gate` marker: architectural invariants, query counts, documentation links, this rule registry).
+- **Backend:** `pip-audit`, Ruff (undefined names, a fail-closed total-findings ratchet, and a new-line diff gate on PRs), Django checks, migration check, `pytest` (including the `ci_gate` marker: architectural invariants, query counts, documentation links, this rule registry).
 - **Security Scan:** Bandit (high severity) and a secret scan of new commits (`.gitleaks.toml`).
 
-There is no pre-commit hook, no mypy run and no general backend–frontend drift detector.
+A pre-commit hook runs Ruff (check + format) on staged backend files. There is no mypy run and no general backend–frontend drift detector.

@@ -9,7 +9,7 @@ Everything below is specific to Claude Code and its skills.
 ## Health Stack
 
 - typecheck: tsc --noEmit (frontend)
-- lint: eslint . (frontend) | ruff check backend (backend)
+- lint: eslint . (frontend) | ruff check + ruff format --check (backend)
 - test: npm run test -- frontend (vitest) | pytest (backend)
 - deadcode: n/a
 - shell: n/a
