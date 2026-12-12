@@ -268,5 +268,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0203](0203-stock-y-cartolas-en-la-auditoria.md) | Stock contra movimientos (S1, S1b, S2, umbral) y saldo de cierre de cartolas (T2, aviso) en `audit_document_integrity`; sin bloqueo en CI (#488) | Accepted |
 | [0204](0204-modo-de-cumplimiento-por-linea.md) | Modo de cumplimiento de fabricación (`QUICK`/`WORKSHOP`) por línea de venta, congelado al confirmar; Express pasa a ser un permiso del producto (#402) | Accepted |
 | [0205](0205-entorno-de-pruebas-en-oracle-con-imagenes-y-despliegue-por-consulta.md) | Entorno de pruebas en Oracle Cloud Always Free: imágenes multiarquitectura en GHCR, despliegue por consulta (pull), Cloudflare Tunnel + Access y aprovisionamiento con `bootstrap-vm.sh` | Accepted |
+| [0209](0209-una-region-un-duenio-skeleton-de-carga.md) | Una región, un dueño: el skeleton de carga de una ruta con colección lo dibuja solo `Collection.View`; `loading.tsx` dibuja solo chrome | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
