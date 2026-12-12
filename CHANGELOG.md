@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.206](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.205...v0.4.206) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** CTA de banners en ghost y banners del panel de cuadre a todo el ancho ([8846014](https://github.com/Patricoaa/ERPGrafico/commit/88460144984dc1ba878c57a8308050692d17f22d))
+
 ### [0.4.205](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.204...v0.4.205) (2026-12-12)
 
 
