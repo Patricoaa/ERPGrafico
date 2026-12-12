@@ -126,3 +126,21 @@ def test_transition_on_a_reloaded_entry_refreshes_totals(accounts):
     reloaded.save()
 
     assert _totals(accounts["a"]) == (0, 0, 0)
+
+
+@pytest.mark.django_db
+def test_list_rolls_descendants_up_into_parents(accounts):
+    """#655: a parent shows its subtree's totals, even when the list is filtered."""
+    parent = Account.objects.create(code="1.1", name="Corrientes", account_type=AccountType.ASSET)
+    accounts["a"].parent = parent
+    accounts["a"].save()
+    _entry(JournalEntry.Status.POSTED, [(accounts["a"], 100, 0), (accounts["b"], 0, 100)])
+
+    user = get_user_model().objects.create_superuser("rollup", "r@example.com", "x")
+    client = APIClient()
+    client.force_authenticate(user)
+    for query in ("", "?search=Corrientes"):
+        data = client.get(f"/api/accounting/accounts/{query}").json()
+        rows = data["results"] if isinstance(data, dict) else data
+        row = next(r for r in rows if r["code"] == "1.1")
+        assert (Decimal(row["debit_total"]), Decimal(row["credit_total"]), Decimal(row["balance"])) == (100, 0, 100)
