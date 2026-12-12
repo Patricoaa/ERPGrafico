@@ -169,6 +169,7 @@
 
   /* Sidebar tokens — light mode */
   --sidebar-raw: 0.96 0.005 240;
+  --sidebar-surface-raw: 0.94 0.006 240;
   --sidebar-foreground-raw: 0.30 0.03 240;
   --sidebar-accent-raw: 0.96 0.005 240;
   --sidebar-border-raw: 0.88 0.02 240;
@@ -217,6 +218,7 @@
 
   /* Sidebar tokens — dark mode */
   --sidebar-raw: 0.15 0.02 240;
+  --sidebar-surface-raw: 0.155 0.012 240;
   --sidebar-foreground-raw: 0.95 0.01 240;
   --sidebar-accent-raw: 0.95 0.01 240;
   --sidebar-border-raw: 0.95 0.01 240;
@@ -387,6 +389,7 @@
   --shadow-surface: 0 24px 64px oklch(0.12 0.02 240 / 0.18), 0 8px 24px oklch(0.12 0.02 240 / 0.08);
 
   --color-sidebar: oklch(var(--sidebar-raw));
+  --color-sidebar-surface: oklch(var(--sidebar-surface-raw));
   --color-sidebar-foreground: oklch(var(--sidebar-foreground-raw));
   --color-sidebar-primary: oklch(var(--primary-raw));
   --color-sidebar-primary-foreground: oklch(var(--primary-foreground-raw));

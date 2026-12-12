@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERPGrafico · Evaluación UI del Riel Lateral (Menú Principal)</title>
+<style>
+  @font-face {
+    font-family: "Onest";
+    src: url("../frontend/app/fonts/Onest-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../frontend/app/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --background-raw: 0.96 0.005 240;
+    --background: oklch(var(--background-raw));
+    --foreground-raw: 0.12 0.02 240;
+    --foreground: oklch(var(--foreground-raw));
+    --card-raw: 1 0 0;
+    --card: oklch(var(--card-raw));
+    --card-foreground: oklch(0.12 0.02 240);
+    --muted-raw: 0.95 0.01 240;
+    --muted: oklch(var(--muted-raw));
+    --muted-foreground: oklch(0.40 0.02 240);
+    --secondary-raw: 0.90 0.03 240;
+    --secondary: oklch(var(--secondary-raw));
+    --border-raw: 0.12 0.02 240;
+    --border: oklch(var(--border-raw) / 0.15);
+    --primary-raw: 0 0 0;
+    --primary: oklch(var(--primary-raw));
+    --primary-foreground: oklch(0.99 0 0);
+    --cyan: oklch(0.65 0.18 235);
+    --magenta: oklch(0.55 0.28 340);
+    --yellow: oklch(0.90 0.18 95);
+    --destructive: oklch(0.55 0.24 25);
+    --destructive-foreground: oklch(0.99 0.01 25);
+    --success-text: oklch(0.45 0.14 145);
+    --success-bg: oklch(0.65 0.18 145 / 0.12);
+    --info-text: oklch(0.45 0.22 280);
+    --info-bg: oklch(0.45 0.22 280 / 0.10);
+    --warn-text: oklch(0.45 0.10 85);
+    --warn-bg: oklch(0.90 0.18 95 / 0.22);
+
+    /* Tokens reales de sidebar en globals.css */
+    --sidebar-surface: oklch(0.935 0.008 240);
+    --sidebar-footer-step: oklch(0.915 0.010 240);
+    --sidebar-hover: oklch(var(--foreground-raw) / 0.055);
+    --sidebar-active-soft: oklch(var(--foreground-raw) / 0.065);
+    --shadow-card: 0 1px 3px oklch(0.12 0.02 240 / 0.06);
+    --shadow-elevated: 0 4px 16px oklch(0.12 0.02 240 / 0.08), 0 1px 4px oklch(0.12 0.02 240 / 0.04);
+
+    --radius: 8px;
+    --radius-md: 12px;
+    --k: 1;
+    --row-h: 32px;
+    --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html.dark {
+    --background-raw: 0.13 0.008 240;
+    --background: oklch(var(--background-raw));
+    --foreground-raw: 0.93 0.008 240;
+    --foreground: oklch(var(--foreground-raw));
+    --card-raw: 0.16 0.01 240;
+    --card: oklch(var(--card-raw));
+    --card-foreground: oklch(0.93 0.008 240);
+    --muted-raw: 0.22 0.015 240;
+    --muted: oklch(var(--muted-raw));
+    --muted-foreground: oklch(0.65 0.02 240);
+    --secondary-raw: 0.22 0.02 240;
+    --secondary: oklch(var(--secondary-raw));
+    --border-raw: 0.93 0.008 240;
+    --border: oklch(var(--border-raw) / 0.15);
+    --primary-raw: 0.99 0 0;
+    --primary: oklch(var(--primary-raw));
+    --primary-foreground: oklch(0 0 0);
+    --destructive: oklch(0.62 0.22 25);
+    --destructive-foreground: oklch(0.10 0.02 25);
+    --success-text: oklch(0.74 0.16 145);
+    --success-bg: oklch(0.68 0.16 145 / 0.16);
+    --info-text: oklch(0.74 0.14 280);
+    --info-bg: oklch(0.58 0.20 280 / 0.18);
+    --warn-text: oklch(0.85 0.14 90);
+    --warn-bg: oklch(0.94 0.15 95 / 0.16);
+
+    --sidebar-surface: oklch(0.155 0.012 240);
+    --sidebar-footer-step: oklch(0.18 0.014 240);
+    --sidebar-hover: oklch(var(--foreground-raw) / 0.06);
+    --sidebar-active-soft: oklch(var(--foreground-raw) / 0.08);
+    --shadow-card: 0 1px 3px oklch(0 0 0 / 0.35);
+    --shadow-elevated: 0 4px 16px oklch(0 0 0 / 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font-family: inherit; color: inherit; }
+
+  .page-wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 24px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Header de la página de decisión */
+  .doc-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+  }
+  .doc-title-group { max-width: 72ch; }
+  .doc-src {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted-foreground);
+    margin: 0 0 6px;
+  }
+  .doc-h1 {
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+  .doc-lede {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+
+  /* Barra de entorno (Claro/Oscuro, Puntero, Logo) */
+  .env-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .segmented {
+    display: inline-flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .seg-btn:hover { color: var(--foreground); }
+  .seg-btn.is-on {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+  }
+
+  /* Banner de estado del alcance */
+  .scope-note {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .scope-note strong { font-weight: 700; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: var(--radius);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-ok { background: var(--success-bg); color: var(--success-text); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
+  .pill-info { background: var(--info-bg); color: var(--info-text); }
+  .pill-neutral { background: var(--muted); color: var(--muted-foreground); }
+
+  /* Workbench: Configurador + Comparación lado a lado */
+  .workbench {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 1120px) {
+    .workbench { grid-template-columns: 1fr; }
+  }
+
+  .config-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 16px;
+  }
+  @media (max-width: 1120px) {
+    .config-panel { position: static; }
+  }
+  .config-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .config-sub {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    margin: 2px 0 0;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: var(--background);
+    border-radius: var(--radius);
+    padding: 7px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .preset-btn:hover { border-color: oklch(var(--border-raw) / 0.35); }
+  .preset-btn.is-on {
+    border-color: var(--primary);
+    background: oklch(var(--primary-raw) / 0.06);
+  }
+  .preset-btn span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+    margin-top: 1px;
+  }
+
+  .group-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .group-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .radio-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .radio-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: transparent;
+    text-align: left;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .radio-opt:hover { background: var(--sidebar-hover); }
+  .radio-opt.is-on {
+    border-color: var(--primary);
+    background: oklch(var(--primary-raw) / 0.05);
+  }
+  .radio-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--muted-foreground);
+    margin-top: 2px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+  .radio-opt.is-on .radio-dot {
+    border-color: var(--primary);
+  }
+  .radio-opt.is-on .radio-dot::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .opt-text b { display: block; font-size: 12px; font-weight: 600; }
+  .opt-text small { display: block; font-size: 11px; color: var(--muted-foreground); line-height: 1.35; }
+
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .check-item:hover { background: var(--sidebar-hover); }
+  .check-item input {
+    margin-top: 3px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-item span {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .check-item small {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted-foreground);
+  }
+
+  .impact-box {
+    background: var(--muted);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .impact-box code {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    background: var(--card);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .copy-btn {
+    width: 100%;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 140ms ease, transform 120ms ease;
+  }
+  .copy-btn:hover { opacity: 0.9; }
+  .copy-btn:active { transform: scale(0.98); }
+
+  /* Área de comparación de shells */
+  .compare-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .compare-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .compare-hint {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .quick-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .route-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .route-btn:hover { background: var(--muted); }
+  .route-btn.is-on {
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+
+  .shells-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .shells-grid { grid-template-columns: 1fr; }
+  }
+
+  .shell-frame-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .shell-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .shell-caption h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* =========================================================
+     SIMULACIÓN DEL SHELL REAL DE ERPGRAFICO
+     ========================================================= */
+  .erp-shell {
+    height: 730px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    background: var(--background);
+    position: relative;
+  }
+
+  /* Sidebar base: Actual usa bg-muted/30; Propuesta puede usar paso tonal */
+  .erp-sidebar {
+    width: 224px;
+    flex-shrink: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: oklch(var(--muted-raw) / 0.30);
+    transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
+    position: relative;
+  }
+  .erp-sidebar.use-tonal-surface {
+    background: var(--sidebar-surface);
+  }
+  .erp-sidebar.is-collapsed {
+    width: 56px;
+  }
+
+  /* Cabecera h-12 (48px) */
+  .sb-header {
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 8px;
+    position: relative;
+  }
+  .sb-header.is-centered {
+    justify-content: center;
+  }
+  .sb-header.is-left {
+    justify-content: flex-start;
+    padding: 0 12px;
+  }
+  .sb-header-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 32px;
+    text-decoration: none;
+    color: var(--foreground);
+    border-radius: 6px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .brand-mark svg {
+    width: 15px;
+    height: 15px;
+  }
+  .collapse-rail-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .brand-cmyk {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .brand-cmyk i:nth-child(1) { background: var(--cyan); }
+  .brand-cmyk i:nth-child(2) { background: var(--magenta); }
+  .brand-cmyk i:nth-child(3) { background: var(--yellow); }
+  .brand-cmyk i:nth-child(4) { background: var(--foreground); }
+  .brand-name {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+    color: var(--muted-foreground);
+    line-height: 1.1;
+    display: block;
+  }
+  .collapse-rail-btn {
+    margin-left: auto;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .collapse-rail-btn:hover {
+    background: var(--sidebar-hover);
+    color: var(--foreground);
+  }
+  .erp-sidebar.is-collapsed .sb-header {
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .erp-sidebar.is-collapsed .brand-text-wrap { display: none; }
+  .erp-sidebar.is-collapsed .collapse-rail-btn {
+    position: absolute;
+    right: -12px;
+    top: 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    width: 22px;
+    height: 22px;
+    z-index: 20;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Scroll area */
+  .sb-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .sb-scroll.asymmetric-pad {
+    padding-right: 13px; /* 8px + 5px de .custom-scrollbar actual */
+  }
+  .sb-scroll::-webkit-scrollbar { width: 5px; }
+  .sb-scroll::-webkit-scrollbar-thumb {
+    background: oklch(var(--foreground-raw) / 0.16);
+    border-radius: 999px;
+  }
+
+  .mod-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .mod-cluster + .mod-cluster.with-gap {
+    margin-top: 10px;
+  }
+
+  /* Fila de navegación */
+  .nav-row {
+    width: 100%;
+    height: 32px;
+    border: 0;
+    border-radius: 6px; /* --radius-sm (8px en Tailwind remapeado; 6-8px) */
+    background: transparent;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    color: oklch(var(--foreground-raw) / 0.80);
+    transition: background-color 150ms ease, color 150ms ease;
+    text-decoration: none;
+  }
+  .nav-row.touch-role {
+    min-height: 48px;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .nav-row.touch-fixed {
+    height: 36px; /* h-8 con --k=1.125 sin h-control-sm */
+  }
+  .nav-row:hover {
+    background: var(--sidebar-hover);
+    color: var(--foreground);
+  }
+  .nav-row .nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    transition: color 150ms ease;
+  }
+  .nav-row:hover .nav-icon { color: var(--foreground); }
+  .nav-row .nav-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-chev {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-row[data-expanded="true"] .nav-chev.rotatable {
+    transform: rotate(90deg);
+  }
+
+  /* Profundidad */
+  .nav-row.depth-1 { padding-left: 32px; color: oklch(var(--foreground-raw) / 0.75); }
+  .nav-row.depth-2 { padding-left: 44px; color: oklch(var(--foreground-raw) / 0.65); }
+  .nav-row.depth-3-flat { padding-left: 44px; color: oklch(var(--foreground-raw) / 0.65); }
+  .nav-row.depth-3-step { padding-left: 54px; }
+
+  .nav-row.clean-contrast.depth-1,
+  .nav-row.clean-contrast.depth-2,
+  .nav-row.clean-contrast.depth-3-step,
+  .nav-row.clean-contrast.depth-3-flat {
+    color: var(--muted-foreground);
+  }
+  .nav-row.clean-contrast:hover {
+    color: var(--foreground);
+  }
+
+  /* Guías de jerarquía en nivel 2-3 */
+  .sub-tree-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  /* Acordeón animado con grid-template-rows (y apertura perceptible tras re-render) */
+  .acc-panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .acc-panel.just-opened > div {
+    animation: acc-open 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes acc-open {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .acc-panel, .acc-panel.just-opened > div, .nav-row .nav-chev, .blobatar {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  .acc-panel.is-closed {
+    grid-template-rows: 0fr;
+  }
+  .acc-panel > div {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  /* Estados Activos */
+  /* 1. Actual: bg-card + shadow-card tanto en L0 como en hoja */
+  .nav-row.active-legacy {
+    background: var(--card);
+    color: var(--foreground);
+    font-weight: 500;
+    box-shadow: var(--shadow-card);
+  }
+  .nav-row.active-legacy .nav-icon { color: var(--foreground); }
+
+  /* 2. L0 activo diferenciado (sin shadow-card) */
+  .nav-row.active-module-soft {
+    background: var(--sidebar-active-soft);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .nav-row.active-module-soft .nav-icon { color: var(--foreground); }
+
+  /* 3A. Hoja activa: superficie plana + barra K100 izquierda (accent-visible) */
+  .nav-row.active-k100-bar {
+    background: var(--card);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .nav-row.active-k100-bar::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 5px;
+    bottom: 5px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--primary);
+  }
+  .nav-row.active-k100-bar .nav-icon { color: var(--foreground); }
+
+  /* 3B. Hoja activa: bloque sólido K100 (primary) */
+  .nav-row.active-k100-solid {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+  }
+  .nav-row.active-k100-solid .nav-icon { color: var(--primary-foreground); }
+  .nav-row.active-k100-solid:hover {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  /* 3C. Hoja activa: solo superficie plana */
+  .nav-row.active-flat-card {
+    background: var(--card);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* Rail colapsado */
+  .erp-sidebar.is-collapsed .nav-row {
+    justify-content: center;
+    padding: 0;
+    width: 40px;
+    margin: 0 auto;
+  }
+  .erp-sidebar.is-collapsed .nav-label,
+  .erp-sidebar.is-collapsed .nav-chev,
+  .erp-sidebar.is-collapsed .nav-trailing,
+  .erp-sidebar.is-collapsed .sub-tree-wrap,
+  .erp-sidebar.is-collapsed .acc-panel {
+    display: none;
+  }
+
+  /* Pie del sidebar */
+  .sb-hairline {
+    height: 1px;
+    background: oklch(var(--border-raw) / 0.12);
+    margin: 0 8px;
+    flex-shrink: 0;
+  }
+  .sb-footer {
+    flex-shrink: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .sb-footer.legacy-bg {
+    background: oklch(var(--background-raw) / 0.40);
+  }
+  .sb-footer.tonal-step {
+    background: var(--sidebar-footer-step);
+    padding-top: 10px;
+  }
+
+  /* Blobatar mini */
+  .blobatar {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(from 40deg, var(--cyan), var(--magenta), var(--yellow), var(--cyan));
+    position: relative;
+  }
+  .blobatar::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--card);
+  }
+  @keyframes blob-wobble {
+    0%, 100% { transform: scale(1) rotate(0deg); border-radius: 52% 48% 55% 45%; }
+    50% { transform: scale(1.07) rotate(18deg); border-radius: 44% 56% 46% 54%; }
+  }
+  .blobatar.anim-always {
+    animation: blob-wobble 2.2s ease-in-out infinite;
+  }
+  .nav-row:hover .blobatar.anim-hover {
+    animation: blob-wobble 1.1s ease-in-out infinite;
+  }
+
+  .user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.15;
+  }
+  .user-meta .u-name {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .user-meta .u-role {
+    font-size: 10px;
+    color: var(--muted-foreground);
+  }
+
+  /* Columna derecha del shell: WorkspaceTabBar + PrepressPanel */
+  .erp-main-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ws-tabbar {
+    height: 48px;
+    flex-shrink: 0;
+    background: oklch(var(--muted-raw) / 0.30);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-right: 12px;
+    gap: 8px;
+  }
+  .ws-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .ws-tab {
+    position: relative;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px 0 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--card);
+    color: var(--card-foreground);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+    white-space: nowrap;
+  }
+  .ws-tab svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+  .ws-tab.is-idle {
+    background: oklch(var(--muted-raw) / 0.65);
+    color: var(--muted-foreground);
+  }
+  .ws-tools {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    align-self: center;
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+  }
+  .ws-tool-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .ws-tool-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .ws-badge {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    min-width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+    font-size: 9px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    padding: 0 3px;
+  }
+
+  .prepress-canvas {
+    flex: 1;
+    min-height: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .canvas-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .canvas-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .canvas-crumb {
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .mini-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .mini-metric {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .mini-metric span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+  }
+  .mini-metric strong {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    letter-spacing: -0.04em;
+  }
+  .mini-table {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: 11.5px;
+  }
+  .mini-table-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid oklch(var(--border-raw) / 0.08);
+    align-items: center;
+  }
+  .mini-table-row > span:nth-child(2) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini-table-row:last-child { border-bottom: 0; }
+  .mini-table-row.is-head {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* Anotaciones debajo de cada shell */
+  .callout-strip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .callout-strip ul {
+    margin: 2px 0 0;
+    padding-left: 18px;
+  }
+  .callout-strip li { margin: 2px 0; }
+
+  /* Sección 2: Auditoría de cambios uno a uno */
+  .section-block {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .section-block h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .finding-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .finding-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .finding-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .finding-card p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted-foreground);
+  }
+  .finding-card .diff-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 11.5px;
+  }
+  .diff-box {
+    background: var(--background);
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .diff-box b {
+    display: block;
+    font-size: 10.5px;
+    margin-bottom: 2px;
+    color: var(--muted-foreground);
+  }
+  .finding-file {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted-foreground);
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  /* Badge indicador de altura táctil en preview */
+  .touch-meter {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+  <header class="doc-header">
+    <div class="doc-title-group">
+      <p class="doc-src">ModuleSidebarPanel.tsx · ModuleNavTree.tsx · SidebarNavItem.tsx · UserSidebarMenu.tsx · module-registry.ts</p>
+      <h1 class="doc-h1">Evaluación UI del Riel Lateral (Menú Principal)</h1>
+      <p class="doc-lede">Prototipo interactivo con los tokens reales de <code>globals.css</code> para comparar el estado actual contra las mejoras propuestas antes de editar código, tests o <code>ADR-0162</code>.</p>
+    </div>
+
+    <div class="env-bar">
+      <div class="segmented" role="group" aria-label="Tema visual">
+        <button class="seg-btn is-on" data-env="theme" data-val="light">Claro</button>
+        <button class="seg-btn" data-env="theme" data-val="dark">Oscuro</button>
+      </div>
+      <div class="segmented" role="group" aria-label="Modo de puntero">
+        <button class="seg-btn is-on" data-env="input" data-val="mouse">Desktop (--k=1)</button>
+        <button class="seg-btn" data-env="input" data-val="touch">Táctil (48px)</button>
+      </div>
+      <div class="segmented" role="group" aria-label="Cabecera de empresa">
+        <button class="seg-btn is-on" data-env="logo" data-val="with">Con logo</button>
+        <button class="seg-btn" data-env="logo" data-val="text">Solo nombre</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="scope-note">
+    <div>
+      <strong>Criterio aplicado:</strong> <code>design-taste-frontend</code> (house rules: sin sombras en reposo, sin hairlines divisorias, ejes limpios y contraste real) adaptado al sistema de diseño de ERPGrafico (<code>DESIGN.md</code>: densidad compacta, Process Black K100, Onest).
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="pill pill-warn">lint.mjs actual: 2 FAIL (hairline) · 1 WARN</span>
+      <span class="pill pill-ok">Propuesta: 0 FAIL · 0 WARN</span>
+    </div>
+  </div>
+
+  <div class="workbench">
+    <!-- Panel izquierdo: Configurador de decisión -->
+    <aside class="config-panel">
+      <div>
+        <h2 class="config-title">Armar propuesta</h2>
+        <p class="config-sub">Activa o combina mejoras para ver el cambio en vivo y su impacto técnico.</p>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn is-on" data-preset="n1">
+          Solo Nivel 1
+          <span>Sin tocar ADR ni tests</span>
+        </button>
+        <button class="preset-btn" data-preset="n2">
+          Nivel 1 + Nivel 2
+          <span>Pulido completo + ADR</span>
+        </button>
+      </div>
+
+      <div class="group-box">
+        <div class="group-label">
+          <span>1. Estilo de la vista activa</span>
+          <span class="pill pill-info">Decisión clave</span>
+        </div>
+        <div class="radio-stack" id="activeStyleGroup">
+          <button class="radio-opt is-on" data-active-style="k100-bar">
+            <span class="radio-dot"></span>
+            <span class="opt-text">
+              <b>Barra K100 + superficie plana</b>
+              <small>Usa <code>accent-visible</code>: <code>bg-card</code> sin sombra + barra K100 izquierda de 2.5px.</small>
+            </span>
+          </button>
+          <button class="radio-opt" data-active-style="k100-solid">
+            <span class="radio-dot"></span>
+            <span class="opt-text">
+              <b>Bloque sólido K100 (primary)</b>
+              <small>Fiel literal a <code>DESIGN.md</code> §2: máximo contraste en 1 segundo.</small>
+            </span>
+          </button>
+          <button class="radio-opt" data-active-style="flat-card">
+            <span class="radio-dot"></span>
+            <span class="opt-text">
+              <b>Solo superficie plana</b>
+              <small><code>bg-card</code> sin sombra ni barra. Más discreto, menor énfasis.</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="group-box">
+        <div class="group-label">
+          <span>2. Nivel 1 (drop-in)</span>
+          <span class="pill pill-ok">Bajo riesgo</span>
+        </div>
+        <div class="check-list">
+          <label class="check-item">
+            <input type="checkbox" data-opt="splitActive" checked>
+            <span>Separar módulo L0 vs vista activa<small>Quita el doble <code>shadow-card</code> que compite.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="depthAndContrast" checked>
+            <span>Sangría nivel 3 real + contraste<small><code>pl-14</code> en nivel 3 y texto sin opacidad <code>/65</code>.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="fixIcons" checked>
+            <span>Corregir iconos de módulos<small>Finanzas ≠ <code>Home</code>; Seguridad = <code>ShieldCheck</code>.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="tonalNoHairline" checked>
+            <span>Sin <code>h-px</code>, paso tonal y simetría<small>Separa el pie por tono, limpia <code>padding-right</code>.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="footerPolish" checked>
+            <span>Pie refinado (POS + Blobatar)<small><code>ArrowUpRight</code> en POS y Blobatar quieto en reposo.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="smoothAccordion" checked>
+            <span>Acordeón fluido (160ms)<small>Apertura suave y rotación única de chevron.</small></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="group-box">
+        <div class="group-label">
+          <span>3. Nivel 2 (contratos / ADR)</span>
+          <span class="pill pill-warn">Toca tests/ADR</span>
+        </div>
+        <div class="check-list">
+          <label class="check-item">
+            <input type="checkbox" data-opt="leftHeader">
+            <span>Cabecera alineada a la izquierda<small>Logo + nombre juntos en el eje del menú.</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="groupModules">
+            <span>Agrupar los 10 módulos por dominio<small>Pausas espaciales (Operación / Finanzas / Control).</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="realUser">
+            <span>Mostrar usuario real en el pie<small><code>Patricio Soto · Admin</code> en lugar de "Cuenta".</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="touchToken">
+            <span>Usar <code>h-control-sm</code> en ítems<small>Garantiza 48px táctiles (prueba el botón "Táctil").</small></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-opt="collapsibleRail">
+            <span>Permitir colapsar a 56px (opcional)<small>Gana 168px de tabla; requiere nuevo ADR.</small></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="impact-box" id="impactBox"></div>
+      <button class="copy-btn" id="copyDecisionBtn">Copiar resumen de esta selección</button>
+    </aside>
+
+    <!-- Panel derecho: Comparación interactiva -->
+    <div class="compare-col">
+      <div class="compare-toolbar">
+        <span class="compare-hint">Haz clic en cualquier módulo o sub-vista en ambos shells; prueba un escenario de 3 niveles con el botón de Tesorería:</span>
+        <div class="quick-routes">
+          <button class="route-btn is-on" data-route="sales/orders">Ventas · Órdenes (2 niveles)</button>
+          <button class="route-btn" data-route="treasury/bank-overview">Tesorería · Banco Estado (3 niveles)</button>
+          <button class="route-btn" data-route="finances/bs">Finanzas · Balance</button>
+          <button class="route-btn" data-route="security/groups">Seguridad · Roles</button>
+        </div>
+      </div>
+
+      <div class="shells-grid">
+        <!-- SHELL ACTUAL -->
+        <div class="shell-frame-wrap">
+          <div class="shell-caption">
+            <h2>Actual (en producción)</h2>
+            <span class="touch-meter" id="actualMeter">Fila: 32px</span>
+          </div>
+          <div class="erp-shell" id="shellActual"></div>
+          <div class="callout-strip">
+            <strong>Fricciones visibles aquí:</strong>
+            <ul>
+              <li><code>Ventas</code> (L0) y su vista activa comparten el mismo <code>bg-card shadow-card</code>.</li>
+              <li>En <em>Tesorería → Banco Estado</em>, nivel 2 y nivel 3 caen ambos en <code>pl-11</code> con opacidad <code>/65</code>.</li>
+              <li><code>Finanzas</code> usa icono <code>Home</code> y <code>Seguridad</code> usa <code>User</code>; cabecera centrada rompe el eje izquierdo; <code>h-px</code> en el pie y Blobatar animado en reposo.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- SHELL PROPUESTO -->
+        <div class="shell-frame-wrap">
+          <div class="shell-caption">
+            <h2>Propuesta interactiva</h2>
+            <span class="touch-meter" id="propMeter">Fila: 32px</span>
+          </div>
+          <div class="erp-shell" id="shellProposed"></div>
+          <div class="callout-strip" id="proposedNotes"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección 2: Ficha detallada de cada mejora -->
+  <section class="section-block">
+    <h2>Detalle técnico por hallazgo (qué cambia y por qué)</h2>
+    <div class="findings-grid">
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>1. Doble activo compitiendo + sombra</h3>
+          <span class="pill pill-ok">Nivel 1</span>
+        </div>
+        <p>En <code>tasteskill</code>, las filas de navegación en reposo no llevan sombra y la jerarquía debe señalar un único destino actual.</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b>L0 y hoja usan <code>bg-card shadow-card</code>.</div>
+          <div class="diff-box"><b>Propuesta</b>L0 activo usa peso + tinte suave; hoja usa barra o bloque K100 sin sombra.</div>
+        </div>
+        <div class="finding-file">ModuleSidebarPanel.tsx:84 · SidebarNavItem.tsx:42</div>
+      </article>
+
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>2. Nivel 3 aplastado en pl-11 y opacidad /65</h3>
+          <span class="pill pill-ok">Nivel 1</span>
+        </div>
+        <p>Como <code>renderDepth=1</code>, el nivel 3 de Tesorería queda con el mismo margen izquierdo que su carpeta padre (<code>pl-11</code>).</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b><code>depth &gt; 1</code> corta en <code>pl-11</code> y <code>foreground/65</code>.</div>
+          <div class="diff-box"><b>Propuesta</b>Escalón <code>pl-14</code> para <code>depth &gt; 2</code> y <code>text-muted-foreground</code>.</div>
+        </div>
+        <div class="finding-file">ModuleNavTree.tsx:111 · SidebarNavItem.tsx:40-41</div>
+      </article>
+
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>3. Iconos de Finanzas y Seguridad</h3>
+          <span class="pill pill-ok">Nivel 1</span>
+        </div>
+        <p>Finanzas tiene <code>primaryEntityLabel: null</code> heredando <code>Home</code>, y Seguridad prioriza el icono <code>User</code> sobre <code>ShieldCheck</code>.</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b>Finanzas = <code>Home</code> · Seguridad = <code>User</code>.</div>
+          <div class="diff-box"><b>Propuesta</b>Finanzas = <code>TrendingUp</code> · Seguridad = <code>ShieldCheck</code>.</div>
+        </div>
+        <div class="finding-file">frontend/lib/module-registry.ts:26,28,42-46</div>
+      </article>
+
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>4. Hairline h-px y simetría del pie</h3>
+          <span class="pill pill-ok">Nivel 1 · lint FAIL</span>
+        </div>
+        <p><code>lint.mjs</code> falla en la línea <code>h-px</code>. En modo claro <code>bg-background/40</code> sobre <code>bg-muted/30</code> casi no se distingue sin la línea.</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b><code>h-px</code> + <code>custom-scrollbar</code> (8px/13px).</div>
+          <div class="diff-box"><b>Propuesta</b>Paso tonal real + espacio, padding simétrico.</div>
+        </div>
+        <div class="finding-file">ModuleSidebarPanel.tsx:43,70,102-103 · globals.css:1103</div>
+      </article>
+
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>5. Cabecera centrada vs eje izquierdo</h3>
+          <span class="pill pill-warn">Nivel 2 · ADR-0162</span>
+        </div>
+        <p>Un cuadrado de 28px centrado en 224px deja huecos laterales y rompe la línea vertical donde arrancan los iconos del menú.</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b>Logo solo centrado o texto solo.</div>
+          <div class="diff-box"><b>Propuesta</b>Lockup izquierdo: marca 28px + nombre truncado.</div>
+        </div>
+        <div class="finding-file">ModuleSidebarPanel.tsx:46-66 · ModuleSidebarPanel.test.tsx:62</div>
+      </article>
+
+      <article class="finding-card">
+        <div class="finding-head">
+          <h3>6. Fitts táctil y animación en reposo</h3>
+          <span class="pill pill-warn">Nivel 1 + 2</span>
+        </div>
+        <p><code>SidebarNavItem</code> fija <code>h-8</code> (36px en touch vs 48px de <code>h-control-sm</code>), y <code>Blobatar</code> anima sin parar a 16px.</p>
+        <div class="diff-row">
+          <div class="diff-box"><b>Actual</b><code>h-8</code> fijo; Blobatar <code>animate="always"</code>.</div>
+          <div class="diff-box"><b>Propuesta</b><code>h-control-sm</code>; Blobatar <code>animate="hover"</code>; POS con <code>↗</code>.</div>
+        </div>
+        <div class="finding-file">SidebarNavItem.tsx:38 · UserSidebarMenu.tsx:43 · typography.contract.test.ts:150</div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<script>
+(function() {
+  // Iconos SVG inline fieles a Lucide (stroke 2)
+  const ICONS = {
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
+    receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    factory: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    trending: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    chevRight: '<path d="m9 18 6-6-6-6"/>',
+    chevDown: '<path d="m6 9 6 6 6-6"/>',
+    arrowUpRight: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    calculator: '<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    panelLeft: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>'
+  };
+
+  function svg(name, cls = "nav-icon") {
+    return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+
+  // Datos auténticos derivados de module-registry.ts y frontend/lib/navigation/*.ts
+  const MODULES = [
+    {
+      id: "sales", label: "Ventas", cluster: "ops", icon: "receipt", fixedIcon: "receipt",
+      views: [
+        { id: "sales/docs", label: "Documentos", children: [
+          { id: "sales/orders", label: "Órdenes de Venta", title: "Órdenes de Venta", crumb: "Ventas / Documentos" },
+          { id: "sales/dtes", label: "Documentos Tributarios", title: "Documentos Tributarios", crumb: "Ventas / Documentos" },
+          { id: "sales/fulfillment", label: "Despachos y Devoluciones", title: "Despachos y Devoluciones", crumb: "Ventas / Documentos" }
+        ]},
+        { id: "sales/pos", label: "Puntos de Venta", children: [
+          { id: "sales/cajas", label: "Puntos de Venta", title: "Puntos de Venta", crumb: "Ventas / POS" },
+          { id: "sales/sessions", label: "Sesiones POS", title: "Sesiones POS", crumb: "Ventas / POS" }
+        ]},
+        { id: "sales/credits", label: "Cartera de Créditos", title: "Cartera de Créditos", crumb: "Ventas" }
+      ]
+    },
+    {
+      id: "contacts", label: "Contactos", cluster: "ops", icon: "users", fixedIcon: "users",
+      views: [{ id: "contacts/dir", label: "Directorio", title: "Contactos", crumb: "Contactos" }]
+    },
+    {
+      id: "inventory", label: "Inventario", cluster: "ops", icon: "package", fixedIcon: "package",
+      views: [
+        { id: "inventory/products", label: "Catálogo de Productos", title: "Catálogo de Productos", crumb: "Inventario" },
+        { id: "inventory/ops", label: "Operaciones", children: [
+          { id: "inventory/stock", label: "Existencias", title: "Existencias", crumb: "Inventario / Operaciones" },
+          { id: "inventory/counts", label: "Conteo de Inventario", title: "Conteo de Inventario", crumb: "Inventario / Operaciones" }
+        ]}
+      ]
+    },
+    {
+      id: "production", label: "Producción", cluster: "ops", icon: "factory", fixedIcon: "factory",
+      views: [
+        { id: "production/orders", label: "Órdenes de Trabajo", title: "Órdenes de Trabajo", crumb: "Producción" },
+        { id: "production/boms", label: "Listas de Materiales", title: "Listas de Materiales", crumb: "Producción" }
+      ]
+    },
+    {
+      id: "purchasing", label: "Compras", cluster: "ops", icon: "cart", fixedIcon: "cart",
+      views: [
+        { id: "purchasing/docs", label: "Documentos", title: "Documentos de Compra", crumb: "Compras" },
+        { id: "purchasing/subs", label: "Suscripciones", title: "Suscripciones", crumb: "Compras" }
+      ]
+    },
+    {
+      id: "accounting", label: "Contabilidad", cluster: "finance", icon: "book", fixedIcon: "book",
+      views: [
+        { id: "accounting/ledger", label: "Plan de Cuentas", title: "Plan de Cuentas", crumb: "Contabilidad" },
+        { id: "accounting/entries", label: "Asientos Contables", title: "Asientos Contables", crumb: "Contabilidad" },
+        { id: "accounting/closures", label: "Gestión de Cierres", title: "Gestión de Cierres", crumb: "Contabilidad" }
+      ]
+    },
+    {
+      id: "treasury", label: "Tesorería", cluster: "finance", icon: "wallet", fixedIcon: "wallet",
+      views: [
+        { id: "treasury/ops", label: "Operaciones de Tesorería", children: [
+          { id: "treasury/movements", label: "Movimientos de Tesorería", title: "Movimientos de Tesorería", crumb: "Tesorería / Operaciones" },
+          { id: "treasury/checks", label: "Gestión de Cheques", title: "Gestión de Cheques", crumb: "Tesorería / Operaciones" }
+        ]},
+        { id: "treasury/bank-center", label: "Centro de Bancos", children: [
+          { id: "treasury/banks", label: "Bancos", title: "Bancos", crumb: "Tesorería / Centro de Bancos" },
+          { id: "treasury/all-banks", label: "Todos los Bancos", children: [
+            { id: "treasury/all-overview", label: "Resumen Consolidado", title: "Todos los Bancos", crumb: "Tesorería / Todos los Bancos" }
+          ]},
+          { id: "treasury/banco-estado", label: "Banco Estado", children: [
+            { id: "treasury/bank-overview", label: "Resumen del Banco", title: "Banco Estado", crumb: "Tesorería / Centro de Bancos" },
+            { id: "treasury/bank-movs", label: "Movimientos", title: "Movimientos · Banco Estado", crumb: "Tesorería / Banco Estado" },
+            { id: "treasury/bank-checks", label: "Cheques", title: "Cheques · Banco Estado", crumb: "Tesorería / Banco Estado" }
+          ]}
+        ]}
+      ]
+    },
+    {
+      id: "finances", label: "Finanzas", cluster: "finance", icon: "home", fixedIcon: "trending",
+      views: [
+        { id: "finances/statements", label: "Estados Financieros", children: [
+          { id: "finances/bs", label: "Balance General", title: "Balance General", crumb: "Finanzas / Estados" },
+          { id: "finances/pl", label: "Estado de Resultados", title: "Estado de Resultados", crumb: "Finanzas / Estados" }
+        ]},
+        { id: "finances/ratios", label: "Ratios Financieros", title: "Ratios Financieros", crumb: "Finanzas" }
+      ]
+    },
+    {
+      id: "hr", label: "RRHH", cluster: "admin", icon: "userCheck", fixedIcon: "userCheck",
+      views: [
+        { id: "hr/employees", label: "Nómina de Personal", title: "Nómina de Personal", crumb: "RRHH" },
+        { id: "hr/payrolls", label: "Liquidaciones", title: "Liquidaciones", crumb: "RRHH" }
+      ]
+    },
+    {
+      id: "security", label: "Seguridad", cluster: "admin", icon: "user", fixedIcon: "shield",
+      views: [
+        { id: "security/users-grp", label: "Usuarios y Roles", children: [
+          { id: "security/users", label: "Usuarios", title: "Usuarios", crumb: "Seguridad / Usuarios" },
+          { id: "security/groups", label: "Roles y Permisos", title: "Roles y Permisos", crumb: "Seguridad / Usuarios" }
+        ]},
+        { id: "security/audit", label: "Auditoría", title: "Auditoría", crumb: "Seguridad" }
+      ]
+    }
+  ];
+
+  // Orden original de MODULE_ORDER para la vista Actual
+  const ORDER_ORIGINAL = ["accounting", "sales", "contacts", "inventory", "production", "treasury", "purchasing", "finances", "hr", "security"];
+  const ORDER_CLUSTERED = ["sales", "contacts", "inventory", "production", "purchasing", "accounting", "treasury", "finances", "hr", "security"];
+
+  const state = {
+    theme: "light",
+    input: "mouse",
+    logo: "with",
+    activeRoute: "sales/orders",
+    expandedModule: "sales",
+    openGroups: {
+      "sales/docs": true,
+      "treasury/bank-center": true,
+      "treasury/banco-estado": true,
+      "finances/statements": true,
+      "security/users-grp": true
+    },
+    collapsed: false,
+    lastOpened: null,
+    activeStyle: "k100-bar",
+    opts: {
+      splitActive: true,
+      depthAndContrast: true,
+      fixIcons: true,
+      tonalNoHairline: true,
+      footerPolish: true,
+      smoothAccordion: true,
+      leftHeader: false,
+      groupModules: false,
+      realUser: false,
+      touchToken: false,
+      collapsibleRail: false
+    }
+  };
+
+  function findRouteInfo(routeId) {
+    for (const mod of MODULES) {
+      const stack = [...mod.views];
+      while (stack.length) {
+        const node = stack.shift();
+        if (node.id === routeId) return { mod, node };
+        if (node.children) stack.push(...node.children);
+      }
+    }
+    return { mod: MODULES[0], node: { title: "Órdenes de Venta", crumb: "Ventas / Documentos" } };
+  }
+
+  function containsRoute(node, routeId) {
+    if (node.id === routeId) return true;
+    return (node.children || []).some(c => containsRoute(c, routeId));
+  }
+
+  function renderTree(nodes, depth, mode, activeRoute) {
+    const isProposed = mode === "proposed";
+    return nodes.map(node => {
+      const hasChildren = node.children && node.children.length > 0;
+      const selfActive = node.id === activeRoute;
+      const isOpen = !!state.openGroups[node.id] || (hasChildren && containsRoute(node, activeRoute));
+
+      let depthClass = "depth-1";
+      if (depth === 2) depthClass = "depth-2";
+      if (depth >= 3) {
+        depthClass = (isProposed && state.opts.depthAndContrast) ? "depth-3-step" : "depth-3-flat";
+      }
+
+      const contrastCls = (isProposed && state.opts.depthAndContrast) ? " clean-contrast" : "";
+      const touchCls = state.input === "touch"
+        ? ((isProposed && state.opts.touchToken) ? " touch-role" : " touch-fixed")
+        : "";
+
+      let activeCls = "";
+      if (selfActive) {
+        if (!isProposed) {
+          activeCls = " active-legacy";
+        } else {
+          if (state.activeStyle === "k100-bar") activeCls = " active-k100-bar";
+          else if (state.activeStyle === "k100-solid") activeCls = " active-k100-solid";
+          else activeCls = " active-flat-card";
+        }
+      }
+
+      if (!hasChildren) {
+        return `<button type="button" class="nav-row ${depthClass}${contrastCls}${touchCls}${activeCls}" data-route-pick="${node.id}">
+          <span class="nav-label">${node.label}</span>
+        </button>`;
+      }
+
+      const chev = (isProposed && state.opts.smoothAccordion)
+        ? svg("chevRight", "nav-chev rotatable")
+        : svg(isOpen ? "chevDown" : "chevRight", "nav-chev");
+
+      const childrenHtml = renderTree(node.children, depth + 1, mode, activeRoute);
+
+      const bodyHtml = (isProposed && state.opts.smoothAccordion)
+        ? `<div class="acc-panel ${isOpen ? (state.lastOpened === node.id ? "just-opened" : "") : "is-closed"}"><div>${childrenHtml}</div></div>`
+        : (isOpen ? `<div class="sub-tree-wrap">${childrenHtml}</div>` : "");
+
+      return `<div class="sub-tree-wrap">
+        <button type="button" class="nav-row ${depthClass}${contrastCls}${touchCls}" data-group-toggle="${node.id}" data-expanded="${isOpen}">
+          <span class="nav-label">${node.label}</span>
+          ${chev}
+        </button>
+        ${bodyHtml}
+      </div>`;
+    }).join("");
+  }
+
+  function renderShell(mode) {
+    const isProposed = mode === "proposed";
+    const info = findRouteInfo(state.activeRoute);
+    const activeModId = info.mod.id;
+
+    const useLeftHeader = isProposed && state.opts.leftHeader;
+    const useTonal = isProposed && state.opts.tonalNoHairline;
+    const useGroups = isProposed && state.opts.groupModules;
+    const useCollapsed = isProposed && state.opts.collapsibleRail && state.collapsed;
+
+    const modOrder = useGroups ? ORDER_CLUSTERED : ORDER_ORIGINAL;
+    const mods = modOrder.map(id => MODULES.find(m => m.id === id));
+
+    const headerHtml = (() => {
+      const logoMark = `<span class="brand-mark">${svg("printer", "")}<span class="brand-cmyk"><i></i><i></i><i></i><i></i></span></span>`;
+      const showLogo = state.logo === "with";
+      if (!useLeftHeader) {
+        return `<div class="sb-header is-centered">
+          <a href="#" class="sb-header-link" onclick="return false;" title="Imprenta PyP S.A.">
+            ${showLogo ? logoMark : '<span class="brand-name">Imprenta PyP S.A.</span>'}
+          </a>
+          ${isProposed && state.opts.collapsibleRail ? `<button type="button" class="collapse-rail-btn" data-toggle-collapse title="Colapsar menú">${svg("panelLeft", "")}</button>` : ""}
+        </div>`;
+      }
+      return `<div class="sb-header is-left">
+        <a href="#" class="sb-header-link" onclick="return false;" title="Imprenta PyP S.A.">
+          ${showLogo ? logoMark : ""}
+          <span class="brand-text-wrap" style="min-width:0">
+            <span class="brand-name">Imprenta PyP</span>
+            <span class="brand-sub">ERP Gráfico</span>
+          </span>
+        </a>
+        ${isProposed && state.opts.collapsibleRail ? `<button type="button" class="collapse-rail-btn" data-toggle-collapse title="Colapsar menú">${svg("panelLeft", "")}</button>` : ""}
+      </div>`;
+    })();
+
+    // Render módulos agrupados o planos
+    const clusters = [];
+    if (useGroups) {
+      clusters.push(mods.filter(m => m.cluster === "ops"));
+      clusters.push(mods.filter(m => m.cluster === "finance"));
+      clusters.push(mods.filter(m => m.cluster === "admin"));
+    } else {
+      clusters.push(mods);
+    }
+
+    const navHtml = clusters.map(group => {
+      const items = group.map(mod => {
+        const isActiveMod = mod.id === activeModId;
+        const expanded = state.expandedModule === mod.id;
+        const iconKey = (isProposed && state.opts.fixIcons) ? mod.fixedIcon : mod.icon;
+        const touchCls = state.input === "touch"
+          ? ((isProposed && state.opts.touchToken) ? " touch-role" : " touch-fixed")
+          : "";
+
+        let modActiveCls = "";
+        if (isActiveMod) {
+          modActiveCls = (isProposed && state.opts.splitActive) ? " active-module-soft" : " active-legacy";
+        }
+
+        const chev = (isProposed && state.opts.smoothAccordion)
+          ? svg("chevRight", "nav-chev rotatable")
+          : svg(expanded ? "chevDown" : "chevRight", "nav-chev");
+
+        const treeHtml = renderTree(mod.views, 1, mode, state.activeRoute);
+        const childWrap = (isProposed && state.opts.smoothAccordion)
+          ? `<div class="acc-panel ${expanded ? (state.lastOpened === mod.id ? "just-opened" : "") : "is-closed"}"><div>${treeHtml}</div></div>`
+          : (expanded ? `<div class="sub-tree-wrap">${treeHtml}</div>` : "");
+
+        return `<div class="sub-tree-wrap">
+          <button type="button" class="nav-row${touchCls}${modActiveCls}" data-mod-toggle="${mod.id}" data-expanded="${expanded}" title="${mod.label}">
+            ${svg(iconKey)}
+            <span class="nav-label">${mod.label}</span>
+            ${chev}
+          </button>
+          ${childWrap}
+        </div>`;
+      }).join("");
+      return `<div class="mod-cluster${useGroups ? " with-gap" : ""}">${items}</div>`;
+    }).join("");
+
+    const footerPolish = isProposed && state.opts.footerPolish;
+    const realUser = isProposed && state.opts.realUser;
+    const touchFooterCls = state.input === "touch"
+      ? (isProposed ? (state.opts.touchToken ? " touch-role" : " touch-fixed") : " touch-role") // UserSidebarMenu ya usa h-control-sm
+      : "";
+    const touchNavCls = state.input === "touch"
+      ? ((isProposed && state.opts.touchToken) ? " touch-role" : " touch-fixed")
+      : "";
+
+    const footerDivider = useTonal ? "" : `<div class="sb-hairline" aria-hidden="true"></div>`;
+    const footerCls = useTonal ? "sb-footer tonal-step" : "sb-footer legacy-bg";
+
+    const posTrailing = footerPolish
+      ? `<span class="nav-trailing" style="color:var(--muted-foreground);display:inline-flex">${svg("arrowUpRight", "nav-chev")}</span>`
+      : "";
+
+    const blobAnimCls = footerPolish ? "anim-hover" : "anim-always";
+    const userLabelHtml = realUser
+      ? `<span class="user-meta nav-label"><span class="u-name">Patricio Soto</span><span class="u-role">Admin · Imprenta</span></span>`
+      : `<span class="nav-label">Cuenta</span>`;
+
+    const footerHtml = `${footerDivider}
+      <div class="${footerCls}">
+        <button type="button" class="nav-row${touchNavCls}" title="Abrir Punto de Venta en nueva pestaña">
+          ${svg("store")}
+          <span class="nav-label">Punto de Venta</span>
+          ${posTrailing}
+        </button>
+        <button type="button" class="nav-row${touchNavCls}" title="Configuración global">
+          ${svg("settings")}
+          <span class="nav-label">Configuración</span>
+        </button>
+        <button type="button" class="nav-row${touchFooterCls}" title="Perfil y sesión">
+          <span class="blobatar ${blobAnimCls}" aria-hidden="true"></span>
+          ${userLabelHtml}
+        </button>
+      </div>`;
+
+    const sidebarCls = [
+      "erp-sidebar",
+      useTonal ? "use-tonal-surface" : "",
+      useCollapsed ? "is-collapsed" : ""
+    ].filter(Boolean).join(" ");
+
+    const scrollCls = useTonal ? "sb-scroll" : "sb-scroll asymmetric-pad";
+
+    return `
+      <aside class="${sidebarCls}">
+        ${headerHtml}
+        <div class="${scrollCls}">
+          ${navHtml}
+        </div>
+        ${footerHtml}
+      </aside>
+      <div class="erp-main-col">
+        <div class="ws-tabbar">
+          <div class="ws-tabs">
+            <div class="ws-tab">${svg(info.mod.fixedIcon, "nav-chev")}<span>${info.node.title}</span></div>
+            <div class="ws-tab is-idle"><span>OV-482</span></div>
+          </div>
+          <div class="ws-tools">
+            <span class="ws-tool-btn" title="Buscar (Ctrl K)">${svg("search", "nav-chev")}</span>
+            <span class="ws-tool-btn" title="Calculadora">${svg("calculator", "nav-chev")}</span>
+            <span class="ws-tool-btn" title="Bandeja">${svg("inbox", "nav-chev")}<span class="ws-badge">4</span></span>
+          </div>
+        </div>
+        <main class="prepress-canvas">
+          <div class="canvas-head">
+            <h3>${info.node.title}</h3>
+            <span class="canvas-crumb">${info.node.crumb}</span>
+          </div>
+          <div class="mini-metrics">
+            <div class="mini-metric"><span>Registros activos</span><strong>148</strong></div>
+            <div class="mini-metric"><span>Pendientes hoy</span><strong>12</strong></div>
+          </div>
+          <div class="mini-table">
+            <div class="mini-table-row is-head"><span>Código</span><span>Detalle</span><span style="text-align:right">Total</span></div>
+            <div class="mini-table-row"><span class="mono">DOC-0482</span><span>Catálogo Couché 170g</span><span class="mono" style="text-align:right">$428.900</span></div>
+            <div class="mini-table-row"><span class="mono">DOC-0481</span><span>Etiquetas Bobina BOPP</span><span class="mono" style="text-align:right">$195.400</span></div>
+            <div class="mini-table-row"><span class="mono">DOC-0480</span><span>Talonarios Autocopiativos</span><span class="mono" style="text-align:right">$86.000</span></div>
+          </div>
+        </main>
+      </div>
+    `;
+  }
+
+  function updateNotesAndImpact() {
+    const notes = [];
+    if (state.opts.splitActive) {
+      const styleLabel = state.activeStyle === "k100-bar"
+        ? "barra lateral K100 (<code>accent-visible</code>)"
+        : state.activeStyle === "k100-solid"
+          ? "bloque sólido K100 (<code>bg-primary</code>)"
+          : "superficie plana sin barra";
+      notes.push(`<li><strong>Jerarquía clara:</strong> módulo padre con tinte sutil sin sombra; vista activa con ${styleLabel}.</li>`);
+    }
+    if (state.opts.depthAndContrast) {
+      notes.push(`<li><strong>Nivel 3 legible:</strong> <code>pl-14</code> distingue carpeta de banco vs. sub-vista, con contraste <code>text-muted-foreground</code>.</li>`);
+    }
+    if (state.opts.tonalNoHairline) {
+      notes.push(`<li><strong>Superficie limpia:</strong> paso tonal en el sidebar y pie sin línea <code>h-px</code> (0 FAIL en <code>lint.mjs</code>).</li>`);
+    }
+    if (state.opts.leftHeader || state.opts.groupModules || state.opts.realUser || state.opts.touchToken || state.opts.collapsibleRail) {
+      const n2 = [];
+      if (state.opts.leftHeader) n2.push("cabecera izquierda");
+      if (state.opts.groupModules) n2.push("módulos en 3 grupos");
+      if (state.opts.realUser) n2.push("usuario real");
+      if (state.opts.touchToken) n2.push("<code>h-control-sm</code> táctil");
+      if (state.opts.collapsibleRail) n2.push("colapsable 56px");
+      notes.push(`<li><strong>Nivel 2 activo:</strong> ${n2.join(", ")}.</li>`);
+    }
+    document.getElementById("proposedNotes").innerHTML = `<strong>Mejoras activas en esta vista:</strong><ul>${notes.join("") || "<li>Sin cambios activados (igual a Actual).</li>"}</ul>`;
+
+    // Impacto técnico
+    const files = ["ModuleSidebarPanel.tsx", "SidebarNavItem.tsx"];
+    if (state.opts.fixIcons) files.push("module-registry.ts");
+    if (state.opts.footerPolish || state.opts.realUser) files.push("UserSidebarMenu.tsx");
+    if (state.opts.footerPolish) files.push("SidebarQuickActions.tsx");
+    if (state.opts.smoothAccordion) files.push("ModuleNavTree.tsx");
+
+    const contracts = [];
+    if (state.opts.leftHeader || state.opts.realUser) contracts.push("ADR-0162 (Enmienda 1) + ModuleSidebarPanel.test.tsx");
+    if (state.opts.touchToken) contracts.push("typography.contract.test.ts:150");
+    if (state.opts.collapsibleRail) contracts.push("Nuevo ADR (reemplaza fijo 224px de ADR-0079/0162)");
+
+    document.getElementById("impactBox").innerHTML = `
+      <div><strong>Archivos a editar:</strong> ${files.map(f => `<code>${f}</code>`).join(" ")}</div>
+      <div><strong>Tests / ADR afectados:</strong> ${contracts.length ? contracts.map(c => `<code>${c}</code>`).join(" ") : '<span style="color:var(--success-text);font-weight:600">Ninguno (compatible 100%)</span>'}</div>
+    `;
+
+    // Medidores táctiles
+    const actualH = state.input === "touch" ? "36px (sin h-control-sm)" : "32px";
+    const propH = state.input === "touch"
+      ? (state.opts.touchToken ? "48px (h-control-sm)" : "36px (sin h-control-sm)")
+      : "32px";
+    document.getElementById("actualMeter").textContent = "Fila: " + actualH;
+    document.getElementById("propMeter").textContent = "Fila: " + propH;
+  }
+
+  function renderAll() {
+    document.documentElement.classList.toggle("dark", state.theme === "dark");
+    document.getElementById("shellActual").innerHTML = renderShell("actual");
+    document.getElementById("shellProposed").innerHTML = renderShell("proposed");
+    state.lastOpened = null;
+    updateNotesAndImpact();
+  }
+
+  // Event delegation sobre los shells
+  document.addEventListener("click", function(e) {
+    const modBtn = e.target.closest("[data-mod-toggle]");
+    if (modBtn) {
+      const id = modBtn.getAttribute("data-mod-toggle");
+      const opening = state.expandedModule !== id;
+      state.expandedModule = opening ? id : null;
+      state.lastOpened = opening ? id : null;
+      renderAll();
+      return;
+    }
+
+    const grpBtn = e.target.closest("[data-group-toggle]");
+    if (grpBtn) {
+      const id = grpBtn.getAttribute("data-group-toggle");
+      const opening = !state.openGroups[id];
+      state.openGroups[id] = opening;
+      state.lastOpened = opening ? id : null;
+      renderAll();
+      return;
+    }
+
+    const routeBtn = e.target.closest("[data-route-pick]");
+    if (routeBtn) {
+      state.activeRoute = routeBtn.getAttribute("data-route-pick");
+      const info = findRouteInfo(state.activeRoute);
+      state.expandedModule = info.mod.id;
+      syncRouteButtons();
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest("[data-toggle-collapse]")) {
+      state.collapsed = !state.collapsed;
+      renderAll();
+      return;
+    }
+
+    const envBtn = e.target.closest("[data-env]");
+    if (envBtn) {
+      const k = envBtn.getAttribute("data-env");
+      const v = envBtn.getAttribute("data-val");
+      state[k] = v;
+      envBtn.parentElement.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-on", b === envBtn));
+      renderAll();
+      return;
+    }
+
+    const styleBtn = e.target.closest("[data-active-style]");
+    if (styleBtn) {
+      state.activeStyle = styleBtn.getAttribute("data-active-style");
+      document.querySelectorAll("[data-active-style]").forEach(b => b.classList.toggle("is-on", b === styleBtn));
+      renderAll();
+      return;
+    }
+
+    const presetBtn = e.target.closest("[data-preset]");
+    if (presetBtn) {
+      const p = presetBtn.getAttribute("data-preset");
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("is-on", b === presetBtn));
+      if (p === "n1") {
+        Object.assign(state.opts, {
+          splitActive: true, depthAndContrast: true, fixIcons: true,
+          tonalNoHairline: true, footerPolish: true, smoothAccordion: true,
+          leftHeader: false, groupModules: false, realUser: false, touchToken: false, collapsibleRail: false
+        });
+      } else {
+        Object.assign(state.opts, {
+          splitActive: true, depthAndContrast: true, fixIcons: true,
+          tonalNoHairline: true, footerPolish: true, smoothAccordion: true,
+          leftHeader: true, groupModules: true, realUser: true, touchToken: true, collapsibleRail: false
+        });
+      }
+      state.collapsed = false;
+      syncCheckboxes();
+      renderAll();
+      return;
+    }
+
+    const quickBtn = e.target.closest("[data-route]");
+    if (quickBtn) {
+      state.activeRoute = quickBtn.getAttribute("data-route");
+      const info = findRouteInfo(state.activeRoute);
+      state.expandedModule = info.mod.id;
+      syncRouteButtons();
+      renderAll();
+      return;
+    }
+  });
+
+  document.addEventListener("change", function(e) {
+    const cb = e.target.closest("input[data-opt]");
+    if (!cb) return;
+    const key = cb.getAttribute("data-opt");
+    state.opts[key] = cb.checked;
+    if (key === "collapsibleRail" && !cb.checked) state.collapsed = false;
+    renderAll();
+  });
+
+  function syncCheckboxes() {
+    document.querySelectorAll("input[data-opt]").forEach(cb => {
+      cb.checked = !!state.opts[cb.getAttribute("data-opt")];
+    });
+  }
+
+  function syncRouteButtons() {
+    document.querySelectorAll("[data-route]").forEach(b => {
+      b.classList.toggle("is-on", b.getAttribute("data-route") === state.activeRoute);
+    });
+  }
+
+  document.getElementById("copyDecisionBtn").addEventListener("click", function() {
+    const enabled = Object.entries(state.opts).filter(([, v]) => v).map(([k]) => k);
+    const styleNames = {
+      "k100-bar": "Superficie plana + barra K100 izquierda (accent-visible)",
+      "k100-solid": "Bloque sólido K100 (primary)",
+      "flat-card": "Superficie plana sin barra"
+    };
+    const text = "Decisión para el riel lateral:\n- Estilo activo: " + styleNames[state.activeStyle] + "\n- Mejoras seleccionadas: " + (enabled.join(", ") || "ninguna");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("copyDecisionBtn");
+        const prev = btn.textContent;
+        btn.textContent = "Resumen copiado al portapapeles";
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      });
+    } else {
+      window.prompt("Copia tu selección:", text);
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
