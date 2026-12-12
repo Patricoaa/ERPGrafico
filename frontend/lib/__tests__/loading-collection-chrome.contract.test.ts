@@ -4,8 +4,9 @@
  * with the silhouette of the resolved `?view=`; a route body skeleton shows a second, different silhouette.
  *
  * Next applies the nearest `loading.tsx` at each boundary, so a page with no own file inherits its
- * ancestor's, and an ancestor's file shows while a layout loads. Pages that can still show a route body
- * are listed in LEGACY (a ratchet): migrate them and remove the line; never add.
+ * ancestor's, and an ancestor's file shows while a layout loads. No page may show a route body: there is
+ * no exception list. A route that is a report or a form with its own loading state needs no allowance here
+ * either, because the check only covers pages that render a `*ClientView`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
@@ -16,9 +17,6 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const frontend = path.resolve(here, "../..")
 const appDir = path.join(frontend, "app")
 const featuresDir = path.join(frontend, "features")
-
-/** Pages still on a route body skeleton, relative to `app/`. Shrink only. */
-const LEGACY: ReadonlySet<string> = new Set<string>([])
 
 function walk(dir: string, match: (file: string) => boolean): string[] {
     const out: string[] = []
@@ -94,16 +92,11 @@ describe("route loading of collection pages (ADR-0209)", () => {
         const rel = collectionPages.map((dir) => path.relative(appDir, dir).split(path.sep).join("/"))
         for (const route of ["contacts", "sales/sessions", "inventory/products/categories", "inventory/products/attributes"]) {
             expect(rel).toContain(`(dashboard)/${route}`)
-            expect(LEGACY.has(`(dashboard)/${route}`)).toBe(false)
         }
     })
 
-    it("no page outside the legacy list draws a route body skeleton", () => {
-        expect(offenders.filter((dir) => !LEGACY.has(dir))).toEqual([])
-    })
-
-    it("the legacy list has no stale entries", () => {
-        expect([...LEGACY].filter((dir) => !offenders.includes(dir))).toEqual([])
+    it("no page that renders a collection can show a route body skeleton", () => {
+        expect(offenders).toEqual([])
     })
 })
 
