@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.219](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.218...v0.4.219) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** las cuentas padre acumulan Debe/Haber/Saldo de sus hijas ([#655](https://github.com/Patricoaa/ERPGrafico/issues/655)) ([78f8ef6](https://github.com/Patricoaa/ERPGrafico/commit/78f8ef69fdff1e2f90f1ff45e8648eee3bcec25f))
+
 ### [0.4.218](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.217...v0.4.218) (2026-12-12)
 
 
