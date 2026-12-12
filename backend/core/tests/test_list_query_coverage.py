@@ -2,8 +2,9 @@
 G43 — cada listado declara su prueba de consultas (ADR-0190).
 
 Una vista con listado está en ``COVERED`` (apunta a un test ``ci_gate`` que compara el número de
-consultas de ese listado con 1 fila y con N) o en ``PENDING``, que solo se achica. Un listado nuevo
-no entra a ``PENDING``: se escribe su prueba (zero-n-plus-one-policy.md, regla 5).
+consultas de ese listado con 1 fila y con N), en ``PENDING``, que solo se achica, o en ``EXEMPT`` si es
+una configuración de una sola fila. Un listado nuevo no entra a ``PENDING``: se escribe su prueba
+(zero-n-plus-one-policy.md, regla 5).
 
 Un máximo absoluto de consultas o un test de ``groups/`` / ``facets/`` no cubren el listado.
 Las acciones propias (``@action(detail=False)``) solo las mira ``test_list_query_sweep.py``. El tope de
@@ -24,6 +25,12 @@ BACKEND = Path(settings.BASE_DIR)
 
 # vista → (test, URL del listado)
 COVERED: dict[str, tuple[str, str]] = {
+    "treasury.views.ReconciliationSettingsViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/reconciliation-settings/"
+    ),
+    "treasury.views.TreasuryDashboardViewSet": (
+        "core/tests/test_master_list_queries.py", "/api/treasury/dashboard/"
+    ),
     "accounting.rcv_views.RCVApiKeyViewSet": (
         "core/tests/test_master_list_queries.py", "/api/accounting/rcv-api-keys/"
     ),
@@ -238,17 +245,15 @@ COVERED: dict[str, tuple[str, str]] = {
     "treasury.views.POSSessionViewSet": ("treasury/tests/test_pos_session_list_queries.py", "/api/treasury/pos-sessions/"),
 }
 
-PENDING: frozenset[str] = frozenset({
+# Configuraciones de una sola fila: comparar 1 contra N no aplica.
+EXEMPT: frozenset[str] = frozenset({
     "accounting.views.AccountingSettingsViewSet",
     "core.views.CompanySettingsViewSet",
     "sales.views.SalesSettingsViewSet",
-    "treasury.views.ReconciliationSettingsViewSet",
-    "treasury.views.TreasuryDashboardViewSet",
     "workflow.views.WorkflowSettingsViewSet",
 })
-
-# Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 6
+PENDING: frozenset[str] = frozenset()
+MAX_PENDING = 0
 
 
 def _list_views() -> set[str]:
@@ -260,7 +265,7 @@ def _list_views() -> set[str]:
 
 
 def test_every_list_view_is_covered_or_pending():
-    declared = COVERED.keys() | PENDING
+    declared = COVERED.keys() | PENDING | EXEMPT
     missing = _list_views() - declared
     assert not missing, (
         "Escribe la prueba de 1 contra N filas y anótala en COVERED:\n  " + "\n  ".join(sorted(missing))
@@ -268,6 +273,11 @@ def test_every_list_view_is_covered_or_pending():
     stale = declared - _list_views()
     assert not stale, "Quita estas entradas, ya no son listados:\n  " + "\n  ".join(sorted(stale))
     assert not COVERED.keys() & PENDING
+    assert not EXEMPT & (COVERED.keys() | PENDING)
+
+
+def test_only_settings_are_exempt():
+    assert all(view.endswith("SettingsViewSet") for view in EXEMPT), "EXEMPT es solo para configuraciones de una fila."
 
 
 def test_pending_only_shrinks():
