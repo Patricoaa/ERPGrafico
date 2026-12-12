@@ -64,7 +64,7 @@ export function PartnerSummaryPanel({ partner, onGoToTab }: PartnerSummaryPanelP
                                     title={ALERT_TITLE[alert.code]}
                                     value={money(alert.amount)}
                                     actions={
-                                        <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => onGoToTab(alert.target_tab)}>
+                                        <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={() => onGoToTab(alert.target_tab)}>
                                             Ver en Capital
                                         </Button>
                                     }
