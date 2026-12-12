@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.216](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.215...v0.4.216) (2026-12-12)
+
+
+### ✨ Features
+
+* **entity-view:** el toggle de vista sale de lo que Collection.View renderiza (ADR-0210) ([ae3677d](https://github.com/Patricoaa/ERPGrafico/commit/ae3677df3054eb6c1f9e738c5bbf71aeba56a5da))
+
 ### [0.4.215](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.214...v0.4.215) (2026-12-12)
 
 
