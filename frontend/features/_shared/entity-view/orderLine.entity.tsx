@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import { useOrderLineActions } from "../order-lines/OrderLineActionsContext"
 import type { OrderLine } from "@/features/orders"
+import { isLineManufacturable } from "@/lib/workflow-status"
 
 export interface OrderLineWorkOrderValue {
     workOrderId?: number | null
@@ -224,7 +225,9 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             "orderLineWorkOrder",
             (l) => {
                 const wo = l.work_order_summary
-                const isMfg = Boolean(l.product_type === "MANUFACTURABLE" || l.is_manufacturable)
+                // ADR-0204: only a workshop line is expected to have an OT now. A quick line
+                // gets it when dispatched, a stock line ships from the warehouse (#660).
+                const isMfg = isLineManufacturable(l) && (!l.fulfillment_mode || l.fulfillment_mode === "WORKSHOP")
                 const relatedContactName = typeof wo?.related_contact_name === "string" && wo.related_contact_name.trim()
                     ? wo.related_contact_name
                     : null
