@@ -85,12 +85,33 @@ interface HeaderContextType {
     clearHeader: () => void
 }
 
+/** Analítica de la colección en pantalla: su botón vive en las herramientas de la barra de pestañas (ADR-0158). */
+export interface AnalyticsAction {
+    open: boolean
+    onOpen: () => void
+}
+
+type RegisterAnalytics = (id: string, action: AnalyticsAction) => () => void
+
 const HeaderContext = createContext<HeaderContextType | undefined>(undefined)
+// Contextos aparte: registrar no re-renderiza a quien registra.
+const AnalyticsRegisterContext = createContext<RegisterAnalytics | null>(null)
+const AnalyticsActionContext = createContext<AnalyticsAction | null>(null)
+
+/** `null` fuera del shell: la colección muestra entonces su propio botón. */
+export const useRegisterAnalytics = () => useContext(AnalyticsRegisterContext)
+export const useAnalyticsAction = () => useContext(AnalyticsActionContext)
 
 export function HeaderProvider({ children }: { children: React.ReactNode }) {
     const [config, setConfig] = useState<HeaderConfig | null>(null)
     const [moduleNavigation, setModuleNavigation] = useState<ModuleNavigation | null>(null)
     const [moduleSettings, setModuleSettings] = useState<ModuleSettings | null>(null)
+
+    const [analytics, setAnalytics] = useState<readonly (AnalyticsAction & { id: string })[]>([])
+    const registerAnalytics = useCallback<RegisterAnalytics>((id, action) => {
+        setAnalytics(prev => [...prev.filter(item => item.id !== id), { id, ...action }])
+        return () => setAnalytics(prev => prev.filter(item => item.id !== id))
+    }, [])
 
     const setHeader = useCallback((newConfig: HeaderConfig | null) => {
         setConfig(newConfig)
@@ -125,7 +146,11 @@ export function HeaderProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <HeaderContext.Provider value={value}>
-            {children}
+            <AnalyticsRegisterContext.Provider value={registerAnalytics}>
+                <AnalyticsActionContext.Provider value={analytics.at(-1) ?? null}>
+                    {children}
+                </AnalyticsActionContext.Provider>
+            </AnalyticsRegisterContext.Provider>
         </HeaderContext.Provider>
     )
 }

@@ -62,10 +62,10 @@ describe("ModuleSidebarPanel", () => {
         mocks.pathname = "/sales/docs"
     })
 
-    it("shows the company identity in the header, with the name as fallback when there is no logo", () => {
+    it("shows the company identity in the header, with the name and initials fallback when there is no logo", () => {
         renderPanel()
         expect(screen.getByText("ACME S.A.")).toBeInTheDocument()
-        expect(screen.queryByText("AC")).toBeNull()
+        expect(screen.getByText("AC")).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Inicio" })).toBeInTheDocument()
     })
 

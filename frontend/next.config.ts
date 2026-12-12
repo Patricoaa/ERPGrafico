@@ -24,6 +24,7 @@ const gitHash =
   (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GIT_HASH ?? "unknown").slice(0, 7);
 
 // Hostname del backend para next/image — se configura por entorno
+// Se deriva de NEXT_PUBLIC_API_URL que debe setearse al construir el frontend
 const backendHostname =
   process.env.NEXT_PUBLIC_API_URL
     ? new URL(process.env.NEXT_PUBLIC_API_URL).hostname
@@ -38,6 +39,20 @@ const apiHost = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLI
 const apiLabels = apiHost.split(".");
 const siblingDomain =
   apiLabels.length >= 3 && !/^\d+(\.\d+){3}$/.test(apiHost) ? apiLabels.slice(1).join(".") : null;
+
+// Hostnames adicionales derivados de la API URL para entornos de desarrollo
+// Si la API URL es http://dev.imprentapyp.com/api, el hostname es dev.imprentapyp.com
+// Esto cubre tanto http como https para development environments
+const devHostnames = process.env.NEXT_PUBLIC_API_URL
+  ? [
+      { protocol: "http" as const, hostname: apiHost },
+      { protocol: "https" as const, hostname: apiHost },
+    ]
+  : [];
+
+// Si el hostname comienza con "dev.", también permitimos el dominio padre
+// ej: dev.imprentapyp.com -> **.imprentapyp.com para subdominios
+const devSiblingDomain = apiHost.startsWith("dev.") ? apiHost.replace("dev.", "") : null;
 
 const nextConfig: NextConfig = {
   // standalone solo para Docker/self-hosted — Vercel gestiona el output por su cuenta
@@ -79,7 +94,9 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: r2Hostname,
       },
+      ...devHostnames,
       ...(siblingDomain ? [{ protocol: "https" as const, hostname: `**.${siblingDomain}` }] : []),
+      ...(devSiblingDomain ? [{ protocol: "https" as const, hostname: `**.${devSiblingDomain}` }] : []),
     ],
   },
   experimental: {
