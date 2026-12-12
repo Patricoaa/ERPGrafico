@@ -1,6 +1,7 @@
 """#583, tanda 4: maestros y listados de RR.HH., impuestos, inventario, tesorería y flujo de trabajo.
 
-Cada fábrica puebla las relaciones que lee la fila. Las configuraciones de una sola fila quedan fuera.
+Cada fábrica puebla las relaciones que lee la fila. Las configuraciones de una sola fila están
+exentas en ``test_list_query_coverage.py``.
 """
 
 import re
@@ -59,8 +60,10 @@ from treasury.models import (
     PaymentTerminalDevice,
     POSSession,
     POSTerminal,
+    ReconciliationSettings,
     TerminalSyncRun,
     TreasuryAccount,
+    TreasuryMovement,
 )
 from treasury.tests.helpers import make_terminal_provider
 from workflow.comments.services import CommentService
@@ -259,6 +262,13 @@ MAKERS = {
     ),
     "/api/tax/declarations/": _declaration,
     "/api/tax/payments/": _declaration,
+    "/api/treasury/dashboard/": lambda n: TreasuryMovement.objects.create(
+        movement_type="TRANSFER", amount=1, date=TODAY, from_account=_cash(n), to_account=_cash(n + 40),
+        contact=_contact(n), journal_entry=_entry(n),
+    ),
+    "/api/treasury/reconciliation-settings/": lambda n: ReconciliationSettings.objects.create(
+        treasury_account=_cash(n)
+    ),
     "/api/treasury/banks/": lambda n: TreasuryAccount.objects.create(
         name=f"Cta {n}", account_type="CHECKING", account=_ledger(n), account_number=str(n),
         bank=Bank.objects.create(name=f"Banco {n}", code=f"M{n}"),

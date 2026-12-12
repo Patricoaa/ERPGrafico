@@ -223,7 +223,7 @@ def status_groups(qs):
 
 | Mecanismo | Qué comprueba |
 |-----------|---------------|
-| `backend/core/tests/test_list_query_coverage.py` (`ci_gate`) | Cada vista con listado apunta a su prueba de 1 contra N filas o figura como pendiente. La lista de pendientes solo se achica. |
+| `backend/core/tests/test_list_query_coverage.py` (`ci_gate`) | Cada vista con listado apunta a su prueba de 1 contra N filas o figura como pendiente o exento. La lista de pendientes solo se achica (hoy vacía); exentas quedan solo las configuraciones de una sola fila. |
 | `backend/core/tests/test_list_query_sweep.py` (`ci_gate`) | Con los datos demo, ningún listado ni `@action` GET sin parámetros repite una misma forma de consulta más de 2 veces. `KNOWN_REPEATS` solo se achica. |
 | Pruebas con marca `ci_gate` | El número de consultas de los listados cubiertos no crece con las filas. |
 | Revisión (checklist del PR) | Lo que el control no ve. |
