@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.210](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.209...v0.4.210) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **entity-view:** enlazar ?view= en 4 ClientView con tarjeta y dar tarjeta a FiscalMatch ([bc425ba](https://github.com/Patricoaa/ERPGrafico/commit/bc425ba1e952d6309f49fabf5bf39d650bc4e555))
+
+
+### 🧪 Testing
+
+* **entity-view:** contrato de política de vistas del registry y viewPolicy de conteos ([0ff893c](https://github.com/Patricoaa/ERPGrafico/commit/0ff893c61966a8573bce4a0a9eaac01916bac1d0))
+
+
+### 📚 Documentation
+
+* **adr:** 0209 una región, un dueño para el skeleton de carga de rutas con colección ([9a2700a](https://github.com/Patricoaa/ERPGrafico/commit/9a2700a0ed0a3818fd58751934664806dba571e9))
+
+
+### ✨ Features
+
+* **skeleton:** piloto de loading.tsx solo chrome en rutas con colección (ADR-0209) ([42de38a](https://github.com/Patricoaa/ERPGrafico/commit/42de38a5f364cacc0f8aed54c835179fe760e509))
+
 ### [0.4.209](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.208...v0.4.209) (2026-12-12)
 
 
