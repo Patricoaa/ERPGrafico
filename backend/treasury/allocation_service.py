@@ -130,8 +130,8 @@ class AllocationService:
         """
         try:
             movement = TreasuryMovement.objects.get(id=movement_id)
-        except TreasuryMovement.DoesNotExist:
-            raise ValidationError(_("Movimiento no encontrado."))
+        except TreasuryMovement.DoesNotExist as err:
+            raise ValidationError(_("Movimiento no encontrado.")) from err
 
         from django.db.models import Sum
 
@@ -158,10 +158,10 @@ class AllocationService:
                 raise ValidationError(_("Fila %(i)d: falta el campo 'amount'.") % {"i": i + 1})
             try:
                 val = Decimal(str(row["amount"]))
-            except Exception:
+            except (ValueError, TypeError) as err:
                 raise ValidationError(
                     _("Fila %(i)d: 'amount' debe ser un número válido.") % {"i": i + 1}
-                )
+                ) from err
             if val <= 0:
                 raise ValidationError(_("Fila %(i)d: el monto debe ser positivo.") % {"i": i + 1})
             defined = sum(1 for k in target_keys if row.get(k) is not None)

@@ -113,8 +113,8 @@ class POSService:
             terminal = POSTerminal.objects.select_related("default_treasury_account").get(
                 id=terminal_id, is_active=True
             )
-        except POSTerminal.DoesNotExist:
-            raise ValidationError("Caja POS no encontrada o inactiva.")
+        except POSTerminal.DoesNotExist as err:
+            raise ValidationError("Caja POS no encontrada o inactiva.") from err
 
         if not terminal.default_treasury_account:
             raise ValidationError(
@@ -392,8 +392,8 @@ class POSService:
 
             try:
                 target_obj = TreasuryAccount.objects.get(id=target_account_id)
-            except TreasuryAccount.DoesNotExist:
-                raise ValidationError("Cuenta no encontrada")
+            except TreasuryAccount.DoesNotExist as err:
+                raise ValidationError("Cuenta no encontrada") from err
 
             treasury_account_obj = _get_session_treasury(session)
 
@@ -540,8 +540,8 @@ def _validate_close_withdrawal(*, pos_treasury, actual_cash, amount, kind, desti
             raise ValidationError("Elija la cuenta de destino del traspaso.")
         try:
             to_account = TreasuryAccount.objects.get(id=destination_id, is_active=True)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("Cuenta de destino no encontrada.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("Cuenta de destino no encontrada.") from err
         if pos_treasury and to_account.pk == pos_treasury.pk:
             raise ValidationError("El destino no puede ser la misma caja.")
         return kind, to_account

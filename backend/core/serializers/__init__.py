@@ -18,8 +18,8 @@ class CustomTokenRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         try:
             return super().validate(attrs)
-        except User.DoesNotExist:
-            raise InvalidToken("User does not exist")
+        except User.DoesNotExist as err:
+            raise InvalidToken("User does not exist") from err
 
 
 class UserSerializer(EditLockDetailMixin, serializers.ModelSerializer):

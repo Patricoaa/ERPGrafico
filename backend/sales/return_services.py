@@ -63,8 +63,8 @@ class ReturnService:
         """
         try:
             doc = SaleReturn.objects.get(id=return_doc_id)
-        except SaleReturn.DoesNotExist:
-            raise ValidationError("Devolución no encontrada.")
+        except SaleReturn.DoesNotExist as err:
+            raise ValidationError("Devolución no encontrada.") from err
 
         if doc.status == SaleReturn.Status.CANCELLED:
             return doc
@@ -111,8 +111,8 @@ class ReturnService:
 
         try:
             warehouse = Warehouse.objects.get(id=warehouse_id)
-        except Warehouse.DoesNotExist:
-            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.")
+        except Warehouse.DoesNotExist as err:
+            raise ValidationError(f"Bodega con ID {warehouse_id} no existe.") from err
 
         from inventory.models import Product
 

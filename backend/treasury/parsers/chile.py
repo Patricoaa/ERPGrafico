@@ -149,5 +149,5 @@ class BancoChileParser(BaseParser):
                 "metadata": {"bank": "BANCO_CHILE", "original_filename": file.name},
             }
 
-        except Exception as e:
-            raise ValueError(f"Error parseando archivo Banco de Chile: {str(e)}")
+        except Exception as err:
+            raise ValueError(f"Error parseando archivo Banco de Chile: {str(err)}") from err

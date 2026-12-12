@@ -163,8 +163,8 @@ class MyProfilePayrollPreviewView(APIView):
                 .prefetch_related('items', 'items__concept', 'allocations__movement', 'allocations__installment', 'payments')
                 .get(id=payroll_id, employee__contact_id=request.user.contact_id, status=Payroll.Status.POSTED)
             )
-        except Payroll.DoesNotExist:
-            raise NotFound('Payroll not found')
+        except Payroll.DoesNotExist as err:
+            raise NotFound('Payroll not found') from err
         return Response(EmployeePayrollPreviewSerializer(p).data)
 
 

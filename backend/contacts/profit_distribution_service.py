@@ -42,8 +42,8 @@ class ProfitDistributionService:
         try:
             net = Decimal(str(net_result))
             fiscal_year = int(fiscal_year_id)
-        except (InvalidOperation, ValueError, TypeError):
-            raise ValidationError("Año fiscal o resultado neto inválido.")
+        except (InvalidOperation, ValueError, TypeError) as err:
+            raise ValidationError("Año fiscal o resultado neto inválido.") from err
         return ProfitDistributionService.create_draft_resolution(
             fiscal_year_id=fiscal_year,
             net_result=net,
@@ -79,8 +79,8 @@ class ProfitDistributionService:
 
         try:
             fy_obj = FiscalYear.objects.get(id=fiscal_year_id)
-        except FiscalYear.DoesNotExist:
-            raise ValidationError(f"El año fiscal con ID {fiscal_year_id} no existe.")
+        except FiscalYear.DoesNotExist as err:
+            raise ValidationError(f"El año fiscal con ID {fiscal_year_id} no existe.") from err
 
         fiscal_year = fy_obj.year
 
@@ -667,8 +667,8 @@ class ProfitDistributionService:
 
         try:
             treasury_account = TreasuryAccount.objects.select_for_update().get(id=treasury_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("Cuenta de tesorería no válida.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("Cuenta de tesorería no válida.") from err
 
         PartnerService._assert_sufficient_funds(treasury_account, total_payment)
         is_bank = treasury_account.account_type != TreasuryAccount.Type.CASH

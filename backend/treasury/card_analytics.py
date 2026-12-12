@@ -350,9 +350,9 @@ class CardAnalyticsService:
             from .models import TreasuryAccount
             try:
                 card_account = TreasuryAccount.objects.get(pk=card_account_id)
-            except TreasuryAccount.DoesNotExist:
+            except TreasuryAccount.DoesNotExist as err:
                 from django.core.exceptions import ValidationError
-                raise ValidationError("Cuenta de tarjeta no existe.")
+                raise ValidationError("Cuenta de tarjeta no existe.") from err
 
         financial_costs = CardAnalyticsService.get_financial_costs_by_month(
             card_account=card_account,

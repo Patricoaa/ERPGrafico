@@ -136,12 +136,12 @@ class DocumentRegistry:
         label = instance._meta.label_lower
         try:
             return cls._services[label]()
-        except KeyError:
-            raise NotImplementedError(f"No DocumentService registered for {label}")
+        except KeyError as err:
+            raise NotImplementedError(f"No DocumentService registered for {label}") from err
 
     @classmethod
     def for_label(cls, label: str) -> DocumentService:
         try:
             return cls._services[label.lower()]()
-        except KeyError:
-            raise NotImplementedError(f"No DocumentService registered for {label}")
+        except KeyError as err:
+            raise NotImplementedError(f"No DocumentService registered for {label}") from err

@@ -181,7 +181,7 @@ class BaseParser(ABC):
             amount = Decimal(value_str)
             return -amount if is_negative else amount
         except (InvalidOperation, ValueError) as e:
-            raise ValueError(f"No se pudo convertir '{value}' a número: {e}")
+            raise ValueError(f"No se pudo convertir '{value}' a número: {e}") from e
 
     def detect_encoding(self, file) -> str:
         """

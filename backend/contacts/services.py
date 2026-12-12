@@ -91,8 +91,8 @@ class ContactService:
         if not amount_str: raise ValidationError('Debe especificar el monto recuperado.')
         try:
             amount = Decimal(str(amount_str))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
+        except InvalidOperation as err:
+            raise ValidationError('Monto inválido.') from err
         entry = cls.recover_written_off_debt(contact, amount)
         return {'message': f'Recuperación procesada por {amount}.', 'journal_entry': entry.display_id}
 
@@ -111,8 +111,8 @@ class ContactService:
             raise ValidationError('La cuenta de tesorería no existe.')
         try:
             amount = Decimal(str(v['amount']))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
+        except InvalidOperation as err:
+            raise ValidationError('Monto inválido.') from err
         ptx = PartnerService.record_dividend_payment(
             partner=contact,
             amount=amount,
@@ -131,8 +131,8 @@ class ContactService:
         if not amount: raise ValidationError('Monto requerido.')
         try:
             amount = Decimal(str(amount))
-        except InvalidOperation:
-            raise ValidationError('Monto inválido.')
+        except InvalidOperation as err:
+            raise ValidationError('Monto inválido.') from err
         cls.mass_mobilize_retained_earnings(amount=amount, date=request.data.get('date'), created_by=request.user)
         return {'message': 'Utilidades retenidas movilizadas exitosamente.'}
 

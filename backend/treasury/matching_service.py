@@ -560,8 +560,8 @@ class MatchingService:
         """
         try:
             line = BankStatementLine.objects.select_for_update().get(id=statement_line_id)
-        except BankStatementLine.DoesNotExist:
-            raise ValueError(f"Línea {statement_line_id} no encontrada")
+        except BankStatementLine.DoesNotExist as err:
+            raise ValueError(f"Línea {statement_line_id} no encontrada") from err
 
         group = line.reconciliation_match
 
@@ -681,8 +681,8 @@ class MatchingService:
         """
         try:
             line = BankStatementLine.objects.select_for_update().get(id=statement_line_id)
-        except BankStatementLine.DoesNotExist:
-            raise ValueError(f"Línea {statement_line_id} no encontrada")
+        except BankStatementLine.DoesNotExist as err:
+            raise ValueError(f"Línea {statement_line_id} no encontrada") from err
 
         if line.statement.status == "CONFIRMED":
             raise ValueError("No se puede modificar una cartola confirmada")
@@ -782,8 +782,8 @@ class MatchingService:
             statement = BankStatement.objects.select_related(
                 "treasury_account", "treasury_account__account"
             ).get(id=statement_id)
-        except BankStatement.DoesNotExist:
-            raise ValueError(f"Cartola {statement_id} no encontrada")
+        except BankStatement.DoesNotExist as err:
+            raise ValueError(f"Cartola {statement_id} no encontrada") from err
 
         if statement.status == "CONFIRMED":
             raise ValueError("Cartola ya confirmada")

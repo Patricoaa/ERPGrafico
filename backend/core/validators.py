@@ -66,7 +66,7 @@ def validate_image_extension(value):
             raise ValidationError(
                 _("Formato de imagen inválido. Solo se permiten JPEG, PNG y WEBP.")
             )
-    except (OSError, ValueError, Exception):
+    except (OSError, ValueError) as err:
         raise ValidationError(
-            _("El archivo no es una imagen válida o está corrupto.")
+            _("El archivo no es una imagen válida o está corrupto.") from err
         )

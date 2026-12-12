@@ -862,8 +862,8 @@ class PayrollPaymentService:
         if amount_raw is not None:
             try:
                 amount = Decimal(str(amount_raw))
-            except (ValueError, TypeError):
-                raise ValidationError("Monto inválido.")
+            except (ValueError, TypeError) as err:
+                raise ValidationError("Monto inválido.") from err
 
         return {
             "treasury_account_id": int(treasury_account_id),

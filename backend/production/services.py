@@ -788,8 +788,8 @@ class WorkOrderService:
                 try:
                     validate_file_size(file_obj)
                     validate_file_extension(file_obj)
-                except ValidationError as e:
-                    raise ValidationError(f"Archivo '{file_obj.name}': {str(e)}")
+                except ValidationError as err:
+                    raise ValidationError(f"Archivo '{file_obj.name}': {str(err)}") from err
 
                 # Create attachment after validation
                 Attachment.objects.create(
@@ -1364,10 +1364,10 @@ class WorkOrderService:
 
                 try:
                     material = WorkOrderMaterial.objects.get(pk=material_id, work_order=work_order)
-                except WorkOrderMaterial.DoesNotExist:
+                except WorkOrderMaterial.DoesNotExist as err:
                     raise ValidationError(
                         f"Material con ID {material_id} no encontrado en esta OT."
-                    )
+                    ) from err
 
                 actual_qty = Decimal(str(actual_qty_raw))
                 if actual_qty < Decimal("0"):
@@ -1397,10 +1397,10 @@ class WorkOrderService:
                     material = WorkOrderMaterial.objects.get(
                         pk=material_id, work_order=work_order, is_outsourced=True
                     )
-                except WorkOrderMaterial.DoesNotExist:
+                except WorkOrderMaterial.DoesNotExist as err:
                     raise ValidationError(
                         f"Servicio tercerizado con ID {material_id} no encontrado en esta OT."
-                    )
+                    ) from err
 
                 updates = []
                 if actual_qty_raw is not None:

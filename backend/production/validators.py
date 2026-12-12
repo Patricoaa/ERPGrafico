@@ -7,18 +7,18 @@ class ProductionValidator:
         from contacts.models import Contact
         from inventory.models import Product, UoM
         try: Product.objects.get(pk=data['component_id'])
-        except Product.DoesNotExist: raise serializers.ValidationError({'component_id': 'El componente no existe.'})
+        except Product.DoesNotExist as err: raise serializers.ValidationError({'component_id': 'El componente no existe.'}) from err
 
         if data.get('is_outsourced') and not data.get('supplier_id'):
             raise serializers.ValidationError('Material tercerizado requiere supplier_id.')
 
         if data.get('supplier_id'):
             try: Contact.objects.get(pk=data['supplier_id'])
-            except Contact.DoesNotExist: raise serializers.ValidationError({'supplier_id': 'El proveedor no existe.'})
+            except Contact.DoesNotExist as err: raise serializers.ValidationError({'supplier_id': 'El proveedor no existe.'}) from err
 
         if data.get('uom_id'):
             try: UoM.objects.get(pk=data['uom_id'])
-            except UoM.DoesNotExist: raise serializers.ValidationError({'uom_id': 'La unidad de medida no existe.'})
+            except UoM.DoesNotExist as err: raise serializers.ValidationError({'uom_id': 'La unidad de medida no existe.'}) from err
         return data
 
     @staticmethod

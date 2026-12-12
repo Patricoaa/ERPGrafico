@@ -406,8 +406,8 @@ class FiscalYearClosingService:
         """
         try:
             fiscal_year = FiscalYear.objects.get(year=year)
-        except FiscalYear.DoesNotExist:
-            raise ValidationError(f"No existe un ejercicio fiscal para el año {year}.")
+        except FiscalYear.DoesNotExist as err:
+            raise ValidationError(f"No existe un ejercicio fiscal para el año {year}.") from err
 
         if fiscal_year.status != FiscalYear.Status.CLOSED:
             raise ValidationError(

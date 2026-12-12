@@ -684,8 +684,8 @@ class TreasuryService:
         try:
             from .models import TreasuryAccount
             from_account = TreasuryAccount.objects.get(pk=from_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("from_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("from_account no existe.") from err
 
         if from_account.account_type != TreasuryAccount.Type.CREDIT_CARD:
             raise ValidationError("card-purchase requiere from_account de tipo CREDIT_CARD.")
@@ -696,8 +696,8 @@ class TreasuryService:
             from contacts.models import Contact
             try:
                 partner = Contact.objects.get(pk=partner_id)
-            except Contact.DoesNotExist:
-                raise ValidationError("partner no existe.")
+            except Contact.DoesNotExist as err:
+                raise ValidationError("partner no existe.") from err
 
         installments = int(data.get("installments", 1))
         monthly_rate = data.get("monthly_rate", "0") or "0"
@@ -1095,8 +1095,8 @@ class TreasuryService:
 
             try:
                 treasury_acc = TreasuryAccount.objects.get(pk=treasury_account_id)
-            except TreasuryAccount.DoesNotExist:
-                raise ValidationError("La cuenta de tesorería seleccionada no existe.")
+            except TreasuryAccount.DoesNotExist as err:
+                raise ValidationError("La cuenta de tesorería seleccionada no existe.") from err
 
             check = getattr(movement, "check_receipt", None)
             if check:

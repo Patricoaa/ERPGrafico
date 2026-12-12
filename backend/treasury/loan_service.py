@@ -487,22 +487,22 @@ class LoanService:
 
         try:
             payment_account = TreasuryAccount.objects.get(pk=v["payment_account"])
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("payment_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("payment_account no existe.") from err
 
         interest_exp = None
         if v.get("interest_expense_account"):
             try:
                 interest_exp = Account.objects.get(pk=v["interest_expense_account"])
-            except Account.DoesNotExist:
-                raise ValidationError("interest_expense_account no existe.")
+            except Account.DoesNotExist as err:
+                raise ValidationError("interest_expense_account no existe.") from err
 
         insurance_exp = None
         if v.get("insurance_expense_account"):
             try:
                 insurance_exp = Account.objects.get(pk=v["insurance_expense_account"])
-            except Account.DoesNotExist:
-                raise ValidationError("insurance_expense_account no existe.")
+            except Account.DoesNotExist as err:
+                raise ValidationError("insurance_expense_account no existe.") from err
 
         return LoanService.pay_installment(
             installment.loan,

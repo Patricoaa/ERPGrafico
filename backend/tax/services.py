@@ -73,8 +73,8 @@ def _parse_and_check_period_closed(period_model, date_str) -> dict:
         raise ValidationError("Date required")
     try:
         parsed = _datetime.strptime(date_str, "%Y-%m-%d").date()
-    except (ValueError, TypeError):
-        raise ValidationError("Invalid date")
+    except (ValueError, TypeError) as err:
+        raise ValidationError("Invalid date") from err
     return {"is_closed": _check_period_closed(period_model, parsed), "date": date_str}
 
 
@@ -718,10 +718,10 @@ class TaxPeriodService:
                 raise ValidationError(
                     "Debe registrar la declaración F29 antes de cerrar el período."
                 )
-        except F29Declaration.DoesNotExist:
+        except F29Declaration.DoesNotExist as err:
             raise ValidationError(
                 "Debe crear y registrar una declaración F29 antes de cerrar el período."
-            )
+            ) from err
 
         # Validate payment if amount due
         if declaration.total_amount_due > 0:
@@ -921,8 +921,8 @@ class F29PaymentService:
         elif treasury_account_id:
             try:
                 treasury_account = TreasuryAccount.objects.get(id=treasury_account_id)
-            except (ValueError, TypeError, TreasuryAccount.DoesNotExist):
-                raise ValidationError(f"Cuenta de tesorería inválida: {treasury_account_id}")
+            except (ValueError, TypeError, TreasuryAccount.DoesNotExist) as err:
+                raise ValidationError(f"Cuenta de tesorería inválida: {treasury_account_id}") from err
         else:
             raise ValidationError(
                 "Se requiere una cuenta de tesorería (treasury_account o treasury_account_id)"
@@ -1038,11 +1038,11 @@ class AccountingPeriodService:
                     "porque el Ciclo Tributario (F29) no ha sido cerrado. "
                     "Debe registrar el F29 y cerrar el Periodo Tributario primero."
                 )
-        except TaxPeriod.DoesNotExist:
+        except TaxPeriod.DoesNotExist as err:
             raise ValidationError(
                 f"No se ha inicializado el Periodo Tributario para {month}/{year}. "
                 "Debe realizar el proceso de F29 primero."
-            )
+            ) from err
 
         # Close the period
         period.status = AccountingPeriod.Status.CLOSED

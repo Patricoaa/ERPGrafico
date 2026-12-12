@@ -279,8 +279,8 @@ def get_product_type_strategy(product_type: str) -> ProductTypeStrategy:
     """
     try:
         return PRODUCT_TYPE_STRATEGIES[product_type]
-    except KeyError:
+    except KeyError as err:
         raise NotImplementedError(
             f"No ProductTypeStrategy registered for type: '{product_type}'. "
             f"Available: {list(PRODUCT_TYPE_STRATEGIES.keys())}"
-        )
+        ) from err

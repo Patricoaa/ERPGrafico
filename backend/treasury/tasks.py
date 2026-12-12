@@ -349,8 +349,8 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
             statement = BankStatement.objects.select_related(
                 "treasury_account", "treasury_account__account"
             ).get(id=statement_id)
-        except BankStatement.DoesNotExist:
-            raise ValueError(f"Cartola {statement_id} no encontrada")
+        except BankStatement.DoesNotExist as err:
+            raise ValueError(f"Cartola {statement_id} no encontrada") from err
 
         if statement.status == "CONFIRMED":
             raise ValueError("Cartola ya confirmada")

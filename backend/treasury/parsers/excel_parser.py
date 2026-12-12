@@ -169,5 +169,5 @@ class GenericExcelParser(BaseParser):
                 "metadata": {"format": "GENERIC_EXCEL", "original_filename": file.name},
             }
 
-        except Exception as e:
-            raise ValueError(f"Error parseando Excel genérico: {str(e)}")
+        except Exception as err:
+            raise ValueError(f"Error parseando Excel genérico: {str(err)}") from err

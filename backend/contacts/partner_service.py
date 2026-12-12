@@ -57,8 +57,8 @@ class PartnerService:
 
         try:
             contact = Contact.objects.get(id=contact_id)
-        except Contact.DoesNotExist:
-            raise ValidationError("Socio no encontrado.")
+        except Contact.DoesNotExist as err:
+            raise ValidationError("Socio no encontrado.") from err
 
         # Ensure partner setup via service (promoción automática si no es socio aún)
         PartnerService.ensure_partner_setup(contact=contact, as_of_date=date)
@@ -113,8 +113,8 @@ class PartnerService:
 
             try:
                 partner = Contact.objects.get(id=partner_id, is_partner=True)
-            except Contact.DoesNotExist:
-                raise ValidationError(f"Socio con ID {partner_id} no encontrado o no es socio.")
+            except Contact.DoesNotExist as err:
+                raise ValidationError(f"Socio con ID {partner_id} no encontrado o no es socio.") from err
 
             if dividend_amount == 0 and reinvest_amount == 0:
                 continue
@@ -642,8 +642,8 @@ class PartnerService:
     def _parse_amount(raw, default=None) -> Decimal:
         try:
             return Decimal(str(raw if raw not in (None, "") else default))
-        except (InvalidOperation, TypeError):
-            raise ValidationError("Monto inválido.")
+        except (InvalidOperation, TypeError) as err:
+            raise ValidationError("Monto inválido.") from err
 
     @staticmethod
     @transaction.atomic
@@ -679,8 +679,8 @@ class PartnerService:
         try:
             seller = Contact.objects.get(id=from_id)
             buyer = Contact.objects.get(id=to_id)
-        except Contact.DoesNotExist:
-            raise ValidationError("Uno o ambos contactos no existen.")
+        except Contact.DoesNotExist as err:
+            raise ValidationError("Uno o ambos contactos no existen.") from err
 
         return PartnerService.record_equity_transfer(
             seller=seller,

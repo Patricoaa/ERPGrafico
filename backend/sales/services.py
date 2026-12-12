@@ -916,8 +916,8 @@ class SalesService:
 
         try:
             warehouse = Warehouse.objects.get(pk=warehouse_id)
-        except Warehouse.DoesNotExist:
-            raise ValidationError("Bodega no encontrada.")
+        except Warehouse.DoesNotExist as err:
+            raise ValidationError("Bodega no encontrada.") from err
         return SalesService.dispatch_order(order, warehouse, delivery_date)
 
     @staticmethod

@@ -445,8 +445,8 @@ class DraftCartService:
             session = POSSession.objects.select_for_update().get(
                 id=pos_session_id, status=POSSession.Status.OPEN
             )
-        except POSSession.DoesNotExist:
-            raise ValueError("La sesión POS no existe o está cerrada")
+        except POSSession.DoesNotExist as err:
+            raise ValueError("La sesión POS no existe o está cerrada") from err
 
         # Calcular totales
         total_net = Decimal("0.00")
@@ -666,8 +666,8 @@ class DraftCartService:
         with acquire_locks(lock_resources, timeout=10):
             try:
                 draft = DraftCart.objects.get(id=draft_id, pos_session_id=pos_session_id)
-            except DraftCart.DoesNotExist:
-                raise ValueError("Borrador no encontrado")
+            except DraftCart.DoesNotExist as err:
+                raise ValueError("Borrador no encontrado") from err
 
             # Priorizar partner_id si se proporciona, de lo contrario usar el del borrador
             if partner_id:
@@ -675,8 +675,8 @@ class DraftCartService:
 
                 try:
                     customer = Contact.objects.get(id=partner_id)
-                except Contact.DoesNotExist:
-                    raise ValueError("Socio no encontrado.")
+                except Contact.DoesNotExist as err:
+                    raise ValueError("Socio no encontrado.") from err
             else:
                 customer = draft.customer
 
@@ -712,8 +712,8 @@ class DraftCartService:
 
                     try:
                         product = Product.objects.get(id=product_id)
-                    except Product.DoesNotExist:
-                        raise ValueError(f"Producto ID {product_id} no encontrado.")
+                    except Product.DoesNotExist as err:
+                        raise ValueError(f"Producto ID {product_id} no encontrado.") from err
 
                     # Validaciones solicitadas por el usuario
                     # 1. Capacidad de ser almacenados (track_inventory)

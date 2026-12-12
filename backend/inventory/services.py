@@ -778,11 +778,11 @@ class PricingService:
         line_uom = uom_ref(uom) if uom is not None else ctx.base_uom
         try:
             return resolve_price(ctx, rules, Decimal(str(quantity)), line_uom, on_date)
-        except IncompatibleUoM:
+        except IncompatibleUoM as err:
             raise ValidationError(
                 f"No se puede convertir de '{uom.name}' a '{product.uom.name}'. "
                 f"Las unidades deben pertenecer a la misma categoría."
-            )
+            ) from err
 
     class ProductNotFound(Exception):
         pass
@@ -795,8 +795,8 @@ class PricingService:
 
         try:
             product = Product.objects.get(pk=product_id)
-        except Product.DoesNotExist:
-            raise PricingService.ProductNotFound(f"Product {product_id} not found")
+        except Product.DoesNotExist as err:
+            raise PricingService.ProductNotFound(f"Product {product_id} not found") from err
 
         uom = None
         if uom_id:

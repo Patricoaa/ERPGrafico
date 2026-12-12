@@ -687,7 +687,7 @@ class BankStatementViewSet(
         try:
             BankStatementService.delete_draft(statement=instance)
         except ValueError as exc:
-            raise drf_serializers.ValidationError({"detail": str(exc)})
+            raise drf_serializers.ValidationError({"detail": str(exc)}) from exc
 
     @action(detail=True, methods=["get"])
     def download(self, request, pk=None):
@@ -1464,7 +1464,7 @@ class BankLoanViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin)
         try:
             self._just_created = LoanService.create_loan_from_request(self.request.user, serializer.validated_data)
         except DjangoValidationError as e:
-            raise ValidationError(e.message_dict if hasattr(e, 'message_dict') else e.messages)
+            raise ValidationError(e.message_dict if hasattr(e, 'message_dict') else e.messages) from e
 
     def create(self, request, *args, **kwargs):
         write_serializer = self.get_serializer(data=request.data)
@@ -1481,7 +1481,7 @@ class BankLoanViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin)
         except DjangoValidationError as e:
             raise drf_serializers.ValidationError(
                 e.message_dict if hasattr(e, "message_dict") else e.messages
-            )
+            ) from e
 
     @action(detail=True, methods=['post'])
     def disburse(self, request, pk=None):
@@ -1669,7 +1669,7 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
         except DjangoValidationError as e:
             raise drf_serializers.ValidationError(
                 e.message_dict if hasattr(e, "message_dict") else e.messages
-            )
+            ) from e
         self._just_created = stmt
 
     def create(self, request, *args, **kwargs):
@@ -1689,7 +1689,7 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
         except DjangoValidationError as e:
             raise drf_serializers.ValidationError(
                 e.message_dict if hasattr(e, "message_dict") else e.messages
-            )
+            ) from e
 
     @action(detail=True, methods=['post'])
     def pay(self, request, pk=None):

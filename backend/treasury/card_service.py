@@ -67,7 +67,7 @@ class CardService:
         v = request.data
         try:
             pa = TreasuryAccount.objects.get(pk=v['payment_account'])
-        except TreasuryAccount.DoesNotExist: raise ValidationError('payment_account no existe.')
+        except TreasuryAccount.DoesNotExist as err: raise ValidationError('payment_account no existe.') from err
         return cls.pay_statement(stmt, payment_account=pa, amount=v.get('amount'), date=v.get('date'), created_by=request.user)
 
     @classmethod
@@ -80,10 +80,10 @@ class CardService:
         fe = None
         if v.get('interest_expense_account'):
             try: ie = Account.objects.get(pk=v['interest_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('interest_expense_account no existe.')
+            except Account.DoesNotExist as err: raise ValidationError('interest_expense_account no existe.') from err
         if v.get('fees_expense_account'):
             try: fe = Account.objects.get(pk=v['fees_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('fees_expense_account no existe.')
+            except Account.DoesNotExist as err: raise ValidationError('fees_expense_account no existe.') from err
         return cls.apply_charges(stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user)
 
     @classmethod
@@ -96,10 +96,10 @@ class CardService:
         fe = None
         if v.get('interest_expense_account'):
             try: ie = Account.objects.get(pk=v['interest_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('interest_expense_account no existe.')
+            except Account.DoesNotExist as err: raise ValidationError('interest_expense_account no existe.') from err
         if v.get('fees_expense_account'):
             try: fe = Account.objects.get(pk=v['fees_expense_account'])
-            except Account.DoesNotExist: raise ValidationError('fees_expense_account no existe.')
+            except Account.DoesNotExist as err: raise ValidationError('fees_expense_account no existe.') from err
         return cls.reapply_charges(stmt, interest_expense_account=ie, fees_expense_account=fe, created_by=request.user)
 
     @classmethod
@@ -111,7 +111,7 @@ class CardService:
         cid = request.data.get('id')
         if not cid: raise ValidationError('id del cargo requerido.')
         try: charge = CardPendingCharge.objects.get(pk=cid)
-        except CardPendingCharge.DoesNotExist: raise ValidationError('Cargo no encontrado.')
+        except CardPendingCharge.DoesNotExist as err: raise ValidationError('Cargo no encontrado.') from err
         serializer = CardPendingChargeSerializer(charge, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         assert_editable(charge, changed_fields(charge, serializer.validated_data))
@@ -126,7 +126,7 @@ class CardService:
         cid = request.data.get('id')
         if not cid: raise ValidationError('id del cargo requerido.')
         try: charge = CardPendingCharge.objects.get(pk=cid)
-        except CardPendingCharge.DoesNotExist: raise ValidationError('Cargo no encontrado.')
+        except CardPendingCharge.DoesNotExist as err: raise ValidationError('Cargo no encontrado.') from err
         charge.edit_policy.assert_deletable(charge)
         charge.delete()
 
@@ -150,16 +150,16 @@ class CardService:
 
         try:
             card_account = TreasuryAccount.objects.get(pk=card_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("card_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("card_account no existe.") from err
 
         charge_date = None
         if date_str:
             from datetime import date as _date_type
             try:
                 charge_date = _date_type.fromisoformat(date_str)
-            except ValueError:
-                raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.")
+            except ValueError as err:
+                raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.") from err
 
         movement = CardService.add_unbilled_charge(
             card_account=card_account,
@@ -207,14 +207,14 @@ class CardService:
 
         try:
             card_account = TreasuryAccount.objects.get(pk=card_account_id)
-        except TreasuryAccount.DoesNotExist:
-            raise ValidationError("card_account no existe.")
+        except TreasuryAccount.DoesNotExist as err:
+            raise ValidationError("card_account no existe.") from err
 
         try:
             cut_off_date = _date_type.fromisoformat(cut_off_date_str)
             due_date = _date_type.fromisoformat(due_date_str)
-        except ValueError:
-            raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.")
+        except ValueError as err:
+            raise ValidationError("Formato de fecha inválido. Use YYYY-MM-DD.") from err
 
         statement = CardService.bill_unbilled_charges(
             card_account=card_account,
