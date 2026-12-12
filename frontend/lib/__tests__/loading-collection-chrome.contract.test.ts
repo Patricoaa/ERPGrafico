@@ -3,8 +3,9 @@
  * draws chrome only (`PageLayoutSkeleton contentType="none"`). The data body belongs to `Collection.View`,
  * with the silhouette of the resolved `?view=`; a route body skeleton shows a second, different silhouette.
  *
- * Next applies the nearest `loading.tsx`, so a page with no own file inherits its ancestor's. Pages that
- * still show a route body are listed in LEGACY (a ratchet): migrate them and remove the line; never add.
+ * Next applies the nearest `loading.tsx` at each boundary, so a page with no own file inherits its
+ * ancestor's, and an ancestor's file shows while a layout loads. Pages that can still show a route body
+ * are listed in LEGACY (a ratchet): migrate them and remove the line; never add.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
@@ -28,7 +29,6 @@ const LEGACY: ReadonlySet<string> = new Set<string>([
     "(dashboard)/finances/budgets/list",
     "(dashboard)/hr/absences",
     "(dashboard)/hr/employees",
-    "(dashboard)/hr/movements",
     "(dashboard)/hr/payrolls",
     "(dashboard)/hr/payrolls/concepts",
     "(dashboard)/inventory/operations/counts",
@@ -40,15 +40,12 @@ const LEGACY: ReadonlySet<string> = new Set<string>([
     "(dashboard)/production/boms",
     "(dashboard)/production/orders",
     "(dashboard)/purchasing/dtes",
-    "(dashboard)/purchasing/subscriptions",
     "(dashboard)/sales/credits",
     "(dashboard)/sales/credits/blacklist",
     "(dashboard)/sales/credits/history",
     "(dashboard)/sales/credits/portfolio",
     "(dashboard)/sales/dtes",
     "(dashboard)/sales/dtes/orders",
-    "(dashboard)/security/users",
-    "(dashboard)/security/users/groups",
     "(dashboard)/treasury/bank-center",
     "(dashboard)/treasury/bank-center/checks",
     "(dashboard)/treasury/bank-center/loans",
@@ -90,13 +87,30 @@ function pageRendersClientView(pageFile: string): boolean {
     return false
 }
 
-/** Nearest `loading.tsx` at or above `dir`, without leaving `app/`. */
-function effectiveLoading(dir: string): string | null {
-    for (let d = dir; d.startsWith(appDir); d = path.dirname(d)) {
-        const candidate = path.join(d, "loading.tsx")
-        if (existsSync(candidate)) return candidate
+/**
+ * The `loading.tsx` files that can show while `dir`'s page is reached. A `loading.tsx` wraps the page and
+ * the segments below it, but not the layout beside it, so Next shows:
+ * - the page's own boundary (nearest `loading.tsx` at or above the page) while the page loads;
+ * - for each `layout.tsx` on the way down, the nearest `loading.tsx` strictly above that layout
+ *   (e.g. the dashboard's file while a module layout loads on a client navigation).
+ */
+function boundaries(dir: string): string[] {
+    const nearest = (from: string): string | null => {
+        for (let d = from; d.startsWith(appDir); d = path.dirname(d)) {
+            const candidate = path.join(d, "loading.tsx")
+            if (existsSync(candidate)) return candidate
+        }
+        return null
     }
-    return null
+    const found = new Set<string>()
+    const own = nearest(dir)
+    if (own) found.add(own)
+    for (let d = dir; d.startsWith(appDir); d = path.dirname(d)) {
+        if (!existsSync(path.join(d, "layout.tsx"))) continue
+        const above = nearest(path.dirname(d))
+        if (above) found.add(above)
+    }
+    return [...found]
 }
 
 /** True when the file draws a route body (any `PageLayoutSkeleton` but `contentType="none"`). */
@@ -110,10 +124,7 @@ const collectionPages = walk(appDir, (f) => path.basename(f) === "page.tsx")
     .map((f) => path.dirname(f))
 
 const offenders = collectionPages
-    .filter((dir) => {
-        const loading = effectiveLoading(dir)
-        return loading !== null && drawsRouteBody(loading)
-    })
+    .filter((dir) => boundaries(dir).some(drawsRouteBody))
     .map((dir) => path.relative(appDir, dir).split(path.sep).join("/"))
     .sort()
 
