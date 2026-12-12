@@ -147,7 +147,7 @@ describe('typography contract', () => {
   });
 
   it('nav item uses text-xs (no text-sm, no text-[13px]) — ADR 0079', () => {
-    expect(/h-8 rounded-sm px-2 text-xs/.test(shell.navItem)).toBe(true);
+    expect(/h-control-sm rounded-sm px-2 text-xs/.test(shell.navItem)).toBe(true);
     expect(/text-\[13px\]/.test(shell.navItem)).toBe(false);
     expect(/\btext-sm\b/.test(shell.navItem)).toBe(false);
   });
