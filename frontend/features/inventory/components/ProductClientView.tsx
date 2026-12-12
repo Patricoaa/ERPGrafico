@@ -81,7 +81,7 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
     // A new filter, sort or grouping starts again at the first page.
     const [pageState, setPageState] = useServerPage([query.params, groupBy], DEFAULT_PAGE)
     // Server order by default (no sort): the header only claims an order the server applied.
-    const { view, onViewChange } = useCollectionViewMode("inventory.product")
+    const { view, onViewChange } = useCollectionViewMode("inventory.product", "card")
     // ?analytics=<tab> opens the analytics modal; old ?view=resumen|ventas|… tab links still work.
     const analyticsUi = useCollectionAnalytics("resumen", { legacyViewTabs: ["resumen", "ventas", "compras", "existencias"] })
     const [selectedStockProduct, setSelectedStockProduct] = useState<StockReportItem | null>(null)

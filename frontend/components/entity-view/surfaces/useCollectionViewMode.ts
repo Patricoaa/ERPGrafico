@@ -14,7 +14,7 @@ const toLegacy = (mode: CollectionViewMode): string => (mode === "table" ? "list
  * Pass the result to `<Collection.Root view onViewChange>`.
  */
 export function useCollectionViewMode(label: EntityLabel, defaultView?: CollectionViewMode) {
-    // Without an explicit default, `useViewMode` falls back to the registry's `viewPolicy.defaultView`.
+    // The default is the page's choice (ADR-0210): omitted means the table.
     const { currentView, handleViewChange } = useViewMode(label, defaultView && toLegacy(defaultView))
     // Legacy card-like views ("card", "grid") render as cards; anything else (including the former
     // "analytics" view, now `useCollectionAnalytics`) as the table.

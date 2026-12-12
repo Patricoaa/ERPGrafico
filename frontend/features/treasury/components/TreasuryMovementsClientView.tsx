@@ -43,7 +43,7 @@ export function TreasuryMovementsClientView({ externalOpen, createAction }: Trea
     const query = useCollectionQuery(treasuryMovementEntity, { filterOptions })
     const { search, groupBy, groupKey, params } = query
     const [pageState, setPageState] = useServerPage([params, groupBy], DEFAULT_PAGE)
-    const { view, onViewChange } = useCollectionViewMode("treasury.treasurymovement")
+    const { view, onViewChange } = useCollectionViewMode("treasury.treasurymovement", "card")
     // Grouping by a field with a server key groups the whole result (`groups/`, ADR-0158 §7).
     const grouped = useTreasuryMovementGroups({ groupKey, filters: params as TreasuryMovementFilters })
     const list = useTreasuryMovements({

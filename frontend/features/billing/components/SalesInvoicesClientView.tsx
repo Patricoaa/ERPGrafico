@@ -22,7 +22,7 @@ export function SalesInvoicesClientView() {
     // Abrir una fila es su pestaña (ADR-0152); la fila activa la marca el proveedor (ADR-0168).
     const { openEntity } = useGlobalModals()
     const sheet = { selectedId: useActiveEntityId("billing.invoice"), toggle: (id: number, data?: unknown) => openEntity("billing.invoice", id, data) }
-    const { view, onViewChange } = useCollectionViewMode("billing.invoice")
+    const { view, onViewChange } = useCollectionViewMode("billing.invoice", "card")
 
     const filters = { ...query.params, mode: 'sale' } as InvoiceFilters
     const [pageState, setPageState] = useServerPage([filters, groupBy], DEFAULT_PAGE)

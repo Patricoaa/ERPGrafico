@@ -38,7 +38,7 @@ function toCollectionView(v: string): CollectionViewMode {
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
 
 export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProps) {
-    const { currentView, handleViewChange } = useViewMode("production.workorder")
+    const { currentView, handleViewChange } = useViewMode("production.workorder", "card")
     const searchParams = useSearchParams()
     const router = useRouter()
     const pathname = usePathname()

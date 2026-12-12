@@ -23,7 +23,7 @@ export function EmployeeClientView({ initialEmployees }: EmployeeClientViewProps
     const query = useCollectionQuery(employeeEntity, { sorting: "client" })
     const { search, groupBy } = query
     const { employees, isLoading: loading, isRefetching, refetch: fetchEmployees, error } = useEmployees(query.params, initialEmployees)
-    const { view, onViewChange } = useCollectionViewMode("hr.employee")
+    const { view, onViewChange } = useCollectionViewMode("hr.employee", "card")
     const collection = useEntityCollection(
         employeeEntity,
         { rows: employees, isLoading: loading, isRefetching, error, refetch: fetchEmployees, isFiltered: search.isFiltered },

@@ -34,7 +34,7 @@ export function BOMClientView({ initialBoms }: BOMClientViewProps) {
     const { search, groupBy } = query
     const allFilters = { ...query.params }
     const { boms, isLoading: loading, isRefetching, isError, refetch: refetchBoms } = useAllBOMs(allFilters, initialBoms)
-    const { view, onViewChange } = useCollectionViewMode("production.bom")
+    const { view, onViewChange } = useCollectionViewMode("production.bom", "card")
     const collection = useEntityCollection(
         bomEntity,
         { rows: boms, isLoading: loading, isRefetching, error: isError, refetch: refetchBoms, isFiltered: search.isFiltered },

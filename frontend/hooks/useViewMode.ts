@@ -2,20 +2,18 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
-import { ENTITY_REGISTRY, getViewOptions } from "@/lib/entity-registry"
 import { useViewModePreference } from "./useViewModePreference"
 import { useAuth } from "@/contexts/AuthContext"
 
 /**
- * useViewMode — Declarative view mode management driven by ENTITY_REGISTRY
- * with per-user persistence via server-side preferences.
+ * useViewMode — view mode in the URL with per-user persistence via server-side preferences.
  *
- * Priority: URL param (?view=) > saved preference > registry defaultView.
+ * Priority: URL param (?view=) > saved preference > `defaultView` (the page's choice, ADR-0210).
  *
- * @param entityLabel - Registry key (e.g. 'sales.saleorder')
- * @param overrideDefault - Optional override for the default view (ignores registry)
+ * @param entityLabel - Preference key (e.g. 'sales.saleorder')
+ * @param defaultView - View shown with no `?view=` and no saved preference. Default: 'list' (the table)
  */
-export function useViewMode(entityLabel: string, overrideDefault?: string) {
+export function useViewMode(entityLabel: string, defaultView: string = 'list') {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -23,13 +21,10 @@ export function useViewMode(entityLabel: string, overrideDefault?: string) {
   const { getSavedView, saveViewMode } = useViewModePreference()
   const hasInitialized = useRef(false)
 
-  const policy = ENTITY_REGISTRY[entityLabel]?.viewPolicy
-  const defaultView = overrideDefault ?? policy?.defaultView ?? 'list'
-
   const urlView = searchParams.get('view')
   const savedView = getSavedView(entityLabel)
 
-  // Priority: URL param > saved preference > registry default
+  // Priority: URL param > saved preference > default
   const currentView = (urlView ?? savedView ?? defaultView) as string
 
   // Write the saved preference to the URL once. The preference arrives from a query, so it can
@@ -60,17 +55,11 @@ export function useViewMode(entityLabel: string, overrideDefault?: string) {
     }
   }, [searchParams, router, pathname, entityLabel, isAuthenticated, saveViewMode])
 
-  const viewOptions = getViewOptions(entityLabel)
-
   return {
-    /** Current active view (read from URL, saved preference, or registry default) */
+    /** Current active view (read from URL, saved preference, or default) */
     currentView,
     /** Update the view in the URL and persist the preference */
     handleViewChange,
-    /** Toolbar options array (undefined if entity has only 1 view) */
-    viewOptions,
-    /** The full view policy from the registry */
-    policy,
     /** Whether the current view is a custom (non-list) view */
     isCustomView: currentView !== 'list',
   }

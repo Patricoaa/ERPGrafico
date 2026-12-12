@@ -35,7 +35,7 @@ export function BankMovementsClientView({ bankId }: BankMovementsClientViewProps
         ...(bankId ? { bank: bankId } : { bank_only: true }),
     }
     const [pageState, setPageState] = useServerPage([allFilters, groupBy], DEFAULT_PAGE)
-    const { view, onViewChange } = useCollectionViewMode("treasury.treasurymovement")
+    const { view, onViewChange } = useCollectionViewMode("treasury.treasurymovement", "card")
     // Grouping by a field with a server key groups the whole result (`groups/`, ADR-0158 §7).
     const grouped = useTreasuryMovementGroups({ groupKey, filters: allFilters })
     const list = useTreasuryMovements({

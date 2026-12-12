@@ -52,7 +52,7 @@ function PurchaseOrderCollection({ createAction }: { createAction?: React.ReactN
     const query = useCollectionQuery(purchaseOrderEntity)
     const { groupBy, groupKey, params } = query
     const [pageState, setPageState] = useServerPage([params, groupBy], DEFAULT_PAGE)
-    const { view, onViewChange } = useCollectionViewMode("purchasing.purchaseorder")
+    const { view, onViewChange } = useCollectionViewMode("purchasing.purchaseorder", "card")
 
     // Grouping by a field with a server key groups the whole result (`groups/`, ADR-0158 §7).
     const grouped = usePurchaseOrderGroups({ groupKey, params })
@@ -147,7 +147,7 @@ function PurchaseNoteCollection() {
     const { search, groupBy, groupKey } = query
     const filters = query.params
     const [pageState, setPageState] = useServerPage([filters, groupBy], DEFAULT_PAGE)
-    const { view, onViewChange } = useCollectionViewMode("billing.invoice")
+    const { view, onViewChange } = useCollectionViewMode("billing.invoice", "card")
 
     // Grouping by a field with a server key groups the whole result (`groups/`, ADR-0158 §7).
     const grouped = usePurchaseNoteGroups({ groupKey, params: filters })

@@ -31,7 +31,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     const query = useCollectionQuery(treasuryAccountEntity, { sorting: "client" })
     const { search, groupBy } = query
     const { accounts, isLoading, isRefetching, isError, refetch } = useTreasuryAccounts({ filters: query.params })
-    const { view, onViewChange } = useCollectionViewMode("treasury.treasuryaccount")
+    const { view, onViewChange } = useCollectionViewMode("treasury.treasuryaccount", "card")
     const [isBankModalOpen, setIsBankModalOpen] = useState(false)
     const [isMethodModalOpen, setIsMethodModalOpen] = useState(false)
     const [isLocalAccountModalOpen, setIsLocalAccountModalOpen] = useState(false)
