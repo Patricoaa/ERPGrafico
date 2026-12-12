@@ -6,8 +6,8 @@ consultas de ese listado con 1 fila y con N) o en ``PENDING``, que solo se achic
 no entra a ``PENDING``: se escribe su prueba (zero-n-plus-one-policy.md, regla 5).
 
 Un máximo absoluto de consultas o un test de ``groups/`` / ``facets/`` no cubren el listado.
-No ve las acciones propias que devuelven filas (``@action(detail=False)``), y el tope de pendientes
-no impide cambiar un pendiente por otro en la misma PR: eso lo ve la revisión.
+Las acciones propias (``@action(detail=False)``) solo las mira ``test_list_query_sweep.py``. El tope de
+pendientes no impide cambiar un pendiente por otro en la misma PR: eso lo ve la revisión.
 """
 
 from pathlib import Path
@@ -24,6 +24,33 @@ BACKEND = Path(settings.BASE_DIR)
 
 # vista → (test, URL del listado)
 COVERED: dict[str, tuple[str, str]] = {
+    "billing.views.InvoiceViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/billing/invoices/"
+    ),
+    "treasury.views.TreasuryMovementViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/movements/"
+    ),
+    "sales.views.SaleDeliveryViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/sales/deliveries/"
+    ),
+    "treasury.views.BankStatementViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/statements/"
+    ),
+    "treasury.views.BankStatementLineViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/statement-lines/"
+    ),
+    "treasury.views.CheckViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/checks/"
+    ),
+    "treasury.views.TerminalSaleViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/terminal-sales/"
+    ),
+    "accounting.rcv_views.RCVDocumentViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/accounting/rcv-documents/"
+    ),
+    "workflow.views.NotificationViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/workflow/notifications/"
+    ),
     "core.views.UserViewSet": (
         "core/tests/test_catalog_list_queries.py", "/api/core/users/"
     ),
@@ -78,7 +105,6 @@ COVERED: dict[str, tuple[str, str]] = {
 
 PENDING: frozenset[str] = frozenset({
     "accounting.rcv_views.RCVApiKeyViewSet",
-    "accounting.rcv_views.RCVDocumentViewSet",
     "accounting.rcv_views.RCVImportViewSet",
     "accounting.views.AccountViewSet",
     "accounting.views.AccountingSettingsViewSet",
@@ -86,7 +112,6 @@ PENDING: frozenset[str] = frozenset({
     "accounting.views.BudgetViewSet",
     "accounting.views.FiscalYearViewSet",
     "billing.note_views.NoteWorkflowViewSet",
-    "billing.views.InvoiceViewSet",
     "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
     "core.views.CompanySettingsViewSet",
     "core.views.GroupViewSet",
@@ -110,7 +135,6 @@ PENDING: frozenset[str] = frozenset({
     "purchasing.views.PurchaseReceiptViewSet",
     "purchasing.views.PurchaseReturnViewSet",
     "sales.draft_cart_views.DraftCartViewSet",
-    "sales.views.SaleDeliveryViewSet",
     "sales.views.SaleReturnViewSet",
     "sales.views.SalesSettingsViewSet",
     "tax.fiscal_match.views.FiscalMatchViewSet",
@@ -118,29 +142,23 @@ PENDING: frozenset[str] = frozenset({
     "tax.views.F29DeclarationViewSet",
     "tax.views.F29PaymentViewSet",
     "treasury.views.BankLoanViewSet",
-    "treasury.views.BankStatementLineViewSet",
-    "treasury.views.BankStatementViewSet",
     "treasury.views.BankViewSet",
-    "treasury.views.CheckViewSet",
     "treasury.views.CreditCardStatementViewSet",
     "treasury.views.LoanInstallmentViewSet",
     "treasury.views.PaymentTerminalDeviceViewSet",
     "treasury.views.PaymentTerminalProviderViewSet",
     "treasury.views.ReconciliationSettingsViewSet",
     "treasury.views.TerminalBatchViewSet",
-    "treasury.views.TerminalSaleViewSet",
     "treasury.views.TerminalSyncRunViewSet",
     "treasury.views.TreasuryDashboardViewSet",
-    "treasury.views.TreasuryMovementViewSet",
     "workflow.comments.views.CommentViewSet",
     "workflow.views.ApprovalPolicyViewSet",
-    "workflow.views.NotificationViewSet",
     "workflow.views.TaskAssignmentRuleViewSet",
     "workflow.views.WorkflowSettingsViewSet",
 })
 
 # Solo baja. Al cubrir un listado, muévelo a COVERED y resta uno.
-MAX_PENDING = 60
+MAX_PENDING = 51
 
 
 def _list_views() -> set[str]:

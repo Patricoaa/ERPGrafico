@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from django.db.models import Count, F, Q, QuerySet, Sum, Window
+from django.db.models import Count, F, Q, QuerySet, Sum, Value, Window
 from django.utils import timezone
 
 from core.crypto import CryptoError
@@ -91,7 +91,9 @@ def list_budgetable_accounts(*, account_types: str | None) -> QuerySet:
             Q(account_type__in=[AccountType.INCOME, AccountType.EXPENSE])
             | Q(cf_category=CFCategory.INVESTING)
         )
-    return queryset.filter(children__isnull=True).order_by("code")
+    # Leaves by definition: tells `Account.is_selectable` so, without one query per account.
+    leaves = queryset.filter(children__isnull=True).annotate(annotated_children_count=Value(0))
+    return leaves.order_by("code")
 
 
 def get_account_ledger(

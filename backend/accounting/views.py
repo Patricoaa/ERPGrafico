@@ -161,7 +161,9 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
 
     @action(detail=False, methods=["get"])
     def budgetable(self, request):
-        accounts = list_budgetable_accounts(account_types=request.query_params.get("account_types"))
+        accounts = annotate_edit_usage(
+            list_budgetable_accounts(account_types=request.query_params.get("account_types"))
+        )
         return Response(self.get_serializer(accounts, many=True).data)
 
     @action(detail=False, methods=["post"])

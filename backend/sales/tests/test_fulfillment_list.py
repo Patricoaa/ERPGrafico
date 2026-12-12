@@ -11,9 +11,16 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from contacts.models import Contact
-from inventory.models import Warehouse
+from inventory.models import Product, ProductCategory, UoM, UoMCategory, Warehouse
 from purchasing.models import PurchaseOrder, PurchaseReceipt, PurchaseReturn
-from sales.models import SaleDelivery, SaleOrder, SaleReturn
+from sales.models import (
+    SaleDelivery,
+    SaleDeliveryLine,
+    SaleLine,
+    SaleOrder,
+    SaleReturn,
+    SaleReturnLine,
+)
 
 pytestmark = pytest.mark.ci_gate
 
@@ -117,16 +124,44 @@ def test_unknown_group_is_a_400(client, docs):
     assert client.get(f"{URL}groups/", {"group_by": "warehouse"}).status_code == 400
 
 
-def test_query_count_does_not_grow_with_rows(client, docs):
-    with CaptureQueriesContext(connection) as small:
-        client.get(URL, {"page_size": 50})
-    for i in range(6):
-        _delivery(docs["alfa"], docs["warehouse"], date(2026, 10, i + 1), "1")
-        _return(docs["beta"], docs["warehouse"], date(2026, 10, i + 1), "1")
-    with CaptureQueriesContext(connection) as large:
-        client.get(URL, {"page_size": 50})
+def _add_line(document, index):
+    """One line with product, unit and order line: what each row of the list reads."""
+    unit = UoM.objects.create(name=f"u{index}", ratio=Decimal("1"), category=UoMCategory.objects.create(name=f"C{index}"))
+    product = Product.objects.create(
+        name=f"Producto {index}", internal_code=f"P-{index}", product_type=Product.Type.STORABLE, uom=unit,
+        category=ProductCategory.objects.create(name=f"Familia {index}", prefix=f"F{index}"),
+    )
+    line = {"product": product, "uom": unit, "quantity": Decimal("1"), "unit_price": Decimal("10")}
+    if isinstance(document, SaleReturn):
+        SaleReturnLine.objects.create(return_doc=document, **line)
+        return
+    sale_line = SaleLine.objects.create(
+        order=document.sale_order, product=product, uom=unit, quantity=Decimal("2"), unit_price=Decimal("10")
+    )
+    SaleDeliveryLine.objects.create(delivery=document, sale_line=sale_line, **line)
 
-    assert len(large.captured_queries) == len(small.captured_queries)
+
+def _queries_and_rows(client) -> tuple[int, int]:
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(URL, {"page_size": 50})
+    assert response.status_code == 200, response.content
+    return len(captured), len(response.json()["results"])
+
+
+def test_query_count_does_not_grow_with_rows(client, docs):
+    documents = [*SaleDelivery.objects.all(), *SaleReturn.objects.all()]
+    for index, document in enumerate(documents):
+        _add_line(document, index)
+    client.get(URL, {"page_size": 50})  # first-request-only queries
+    few, few_rows = _queries_and_rows(client)
+
+    for i in range(6):
+        _add_line(_delivery(docs["alfa"], docs["warehouse"], date(2026, 10, i + 1), "1"), 10 + i)
+        _add_line(_return(docs["beta"], docs["warehouse"], date(2026, 10, i + 1), "1"), 20 + i)
+    many, many_rows = _queries_and_rows(client)
+
+    assert (few_rows, many_rows) == (4, 16)
+    assert many <= few
 
 
 def test_purchase_fulfillment_orders_receipts_and_returns_together(client, db):

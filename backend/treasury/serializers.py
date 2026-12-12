@@ -843,15 +843,31 @@ class BankStatementSerializer(serializers.ModelSerializer):
 class BankStatementListSerializer(serializers.ModelSerializer):
     treasury_account_name = serializers.CharField(source="treasury_account.name", read_only=True)
     imported_by_name = serializers.CharField(source="imported_by.username", read_only=True)
-    reconciliation_progress = serializers.FloatField(read_only=True)
+    reconciliation_progress = serializers.SerializerMethodField()
     display_id = serializers.CharField(read_only=True)
-    reconciled_lines = serializers.IntegerField(read_only=True)
-    excluded_lines = serializers.IntegerField(read_only=True)
+    reconciled_lines = serializers.SerializerMethodField()
+    excluded_lines = serializers.SerializerMethodField()
     touched_lines = serializers.SerializerMethodField()
     has_file = serializers.SerializerMethodField()
     file_name = serializers.SerializerMethodField()
     state = serializers.CharField(read_only=True)
     state_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    # Counts come annotated by `selectors.list_bank_statements`; the model properties query per row.
+    def get_reconciled_lines(self, obj: BankStatement) -> int:
+        count = getattr(obj, "reconciled_lines_count", None)
+        return obj.reconciled_lines if count is None else count
+
+    def get_excluded_lines(self, obj: BankStatement) -> int:
+        count = getattr(obj, "excluded_lines_count", None)
+        return obj.excluded_lines if count is None else count
+
+    def get_reconciliation_progress(self, obj: BankStatement) -> float:
+        return float(
+            BankStatement.progress_percentage(
+                obj.total_lines, self.get_reconciled_lines(obj), self.get_excluded_lines(obj)
+            )
+        )
 
     def get_has_file(self, obj: BankStatement) -> bool:
         return bool(obj.file)

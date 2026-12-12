@@ -103,3 +103,15 @@ def test_list_figures_match_the_models(api):
     (line,) = _list(api, "/api/treasury/credit-lines/")[1]
     assert Decimal(line["used_amount"]) == CreditLine.objects.get().used_amount == Decimal("200")
     assert Decimal(line["available_amount"]) == Decimal("800")
+
+
+def test_dashboard_stats_add_up_bank_and_cash(api):
+    """The endpoint asked for an account type that does not exist and always answered 500."""
+    _make_accounts(1)
+
+    response = api.get("/api/treasury/dashboard/stats/")
+
+    assert response.status_code == 200
+    bank = TreasuryAccount.objects.get(account_type=TreasuryAccount.Type.CHECKING)
+    assert response.data["bank_total"] == bank.current_balance
+    assert response.data["total_available"] == response.data["bank_total"] + response.data["cash_total"]
