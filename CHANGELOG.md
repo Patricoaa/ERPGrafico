@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.222](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.221...v0.4.222) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **api:** segunda tanda de listados sin consultas por fila ([#583](https://github.com/Patricoaa/ERPGrafico/issues/583)) ([224b3c3](https://github.com/Patricoaa/ERPGrafico/commit/224b3c389ce95f7f53c4eb21a8828116a78bc1b7))
+
 ### [0.4.221](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.220...v0.4.221) (2026-12-12)
 
 
