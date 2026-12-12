@@ -4,7 +4,7 @@ export default function TreasuryOperacionesLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

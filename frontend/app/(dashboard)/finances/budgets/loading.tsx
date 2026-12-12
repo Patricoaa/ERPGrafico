@@ -4,7 +4,7 @@ export default function FinancesBudgetsLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

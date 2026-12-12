@@ -4,7 +4,7 @@ export default function ProductsLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

@@ -18,37 +18,7 @@ const appDir = path.join(frontend, "app")
 const featuresDir = path.join(frontend, "features")
 
 /** Pages still on a route body skeleton, relative to `app/`. Shrink only. */
-const LEGACY: ReadonlySet<string> = new Set<string>([
-    "(dashboard)/accounting/closures",
-    "(dashboard)/accounting/entries",
-    "(dashboard)/accounting/ledger",
-    "(dashboard)/accounting/rcv/cuadre",
-    "(dashboard)/accounting/rcv/imports",
-    "(dashboard)/accounting/rcv/purchases",
-    "(dashboard)/accounting/rcv/sales",
-    "(dashboard)/finances/budgets/list",
-    "(dashboard)/inventory/operations/counts",
-    "(dashboard)/inventory/operations/manual-operations",
-    "(dashboard)/inventory/operations/warehouses",
-    "(dashboard)/inventory/products",
-    "(dashboard)/inventory/products/uoms/categories",
-    "(dashboard)/inventory/products/uoms/units",
-    "(dashboard)/treasury/bank-center",
-    "(dashboard)/treasury/bank-center/checks",
-    "(dashboard)/treasury/bank-center/loans",
-    "(dashboard)/treasury/bank-center/movements",
-    "(dashboard)/treasury/bank-center/reconciliation",
-    "(dashboard)/treasury/operaciones",
-    "(dashboard)/treasury/operaciones/accounts",
-    "(dashboard)/treasury/operaciones/checks",
-    "(dashboard)/treasury/operaciones/methods",
-    "(dashboard)/treasury/operaciones/movements",
-    "(dashboard)/treasury/terminal-cobro/batches",
-    "(dashboard)/treasury/terminal-cobro/devices",
-    "(dashboard)/treasury/terminal-cobro/imports",
-    "(dashboard)/treasury/terminal-cobro/providers",
-    "(dashboard)/treasury/terminal-cobro/sales",
-])
+const LEGACY: ReadonlySet<string> = new Set<string>([])
 
 function walk(dir: string, match: (file: string) => boolean): string[] {
     const out: string[] = []

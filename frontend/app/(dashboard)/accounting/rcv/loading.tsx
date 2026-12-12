@@ -4,7 +4,7 @@ export default function AccountingRcvLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }

@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.214](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.213...v0.4.214) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **skeleton:** barrido de contabilidad y finanzas a loading.tsx solo chrome (ADR-0209) ([ca6abe9](https://github.com/Patricoaa/ERPGrafico/commit/ca6abe9e09ebdc87e6f03059d046a7fe99b840b9))
+* **skeleton:** barrido de tesorería a loading.tsx solo chrome (ADR-0209) ([e622c88](https://github.com/Patricoaa/ERPGrafico/commit/e622c8810716909a7c79ff9be5c0854cf5fc4339))
+
+### [0.4.213](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.212...v0.4.213) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **skeleton:** barrido de inventario a loading.tsx solo chrome (ADR-0209) ([95a0053](https://github.com/Patricoaa/ERPGrafico/commit/95a005311e7dc4cd065c79bb972ab41fb3e49751))
+
 ### [0.4.212](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.211...v0.4.212) (2026-12-12)
 
 
