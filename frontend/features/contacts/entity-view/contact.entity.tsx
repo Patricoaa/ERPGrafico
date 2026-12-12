@@ -78,13 +78,14 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
         name: f.value("contactName", (c) => c, { label: "Nombre" }),
         taxId: f.text((c) => (c.tax_id ? formatRUT(c.tax_id) : ""), { label: "RUT / Identificación" }),
         displayId: f.code("display_id", { label: "Código Interno" }),
-        // Tax id and internal code describe the same identity: one cell instead of two columns.
-        identity: f.stack((c) => ({ primary: c.tax_id ? formatRUT(c.tax_id) : c.display_id, secondary: c.tax_id ? c.display_id : null }), { label: "Identificación" }),
+        // Table identity: Blobatar + name, tax id underneath. The internal code is its own `displayId` column.
+        identity: f.stack((c) => ({ primary: c.name, secondary: c.tax_id ? formatRUT(c.tax_id) : null, avatarKey: c.name }), { label: "Nombre", leading: "avatar" }),
         // How to reach the contact: email first, phone under it (or the phone alone).
         reach: f.stack((c) => ({ primary: c.email || c.phone || "", secondary: c.email ? c.phone : null }), { label: "Contacto" }),
         email: f.text("email", { label: "Email" }),
         phone: f.text("phone", { label: "Teléfono" }),
-        roles: f.tags((c) => c.active_roles ?? [], { label: "Roles", domain: "contact_type", sortable: false }),
+        // Neutral chips (first two + "+N"), like the groups of /security/users.
+        roles: f.tags((c) => [...new Set((c.active_roles ?? []).map((r) => r.toUpperCase()))].filter((r) => r !== "NONE").map((r) => resolveCategory("contact_type", r).label), { label: "Roles", sortable: false }),
         // Grouping dimension only (search "Tipo"): the readable type, not the enum code.
         contactType: f.text((c) => resolveCategory("contact_type", c.contact_type).label, { label: "Tipo" }),
         // Grouping dimension only (search "Riesgo").
@@ -94,7 +95,7 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
             (c) => ((c.credit_blocked || c.credit_auto_blocked) ? { blocked: true } : null),
             { label: "Crédito" },
         ),
-        isActive: f.status((c) => (c.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Archivado" }), { label: "Estado" }),
+        isActive: f.status((c) => (c.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Archivado" }), { label: "Estado", emphasis: "exception" }),
     },
     // ADR-0158 §3, client mode: the server filters, the browser sorts.
     query: {
@@ -114,7 +115,7 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
             },
             is_active: { field: "isActive", control: "single", options: [{ value: "true", label: "Activo" }, { value: "false", label: "Archivado" }] },
         },
-        sort: { fields: ["name", "taxId", "displayId", "email", "phone", "contactType", "riskLevel", "isActive"], default: "name" },
+        sort: { fields: ["name", "identity", "taxId", "displayId", "email", "phone", "contactType", "riskLevel", "isActive"], default: "name" },
         groupBy: { fields: ["contactType", "riskLevel"] },
         views: [
             { id: "all", label: "Todos" },
@@ -125,7 +126,7 @@ export const contactEntity = defineEntity<Contact>()((f) => ({
 }))
 
 export const contactViews = contactEntity.views({
-    table: { columns: ["name", "identity", "reach", "roles", "isActive"], defaultSort: "name" },
+    table: { columns: ["displayId", "identity", "reach", "roles", "isActive"], defaultSort: "identity" },
     card: {
         code: "displayId",
         title: "name",
