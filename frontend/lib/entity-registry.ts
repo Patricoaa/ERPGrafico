@@ -1112,6 +1112,7 @@ const REGISTRY = {
     description: 'Conteo físico de existencias',
     shortTemplate: 'CI-{id}',
     listUrl: '/inventory/operations/counts',
+    viewPolicy: { availableViews: ['list', 'card'], defaultView: 'list', cardComponent: 'entity', cardVariant: 'full' },
   },
   'treasury.unbilledcharge': {
     label: 'treasury.unbilledcharge',
