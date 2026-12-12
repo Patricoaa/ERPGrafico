@@ -57,3 +57,8 @@ Además, el ruleset era mínimo (`E, F, I, W`): no cubría `B` (bugbear) ni `S` 
 - `.github/scripts/ruff_ratchet.py`
 - `.github/scripts/ruff_diff_gate.py`
 - Plan: `/home/pato/.opencode/plan/2026-12-12-ruff-hardening-y-pre-commit.md`
+
+## Enmienda 1 (2026-12-12): `S` activa
+
+`S` pasa a `select` con el conteo en 0. `S110` y `S112` quedan ignoradas de forma temporal (41 casos que requieren decidir comportamiento, #707). Los tests ignoran además `S311`, `S603` y `S607`; los datos de demostración y benchmark, `S311`. El resto de excepciones son `noqa` en la línea.
+

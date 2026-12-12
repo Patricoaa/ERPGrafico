@@ -68,9 +68,9 @@ una versión nueva cambia el número.
 - **`E501`.** Ignorado en global (3.555 hallazgos legacy); el diff gate lo reactiva para las
   líneas nuevas. `line-length = 100` aplica a código nuevo.
 - **Migraciones.** Excluidas con `extend-exclude`; no se lintean.
-- **`B`.** Activo (`select` en `ruff.toml`).
-- **`S`.** Se adopta en un PR posterior, una vez que su conteo es 0. Complementa a Bandit (que
-  sigue bloqueando severidad alta).
+- **`B` y `S`.** Activos (`select` en `ruff.toml`). `S` complementa a Bandit (que sigue
+  bloqueando severidad alta). `S110` y `S112` (excepciones tragadas) siguen ignoradas de forma
+  temporal hasta que #707 revise cada caso.
 
 En local, desde `backend/`:
 

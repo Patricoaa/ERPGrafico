@@ -23,7 +23,7 @@ from .models import POSOperatorPass, POSSession
 
 User = get_user_model()
 
-PASS_HEADER = "X-POS-Operator-Pass"
+PASS_HEADER = "X-POS-Operator-Pass"  # noqa: S105
 ONE_SHOT_TTL = timedelta(minutes=5)
 UNBOUND_DRAFT_TTL = timedelta(minutes=30)
 
@@ -86,7 +86,11 @@ class POSOperatorService:
             raise ValidationError("Propósito de identificación inválido.")
         from .selectors import POSSelector
 
-        operator = POSSelector.list_operators(session=session, purpose=purpose).filter(pk=operator_id).first()
+        operator = (
+            POSSelector.list_operators(session=session, purpose=purpose)
+            .filter(pk=operator_id)
+            .first()
+        )
         if operator is None:
             raise ValidationError("Operador no válido.")
         POSOperatorService.verify_identity(operator, credential)
@@ -151,7 +155,9 @@ class POSOperatorService:
         return Actor(op_pass.operator, device_user, op_pass)
 
     @staticmethod
-    def actor_from_request(request, session: POSSession, purpose: str, target_id: int | None = None) -> Actor:
+    def actor_from_request(
+        request, session: POSSession, purpose: str, target_id: int | None = None
+    ) -> Actor:
         return POSOperatorService.resolve_actor(
             session=session,
             device_user=request.user,
@@ -162,14 +168,23 @@ class POSOperatorService:
 
     @staticmethod
     def live_pass_for_tab(
-        *, session: POSSession, device_user, tab_key: str, purpose: str, target_id: int | None = None
+        *,
+        session: POSSession,
+        device_user,
+        tab_key: str,
+        purpose: str,
+        target_id: int | None = None,
     ) -> POSOperatorPass | None:
         """Pase vigente de una pestaña. Sirve a heartbeat/unlock, que no llevan encabezado."""
         return (
             POSOperatorPass.objects.select_related("operator")
             .filter(
-                session=session, device_user=device_user, tab_key=tab_key, purpose=purpose,
-                target_id=target_id, ended_at__isnull=True,
+                session=session,
+                device_user=device_user,
+                tab_key=tab_key,
+                purpose=purpose,
+                target_id=target_id,
+                ended_at__isnull=True,
             )
             .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
             .first()

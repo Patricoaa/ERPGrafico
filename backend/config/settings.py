@@ -27,7 +27,7 @@ def get_version():
         import subprocess
 
         tag = (
-            subprocess.check_output(["git", "describe", "--tags", "--abbrev=0"], cwd=BASE_DIR)
+            subprocess.check_output(["git", "describe", "--tags", "--abbrev=0"], cwd=BASE_DIR)  # noqa: S607
             .decode("ascii")
             .strip()
             .lstrip("v")
@@ -48,7 +48,7 @@ def get_git_hash():
         import subprocess
 
         return (
-            subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=BASE_DIR)
+            subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=BASE_DIR)  # noqa: S607
             .decode("ascii")
             .strip()
         )
@@ -80,7 +80,7 @@ DOCUMENT_CODE_SYMBOLOGY = os.environ.get("DOCUMENT_CODE_SYMBOLOGY", "code128")
 _secret_key = os.environ.get("SECRET_KEY", "")
 if not _secret_key:
     if DEBUG:
-        _secret_key = "django-insecure-dev-only-key-CHANGE-IN-PRODUCTION"
+        _secret_key = "django-insecure-dev-only-key-CHANGE-IN-PRODUCTION"  # noqa: S105
     else:
         from django.core.exceptions import ImproperlyConfigured
 
