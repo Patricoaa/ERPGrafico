@@ -84,7 +84,7 @@ Las piezas tienen orden fijo. Cada una aparece solo si la entidad la declara:
 | `SortMenu` | `query.sort` | E3 |
 | `GroupMenu` | `query.groupBy` | E3 |
 | `ColumnsMenu` | columnas ocultables (desplegable propio, ADR-0165) | E3 |
-| `LayoutToggle` | más de un layout en `viewPolicy` (toggle group segmentado, ADR-0165) | E3 |
+| `LayoutToggle` | más de un layout renderizado por `Collection.View` (ADR-0210) (toggle group segmentado, ADR-0165) | E3 |
 | `divider` + `action` | solo si hay acción primaria; ninguna otra acción tras él | — |
 | `AppliedFilters` + total | hay un filtro activo, o siempre que el total sea conocido | E1 |
 
@@ -252,7 +252,7 @@ El **encabezado de columna** usa el mismo estado: ordenar desde él reemplaza la
 
 ### 5.5 `LayoutToggle` y `ColumnsMenu` (E3, ADR-0165)
 
-- **`LayoutToggle`:** toggle group segmentado (`ToggleGroup variant="segmented"`) con un ícono por layout de `viewPolicy.availableViews`; nombre accesible y tooltip con el nombre corto. Siempre hay uno elegido: volver a pulsar el activo no lo deselecciona. No se muestra con un solo layout.
+- **`LayoutToggle`:** toggle group segmentado (`ToggleGroup variant="segmented"`) con un ícono por superficie que `Collection.View` renderiza (tabla, tarjetas si recibe `card`; `kanban`/`timeline` con `Toolbar views`, ADR-0210); nombre accesible y tooltip con el nombre corto. Siempre hay uno elegido: volver a pulsar el activo no lo deselecciona. No se muestra con un solo layout.
 - **`ColumnsMenu`:** desplegable propio (`CommandButton` «Columnas», valor `N ocultas`) con casillas de visibilidad para las columnas de la tabla montada. La columna identificadora (`primary`, o la primera) está deshabilitada y marcada «fija».
 - **Pantallas < `md`:** ambos viven en «Ajustes» (`DisplayMenuBody`: radios de presentación + casillas de columnas).
 - **Pendiente:** densidad ([density-system.md](./density-system.md)) y orden por arrastre.

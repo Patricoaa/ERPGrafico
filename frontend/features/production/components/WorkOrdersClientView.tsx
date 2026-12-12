@@ -26,6 +26,9 @@ interface WorkOrdersClientViewProps {
     initialOrders?: WorkOrder[]
 }
 
+/** Surfaces the work orders page offers: table and cards from `Collection.View`, kanban rendered by the page itself. */
+const WORK_ORDER_VIEWS: readonly CollectionViewMode[] = ["table", "card", "kanban"]
+
 /** Maps useViewMode string to CollectionViewMode (unknown values fall back to "table"). */
 function toCollectionView(v: string): CollectionViewMode {
     if (v === "card" || v === "kanban" || v === "timeline") return v
@@ -144,7 +147,7 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
                         onOpen={(order: WorkOrder) => handleManage(order.id)}
                         actions={workOrderActions.forCollection(workOrderActionsCtx)}
                     >
-                        <Collection.Toolbar action={<ToolbarCreateButton label="Nueva OT" href="/production/orders?modal=new" />} />
+                        <Collection.Toolbar views={WORK_ORDER_VIEWS} action={<ToolbarCreateButton label="Nueva OT" href="/production/orders?modal=new" />} />
 
                         {!isCustomView && (
                             <Collection.View
