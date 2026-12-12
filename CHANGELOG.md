@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.226](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.225...v0.4.226) (2026-12-12)
+
+
+### 💅 Styling
+
+* **layout:** ajusta avatar y nombre del menú de usuario en el sidebar ([74f51ae](https://github.com/Patricoaa/ERPGrafico/commit/74f51ae586952ac2ab733f67c960429784a900c6))
+
 ### [0.4.225](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.224...v0.4.225) (2026-12-12)
 
 
