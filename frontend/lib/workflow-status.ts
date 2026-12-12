@@ -110,6 +110,39 @@ export const STAGE_INTENT: Record<string, BadgeIntent> = {
     not_applicable: 'neutral',
 }
 
+export type HubStageKey = 'origin' | 'production' | 'billing' | 'treasury' | 'logistics'
+
+export interface NextHubStep {
+    label: string
+    /** `done`: nothing left; `pending`: a normal next step; `attention`: something is missing that blocks the flow; `cancelled`: no next step. */
+    tone: 'done' | 'pending' | 'attention' | 'cancelled'
+}
+
+/**
+ * The next thing to do in a document's cycle, in words: the first stage, in canonical order, that is not complete.
+ * Sales ask to collect and dispatch; purchases, to pay and receive. A stage that is `success` or `not_applicable` is skipped.
+ */
+export function nextHubStep(
+    stages: Partial<Record<HubStageKey, string | null | undefined>>,
+    perspective: 'sales' | 'purchases' = 'sales',
+): NextHubStep {
+    if (stages.origin === 'destructive') return { label: 'Anulado', tone: 'cancelled' }
+    const sales = perspective === 'sales'
+    const pending: Record<HubStageKey, (status: string) => NextHubStep> = {
+        origin: () => ({ label: 'Por confirmar', tone: 'pending' }),
+        production: (s) => (s === 'warning' ? { label: 'Falta crear OT', tone: 'attention' } : { label: 'En producción', tone: 'pending' }),
+        billing: () => ({ label: 'Por facturar', tone: 'pending' }),
+        treasury: () => ({ label: sales ? 'Por cobrar' : 'Por pagar', tone: 'pending' }),
+        logistics: () => ({ label: sales ? 'Por despachar' : 'Por recibir', tone: 'pending' }),
+    }
+    for (const key of ['origin', 'production', 'billing', 'treasury', 'logistics'] as const) {
+        const status = stages[key]
+        if (!status || status === 'success' || status === 'not_applicable') continue
+        return pending[key](status)
+    }
+    return { label: 'Completo', tone: 'done' }
+}
+
 export function stageIntent(stageStatus: string | null | undefined): BadgeIntent {
     return STAGE_INTENT[stageStatus ?? ''] ?? 'neutral'
 }

@@ -29,6 +29,7 @@ export const purchaseOrderEntity = defineEntity<PurchaseOrderAPI>()((f) => ({
             label: "Estado",
             groupKey: "status",
             entity: "purchasing.purchaseorder",
+            next: "purchases",
             caption: (o) =>
                 isOrderCompleted(o)
                     ? { status: "SUCCESS", label: "Completada" }

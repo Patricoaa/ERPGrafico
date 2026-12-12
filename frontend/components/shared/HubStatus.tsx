@@ -5,7 +5,8 @@ import { ClipboardList, Package, TrendingUp, Banknote, FileText } from "lucide-r
 import { StatusBadge } from "./StatusBadge"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { getEntityMetadata, getDtePrefix } from "@/lib/entity-registry"
-import { getHubStatuses, getInvoiceHubStatuses, getNoteHubStatuses, stageIntent } from "@/lib/workflow-status"
+import { getHubStatuses, getInvoiceHubStatuses, getNoteHubStatuses, nextHubStep, stageIntent } from "@/lib/workflow-status"
+import { cn } from "@/lib/utils"
 import { translateStatus } from "@/lib/utils"
 
 export interface HubStatusData {
@@ -119,7 +120,16 @@ interface DomainHubStatusProps {
     label: string
     data: object
     className?: string
+    /** Names the next step in words after the stage icons ("Por cobrar"). The value says whose cycle it is: sales collect and dispatch, purchases pay and receive. */
+    next?: 'sales' | 'purchases'
 }
+
+const NEXT_TONE = {
+    done: 'text-muted-foreground',
+    pending: 'text-foreground',
+    attention: 'text-warning-text',
+    cancelled: 'text-muted-foreground',
+} as const
 
 type HubOrderShape = {
     pending_amount?: number | string
@@ -148,7 +158,7 @@ type HubInvoiceShape = {
 /**
  * Data-driven Hub Status. Calculates workflow states automatically based on entity label and data.
  */
-export function DomainHubStatus({ label, data, className }: DomainHubStatusProps) {
+export function DomainHubStatus({ label, data, className, next }: DomainHubStatusProps) {
     const meta = getEntityMetadata(label)
     if (!meta?.workflowType) return null
 
@@ -248,5 +258,13 @@ export function DomainHubStatus({ label, data, className }: DomainHubStatusProps
 
     if (!statuses) return null
 
-    return <HubStatus statuses={{ ...statuses, tooltips }} className={className} />
+    const hub = <HubStatus statuses={{ ...statuses, tooltips }} className={className} />
+    if (!next) return hub
+    const step = nextHubStep(statuses, next)
+    return (
+        <div className="flex items-center gap-2">
+            {hub}
+            <span className={cn('whitespace-nowrap text-xs font-medium', NEXT_TONE[step.tone])}>{step.label}</span>
+        </div>
+    )
 }

@@ -174,11 +174,11 @@ export function registerCoreValueKinds(): void {
         format: (v, o) => (v ? formatStatus(o.caption) : EMPTY),
         sortValue: (v, o) => (v ? formatStatus(o.caption) : null),
         align: "start",
-        render: ({ value, options, align }) =>
+        render: ({ value, options, align, surface }) =>
             value ? (
                 <div className={cn("flex w-full items-center gap-2", ALIGN_FLEX[align])}>
                     <span className="sr-only">{options.caption.label ?? options.caption.status}</span>
-                    <DomainHubStatus label={options.entity} data={value} />
+                    <DomainHubStatus label={options.entity} data={value} next={surface === "table" ? options.next : undefined} />
                 </div>
             ) : (
                 <DataCell.Empty align={align} />

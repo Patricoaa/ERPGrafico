@@ -17,7 +17,7 @@ export const saleOrderEntity = defineEntity<SaleOrder>()((f) => ({
         folio: f.code((o) => o.display_id ?? o.number, { label: "Folio", orderBy: "number" }),
         customer: f.contact((o) => ({ id: o.customer, name: o.customer_name }), { label: "Cliente", orderBy: "customer__name", groupKey: "customer" }),
         date: f.value("ledgerDate", (o) => ({ date: o.date, createdAt: o.created_at }), { label: "Fecha", orderBy: "date", groupKey: "date" }),
-        hub: f.hubStatus((o) => o, { label: "Estado", entity: "sales.saleorder", caption: orderStageSummary, groupKey: "status" }),
+        hub: f.hubStatus((o) => o, { label: "Estado", entity: "sales.saleorder", next: "sales", caption: orderStageSummary, groupKey: "status" }),
         channel: f.tags((o) => (o.channel_display ? [o.channel_display] : []), { label: "Canal", groupKey: "channel" }),
         lines: f.number((o) => o.lines?.length ?? 0, { label: "Líneas" }),
         total: f.money("total", { label: "Total", orderBy: "total", emphasis: "total" }),
