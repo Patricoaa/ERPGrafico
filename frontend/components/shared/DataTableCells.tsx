@@ -364,7 +364,7 @@ export const DataCell = {
                     <div
                         className={cn(
                             "h-full transition-all",
-                            tone === "warning" ? "bg-warning" : tone === "destructive" ? "bg-destructive" : percentage >= 100 ? "bg-success shadow-[0_0_8px_var(--success)]" : "bg-primary",
+                            tone === "warning" ? "bg-warning" : tone === "destructive" ? "bg-destructive" : percentage >= 100 ? "bg-success" : "bg-primary",
                         )}
                         style={{ width: `${percentage}%` }}
                     />
