@@ -19,7 +19,7 @@ export const subscriptionEntity = defineEntity<Subscription>()((f) => ({
         status: f.status((s) => ({ status: s.status, label: s.status_display }), { label: "Estado" }),
         amount: f.money("amount", { label: "Monto" }),
         supplier: f.contact((s) => ({ id: s.supplier_id, name: s.supplier_name }), { label: "Proveedor" }),
-        nextPaymentDate: f.date("next_payment_date", { label: "Próximo Pago" }),
+        nextPaymentDate: f.value("dueDate", (s) => ({ date: s.next_payment_date, open: s.status === "ACTIVE" }), { label: "Próximo Pago", orderBy: "next_payment_date" }),
         frequency: f.text(paymentSchedule, { label: "Frecuencia", tone: "secondary" }),
         // Grouping dimension only (search "Período"); the column shows the full schedule.
         period: f.text("recurrence_display", { label: "Período" }),

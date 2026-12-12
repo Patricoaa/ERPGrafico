@@ -101,6 +101,12 @@ class TestEntityComments:
         assert threads[0]["can_edit"] is True
         assert threads[0]["replies"][0]["can_edit"] is False
 
+    def test_author_carries_username_as_avatar_seed(self, alice, target):
+        _post(_client(alice), target, "hola")
+        author = _client(alice).get(URL, {"target": target}).json()[0]["author"]
+        assert author["username"] == alice.get_username()
+        assert set(author) == {"id", "name", "username"}
+
     def test_parent_from_other_entity_rejected(self, alice, target, contact):
         other = Contact.objects.create(name="Otro", tax_id="76444444-4")
         root = _post(_client(alice), f"contacts.contact:{other.pk}", "x").json()

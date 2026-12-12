@@ -48,7 +48,7 @@ export function CommentItem({
 
     return (
         <article className="group flex gap-2" aria-label={`Comentario de ${author}`}>
-            <Blobatar name={author} className={cn("shrink-0", compact ? "size-5" : "size-6")} />
+            <Blobatar name={comment.author?.username ?? author} className={cn("shrink-0", compact ? "size-5" : "size-6")} />
             <div className="min-w-0 flex-1">
                 <header className="flex items-baseline gap-1.5">
                     <span className="min-w-0 truncate text-2xs font-semibold text-foreground">

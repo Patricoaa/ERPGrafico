@@ -49,6 +49,7 @@ function SubscriptionBody({ data }: { data: ProductSubscriptionAnalysis }) {
     const rows = useMemo<SubscriptionTableRow[]>(
         () => data.subscriptions.map((s) => ({
             supplier: s.supplier,
+            status: s.status,
             status_label: STATUS_LABELS[s.status] ?? s.status,
             frequency_label: FREQUENCY_LABELS[s.frequency] ?? s.frequency,
             amount: s.amount,
