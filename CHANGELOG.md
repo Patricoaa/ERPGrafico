@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.223](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.222...v0.4.223) (2026-12-12)
+
+
+### ✨ Features
+
+* **layout:** atajo de tema en el menú de Cuenta ([6a88b73](https://github.com/Patricoaa/ERPGrafico/commit/6a88b73e6b7a554e92e4e106ba65066173dab377))
+
+
+### 💅 Styling
+
+* **layout:** alinea el menú de Cuenta sobre el avatar ([56c2841](https://github.com/Patricoaa/ERPGrafico/commit/56c2841d6e1152fcee13db1f206dd6f885ef6e37))
+
 ### [0.4.222](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.221...v0.4.222) (2026-12-12)
 
 
