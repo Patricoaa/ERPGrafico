@@ -51,6 +51,30 @@ def list_accounts(*, params: dict) -> QuerySet:
     return queryset.order_by("code", "id")
 
 
+def account_subtree_totals() -> dict[int, tuple[Decimal, Decimal]]:
+    """Posted (debit, credit) of every account including its descendants (#655).
+
+    Totals are materialized per account (ADR-0115), so a parent shows $0 unless it is rolled up.
+    One query over all accounts, whatever the list filters: a filtered list must not show
+    partial parent totals.
+    """
+    rows = Account.objects.values_list("id", "parent_id", "posted_debit_total", "posted_credit_total")
+    own: dict[int, list[Decimal]] = {}
+    parent_of: dict[int, int | None] = {}
+    for pk, parent_id, debit, credit in rows:
+        own[pk] = [debit or Decimal("0"), credit or Decimal("0")]
+        parent_of[pk] = parent_id
+    totals = {pk: list(values) for pk, values in own.items()}
+    for pk, (debit, credit) in own.items():
+        ancestor, seen = parent_of[pk], {pk}
+        while ancestor is not None and ancestor in totals and ancestor not in seen:
+            totals[ancestor][0] += debit
+            totals[ancestor][1] += credit
+            seen.add(ancestor)
+            ancestor = parent_of[ancestor]
+    return {pk: (d, c) for pk, (d, c) in totals.items()}
+
+
 def list_budgetable_accounts(*, account_types: str | None) -> QuerySet:
     """
     Accounts suitable for budgeting.

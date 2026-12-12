@@ -46,6 +46,7 @@ from core.mixins import BulkImportMixin, EditPolicyMixin, GroupedListMixin
 from .fiscal_year_service import FiscalYearClosingService
 from .selectors import (
     JOURNAL_ENTRY_ORIGIN_LABELS,
+    account_subtree_totals,
     get_account_ledger,
     journal_entry_origin,
     list_accounts,
@@ -121,6 +122,12 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
             return annotate_pos_lock(annotate_edit_usage(list_accounts(params=self.request.query_params)))
         # Detail/update/retrieve use full queryset (allows accessing archived)
         return annotate_edit_usage(super().get_queryset())
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if self.action == "list":
+            context["subtree_totals"] = account_subtree_totals()
+        return context
 
     def create(self, request, *args, **kwargs):
         print("DEBUG: ACCOUNT CREATE CALLED")

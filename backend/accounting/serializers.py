@@ -9,6 +9,7 @@ from treasury.pos_lock import PosSessionLockedField
 from .models import (
     Account,
     AccountingSettings,
+    AccountType,
     Budget,
     BudgetItem,
     ClosingChecklistInstance,
@@ -24,10 +25,30 @@ class AccountSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     pos_session_locked = PosSessionLockedField()
     account_type_display = serializers.CharField(source="get_account_type_display", read_only=True)
     bs_category_display = serializers.CharField(source="get_bs_category_display", read_only=True)
-    debit_total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
-    credit_total = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
-    balance = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
+    debit_total = serializers.SerializerMethodField()
+    credit_total = serializers.SerializerMethodField()
+    balance = serializers.SerializerMethodField()
     has_posted_items = serializers.BooleanField(read_only=True)
+
+    def _totals(self, obj):
+        """(debit, credit) of the account; in a list, plus its descendants' (`subtree_totals` in
+        the context, one query for the whole list: no queries per row, I14)."""
+        rolled = self.context.get("subtree_totals")
+        if rolled is not None and obj.pk in rolled:
+            return rolled[obj.pk]
+        return obj.debit_total, obj.credit_total
+
+    def get_debit_total(self, obj):
+        return self._totals(obj)[0]
+
+    def get_credit_total(self, obj):
+        return self._totals(obj)[1]
+
+    def get_balance(self, obj):
+        debit, credit = self._totals(obj)
+        if obj.account_type in (AccountType.ASSET, AccountType.EXPENSE):
+            return debit - credit
+        return credit - debit
 
     class Meta:
         model = Account
