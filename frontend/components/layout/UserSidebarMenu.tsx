@@ -17,7 +17,6 @@ import {
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Blobatar } from "@/components/ui/blobatar"
@@ -92,7 +91,7 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                         </TooltipContent>
                     </Tooltip>
                 )}
-                <DropdownMenuContent className="w-64 border-sidebar-border shadow-overlay p-0" align="end" side="right" sideOffset={12}>
+                <DropdownMenuContent className="w-64 border-sidebar-border shadow-overlay p-0" align="start" side="top" sideOffset={8}>
                     <DropdownMenuLabel className="font-normal p-1.5">
                         <div className="flex items-center gap-2 rounded-lg bg-muted p-1.5">
                             <Blobatar name={userLabel} className="h-7 w-7 rounded-md" />
@@ -105,22 +104,20 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                         </div>
                     </DropdownMenuLabel>
 
-                    <DropdownMenuSeparator />
                     <div className="p-1">
-                        <DropdownMenuItem onClick={() => { onProfileOpen(); onNavigate?.() }} className="cursor-pointer">
-                            <User className="mr-3 h-4 w-4 text-primary" />
+                        <DropdownMenuItem onClick={() => { onProfileOpen(); onNavigate?.() }} className="cursor-pointer justify-between">
                             <span className="text-xs">Perfil</span>
+                            <User className="h-4 w-4 text-primary" />
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
                         {/* Atajo de tema (ADR-0162 Enmienda 6). menuitemradio, no ToggleGroup: el menú de Radix
                             bloquea Tab y su roving focus solo recorre ítems registrados. `onSelect` mantiene abierto. */}
-                        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-                            <span className="text-xs text-muted-foreground">Tema</span>
+                        <div className="flex items-center justify-between gap-2 px-2 py-0.5">
+                            <span className="text-xs">Tema</span>
                             <DropdownMenuRadioGroup
                                 value={theme ?? ""}
                                 onValueChange={changeThemeIfValid}
                                 aria-label="Tema"
-                                className="flex items-center gap-0.5 rounded-sm border border-border bg-muted p-0.5"
+                                className="flex items-center gap-1"
                             >
                                 {THEME_OPTIONS.map(({ value, label, Icon }) => (
                                     <DropdownMenuRadioItem
@@ -130,17 +127,16 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
                                         onSelect={(event) => event.preventDefault()}
                                         aria-label={label}
                                         title={label}
-                                        className="h-control-sm w-8 justify-center rounded-sm p-0 text-muted-foreground focus:bg-transparent focus:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm [&>span]:hidden"
+                                        className="size-6 justify-center rounded-sm p-0 text-muted-foreground focus:bg-transparent focus:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=checked]:bg-accent data-[state=checked]:text-foreground [&>span]:hidden"
                                     >
                                         <Icon className="size-4" aria-hidden="true" />
                                     </DropdownMenuRadioItem>
                                 ))}
                             </DropdownMenuRadioGroup>
                         </div>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive cursor-pointer">
-                            <LogOut className="mr-3 h-4 w-4" />
+                        <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:text-destructive cursor-pointer justify-between">
                             <span className="text-xs font-medium">Cerrar Sesión</span>
+                            <LogOut className="h-4 w-4" />
                         </DropdownMenuItem>
                     </div>
                 </DropdownMenuContent>

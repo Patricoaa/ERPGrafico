@@ -76,8 +76,9 @@ Sustituye los puntos 1–3 de la Enmienda 4 y el punto 3 de la Enmienda 2.
 Aplica sobre el punto 4 de la Enmienda 1 y `docs/20-contracts/module-layout-navigation.md` §2.1.
 
 1. **Atajo de tema.** El dropdown de Cuenta añade, bajo Perfil, una fila `Tema` con tres opciones de ícono (claro `Sun`, oscuro `Moon`, sistema `Monitor`). La preferencia es la misma de Configuración de cuenta (`useThemeSync`, PATCH a `/core/auth/me/`): ambas superficies comparten estado y persistencia.
-2. **Control accesible dentro del menú.** Se implementa con `DropdownMenuRadioGroup`/`DropdownMenuRadioItem` (`menuitemradio`) y el mismo marco segmentado del sistema (ADR-0165), no con `ToggleGroup`: el menú de Radix bloquea `Tab` y su roving focus solo recorre ítems registrados, así que un `ToggleGroup` quedaría inalcanzable con teclado. `onSelect` con `preventDefault` mantiene el menú abierto para comparar temas.
+2. **Control accesible dentro del menú.** Se implementa con `DropdownMenuRadioGroup`/`DropdownMenuRadioItem` (`menuitemradio`), con las tres opciones en íconos alineadas a la derecha, no con `ToggleGroup`: el menú de Radix bloquea `Tab` y su roving focus solo recorre ítems registrados, así que un `ToggleGroup` quedaría inalcanzable con teclado. `onSelect` con `preventDefault` mantiene el menú abierto para comparar temas.
 3. **Configuración de cuenta intacta.** La sección de Preferencias conserva sus tres opciones; el atajo no la sustituye.
+4. **Alineación.** El menú se abre arriba de la fila de Cuenta y sin separadores internos; Perfil y Cerrar Sesión llevan el ícono a la derecha, y el atajo usa íconos del mismo tamaño que los de esas acciones.
 
 ## Consecuencias
 
