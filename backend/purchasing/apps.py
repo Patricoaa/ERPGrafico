@@ -53,7 +53,9 @@ class PurchasingConfig(AppConfig):
                 icon="rotate-3d",
                 search_fields=("id", "purchase_order__number"),
                 short_display_template=f"{EntityPrefix.PURCHASE_RETURN}-{{number}}",
-                display_template=f"{EntityPrefix.PURCHASE_RETURN}-{{number}} · {{purchase_order.number}}",
+                display_template=(
+                    f"{EntityPrefix.PURCHASE_RETURN}-{{number}} · {{purchase_order.number}}"
+                ),
                 subtitle_template="{supplier_name}",
                 extra_info_template="{status}",
                 list_url="/purchasing/dtes/fulfillment",  # ADR-0090
@@ -73,7 +75,9 @@ class PurchasingConfig(AppConfig):
                     "purchase_order__supplier__name",
                 ),
                 short_display_template=f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}}",
-                display_template=f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}} · {{purchase_order.number}}",
+                display_template=(
+                    f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}} · {{purchase_order.number}}"
+                ),
                 subtitle_template="{supplier_name}",
                 extra_info_template="{status}",
                 list_url="/purchasing/dtes/fulfillment",  # ADR-0090

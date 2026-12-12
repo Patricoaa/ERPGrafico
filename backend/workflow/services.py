@@ -232,7 +232,8 @@ class WorkflowService:
         )
         if task.category == Task.Category.TASK and task.task_type.startswith("HUB_"):
             raise ValueError(
-                "Las tareas de etapa del HUB se completan automáticamente al finalizar la etapa correspondiente."
+                "Las tareas de etapa del HUB se completan "
+                "automáticamente al finalizar la etapa correspondiente."
             )
         if task.status not in [Task.Status.PENDING, Task.Status.IN_PROGRESS]:
             raise ValueError("Solo se pueden aprobar tareas pendientes o en curso.")

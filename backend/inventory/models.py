@@ -1440,7 +1440,8 @@ class StockMove(models.Model):
             if is_new:
                 raise ValidationError(
                     _(
-                        "No se puede registrar un movimiento de inventario en un periodo contable cerrado (%(period)s)."
+                        "No se puede registrar un movimiento de inventario "
+                        "en un periodo contable cerrado (%(period)s)."
                     )
                     % {"period": str(period)}
                 )
@@ -1448,7 +1449,8 @@ class StockMove(models.Model):
                 # Stock moves should not be modified once the period is closed.
                 raise ValidationError(
                     _(
-                        "No se puede modificar un movimiento de inventario en un periodo contable cerrado."
+                        "No se puede modificar un movimiento de "
+                        "inventario en un periodo contable cerrado."
                     )
                 )
 

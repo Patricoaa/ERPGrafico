@@ -517,7 +517,8 @@ class TreasuryMovement(models.Model):
             if is_new:
                 raise ValidationError(
                     _(
-                        "No se puede registrar un movimiento de tesorería en un periodo contable cerrado (%(period)s)."
+                        "No se puede registrar un movimiento de tesorería "
+                        "en un periodo contable cerrado (%(period)s)."
                     )
                     % {"period": str(period)}
                 )
@@ -526,7 +527,8 @@ class TreasuryMovement(models.Model):
                 # If the period is closed, we block any modification to avoid financial drift.
                 raise ValidationError(
                     _(
-                        "No se puede modificar un movimiento de tesorería en un periodo contable cerrado."
+                        "No se puede modificar un movimiento de "
+                        "tesorería en un periodo contable cerrado."
                     )
                 )
 
@@ -1715,7 +1717,8 @@ class PaymentTerminalProvider(models.Model):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar el proveedor de terminal de cobro; los terminales de cobro históricos lo siguen referenciando."
+            "Desactivar para archivar el proveedor de terminal de cobro; "
+            "los terminales de cobro históricos lo siguen referenciando."
         ),
     )
     notes = models.TextField(_("Notas"), blank=True)
@@ -1918,7 +1921,8 @@ class PaymentMethod(models.Model):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar el método de pago; los movimientos históricos lo siguen referenciando."
+            "Desactivar para archivar el método de pago; los "
+            "movimientos históricos lo siguen referenciando."
         ),
     )
     linked_terminal_device = models.ForeignKey(
@@ -3050,7 +3054,8 @@ class CreditLine(models.Model):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar la línea de crédito; los movimientos históricos la siguen referenciando."
+            "Desactivar para archivar la línea de crédito; "
+            "los movimientos históricos la siguen referenciando."
         ),
     )
 

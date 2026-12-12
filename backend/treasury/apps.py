@@ -255,7 +255,8 @@ class TreasuryConfig(AppConfig):
                 title_plural="Cajas POS",
                 icon="monitor",
                 search_fields=("name", "code"),
-                # El código de la caja ya es su identificador (p. ej. «POS-01»): sin prefijo adicional.
+                # El código de la caja ya es su identificador (p. ej. «POS-01»):
+                # sin prefijo adicional.
                 short_display_template="{code}",
                 display_template="{code}",
                 subtitle_template="{name}",
