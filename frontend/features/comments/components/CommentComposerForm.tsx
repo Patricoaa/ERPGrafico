@@ -31,6 +31,8 @@ function errorMessage(value: unknown): string | undefined {
 }
 
 interface MentionOption extends CommentMention {
+    /** Username del usuario: la semilla del avatar es la misma en todas las pantallas. */
+    avatarSeed?: string
     hint: string
     noAccess: boolean
 }
@@ -82,6 +84,7 @@ export function CommentComposerForm({
             kind: "user" as const,
             id: u.id,
             name: u.name,
+            avatarSeed: u.username,
             hint: `@${u.username}`,
             noAccess: u.has_access === false,
         })),
@@ -271,7 +274,7 @@ export function CommentComposerForm({
                                         <Users aria-hidden className="size-3 text-muted-foreground" />
                                     </span>
                                 ) : (
-                                    <Blobatar name={option.name} className="size-5" />
+                                    <Blobatar name={option.avatarSeed ?? option.name} className="size-5" />
                                 )}
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-xs font-medium text-foreground">{option.name}</span>
