@@ -4,7 +4,7 @@ export default function HRLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }
