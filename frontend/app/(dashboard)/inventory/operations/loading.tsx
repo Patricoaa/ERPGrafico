@@ -4,7 +4,7 @@ export default function InventoryOperationsLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }
