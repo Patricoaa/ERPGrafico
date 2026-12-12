@@ -1,17 +1,15 @@
 "use client"
 
-import { Building2, User as UserIcon } from "lucide-react"
 import { Chip, DataCell } from "@/components/shared"
 import { Blobatar } from "@/components/ui/blobatar"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { defineEntity, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
 import { resolveCategory } from "@/lib/badge-resolvers"
 import { formatRUT } from "@/lib/utils/format"
 import type { Contact } from "../types"
 
 /**
- * Feature extension: contact name with the "default customer / default vendor" badges
- * (replaces the `computed` name column). Used by one entity → lives with it.
+ * Feature extension: contact name with its Blobatar (replaces the `computed` name column).
+ * Used by one entity → lives with it.
  */
 declare module "@/components/entity-view/core/value-kinds" {
     interface ValueKinds {
@@ -20,30 +18,12 @@ declare module "@/components/entity-view/core/value-kinds" {
     }
 }
 
-function RoleBadge({ label, className, children }: { label: string; className: string; children: React.ReactNode }) {
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full ${className}`} aria-label={label}>{children}</span>
-            </TooltipTrigger>
-            <TooltipContent className="rounded-sm">{label}</TooltipContent>
-        </Tooltip>
-    )
-}
-
 function ContactNameCell({ value: contact, align }: ValueRenderProps<"contactName">) {
     return (
-        <TooltipProvider>
-            <div className={`flex w-full items-center gap-2 ${align === "center" ? "justify-center" : ""}`}>
-                {contact.is_default_customer && (
-                    <RoleBadge label="Cliente por defecto" className="bg-primary/15 text-primary"><UserIcon className="h-3 w-3" /></RoleBadge>
-                )}
-                {contact.is_default_vendor && (
-                    <RoleBadge label="Proveedor por defecto" className="bg-success/15 text-success"><Building2 className="h-3 w-3" /></RoleBadge>
-                )}
-                <DataCell.Text>{contact.name}</DataCell.Text>
-            </div>
-        </TooltipProvider>
+        <div className={`flex w-full items-center gap-2 ${align === "center" ? "justify-center" : ""}`}>
+            <Blobatar name={contact.name} blobatar={{ animate: undefined }} className="size-6 shrink-0 rounded-md" />
+            <DataCell.Text>{contact.name}</DataCell.Text>
+        </div>
     )
 }
 

@@ -7,7 +7,7 @@ export const employeeEntity = defineEntity<Employee>()((f) => ({
     fields: {
         displayId: f.code("display_id", { label: "Código" }),
         name: f.text((e) => e.contact_detail?.name ?? null, { label: "Nombre" }),
-        contact: f.contact((e) => (e.contact_detail ? { id: e.contact, name: e.contact_detail.name } : null), { label: "Contacto" }),
+        contact: f.contact((e) => (e.contact_detail ? { id: e.contact, name: e.contact_detail.name } : null), { label: "Contacto", avatar: false }),
         // One identity: the person leads; position and department qualify.
         identity: f.stack(
             (e) => ({ primary: e.contact_detail?.name ?? "", secondary: [e.position, e.department].filter(Boolean).join(" · ") || null }),

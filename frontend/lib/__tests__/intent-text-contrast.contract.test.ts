@@ -25,7 +25,6 @@ const SUCCESS_ICON_ALLOWLIST = [
     "components/ui/alert.tsx",
     "features/accounting/components/closures/FiscalYearClosingWizard.tsx",
     "features/accounting/components/closures/NewFiscalYearWizard.tsx",
-    "features/contacts/entity-view/contact.entity.tsx",
     "features/credits/components/CreditAssignmentModal.tsx",
     "features/finance/bank-reconciliation/components/AutoMatchProgressModal.tsx",
     "features/finance/bank-reconciliation/components/StatementImportModal.tsx",
