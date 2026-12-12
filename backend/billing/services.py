@@ -1370,7 +1370,6 @@ class BillingService:
 
         # Determine which payment allocations to process
         use_multi_payment = payments and isinstance(payments, list) and len(payments) > 0
-        has_credit_balance = False
 
         if use_multi_payment:
             # Multi-payment flow: iterate each allocation
@@ -1384,7 +1383,6 @@ class BillingService:
                 p_amount = Decimal(str(alloc.get("amount", 0)))
                 p_amount = min(p_amount, order.total)
                 p_payment_method_id = alloc.get("payment_method_id")
-                p_installments = alloc.get("installments", installments)
                 p_check_number = alloc.get("check_number") or check_number
                 p_check_bank_id = alloc.get("check_bank_id") or check_bank_id
                 p_check_issue_date = alloc.get("check_issue_date") or check_issue_date
@@ -1392,11 +1390,9 @@ class BillingService:
                 p_checkbook_id = alloc.get("checkbook_id") or checkbook_id
                 p_transaction_number = alloc.get("transaction_number") or transaction_number
                 p_is_pending = alloc.get("isPending", payment_is_pending)
-                p_is_terminal = alloc.get("isTerminalIntegration", False)
                 p_treasury_account_id = alloc.get("treasury_account_id") or treasury_account_id
 
                 if p_method == "CREDIT_BALANCE":
-                    has_credit_balance = True
                     contact = order.customer
                     if contact.credit_balance < p_amount:
                         raise ValidationError(
@@ -1568,7 +1564,6 @@ class BillingService:
                         created_by=user,
                     )
             elif payment_method == "CREDIT_BALANCE":
-                has_credit_balance = True
                 contact = order.customer
                 received_amount = (
                     Decimal(str(amount))

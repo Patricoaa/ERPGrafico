@@ -514,7 +514,7 @@ class StockService:
             notes=description,
         )
 
-        detail = InventoryDocumentDetail.objects.create(
+        InventoryDocumentDetail.objects.create(
             document=doc,
             product=product,
             warehouse=warehouse,

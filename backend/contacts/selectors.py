@@ -83,7 +83,9 @@ def list_contacts(*, params: dict) -> QuerySet:
         .order_by(models.F("date").desc(nulls_last=True))
         .values("date")[:1]
     )
-    queryset = queryset.annotate(last_sale_date=Subquery(last_sale_sq, output_field=models.DateField()))
+    queryset = queryset.annotate(
+        last_sale_date=Subquery(last_sale_sq, output_field=models.DateField())
+    )
 
     from core.models import User
     from hr.models import Employee
@@ -96,7 +98,9 @@ def list_contacts(*, params: dict) -> QuerySet:
     credit_orders = SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
         "payments", "invoices"
     )
-    queryset = queryset.prefetch_related(Prefetch("sale_orders", queryset=credit_orders, to_attr="credit_orders"))
+    queryset = queryset.prefetch_related(
+        Prefetch("sale_orders", queryset=credit_orders, to_attr="credit_orders")
+    )
 
     credit_additions_sq = (
         _TM.objects.filter(
@@ -130,7 +134,8 @@ def list_contacts(*, params: dict) -> QuerySet:
             Subquery(credit_additions_sq, output_field=Df()), Value(Decimal("0"), output_field=Df())
         ),
         _credit_balance_consumptions=Coalesce(
-            Subquery(credit_consumptions_sq, output_field=Df()), Value(Decimal("0"), output_field=Df())
+            Subquery(credit_consumptions_sq, output_field=Df()),
+            Value(Decimal("0"), output_field=Df()),
         ),
     )
 
@@ -347,6 +352,7 @@ def list_credit_portfolio(*, is_blacklist: bool) -> QuerySet:
         .distinct()
     )
 
+
 class ContactSelector:
     @staticmethod
     def get_credit_portfolio_data(is_blacklist: bool) -> dict:
@@ -380,10 +386,8 @@ class ContactSelector:
             .values("total")
         )
 
-        orders_qs = (
-            SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
-                "payments", "invoices"
-            )
+        orders_qs = SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
+            "payments", "invoices"
         )
         contacts = contacts.prefetch_related(Prefetch("sale_orders", queryset=orders_qs)).annotate(
             _write_offs=Coalesce(
@@ -432,12 +436,7 @@ class ContactSelector:
                 today=today,
             )
 
-            if (
-                balance_used > 0
-                or contact.credit_enabled
-                or contact.credit_limit
-                or is_blacklist
-            ):
+            if balance_used > 0 or contact.credit_enabled or contact.credit_limit or is_blacklist:
                 summary["count_with_credit"] += 1
 
                 if contact.credit_limit:
@@ -469,7 +468,10 @@ class ContactSelector:
 
                 contact_list.append(
                     _portfolio_contact_payload(
-                        contact, balance_used=balance_used, aging=aging, quantize_balance=quantize_balance
+                        contact,
+                        balance_used=balance_used,
+                        aging=aging,
+                        quantize_balance=quantize_balance,
                     )
                 )
 
@@ -590,8 +592,12 @@ class ContactSelector:
 
     @staticmethod
     def list_partners():
-        return Contact.objects.filter(is_partner=True).distinct().prefetch_related(
-            "partner_transactions",
+        return (
+            Contact.objects.filter(is_partner=True)
+            .distinct()
+            .prefetch_related(
+                "partner_transactions",
+            )
         )
 
     @staticmethod
@@ -611,7 +617,9 @@ class ContactSelector:
                         if partner.partner_equity_percentage is not None
                         else None
                     ),
-                    "partner_since": partner.partner_since.isoformat() if partner.partner_since else None,
+                    "partner_since": partner.partner_since.isoformat()
+                    if partner.partner_since
+                    else None,
                     "partner_total_contributions": str(
                         m.get("partner_total_contributions", Decimal("0"))
                     ),
@@ -871,7 +879,9 @@ def _aging_buckets(orders, *, payment_term: int, today) -> dict:
     return buckets
 
 
-def _portfolio_contact_payload(contact, *, balance_used, aging, quantize_balance: bool = True) -> dict:
+def _portfolio_contact_payload(
+    contact, *, balance_used, aging, quantize_balance: bool = True
+) -> dict:
     """
     Payload ligero de contacto para la cartera de crédito, sin pasar por
     `ContactSerializer` (que disparaba ~10+ queries por contacto al evaluar
@@ -906,7 +916,9 @@ def _portfolio_contact_payload(contact, *, balance_used, aging, quantize_balance
         "credit_last_evaluated": contact.credit_last_evaluated,
         "credit_days": contact.credit_days,
         "credit_limit": (
-            str(contact.credit_limit.quantize(quantizer)) if contact.credit_limit is not None else None
+            str(contact.credit_limit.quantize(quantizer))
+            if contact.credit_limit is not None
+            else None
         ),
         "is_default_customer": contact.is_default_customer,
         "credit_balance_used": (
@@ -916,6 +928,7 @@ def _portfolio_contact_payload(contact, *, balance_used, aging, quantize_balance
         "credit_aging": aging,
     }
 
+
 class ContactSelectorExt:
     @staticmethod
     def get_insights(contact):
@@ -924,14 +937,26 @@ class ContactSelectorExt:
         from sales.serializers import SaleOrderSerializer
 
         from .serializers import ContactSerializer
-        sos = contact.sale_orders.all().order_by('-date')
-        pos = contact.purchase_orders.all().order_by('-date')
-        wor = contact.related_work_orders.exclude(sale_order__customer=contact).order_by('-created_at')
+
+        sos = contact.sale_orders.all().order_by("-date")
+        pos = contact.purchase_orders.all().order_by("-date")
+        wor = contact.related_work_orders.exclude(sale_order__customer=contact).order_by(
+            "-created_at"
+        )
         return {
-            'contact': ContactSerializer(contact).data,
-            'sales': {'count': sos.count(), 'orders': SaleOrderSerializer(sos[:50], many=True).data},
-            'purchases': {'count': pos.count(), 'orders': PurchaseOrderSerializer(pos[:50], many=True).data},
-            'work_orders': {'count': wor.count(), 'orders': WorkOrderSerializer(wor[:50], many=True).data}
+            "contact": ContactSerializer(contact).data,
+            "sales": {
+                "count": sos.count(),
+                "orders": SaleOrderSerializer(sos[:50], many=True).data,
+            },
+            "purchases": {
+                "count": pos.count(),
+                "orders": PurchaseOrderSerializer(pos[:50], many=True).data,
+            },
+            "work_orders": {
+                "count": wor.count(),
+                "orders": WorkOrderSerializer(wor[:50], many=True).data,
+            },
         }
 
     @staticmethod
@@ -940,24 +965,33 @@ class ContactSelectorExt:
 
         from core.api.throttles import HeavyReportThrottle
         from core.cache import cache_report
+
         if not HeavyReportThrottle().allow_request(request, view):
-            raise Throttled(detail='Demasiadas solicitudes al reporte de crédito. Intente en un momento.')
+            raise Throttled(
+                detail="Demasiadas solicitudes al reporte de crédito. Intente en un momento."
+            )
 
         from .selectors import ContactSelector
-        is_blacklist = request.query_params.get('blacklist', 'false') == 'true'
+
+        is_blacklist = request.query_params.get("blacklist", "false") == "true"
         return cache_report(
-            module='contacts', endpoint='credit_portfolio',
-            params={'blacklist': str(is_blacklist)}, timeout=120,
-            generator=lambda: ContactSelector.get_credit_portfolio_data(is_blacklist)
+            module="contacts",
+            endpoint="credit_portfolio",
+            params={"blacklist": str(is_blacklist)},
+            timeout=120,
+            generator=lambda: ContactSelector.get_credit_portfolio_data(is_blacklist),
         )
 
     @staticmethod
     def get_partner_statement(contact, serializer_class):
         from rest_framework.exceptions import ValidationError
-        if not contact.is_partner: raise ValidationError('El contacto no está marcado como socio.')
+
+        if not contact.is_partner:
+            raise ValidationError("El contacto no está marcado como socio.")
         from .partner_models import PartnerTransaction
         from .partner_service import PartnerService
         from .serializers import PartnerTransactionSerializer
+
         transactions = (
             PartnerTransaction.objects.filter(partner=contact)
             .select_related("partner", "journal_entry", "created_by")
@@ -965,22 +999,30 @@ class ContactSelectorExt:
         )
         try:
             account = PartnerService._resolve_partner_receivable_account(contact)
-            account_detail = {'id': account.id, 'name': account.name, 'code': account.code} if account else None
+            account_detail = (
+                {"id": account.id, "name": account.name, "code": account.code} if account else None
+            )
         except Exception:
             account_detail = None
         metrics = _partner_metrics_map([contact.id]).get(contact.id, {})
         return {
-            'contact': serializer_class(contact).data,
-            'summary': {
-                'equity_percentage': str(contact.partner_equity_percentage or 0),
-                'balance': str(metrics.get("partner_balance", Decimal("0"))),
-                'total_contributions': str(metrics.get("partner_total_contributions", Decimal("0"))),
-                'total_paid_in': str(metrics.get("partner_total_paid_in", Decimal("0"))),
-                'pending_capital': str(metrics.get("partner_pending_capital", Decimal("0"))),
-                'provisional_withdrawals': str(metrics.get("partner_provisional_withdrawals_balance", Decimal("0"))),
-                'total_formal_withdrawals': str(metrics.get("partner_total_withdrawals", Decimal("0"))),
-                'earnings_balance': str(metrics.get("partner_earnings_balance", Decimal("0"))),
+            "contact": serializer_class(contact).data,
+            "summary": {
+                "equity_percentage": str(contact.partner_equity_percentage or 0),
+                "balance": str(metrics.get("partner_balance", Decimal("0"))),
+                "total_contributions": str(
+                    metrics.get("partner_total_contributions", Decimal("0"))
+                ),
+                "total_paid_in": str(metrics.get("partner_total_paid_in", Decimal("0"))),
+                "pending_capital": str(metrics.get("partner_pending_capital", Decimal("0"))),
+                "provisional_withdrawals": str(
+                    metrics.get("partner_provisional_withdrawals_balance", Decimal("0"))
+                ),
+                "total_formal_withdrawals": str(
+                    metrics.get("partner_total_withdrawals", Decimal("0"))
+                ),
+                "earnings_balance": str(metrics.get("partner_earnings_balance", Decimal("0"))),
             },
-            'partner_account_detail': account_detail,
-            'transactions': PartnerTransactionSerializer(transactions, many=True).data
+            "partner_account_detail": account_detail,
+            "transactions": PartnerTransactionSerializer(transactions, many=True).data,
         }

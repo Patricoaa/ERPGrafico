@@ -11,9 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,9 +27,7 @@ def get_version():
         import subprocess
 
         tag = (
-            subprocess.check_output(
-                ["git", "describe", "--tags", "--abbrev=0"], cwd=BASE_DIR
-            )
+            subprocess.check_output(["git", "describe", "--tags", "--abbrev=0"], cwd=BASE_DIR)
             .decode("ascii")
             .strip()
             .lstrip("v")
@@ -83,6 +83,7 @@ if not _secret_key:
         _secret_key = "django-insecure-dev-only-key-CHANGE-IN-PRODUCTION"
     else:
         from django.core.exceptions import ImproperlyConfigured
+
         raise ImproperlyConfigured(
             "SECRET_KEY environment variable is required in production. "
             "Set it in your .env file or deployment environment."
@@ -180,7 +181,10 @@ CORS_ALLOW_CREDENTIALS = True
 from corsheaders.defaults import default_headers  # noqa: E402
 
 CORS_ALLOW_HEADERS = (*default_headers, "x-pos-external-reason")
-CORS_EXPOSE_HEADERS = ["X-POS-External-Reason-Required", "Content-Disposition"]  # ADR-0169: nombre del PDF
+CORS_EXPOSE_HEADERS = [
+    "X-POS-External-Reason-Required",
+    "Content-Disposition",
+]  # ADR-0169: nombre del PDF
 
 ROOT_URLCONF = "config.urls"
 
@@ -271,7 +275,6 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Media files (Product Images, etc.)
-import os
 
 USE_S3 = os.getenv("USE_S3", "False") == "True"
 
@@ -326,7 +329,6 @@ REST_FRAMEWORK = {
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
 }
 
-from datetime import timedelta
 
 # Vida del access token: 1 día en desarrollo (comodidad); 60 min fuera de DEBUG. El frontend renueva solo
 # con el refresh token al recibir un 401 (lib/api.ts). Se puede fijar con JWT_ACCESS_MINUTES.
@@ -477,7 +479,6 @@ if _CACHE_BACKEND == "locmem":
 #   CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 CELERY_BEAT_SCHEDULER = "celery.beat.PersistentScheduler"
 
-from celery.schedules import crontab
 
 # ── Celery Beat Schedule ─────────────────────────────────────────────────────
 # This is the SINGLE SOURCE OF TRUTH for all periodic tasks.

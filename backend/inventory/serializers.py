@@ -5,11 +5,8 @@ from django.utils.functional import cached_property
 from rest_framework import serializers
 from rest_framework.fields import empty
 
-from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField
-
-logger = logging.getLogger(__name__)
-
 from core.serializers import AttachmentSerializer
+from core.serializers.mixins import EditLockDetailMixin, FrozenFieldsField
 
 from .models import (
     InventoryCount,
@@ -30,6 +27,8 @@ from .models import (
 from .pricing_write import save_adjustment_rule
 from .services import ProductService, net_write_to_gross
 
+logger = logging.getLogger(__name__)
+
 
 def _float_or_none(value):
     """Precio anotado: None si la base es OPEN o falta (ADR-0163); nunca 0."""
@@ -49,12 +48,17 @@ def _vat_multiplier(context: dict):
 def _annotated_list_price(obj) -> tuple:
     """(`annotated_list_price_gross`, `annotated_price_mode`) que deja `annotate_list_price`."""
     if not hasattr(obj, "annotated_price_mode"):
-        logger.warning(f"[N+1 ZERO-POLICY] list price fallback query triggered for Product ID {obj.id}")
+        logger.warning(
+            f"[N+1 ZERO-POLICY] list price fallback query triggered for Product ID {obj.id}"
+        )
         from .pricing_inputs import annotate_list_price
 
-        row = annotate_list_price(Product.objects.filter(pk=obj.pk)).values(
-            "annotated_list_price_gross", "annotated_price_mode"
-        ).first() or {}
+        row = (
+            annotate_list_price(Product.objects.filter(pk=obj.pk))
+            .values("annotated_list_price_gross", "annotated_price_mode")
+            .first()
+            or {}
+        )
         obj.annotated_list_price_gross = row.get("annotated_list_price_gross")
         obj.annotated_price_mode = row.get("annotated_price_mode")
     return obj.annotated_list_price_gross, obj.annotated_price_mode
@@ -77,7 +81,9 @@ class ListPriceFieldsMixin(serializers.Serializer):
         from accounting.vat import net_from_gross
 
         gross = _annotated_list_price(obj)[0]
-        return None if gross is None else float(net_from_gross(gross, _vat_multiplier(self.context)))
+        return (
+            None if gross is None else float(net_from_gross(gross, _vat_multiplier(self.context)))
+        )
 
     def get_price_mode(self, obj):
         return _annotated_list_price(obj)[1]
@@ -89,8 +95,15 @@ class _InheritedAdjustmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = PricingRule
         fields = [
-            "id", "name", "rule_type", "fixed_price_gross", "discount_percentage", "operator",
-            "min_quantity", "max_quantity", "uom",
+            "id",
+            "name",
+            "rule_type",
+            "fixed_price_gross",
+            "discount_percentage",
+            "operator",
+            "min_quantity",
+            "max_quantity",
+            "uom",
         ]
 
 
@@ -104,7 +117,9 @@ def _pricing_block(obj: Product, context: dict) -> dict:
     Lee solo lo que precargan `pricing_read_prefetches`; sin ellos registra el fallback (N+1).
     """
     if not hasattr(obj, "pricing_rules_read"):
-        logger.warning(f"[N+1 ZERO-POLICY] pricing block fallback query triggered for Product ID {obj.id}")
+        logger.warning(
+            f"[N+1 ZERO-POLICY] pricing block fallback query triggered for Product ID {obj.id}"
+        )
         from django.db.models import prefetch_related_objects
 
         from .pricing_inputs import pricing_read_prefetches
@@ -121,7 +136,9 @@ def _pricing_block(obj: Product, context: dict) -> dict:
             "id": base.id,
             "mode": base.base_mode,
             "gross": _float_or_none(gross),
-            "net": None if gross is None else float(net_from_gross(gross, _vat_multiplier(context))),
+            "net": None
+            if gross is None
+            else float(net_from_gross(gross, _vat_multiplier(context))),
         }
     elif is_variant:
         base_data = {"id": None, "mode": "INHERIT", "gross": None, "net": None}
@@ -130,11 +147,16 @@ def _pricing_block(obj: Product, context: dict) -> dict:
 
     inherited = []
     if obj.category is not None:
-        inherited += [_inherited(r, "category") for r in getattr(obj.category, "pricing_adjustments_read", [])]
-    inherits_template = is_variant and (base is None or base.base_mode == PricingRule.BaseMode.SURCHARGE)
+        inherited += [
+            _inherited(r, "category") for r in getattr(obj.category, "pricing_adjustments_read", [])
+        ]
+    inherits_template = is_variant and (
+        base is None or base.base_mode == PricingRule.BaseMode.SURCHARGE
+    )
     if inherits_template and obj.parent_template is not None:
         inherited += [
-            _inherited(r, "template") for r in getattr(obj.parent_template, "pricing_adjustments_read", [])
+            _inherited(r, "template")
+            for r in getattr(obj.parent_template, "pricing_adjustments_read", [])
         ]
     adjustments = [r for r in rules if r.layer == PricingRule.Layer.ADJUSTMENT]
     return {
@@ -219,9 +241,12 @@ class PricingRuleSerializer(serializers.ModelSerializer):
         active = data.get("active", getattr(self.instance, "active", True))
         # Una regla inactiva no se aplica: desactivarla debe poder hacerse siempre.
         # I4: con BASE OPEN activa no se aplican ajustes.
-        open_base = product is not None and product.pricing_rules.filter(
-            layer=PricingRule.Layer.BASE, base_mode=PricingRule.BaseMode.OPEN, active=True
-        ).exists()
+        open_base = (
+            product is not None
+            and product.pricing_rules.filter(
+                layer=PricingRule.Layer.BASE, base_mode=PricingRule.BaseMode.OPEN, active=True
+            ).exists()
+        )
         if open_base and active:
             raise serializers.ValidationError(
                 {
@@ -229,7 +254,9 @@ class PricingRuleSerializer(serializers.ModelSerializer):
                 }
             )
         # ADR-0151: un PATCH solo-neto no debe perder frente al bruto viejo de la regla.
-        return net_write_to_gross(dict(data), "fixed_price", "fixed_price_gross", clear_on_none=True)
+        return net_write_to_gross(
+            dict(data), "fixed_price", "fixed_price_gross", clear_on_none=True
+        )
 
     def create(self, validated_data):
         return save_adjustment_rule(None, validated_data)
@@ -422,6 +449,7 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
 
     def to_internal_value(self, data):
         from .validators import ProductValidator
+
         ret = ProductValidator.parse_request_data(data)
         return super().to_internal_value(ret)
 
@@ -431,7 +459,9 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
     def _annotate_pricing(self, obj):
         """`retrieve` anota el producto y sus variantes en bloque; otro uso cae aquí (N+1)."""
         if not hasattr(obj, "annotated_effective_price"):
-            logger.warning(f"[N+1 ZERO-POLICY] effective price fallback query triggered for Product ID {obj.id}")
+            logger.warning(
+                f"[N+1 ZERO-POLICY] effective price fallback query triggered for Product ID {obj.id}"
+            )
             ProductService.bulk_annotate_pricing([obj])
 
     def get_effective_price(self, obj):
@@ -448,7 +478,9 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
     def get_qty_reserved(self, obj):
         if hasattr(obj, "annotated_qty_reserved"):
             return float(obj.annotated_qty_reserved)
-        logger.warning(f"[N+1 ZERO-POLICY] get_qty_reserved fallback query triggered for Product ID {obj.id}")
+        logger.warning(
+            f"[N+1 ZERO-POLICY] get_qty_reserved fallback query triggered for Product ID {obj.id}"
+        )
         request = self.context.get("request")
         exclude_id = request.query_params.get("exclude_draft_id") if request else None
         return float(obj.get_qty_reserved(exclude_id))
@@ -457,7 +489,9 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
         if hasattr(obj, "annotated_qty_reserved") and hasattr(obj, "annotated_current_stock"):
             return float(obj.annotated_current_stock or 0.0) - float(obj.annotated_qty_reserved)
 
-        logger.warning(f"[N+1 ZERO-POLICY] get_qty_available fallback query triggered for Product ID {obj.id}")
+        logger.warning(
+            f"[N+1 ZERO-POLICY] get_qty_available fallback query triggered for Product ID {obj.id}"
+        )
         request = self.context.get("request")
         exclude_id = request.query_params.get("exclude_draft_id") if request else None
         return float(obj.get_qty_available(exclude_id))
@@ -498,10 +532,12 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
 
     def validate(self, data):
         from .validators import ProductValidator
+
         return ProductValidator.validate(data)
 
     def run_validation(self, data=empty):
         from .validators import ProductValidator
+
         if data is not empty:
             data = ProductValidator.parse_request_data(data)
         return super().run_validation(data)
@@ -510,69 +546,126 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
         model = Product
         fields = [
             "frozen_fields",
-            "id", "internal_code", "code", "name", "category", "product_type",
-            "image", "image_thumbnail", "image_catalog",
+            "id",
+            "internal_code",
+            "code",
+            "name",
+            "category",
+            "product_type",
+            "image",
+            "image_thumbnail",
+            "image_catalog",
             "has_bom",
-            "allows_immediate_delivery", "mfg_enable_prepress", "mfg_enable_press",
-            "mfg_enable_postpress", "mfg_prepress_design", "mfg_prepress_specs",
-            "mfg_prepress_folio", "mfg_press_offset", "mfg_press_digital",
-            "mfg_press_special", "mfg_postpress_finishing", "mfg_postpress_binding",
-            "recurrence_period", "renewal_notice_days",
+            "allows_immediate_delivery",
+            "mfg_enable_prepress",
+            "mfg_enable_press",
+            "mfg_enable_postpress",
+            "mfg_prepress_design",
+            "mfg_prepress_specs",
+            "mfg_prepress_folio",
+            "mfg_press_offset",
+            "mfg_press_digital",
+            "mfg_press_special",
+            "mfg_postpress_finishing",
+            "mfg_postpress_binding",
+            "recurrence_period",
+            "renewal_notice_days",
             "is_variable_amount",
-            "track_inventory", "can_be_sold", "can_be_purchased",
-            "uom", "sale_uom", "purchase_uom", "allowed_sale_uoms",
+            "track_inventory",
+            "can_be_sold",
+            "can_be_purchased",
+            "uom",
+            "sale_uom",
+            "purchase_uom",
+            "allowed_sale_uoms",
             "receiving_warehouse",
             "cost_price",
-            "is_favorite", "is_active",
+            "is_favorite",
+            "is_active",
             "effective_price_net",
-            "preferred_supplier", "preferred_supplier_name",
-            "category_name", "uom_name", "uom_category",
-            "sale_uom_name", "purchase_uom_name", "receiving_warehouse_name",
-            "current_stock", "effective_price", "last_purchase_price",
-            "list_price_gross", "list_price_net", "price_mode", "pricing",
-            "manufacturable_quantity", "bom_cost", "qty_reserved", "qty_available",
+            "preferred_supplier",
+            "preferred_supplier_name",
+            "category_name",
+            "uom_name",
+            "uom_category",
+            "sale_uom_name",
+            "purchase_uom_name",
+            "receiving_warehouse_name",
+            "current_stock",
+            "effective_price",
+            "last_purchase_price",
+            "list_price_gross",
+            "list_price_net",
+            "price_mode",
+            "pricing",
+            "manufacturable_quantity",
+            "bom_cost",
+            "qty_reserved",
+            "qty_available",
             "boms",
-            "subscription_supplier", "subscription_supplier_name",
-            "subscription_amount", "subscription_start_date",
-            "auto_activate_subscription", "default_invoice_type", "is_indefinite",
-            "contract_end_date", "payment_day_type", "payment_day",
+            "subscription_supplier",
+            "subscription_supplier_name",
+            "subscription_amount",
+            "subscription_start_date",
+            "auto_activate_subscription",
+            "default_invoice_type",
+            "is_indefinite",
+            "contract_end_date",
+            "payment_day_type",
+            "payment_day",
             "payment_interval_days",
-            "attachments", "available_uoms",
-            "has_variants", "variants_count", "parent_template",
-            "attribute_values", "attribute_values_data", "variant_display_name",
-            "variants", "variant_generation_selection",
-            "has_active_bom", "active_bom_id", "requires_bom_validation",
+            "attachments",
+            "available_uoms",
+            "has_variants",
+            "variants_count",
+            "parent_template",
+            "attribute_values",
+            "attribute_values_data",
+            "variant_display_name",
+            "variants",
+            "variant_generation_selection",
+            "has_active_bom",
+            "active_bom_id",
+            "requires_bom_validation",
         ]
 
     def get_variants(self, obj):
-        if obj.parent_template_id:  # una variante no tiene variantes: sin query por variante anidada
+        if (
+            obj.parent_template_id
+        ):  # una variante no tiene variantes: sin query por variante anidada
             return []
-        if hasattr(obj, '_prefetched_variants'):
+        if hasattr(obj, "_prefetched_variants"):
             return ProductSerializer(obj._prefetched_variants, many=True, context=self.context).data
         return ProductSerializer(obj.variants.all(), many=True, context=self.context).data
 
+
 class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
     """Optimized serializer for list views."""
+
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
     uom_name = serializers.CharField(source="uom.name", read_only=True)
     sale_uom_name = serializers.CharField(source="sale_uom.name", read_only=True)
 
     is_favorite = serializers.SerializerMethodField()
+
     def get_is_favorite(self, obj):
         return getattr(obj, "is_favorite", False)
 
     current_stock = serializers.SerializerMethodField()
+
     def get_current_stock(self, obj):
         return float(getattr(obj, "annotated_current_stock", None) or 0.0)
 
     effective_price = serializers.SerializerMethodField()
+
     def get_effective_price(self, obj):
         if hasattr(obj, "annotated_effective_price"):
             return _float_or_none(obj.annotated_effective_price)
         return None
 
     effective_price_net = serializers.SerializerMethodField()
+
     def get_effective_price_net(self, obj):
         """Neto del precio resuelto; lo anota `bulk_annotate_pricing` (sin consultas)."""
         if hasattr(obj, "annotated_effective_price_net"):
@@ -580,16 +673,21 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         return None
 
     qty_reserved = serializers.SerializerMethodField()
+
     def get_qty_reserved(self, obj):
         return float(getattr(obj, "annotated_qty_reserved", None) or 0.0)
 
     qty_available = serializers.SerializerMethodField()
+
     def get_qty_available(self, obj):
         if hasattr(obj, "annotated_qty_reserved") and hasattr(obj, "annotated_current_stock"):
-            return float(obj.annotated_current_stock or 0.0) - float(obj.annotated_qty_reserved or 0.0)
+            return float(obj.annotated_current_stock or 0.0) - float(
+                obj.annotated_qty_reserved or 0.0
+            )
         return 0.0
 
     variants_count = serializers.SerializerMethodField()
+
     def get_variants_count(self, obj):
         return getattr(obj, "variants_count", 0) or 0
 
@@ -601,6 +699,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
 
     # Variant card hints. Read from the `variants` prefetch of `list_products` (no extra queries).
     variant_axis_label = serializers.SerializerMethodField()
+
     def get_variant_axis_label(self, obj):
         """Single attribute name shared by every variant ("Gramaje"), or None when mixed/absent."""
         if not obj.has_variants:
@@ -613,6 +712,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         return next(iter(names)) if len(names) == 1 else None
 
     min_variant_price = serializers.SerializerMethodField()
+
     def get_min_variant_price(self, obj):
         if not obj.has_variants:
             return None
@@ -626,6 +726,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         return float(net_from_gross(Decimal(str(gross)), _vat_multiplier(self.context)))
 
     min_variant_price_gross = serializers.SerializerMethodField()
+
     def get_min_variant_price_gross(self, obj):
         """Mínimo de los precios de lista (BASE, ADR-0163); anotados en el prefetch, sin consultas.
 
@@ -639,6 +740,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         return _float_or_none(min(prices)) if prices else None
 
     variants_qty_available = serializers.SerializerMethodField()
+
     def get_variants_qty_available(self, obj):
         """Suma de la disponibilidad (stock − reservas) de las variantes con stock; None si no aplica o no se calculó."""
         if not obj.has_variants:
@@ -655,20 +757,24 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
     # Defaults que lee el wizard de compra desde el listado. `last_purchase_price` y
     # `preferred_supplier_name` vienen anotados por `list_products` (sin joins ni N+1).
     last_purchase_price = serializers.SerializerMethodField()
+
     def get_last_purchase_price(self, obj):
         value = getattr(obj, "annotated_last_purchase_price", None)
         return float(value) if value is not None else 0.0
 
     preferred_supplier_name = serializers.SerializerMethodField()
+
     def get_preferred_supplier_name(self, obj):
         return getattr(obj, "annotated_preferred_supplier_name", None)
 
     manufacturable_quantity = serializers.SerializerMethodField()
+
     def get_manufacturable_quantity(self, obj):
         qty = obj.get_manufacturable_quantity()
         return float(qty) if qty is not None else None
 
     image_thumbnail = serializers.SerializerMethodField()
+
     def get_image_thumbnail(self, obj):
         if obj.image and hasattr(obj, "image_thumbnail"):
             try:
@@ -685,23 +791,54 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         model = Product
         fields = [
             "frozen_fields",
-            "id", "internal_code", "code", "name", "category", "category_name",
-            "product_type", "image_thumbnail", "is_active", "is_favorite",
-            "uom", "uom_name", "sale_uom", "sale_uom_name",
-            "cost_price", "effective_price", "effective_price_net",
-            "list_price_gross", "list_price_net", "price_mode",
-            "purchase_uom", "receiving_warehouse", "preferred_supplier", "preferred_supplier_name",
+            "id",
+            "internal_code",
+            "code",
+            "name",
+            "category",
+            "category_name",
+            "product_type",
+            "image_thumbnail",
+            "is_active",
+            "is_favorite",
+            "uom",
+            "uom_name",
+            "sale_uom",
+            "sale_uom_name",
+            "cost_price",
+            "effective_price",
+            "effective_price_net",
+            "list_price_gross",
+            "list_price_net",
+            "price_mode",
+            "purchase_uom",
+            "receiving_warehouse",
+            "preferred_supplier",
+            "preferred_supplier_name",
             "last_purchase_price",
-            "current_stock", "qty_reserved", "qty_available",
-            "track_inventory", "can_be_sold", "can_be_purchased",
-            "has_variants", "variants_count", "variant_axis_label", "attribute_values_data", "min_variant_price", "min_variant_price_gross", "variants_qty_available",
+            "current_stock",
+            "qty_reserved",
+            "qty_available",
+            "track_inventory",
+            "can_be_sold",
+            "can_be_purchased",
+            "has_variants",
+            "variants_count",
+            "variant_axis_label",
+            "attribute_values_data",
+            "min_variant_price",
+            "min_variant_price_gross",
+            "variants_qty_available",
             "is_variable_amount",
-            "has_bom", "allows_immediate_delivery",
+            "has_bom",
+            "allows_immediate_delivery",
             "manufacturable_quantity",
         ]
 
+
 class ProductWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views."""
+
     variant_generation_selection = serializers.JSONField(write_only=True, required=False)
     # ADR-0163: única vía de escritura del precio de venta (reglas BASE + ADJUSTMENT).
     pricing = serializers.JSONField(write_only=True, required=False)
@@ -710,29 +847,67 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            "id", "internal_code", "code", "name", "category", "product_type", "image",
-            "has_bom", "has_variants",
-            "attribute_values", "variant_display_name",
-            "allows_immediate_delivery", "mfg_enable_prepress", "mfg_enable_press", "mfg_enable_postpress",
-            "mfg_prepress_design", "mfg_prepress_specs", "mfg_prepress_folio",
-            "mfg_press_offset", "mfg_press_digital", "mfg_press_special",
-            "mfg_postpress_finishing", "mfg_postpress_binding",
-            "recurrence_period", "renewal_notice_days", "is_variable_amount",
-            "track_inventory", "can_be_sold", "can_be_purchased",
-            "uom", "sale_uom", "purchase_uom", "allowed_sale_uoms", "receiving_warehouse",
-            "cost_price", "is_active", "preferred_supplier",
-            "subscription_supplier", "subscription_amount", "subscription_start_date",
-            "auto_activate_subscription", "default_invoice_type", "is_indefinite",
-            "contract_end_date", "payment_day_type", "payment_day", "payment_interval_days",
-            "variant_generation_selection", "pricing", "variant_updates", "parent_template"
+            "id",
+            "internal_code",
+            "code",
+            "name",
+            "category",
+            "product_type",
+            "image",
+            "has_bom",
+            "has_variants",
+            "attribute_values",
+            "variant_display_name",
+            "allows_immediate_delivery",
+            "mfg_enable_prepress",
+            "mfg_enable_press",
+            "mfg_enable_postpress",
+            "mfg_prepress_design",
+            "mfg_prepress_specs",
+            "mfg_prepress_folio",
+            "mfg_press_offset",
+            "mfg_press_digital",
+            "mfg_press_special",
+            "mfg_postpress_finishing",
+            "mfg_postpress_binding",
+            "recurrence_period",
+            "renewal_notice_days",
+            "is_variable_amount",
+            "track_inventory",
+            "can_be_sold",
+            "can_be_purchased",
+            "uom",
+            "sale_uom",
+            "purchase_uom",
+            "allowed_sale_uoms",
+            "receiving_warehouse",
+            "cost_price",
+            "is_active",
+            "preferred_supplier",
+            "subscription_supplier",
+            "subscription_amount",
+            "subscription_start_date",
+            "auto_activate_subscription",
+            "default_invoice_type",
+            "is_indefinite",
+            "contract_end_date",
+            "payment_day_type",
+            "payment_day",
+            "payment_interval_days",
+            "variant_generation_selection",
+            "pricing",
+            "variant_updates",
+            "parent_template",
         ]
 
     def validate(self, data):
         from .validators import ProductValidator
+
         return ProductValidator.validate(data)
 
     def to_internal_value(self, data):
         from .validators import ProductValidator
+
         ret = ProductValidator.parse_request_data(data)
         return super().to_internal_value(ret)
 
@@ -767,6 +942,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             detail = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
             raise serializers.ValidationError(detail) from exc
 
+
 class WarehouseSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     stocked_product_count = serializers.IntegerField(read_only=True)
     stock_units = serializers.DecimalField(max_digits=14, decimal_places=4, read_only=True)
@@ -784,14 +960,15 @@ class WarehouseSerializer(EditLockDetailMixin, serializers.ModelSerializer):
         ]
 
 
-
 class StockMoveSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
     uom_name = serializers.SerializerMethodField()
     uom_abbreviation = serializers.SerializerMethodField()
     source_location_name = serializers.CharField(source="source_location.name", read_only=True)
-    destination_location_name = serializers.CharField(source="destination_location.name", read_only=True)
+    destination_location_name = serializers.CharField(
+        source="destination_location.name", read_only=True
+    )
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
     journal_entry_number = serializers.CharField(
@@ -828,9 +1005,9 @@ class StockMoveSerializer(serializers.ModelSerializer):
             )
         return data
 
-
     def get_reference_code(self, obj):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.STOCK_MOVE}-{obj.id}"
 
     def get_reference(self, obj):
@@ -844,6 +1021,7 @@ class StockMoveSerializer(serializers.ModelSerializer):
             delivery = getattr(obj.sale_delivery_line, "delivery", None)
             if delivery:
                 from core.prefix_registry import EntityPrefix
+
                 return f"{EntityPrefix.SALE_DELIVERY}-{delivery.number}"
 
         return None
@@ -868,7 +1046,9 @@ class InventoryDocumentDetailSerializer(serializers.ModelSerializer):
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)
     uom_name = serializers.CharField(source="product.uom.name", read_only=True)
     source_location_name = serializers.CharField(source="source_location.name", read_only=True)
-    destination_location_name = serializers.CharField(source="destination_location.name", read_only=True)
+    destination_location_name = serializers.CharField(
+        source="destination_location.name", read_only=True
+    )
 
     # Convenience write-only: pass warehouse_id; backend infers the INTERNAL Location
     warehouse_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
@@ -904,7 +1084,9 @@ class InventoryDocumentSerializer(serializers.ModelSerializer):
     partner_name = serializers.CharField(source="partner.name", read_only=True)
     created_by_name = serializers.CharField(source="created_by.name", read_only=True)
     confirmed_by_name = serializers.CharField(source="confirmed_by.name", read_only=True)
-    document_type_display = serializers.CharField(source="get_document_type_display", read_only=True)
+    document_type_display = serializers.CharField(
+        source="get_document_type_display", read_only=True
+    )
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     # Documento fuente como DocumentRef (ADR-0086): el frontend abre su ficha (`open`, ADR-0168).
     source_document = serializers.SerializerMethodField()
@@ -974,9 +1156,17 @@ class InventoryCountLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = InventoryCountLine
         fields = [
-            "id", "product", "product_name", "product_code", "product_internal_code",
-            "theoretical_qty", "counted_qty", "unit_cost", "uom_name",
-            "difference", "has_difference",
+            "id",
+            "product",
+            "product_name",
+            "product_code",
+            "product_internal_code",
+            "theoretical_qty",
+            "counted_qty",
+            "unit_cost",
+            "uom_name",
+            "difference",
+            "has_difference",
         ]
 
 
@@ -993,9 +1183,19 @@ class InventoryCountSerializer(serializers.ModelSerializer):
     class Meta:
         model = InventoryCount
         fields = [
-            "id", "warehouse", "warehouse_name", "status", "status_display",
-            "notes", "created_by", "created_by_name", "applied_at",
-            "document_id", "lines", "total_products", "counted_products",
+            "id",
+            "warehouse",
+            "warehouse_name",
+            "status",
+            "status_display",
+            "notes",
+            "created_by",
+            "created_by_name",
+            "applied_at",
+            "document_id",
+            "lines",
+            "total_products",
+            "counted_products",
             "products_with_difference",
         ]
         read_only_fields = ["status", "created_by", "applied_at", "document"]

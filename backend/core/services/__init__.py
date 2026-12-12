@@ -10,6 +10,9 @@ from rest_framework.exceptions import ValidationError
 
 from core.permissions import Roles
 
+from .core_service import CoreService
+from .selectors import CoreSelector
+
 if TYPE_CHECKING:
     from django.contrib.auth.models import Group
 
@@ -32,7 +35,11 @@ class SequenceService:
         key = f"{model_class._meta.label_lower}.{field_name}:{prefix}"
         sequence, _created = DocumentSequence.objects.select_for_update().get_or_create(
             key=key,
-            defaults={"last_number": lambda: SequenceService._highest_existing(model_class, field_name, prefix)},
+            defaults={
+                "last_number": lambda: SequenceService._highest_existing(
+                    model_class, field_name, prefix
+                )
+            },
         )
 
         value = sequence.last_number
@@ -60,7 +67,11 @@ class SequenceService:
             return
         try:
             with transaction.atomic():
-                setattr(instance, field_name, SequenceService.get_next_number(model_class, field_name, **options))
+                setattr(
+                    instance,
+                    field_name,
+                    SequenceService.get_next_number(model_class, field_name, **options),
+                )
                 yield
         except Exception:
             setattr(instance, field_name, previous)
@@ -100,7 +111,9 @@ class BaseNoteService:
         return settings
 
     @staticmethod
-    def resolve_original_invoice(order, original_invoice_id=None, extra_dte_types=None, required=False):
+    def resolve_original_invoice(
+        order, original_invoice_id=None, extra_dte_types=None, required=False
+    ):
         """
         Localiza la factura o boleta original asociada a la orden para la emisión de notas.
         Soporta búsqueda por ID explícito o fallback a facturas primarias de la orden.
@@ -177,7 +190,9 @@ class BaseNoteService:
             if note_type == Invoice.DTEType.NOTA_CREDITO
             else GlosaBuilder.NOTA_DEBITO
         )
-        description = GlosaBuilder.build(action, invoice.display_id, partner_name or "", total_amount)
+        description = GlosaBuilder.build(
+            action, invoice.display_id, partner_name or "", total_amount
+        )
         entry = JournalEntry.objects.create(
             date=doc_date,
             description=description,
@@ -192,7 +207,9 @@ class BaseNoteService:
 
 class ActionLoggingService:
     @staticmethod
-    def log_action(user, action_type, description, request=None, metadata=None, entity_type="", entity_id=None):
+    def log_action(
+        user, action_type, description, request=None, metadata=None, entity_type="", entity_id=None
+    ):
         from core.models import ActionLog
 
         ip_address = None
@@ -261,9 +278,13 @@ class GroupService:
         if not cls._is_system(group):
             return
         if new_name is None:
-            raise ValidationError({"detail": f"El rol del sistema '{group.name}' no puede eliminarse."})
+            raise ValidationError(
+                {"detail": f"El rol del sistema '{group.name}' no puede eliminarse."}
+            )
         if new_name != group.name:
-            raise ValidationError({"detail": f"El rol del sistema '{group.name}' no puede renombrarse."})
+            raise ValidationError(
+                {"detail": f"El rol del sistema '{group.name}' no puede renombrarse."}
+            )
 
     @classmethod
     def create(cls, name: str, kind: str = "TEAM", description: str = "") -> "Group":
@@ -363,7 +384,3 @@ class UserService:
             request=request,
             metadata={"target_user_id": user.id, "target_username": user.username},
         )
-
-
-from .core_service import CoreService
-from .selectors import CoreSelector

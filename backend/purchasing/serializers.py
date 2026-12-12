@@ -47,7 +47,12 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
             "track_inventory",
             "has_bom",
         ]
-        read_only_fields = ["subtotal", "quantity_received", "quantity_invoiced", "quantity_pending"]
+        read_only_fields = [
+            "subtotal",
+            "quantity_received",
+            "quantity_invoiced",
+            "quantity_pending",
+        ]
 
     def get_track_inventory(self, obj):
         return obj.product.track_inventory if obj.product else False
@@ -55,14 +60,21 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
     def get_has_bom(self, obj):
         return obj.product.has_bom if obj.product else False
 
-
     def validate(self, data):
-        product, uom = data.get('product'), data.get('uom')
+        product, uom = data.get("product"), data.get("uom")
         if product and uom:
             from inventory.services import UoMService
-            if not product.uom: raise serializers.ValidationError({'product': f"El producto '{product.name}' debe tener UoM base."})
+
+            if not product.uom:
+                raise serializers.ValidationError(
+                    {"product": f"El producto '{product.name}' debe tener UoM base."}
+                )
             if not UoMService.validate_uom_compatibility(product.uom, uom):
-                raise serializers.ValidationError({'uom': f"La unidad '{uom.name}' no es compatible con '{product.uom.category.name}'."})
+                raise serializers.ValidationError(
+                    {
+                        "uom": f"La unidad '{uom.name}' no es compatible con '{product.uom.category.name}'."
+                    }
+                )
         return data
 
 
@@ -153,7 +165,8 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         # We exclude Notes (NC/ND) to keep the PO Hub status pure.
         # Use python iteration over prefetched obj.invoices.all()
         primary_invoices = [
-            inv for inv in obj.invoices.all()
+            inv
+            for inv in obj.invoices.all()
             if inv.dte_type in ["FACTURA", "BOLETA", "PURCHASE_INV"] and inv.status != "CANCELLED"
         ]
 
@@ -177,13 +190,16 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         return PurchaseLineSerializer()
 
     def get_serialized_payments(self, obj):
-        return [self._payment_serializer.to_representation(payment) for payment in obj.payments.all()]
+        return [
+            self._payment_serializer.to_representation(payment) for payment in obj.payments.all()
+        ]
 
     def get_is_invoiced(self, obj):
         from billing.models import Invoice
 
         return any(
-            inv.dte_type in [
+            inv.dte_type
+            in [
                 Invoice.DTEType.FACTURA,
                 Invoice.DTEType.BOLETA,
                 Invoice.DTEType.PURCHASE_INV,
@@ -210,7 +226,9 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         return self._summary(obj)["receipts"]
 
     def get_actual_receipt_date(self, obj):
-        confirmed_receipts = [r for r in obj.receipts.all() if r.status == PurchaseReceipt.Status.CONFIRMED]
+        confirmed_receipts = [
+            r for r in obj.receipts.all() if r.status == PurchaseReceipt.Status.CONFIRMED
+        ]
         if not confirmed_receipts:
             return None
         confirmed_receipts.sort(key=lambda r: r.receipt_date)
@@ -218,7 +236,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
 
     def get_lines(self, obj):
         # Only include original lines (not those from notes)
-        lines = [l for l in obj.lines.all() if getattr(l, "related_note_id", None) is None]
+        lines = [line for line in obj.lines.all() if getattr(line, "related_note_id", None) is None]
         return [self._line_serializer.to_representation(line) for line in lines]
 
 

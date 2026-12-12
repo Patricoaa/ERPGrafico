@@ -76,8 +76,7 @@ class PartnerAnalyticsService:
         cutoff = (now() - timedelta(days=months * 31)).date()
 
         qs = (
-            PartnerTransaction.objects
-            .filter(date__gte=cutoff)
+            PartnerTransaction.objects.filter(date__gte=cutoff)
             .annotate(period=trunc_fn("date"))
             .values("period", "transaction_type")
             .annotate(total=Sum("amount"))
@@ -118,13 +117,11 @@ class PartnerAnalyticsService:
             period_buckets[period]["net_flow"] += signed
 
         # Compute partner count per period (cumulative distinct partners seen so far)
-        all_partner_ids = set()
         cumulative_partner_ids = set()
         partner_first_seen: dict[int, str] = {}
 
         all_txs = (
-            PartnerTransaction.objects
-            .filter(date__gte=cutoff)
+            PartnerTransaction.objects.filter(date__gte=cutoff)
             .annotate(period=trunc_fn("date"))
             .values("partner_id", "period")
             .distinct()
@@ -160,19 +157,21 @@ class PartnerAnalyticsService:
             running["total_earnings"] += bucket["earnings"]
             running["total_dividends"] += bucket["dividends"]
 
-            periods.append({
-                "period": period,
-                "net_equity": str(running["net_equity"]),
-                "total_contributions": str(running["total_contributions"]),
-                "total_withdrawals": str(running["total_withdrawals"]),
-                "total_earnings": str(running["total_earnings"]),
-                "total_dividends": str(running["total_dividends"]),
-                "period_contributions": str(bucket["contributions"]),
-                "period_withdrawals": str(bucket["withdrawals"]),
-                "period_earnings": str(bucket["earnings"]),
-                "period_dividends": str(bucket["dividends"]),
-                "period_net_flow": str(bucket["net_flow"]),
-                "partner_count": bucket["partner_count"],
-            })
+            periods.append(
+                {
+                    "period": period,
+                    "net_equity": str(running["net_equity"]),
+                    "total_contributions": str(running["total_contributions"]),
+                    "total_withdrawals": str(running["total_withdrawals"]),
+                    "total_earnings": str(running["total_earnings"]),
+                    "total_dividends": str(running["total_dividends"]),
+                    "period_contributions": str(bucket["contributions"]),
+                    "period_withdrawals": str(bucket["withdrawals"]),
+                    "period_earnings": str(bucket["earnings"]),
+                    "period_dividends": str(bucket["dividends"]),
+                    "period_net_flow": str(bucket["net_flow"]),
+                    "partner_count": bucket["partner_count"],
+                }
+            )
 
         return {"periods": periods}

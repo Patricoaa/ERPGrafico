@@ -64,7 +64,53 @@ from .services import (
 )
 
 
-class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, GroupedListMixin, AuditHistory, viewsets.ModelViewSet):
+def _generate_variants_response(template, selection):
+    from django.core.exceptions import ValidationError
+
+    try:
+        result = ProductService.generate_variants(template, selection)
+        return Response(result)
+    except ValidationError as e:
+        return Response(
+            {"error": str(e.message if hasattr(e, "message") else e)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    except Exception as e:
+        return Response(
+            {"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+def _analytics_filters(params):
+    granularity = params.get("granularity", "month")
+    months = int(params.get("months", "12"))
+    product_id = int(params["product_id"]) if params.get("product_id") else None
+    source_location_id = (
+        int(params["source_location_id"]) if params.get("source_location_id") else None
+    )
+    destination_location_id = (
+        int(params["destination_location_id"]) if params.get("destination_location_id") else None
+    )
+    return dict(
+        granularity=granularity,
+        months=months,
+        product_id=product_id,
+        product_name=params.get("product_name"),
+        source_location_id=source_location_id,
+        destination_location_id=destination_location_id,
+        date_from=params.get("date_from"),
+        date_to=params.get("date_to"),
+    )
+
+
+class ProductViewSet(
+    NoDestroyModelMixin,
+    EditPolicyMixin,
+    BulkImportMixin,
+    GroupedListMixin,
+    AuditHistory,
+    viewsets.ModelViewSet,
+):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
     action_permissions = {
@@ -84,13 +130,23 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         if self.action in ["create", "update", "partial_update"]:
             return ProductWriteSerializer
         return ProductSerializer
+
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ProductFilter
     pagination_class = StandardResultsSetPagination
     search_fields = ["name", "internal_code", "code"]
     # Server ordering of the product list (ADR-0087 lote 2): the client sends `?ordering=<key>,id`.
     # No default `ordering`: without the param the selector's order is kept.
-    ordering_fields = ["id", "name", "internal_code", "code", "category__name", "product_type", "annotated_current_stock", "list_price_gross"]
+    ordering_fields = [
+        "id",
+        "name",
+        "internal_code",
+        "code",
+        "category__name",
+        "product_type",
+        "annotated_current_stock",
+        "list_price_gross",
+    ]
     # ADR-0158 §7: groups/ (the list's archive rule, `list_products`, applies to the groups too).
     group_fields = {
         "product_type": GroupField("product_type"),
@@ -118,6 +174,7 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         objects = page if page is not None else queryset
 
         from .services import ProductService
+
         ProductService.bulk_annotate_reserved_qty(objects)
         ProductService.bulk_annotate_pricing(objects)
         # Variantes ya prefetched (sin consultas por fila): reservas en bloque para `variants_qty_available`.
@@ -320,8 +377,6 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
 
     @action(detail=True, methods=["post"])
     def generate_variants(self, request, pk=None):
-        from django.core.exceptions import ValidationError
-
         template = self.get_object()
         selection = request.data.get("selection", [])  # List of {attribute: id, values: [ids]}
 
@@ -331,13 +386,7 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        try:
-            result = ProductService.generate_variants(template, selection)
-            return Response(result)
-        except ValidationError as e:
-            return Response({"error": str(e.message if hasattr(e, "message") else e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return _generate_variants_response(template, selection)
 
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
     def bulk_clone_bom(self, request, pk=None):
@@ -358,7 +407,9 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
     @action(detail=True, methods=["get"])
     def variants(self, request, pk=None):
         template = self.get_object()
-        serializer = ProductSimpleSerializer(active_variants(template), many=True, context={"request": request})
+        serializer = ProductSimpleSerializer(
+            active_variants(template), many=True, context={"request": request}
+        )
         return Response(serializer.data)
 
     @action(detail=True, methods=["get"])
@@ -369,7 +420,10 @@ class ProductViewSet(NoDestroyModelMixin, EditPolicyMixin, BulkImportMixin, Grou
         try:
             data = PricingService.get_effective_price(product, quantity, uom_id)
         except PricingService.NoBasePrice:
-            return Response({"error": "El producto no tiene precio base configurado."}, status=status.HTTP_409_CONFLICT)
+            return Response(
+                {"error": "El producto no tiene precio base configurado."},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(data)
 
     @action(detail=False, methods=["post"])
@@ -526,18 +580,23 @@ class UoMCategoryViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistor
 
 class StockMoveViewSet(GroupedListMixin, viewsets.ReadOnlyModelViewSet, AuditHistory):
     def get_queryset(self):
-        return StockMove.objects.select_related(
-            "product",
-            "product__uom",
-            "product__category",
-            "uom",
-            "source_location",
-            "destination_location",
-            "journal_entry",
-        ).prefetch_related(
-            "purchase_receipt_line__receipt__purchase_order__invoices",
-            "sale_delivery_line__delivery__sale_order__invoices",
-        ).all()
+        return (
+            StockMove.objects.select_related(
+                "product",
+                "product__uom",
+                "product__category",
+                "uom",
+                "source_location",
+                "destination_location",
+                "journal_entry",
+            )
+            .prefetch_related(
+                "purchase_receipt_line__receipt__purchase_order__invoices",
+                "sale_delivery_line__delivery__sale_order__invoices",
+            )
+            .all()
+        )
+
     serializer_class = StockMoveSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend]
@@ -558,30 +617,16 @@ class StockMoveViewSet(GroupedListMixin, viewsets.ReadOnlyModelViewSet, AuditHis
                 {"detail": "product_id and warehouse_id are required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response({"stock_level": StockMoveSelector.stock_level(int(product_id), int(warehouse_id))})
+        return Response(
+            {"stock_level": StockMoveSelector.stock_level(int(product_id), int(warehouse_id))}
+        )
 
     @action(detail=False, methods=["get"])
     def analytics(self, request):
         from .analytics import StockMoveAnalyticsService
 
         params = request.query_params
-        granularity = params.get("granularity", "month")
-        months = int(params.get("months", "12"))
-        product_id = int(params["product_id"]) if params.get("product_id") else None
-        source_location_id = int(params["source_location_id"]) if params.get("source_location_id") else None
-        destination_location_id = int(params["destination_location_id"]) if params.get("destination_location_id") else None
-        return Response(
-            StockMoveAnalyticsService.get_consolidated(
-                granularity=granularity,
-                months=months,
-                product_id=product_id,
-                product_name=params.get("product_name"),
-                source_location_id=source_location_id,
-                destination_location_id=destination_location_id,
-                date_from=params.get("date_from"),
-                date_to=params.get("date_to"),
-            )
-        )
+        return Response(StockMoveAnalyticsService.get_consolidated(**_analytics_filters(params)))
 
 
 class PricingRuleViewSet(NoDestroyModelMixin, AuditHistory, viewsets.ModelViewSet):
@@ -592,20 +637,23 @@ class PricingRuleViewSet(NoDestroyModelMixin, AuditHistory, viewsets.ModelViewSe
     filterset_fields = ["product", "category", "active"]
     search_fields = ["name"]
 
+
 class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
     action_permissions = {
         "confirm": "inventory.confirm_inventorydocument",
         "annul": "inventory.annul_inventorydocument",
     }
-    queryset = InventoryDocument.objects.select_related(
-        "partner", "created_by", "confirmed_by"
-    ).prefetch_related(
-        "details",
-        "details__product",
-        "details__product__uom",
-        "details__source_location",
-        "details__destination_location",
-    ).all()
+    queryset = (
+        InventoryDocument.objects.select_related("partner", "created_by", "confirmed_by")
+        .prefetch_related(
+            "details",
+            "details__product",
+            "details__product__uom",
+            "details__source_location",
+            "details__destination_location",
+        )
+        .all()
+    )
     serializer_class = InventoryDocumentSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend]
@@ -630,7 +678,10 @@ class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHis
             doc, _ = InventoryService.confirmar_documento(doc)
             return Response(self.get_serializer(doc).data)
         except ValidationError as e:
-            return Response({"error": str(e.message if hasattr(e, 'message') else e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": str(e.message if hasattr(e, "message") else e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -645,7 +696,10 @@ class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHis
             doc = InventoryService.anular_documento(doc)
             return Response(self.get_serializer(doc).data)
         except ValidationError as e:
-            return Response({"error": str(e.message if hasattr(e, 'message') else e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": str(e.message if hasattr(e, "message") else e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -687,9 +741,7 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
     def save_lines(self, request, pk=None):
         from .services import InventoryCountService
 
-        count = InventoryCountService.save_lines(
-            count_id=pk, updates=request.data.get("lines", [])
-        )
+        count = InventoryCountService.save_lines(count_id=pk, updates=request.data.get("lines", []))
         return Response(self.get_serializer(count).data)
 
     @action(detail=True, methods=["post"])
@@ -698,7 +750,9 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
 
         s = InventoryCountAddLineSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        InventoryCountService.add_line(count_id=self.get_object().id, product_id=s.validated_data["product"])
+        InventoryCountService.add_line(
+            count_id=self.get_object().id, product_id=s.validated_data["product"]
+        )
         return Response(self.get_serializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"])
@@ -714,14 +768,15 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
 
         s = InventoryCountRemoveLineSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        InventoryCountService.remove_line(count_id=self.get_object().id, line_id=s.validated_data["line_id"])
+        InventoryCountService.remove_line(
+            count_id=self.get_object().id, line_id=s.validated_data["line_id"]
+        )
         return Response(self.get_serializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"])
     def apply(self, request, pk=None):
         from .services import InventoryCountService
 
-        doc = InventoryCountService.apply_count(count_id=pk, user=request.user)
+        InventoryCountService.apply_count(count_id=pk, user=request.user)
         count = self.get_object()
         return Response(self.get_serializer(count).data)
-

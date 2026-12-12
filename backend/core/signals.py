@@ -1,5 +1,6 @@
 from django.contrib.auth.models import Group
-from django.db.models.signals import post_save
+from django.core.cache import cache
+from django.db.models.signals import post_migrate, post_save
 from django.dispatch import receiver
 
 from contacts.models import Contact
@@ -11,6 +12,7 @@ def _get_system_role_names() -> frozenset[str]:
     """Return the set of names for system roles (seeded roles with is_system=True)."""
     try:
         from core.rbac.seed import SEEDED_ROLES
+
         return frozenset(r["name"] for r in SEEDED_ROLES.values() if r["is_system"])
     except Exception:
         return frozenset()
@@ -27,6 +29,7 @@ def create_group_profile_on_group_create(sender, instance, created, **kwargs):
     """
     if created:
         from core.models import GroupProfile
+
         is_system_role = instance.name in _SYSTEM_ROLE_NAMES
         GroupProfile.objects.get_or_create(
             group=instance,
@@ -69,10 +72,6 @@ def sync_contact_to_company_settings(sender, instance, **kwargs):
             settings.save()
 
 
-from django.core.cache import cache
-from django.db.models.signals import post_migrate
-
-
 @receiver(post_migrate)
 def clear_schema_cache_on_migrate(sender, **kwargs):
     """
@@ -109,6 +108,7 @@ def sync_registered_permissions(sender, **kwargs):
     PermissionRegistry.sync_to_db()
 
     from core.rbac.services import RoleService
+
     # materialize_all() covers sysadmin via its ALL_MODULE_BUNDLES + ALL_SENSITIVE_BUNDLES,
     # keeping post_migrate and sync_permissions consistent (I10).
     # NOTE: on a fresh DB, GroupProfile for seeded roles does not exist yet —
@@ -116,6 +116,7 @@ def sync_registered_permissions(sender, **kwargs):
     count = RoleService.materialize_all()
     if count == 0:
         import warnings
+
         warnings.warn(
             "post_migrate: materialize_all() found no ROLE groups. "
             "Run `manage.py sync_permissions` to create seeded roles.",

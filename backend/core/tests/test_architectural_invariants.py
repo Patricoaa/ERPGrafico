@@ -332,19 +332,6 @@ class TestArchitecturalInvariants:
           2. Have the serializer's create()/update() call the service method.
           Reference: docs/90-governance/zero-transaction-in-serializer-policy.md
         """
-        ORM_MANAGER_ATTRS = {"objects"}
-        ORM_CALL_NAMES = {
-            "create",
-            "get",
-            "filter",
-            "all",
-            "update",
-            "delete",
-            "update_or_create",
-            "get_or_create",
-            "bulk_create",
-            "bulk_update",
-        }
         serializer_files = self._get_serializer_files()
         violations = []
 

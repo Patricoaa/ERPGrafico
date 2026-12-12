@@ -22,34 +22,44 @@ class ProductionSelectorExt:
         ).prefetch_related(
             "lines", components, "lines__component__uom", "lines__uom", "lines__supplier"
         )
+
     @staticmethod
     def get_stock_available(obj, context):
         from django.db.models import Sum
 
         c = obj.component
-        if c.product_type == 'SERVICE': return 999999
+        if c.product_type == "SERVICE":
+            return 999999
         if c.strategy.can_have_bom and c.allows_immediate_delivery:
-            products_by_id = context.get('products_by_id') or {}
+            products_by_id = context.get("products_by_id") or {}
             prefetched = products_by_id.get(c.id)
             source = prefetched if prefetched is not None else c
             # Manufacturable quantity is in the component's base UoM: convert like stock below.
-            return ProductionSelectorExt._in_material_uom(source.get_manufacturable_quantity() or 0.0, obj)
+            return ProductionSelectorExt._in_material_uom(
+                source.get_manufacturable_quantity() or 0.0, obj
+            )
         w = obj.work_order.warehouse
-        if not w: return 0.0
+        if not w:
+            return 0.0
 
-        sbp = context.get('stocks_by_product')
-        req = context.get('request')
+        sbp = context.get("stocks_by_product")
+        req = context.get("request")
 
-        if sbp is not None: stock = sbp.get(c.id, 0.0)
+        if sbp is not None:
+            stock = sbp.get(c.id, 0.0)
         else:
             if req:
-                if not hasattr(req, '_stock_cache'): req._stock_cache = {}
+                if not hasattr(req, "_stock_cache"):
+                    req._stock_cache = {}
                 key = (w.id, c.id)
-                if key in req._stock_cache: stock = req._stock_cache[key]
+                if key in req._stock_cache:
+                    stock = req._stock_cache[key]
                 else:
-                    stock = req._stock_cache[key] = c.stocks.filter(warehouse=w).aggregate(t=Sum('quantity'))['t'] or 0.0
+                    stock = req._stock_cache[key] = (
+                        c.stocks.filter(warehouse=w).aggregate(t=Sum("quantity"))["t"] or 0.0
+                    )
             else:
-                stock = c.stocks.filter(warehouse=w).aggregate(t=Sum('quantity'))['t'] or 0.0
+                stock = c.stocks.filter(warehouse=w).aggregate(t=Sum("quantity"))["t"] or 0.0
 
         return ProductionSelectorExt._in_material_uom(stock, obj)
 
@@ -59,11 +69,13 @@ class ProductionSelectorExt:
         from decimal import Decimal
 
         from inventory.services import UoMService
+
         c = obj.component
         try:
             if c.uom and obj.uom and c.uom != obj.uom:
                 quantity = UoMService.convert_quantity(Decimal(str(quantity)), c.uom, obj.uom)
-        except Exception: pass
+        except Exception:
+            pass
         return float(quantity)
 
     @staticmethod
@@ -71,16 +83,23 @@ class ProductionSelectorExt:
         from decimal import Decimal
 
         from inventory.services import UoMService
-        total = Decimal('0.00')
+
+        total = Decimal("0.00")
         for line in obj.lines.all():
             qty = line.quantity
-            if line.is_outsourced: total += qty * line.unit_price
+            if line.is_outsourced:
+                total += qty * line.unit_price
             else:
                 if line.uom and line.component.uom and line.uom != line.component.uom:
-                    try: qty = UoMService.convert_quantity(line.quantity, line.uom, line.component.uom)
-                    except Exception: pass
+                    try:
+                        qty = UoMService.convert_quantity(
+                            line.quantity, line.uom, line.component.uom
+                        )
+                    except Exception:
+                        pass
                 total += qty * line.component.cost_price
-        if obj.yield_quantity and obj.yield_quantity > 0: total = total / obj.yield_quantity
+        if obj.yield_quantity and obj.yield_quantity > 0:
+            total = total / obj.yield_quantity
         return float(total)
 
 

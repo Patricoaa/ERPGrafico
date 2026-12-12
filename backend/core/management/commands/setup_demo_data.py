@@ -304,7 +304,9 @@ class Command(BaseCommand):
 
                 section_start = time.time()
                 self.stdout.write(f"\n{'─' * 50}")
-                self.stdout.write("  Demo Transactions (sales, invoices, payments, OT, purchases)...")
+                self.stdout.write(
+                    "  Demo Transactions (sales, invoices, payments, OT, purchases)..."
+                )
                 report = DemoTransactions(self.stdout, scale=options["transactions_scale"]).run()
                 summary = ", ".join(f"{n} {label}" for label, n in report.done.items())
                 self.stdout.write(f"  ✓ {summary} ({time.time() - section_start:.1f}s)")
@@ -322,6 +324,7 @@ class Command(BaseCommand):
             self.stdout.write(f"\n{'─' * 50}")
             self.stdout.write("  Syncing Permissions...")
             from django.core.management import call_command
+
             call_command("sync_permissions", verbosity=0)
             self.stdout.write(f"  ({time.time() - section_start:.1f}s)")
 
@@ -413,12 +416,14 @@ class Command(BaseCommand):
         synced = 0
         for loc_name, account in virtual_account_map.items():
             if account:
-                updated = Location.objects.filter(
-                    location_type="VIRTUAL", name=loc_name
-                ).update(account=account)
+                updated = Location.objects.filter(location_type="VIRTUAL", name=loc_name).update(
+                    account=account
+                )
                 synced += updated
         if synced:
-            self.stdout.write(f"  ✓ Synced {synced} virtual location accounts from AccountingSettings")
+            self.stdout.write(
+                f"  ✓ Synced {synced} virtual location accounts from AccountingSettings"
+            )
 
         # ADR-0038: Verifica que las TreasuryAccount puente de Cheque fueron
         # auto-creadas por el signal post_save de AccountingSettings al
@@ -647,13 +652,16 @@ class Command(BaseCommand):
                 admin_contact.is_partner = True
                 admin_contact.partner_equity_percentage = Decimal("30.00")
                 admin_contact.partner_since = timezone.localdate()
-                admin_contact.save(update_fields=["is_partner", "partner_equity_percentage", "partner_since"])
+                admin_contact.save(
+                    update_fields=["is_partner", "partner_equity_percentage", "partner_since"]
+                )
             elif admin_contact.partner_equity_percentage != Decimal("30.00"):
                 admin_contact.partner_equity_percentage = Decimal("30.00")
                 admin_contact.save(update_fields=["partner_equity_percentage"])
             if not PartnerEquityStake.objects.filter(partner=admin_contact).exists():
                 PartnerEquityStake.objects.create(
-                    partner=admin_contact, percentage=Decimal("30.00"),
+                    partner=admin_contact,
+                    percentage=Decimal("30.00"),
                     effective_from=timezone.localdate(),
                     notes="Socio fundador — usuario admin del sistema",
                 )
@@ -709,58 +717,100 @@ class Command(BaseCommand):
         # Basic
         uom_un, created = UoM.objects.get_or_create(
             name="Unidad",
-            defaults={"category": cat_units, "ratio": 1.0, "uom_type": UoM.Type.REFERENCE,
-                       "name_singular": "Unidad", "name_plural": "Unidades", "abbreviation": "un"},
+            defaults={
+                "category": cat_units,
+                "ratio": 1.0,
+                "uom_type": UoM.Type.REFERENCE,
+                "name_singular": "Unidad",
+                "name_plural": "Unidades",
+                "abbreviation": "un",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_un.pk).update(
-                name_singular="Unidad", name_plural="Unidades", abbreviation="un")
+                name_singular="Unidad", name_plural="Unidades", abbreviation="un"
+            )
 
         uom_kg, created = UoM.objects.get_or_create(
             name="Kilogramo (kg)",
-            defaults={"category": cat_weight, "ratio": 1.0, "uom_type": UoM.Type.REFERENCE,
-                       "name_singular": "Kilogramo", "name_plural": "Kilogramos", "abbreviation": "kg"},
+            defaults={
+                "category": cat_weight,
+                "ratio": 1.0,
+                "uom_type": UoM.Type.REFERENCE,
+                "name_singular": "Kilogramo",
+                "name_plural": "Kilogramos",
+                "abbreviation": "kg",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_kg.pk).update(
-                name_singular="Kilogramo", name_plural="Kilogramos", abbreviation="kg")
+                name_singular="Kilogramo", name_plural="Kilogramos", abbreviation="kg"
+            )
 
         # Graphic specifics
         uom_hoja, created = UoM.objects.get_or_create(
             name="Hoja",
-            defaults={"category": cat_graphic, "ratio": 1.0, "uom_type": UoM.Type.REFERENCE,
-                       "name_singular": "Hoja", "name_plural": "Hojas", "abbreviation": "hj"},
+            defaults={
+                "category": cat_graphic,
+                "ratio": 1.0,
+                "uom_type": UoM.Type.REFERENCE,
+                "name_singular": "Hoja",
+                "name_plural": "Hojas",
+                "abbreviation": "hj",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_hoja.pk).update(
-                name_singular="Hoja", name_plural="Hojas", abbreviation="hj")
+                name_singular="Hoja", name_plural="Hojas", abbreviation="hj"
+            )
 
         uom_millar, created = UoM.objects.get_or_create(
             name="Millar (1000u)",
-            defaults={"category": cat_units, "ratio": 1000.0, "uom_type": UoM.Type.BIGGER,
-                       "name_singular": "Millar", "name_plural": "Miles", "abbreviation": "ml"},
+            defaults={
+                "category": cat_units,
+                "ratio": 1000.0,
+                "uom_type": UoM.Type.BIGGER,
+                "name_singular": "Millar",
+                "name_plural": "Miles",
+                "abbreviation": "ml",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_millar.pk).update(
-                name_singular="Millar", name_plural="Miles", abbreviation="ml")
+                name_singular="Millar", name_plural="Miles", abbreviation="ml"
+            )
 
         uom_resma, created = UoM.objects.get_or_create(
             name="Resma (500 pl)",
-            defaults={"category": cat_graphic, "ratio": 500.0, "uom_type": UoM.Type.BIGGER,
-                       "name_singular": "Resma", "name_plural": "Resmas", "abbreviation": "rsm"},
+            defaults={
+                "category": cat_graphic,
+                "ratio": 500.0,
+                "uom_type": UoM.Type.BIGGER,
+                "name_singular": "Resma",
+                "name_plural": "Resmas",
+                "abbreviation": "rsm",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_resma.pk).update(
-                name_singular="Resma", name_plural="Resmas", abbreviation="rsm")
+                name_singular="Resma", name_plural="Resmas", abbreviation="rsm"
+            )
 
         uom_paquete, created = UoM.objects.get_or_create(
             name="Paquete (100u)",
-            defaults={"category": cat_units, "ratio": 100.0, "uom_type": UoM.Type.BIGGER,
-                       "name_singular": "Paquete", "name_plural": "Paquetes", "abbreviation": "paq"},
+            defaults={
+                "category": cat_units,
+                "ratio": 100.0,
+                "uom_type": UoM.Type.BIGGER,
+                "name_singular": "Paquete",
+                "name_plural": "Paquetes",
+                "abbreviation": "paq",
+            },
         )
         if not created:
             UoM.objects.filter(pk=uom_paquete.pk).update(
-                name_singular="Paquete", name_plural="Paquetes", abbreviation="paq")
+                name_singular="Paquete", name_plural="Paquetes", abbreviation="paq"
+            )
 
         return {
             "un": uom_un,
@@ -793,7 +843,13 @@ class Command(BaseCommand):
         for val in ["Carta", "Oficio"]:
             ProductAttributeValue.objects.get_or_create(attribute=tamano, value=val)
 
-        return {"color": color, "material": material, "talla": talla, "papel": papel, "tamano": tamano}
+        return {
+            "color": color,
+            "material": material,
+            "talla": talla,
+            "papel": papel,
+            "tamano": tamano,
+        }
 
     def _create_inventory(self, accounts, uoms):
         wh, _ = Warehouse.objects.get_or_create(
@@ -911,7 +967,12 @@ class Command(BaseCommand):
             },
         )
 
-        for tinta, price in ((p_tinta_c, 12000), (p_tinta_m, 12000), (p_tinta_y, 12000), (p_tinta_k, 10000)):
+        for tinta, price in (
+            (p_tinta_c, 12000),
+            (p_tinta_m, 12000),
+            (p_tinta_y, 12000),
+            (p_tinta_k, 10000),
+        ):
             self._set_base(tinta, price)
 
         # FINISHED PRODUCTS (Fabricables)
@@ -1062,7 +1123,8 @@ class Command(BaseCommand):
                     "uom": uom,
                     # STORABLE lleva stock; entre los fabricables, el calendario de escritorio
                     # es un producto de catálogo: sale de bodega y se fabrica el faltante.
-                    "track_inventory": type == Product.Type.STORABLE or name == "Calendario de Escritorio",
+                    "track_inventory": type == Product.Type.STORABLE
+                    or name == "Calendario de Escritorio",
                     "receiving_warehouse": wh if type != Product.Type.SERVICE else None,
                 },
             )
@@ -1112,10 +1174,18 @@ class Command(BaseCommand):
 
     # Impresiones (net CLP por hoja) por (papel, tamaño). La plantilla lleva el menor precio.
     PRINT_PRICES = {
-        "color": {("Bond 75g", "Carta"): 150, ("Bond 75g", "Oficio"): 180,
-                  ("Couché 150g", "Carta"): 400, ("Couché 150g", "Oficio"): 450},
-        "bn": {("Bond 75g", "Carta"): 50, ("Bond 75g", "Oficio"): 60,
-               ("Couché 150g", "Carta"): 250, ("Couché 150g", "Oficio"): 300},
+        "color": {
+            ("Bond 75g", "Carta"): 150,
+            ("Bond 75g", "Oficio"): 180,
+            ("Couché 150g", "Carta"): 400,
+            ("Couché 150g", "Oficio"): 450,
+        },
+        "bn": {
+            ("Bond 75g", "Carta"): 50,
+            ("Bond 75g", "Oficio"): 60,
+            ("Couché 150g", "Carta"): 250,
+            ("Couché 150g", "Oficio"): 300,
+        },
     }
 
     def _create_print_products(self, attrs, uoms, cat_supplies, cat_finished, wh):
@@ -1159,10 +1229,17 @@ class Command(BaseCommand):
 
         def bom(product, sheet):
             if not BillOfMaterials.objects.filter(product=product).exists():
-                b = BillOfMaterials.objects.create(product=product, name=f"LdM {product}", active=True)
-                BillOfMaterialsLine.objects.create(bom=b, component=sheet, quantity=Decimal("1"), uom=uoms["hoja"])
+                b = BillOfMaterials.objects.create(
+                    product=product, name=f"LdM {product}", active=True
+                )
+                BillOfMaterialsLine.objects.create(
+                    bom=b, component=sheet, quantity=Decimal("1"), uom=uoms["hoja"]
+                )
 
-        for kind, name, prefix in (("color", "Impresión a color", "PT-IMP-COL"), ("bn", "Impresión B/N", "PT-IMP-BN")):
+        for kind, name, prefix in (
+            ("color", "Impresión a color", "PT-IMP-COL"),
+            ("bn", "Impresión B/N", "PT-IMP-BN"),
+        ):
             prices = self.PRINT_PRICES[kind]
             base_price = min(prices.values())
             template, _ = Product.objects.get_or_create(
@@ -1181,10 +1258,12 @@ class Command(BaseCommand):
                         **immediate,
                     },
                 )
-                variant.attribute_values.set([
-                    ProductAttributeValue.objects.get(attribute=attrs["papel"], value=paper),
-                    ProductAttributeValue.objects.get(attribute=attrs["tamano"], value=size),
-                ])
+                variant.attribute_values.set(
+                    [
+                        ProductAttributeValue.objects.get(attribute=attrs["papel"], value=paper),
+                        ProductAttributeValue.objects.get(attribute=attrs["tamano"], value=size),
+                    ]
+                )
                 if price != base_price:
                     self._set_base(variant, price)  # la de menor precio hereda el de la plantilla
                 bom(variant, sheets[(paper, size)])
@@ -1207,7 +1286,9 @@ class Command(BaseCommand):
         if open_:
             apply_product_pricing(product, {"base": {"mode": "OPEN"}})
         elif net_price:
-            apply_product_pricing(product, {"base": {"mode": "FIXED", "gross": gross_from_net(Decimal(net_price))}})
+            apply_product_pricing(
+                product, {"base": {"mode": "FIXED", "gross": gross_from_net(Decimal(net_price))}}
+            )
 
     def _create_subscriptions(self, accounts, suppliers):
         # Create Subscription Products
@@ -1322,7 +1403,9 @@ class Command(BaseCommand):
             for owner in owners:
                 per_owner_accounts = owner_accounts.get(owner.id, {})
                 owner_capital_account = per_owner_accounts.get("capital", accounts["capital"])
-                owner_recv_account = per_owner_accounts.get("receivable", accounts["partner_receivable"])
+                owner_recv_account = per_owner_accounts.get(
+                    "receivable", accounts["partner_receivable"]
+                )
 
                 # Debit: Capital por Cobrar Socios (per-partner sub-account 1.1.05.01.00X)
                 JournalItem.objects.create(
@@ -1367,7 +1450,9 @@ class Command(BaseCommand):
 
             for i, owner in enumerate(owners):
                 per_owner_accounts = owner_accounts.get(owner.id, {})
-                owner_recv_account = per_owner_accounts.get("receivable", accounts["partner_receivable"])
+                owner_recv_account = per_owner_accounts.get(
+                    "receivable", accounts["partner_receivable"]
+                )
                 val = val_per_owner
                 if i == 0:
                     val += diff
@@ -1620,9 +1705,9 @@ class Command(BaseCommand):
             # Determine a realistic cost based on sale price (approx 40-70% of the net list price)
             list_gross = product.annotated_list_price_gross
             if list_gross:
-                cost = (net_from_gross(list_gross) * Decimal(str(random.uniform(0.4, 0.7)))).quantize(
-                    Decimal("1")
-                )
+                cost = (
+                    net_from_gross(list_gross) * Decimal(str(random.uniform(0.4, 0.7)))
+                ).quantize(Decimal("1"))
             else:
                 # Default material costs
                 cost = Decimal(str(random.randint(500, 5000)))
@@ -1632,13 +1717,10 @@ class Command(BaseCommand):
             # Use get_or_create so this works on fresh databases where seed migrations
             # may not have populated Location objects yet.
             vendor_loc, _ = Location.objects.get_or_create(
-                location_type="VENDOR",
-                defaults={"name": "Proveedor (Virtual)"}
+                location_type="VENDOR", defaults={"name": "Proveedor (Virtual)"}
             )
             internal_loc, _ = Location.objects.get_or_create(
-                location_type="INTERNAL",
-                warehouse=warehouse,
-                defaults={"name": warehouse.name}
+                location_type="INTERNAL", warehouse=warehouse, defaults={"name": warehouse.name}
             )
 
             doc = InventoryDocument.objects.create(
@@ -1656,8 +1738,7 @@ class Command(BaseCommand):
                 quantity=qty,
                 unit_cost=cost,
             )
-            _, generated_moves = InventoryService.confirmar_documento(doc, journal_entry=entry)
-            move = generated_moves[0] if generated_moves else None
+            InventoryService.confirmar_documento(doc, journal_entry=entry)
 
             # Update product cost PMP - single save with update_fields to track only cost change
             # First, remove the $0 history entry created on product creation (before cost was set)
@@ -1692,7 +1773,9 @@ class Command(BaseCommand):
                     allocated_value += val
 
                     per_owner_accounts = owner_accounts.get(owner.id, {})
-                    owner_recv_account = per_owner_accounts.get("receivable", accounts["partner_receivable"])
+                    owner_recv_account = per_owner_accounts.get(
+                        "receivable", accounts["partner_receivable"]
+                    )
 
                     # Credit: Capital por Cobrar Socios (reduces debt, per-partner sub-account 1.1.05.01.00X)
                     JournalItem.objects.create(
@@ -2199,11 +2282,13 @@ class Command(BaseCommand):
         periods = []
         for month in range(1, 13):
             tax_period, _ = TaxPeriod.objects.get_or_create(
-                year=current_year, month=month,
+                year=current_year,
+                month=month,
                 defaults={"status": TaxPeriod.Status.OPEN},
             )
             acc_period, _ = AccountingPeriod.objects.get_or_create(
-                year=current_year, month=month,
+                year=current_year,
+                month=month,
                 defaults={
                     "status": AccountingPeriod.Status.OPEN,
                     "tax_period": tax_period,
@@ -2710,7 +2795,9 @@ class Command(BaseCommand):
                 EmployeeConceptAmount.objects.get_or_create(
                     employee=emp, concept=movilidad, defaults={"amount": emp_data["movilizacion"]}
                 )
-                self.stdout.write(f"    ✓ Employee '{contact.name}' — {emp_data['position']} (${emp_data['base_salary']:,.0f})")
+                self.stdout.write(
+                    f"    ✓ Employee '{contact.name}' — {emp_data['position']} (${emp_data['base_salary']:,.0f})"
+                )
             created_employees.append(emp)
 
         # 5. Payrolls: solo mes actual (períodos anteriores deben cerrar en 0)
@@ -2779,9 +2866,12 @@ class Command(BaseCommand):
                     payment_count += 2
                 except Exception as e:
                     import traceback
-                    self.stdout.write(self.style.ERROR(
-                        f"    ✗ Payroll {emp.code} {year}/{month:02d}: {str(e)[:120]}"
-                    ))
+
+                    self.stdout.write(
+                        self.style.ERROR(
+                            f"    ✗ Payroll {emp.code} {year}/{month:02d}: {str(e)[:120]}"
+                        )
+                    )
                     traceback.print_exc()
 
         self.stdout.write(
@@ -2964,7 +3054,8 @@ class Command(BaseCommand):
             # 1. Create/refresh F29 declaration (debe quedar en 0 sin actividad)
             try:
                 declaration = F29CalculationService.create_or_update_declaration(
-                    year=current_year, month=month,
+                    year=current_year,
+                    month=month,
                 )
                 self.stdout.write(
                     f"    ✓ F29 en 0: ventas=${declaration.sales_taxed:,.0f}, "
@@ -2972,9 +3063,7 @@ class Command(BaseCommand):
                     f"IVA por pagar=${declaration.vat_to_pay:,.0f}"
                 )
             except Exception as e:
-                self.stdout.write(self.style.WARNING(
-                    f"    ⚠ F29 creación falló: {str(e)[:80]}"
-                ))
+                self.stdout.write(self.style.WARNING(f"    ⚠ F29 creación falló: {str(e)[:80]}"))
                 continue
 
             # 2. Register F29 (journal entry)
@@ -2988,9 +3077,9 @@ class Command(BaseCommand):
                         f"    ✓ F29 registrado en 0 (folio: SII-{current_year}-{month:02d})"
                     )
                 except Exception as e:
-                    self.stdout.write(self.style.WARNING(
-                        f"    ⚠ F29 registro falló: {str(e)[:80]}"
-                    ))
+                    self.stdout.write(
+                        self.style.WARNING(f"    ⚠ F29 registro falló: {str(e)[:80]}")
+                    )
                     continue
 
             # 3. Pay F29 if amount due > 0 (no debería ocurrir sin actividad)
@@ -3018,9 +3107,9 @@ class Command(BaseCommand):
                             f"    ✓ F29 pagado: ${remaining:,.0f} vía Transferencia BCO-ESTADO"
                         )
                     except Exception as e:
-                        self.stdout.write(self.style.WARNING(
-                            f"    ⚠ F29 pago falló: {str(e)[:80]}"
-                        ))
+                        self.stdout.write(
+                            self.style.WARNING(f"    ⚠ F29 pago falló: {str(e)[:80]}")
+                        )
                 else:
                     self.stdout.write("    ✓ F29 ya pagado completamente")
             else:
@@ -3029,27 +3118,27 @@ class Command(BaseCommand):
             # 4. Close TaxPeriod
             try:
                 TaxPeriodService.close_period(
-                    year=current_year, month=month, user=admin,
+                    year=current_year,
+                    month=month,
+                    user=admin,
                 )
                 self.stdout.write("    ✓ Período tributario cerrado en 0")
             except Exception as e:
-                self.stdout.write(self.style.WARNING(
-                    f"    ⚠ Cierre tributario falló: {str(e)[:80]}"
-                ))
+                self.stdout.write(
+                    self.style.WARNING(f"    ⚠ Cierre tributario falló: {str(e)[:80]}")
+                )
                 continue
 
             # 5. Close AccountingPeriod
             try:
                 AccountingPeriodService.close_period(
-                    year=current_year, month=month, user=admin,
+                    year=current_year,
+                    month=month,
+                    user=admin,
                 )
                 self.stdout.write("    ✓ Período contable cerrado en 0")
             except Exception as e:
-                self.stdout.write(self.style.WARNING(
-                    f"    ⚠ Cierre contable falló: {str(e)[:80]}"
-                ))
+                self.stdout.write(self.style.WARNING(f"    ⚠ Cierre contable falló: {str(e)[:80]}"))
 
         closed_count = max(current_month - 1, 0)
-        self.stdout.write(
-            f"\n  ✓ {closed_count} períodos cerrados en 0 ({current_year})"
-        )
+        self.stdout.write(f"\n  ✓ {closed_count} períodos cerrados en 0 ({current_year})")

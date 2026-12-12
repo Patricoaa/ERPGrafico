@@ -1,4 +1,5 @@
 """Read-only counters that feed the inventory catalog cards."""
+
 from decimal import Decimal
 
 import pytest
@@ -42,7 +43,7 @@ def test_warehouse_counts_distinct_positive_products_and_units(api_client):
 
     main = Warehouse.objects.create(name="Principal", code="WH-01")
     secondary = Warehouse.objects.create(name="Secundaria", code="WH-02")
-    empty = Warehouse.objects.create(name="Vacía", code="WH-03")
+    Warehouse.objects.create(name="Vacía", code="WH-03")
 
     Stock.objects.create(product=first, warehouse=main, quantity=Decimal("5"))
     Stock.objects.create(product=second, warehouse=main, quantity=Decimal("0"))

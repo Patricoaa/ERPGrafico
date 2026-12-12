@@ -1,14 +1,21 @@
 import django_filters
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from core.api.pagination import OptionalPaginationMixin, StandardResultsSetPagination
+from core.edit_policy import annotate_edit_usage
+from core.idempotency import idempotent_endpoint
+from core.mixins import AuditHistoryMixin as AuditHistory
+from core.mixins import BulkImportMixin, EditPolicyMixin, GroupedListMixin
 from core.services.grouping import GroupField
 from treasury.pos_lock import PosSessionLockMixin, annotate_pos_lock
 
+from .fiscal_year_service import FiscalYearClosingService
 from .models import (
     Account,
     AccountingSettings,
@@ -18,32 +25,6 @@ from .models import (
     FiscalYear,
     JournalEntry,
 )
-
-
-class JournalEntryFilterSet(FilterSet):
-    date_after = django_filters.DateFilter(field_name="date", lookup_expr="gte")
-    date_before = django_filters.DateFilter(field_name="date", lookup_expr="lte")
-    origin = django_filters.CharFilter(method="filter_origin")
-
-    class Meta:
-        model = JournalEntry
-        fields = ["status", "date_after", "date_before", "origin"]
-
-    def filter_origin(self, queryset, name, value):
-        from .selectors import journal_entry_origin
-
-        return queryset.annotate(_origin=journal_entry_origin()).filter(_origin=value)
-
-
-from django.core.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
-
-from core.edit_policy import annotate_edit_usage
-from core.idempotency import idempotent_endpoint
-from core.mixins import AuditHistoryMixin as AuditHistory
-from core.mixins import BulkImportMixin, EditPolicyMixin, GroupedListMixin
-
-from .fiscal_year_service import FiscalYearClosingService
 from .selectors import (
     JOURNAL_ENTRY_ORIGIN_LABELS,
     account_subtree_totals,
@@ -67,6 +48,21 @@ from .serializers import (
 from .services import AccountingService, BudgetService, JournalEntryService
 
 
+class JournalEntryFilterSet(FilterSet):
+    date_after = django_filters.DateFilter(field_name="date", lookup_expr="gte")
+    date_before = django_filters.DateFilter(field_name="date", lookup_expr="lte")
+    origin = django_filters.CharFilter(method="filter_origin")
+
+    class Meta:
+        model = JournalEntry
+        fields = ["status", "date_after", "date_before", "origin"]
+
+    def filter_origin(self, queryset, name, value):
+        from .selectors import journal_entry_origin
+
+        return queryset.annotate(_origin=journal_entry_origin()).filter(_origin=value)
+
+
 class AccountingSettingsViewSet(viewsets.ModelViewSet):
     queryset = AccountingSettings.objects.all()
     serializer_class = AccountingSettingsSerializer
@@ -78,6 +74,7 @@ class AccountingSettingsViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "current":
             from core.api.permissions import require_perms
+
             verb = "view" if self.request.method in ("GET", "HEAD", "OPTIONS") else "change"
             return [require_perms(f"accounting.{verb}_accountingsettings")()]
         return super().get_permissions()
@@ -106,7 +103,14 @@ class AccountingSettingsViewSet(viewsets.ModelViewSet):
         return Response({"rate": rate_float, "multiplier": round(1 + rate_float / 100, 10)})
 
 
-class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMixin, BulkImportMixin, AuditHistory, viewsets.ModelViewSet):
+class AccountViewSet(
+    PosSessionLockMixin,
+    OptionalPaginationMixin,
+    EditPolicyMixin,
+    BulkImportMixin,
+    AuditHistory,
+    viewsets.ModelViewSet,
+):
     queryset = Account.objects.all()  # Base queryset includes archived for detail/update
     serializer_class = AccountSerializer
     pagination_class = StandardResultsSetPagination  # Master data, opt-in (ADR-0112)
@@ -119,7 +123,9 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
     def get_queryset(self):
         # List view uses selector with is_active filter
         if self.action == "list":
-            return annotate_pos_lock(annotate_edit_usage(list_accounts(params=self.request.query_params)))
+            return annotate_pos_lock(
+                annotate_edit_usage(list_accounts(params=self.request.query_params))
+            )
         # Detail/update/retrieve use full queryset (allows accessing archived)
         return annotate_edit_usage(super().get_queryset())
 
@@ -144,7 +150,9 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use archive/restore instead
         return Response(
-            {"detail": "Hard delete not allowed for Accounts. Use archive (is_active=false) instead."},
+            {
+                "detail": "Hard delete not allowed for Accounts. Use archive (is_active=false) instead."
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -180,8 +188,14 @@ class AccountViewSet(PosSessionLockMixin, OptionalPaginationMixin, EditPolicyMix
 
 class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistory):
     pagination_class = StandardResultsSetPagination
+
     def get_queryset(self):
-        return JournalEntry.objects.select_related("reversal_of", "source_content_type").prefetch_related("items", "items__account", "items__partner", "source_document").all()
+        return (
+            JournalEntry.objects.select_related("reversal_of", "source_content_type")
+            .prefetch_related("items", "items__account", "items__partner", "source_document")
+            .all()
+        )
+
     serializer_class = JournalEntrySerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_class = JournalEntryFilterSet
@@ -190,7 +204,9 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
     group_fields = {
         "status": GroupField("status"),
         "date": GroupField("date", param=("date_after", "date_before")),
-        "origin": GroupField("origin", expression=journal_entry_origin(), labels=JOURNAL_ENTRY_ORIGIN_LABELS),
+        "origin": GroupField(
+            "origin", expression=journal_entry_origin(), labels=JOURNAL_ENTRY_ORIGIN_LABELS
+        ),
     }
     group_ordering = ["-date"]
     action_permissions = {
@@ -232,8 +248,10 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
         try:
             JournalEntryService.validate_editable(inst)
         except ValidationError as e:
-            return Response({'error': str(e)}, status=400)
-        write = JournalEntryWriteSerializer(inst, data=request.data, partial=kwargs.get('partial', False))
+            return Response({"error": str(e)}, status=400)
+        write = JournalEntryWriteSerializer(
+            inst, data=request.data, partial=kwargs.get("partial", False)
+        )
         write.is_valid(raise_exception=True)
         data = dict(write.validated_data)
         items = data.pop("items", None)
@@ -243,10 +261,10 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
 
     def destroy(self, request, *args, **kwargs):
         entry = self.get_object()
-        if entry.status != 'DRAFT':
+        if entry.status != "DRAFT":
             return Response(
                 {"error": "Solo se pueden eliminar asientos en estado Borrador."},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
         return super().destroy(request, *args, **kwargs)
 
@@ -256,6 +274,7 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
 
 class BudgetFilterBackend(DjangoFilterBackend):
     """Un filtro de fecha inválido debe responderse, no ignorarse silenciosamente."""
+
     raise_exception = True
 
 
@@ -272,6 +291,7 @@ class BudgetViewSet(viewsets.ModelViewSet, AuditHistory):
 
     def get_queryset(self):
         return Budget.objects.prefetch_related("items", "items__account").all()
+
     serializer_class = BudgetSerializer
 
     @action(detail=True, methods=["get"])
@@ -351,8 +371,10 @@ class BudgetViewSet(viewsets.ModelViewSet, AuditHistory):
 
 class BudgetItemViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
+
     def get_queryset(self):
         return BudgetItem.objects.select_related("account").all()
+
     serializer_class = BudgetItemSerializer
 
 
@@ -371,7 +393,10 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
     }
 
     def get_queryset(self):
-        return FiscalYear.objects.select_related("closing_entry", "opening_entry", "closed_by").all()
+        return FiscalYear.objects.select_related(
+            "closing_entry", "opening_entry", "closed_by"
+        ).all()
+
     serializer_class = FiscalYearSerializer
     pagination_class = None  # Master data
 
@@ -393,13 +418,19 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=False, methods=['post'], url_path='(?P<year>[0-9]{4})/close')
+    @action(detail=False, methods=["post"], url_path="(?P<year>[0-9]{4})/close")
     def close(self, request, year=None):
         try:
             FiscalYearClosingService.validate_can_close(request.user, year)
-            return Response(self.get_serializer(FiscalYearClosingService.close_fiscal_year(year=int(year), user=request.user, notes=request.data.get('notes', ''))).data)
+            return Response(
+                self.get_serializer(
+                    FiscalYearClosingService.close_fiscal_year(
+                        year=int(year), user=request.user, notes=request.data.get("notes", "")
+                    )
+                ).data
+            )
         except ValidationError as e:
-            return Response({'error': str(e.message if hasattr(e, 'message') else e)}, status=400)
+            return Response({"error": str(e.message if hasattr(e, "message") else e)}, status=400)
 
     @action(detail=False, methods=["post"], url_path="(?P<year>[0-9]{4})/reopen")
     def reopen(self, request, year=None):
@@ -417,6 +448,7 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
     @action(detail=False, methods=["get"], url_path="(?P<year>[0-9]{4})/mappings")
     def list_mappings(self, request, year=None):
         from .models import FiscalYear
+
         try:
             fy = FiscalYear.objects.get(year=year)
         except FiscalYear.DoesNotExist:
@@ -447,14 +479,14 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
         try:
             fy = FiscalYear.objects.get(year=year)
         except FiscalYear.DoesNotExist:
-            return Response(
-                {"error": f"No existe el ejercicio fiscal {year}."}, status=404
-            )
+            return Response({"error": f"No existe el ejercicio fiscal {year}."}, status=404)
         instances = fy.checklist_instances.select_related("template").order_by("template__order")
         serializer = ClosingChecklistInstanceSerializer(instances, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=["patch"], url_path="(?P<year>[0-9]{4})/checklist/(?P<item_pk>[0-9]+)")
+    @action(
+        detail=False, methods=["patch"], url_path="(?P<year>[0-9]{4})/checklist/(?P<item_pk>[0-9]+)"
+    )
     def complete_checklist_item(self, request, year=None, item_pk=None):
         try:
             fy = FiscalYear.objects.get(year=year)
@@ -465,5 +497,6 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
         except ClosingChecklistInstance.DoesNotExist:
             return Response({"error": "Item de checklist no encontrado."}, status=404)
         from .services import toggle_completed_checklist_item
+
         instance = toggle_completed_checklist_item(instance, request.data, request.user)
         return Response(ClosingChecklistInstanceSerializer(instance).data)

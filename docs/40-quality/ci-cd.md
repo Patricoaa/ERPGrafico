@@ -43,7 +43,7 @@ con éxito (#483). Cada uno hace su `npm ci --legacy-peer-deps`.
 - pip install ruff==0.17.6 … pip-audit   # ruff fijado: el ratchet cuenta hallazgos
 - pip-audit                # hard gate: CVE en el entorno instalado (transitivas incluidas)
 - ruff check . --select F821 --config "lint.extend-select = []"  # hard gate: nombres indefinidos
-- python ../.github/scripts/ruff_ratchet.py --baseline 212       # ratchet fail-closed (JSON)
+- python ../.github/scripts/ruff_ratchet.py --baseline 0         # ratchet fail-closed (JSON)
 - python ../.github/scripts/ruff_diff_gate.py --base "origin/<base>"  # PR: líneas nuevas + format
 - python -m unittest discover -s ../.github/scripts/tests        # self-test del gate
 - python manage.py check
@@ -60,16 +60,17 @@ una versión nueva cambia el número.
 
 - **Ratchet fail-closed.** `ruff_ratchet.py` cuenta el array JSON de `ruff check .`. Si Ruff
   falla (código ≥2), la configuración es inválida o el JSON no parsea, el paso falla. El
-  baseline es **212** (`RUFF_BASELINE` en el workflow). Si corriges hallazgos, baja el número
-  en el mismo PR; si no, el paso emite un warning.
+  baseline es **0** (`RUFF_BASELINE` en el workflow) y no se sube: un hallazgo nuevo se corrige
+  o lleva un `# noqa` con su motivo.
 - **Gate por diff.** `ruff_diff_gate.py` solo corre en PRs y solo bloquea hallazgos en líneas
   añadidas. Tocar un archivo legacy no obliga a limpiar su deuda histórica. También ejecuta
   `ruff format --check` sobre los archivos tocados.
 - **`E501`.** Ignorado en global (3.555 hallazgos legacy); el diff gate lo reactiva para las
   líneas nuevas. `line-length = 100` aplica a código nuevo.
 - **Migraciones.** Excluidas con `extend-exclude`; no se lintean.
-- **`B` y `S`.** Se adoptan en PRs posteriores, una vez que su conteo es 0; hasta entonces no
-  están en `extend-select`. `S` complementa a Bandit (que sigue bloqueando severidad alta).
+- **`B`.** Activo (`select` en `ruff.toml`).
+- **`S`.** Se adopta en un PR posterior, una vez que su conteo es 0. Complementa a Bandit (que
+  sigue bloqueando severidad alta).
 
 En local, desde `backend/`:
 

@@ -1,12 +1,9 @@
 import logging
-
-from django.core.exceptions import ValidationError
-from django.db import transaction
-
-logger = logging.getLogger(__name__)
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
 from core.models import Attachment
@@ -24,6 +21,8 @@ from .models import (
     WorkOrderHistory,
     WorkOrderMaterial,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class BillOfMaterialsService:

@@ -6,8 +6,8 @@ import django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-from accounting.models import Account, AccountingSettings
-from contacts.models import Contact
+from accounting.models import Account, AccountingSettings  # noqa: E402  (requiere django.setup)
+from contacts.models import Contact  # noqa: E402  (requiere django.setup)
 
 
 def fix_partner_accounts():

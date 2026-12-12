@@ -11,6 +11,7 @@ from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
+from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import Warehouse
 
 from .fulfillment import freeze_fulfillment_modes, is_quick, is_stock, is_workshop, stock_shortfalls
@@ -1335,9 +1336,6 @@ class SalesService:
         invoice.save()
 
         return invoice
-
-
-from core.services.document import DocumentRegistry, DocumentService
 
 
 @DocumentRegistry.register("sales.saleorder")

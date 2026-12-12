@@ -11,7 +11,7 @@ class TestLazyFiscalYearInitialization:
     def test_journal_entry_creates_accounting_period_lazily(self):
         """
         Verifica que al guardar un JournalEntry con una fecha para la cual
-        no existe un período contable (AccountingPeriod), el sistema lo 
+        no existe un período contable (AccountingPeriod), el sistema lo
         cree automáticamente mediante "Lazy Initialization".
         """
         test_year = 2030
@@ -35,4 +35,6 @@ class TestLazyFiscalYearInitialization:
 
         # 4. Validar que el período ahora existe en la base de datos
         period_exists = AccountingPeriod.objects.filter(year=test_year, month=test_month).exists()
-        assert period_exists is True, "El sistema debió crear el período contable de forma automática (Lazy Initialization)"
+        assert period_exists is True, (
+            "El sistema debió crear el período contable de forma automática (Lazy Initialization)"
+        )
