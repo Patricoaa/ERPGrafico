@@ -30,7 +30,9 @@ class TerminalValidator:
         if allowed_ids and default_account.id not in allowed_ids:
             raise serializers.ValidationError(
                 {
-                    "default_treasury_account": "La cuenta predeterminada debe ser una de las cuentas permitidas."
+                    "default_treasury_account": (
+                        "La cuenta predeterminada debe ser una de las cuentas permitidas."
+                    )
                 }
             )
         return attrs

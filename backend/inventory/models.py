@@ -111,7 +111,8 @@ class UoMCategory(TimeStampedModel):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar la categoría de medida; las unidades históricas la siguen referenciando."
+            "Desactivar para archivar la categoría de medida; "
+            "las unidades históricas la siguen referenciando."
         ),
     )
     history = HistoricalRecords()
@@ -198,7 +199,8 @@ class UoM(TimeStampedModel):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar la unidad de medida; los productos históricos la siguen referenciando."
+            "Desactivar para archivar la unidad de medida; "
+            "los productos históricos la siguen referenciando."
         ),
     )
     history = HistoricalRecords()
@@ -259,7 +261,8 @@ class ProductAttribute(TimeStampedModel):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar el atributo; los productos históricos lo siguen referenciando."
+            "Desactivar para archivar el atributo; los "
+            "productos históricos lo siguen referenciando."
         ),
     )
     history = HistoricalRecords()
@@ -1216,7 +1219,8 @@ class Location(models.Model):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar la ubicación; los movimientos de stock históricos la siguen referenciando."
+            "Desactivar para archivar la ubicación; los "
+            "movimientos de stock históricos la siguen referenciando."
         ),
     )
 

@@ -151,7 +151,9 @@ class AccountViewSet(
         # Archivo pattern: hard DELETE not allowed, use archive/restore instead
         return Response(
             {
-                "detail": "Hard delete not allowed for Accounts. Use archive (is_active=false) instead."
+                "detail": (
+                    "Hard delete not allowed for Accounts. Use archive (is_active=false) instead."
+                )
             },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )

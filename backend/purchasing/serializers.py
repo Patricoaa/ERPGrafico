@@ -72,7 +72,10 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
             if not UoMService.validate_uom_compatibility(product.uom, uom):
                 raise serializers.ValidationError(
                     {
-                        "uom": f"La unidad '{uom.name}' no es compatible con '{product.uom.category.name}'."
+                        "uom": (
+                            f"La unidad '{uom.name}' no es compatible "
+                            f"con '{product.uom.category.name}'."
+                        )
                     }
                 )
         return data

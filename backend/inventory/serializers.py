@@ -460,7 +460,8 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
         """`retrieve` anota el producto y sus variantes en bloque; otro uso cae aquí (N+1)."""
         if not hasattr(obj, "annotated_effective_price"):
             logger.warning(
-                f"[N+1 ZERO-POLICY] effective price fallback query triggered for Product ID {obj.id}"
+                "[N+1 ZERO-POLICY] effective price fallback "
+                f"query triggered for Product ID {obj.id}"
             )
             ProductService.bulk_annotate_pricing([obj])
 

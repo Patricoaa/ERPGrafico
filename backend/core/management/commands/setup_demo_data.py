@@ -2796,7 +2796,8 @@ class Command(BaseCommand):
                     employee=emp, concept=movilidad, defaults={"amount": emp_data["movilizacion"]}
                 )
                 self.stdout.write(
-                    f"    ✓ Employee '{contact.name}' — {emp_data['position']} (${emp_data['base_salary']:,.0f})"
+                    f"    ✓ Employee '{contact.name}' — "
+                    f"{emp_data['position']} (${emp_data['base_salary']:,.0f})"
                 )
             created_employees.append(emp)
 
