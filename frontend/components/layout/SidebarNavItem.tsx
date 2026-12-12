@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react"
+import { ChevronRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { DynamicIcon } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -35,12 +35,13 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
     const showIcon = depth === 0 && (Icon || iconName)
 
     const classes = cn(
-        "group/navitem flex w-full cursor-pointer items-center gap-2 h-8 rounded-sm px-2 text-xs text-left outline-none transition-colors",
+        "group/navitem relative flex w-full cursor-pointer items-center gap-2 h-control-sm rounded-sm px-2 text-xs text-left outline-none transition-colors",
         "focus-visible:ring-2 focus-visible:ring-ring/30",
-        depth > 0 && "pl-8 text-foreground/75",
-        depth > 1 && "pl-11 text-xs text-foreground/65",
+        depth === 1 && "pl-8 text-foreground/75",
+        depth === 2 && "pl-11 text-muted-foreground",
+        depth >= 3 && "pl-14 text-muted-foreground",
         isActive
-            ? "bg-card text-foreground font-medium shadow-card"
+            ? "bg-card text-foreground font-semibold before:pointer-events-none before:absolute before:left-0 before:top-[5px] before:bottom-[5px] before:w-[3px] before:rounded-r-[3px] before:bg-primary"
             : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground",
         className,
     )
@@ -55,9 +56,13 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
             <span className="flex-1 min-w-0 truncate">{label}</span>
             {trailing}
             {isGroup && (
-                expanded
-                    ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                    : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <ChevronRight
+                    className={cn(
+                        "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+                        expanded && "rotate-90",
+                    )}
+                    aria-hidden
+                />
             )}
         </>
     )

@@ -1,6 +1,6 @@
 "use client"
 
-import { Store } from "lucide-react"
+import { ArrowUpRight, Store } from "lucide-react"
 import { Can } from "@/components/auth"
 import { SidebarNavItem } from "./SidebarNavItem"
 
@@ -14,6 +14,7 @@ export function SidebarQuickActions() {
             <SidebarNavItem
                 label="Punto de Venta"
                 icon={Store}
+                trailing={<ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
                 onClick={() => window.open("/pos", "_blank")}
             />
         </Can>

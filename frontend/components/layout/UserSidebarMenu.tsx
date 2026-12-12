@@ -27,12 +27,14 @@ interface UserSidebarMenuProps {
 }
 
 /**
- * Menú del avatar: perfil y sesión. En el panel se muestra como fila «Cuenta»;
+ * Menú del avatar: perfil y sesión. En el panel se muestra como fila con el usuario real;
  * las notificaciones viven en la Bandeja de Entrada (pestaña Avisos).
  */
 export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: UserSidebarMenuProps) {
     const { logout, user } = useAuth()
     const userLabel = user?.username || "Usuario"
+    const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ") || userLabel
+    const roleLabel = user?.groups?.[0]?.name || "Sin Rol"
 
     const rowTrigger = (
         <Button
@@ -40,8 +42,11 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
             variant="ghost"
             className="group/navitem h-control-sm w-full cursor-pointer justify-start gap-2 px-2 text-xs font-normal text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
         >
-            <Blobatar name={userLabel} className="h-4 w-4 shrink-0 rounded-full" />
-            <span className="flex-1 min-w-0 truncate text-left">Cuenta</span>
+            <Blobatar name={userLabel} className="h-4 w-4 shrink-0 rounded-full" blobatar={{ animate: "hover" }} />
+            <span className="flex min-w-0 flex-1 flex-col text-left">
+                <span className="truncate text-xs font-medium text-foreground">{displayName}</span>
+                <span className="truncate text-2xs text-muted-foreground">{roleLabel}</span>
+            </span>
         </Button>
     )
 

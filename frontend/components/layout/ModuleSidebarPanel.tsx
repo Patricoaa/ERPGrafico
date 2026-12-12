@@ -8,7 +8,7 @@ import type { NavigationConfig } from "@/components/providers/HeaderProvider"
 import { Can } from "@/components/auth"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useBranding } from "@/contexts/BrandingProvider"
-import { MODULE_ORDER, getModuleConfig, getModuleIcon } from "@/lib/module-registry"
+import { getModuleConfig, getModuleIcon } from "@/lib/module-registry"
 import { ModuleNavTree } from "./ModuleNavTree"
 import { getFallbackModuleNavigation } from "./module-nav-fallback"
 import { SidebarNavItem } from "./SidebarNavItem"
@@ -23,6 +23,12 @@ interface ModuleSidebarPanelProps {
     onProfileOpen: () => void
     onSettingsOpen?: () => void
 }
+
+const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[] = [
+    { id: "ops", moduleIds: ["sales", "contacts", "inventory", "production", "purchasing"] },
+    { id: "finance", moduleIds: ["accounting", "treasury", "finances"] },
+    { id: "admin", moduleIds: ["hr", "security"] },
+]
 
 /**
  * Panel único de navegación (ADR-0162): identidad de la empresa, módulos como primer
@@ -40,25 +46,27 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
     const toggleModule = (modId: string) => setOpenModule(expandedModule === modId ? null : modId)
 
     return (
-        <div className="w-56 shrink-0 h-full flex flex-col bg-muted/30">
-            {/* Cabecera: icono de empresa centrado; sin logo, el nombre de la empresa (Enmienda 1, ADR-0162) */}
+        <div className="w-56 shrink-0 h-full flex flex-col bg-sidebar-surface">
+            {/* Cabecera: identidad de empresa alineada a la izquierda */}
             <TooltipProvider delayDuration={0}>
-                <div className="shrink-0 h-12 flex items-center justify-center px-2">
+                <div className="shrink-0 h-12 flex items-center px-2">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Link
                                 href="/accounting/ledger?view=list"
                                 onClick={onNavigate}
                                 aria-label="Inicio"
-                                className="max-w-full h-8 rounded-sm flex items-center justify-center overflow-hidden"
+                                className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-1"
                             >
                                 {logo ? (
-                                    <div className="relative h-7 w-7 shrink-0 rounded-sm overflow-hidden">
+                                    <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-sm">
                                         <Image src={logo} alt={companyName} fill className="object-contain" />
                                     </div>
-                                ) : (
+                                ) : null}
+                                <span className="flex min-w-0 flex-col">
                                     <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">{companyName}</span>
-                                )}
+                                    <span className="min-w-0 truncate text-2xs text-muted-foreground">ERP Gráfico</span>
+                                </span>
                             </Link>
                         </TooltipTrigger>
                         <TooltipContent side="right" className="font-semibold text-xs border-border/50">{companyName}</TooltipContent>
@@ -67,40 +75,42 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
             </TooltipProvider>
 
             {/* Primer nivel = módulos como acordeones; la fila nunca navega */}
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2 py-2 flex flex-col gap-px">
-                <nav aria-label="Módulos y vistas" className="flex flex-col gap-px">
-                    {MODULE_ORDER.map(modId => {
-                        const mod = getModuleConfig(modId)
-                        if (!mod) return null
-                        const isActive = modId === currentModuleId
-                        const Icon = getModuleIcon(modId)
-                        const moduleNav = isActive && navigation?.tabs.length
-                            ? navigation
-                            : getFallbackModuleNavigation(modId)
-                        const expanded = expandedModule === modId
-                        return (
-                            <Can key={modId} permission={mod.permission}>
-                                <div className="flex flex-col gap-px">
-                                    <SidebarNavItem
-                                        label={mod.label}
-                                        icon={Icon}
-                                        isActive={isActive}
-                                        expanded={expanded}
-                                        onClick={() => toggleModule(modId)}
-                                    />
-                                    {expanded && moduleNav && (
-                                        <ModuleNavTree navigation={moduleNav} onNavigate={onNavigate} renderDepth={1} embedded />
-                                    )}
-                                </div>
-                            </Can>
-                        )
-                    })}
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2 py-2 flex flex-col gap-3">
+                <nav aria-label="Módulos y vistas" className="flex flex-col gap-3">
+                    {MODULE_CLUSTERS.map((cluster) => (
+                        <div key={cluster.id} className="flex flex-col gap-px">
+                            {cluster.moduleIds.map(modId => {
+                                const mod = getModuleConfig(modId)
+                                if (!mod) return null
+                                const isActive = modId === currentModuleId
+                                const Icon = getModuleIcon(modId)
+                                const moduleNav = isActive && navigation?.tabs.length
+                                    ? navigation
+                                    : getFallbackModuleNavigation(modId)
+                                const expanded = expandedModule === modId
+                                return (
+                                    <Can key={modId} permission={mod.permission}>
+                                        <div className="flex flex-col gap-px">
+                                            <SidebarNavItem
+                                                label={mod.label}
+                                                icon={Icon}
+                                                expanded={expanded}
+                                                onClick={() => toggleModule(modId)}
+                                            />
+                                            {expanded && moduleNav && (
+                                                <ModuleNavTree navigation={moduleNav} onNavigate={onNavigate} renderDepth={1} embedded />
+                                            )}
+                                        </div>
+                                    </Can>
+                                )
+                            })}
+                        </div>
+                    ))}
                 </nav>
             </div>
 
             {/* Pie: Punto de Venta sobre Configuración global y Cuenta */}
-            <div className="h-px bg-border/60 mx-2 shrink-0" aria-hidden />
-            <div className="shrink-0 bg-background/40 px-2 py-2 flex flex-col gap-px">
+            <div className="shrink-0 px-2 py-2 flex flex-col gap-px">
                 <SidebarQuickActions />
                 <Can permission="core.change_companysettings">
                     <SidebarNavItem

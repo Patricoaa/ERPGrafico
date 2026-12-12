@@ -51,7 +51,7 @@ describe("WorkspaceTabBar", () => {
         expect(modals.closeTab).toHaveBeenCalledWith("billing.invoice:9")
     })
 
-    it("pinta activas e inactivas con solapa de ~15°, borde parcial en las inactivas y behind muted/30", () => {
+    it("pinta activas e inactivas con solapa de ~15°, borde parcial en las inactivas y behind de superficie lateral", () => {
         modals.tabs = [tab("a.b:1", "A-1", true), tab("a.b:2", "A-2")]
         render(<WorkspaceTabBar page={page} />)
 
@@ -63,7 +63,7 @@ describe("WorkspaceTabBar", () => {
             expect(surface).toHaveClass("rounded-tr-md")
             expect(surface?.className).toContain("calc(100%_-_14px)_0")
             expect(surface?.className).toContain("calc(100%_-_9px)_3px")
-            expect(tabEl.querySelector("[data-tab-back]")).toHaveClass("bg-muted/30")
+            expect(tabEl.querySelector("[data-tab-back]")).toHaveClass("bg-sidebar-surface")
             if (isActive) {
                 expect(surface).toHaveClass("bg-card")
                 expect(surface?.className.split(/\s+/)).not.toContain("border-b")

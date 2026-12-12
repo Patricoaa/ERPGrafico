@@ -72,7 +72,7 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.queryByText("Bandeja de entrada")).toBeNull()
         const pos = screen.getByRole("button", { name: "Punto de Venta" })
         const config = screen.getByRole("link", { name: "Configuración" })
-        const cuenta = screen.getByRole("button", { name: /Cuenta/ })
+        const cuenta = screen.getByRole("button", { name: /pato/i })
         expect(screen.getByRole("button", { name: "Contabilidad" }).compareDocumentPosition(pos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         expect(pos.compareDocumentPosition(config) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         expect(config.compareDocumentPosition(cuenta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -128,12 +128,12 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.getByRole("button", { name: "Contabilidad" })).toBeInTheDocument()
     })
 
-    it("ya no lista la calculadora (vive en el riel) y mantiene Punto de Venta, Configuración y Cuenta en el pie", () => {
+    it("ya no lista la calculadora (vive en el riel) y mantiene Punto de Venta, Configuración y el usuario en el pie", () => {
         renderPanel()
         expect(screen.queryByText("Calculadora de Costos")).toBeNull()
         expect(screen.getByRole("button", { name: "Punto de Venta" })).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Configuración" })).toHaveAttribute("href", "/settings")
-        const cuenta = screen.getByRole("button", { name: /Cuenta/ })
+        const cuenta = screen.getByRole("button", { name: /pato/i })
         expect(cuenta).toBeInTheDocument()
         expect(cuenta.querySelector(".lucide-chevron-right")).toBeNull()
     })
