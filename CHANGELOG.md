@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.203](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.202...v0.4.203) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **shared:** DataCell.Progress sin resplandor verde al completar ([7d03c86](https://github.com/Patricoaa/ERPGrafico/commit/7d03c86880e00718d03165e010ff7f2c39e9ccfb))
+
+
+### ✨ Features
+
+* **entity-view:** kind núcleo dueDate — vencimiento con lectura en palabras (ADR-0208) ([4e85e3f](https://github.com/Patricoaa/ERPGrafico/commit/4e85e3f3a8e283914248f7b4d5b9e76ef6835c0c))
+* **entity-view:** Origen de asientos por excepción y semilla de avatar por username ([262fc21](https://github.com/Patricoaa/ERPGrafico/commit/262fc21f5c59c738f2b9ce5df7212160ce4bc2c1))
+
 ### [0.4.202](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.201...v0.4.202) (2026-12-12)
 
 
