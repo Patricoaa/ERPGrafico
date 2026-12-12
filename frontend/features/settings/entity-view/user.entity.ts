@@ -30,7 +30,7 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
             return all.length > 1 ? all.slice(1) : []
         }, { label: "Grupos", sortable: false }),
         isActive: f.status((u) => (u.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Inactivo" }), { label: "Estado" }),
-        contact: f.contact((u) => (u.contact ? { id: u.contact, name: fullName(u) || u.username } : null), { label: "Contacto", sortable: false }),
+        contact: f.contact((u) => (u.contact ? { id: u.contact, name: fullName(u) || u.username } : null), { label: "Contacto", sortable: false, avatar: false }),
     },
     // ADR-0158 §3. Sin `sort`: el endpoint de usuarios no ordena.
     query: {

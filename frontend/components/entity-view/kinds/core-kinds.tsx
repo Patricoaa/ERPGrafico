@@ -213,13 +213,15 @@ export function registerCoreValueKinds(): void {
         format: (v) => (v ? v.name : EMPTY),
         shrink: true,
         sortValue: (v) => v?.name ?? null,
-        render: ({ value, align }) =>
-            value ? (
-                // Without an id there is nothing to open: plain text, not a link that does nothing.
-                value.id ? <DataCell.ContactLink contactId={value.id} align={align}>{value.name}</DataCell.ContactLink> : <DataCell.Text align={align}>{value.name}</DataCell.Text>
-            ) : (
-                <DataCell.Empty align={align} />
-            ),
+        render: ({ value, options, align, surface }) => {
+            if (!value) return <DataCell.Empty align={align} />
+            // Without an id there is nothing to open: plain text, not a link that does nothing.
+            const name = value.id ? <DataCell.ContactLink contactId={value.id} align={align}>{value.name}</DataCell.ContactLink> : <DataCell.Text align={align}>{value.name}</DataCell.Text>
+            // Same seed as the contact's own card, so a contact looks the same in every table.
+            return surface === "table" && options.avatar !== false
+                ? <div className="flex min-w-0 items-center gap-2"><Avatar seed={value.name} />{name}</div>
+                : name
+        },
     })
 
     registerValueKind("stack", {

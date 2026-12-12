@@ -55,7 +55,7 @@ export interface ValueKinds {
     }
     /** Multi-axis document hub with its readable label (Gate C: same vocabulary in table and card). */
     hubStatus: { value: object | null; options: { entity: EntityLabel; caption: StatusValue; /** Table only: names the next step after the icons ("Por cobrar"; sales or purchases cycle). Off: icons alone. */ next?: "sales" | "purchases" } }
-    contact: { value: { id: number; name: string } | null; options: Record<never, never> }
+    contact: { value: { id: number; name: string } | null; options: { /** Blobatar before the name on tables (default). `false` for secondary columns. */ avatar?: boolean } }
     tags: { value: readonly string[] | null; options: { domain?: CategoryDomain } }
     progress: {
         value: { done: number; total: number } | null
