@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.221](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.220...v0.4.221) (2026-12-12)
+
+
+### ✨ Features
+
+* **layout:** refina sidebar y barra de tabs con superficie tonal ([6775ddf](https://github.com/Patricoaa/ERPGrafico/commit/6775ddf952c143dcea7179dd3626aa2b7456abf4))
+
+
+### 🧪 Testing
+
+* **layout:** actualiza contrato tipográfico para nav h-control-sm ([7f173e2](https://github.com/Patricoaa/ERPGrafico/commit/7f173e2c3852036b499e4601a0dff7d250904bda))
+
 ### [0.4.220](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.219...v0.4.220) (2026-12-12)
 
 
