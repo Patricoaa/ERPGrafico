@@ -84,7 +84,9 @@ class HrConfig(AppConfig):
                 icon="hand-coins",
                 search_fields=("employee__contact__name", "notes"),
                 short_display_template=f"{EntityPrefix.EMPLOYEE_MOVEMENT}-{{id}}",
-                display_template=f"{EntityPrefix.EMPLOYEE_MOVEMENT}-{{id}} · {{employee.contact.name}}",
+                display_template=(
+                    f"{EntityPrefix.EMPLOYEE_MOVEMENT}-{{id}} · {{employee.contact.name}}"
+                ),
                 subtitle_template="{kind} · {date}",
                 extra_info_template="{amount}",
                 list_url="/hr/movements",

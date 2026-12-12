@@ -524,12 +524,14 @@ class JournalEntry(AuditedModel):
 
             logger = logging.getLogger(__name__)
             logger.error(
-                f"check_balance FAILED for Entry {self.id} (ref: {self.reference}): Debe: {debit}, Haber: {credit}"
+                f"check_balance FAILED for Entry {self.id} (ref: "
+                f"{self.reference}): Debe: {debit}, Haber: {credit}"
             )
             items = list(self.items.all())
             for idx, item in enumerate(items):
                 logger.error(
-                    f"  Item {idx}: account_id={item.account_id} debit={item.debit} credit={item.credit}"
+                    f"  Item {idx}: account_id={item.account_id} "
+                    f"debit={item.debit} credit={item.credit}"
                 )
             raise ValidationError(
                 _("El asiento no está cuadrado. Debe: %(debit)s, Haber: %(credit)s"),
@@ -1825,7 +1827,8 @@ class ClosingChecklistTemplate(models.Model):
         default=True,
         db_index=True,
         help_text=_(
-            "Desactivar para archivar la plantilla de cierre; los cierres históricos la siguen referenciando."
+            "Desactivar para archivar la plantilla de cierre; "
+            "los cierres históricos la siguen referenciando."
         ),
     )
     created_at = models.DateTimeField(auto_now_add=True)
