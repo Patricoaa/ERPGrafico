@@ -71,6 +71,10 @@ export function ToolbarSkeleton({ hasSearch = true, actionButtons = 2 }: { hasSe
 /**
  * High-level layout skeleton mimicking the standard ERP page structure.
  * Use in loading.tsx files for consistent route transitions.
+ *
+ * `contentType="none"` draws only the chrome (tabs / toolbar) and no body. Use it in the
+ * `loading.tsx` of a route whose content is a collection: `Collection.View` is the only owner
+ * of the data body, with the silhouette of the resolved view (ADR-0209).
  */
 export function PageLayoutSkeleton({
     hasTabs = false,
@@ -82,7 +86,7 @@ export function PageLayoutSkeleton({
     hasTabs?: boolean
     tabsCount?: number
     hasToolbar?: boolean
-    contentType?: 'table' | 'card' | 'form' | 'custom'
+    contentType?: 'table' | 'card' | 'form' | 'custom' | 'none'
     children?: React.ReactNode
 }) {
     return (
@@ -96,7 +100,7 @@ export function PageLayoutSkeleton({
             <div className="space-y-4">
                 {hasToolbar && <ToolbarSkeleton />}
 
-                <div className="mt-4">
+                {contentType !== 'none' && <div className="mt-4">
                     {children || (
                         <>
                             {contentType === 'table' && (
@@ -121,7 +125,7 @@ export function PageLayoutSkeleton({
                             )}
                         </>
                     )}
-                </div>
+                </div>}
             </div>
         </div>
     )

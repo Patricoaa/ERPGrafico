@@ -284,7 +284,7 @@ Wrappers de alto nivel para rutas completas. Usar en `loading.tsx`.
 | `hasTabs` | `boolean` | `false` | Incluye `PageTabsSkeleton` |
 | `tabsCount` | `number` | `3` | Cantidad de pestañas |
 | `hasToolbar` | `boolean` | `false` | Incluye `ToolbarSkeleton` |
-| `contentType` | `'table' \| 'card' \| 'form' \| 'custom'` | `'table'` | Contenido del cuerpo |
+| `contentType` | `'table' \| 'card' \| 'form' \| 'custom' \| 'none'` | `'table'` | Contenido del cuerpo. `'none'` dibuja solo el chrome (pestañas y barra): para rutas cuyo contenido es una colección, cuyo cuerpo lo dibuja `Collection.View` (ADR-0209, Proposed) |
 | `children` | `ReactNode` | — | Reemplaza el body cuando `contentType='custom'` |
 
 #### Sub-componentes (no usar directamente en `loading.tsx`)

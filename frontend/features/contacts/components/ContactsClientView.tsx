@@ -10,7 +10,6 @@ import { useContacts } from "../hooks/useContacts"
 import { type Contact } from "../types"
 import { useRecordActions } from "@/features/_shared"
 import { useContactRecordActions } from "../hooks/useContactRecordActions"
-import { LoadingFallback } from "@/components/shared"
 import type { ContactFilters } from "@/features/contacts/types"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { contactEntity, contactViews } from "../entity-view/contact.entity"
@@ -67,7 +66,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction, initi
                 />
             </Collection.Root>
 
-            <Suspense fallback={<LoadingFallback />}>
+            <Suspense fallback={null}>
                 <EntityPanelTab label="contacts.contact" {...panel.tab}>
                     {(open) => (
                         <ContactDrawer
