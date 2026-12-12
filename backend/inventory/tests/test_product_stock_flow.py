@@ -99,7 +99,7 @@ def test_transfers_and_adjustments_excluded_from_flow(env):
 
 
 def test_stock_history_uses_every_move_not_only_the_last_100(env):
-    for i in range(120):
+    for _i in range(120):
         _move(env, "vendor", "internal", "1", on=date(2026, 1, 1))
     assert _insights(env)["stock_history"][-1]["stock"] == 120.0
 

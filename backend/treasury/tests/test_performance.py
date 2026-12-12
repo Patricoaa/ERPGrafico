@@ -19,7 +19,7 @@ def treasury_setup(db):
     account = TreasuryAccount.objects.create(name="Test Account", currency="CLP", account_type="CASH")
 
     movements = []
-    for i in range(5):
+    for _i in range(5):
         mov = TreasuryMovement.objects.create(
             movement_type="INBOUND",
             payment_method="TRANSFER",

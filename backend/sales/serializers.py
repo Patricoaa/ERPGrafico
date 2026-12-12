@@ -351,7 +351,7 @@ class SaleOrderSerializer(serializers.ModelSerializer):
         # Only include original lines (not those from notes)
         lines = [line for line in all_lines if getattr(line, "related_note_id", None) is None]
         data = [self._line_serializer.to_representation(line) for line in lines]
-        for line, row in zip(lines, data):
+        for line, row in zip(lines, data, strict=True):
             net = nets.get(line.pk, Decimal("0"))
             row["subtotal_net"] = str(net)
             row["unit_price_net"] = str((net / line.quantity).quantize(Decimal("0.01"))) if line.quantity else "0"

@@ -95,7 +95,7 @@ class InvoiceSelectorExt:
             nets = allocate_line_nets(invoice, invoice_lines)
         else:
             nets = {il.pk: Decimal(il.subtotal or 0) for il in invoice_lines}
-        for il, item in zip(invoice_lines, data):
+        for il, item in zip(invoice_lines, data, strict=True):
             net = nets.get(il.pk, Decimal("0"))
             item["subtotal_net"] = str(net)
             item["unit_price_net"] = str((net / il.quantity).quantize(Decimal("0.01"))) if il.quantity else "0"

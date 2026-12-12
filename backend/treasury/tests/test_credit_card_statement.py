@@ -15,6 +15,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 
 from accounting.models import Account, AccountType
 from treasury.models import Bank, CreditCardStatement, TreasuryAccount
@@ -76,7 +77,7 @@ def test_unique_period_per_card(card_setup):
         cut_off_date=date(2026, 6, 30),
         due_date=date(2026, 7, 25),
     )
-    with pytest.raises(Exception):  # IntegrityError
+    with pytest.raises(IntegrityError):
         CreditCardStatement.objects.create(
             card_account=card_setup["card_ta"],
             period_year=2026,

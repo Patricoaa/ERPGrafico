@@ -2458,7 +2458,7 @@ class WorkOrderService:
 
         # Validate stage
         stage_match = None
-        for choice, label in WorkOrder.Stage.choices:
+        for choice, _label in WorkOrder.Stage.choices:
             if choice == next_stage:
                 stage_match = choice
                 break

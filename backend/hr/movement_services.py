@@ -97,7 +97,11 @@ def _rebuild_pending(movement) -> None:
         specs = loans.reschedule(capital, _monthly_rate(movement), len(pending), (first.year, first.month), first.number)
         # Cada cuota nueva ocupa el lugar (número y período) de la cuota pendiente que reemplaza: puede haber
         # cuotas asignadas entre medio y sus números no se reutilizan.
-        slots = [replace(spec, number=slot.number, year=slot.year, month=slot.month) for spec, slot in zip(specs, pending)]
+        # `reschedule` puede devolver menos cuotas que pendientes si el saldo es menor que el plazo.
+        slots = [
+            replace(spec, number=slot.number, year=slot.year, month=slot.month)
+            for spec, slot in zip(specs, pending, strict=False)
+        ]
         LoanInstallment.objects.bulk_create(_specs_to_rows(movement, slots))
 
 

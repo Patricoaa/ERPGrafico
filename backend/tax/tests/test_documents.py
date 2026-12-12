@@ -26,7 +26,7 @@ def tax_env(db):
     period = TaxPeriod.objects.create(year=2026, month=8)
     declaration = F29Declaration.objects.create(tax_period=period)
     invoices = []
-    for i in range(5):
+    for _i in range(5):
         invoices.append(
             Invoice.objects.create(
                 dte_type=Invoice.DTEType.FACTURA,

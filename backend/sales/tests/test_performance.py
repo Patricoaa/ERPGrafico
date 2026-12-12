@@ -20,7 +20,7 @@ def sales_setup(db):
     customer = Contact.objects.create(name="Test Customer", tax_id="12345678-9")
 
     orders = []
-    for i in range(5):
+    for _i in range(5):
         order = SaleOrder.objects.create(
             customer=customer,
             status="DRAFT"

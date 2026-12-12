@@ -114,7 +114,7 @@ def union_page(
         source_view = views[kind]
         objects = source_view.get_queryset().filter(pk__in=pks)
         serializer = source_view.get_serializer(objects, many=True)
-        for obj, data in zip(objects, serializer.data):
+        for obj, data in zip(objects, serializer.data, strict=True):
             loaded[(kind, obj.pk)] = {**data, KIND_PARAM: kind}
     rows = [loaded[(r["u_kind"], r["u_pk"])] for r in page if (r["u_kind"], r["u_pk"]) in loaded]
     return paginator, rows

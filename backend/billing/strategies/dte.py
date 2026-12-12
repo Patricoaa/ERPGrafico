@@ -84,12 +84,13 @@ class DTEStrategy(ABC):
         """
         return set()
 
+    @abstractmethod
     def validate(self, invoice: "Invoice") -> None:
         """
         Validaciones de negocio antes de hacer POSTED.
         Lanza ``django.core.exceptions.ValidationError`` si falla.
         """
-        pass  # Por defecto no hay validación adicional
+        ...
 
     @abstractmethod
     def make_journal_entry(

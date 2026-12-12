@@ -67,7 +67,7 @@ def _posts(node: ast.AST) -> bool:
             data = node.args[0]
             return any(
                 isinstance(k, ast.Constant) and k.value == "status" and _is_posted_text(v)
-                for k, v in zip(data.keys, data.values)
+                for k, v in zip(data.keys, data.values, strict=True)
             )
         if method in READ_CALLS:
             return False
@@ -79,7 +79,7 @@ def _posts(node: ast.AST) -> bool:
     if isinstance(node, ast.Dict):
         return any(
             isinstance(k, ast.Constant) and k.value == "status" and _is_posted_enum(v)
-            for k, v in zip(node.keys, node.values)
+            for k, v in zip(node.keys, node.values, strict=True)
         )
     return False
 

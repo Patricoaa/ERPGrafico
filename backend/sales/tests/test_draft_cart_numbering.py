@@ -1,7 +1,7 @@
 """Tests for DraftCart session_local_id numbering (sequential per POS session)."""
 
 import pytest
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import User
@@ -102,7 +102,7 @@ class TestDraftCartNumbering:
         """UniqueConstraint(pos_session, session_local_id) prevents duplicates."""
         session = self._open_session()
         self._create_draft(session, session_local_id=5)
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             with transaction.atomic():
                 self._create_draft(session, session_local_id=5)
 

@@ -81,7 +81,7 @@ class Command(BaseCommand):
 
         # 6. Resumen de tipos de cuenta
         print("\n=== Resumen de Tipos de Cuenta ===")
-        for account_type, display_name in TreasuryAccount.Type.choices:
+        for account_type, _display_name in TreasuryAccount.Type.choices:
             count = TreasuryAccount.objects.filter(account_type=account_type).count()
             print(f"  {account_type}: {count}")
 

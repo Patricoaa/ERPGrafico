@@ -37,8 +37,8 @@ def _at(year, month, day):
     return datetime(year, month, day, 12, tzinfo=timezone.utc)
 
 
-def _finished(env, units="10", on=_at(2026, 3, 10), rectified=False):
-    return _ot(env, qty=units, finished_on=on, rectified=rectified)
+def _finished(env, units="10", on=None, rectified=False):
+    return _ot(env, qty=units, finished_on=on or _at(2026, 3, 10), rectified=rectified)
 
 
 # ── Rol fabricado ────────────────────────────────────────────────────────────
@@ -148,10 +148,10 @@ def _parent(env, name="Tarjeta", price="1000"):
     return parent
 
 
-def _used_in_ot(env, qty, parent, on=_at(2026, 3, 10), consumed_on=date(2026, 3, 5), component=None):
+def _used_in_ot(env, qty, parent, on=None, consumed_on=date(2026, 3, 5), component=None):
     from production.models import ProductionConsumption
 
-    wo = _ot(env, qty="1", finished_on=on, product=parent)
+    wo = _ot(env, qty="1", finished_on=on or _at(2026, 3, 10), product=parent)
     consumption = _consume(env, wo, component or env["product"], qty, cost="10")
     ProductionConsumption.objects.filter(pk=consumption.pk).update(date=consumed_on)
     return wo

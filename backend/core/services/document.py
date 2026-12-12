@@ -103,11 +103,15 @@ class DocumentService(ABC):
         WorkflowService.log_transition(order, "annul", user=user, reason=reason)
         return order
 
-    def _cancel_physical_documents(self, order, *, user, reason: str, force: bool = False):
+    def _cancel_physical_documents(  # noqa: B027  # hook opcional
+        self, order, *, user, reason: str, force: bool = False
+    ):
         """Hook para documentos físicos asociados (despachos o recepciones)."""
         pass
 
-    def _cancel_auxiliary_documents(self, order, *, user, reason: str, force: bool = False):
+    def _cancel_auxiliary_documents(  # noqa: B027  # hook opcional
+        self, order, *, user, reason: str, force: bool = False
+    ):
         """Hook opcional para documentos auxiliares (OTs de producción)."""
         pass
 

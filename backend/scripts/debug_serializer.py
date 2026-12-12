@@ -20,7 +20,7 @@ def test_serializer():
         return
 
     try:
-        EmployeePayrollPreviewSerializer(payroll).data
+        _data = EmployeePayrollPreviewSerializer(payroll).data
         print("Serializer data generated successfully")
     except Exception as e:
         print(f"Serializer failed: {str(e)}")

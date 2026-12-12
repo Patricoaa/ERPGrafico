@@ -93,8 +93,8 @@ def _table_context(block: TableBlock) -> dict[str, Any]:
 
     def row(cells) -> list[dict[str, str]]:
         return [
-            dict(zip(("text", "detail"), format_cell(cell, kind)), align=column.align)
-            for cell, kind, column in zip(cells, kinds, block.columns)
+            dict(zip(("text", "detail"), format_cell(cell, kind), strict=True), align=column.align)
+            for cell, kind, column in zip(cells, kinds, block.columns, strict=True)
         ]
 
     return {

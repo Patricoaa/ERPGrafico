@@ -65,7 +65,7 @@ class SaleTrackingService:
         if len(old_items) != len(new_items):
             steps.add(Step.CART)
             return steps
-        for before, after in zip(old_items, new_items):
+        for before, after in zip(old_items, new_items, strict=True):
             (b_rest, b_mfg), (a_rest, a_mfg) = _split_item(before), _split_item(after)
             if b_rest != a_rest:
                 steps.add(Step.CART)

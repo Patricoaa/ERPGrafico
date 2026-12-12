@@ -290,7 +290,7 @@ class PayrollService:
                 return binops[type(node.op)](ev(node.left), ev(node.right))
             if isinstance(node, ast.Compare) and all(type(op) in cmpops for op in node.ops):
                 left = ev(node.left)
-                for op, comparator in zip(node.ops, node.comparators):
+                for op, comparator in zip(node.ops, node.comparators, strict=True):
                     right = ev(comparator)
                     if not cmpops[type(op)](left, right):
                         return False

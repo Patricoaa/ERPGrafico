@@ -86,7 +86,7 @@ class GenericExcelParser(BaseParser):
             opening_balance = Decimal(0)
             closing_balance = Decimal(0)
 
-            for index, row in df.iterrows():
+            for _index, row in df.iterrows():
                 # Parsear campos obligatorios
                 date_val = get_col_val(row, col_map.get("date"))
                 desc_val = get_col_val(row, col_map.get("description"))

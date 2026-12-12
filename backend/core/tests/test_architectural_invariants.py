@@ -39,7 +39,7 @@ class TestArchitecturalInvariants:
     def get_backend_python_files(self):
         backend_dir = settings.BASE_DIR
         py_files = []
-        for root, dirs, files in os.walk(backend_dir):
+        for root, _dirs, files in os.walk(backend_dir):
             if ".venv" in root or "venv" in root or "__pycache__" in root:
                 continue
             if "migrations" in root or "tests" in root:

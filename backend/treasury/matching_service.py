@@ -845,7 +845,7 @@ class MatchingService:
                 return str(d)
 
             lines_data = []
-            for li, line in enumerate(unreconciled_lines):
+            for line in unreconciled_lines:
                 lines_data.append(
                     {
                         "id": line.id,
@@ -889,9 +889,7 @@ class MatchingService:
             all_scores = _json.loads(scores_json)
             # all_scores is flat [line0pay0, line0pay1, ..., line1pay0, ...]
             # Build lookup: scores_by_line[line_idx][payment_idx] = score_data
-            scores_by_line: List[Dict[int, Dict]] = []
-            for li in range(len(lines_data)):
-                scores_by_line.append({})
+            scores_by_line: List[Dict[int, Dict]] = [{} for _ in lines_data]
             for entry in all_scores:
                 li = entry["lineIdx"]
                 pi = entry["paymentIdx"]

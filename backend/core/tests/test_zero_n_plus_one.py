@@ -42,7 +42,7 @@ class TestInventoryNPlusOne:
 
     def test_stock_move_list(self, api_client, product, warehouse, internal_location, django_assert_max_num_queries):
         from inventory.models import StockMove
-        for i in range(N):
+        for _i in range(N):
             StockMove.objects.create(
                 product=product, uom=product.uom,
                 source_location=internal_location,
@@ -68,7 +68,7 @@ class TestInventoryNPlusOne:
 
     def test_subscription_list(self, api_client, product, supplier_contact, django_assert_max_num_queries):
         from inventory.models import Subscription
-        for i in range(N):
+        for _i in range(N):
             Subscription.objects.create(
                 product=product, supplier=supplier_contact,
                 status="ACTIVE", recurrence_period="MONTHLY",
@@ -80,7 +80,7 @@ class TestInventoryNPlusOne:
 
     def test_inventory_count_list(self, api_client, warehouse, django_assert_max_num_queries):
         from inventory.models import InventoryCount
-        for i in range(N):
+        for _i in range(N):
             InventoryCount.objects.create(
                 warehouse=warehouse, status="DRAFT",
             )
@@ -124,7 +124,7 @@ class TestSalesNPlusOne:
         django_assert_max_num_queries,
     ):
         from sales.models import SaleDelivery
-        for i in range(N):
+        for _i in range(N):
             SaleDelivery.objects.create(
                 sale_order=sale_order, warehouse=warehouse,
                 delivery_date=date.today(), status="CONFIRMED",
@@ -137,7 +137,7 @@ class TestSalesNPlusOne:
         self, api_client, sale_order, warehouse, django_assert_max_num_queries,
     ):
         from sales.models import SaleReturn
-        for i in range(N):
+        for _i in range(N):
             SaleReturn.objects.create(
                 sale_order=sale_order, warehouse=warehouse,
                 date=date.today(), status="DRAFT",
@@ -182,7 +182,7 @@ class TestTreasuryNPlusOne:
         django_assert_max_num_queries,
     ):
         from treasury.models import TreasuryMovement
-        for i in range(N):
+        for _i in range(N):
             TreasuryMovement.objects.create(
                 movement_type="INBOUND", amount=Decimal("10000"),
                 to_account=treasury_account, account=account_asset,
@@ -249,7 +249,7 @@ class TestTreasuryNPlusOne:
             treasury_account=treasury_account,
             linked_terminal_device=device,
         )
-        for i in range(N):
+        for _i in range(N):
             TerminalBatch.objects.create(
                 payment_method=pm,
                 sales_date=date.today(), settlement_date=date.today(),
@@ -298,7 +298,7 @@ class TestTreasuryNPlusOne:
         liab_cta = TreasuryAccount.objects.create(
             name="Loan Cta", account_type="LOAN", account=liab_acc,
         )
-        for i in range(N):
+        for _i in range(N):
             BankLoan.objects.create(
                 lender=bank_obj, principal=Decimal("1000000"),
                 interest_rate=Decimal("0.01"),
@@ -345,7 +345,7 @@ class TestPurchasingNPlusOne:
         self, api_client, supplier_contact, django_assert_max_num_queries,
     ):
         from purchasing.models import PurchaseOrder
-        for i in range(N):
+        for _i in range(N):
             PurchaseOrder.objects.create(
                 status="CONFIRMED", supplier=supplier_contact,
             )
@@ -381,7 +381,7 @@ class TestHrNPlusOne:
         self, api_client, employee, django_assert_max_num_queries,
     ):
         from hr.models import EmployeeMovement
-        for i in range(N):
+        for _i in range(N):
             EmployeeMovement.objects.create(
                 employee=employee, kind="ADVANCE", amount=Decimal("100000"),
                 date=date.today(), status="POSTED",

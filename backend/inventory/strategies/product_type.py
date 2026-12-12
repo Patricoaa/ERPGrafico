@@ -52,9 +52,9 @@ class ProductTypeStrategy(ABC):
         """Retorna la cuenta de costos/gastos por defecto, o None."""
         ...
 
-    def validate(self, product) -> None:
+    def validate(self, product) -> None:  # noqa: B027  # hook opcional
         """Lanza ValidationError si el producto tiene datos inconsistentes para su tipo."""
-        pass  # Por defecto sin restricciones; subclases pueden sobreescribir.
+        pass
 
     @staticmethod
     def _get_settings():

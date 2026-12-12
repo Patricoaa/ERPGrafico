@@ -50,7 +50,9 @@ def _pair(docs: list[RCVDocument], sales: list[TerminalSale]) -> dict[int, Termi
             docs_by_key[(d.issue_date, abs(d.total_amount), d.dte_type)].append(d)
     paired: dict[int, TerminalSale] = {}
     for key, group in docs_by_key.items():
-        for doc, sale in zip(group, by_key.get(key, ())):
+        # Emparejamiento parcial a propósito: se enlazan solo los documentos y ventas disponibles,
+        # aunque sus cantidades difieran.
+        for doc, sale in zip(group, by_key.get(key, ()), strict=False):
             sale.rcv_document_id = doc.id
             paired[doc.id] = sale
     return paired

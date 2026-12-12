@@ -226,7 +226,7 @@ class TestDeletionPolicyConsistency:
         Every model referenced in the deletion policy table must exist in the backend.
         """
         failures = []
-        for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
+        for entity_key, (app, model_name, _pattern) in DELETION_POLICY.items():
             try:
                 apps.get_model(app, model_name)
             except LookupError:
@@ -240,7 +240,7 @@ class TestDeletionPolicyConsistency:
         to perform the cancellation, registered in CANCEL_SERVICE_MAP.
         """
         failures = []
-        for entity_key, (app, model_name, pattern) in DELETION_POLICY.items():
+        for entity_key, (_app, _model_name, pattern) in DELETION_POLICY.items():
             if pattern != "cancelacion":
                 continue
             if entity_key not in CANCEL_SERVICE_MAP:

@@ -50,7 +50,7 @@ def env(db):
 
 def _sale_order(env, quantities=(2, 3)):
     order = SaleOrder.objects.create(customer=env["customer"], date=date(2026, 10, 1), status=SaleOrder.Status.CONFIRMED)
-    for product, qty in zip(env["products"], quantities):
+    for product, qty in zip(env["products"], quantities, strict=True):
         SaleLine.objects.create(order=order, product=product, quantity=Decimal(qty),
                                 unit_price=Decimal("1000"), tax_rate=Decimal("19"), uom=env["uom"])
     order.recalculate_totals() if hasattr(order, "recalculate_totals") else None

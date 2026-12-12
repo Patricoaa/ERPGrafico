@@ -77,7 +77,7 @@ def test_list_urls_have_frontend_routes():
         segs = [s for s in path.split("?")[0].split("/") if s]
         return any(
             len(r := [s for s in route.split("/") if s]) == len(segs)
-            and all(a == b or a.startswith("[") for a, b in zip(r, segs))
+            and all(a == b or a.startswith("[") for a, b in zip(r, segs, strict=True))
             for route in routes
         )
 

@@ -511,7 +511,7 @@ class ReconciliationService:
             # Los parsers deberían garantizar esto.
 
             current_balance = opening_balance
-            for i, line in enumerate(lines):
+            for _i, line in enumerate(lines):
                 expected = current_balance + line["credit"] - line["debit"]
                 actual = line["balance"]
 

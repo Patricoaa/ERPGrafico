@@ -50,7 +50,7 @@ def _pair_fifo_anonymous(
             groups[key].append(s)
 
     fifo_matched: dict[int, TreasuryMovement] = {}
-    for key, group_sales in groups.items():
+    for group_sales in groups.values():
         other_sale_cands = {
             m_id
             for other in unmatched_sales
@@ -69,8 +69,8 @@ def _pair_fifo_anonymous(
             continue
         sorted_sales = sorted(group_sales, key=lambda s: (s.transaction_at, s.id))
         sorted_movements = sorted([by_id[mid] for mid in pool_ids], key=lambda m: (m.created_at, m.id))
-        if all(m.id in candidates[s.id] for s, m in zip(sorted_sales, sorted_movements)):
-            for s, m in zip(sorted_sales, sorted_movements):
+        if all(m.id in candidates[s.id] for s, m in zip(sorted_sales, sorted_movements, strict=True)):
+            for s, m in zip(sorted_sales, sorted_movements, strict=True):
                 fifo_matched[s.id] = m
                 taken_m_ids.add(m.id)
 

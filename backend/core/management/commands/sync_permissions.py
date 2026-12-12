@@ -38,7 +38,7 @@ class Command(BaseCommand):
         if verbosity >= 1:
             self.stdout.write("Syncing seeded roles...")
 
-        for key, role_data in SEEDED_ROLES.items():
+        for _key, role_data in SEEDED_ROLES.items():
             group, group_created = Group.objects.get_or_create(name=role_data["name"])
 
             if group_created:
