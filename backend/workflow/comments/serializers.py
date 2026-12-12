@@ -48,7 +48,8 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_author(self, obj: Comment) -> dict | None:
         if obj.user is None:
             return None
-        return {"id": obj.user.pk, "name": display_name(obj.user)}
+        # `username` is the avatar seed (same picture as profile and POS); `user` is already loaded by the selector.
+        return {"id": obj.user.pk, "name": display_name(obj.user), "username": obj.user.get_username()}
 
     def get_text(self, obj: Comment) -> str:
         return "" if obj.is_deleted else obj.text

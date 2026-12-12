@@ -13,6 +13,8 @@ export const commentMentionSchema = z.object({
 export const commentAuthorSchema = z.object({
     id: z.number(),
     name: z.string(),
+    /** Semilla del avatar (la misma que en perfil y POS). */
+    username: z.string().optional(),
 })
 
 export const commentAttachmentSchema = z.object({

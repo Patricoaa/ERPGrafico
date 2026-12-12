@@ -5,6 +5,8 @@ import type { SubscriptionPayment } from "../analytics/subscriptionAnalysis.type
 export interface SubscriptionTableRow {
     supplier: string
     status_label: string
+    /** Raw status: only an ACTIVE subscription has a payment to be due. */
+    status: string
     frequency_label: string
     amount: number
     annualized: number
@@ -22,7 +24,7 @@ export const subscriptionRowsEntity = defineEntity<SubscriptionTableRow>()((f) =
         frequency: f.text("frequency_label", { label: "Frecuencia" }),
         amount: f.money("amount", { label: "Monto configurado" }),
         annualized: f.money("annualized", { label: "Anualizado" }),
-        nextPayment: f.date("next_payment_date", { label: "Próximo pago" }),
+        nextPayment: f.value("dueDate", (r) => ({ date: r.next_payment_date, open: r.status === "ACTIVE" }), { label: "Próximo pago", sortable: false }),
         end: f.date("end_date", { label: "Termina" }),
         lastPayment: f.money("last_payment_amount", { label: "Último pago" }),
         change: f.number("change_pct", { label: "Variación", decimals: 1, suffix: "%" }),
