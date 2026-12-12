@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.225](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.224...v0.4.225) (2026-12-12)
+
+
+### 🧪 Testing
+
+* **api:** deja sin pendientes la prueba de consultas de G43 ([#583](https://github.com/Patricoaa/ERPGrafico/issues/583)) ([a7d11b0](https://github.com/Patricoaa/ERPGrafico/commit/a7d11b0db51289369788d42cdc40bafd603da580))
+
 ### [0.4.224](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.223...v0.4.224) (2026-12-12)
 
 
