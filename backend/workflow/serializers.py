@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from core.serializers import AttachmentSerializer, UserSerializer
+from core.serializers import AttachmentSerializer
 
 from .models import (
     ApprovalPolicy,
@@ -131,7 +131,7 @@ class _GroupMinSerializer(serializers.Serializer):
 
 
 class TaskAssignmentRuleSerializer(serializers.ModelSerializer):
-    assigned_user_data = UserSerializer(source="assigned_user", read_only=True)
+    assigned_user_data = TaskUserSerializer(source="assigned_user", read_only=True)
     assigned_group_data = _GroupMinSerializer(source="assigned_group", read_only=True)
 
     class Meta:
