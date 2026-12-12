@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.218](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.217...v0.4.218) (2026-12-12)
+
+
+### 🐛 Bug Fixes
+
+* **orders:** «Crear OT» solo en líneas de taller sin OT ([#660](https://github.com/Patricoaa/ERPGrafico/issues/660)) ([eeb9ae7](https://github.com/Patricoaa/ERPGrafico/commit/eeb9ae761030357ee4d97896960d8359a518e8f6))
+
 ### [0.4.217](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.216...v0.4.217) (2026-12-12)
 
 
