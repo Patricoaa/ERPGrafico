@@ -319,7 +319,7 @@ function ColumnArrow({ wide }: { wide: boolean }) {
 /** Botón de acción inmediata; con cambios en espera queda deshabilitado y lo explica al pasar el cursor. */
 function ImmediateAction({ locked, pending, onClick, children }: { locked: boolean; pending: boolean; onClick: () => void; children: ReactNode }) {
     const button = (
-        <Button type="button" size="sm" variant="outline" disabled={locked || pending} onClick={onClick}>
+        <Button type="button" size="sm" variant="ghost" disabled={locked || pending} onClick={onClick}>
             {children}
         </Button>
     )
@@ -342,6 +342,7 @@ function FiscalMatchBanners({ group, locked }: { group: FiscalMatchDetail; locke
             {group.issue_error && (
                 <Banner
                     tone="destructive"
+                    bleed="lg"
                     title="Error al emitir"
                     actions={
                         <Can permission={CHANGE_PERMISSION}>
@@ -357,11 +358,11 @@ function FiscalMatchBanners({ group, locked }: { group: FiscalMatchDetail; locke
                 </Banner>
             )}
             {group.closed_period_alert && (
-                <Banner tone="warning" title="Cambió en un período cerrado">
+                <Banner tone="warning" bleed="lg" title="Cambió en un período cerrado">
                     Este cuadre cambió después de cerrarse su período o de emitirse su documento; revíselo.
                 </Banner>
             )}
-            {group.notice && <Banner tone="info" live="none">{group.notice}</Banner>}
+            {group.notice && <Banner tone="info" bleed="lg" live="none">{group.notice}</Banner>}
         </>
     )
 }

@@ -89,7 +89,7 @@ export function DteSettingsView({ side }: DteSettingsViewProps) {
                 className="w-full"
                 title="No se pudo cargar la configuración DTE"
                 actions={
-                    <Button type="button" variant="outline" onClick={() => void refetch()}>
+                    <Button type="button" variant="ghost" onClick={() => void refetch()}>
                         Reintentar
                     </Button>
                 }
