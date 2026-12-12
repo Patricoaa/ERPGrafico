@@ -18,7 +18,7 @@ export const bankLoanEntity = defineEntity<BankLoan>()((f) => ({
         interestRate: f.text(rate, { label: "Tasa", align: "end" }),
         outstandingBalance: f.money("outstanding_balance", { label: "Saldo Insoluto" }),
         termMonths: f.number("term_months", { label: "Plazo", suffix: "meses" }),
-        nextDueDate: f.date("next_due_date", { label: "Próx. Vto." }),
+        nextDueDate: f.value("dueDate", (l) => ({ date: l.next_due_date, open: l.status === "ACTIVE" }), { label: "Próx. Vto.", orderBy: "next_due_date" }),
         status: f.status((l) => ({ status: l.status, label: l.status_display }), { label: "Estado" }),
     },
     // ADR-0158 §3, client mode: the server filters by lender; status and text filter in the browser.

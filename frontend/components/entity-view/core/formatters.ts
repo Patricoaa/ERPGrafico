@@ -99,6 +99,29 @@ export function formatRelativeDay(value: ISODate | null | undefined, now: Date =
     return `hace ${days} d`
 }
 
+export interface DueHint {
+    text: string
+    /** `overdue`: past due; `soon`: due within 7 days (today included); `later`: more than 7 days away. */
+    tone: "overdue" | "soon" | "later"
+}
+
+/**
+ * How far a due date is, in words: "vencido hace 8 d", "vence hoy", "vence en 3 d", "en 79 d".
+ * `null` when the item is settled (`open` false) or the date is missing/invalid: a paid installment is not "overdue".
+ * Display only: text, sort and export keep the plain date. `now` is injectable for tests.
+ */
+export function dueHint(value: ISODate | null | undefined, open: boolean, now: Date = new Date()): DueHint | null {
+    if (!open || isMissing(value) || !value) return null
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value)
+    if (Number.isNaN(d.getTime())) return null
+    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+    const days = Math.round((startOf(d) - startOf(now)) / 86_400_000)
+    if (days < 0) return { text: `vencido hace ${-days} d`, tone: "overdue" }
+    if (days === 0) return { text: "vence hoy", tone: "soon" }
+    if (days <= 7) return { text: `vence en ${days} d`, tone: "soon" }
+    return { text: `en ${days} d`, tone: "later" }
+}
+
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 /**

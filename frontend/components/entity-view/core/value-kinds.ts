@@ -67,6 +67,8 @@ export interface ValueKinds {
      * (who, how much). Replaces two or three columns that repeat the same row's context.
      */
     stack: { value: { primary: string; secondary?: string | null; meta?: string | null; /** Seed of the `leading: "avatar"` picture; defaults to `primary`. Use the account name where the person also appears elsewhere. */ avatarKey?: string } | null; options: { leading?: "avatar" } }
+    /** A due date that is still open or already settled (ADR-0208). The hint under the date only exists while `open`. */
+    dueDate: { value: { date: ISODate | null | undefined; open: boolean }; options: Record<never, never> }
 }
 
 export type ValueKind = keyof ValueKinds
