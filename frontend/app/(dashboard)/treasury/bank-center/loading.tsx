@@ -4,7 +4,7 @@ export default function TreasuryBankCenterLoading() {
     return (
         <PageLayoutSkeleton
             hasToolbar
-            contentType="table"
+            contentType="none"
         />
     )
 }
