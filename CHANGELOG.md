@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.227](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.226...v0.4.227) (2026-12-12)
+
+
+### 🚀 Maintenance
+
+* **backend:** borra scripts de depuración sin referencias ([80998a0](https://github.com/Patricoaa/ERPGrafico/commit/80998a07862e817ac4819132c7458042bbdb22c6))
+
+
+### 💅 Styling
+
+* **backend:** parte las líneas largas que exige el gate por diff ([5cbfd86](https://github.com/Patricoaa/ERPGrafico/commit/5cbfd867280d3d36a7731842a1fb923ba7fdbdc1))
+
 ### [0.4.226](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.225...v0.4.226) (2026-12-12)
 
 
