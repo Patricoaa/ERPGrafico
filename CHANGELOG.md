@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.207](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.206...v0.4.207) (2026-12-12)
+
+
+### ✨ Features
+
+* **entity-view:** avatar Blobatar en columnas de contacto y sin insignias de rol por defecto ([8ccf0d0](https://github.com/Patricoaa/ERPGrafico/commit/8ccf0d0c2566e9bd85f7b0941dd8090e1fdc94bd))
+
+
+### 🧪 Testing
+
+* **contrast:** quitar contact.entity de la allowlist de iconos success ([cabf204](https://github.com/Patricoaa/ERPGrafico/commit/cabf204d9467d004133c2bc7125a194123f7fe12))
+
 ### [0.4.206](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.205...v0.4.206) (2026-12-12)
 
 
