@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.204](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.203...v0.4.204) (2026-12-12)
+
+
+### ✨ Features
+
+* suscripciones con dueDate y username del autor de comentarios como semilla de avatar ([d1fe53d](https://github.com/Patricoaa/ERPGrafico/commit/d1fe53d74ecb0dc20d71179795e1369f36c5e8ff))
+
 ### [0.4.203](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.202...v0.4.203) (2026-12-12)
 
 
