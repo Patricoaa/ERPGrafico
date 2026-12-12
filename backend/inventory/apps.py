@@ -28,96 +28,93 @@ class InventoryConfig(AppConfig):
         except ImportError:
             pass
 
-        try:
-            from core.prefix_registry import EntityPrefix
-            from core.registry import SearchableEntity, UniversalRegistry
-            from inventory.models import (
-                InventoryDocument,
-                Product,
-                StockMove,
-                Subscription,
-                Warehouse,
-            )
+        from core.prefix_registry import EntityPrefix
+        from core.registry import SearchableEntity, UniversalRegistry
+        from inventory.models import (
+            InventoryDocument,
+            Product,
+            StockMove,
+            Subscription,
+            Warehouse,
+        )
 
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=Product,
-                    label="inventory.product",
-                    title_singular="Producto",
-                    title_plural="Productos",
-                    icon="package",
-                    search_fields=("name", "code", "internal_code"),
-                    short_display_template=f"{EntityPrefix.PRODUCT}-{{id}}",
-                    display_template="{name}",
-                    subtitle_template="SKU: {code}",
-                    extra_info_template="{category.name}",
-                    list_url="/inventory/products",
-                    permission="inventory.view_product",
-                )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=Product,
+                label="inventory.product",
+                title_singular="Producto",
+                title_plural="Productos",
+                icon="package",
+                search_fields=("name", "code", "internal_code"),
+                short_display_template=f"{EntityPrefix.PRODUCT}-{{id}}",
+                display_template="{name}",
+                subtitle_template="SKU: {code}",
+                extra_info_template="{category.name}",
+                list_url="/inventory/products",
+                permission="inventory.view_product",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=StockMove,
-                    label="inventory.stockmove",
-                    title_singular="Movimiento de Stock",
-                    title_plural="Kardex",
-                    icon="arrow-right-left",
-                    search_fields=("id", "description", "adjustment_reason"),
-                    short_display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
-                    display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
-                    # No list of its own: moves are read from the stock report (kardex
-                    # drill-down); the detail is the drawer behind /d/ (ADR-0080).
-                    list_url="/inventory/operations/stock",
-                    permission="inventory.view_stockmove",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=StockMove,
+                label="inventory.stockmove",
+                title_singular="Movimiento de Stock",
+                title_plural="Kardex",
+                icon="arrow-right-left",
+                search_fields=("id", "description", "adjustment_reason"),
+                short_display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
+                display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
+                # No list of its own: moves are read from the stock report (kardex
+                # drill-down); the detail is the drawer behind /d/ (ADR-0080).
+                list_url="/inventory/operations/stock",
+                permission="inventory.view_stockmove",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=Subscription,
-                    label="inventory.subscription",
-                    title_singular="Suscripción",
-                    title_plural="Suscripciones",
-                    icon="repeat",
-                    search_fields=("product__name", "supplier__name"),
-                    short_display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}}",
-                    display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}} · {{product.name}}",
-                    subtitle_template="{supplier.name}",
-                    extra_info_template="{status}",
-                    list_url="/purchasing/subscriptions",
-                    permission="inventory.view_subscription",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=Subscription,
+                label="inventory.subscription",
+                title_singular="Suscripción",
+                title_plural="Suscripciones",
+                icon="repeat",
+                search_fields=("product__name", "supplier__name"),
+                short_display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}}",
+                display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}} · {{product.name}}",
+                subtitle_template="{supplier.name}",
+                extra_info_template="{status}",
+                list_url="/purchasing/subscriptions",
+                permission="inventory.view_subscription",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=Warehouse,
-                    label="inventory.warehouse",
-                    title_singular="Bodega",
-                    title_plural="Bodegas",
-                    icon="building-2",
-                    search_fields=("name", "code"),
-                    short_display_template="{code}",
-                    display_template="{name}",
-                    subtitle_template="Código: {code}",
-                    extra_info_template="",
-                    list_url="/inventory/operations/warehouses",
-                    permission="inventory.view_warehouse",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=Warehouse,
+                label="inventory.warehouse",
+                title_singular="Bodega",
+                title_plural="Bodegas",
+                icon="building-2",
+                search_fields=("name", "code"),
+                short_display_template="{code}",
+                display_template="{name}",
+                subtitle_template="Código: {code}",
+                extra_info_template="",
+                list_url="/inventory/operations/warehouses",
+                permission="inventory.view_warehouse",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=InventoryDocument,
-                    label="inventory.inventorydocument",
-                    title_singular="Documento de Inventario",
-                    title_plural="Documentos de Inventario",
-                    icon="file-text",
-                    search_fields=("id", "reference", "notes"),
-                    short_display_template=f"{EntityPrefix.INVENTORY_DOCUMENT}-{{id}}",
-                    display_template="{document_type_display} #{id}",
-                    subtitle_template="{partner_name}",
-                    extra_info_template="{status_display}",
-                    list_url="/inventory/operations/manual-operations",
-                    permission="inventory.view_inventorydocument",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=InventoryDocument,
+                label="inventory.inventorydocument",
+                title_singular="Documento de Inventario",
+                title_plural="Documentos de Inventario",
+                icon="file-text",
+                search_fields=("id", "reference", "notes"),
+                short_display_template=f"{EntityPrefix.INVENTORY_DOCUMENT}-{{id}}",
+                display_template="{document_type_display} #{id}",
+                subtitle_template="{partner_name}",
+                extra_info_template="{status_display}",
+                list_url="/inventory/operations/manual-operations",
+                permission="inventory.view_inventorydocument",
             )
-        except Exception:
-            pass
+        )

@@ -1,3 +1,10 @@
+import logging
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+
+logger = logging.getLogger(__name__)
+
+
 class ProductionSelectorExt:
     @staticmethod
     def get_bom_queryset(request):
@@ -74,8 +81,8 @@ class ProductionSelectorExt:
         try:
             if c.uom and obj.uom and c.uom != obj.uom:
                 quantity = UoMService.convert_quantity(Decimal(str(quantity)), c.uom, obj.uom)
-        except Exception:
-            pass
+        except (DjangoValidationError, ArithmeticError):
+            logger.warning("Unidades sin convertir: %s -> %s", c.uom, obj.uom, exc_info=True)
         return float(quantity)
 
     @staticmethod
@@ -95,8 +102,13 @@ class ProductionSelectorExt:
                         qty = UoMService.convert_quantity(
                             line.quantity, line.uom, line.component.uom
                         )
-                    except Exception:
-                        pass
+                    except (DjangoValidationError, ArithmeticError):
+                        logger.warning(
+                            "Unidades sin convertir: %s -> %s",
+                            line.uom,
+                            line.component.uom,
+                            exc_info=True,
+                        )
                 total += qty * line.component.cost_price
         if obj.yield_quantity and obj.yield_quantity > 0:
             total = total / obj.yield_quantity

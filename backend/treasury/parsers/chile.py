@@ -1,9 +1,12 @@
+import logging
 from typing import Any, Dict
 
 import pandas as pd
 from django.utils import timezone
 
 from .base import BaseParser
+
+logger = logging.getLogger(__name__)
 
 
 class BancoChileParser(BaseParser):
@@ -60,6 +63,7 @@ class BancoChileParser(BaseParser):
                         header_row = i
                         break
                 except Exception:
+                    logger.debug("Fila %s no sirve de encabezado", i, exc_info=True)
                     continue
 
             file.seek(0)

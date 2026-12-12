@@ -1,3 +1,6 @@
+import logging
+
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.functional import cached_property
 from rest_framework import serializers
 
@@ -13,6 +16,8 @@ from .models import (
     WorkOrderHistory,
     WorkOrderMaterial,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _build_sale_order_document(serializer, obj):
@@ -75,6 +80,7 @@ class WorkOrderMaterialSerializer(serializers.ModelSerializer):
 
     def get_stock_available(self, obj):
         from .selectors import ProductionSelectorExt
+
         return ProductionSelectorExt.get_stock_available(obj, self.context)
 
     def get_is_available(self, obj):
@@ -100,8 +106,10 @@ class WorkOrderMaterialSerializer(serializers.ModelSerializer):
         if obj.uom and component.uom and obj.uom != component.uom:
             try:
                 qty = UoMService.convert_quantity(obj.quantity_planned, obj.uom, component.uom)
-            except Exception:
-                pass
+            except (DjangoValidationError, ArithmeticError):
+                logger.warning(
+                    "Unidades sin convertir: %s -> %s", obj.uom, component.uom, exc_info=True
+                )
 
         cost = obj.unit_cost_snapshot
         if obj.is_outsourced and obj.unit_price > 0:
@@ -119,8 +127,10 @@ class WorkOrderMaterialSerializer(serializers.ModelSerializer):
         if obj.uom and component.uom and obj.uom != component.uom:
             try:
                 qty = UoMService.convert_quantity(obj.quantity_planned, obj.uom, component.uom)
-            except Exception:
-                pass
+            except (DjangoValidationError, ArithmeticError):
+                logger.warning(
+                    "Unidades sin convertir: %s -> %s", obj.uom, component.uom, exc_info=True
+                )
 
         cost = obj.component.cost_price
         if obj.is_outsourced and obj.unit_price > 0:
@@ -142,7 +152,9 @@ class WorkOrderInitialMaterialSerializer(serializers.Serializer):
 
     def validate(self, data):
         from .validators import ProductionValidator
+
         return ProductionValidator.validate_initial_material(data)
+
 
 class WorkOrderWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views.
@@ -187,8 +199,12 @@ class WorkOrderWriteSerializer(serializers.ModelSerializer):
         # stage_data is merged, not replaced: a client sends the keys it edits, and keys
         # written meanwhile by the server (approval, rectification snapshot…) survive.
         if "stage_data" in validated_data:
-            validated_data["stage_data"] = {**(instance.stage_data or {}), **validated_data["stage_data"]}
+            validated_data["stage_data"] = {
+                **(instance.stage_data or {}),
+                **validated_data["stage_data"],
+            }
         return super().update(instance, validated_data)
+
 
 class WorkOrderSerializer(serializers.ModelSerializer):
     consumptions = ProductionConsumptionSerializer(many=True, read_only=True)
@@ -278,10 +294,14 @@ class WorkOrderSerializer(serializers.ModelSerializer):
                 delivery_info = None
                 quantity = float((obj.stage_data or {}).get("quantity") or 0)
 
-            sale_order_info = {
-                "id": obj.sale_order.id,
-                "number": obj.sale_order.number,
-            } if obj.sale_order else None
+            sale_order_info = (
+                {
+                    "id": obj.sale_order.id,
+                    "number": obj.sale_order.number,
+                }
+                if obj.sale_order
+                else None
+            )
 
             return {
                 "kind": "SALE_ORDER",
@@ -369,6 +389,7 @@ class WorkOrderSerializer(serializers.ModelSerializer):
         uom_id = obj.stage_data.get("uom_id") if obj.stage_data else None
         if uom_id:
             from inventory.services import UoMService
+
             return UoMService.get_cached_uom_name(uom_id)
         return None
 
@@ -480,6 +501,7 @@ class WorkOrderSerializer(serializers.ModelSerializer):
             files.extend(list(obj.sale_line.attachments.all()))
 
         from core.serializers import AttachmentSerializer
+
         return AttachmentSerializer(files, many=True).data
 
     def get_workflow_tasks(self, obj):
@@ -524,15 +546,36 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkOrder
         fields = [
-            "id", "number", "display_id", "description", "status", "current_stage",
-            "is_manual", "sale_order", "sale_order_number", "sale_order_document",
+            "id",
+            "number",
+            "display_id",
+            "description",
+            "status",
+            "current_stage",
+            "is_manual",
+            "sale_order",
+            "sale_order_number",
+            "sale_order_document",
             "related_contact",
-            "product", "product_name", "quantity", "uom_name", "main_product_id",
-            "sale_customer_name", "due_date", "estimated_completion_date", "start_date",
-            "production_progress", "outsourcing_status",
-            "is_cancellable", "cancellation_limit_stage", "has_consumptions",
-            "no_materials_required", "actual_quantity_produced", "is_rectified",
-            "created_at", "updated_at",
+            "product",
+            "product_name",
+            "quantity",
+            "uom_name",
+            "main_product_id",
+            "sale_customer_name",
+            "due_date",
+            "estimated_completion_date",
+            "start_date",
+            "production_progress",
+            "outsourcing_status",
+            "is_cancellable",
+            "cancellation_limit_stage",
+            "has_consumptions",
+            "no_materials_required",
+            "actual_quantity_produced",
+            "is_rectified",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["id", "number", "status", "current_stage"]
 
@@ -668,6 +711,7 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         from .validators import ProductionValidator
+
         return ProductionValidator.validate_bom_line(data)
 
 
@@ -695,6 +739,7 @@ class BillOfMaterialsSerializer(EditLockDetailMixin, serializers.ModelSerializer
 
     def get_total_cost(self, obj):
         from .selectors import ProductionSelectorExt
+
         return ProductionSelectorExt.get_total_cost(obj)
 
     def validate(self, data):

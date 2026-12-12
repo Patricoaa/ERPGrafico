@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
@@ -17,6 +18,8 @@ from core.models import TimeStampedModel
 from core.storages import PublicMediaStorage
 from core.utils import generic_upload_path, get_current_date
 from core.validators import validate_file_size, validate_image_extension
+
+logger = logging.getLogger(__name__)
 
 
 class ProductCategory(TimeStampedModel):
@@ -974,8 +977,13 @@ class Product(models.Model):
             if line.uom and line.component.uom and line.uom != line.component.uom:
                 try:
                     qty = UoMService.convert_quantity(line.quantity, line.uom, line.component.uom)
-                except Exception:
-                    pass
+                except (ValidationError, ArithmeticError):
+                    logger.warning(
+                        "Unidades sin convertir: %s -> %s",
+                        line.uom,
+                        line.component.uom,
+                        exc_info=True,
+                    )
 
             # Use component's cost_price (weighted average)
             total_bom_cost += qty * line.component.cost_price
@@ -1408,6 +1416,8 @@ class StockMove(models.Model):
     def save(self, *args, **kwargs):
         # Validate Accounting Period is not closed
         is_new = self.pk is None
+        # La API entrega la fecha como texto: normalizarla antes de revisar el período.
+        self.date = self._meta.get_field("date").to_python(self.date)
         if not is_new:
             # Only allow update if it's internal system flag
             if not getattr(self, "_allow_update", False):
@@ -1421,34 +1431,26 @@ class StockMove(models.Model):
 
         from tax.models import AccountingPeriod
 
-        try:
-            period = AccountingPeriod.objects.filter(
-                year=self.date.year, month=self.date.month
-            ).first()
+        period = AccountingPeriod.objects.filter(year=self.date.year, month=self.date.month).first()
 
-            # Skip validation if bypass flag is set
-            if getattr(self, "_is_system_closing_entry", False):
-                pass
-            elif period and period.status == AccountingPeriod.Status.CLOSED:
-                if is_new:
-                    raise ValidationError(
-                        _(
-                            "No se puede registrar un movimiento de inventario en un periodo contable cerrado (%(period)s)."
-                        )
-                        % {"period": str(period)}
-                    )
-                else:
-                    # Stock moves should not be modified once the period is closed.
-                    raise ValidationError(
-                        _(
-                            "No se puede modificar un movimiento de inventario en un periodo contable cerrado."
-                        )
-                    )
-        except ValidationError:
-            raise
-        except Exception:
-            # Fallback if period query fails
+        # Skip validation if bypass flag is set
+        if getattr(self, "_is_system_closing_entry", False):
             pass
+        elif period and period.status == AccountingPeriod.Status.CLOSED:
+            if is_new:
+                raise ValidationError(
+                    _(
+                        "No se puede registrar un movimiento de inventario en un periodo contable cerrado (%(period)s)."
+                    )
+                    % {"period": str(period)}
+                )
+            else:
+                # Stock moves should not be modified once the period is closed.
+                raise ValidationError(
+                    _(
+                        "No se puede modificar un movimiento de inventario en un periodo contable cerrado."
+                    )
+                )
 
         super().save(*args, **kwargs)
 

@@ -1814,24 +1814,16 @@ class WorkOrderService:
         # Convert requested quantity to product's base UoM
         qty_base = Decimal(str(requested_qty))
         if qty_uom and qty_uom != product.uom:
-            try:
-                qty_base = UoMService.convert_quantity(
-                    qty_base, from_uom=qty_uom, to_uom=product.uom
-                )
-            except Exception:
-                pass
+            qty_base = UoMService.convert_quantity(qty_base, from_uom=qty_uom, to_uom=product.uom)
 
         # Convert BOM yield to product's base UoM
         bom_yield_base = active_bom.yield_quantity
         if active_bom.yield_uom and active_bom.yield_uom != product.uom:
-            try:
-                bom_yield_base = UoMService.convert_quantity(
-                    active_bom.yield_quantity,
-                    from_uom=active_bom.yield_uom,
-                    to_uom=product.uom,
-                )
-            except Exception:
-                pass
+            bom_yield_base = UoMService.convert_quantity(
+                active_bom.yield_quantity,
+                from_uom=active_bom.yield_uom,
+                to_uom=product.uom,
+            )
 
         factor = qty_base / bom_yield_base if bom_yield_base > 0 else Decimal("1")
 

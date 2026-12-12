@@ -10,8 +10,7 @@ extend-exclude = ["migrations"]
 select = ["E", "F", "I", "W", "B", "S"]
 # E501 has 3,555 legacy findings. New lines are enforced by the PR diff gate
 # (.github/scripts/ruff_diff_gate.py), which re-enables E501 for added lines only.
-# S110 / S112 (swallowed exceptions) are ignored only until #707 reviews each one.
-ignore = ["E501", "S110", "S112"]
+ignore = ["E501"]
 
 [lint.per-file-ignores]
 "__init__.py" = ["F401"] # Re-export pattern

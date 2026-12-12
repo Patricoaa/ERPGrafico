@@ -5,6 +5,7 @@ Matching Service
 Servicio para matching automático y manual de líneas de cartola con pagos.
 """
 
+import logging
 from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
@@ -20,6 +21,8 @@ from .models import (
     TerminalBatch,
     TreasuryMovement,
 )
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from .models import TreasuryAccount
@@ -960,6 +963,11 @@ class MatchingService:
                         }
                     )
                 except Exception:
+                    logger.exception(
+                        "Conciliación automática: falló la línea %s con el pago %s",
+                        line.id,
+                        payment.id,
+                    )
                     continue
         else:
             # ── Slow path: Python native scoring (fallback) ──────────────────
@@ -1008,6 +1016,11 @@ class MatchingService:
                         }
                     )
                 except Exception:
+                    logger.exception(
+                        "Conciliación automática: falló la línea %s con el pago %s",
+                        line.id,
+                        payment.id,
+                    )
                     continue
 
         if matched_count > 0:

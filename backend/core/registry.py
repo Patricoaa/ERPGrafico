@@ -119,19 +119,23 @@ class UniversalRegistry:
         for entity in cls._entities.values():
             prefix = ""
             for template_prefix in sorted(prefix_values, key=len, reverse=True):
-                if entity.short_display_template.startswith(template_prefix) or entity.short_display_template.startswith(template_prefix + "-"):
+                if entity.short_display_template.startswith(
+                    template_prefix
+                ) or entity.short_display_template.startswith(template_prefix + "-"):
                     prefix = template_prefix
                     break
-            result.append({
-                "label": entity.label,
-                "title": entity.title_singular,
-                "prefix": prefix,
-                "shortTemplate": entity.short_display_template,
-                "displayTemplate": entity.display_template,
-                "subtitleTemplate": entity.subtitle_template,
-                "icon": entity.icon,
-                "listUrl": entity.list_url,
-            })
+            result.append(
+                {
+                    "label": entity.label,
+                    "title": entity.title_singular,
+                    "prefix": prefix,
+                    "shortTemplate": entity.short_display_template,
+                    "displayTemplate": entity.display_template,
+                    "subtitleTemplate": entity.subtitle_template,
+                    "icon": entity.icon,
+                    "listUrl": entity.list_url,
+                }
+            )
         return result
 
     @classmethod
@@ -388,7 +392,8 @@ class UniversalRegistry:
 
                 # 2. Enhanced Tax/RUT/Code matching
                 is_tax_field = any(
-                    term in search_field.lower() for term in ["tax_id", "rut", "identification", "code"]
+                    term in search_field.lower()
+                    for term in ["tax_id", "rut", "identification", "code"]
                 )
                 if is_tax_field:
                     # Case A: User typed symbols (88.222), search also without them
@@ -444,16 +449,16 @@ class UniversalRegistry:
                 from django.contrib.postgres.search import SearchVector
 
                 try:
-                    instance_with_vector = instance.__class__.objects.annotate(
-                        computed_vector=SearchVector(*fts_fields, config="spanish")
-                    ).get(pk=instance.pk)
+                    with transaction.atomic():
+                        instance_with_vector = instance.__class__.objects.annotate(
+                            computed_vector=SearchVector(*fts_fields, config="spanish")
+                        ).get(pk=instance.pk)
 
-                    idx.search_vector = instance_with_vector.computed_vector
-                    idx.save()
+                        idx.search_vector = instance_with_vector.computed_vector
+                        idx.save()
                 except Exception:
-                    # Log error but don't fail indexing if vector fails (e.g. non-string fields)
-                    # We still have title/subtitle for icontains search
-                    pass
+                    # title/subtitle siguen sirviendo para la búsqueda icontains
+                    logger.warning("Sin vector de búsqueda para %s", instance.pk, exc_info=True)
 
     @classmethod
     def remove_from_index(cls, instance: models.Model) -> None:

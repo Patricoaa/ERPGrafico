@@ -510,7 +510,11 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
                             }
                         )
                     except Exception:
-                        pass
+                        logger.exception(
+                            "Conciliación automática: falló la línea %s con el pago %s",
+                            line.id,
+                            payment.id,
+                        )
 
                 processed = i + 1
                 percent = int(processed / total_unreconciled * 100)
@@ -560,7 +564,11 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
                             }
                         )
                     except Exception:
-                        pass
+                        logger.exception(
+                            "Conciliación automática: falló la línea %s con el pago %s",
+                            line.id,
+                            payment.id,
+                        )
 
                 processed = i + 1
                 percent = int(processed / total_unreconciled * 100)

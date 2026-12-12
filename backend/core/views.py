@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.cache import cache
@@ -38,6 +40,8 @@ from .services import (
     GroupService,
     UserService,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class CustomTokenRefreshView(TokenRefreshView):
@@ -100,7 +104,7 @@ def _complete_login(request, response):
             )
         ActionLoggingService.log_successful_login(request.data.get("username"), request)
     except Exception:
-        pass
+        logger.exception("No se pudo completar el registro del inicio de sesión")
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):

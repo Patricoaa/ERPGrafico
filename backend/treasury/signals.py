@@ -1,5 +1,10 @@
+import logging
+
+from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(pre_save, sender="treasury.PaymentTerminalProvider")
@@ -155,25 +160,26 @@ def cleanup_orphaned_treasury_account(sender, instance, **kwargs):
         return
 
     try:
-        account = TreasuryAccount.objects.get(pk=account_id)
+        with transaction.atomic():
+            account = TreasuryAccount.objects.get(pk=account_id)
 
-        # 2. Verificar actividad (movimientos o asientos contables)
-        has_movements = TreasuryMovement.objects.filter(
-            Q(from_account=account) | Q(to_account=account)
-        ).exists()
+            # 2. Verificar actividad (movimientos o asientos contables)
+            has_movements = TreasuryMovement.objects.filter(
+                Q(from_account=account) | Q(to_account=account)
+            ).exists()
 
-        # También chequear JournalItems por si se usó en asientos manuales
-        from accounting.models import JournalItem
+            # También chequear JournalItems por si se usó en asientos manuales
+            from accounting.models import JournalItem
 
-        has_gl_activity = JournalItem.objects.filter(account=account.account).exists()
+            has_gl_activity = JournalItem.objects.filter(account=account.account).exists()
 
-        if not has_movements and not has_gl_activity:
-            account.delete()
+            if not has_movements and not has_gl_activity:
+                account.delete()
     except TreasuryAccount.DoesNotExist:
         pass
     except Exception:
-        # No queremos que el cleanup falle y rompa la experiencia del usuario si algo sale mal
-        pass
+        # El cleanup no debe romper la operación del usuario
+        logger.exception("No se pudo limpiar la cuenta de tesorería %s", account_id)
 
 
 @receiver(post_save, sender="treasury.TreasuryMovement")

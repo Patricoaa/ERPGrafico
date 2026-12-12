@@ -804,7 +804,7 @@ class PurchasingService:
         if "return_items" in data and isinstance(data["return_items"], str):
             try:
                 data["return_items"] = json.loads(data["return_items"])
-            except Exception:
+            except json.JSONDecodeError:
                 pass
 
         serializer = NoteCreationSerializer(data=data)
