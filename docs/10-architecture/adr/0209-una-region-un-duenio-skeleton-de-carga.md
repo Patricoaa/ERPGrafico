@@ -46,7 +46,7 @@ Causas, revisadas por código sobre 63 `loading.tsx` y 50 `ClientView` con `Coll
 
 ### Implantación
 
-Estado (2026-12-12): el piloto está en `master` (#687: `/contacts`, `/sales/sessions`, `/inventory/products/categories`, `/inventory/products/attributes`, con medición en navegador en las tres primeras) y los contratos de la cabecera están enmendados. Queda el barrido de las 47 páginas de la lista `LEGACY` del test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`), que solo puede encogerse.
+Estado (2026-12-12): el piloto está en `master` (#687: `/contacts`, `/sales/sessions`, `/inventory/products/categories`, `/inventory/products/attributes`, con medición en navegador en las tres primeras) y los contratos de la cabecera están enmendados. El barrido de las 42 páginas que seguían con cuerpo de ruta terminó (#689–#693) y el test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`) ya no tiene lista de excepciones.
 
 1. Piloto en 3–4 rutas (`/contacts`, `/inventory/products/categories` y dos más, una con `defaultView: 'card'`), con medición antes/después en navegador.
 2. Si el piloto no muestra un hueco perceptible sin cuerpo mientras llega el RSC, barrido del resto (~30 hojas nuevas y ~11 archivos editados).

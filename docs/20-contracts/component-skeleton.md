@@ -59,7 +59,7 @@ export default function Loading() {
 - Next aplica el `loading.tsx` del ancestro más cercano: una ruta con colección bajo un módulo cuyo `loading.tsx` declara cuerpo se sombrea con su propia hoja solo de chrome. Un `loading.tsx` de módulo con rutas mixtas no debe declarar cuerpo.
 - **Las fronteras ancestras también cuentan.** Un `loading.tsx` envuelve la página y lo que hay debajo, no el `layout.tsx` de su mismo segmento: al navegar entre módulos, mientras llega el layout del módulo destino se ve el `loading.tsx` del dashboard (`app/(dashboard)/loading.tsx`) o del módulo. Por eso esos archivos son solo chrome; si declararan cuerpo mostrarían una silueta que no coincide con la página que llega (medido: tarjetas en cada cambio de módulo).
 - Las rutas sin colección (formularios, informes, detalle) conservan su `contentType`.
-- Un test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`) lo exige; las páginas aún sin migrar figuran en su lista `LEGACY`, que solo puede encogerse.
+- Un test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`) lo exige, sin lista de excepciones.
 
 Las rutas usan `PageLayoutSkeleton` en sus archivos `loading.tsx`. `AppShellSkeleton` (sidebar + topbar completo) está disponible como fallback de último recurso para un `loading.tsx` de raíz absoluta — actualmente no hay ninguno en uso.
 
