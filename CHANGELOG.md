@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.237](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.236...v0.4.237) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **shared:** el riel de pasos ya no dibuja la línea vertical ([12472c3](https://github.com/Patricoaa/ERPGrafico/commit/12472c3c486465b5a69bcf21be42c865b59c14e9))
+
 ### [0.4.236](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.235...v0.4.236) (2026-12-13)
 
 
