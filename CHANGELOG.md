@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.242](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.241...v0.4.242) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **search:** quita del buscador dos campos que no existen en sus modelos ([f62938d](https://github.com/Patricoaa/ERPGrafico/commit/f62938dcac5c314aa171dac34ec433d2dd8a21b9))
+
 ### [0.4.241](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.240...v0.4.241) (2026-12-13)
 
 
