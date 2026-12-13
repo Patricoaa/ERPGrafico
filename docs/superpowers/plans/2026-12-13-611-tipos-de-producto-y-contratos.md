@@ -211,11 +211,11 @@ react-hook-form, entity-view.
 
 ### Task 2.1: Inventario previo en el dev server (sin PR)
 
-- [ ] Mutagen conectado; luego, en el contenedor: contar productos por tipo, contratos activos por
+- [x] Mutagen conectado; luego, en el contenedor: contar productos por tipo, contratos activos por
   producto, categorías mixtas (categoría con productos de más de un tipo) y si
   `default_subscription_expense_account` / `default_consumable_account` difieren de las de servicio y
   gasto general.
-- [ ] Anotar el resultado en el issue #611.
+- [x] Anotar el resultado en el issue #611.
 
 ### Task 2.2: Migración de datos de tipos (PR 9)
 
@@ -226,14 +226,14 @@ react-hook-form, entity-view.
   `track_inventory`), `accounting/models.py` (retirar 2 cuentas de suscripción; renombrar la de
   consumibles).
 
-- [ ] `CONSUMABLE` → `STORABLE`, `track_inventory=False`.
-- [ ] `SUBSCRIPTION` → `SERVICE`.
-- [ ] Cuentas: si un producto migrado tenía como cuenta efectiva la de suscripción y su categoría no
+- [x] `CONSUMABLE` → `STORABLE`, `track_inventory=False`.
+- [x] `SUBSCRIPTION` → `SERVICE`.
+- [~] Cuentas: si un producto migrado tenía como cuenta efectiva la de suscripción y su categoría no — descartado: sin migración de datos (2026-12-13).
   tiene `expense_account`: categoría solo de esos productos → se le asigna; categoría mixta → se crea
   subcategoría «<categoría> · contratos» y se reporta.
-- [ ] Usar `QuerySet.update` (salta `edit_policy`) y crear filas de historial con motivo «ADR-0215».
-- [ ] Repetir el test de caracterización: mismos asientos.
-- [ ] Reversa: la migración guarda `(id, tipo_anterior)` en una tabla temporal hasta la fase 3.
+- [~] Usar `QuerySet.update` (salta `edit_policy`) y crear filas de historial con motivo «ADR-0215». — descartado: sin migración de datos (2026-12-13).
+- [x] Repetir el test de caracterización: mismos asientos.
+- [~] Reversa: la migración guarda `(id, tipo_anterior)` en una tabla temporal hasta la fase 3. — descartado: sin migración de datos (2026-12-13).
 
 ### Task 2.3: Retirar campos de suscripción del producto (PR 10)
 
@@ -253,14 +253,15 @@ react-hook-form, entity-view.
   `ProductClientView.tsx:152,315-325`.
 - Docs: ADR-0144 y ADR-0148 (segmentos), `docs/00-context/domain-glossary.md`, `docs/20-contracts/state-map.md`.
 
-- [ ] Backend: `ruff check` + `ruff format --check` en lo tocado; `pytest inventory purchasing billing sales accounting production`.
-- [ ] Frontend: type-check, lint, tests de inventory/purchasing/pos/billing/settings.
-- [ ] Demo: `setup_demo_data` en una base limpia sin errores.
+- [x] Backend: `ruff check` + `ruff format --check` en lo tocado; `pytest inventory purchasing billing sales accounting production`.
+- [x] Frontend: type-check, lint, tests de inventory/purchasing/pos/billing/settings.
+- [x] Demo: `setup_demo_data` en una base limpia sin errores.
 
 ### Task 2.4: Limpieza (PR 11, después de una semana en el dev server)
 
-- [ ] Eliminar la tabla temporal de reversa y el comando de migración.
-- [ ] ADR-0215 → Accepted (si no lo estaba) y cerrar #611.
+- [x] Sin tabla de reversa ni comando: el usuario decidió no migrar datos (2026-12-13), los ambientes se re-siembran.
+- [x] ADR-0215 → Accepted (en #725).
+- [ ] Cerrar #611 al mergear #724 y #725.
 
 ## Fase 3 (opcional, fuera de este plan)
 
