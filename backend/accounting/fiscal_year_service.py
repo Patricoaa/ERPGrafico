@@ -5,7 +5,6 @@ Handles:
 1. Preview of closing (what will happen)
 2. Execute closing (generate closing journal entry)
 3. Reopen (reverse closing entry)
-4. Generate opening entry for next year (optional)
 """
 
 from datetime import date
@@ -297,10 +296,6 @@ class FiscalYearClosingService:
         fiscal_year.notes = notes
         fiscal_year.save()
 
-        # Automáticamente generar el asiento de apertura para el siguiente ejercicio
-        # que re-clasificará las utilidades del ejercicio cerrado a resultados acumulados.
-        FiscalYearClosingService.generate_opening_entry(year, user)
-
         return fiscal_year
 
     # ---------------------------------------------------------------
@@ -364,21 +359,29 @@ class FiscalYearClosingService:
         # --- 3. Entry Reversals ---
         # Reverse opening entry (for year + 1)
         if fiscal_year.opening_entry:
-            if fiscal_year.opening_entry.status == JournalEntry.Status.POSTED:
+            if fiscal_year.opening_entry.status in (
+                JournalEntry.Status.POSTED,
+                JournalEntry.Status.CLOSED,
+            ):
                 JournalEntryService.reverse_entry(
                     fiscal_year.opening_entry,
                     description=f"Reverso Apertura {year + 1} (por reapertura Ej. {year})",
                     allow_automatic=True,
+                    reversal_date=fiscal_year.opening_entry.date,
                 )
             fiscal_year.opening_entry = None
 
         # Reverse closing entry (for current year)
         if fiscal_year.closing_entry:
-            if fiscal_year.closing_entry.status == JournalEntry.Status.POSTED:
+            if fiscal_year.closing_entry.status in (
+                JournalEntry.Status.POSTED,
+                JournalEntry.Status.CLOSED,
+            ):
                 JournalEntryService.reverse_entry(
                     fiscal_year.closing_entry,
                     description=f"Reverso Cierre Ejercicio {year}",
                     allow_automatic=True,
+                    reversal_date=fiscal_year.closing_entry.date,
                 )
             fiscal_year.closing_entry = None
 
@@ -391,174 +394,6 @@ class FiscalYearClosingService:
         fiscal_year.closed_at = None
         fiscal_year.closed_by = None
         fiscal_year.save()
-
-        return fiscal_year
-
-    # ---------------------------------------------------------------
-    # 4. GENERATE OPENING ENTRY — Optional
-    # ---------------------------------------------------------------
-    @staticmethod
-    @transaction.atomic
-    def generate_opening_entry(year: int, user) -> FiscalYear:
-        """
-        Generates an opening entry for the fiscal year AFTER the given year.
-        This transfers all balance sheet account balances (Assets, Liabilities,
-        Equity) as of Dec 31 of `year` into a single entry dated Jan 1 of year+1.
-
-        This is optional — the system calculates balances in real time,
-        but some accountants prefer explicit opening entries.
-
-        Returns:
-            FiscalYear instance (of the closed year)
-        """
-        try:
-            fiscal_year = FiscalYear.objects.get(year=year)
-        except FiscalYear.DoesNotExist as err:
-            raise ValidationError(f"No existe un ejercicio fiscal para el año {year}.") from err
-
-        if fiscal_year.status != FiscalYear.Status.CLOSED:
-            raise ValidationError(
-                "El ejercicio fiscal debe estar cerrado antes de generar "
-                "un asiento de apertura para el siguiente año."
-            )
-
-        if fiscal_year.opening_entry:
-            raise ValidationError(
-                "Ya existe un asiento de apertura para este ejercicio. "
-                # noqa: B904  # cadenas de excepciones preservadas
-                # handler: raise from err
-                "Reabra el ejercicio y ciérrelo nuevamente si necesita regenerarlo."
-            )
-
-        end_date = date(year, 12, 31)
-
-        from tax.models import AccountingPeriod
-
-        first_period = AccountingPeriod.objects.filter(year=year + 1).order_by("month").first()
-        entry_month = first_period.month if first_period else 1
-        opening_date = date(year + 1, entry_month, 1)
-
-        # Get all balance sheet leaf accounts with non-zero balances
-        balance_types = [AccountType.ASSET, AccountType.LIABILITY, AccountType.EQUITY]
-        leaf_accounts = list(
-            Account.objects.filter(
-                account_type__in=balance_types,
-                children__isnull=True,  # Only leaf accounts
-            ).order_by("code")
-        )
-
-        if leaf_accounts:
-            balance_map = {
-                r["account_id"]: r
-                for r in JournalItem.objects.filter(
-                    account_id__in=[a.id for a in leaf_accounts],
-                    entry__status__in=JournalEntry.balance_affecting_statuses(),
-                    entry__date__lte=end_date,
-                )
-                .values("account_id")
-                .annotate(total_debit=Sum("debit"), total_credit=Sum("credit"))
-            }
-        else:
-            balance_map = {}
-
-        opening_entry = JournalEntry(
-            date=opening_date,
-            description=f"Asiento de Apertura {year + 1}",
-            reference=f"APERTURA-{year + 1}",
-            status=JournalEntry.Status.DRAFT,
-        )
-        opening_entry._is_system_closing_entry = True
-        opening_entry.is_manual = False
-        opening_entry.save()
-
-        settings = AccountingSettings.get_solo()
-        current_earnings_acc = settings.partner_current_year_earnings_account
-        retained_earnings_acc = settings.partner_retained_earnings_account
-
-        items = []
-
-        for account in leaf_accounts:
-            # Calculate accumulated balance up to end_date
-            result = balance_map.get(account.id) or {}
-
-            total_debit = result.get("total_debit") or Decimal("0")
-            total_credit = result.get("total_credit") or Decimal("0")
-
-            if total_debit == 0 and total_credit == 0:
-                continue
-
-            target_account = (
-                retained_earnings_acc
-                if account == current_earnings_acc and retained_earnings_acc
-                else account
-            )
-
-            label = f"Apertura {target_account.code} {target_account.name}"
-            if account == current_earnings_acc and retained_earnings_acc:
-                label = f"Traslado de Utilidad Ej. {year}"
-
-            # For balance sheet accounts, the opening entry carries the
-            # accumulated balance forward
-            if account.account_type in [AccountType.ASSET]:
-                # Assets: debit-normal → opening debit = balance
-                net = total_debit - total_credit
-                if net > 0:
-                    items.append(
-                        JournalItem(
-                            entry=opening_entry,
-                            account=target_account,
-                            label=label,
-                            debit=net,
-                            credit=Decimal("0"),
-                        )
-                    )
-                elif net < 0:
-                    items.append(
-                        JournalItem(
-                            entry=opening_entry,
-                            account=target_account,
-                            label=label,
-                            debit=Decimal("0"),
-                            credit=abs(net),
-                        )
-                    )
-            else:
-                # Liabilities & Equity: credit-normal → opening credit = balance
-                net = total_credit - total_debit
-                if net > 0:
-                    items.append(
-                        JournalItem(
-                            entry=opening_entry,
-                            account=target_account,
-                            label=label,
-                            debit=Decimal("0"),
-                            credit=net,
-                        )
-                    )
-                elif net < 0:
-                    items.append(
-                        JournalItem(
-                            entry=opening_entry,
-                            account=target_account,
-                            label=label,
-                            debit=abs(net),
-                            credit=Decimal("0"),
-                        )
-                    )
-
-        if not items:
-            raise ValidationError(
-                "No hay saldos de cuentas de balance para generar asiento de apertura."
-            )
-
-        JournalItem.objects.bulk_create(items)
-
-        # Post the entry
-        JournalEntryService.post_entry(opening_entry)
-
-        # Link to fiscal year
-        fiscal_year.opening_entry = opening_entry
-        fiscal_year.save(update_fields=["opening_entry", "updated_at"])
 
         return fiscal_year
 

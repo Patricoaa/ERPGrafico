@@ -12,16 +12,13 @@ import pytest
 from accounting.fiscal_year_service import FiscalYearClosingService
 from accounting.models import (
     Account,
-    AccountingSettings,
     AccountType,
     Budget,
     BudgetItem,
-    FiscalYear,
     JournalEntry,
     JournalItem,
 )
 from accounting.services import BudgetService, JournalEntryService
-from tax.models import AccountingPeriod
 
 
 @pytest.fixture
@@ -33,17 +30,25 @@ def user(db):
 
 @pytest.mark.django_db
 def test_execution_report_bounded_queries(django_assert_max_num_queries):
-    budget = Budget.objects.create(name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
+    budget = Budget.objects.create(
+        name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
+    )
     income = Account.objects.create(name="Ventas", code="4.1.01", account_type=AccountType.INCOME)
     expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
-    BudgetItem.objects.create(budget=budget, account=income, year=2026, month=6, amount=Decimal("1000"))
-    BudgetItem.objects.create(budget=budget, account=expense, year=2026, month=6, amount=Decimal("500"))
-
-    entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops"
+    BudgetItem.objects.create(
+        budget=budget, account=income, year=2026, month=6, amount=Decimal("1000")
     )
-    JournalItem.objects.create(entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200"))
-    JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0"))
+    BudgetItem.objects.create(
+        budget=budget, account=expense, year=2026, month=6, amount=Decimal("500")
+    )
+
+    entry = JournalEntry.objects.create(date=date(2026, 6, 15), description="Ops")
+    JournalItem.objects.create(
+        entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200")
+    )
+    JournalItem.objects.create(
+        entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0")
+    )
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("900"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -65,13 +70,17 @@ def test_variance_report_tree_shape_and_bounded_queries(django_assert_max_num_qu
     child = Account.objects.create(
         name="Ventas", code="4.1", account_type=AccountType.INCOME, parent=group
     )
-    budget = Budget.objects.create(name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
-    BudgetItem.objects.create(budget=budget, account=child, year=2026, month=7, amount=Decimal("500"))
-
-    entry = JournalEntry.objects.create(
-        date=date(2026, 7, 10), description="Ops"
+    budget = Budget.objects.create(
+        name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
     )
-    JournalItem.objects.create(entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600"))
+    BudgetItem.objects.create(
+        budget=budget, account=child, year=2026, month=7, amount=Decimal("500")
+    )
+
+    entry = JournalEntry.objects.create(date=date(2026, 7, 10), description="Ops")
+    JournalItem.objects.create(
+        entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600")
+    )
     cash = Account.objects.create(name="Caja", code="9.1", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("600"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -96,12 +105,12 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
     acc1 = Account.objects.create(name="Ventas A", code="4.1.01", account_type=AccountType.INCOME)
     acc2 = Account.objects.create(name="Ventas B", code="4.1.02", account_type=AccountType.INCOME)
     expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
-    entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops"
-    )
+    entry = JournalEntry.objects.create(date=date(2026, 6, 15), description="Ops")
     JournalItem.objects.create(entry=entry, account=acc1, debit=Decimal("0"), credit=Decimal("400"))
     JournalItem.objects.create(entry=entry, account=acc2, debit=Decimal("0"), credit=Decimal("150"))
-    JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0"))
+    JournalItem.objects.create(
+        entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0")
+    )
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("450"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -119,51 +128,3 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
             AccountType.EXPENSE, date(2026, 1, 1), date(2026, 12, 31)
         )
     assert {a["code"]: a["balance"] for a in expenses} == {"5.1.01": 100.0}
-
-
-@pytest.mark.django_db
-def test_generate_opening_entry_bounded_queries(user, django_assert_max_num_queries):
-    from django.core.cache import cache
-
-    cache.clear()
-
-    settings = AccountingSettings.get_solo()
-    settings.partner_current_year_earnings_account = Account.objects.create(
-        name="Utilidad del Ejercicio", code="3.4.01", account_type=AccountType.EQUITY
-    )
-    settings.partner_retained_earnings_account = Account.objects.create(
-        name="Resultados Acumulados", code="3.4.02", account_type=AccountType.EQUITY
-    )
-    settings.save()
-
-    asset1 = Account.objects.create(name="Caja", code="1.1.01", account_type=AccountType.ASSET)
-    asset2 = Account.objects.create(name="Banco", code="1.1.02", account_type=AccountType.ASSET)
-    capital = Account.objects.create(name="Capital", code="3.1.01", account_type=AccountType.EQUITY)
-    entry = JournalEntry.objects.create(
-        date=date(2026, 12, 20), description="Ops"
-    )
-    JournalItem.objects.create(entry=entry, account=asset1, debit=Decimal("300"), credit=Decimal("0"))
-    JournalItem.objects.create(entry=entry, account=asset2, debit=Decimal("200"), credit=Decimal("0"))
-    JournalItem.objects.create(entry=entry, account=capital, debit=Decimal("0"), credit=Decimal("500"))
-    JournalEntryService.post_entry(entry)
-
-    AccountingPeriod.objects.create(year=2027, month=1)
-    fiscal_year = FiscalYear.objects.create(
-        year=2026,
-        start_date=date(2026, 1, 1),
-        end_date=date(2026, 12, 31),
-        status=FiscalYear.Status.CLOSED,
-    )
-
-    # Ceiling measured on Postgres (CI and production): the full-text search index adds a fixed
-    # ~6 queries there that SQLite skips. Constant in the number of accounts (checked 5 vs 11).
-    # Numbering an entry locks and updates JournalEntrySequence inside a savepoint (ADR-0187): +3 per entry.
-    with django_assert_max_num_queries(48):
-        result = FiscalYearClosingService.generate_opening_entry(2026, user)
-
-    assert result.id == fiscal_year.id
-    result.refresh_from_db()
-    assert result.opening_entry is not None
-    item_accounts = {i.account_id for i in result.opening_entry.items.all()}
-    assert asset1.id in item_accounts
-    assert asset2.id in item_accounts

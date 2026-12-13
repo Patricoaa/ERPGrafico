@@ -109,7 +109,13 @@ class JournalEntryService:
 
     @staticmethod
     @transaction.atomic
-    def reverse_entry(entry: JournalEntry, description=None, allow_automatic=False):
+    def reverse_entry(
+        entry: JournalEntry, description=None, allow_automatic=False, reversal_date=None
+    ):
+        """
+        Mirrors a posted entry. An annulment is dated today (default); pass `reversal_date`
+        when the reversal must cancel the original inside its own period.
+        """
         if entry.status not in [JournalEntry.State.POSTED, JournalEntry.State.CLOSED]:
             raise ValidationError("Solo se pueden reversar asientos publicados o cerrados.")
 
@@ -126,7 +132,7 @@ class JournalEntryService:
 
         # 1. Create reversal entry linked to original
         reversal = JournalEntry.objects.create(
-            date=timezone.localdate(),
+            date=reversal_date or timezone.localdate(),
             description=description or GlosaBuilder.build_reversal(entry.description),
             status=JournalEntry.State.DRAFT,
             reversal_of=entry,
