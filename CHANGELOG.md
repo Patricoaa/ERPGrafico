@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.246](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.245...v0.4.246) (2026-12-13)
+
+
+### ✨ Features
+
+* **accounting:** botones por sección en el F29 y asistente de banco en modal ([54f16b8](https://github.com/Patricoaa/ERPGrafico/commit/54f16b8e3f5b4fba8458add4e0d8cf0c84731685))
+
 ### [0.4.245](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.244...v0.4.245) (2026-12-13)
 
 
