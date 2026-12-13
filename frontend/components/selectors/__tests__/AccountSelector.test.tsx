@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
 const ACCOUNT = { id: 1, code: "1.1.01", name: "Documentos y cuentas por cobrar a clientes nacionales", account_type: "ASSET" }
 vi.mock("@/hooks/useAccountSearch", () => ({
@@ -26,5 +27,13 @@ describe("AccountSelector inline", () => {
     it("sin error no se marca", () => {
         render(<AccountSelector variant="inline" ariaLabel="CxC Clientes" value="1" onChange={vi.fn()} />)
         expect(trigger()).not.toHaveAttribute("aria-invalid")
+    })
+})
+
+describe("AccountSelector codePrefix", () => {
+    it("ofrece solo las cuentas de la rama pedida", async () => {
+        render(<AccountSelector label="Cuenta" codePrefix="2.1" onChange={vi.fn()} />)
+        await userEvent.click(screen.getByRole("combobox"))
+        expect(screen.queryByText(ACCOUNT.name)).not.toBeInTheDocument()
     })
 })

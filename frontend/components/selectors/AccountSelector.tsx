@@ -19,6 +19,8 @@ interface AccountSelectorProps {
     onChange: (value: string | null) => void
     placeholder?: string
     accountType?: string | string[]
+    /** Only accounts whose code starts with this prefix (a branch of the chart of accounts). */
+    codePrefix?: string
     showAll?: boolean
     isReconcilable?: boolean
     disabled?: boolean
@@ -33,7 +35,7 @@ interface AccountSelectorProps {
     ariaDescribedBy?: string
 }
 
-export function AccountSelector({ value, onChange, placeholder = "Seleccionar...", accountType, showAll = false, isReconcilable, disabled = false, required, label, error, className, variant = 'standalone', ariaLabel, ariaDescribedBy }: AccountSelectorProps) {
+export function AccountSelector({ value, onChange, placeholder = "Seleccionar...", accountType, codePrefix, showAll = false, isReconcilable, disabled = false, required, label, error, className, variant = 'standalone', ariaLabel, ariaDescribedBy }: AccountSelectorProps) {
     const [open, setOpen] = useState(false)
     const [modalOpen, setModalOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState("")
@@ -56,8 +58,8 @@ export function AccountSelector({ value, onChange, placeholder = "Seleccionar...
             }
             // For journal entries, only show leaf accounts
             return a.is_selectable !== false && isReconcilableMatch;
-        })
-    }, [allAccounts, showAll, isReconcilable])
+        }).filter((a: Account) => !codePrefix || a.code.startsWith(codePrefix))
+    }, [allAccounts, showAll, isReconcilable, codePrefix])
 
     // 2. Filter by type if provided
     const typedAccounts = useMemo(() => {

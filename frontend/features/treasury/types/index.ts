@@ -106,6 +106,7 @@ export interface TreasuryAccountProvisionPayload {
     account_type: TreasuryAccountType
     bank?: number | null
     account_number?: string | null
+    card_number?: string | null
     credit_limit?: number | null
     tenders: string[]
     usage: 'sales' | 'purchases' | 'both'
