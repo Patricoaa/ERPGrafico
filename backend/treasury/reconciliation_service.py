@@ -18,6 +18,8 @@ from .models import BankStatement, BankStatementLine, TreasuryAccount
 from .parsers import GenericCSVParser
 from .parsers.formats import get_available_formats, get_parser_config
 
+MAX_SKIPPED_ROW_WARNINGS = 10
+
 
 class ReconciliationService:
     """
@@ -81,6 +83,15 @@ class ReconciliationService:
             statement_month=statement_month,
             statement_year=statement_year,
         )
+
+    @staticmethod
+    def _set_period_end(
+        parser_config: Dict[str, Any], month: Optional[int], year: Optional[int]
+    ) -> None:
+        if month and year:
+            parser_config["period_end"] = date_type(
+                year, month, calendar.monthrange(year, month)[1]
+            )
 
     @staticmethod
     def dry_run_from_request(request):
@@ -162,6 +173,8 @@ class ReconciliationService:
                 f"Este archivo ya fue importado (cartola #{existing.pk}). "
                 "No es posible reimportar un archivo ya procesado."
             )
+
+        ReconciliationService._set_period_end(parser_config, statement_month, statement_year)
 
         # Parsear archivo
         try:
@@ -310,6 +323,8 @@ class ReconciliationService:
                 {"line": None, "message": "Este archivo ya ha sido importado anteriormente."}
             )
 
+        ReconciliationService._set_period_end(parser_config, statement_month, statement_year)
+
         # Parsear archivo
         try:
             parsed_data = ReconciliationService.parse_file(file, parser_config)
@@ -436,6 +451,19 @@ class ReconciliationService:
         # Validar que tenga líneas
         if not parsed_data.get("lines"):
             errors.append("La cartola no contiene líneas de transacciones")
+
+        skipped_rows = parsed_data.get("metadata", {}).get("skipped_rows", [])
+        if skipped_rows:
+            first = skipped_rows[0]
+            detail = f"Se descartaron {len(skipped_rows)} filas del archivo"
+            if not parsed_data.get("lines"):
+                errors.append(f"{detail}. Fila {first['row']}: {first['reason']}")
+            warnings.extend(
+                {"line": s["row"], "message": f"Fila {s['row']} descartada: {s['reason']}"}
+                for s in skipped_rows[:MAX_SKIPPED_ROW_WARNINGS]
+            )
+            if len(skipped_rows) > MAX_SKIPPED_ROW_WARNINGS:
+                warnings.append({"line": None, "message": detail})
 
         # Validar balances
         opening_balance = parsed_data.get("opening_balance", Decimal("0"))

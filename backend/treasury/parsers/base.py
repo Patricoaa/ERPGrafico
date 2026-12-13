@@ -95,7 +95,7 @@ class BaseParser(ABC):
 
         value_str = str(value).strip()
 
-        # Formatos comunes en Chile, incluyendo sin año
+        # Formatos comunes en Chile. Solo con año: strptime sin año falla desde Python 3.15.
         formats = [
             date_format,
             "%d-%m-%Y",
@@ -104,24 +104,85 @@ class BaseParser(ABC):
             "%d.%m.%Y",
             "%d-%m-%y",
             "%d/%m/%y",
-            "%d/%m",
-            "%d-%m",
-            "%d.%m",
-            "%m/%d",
-            "%m-%d",
         ]
 
         for fmt in formats:
+            if "%y" not in fmt.lower():
+                continue
             try:
-                dt = datetime.strptime(value_str, fmt)
-                # Si el año es 1900, significa que se usó un formato sin año
-                if dt.year == 1900:
-                    dt = dt.replace(year=timezone.now().year)
-                return dt.date()
+                return datetime.strptime(value_str, fmt).date()
             except (ValueError, TypeError):
                 continue
 
+        return self._complete_year(value_str)
+
+    def _complete_year(self, value_str: str) -> Optional[date]:
+        """
+        Completa el año de una fecha "día/mes": el más reciente que no pase del fin
+        del período de la cartola (o de hoy, si no se indicó período).
+        """
+        match = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})", value_str)
+        if not match:
+            return None
+
+        first, second = int(match[1]), int(match[2])
+        reference = self.config.get("period_end") or timezone.localdate()
+
+        for day, month in ((first, second), (second, first)):
+            for year in (reference.year, reference.year - 1):
+                try:
+                    candidate = date(year, month, day)
+                except ValueError:
+                    continue
+                if candidate <= reference:
+                    return candidate
+
         return None
+
+    def build_statement(
+        self,
+        lines: List[Dict[str, Any]],
+        opening_balance: Optional[Decimal] = None,
+        closing_balance: Optional[Decimal] = None,
+    ) -> Dict[str, Any]:
+        """
+        Ordena las líneas cronológicamente y completa los saldos que el banco no informa
+        (línea con ``balance`` en None).
+        """
+        # Si el archivo viene en orden inverso (más reciente primero), lo invertimos
+        if len(lines) > 1 and lines[0]["transaction_date"] > lines[-1]["transaction_date"]:
+            lines.reverse()
+
+        if opening_balance is None:
+            movements = Decimal("0")
+            opening_balance = Decimal("0")
+            for line in lines:
+                movements += line["credit"] - line["debit"]
+                if line["balance"] is not None:
+                    opening_balance = line["balance"] - movements
+                    break
+
+        running = opening_balance
+        for line in lines:
+            running += line["credit"] - line["debit"]
+            if line["balance"] is None:
+                line["balance"] = running
+            else:
+                running = line["balance"]
+
+        return {
+            "statement_date": lines[-1]["transaction_date"] if lines else timezone.localdate(),
+            "opening_balance": opening_balance,
+            "closing_balance": running if closing_balance is None else closing_balance,
+            "lines": lines,
+        }
+
+    @staticmethod
+    def balance_marker(description: str) -> Optional[str]:
+        """Filas que informan un saldo y no son movimientos."""
+        return {"SALDO INICIAL": "opening", "SALDO FINAL": "closing"}.get(
+            description.strip().upper()
+        )
 
     def normalize_amount(self, value: Any, decimal_separator: str = ",") -> Decimal:
         """

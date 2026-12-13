@@ -12,8 +12,6 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
-from django.utils import timezone
-
 from .base import BaseParser
 
 
@@ -172,50 +170,70 @@ class GenericCSVParser(BaseParser):
 
         # Parsear líneas
         lines = []
+        markers: Dict[str, Decimal] = {}
+        skipped_rows = []
+        first_row_number = skip_rows + (2 if header else 1)
         for idx, row in enumerate(data_rows, start=1):
             try:
+                marker = self._read_marker(row, header)
+                if marker:
+                    markers[marker[0]] = marker[1]
+                    continue
                 line_data = self._parse_row(row, header, idx)
                 if line_data:
                     lines.append(line_data)
-            except Exception as e:
-                # Log error pero continúa
-                print(f"Error parseando línea {idx}: {e}")
-                continue
+            except ValueError as e:
+                skipped_rows.append({"row": first_row_number + idx - 1, "reason": str(e)})
 
-        if not lines:
-            return {
-                "statement_date": statement_date or timezone.localdate(),
-                "opening_balance": opening_balance or Decimal("0"),
-                "closing_balance": closing_balance or Decimal("0"),
-                "lines": [],
-                "metadata": {"total_lines": 0, "encoding": encoding, "format": "GENERIC_CSV"},
-            }
+        # Los saldos de las cabeceras configuradas tienen prioridad sobre las filas de saldo
+        if opening_balance is None:
+            opening_balance = markers.get("opening")
+        if closing_balance is None:
+            closing_balance = markers.get("closing")
 
-        # Si el archivo viene en orden inverso (más reciente primero), lo invertimos
-        if len(lines) > 1:
-            if lines[0]["transaction_date"] > lines[-1]["transaction_date"]:
-                lines.reverse()
-
-        # Calcular balances basados en orden cronológico
-        # Si ya se extrajeron de la configuración (cabeceras), los respetamos.
-        # Si no, los deducimos de las líneas.
-        if not opening_balance:
-            first_line = lines[0]
-            opening_balance = first_line["balance"] - (first_line["credit"] - first_line["debit"])
-
-        if not closing_balance:
-            closing_balance = lines[-1]["balance"]
-
-        if not statement_date:
-            statement_date = lines[-1]["transaction_date"]
+        statement = self.build_statement(lines, opening_balance, closing_balance)
+        if statement_date:
+            statement["statement_date"] = statement_date
 
         return {
-            "statement_date": statement_date,
-            "opening_balance": opening_balance,
-            "closing_balance": closing_balance,
-            "lines": lines,
-            "metadata": {"total_lines": len(lines), "encoding": encoding, "format": "GENERIC_CSV"},
+            **statement,
+            "metadata": {
+                "total_lines": len(lines),
+                "encoding": encoding,
+                "format": "GENERIC_CSV",
+                "skipped_rows": skipped_rows,
+            },
         }
+
+    def _get_value(self, row: List[str], header: Optional[List[str]], key: str, default=None):
+        """Obtiene el valor de la columna configurada para ``key``."""
+        col_ref = self.config["columns"].get(key)
+        if col_ref is None:
+            return default
+
+        # Si es índice numérico
+        if isinstance(col_ref, int):
+            if col_ref < len(row):
+                return row[col_ref].strip()
+            return default
+
+        # Si es nombre de columna
+        if header and col_ref in header:
+            col_idx = header.index(col_ref)
+            if col_idx < len(row):
+                return row[col_idx].strip()
+
+        return default
+
+    def _read_marker(
+        self, row: List[str], header: Optional[List[str]]
+    ) -> Optional[tuple[str, Decimal]]:
+        """Devuelve (tipo, saldo) si la fila es de saldo inicial o final."""
+        marker = self.balance_marker(self._get_value(row, header, "description", "") or "")
+        balance = self._get_value(row, header, "balance")
+        if not marker or not balance:
+            return None
+        return marker, self.normalize_amount(balance, self.config.get("decimal_separator", "."))
 
     def _parse_row(
         self, row: List[str], header: Optional[List[str]], line_number: int
@@ -234,29 +252,11 @@ class GenericCSVParser(BaseParser):
         if not row or all(not cell.strip() for cell in row):
             return None
 
-        column_map = self.config["columns"]
         decimal_sep = self.config.get("decimal_separator", ".")
         date_fmt = self.config.get("date_format", "%d-%m-%Y")
 
-        # Helper para obtener valor de columna
         def get_value(key: str, default=None):
-            col_ref = column_map.get(key)
-            if col_ref is None:
-                return default
-
-            # Si es índice numérico
-            if isinstance(col_ref, int):
-                if col_ref < len(row):
-                    return row[col_ref].strip()
-                return default
-
-            # Si es nombre de columna
-            if header and col_ref in header:
-                col_idx = header.index(col_ref)
-                if col_idx < len(row):
-                    return row[col_idx].strip()
-
-            return default
+            return self._get_value(row, header, key, default)
 
         # Parsear fecha
         date_str = get_value("date")
@@ -267,7 +267,8 @@ class GenericCSVParser(BaseParser):
         # Parsear montos
         debit = self.normalize_amount(get_value("debit", "0"), decimal_sep)
         credit = self.normalize_amount(get_value("credit", "0"), decimal_sep)
-        balance = self.normalize_amount(get_value("balance", "0"), decimal_sep)
+        balance_str = get_value("balance")
+        balance = self.normalize_amount(balance_str, decimal_sep) if balance_str else None
 
         # Descripción (requerida)
         description = get_value("description", "")
