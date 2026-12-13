@@ -19,6 +19,7 @@ const ALLOWED: Record<string, string> = {
     "features/production/components/MobileStageDrawer.tsx": "stage navigator of the work-order wizard",
     "features/purchasing/components/PurchaseCheckoutWizard.tsx": "wizard",
     "features/sales/components/forms/AdvancedManufacturingDrawer.tsx": "sub-form of the sales checkout wizard",
+    "features/treasury/components/BankCreationWizard.tsx": "wizard",
     "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": "reconciliation workbench panel",
     "features/finance/bank-reconciliation/components/ReconciliationWorkbenchTab.tsx": "reconciliation workbench shell",
     // Small auxiliary drawers that are not entity records.
