@@ -1,282 +1,214 @@
-"use client";
+"use client"
 
-import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
-import React, {useState, useMemo, useCallback} from 'react';
-import { useFiscalYears } from '../../hooks/useFiscalYears';
-import { useAccountingPeriods } from '../../hooks/useAccountingPeriods';
-import { FiscalYearClosingWizard } from './FiscalYearClosingWizard';
-import { NewFiscalYearWizard } from './NewFiscalYearWizard';
-import { type AccountingPeriod, type TaxPeriod } from '../../types';
-import { useTaxPeriods, useReopenPeriod as useReopenTaxPeriod, DeclarationWizard } from '@/features/tax';
-import { AccountingPeriodCloseChecklistModal } from './AccountingPeriodCloseChecklistModal';
-
-import { useFiscalYearPreview } from '../../hooks/useFiscalYearPreview';
-import { EmptyState, ToolbarCreateButton } from '@/components/shared';
-import { Collection, useCollectionQuery, useEntityCollection } from '@/components/entity-view';
-import { closureEntity, closureViews } from '../../entity-view/closure.entity';
-import { buildClosureTree } from '../../utils/closureTree';
-import { useReopenConfirm } from '../../hooks/useReopenConfirm';
-import { closureActions, type ClosureActionsCtx } from './closureActions';
+import { useCallback, useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { ActionConfirmModal, Banner, EmptyState, SkeletonShell } from '@/components/shared'
+import { DeclarationWizard, useReopenPeriod as useReopenTaxPeriod, useTaxPeriods, type TaxPeriod } from '@/features/tax'
+import { useCreatePanelRoute } from '@/hooks/useCreatePanelRoute'
+import { useServerDate } from '@/hooks/useServerDate'
+import { useAccountingPeriods } from '../../hooks/useAccountingPeriods'
+import { useClosingOverview } from '../../hooks/useClosingOverview'
+import { useFiscalYearPreview } from '../../hooks/useFiscalYearPreview'
+import { useFiscalYears } from '../../hooks/useFiscalYears'
+import { useReopenConfirm } from '../../hooks/useReopenConfirm'
+import { canCloseYear, defaultMonth, MONTH_NAMES, nextStep } from '../../utils/closureModel'
+import { AccountingClosingPanel } from './AccountingClosingPanel'
+import { FiscalYearBar } from './FiscalYearBar'
+import { FiscalYearClosingWizard } from './FiscalYearClosingWizard'
+import { MonthBar } from './MonthBar'
+import { NewFiscalYearWizard } from './NewFiscalYearWizard'
+import { TaxClosingPanel } from './TaxClosingPanel'
 
 interface AccountingClosuresClientViewProps {
-    externalOpen?: boolean;
-    onExternalOpenChange?: (open: boolean) => void;
+    externalOpen?: boolean
+    onExternalOpenChange?: (open: boolean) => void
 }
 
 export function AccountingClosuresClientView({ externalOpen, onExternalOpenChange }: AccountingClosuresClientViewProps) {
+    const router = useRouter()
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
+    const today = useServerDate()
 
-    const {
-        fiscalYears,
-        isActionLoading: actionLoadingYr,
-        refetch: fetchFiscalYears,
-        closeFiscalYear,
-        reopenFiscalYear
-    } = useFiscalYears();
+    const { fiscalYears, isActionLoading: isYearBusy, closeFiscalYear, reopenFiscalYear, refetch: refetchFiscalYears } = useFiscalYears()
+    const { periods, isLoading: isLoadingPeriods, isActionLoading: isPeriodBusy, closePeriod, reopenPeriod, createPeriod } = useAccountingPeriods()
+    const { taxPeriods: taxPeriodsRaw, refetch: refetchTaxPeriods } = useTaxPeriods()
+    const { reopenPeriod: reopenTaxPeriod, isReopeningPeriod: isTaxBusy } = useReopenTaxPeriod()
 
-    // Ejercicio cuyo cierre se previsualiza: estado de la página, no un enlace (ADR-0168).
-    const [previewYear, setPreviewYear] = useState<number | null>(null);
-    const { entity: previewResult } = useFiscalYearPreview(previewYear, () => setPreviewYear(null));
+    const years = useMemo(() => {
+        const taxPeriods = (taxPeriodsRaw as { results?: TaxPeriod[] } | undefined)?.results ?? []
+        const all = new Set([...periods, ...taxPeriods, ...fiscalYears].map((p) => p.year))
+        return [...all].sort((a, b) => b - a)
+    }, [periods, taxPeriodsRaw, fiscalYears])
 
-    const {
-        periods,
-        isActionLoading: actionLoadingPeriod,
-        refetch: fetchPeriods,
-        closePeriod,
-        reopenPeriod,
-        createPeriod
-    } = useAccountingPeriods();
+    const currentYear = today.year || new Date().getFullYear()
+    const currentMonth = today.month || new Date().getMonth() + 1
+    const requestedYear = Number(searchParams.get('year'))
+    const year = years.includes(requestedYear) ? requestedYear : years.includes(currentYear) ? currentYear : (years[0] ?? currentYear)
 
-    const { taxPeriods: taxPeriodsRaw, refetch: refetchTaxPeriods } = useTaxPeriods();
-    const taxPeriods: TaxPeriod[] = useMemo(
-        () => ((taxPeriodsRaw as { results?: TaxPeriod[] })?.results ?? []) as TaxPeriod[],
-        [taxPeriodsRaw]
-    );
-    const { reopenPeriod: reopenTaxPeriod, isReopeningPeriod: isReopeningTaxPeriod } = useReopenTaxPeriod();
-    const isLoadingTaxAction = isReopeningTaxPeriod;
+    const { months, isError, refetch: refetchOverview, refresh } = useClosingOverview(year)
 
-    const [declarationTarget, setDeclarationTarget] = useState<{ id?: number; year?: number; month?: number } | undefined>(undefined);
-    const [declarationWizardOpen, setDeclarationWizardOpen] = useState(false);
+    const requestedMonth = Number(searchParams.get('month'))
+    const selected = requestedMonth >= 1 && requestedMonth <= 12
+        ? requestedMonth
+        : months ? defaultMonth(months, year, { year: currentYear, month: currentMonth }) : currentMonth
+    const closing = months?.find((m) => m.month === selected) ?? null
 
-    // Checklist state before closing accounting period
-    const [pendingClosePeriodId, setPendingClosePeriodId] = useState<number | null>(null);
-    const [pendingClosePeriodInfo, setPendingClosePeriodInfo] = useState<{ year: number; month: number } | null>(null);
-    const [checklistOpen, setChecklistOpen] = useState(false);
-    const [isClosingPeriod, setIsClosingPeriod] = useState(false);
+    // Year and month are view state: kept in the URL so a reload returns to the same place.
+    const select = useCallback((nextYear: number, month: number | null) => {
+        const params = new URLSearchParams(searchParams.toString())
+        params.set('year', String(nextYear))
+        if (month) params.set('month', String(month))
+        else params.delete('month')
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    }, [router, pathname, searchParams])
 
+    const newFYPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
 
-    // Nuevo año fiscal: ?modal=new o externalOpen.
-    const newFYPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } });
+    const [declarationMonth, setDeclarationMonth] = useState<{ id?: number; year: number; month: number } | null>(null)
+    const [previewYear, setPreviewYear] = useState<number | null>(null)
+    const { entity: preview } = useFiscalYearPreview(previewYear, () => setPreviewYear(null))
+    const [confirmingYearReopen, setConfirmingYearReopen] = useState(false)
 
-    const previewModalOpen = !!previewResult;
-    const previewData = previewResult ?? null;
+    const reload = useCallback(() => {
+        refresh()
+        void refetchTaxPeriods()
+    }, [refresh, refetchTaxPeriods])
 
-    const clearSelection = () => setPreviewYear(null);
+    const handleReopenTax = useCallback(async (params: { id: number; reason?: string }) => {
+        await reopenTaxPeriod(params)
+        reload()
+    }, [reopenTaxPeriod, reload])
 
-    const handleCreateFY = async (year: number) => {
+    const { confirmAndExecute: confirmReopenPeriod, dialog: reopenPeriodDialog } = useReopenConfirm(reopenPeriod, { periodType: 'contable' })
+    const { confirmAndExecute: confirmReopenTax, dialog: reopenTaxDialog } = useReopenConfirm(handleReopenTax, { periodType: 'tributario (F29)' })
+
+    const handleCreateFY = async (newYear: number) => {
         try {
-            await createPeriod({ year, month: 1 });
-            fetchPeriods();
-            fetchFiscalYears();
-            return true;
+            await createPeriod({ year: newYear, month: 1 })
+            void refetchFiscalYears()
+            select(newYear, 1)
+            return true
         } catch {
-            return false;
+            return false
         }
-    };
+    }
 
-    const groupedData = useMemo(() => {
-        const acctGrouped = new Map<number, AccountingPeriod[]>();
-        const taxGrouped = new Map<number, TaxPeriod[]>();
-
-        periods.forEach(p => {
-            const arr = acctGrouped.get(p.year) ?? [];
-            arr.push(p);
-            acctGrouped.set(p.year, arr);
-        });
-
-        taxPeriods.forEach(p => {
-            const arr = taxGrouped.get(p.year) ?? [];
-            arr.push(p);
-            taxGrouped.set(p.year, arr);
-        });
-
-        const allYears = new Set([...acctGrouped.keys(), ...taxGrouped.keys(), ...fiscalYears.map(fy => fy.year)]);
-
-        return Array.from(allYears)
-            .map(year => {
-                const sortedPeriods = (acctGrouped.get(year) ?? []).sort((a, b) => a.month - b.month);
-                const sortedTaxPeriods = (taxGrouped.get(year) ?? []).sort((a, b) => a.month - b.month);
-                const fyModel = fiscalYears.find(fy => fy.year === year);
-                return { year, periods: sortedPeriods, taxPeriods: sortedTaxPeriods, fiscalYear: fyModel };
-            })
-            .sort((a, b) => b.year - a.year);
-    }, [periods, taxPeriods, fiscalYears]);
-
-    const handlePreviewClosing = (year: number) => setPreviewYear(year);
-
-    const handleConfirmClosing = async () => {
-        const year = previewResult?.year;
-        if (!year) return;
-        // Lanza si el cierre falla (el hook ya mostró el error). La selección se limpia al cerrar el wizard,
-        // para que su pantalla de éxito siga visible.
-        await closeFiscalYear(year);
-        fetchPeriods();
-        fetchFiscalYears();
-        refetchTaxPeriods();
-    };
-
-    const handleOpenDeclaration = useCallback((params: { id?: number; year: number; month: number }) => {
-        setDeclarationTarget(params);
-        setDeclarationWizardOpen(true);
-    }, []);
-
-    // The wizard stays open after registering/paying; the lists refresh whenever it closes
-    // (Finalizar or leaving mid-way) so the row reflects the phase reached.
-    const handleDeclarationOpenChange = useCallback((open: boolean) => {
-        if (open) return;
-        setDeclarationWizardOpen(false);
-        setDeclarationTarget(undefined);
-        refetchTaxPeriods();
-        fetchPeriods();
-    }, [refetchTaxPeriods, fetchPeriods]);
-
-    const handleReopenTaxPeriod = useCallback(async (params: { id: number; reason?: string }) => {
-        await reopenTaxPeriod(params);
-        refetchTaxPeriods();
-        fetchPeriods();
-    }, [reopenTaxPeriod, refetchTaxPeriods, fetchPeriods]);
-
-    const handleClosePeriodWithChecklist = useCallback(async (periodId: number) => {
-        const period = periods.find(p => p.id === periodId)
-        if (!period) return
-        setPendingClosePeriodId(periodId)
-        setPendingClosePeriodInfo({ year: period.year, month: period.month })
-        setChecklistOpen(true)
-    }, [periods])
-
-    const handleChecklistConfirmed = useCallback(async () => {
-        if (!pendingClosePeriodId) return
-        setIsClosingPeriod(true)
-        try {
-            await closePeriod(pendingClosePeriodId)
-            setChecklistOpen(false)
-            setPendingClosePeriodId(null)
-            setPendingClosePeriodInfo(null)
-        } catch {
-            // error handled by mutation
-        } finally {
-            setIsClosingPeriod(false)
-        }
-    }, [pendingClosePeriodId, closePeriod])
-
-    const query = useCollectionQuery(closureEntity, { sorting: 'client' })
-    const { search } = query
-
-    const filteredGrouped = useMemo(() => {
-        let result = groupedData
-        if (search.filters.status) result = result.filter(g => (g.fiscalYear?.status || 'OPEN') === search.filters.status)
-        return search.filterFn(result.map(r => ({ ...r, status: r.fiscalYear?.status ?? 'OPEN' })))
-    }, [groupedData, search])
-
-    // Fiscal year → its 12 months (tree, §6.19). Pages of 10 years, each with all its months.
-    const closureRows = useMemo(() => buildClosureTree(filteredGrouped), [filteredGrouped])
-    const collection = useEntityCollection(
-        closureEntity,
-        // A running action (close, reopen, declare…) marks the table busy, as the former view did.
-        { rows: closureRows, isRefetching: actionLoadingYr || actionLoadingPeriod || isLoadingTaxAction, isFiltered: search.isFiltered },
-        { pagination: { mode: 'client', pageSize: 10 }, sorting: query.sorting },
+    const newFiscalYearWizard = (
+        <NewFiscalYearWizard
+            isOpen={newFYPanel.open}
+            onClose={newFYPanel.close}
+            onConfirm={handleCreateFY}
+            isLoading={isPeriodBusy}
+            existingYears={fiscalYears.map((fy) => fy.year)}
+            hasOpenPeriods={periods.some((p) => p.status === 'OPEN')}
+        />
     )
 
-    // Reopen confirmations (they lived in each month card): one per period type, for the whole tree.
-    const { confirmAndExecute: confirmReopenPeriod, dialog: reopenPeriodDialog } = useReopenConfirm(reopenPeriod, { periodType: 'contable' })
-    const { confirmAndExecute: confirmReopenTaxPeriod, dialog: reopenTaxPeriodDialog } = useReopenConfirm(handleReopenTaxPeriod, { periodType: 'tributario (F29)' })
-
-    if (groupedData.length === 0) {
+    if (!isLoadingPeriods && years.length === 0) {
         return (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex flex-1 items-center justify-center">
                 <EmptyState
                     context="finance"
                     title="Aún no hay periodos contables"
                     description="Los periodos y cierres se activan automáticamente al registrar el primer asiento contable."
                 />
-                <NewFiscalYearWizard
-                isOpen={newFYPanel.open}
-                onClose={newFYPanel.close}
-                onConfirm={handleCreateFY}
-                isLoading={actionLoadingPeriod}
-                existingYears={fiscalYears.map(fy => fy.year)}
-                hasOpenPeriods={periods.some(p => p.status === 'OPEN')}
-            />
+                {newFiscalYearWizard}
             </div>
-        );
+        )
     }
 
-    const actionsCtx: ClosureActionsCtx = {
-        onCloseYear: handlePreviewClosing,
-        // Errors are reported by the mutation; the promise must not go unhandled.
-        onReopenYear: (year) => { void Promise.resolve(reopenFiscalYear(year)).catch(() => undefined) },
-        onCreatePeriod: (year, month) => { void createPeriod({ year, month }) },
-        onClosePeriod: handleClosePeriodWithChecklist,
-        onReopenPeriod: confirmReopenPeriod,
-        onOpenDeclaration: handleOpenDeclaration,
-        onReopenTaxPeriod: confirmReopenTaxPeriod,
-        isPeriodActionLoading: actionLoadingPeriod,
-        isTaxActionLoading: isLoadingTaxAction,
-        isFiscalYearLoading: actionLoadingYr,
-    }
-    const createAction = <ToolbarCreateButton href="/accounting/closures?modal=fy" label="Nuevo Ejercicio Fiscal" />
+    const openDeclaration = () => setDeclarationMonth({ id: closing?.tax?.id, year, month: selected })
 
     return (
-        <div className="flex-1 min-h-0 flex flex-col">
-            <Collection.Root collection={collection} query={query} actions={closureActions.forCollection(actionsCtx)}>
-                <Collection.Toolbar action={createAction} />
-                <Collection.View table={closureViews.table} onResetFilters={search.clearAll} />
-            </Collection.Root>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            <FiscalYearBar
+                years={years.length ? years : [year]}
+                year={year}
+                onYearChange={(next) => select(next, null)}
+                months={months}
+                isClosed={fiscalYears.find((fy) => fy.year === year)?.status === 'CLOSED'}
+                canClose={months ? canCloseYear(months) : false}
+                isBusy={isYearBusy}
+                onCloseYear={() => setPreviewYear(year)}
+                onReopenYear={() => setConfirmingYearReopen(true)}
+            />
+
+            {isError ? (
+                <Banner tone="destructive" actions={<Button variant="outline" size="sm" onClick={() => void refetchOverview()}>Reintentar</Button>}>
+                    No se pudo cargar el estado de los cierres.
+                </Banner>
+            ) : !months || !closing ? (
+                <SkeletonShell isLoading ariaLabel="Cargando cierres" />
+            ) : (
+                <>
+                    <MonthBar
+                        months={months}
+                        year={year}
+                        selected={selected}
+                        currentMonth={year === currentYear ? currentMonth : null}
+                        onSelect={(month) => select(year, month)}
+                    />
+                    <div className="flex flex-wrap items-baseline gap-x-3 pt-1">
+                        <p className="text-xl font-bold">{MONTH_NAMES[selected - 1]} {year}</p>
+                        <p className="text-sm text-muted-foreground">{nextStep(closing)}</p>
+                    </div>
+                    {/* Keyed by month: expanded rows and open dialogs do not carry over. */}
+                    <div key={`${year}-${selected}`} className="grid gap-4 lg:grid-cols-2">
+                        <TaxClosingPanel year={year} closing={closing} isBusy={isTaxBusy} onOpenDeclaration={openDeclaration} onReopen={confirmReopenTax} />
+                        <AccountingClosingPanel
+                            year={year}
+                            closing={closing}
+                            isBusy={isPeriodBusy}
+                            onCreatePeriod={() => { void createPeriod({ year, month: selected }).catch(() => undefined) }}
+                            onClose={closePeriod}
+                            onReopen={confirmReopenPeriod}
+                            onOpenDeclaration={openDeclaration}
+                        />
+                    </div>
+                </>
+            )}
+
             {reopenPeriodDialog}
-            {reopenTaxPeriodDialog}
+            {reopenTaxDialog}
+
+            <ActionConfirmModal
+                open={confirmingYearReopen}
+                onOpenChange={setConfirmingYearReopen}
+                onConfirm={async () => { await reopenFiscalYear(year); reload() }}
+                title={`Reabrir ejercicio ${year}`}
+                description="Se reversan los asientos de cierre y apertura, y se reabren los períodos contables donde están: el último del año y enero del siguiente."
+                confirmText="Reabrir ejercicio"
+                variant="warning"
+            />
 
             <FiscalYearClosingWizard
-                isOpen={previewModalOpen}
-                onClose={() => {
-                    clearSelection();
+                isOpen={!!preview}
+                onClose={() => setPreviewYear(null)}
+                onConfirm={async () => {
+                    if (!preview) return
+                    // Throws when closing fails (already reported); the wizard stays open to retry.
+                    await closeFiscalYear(preview.year)
+                    void refetchFiscalYears()
+                    reload()
                 }}
-                onConfirm={handleConfirmClosing}
-                year={previewResult?.year ?? 0}
-                preview={previewData}
-                isLoading={!previewData && previewModalOpen}
+                year={preview?.year ?? 0}
+                preview={preview}
+                isLoading={false}
             />
 
+            {/* The wizard stays open after registering or paying; the page reloads when it closes. */}
             <DeclarationWizard
-                isOpen={declarationWizardOpen}
-                onOpenChange={handleDeclarationOpenChange}
-                periodId={declarationTarget?.id}
-                year={declarationTarget?.year}
-                month={declarationTarget?.month}
-                onSuccess={() => handleDeclarationOpenChange(false)}
+                isOpen={!!declarationMonth}
+                onOpenChange={(open) => { if (!open) { setDeclarationMonth(null); reload() } }}
+                periodId={declarationMonth?.id}
+                year={declarationMonth?.year}
+                month={declarationMonth?.month}
+                onSuccess={() => { setDeclarationMonth(null); reload() }}
             />
 
-            <NewFiscalYearWizard
-                isOpen={newFYPanel.open}
-                onClose={newFYPanel.close}
-                onConfirm={handleCreateFY}
-                isLoading={actionLoadingPeriod}
-                existingYears={fiscalYears.map(fy => fy.year)}
-                hasOpenPeriods={periods.some(p => p.status === 'OPEN')}
-            />
-
-            {/* Accounting Period Pre-Close Checklist */}
-            <AccountingPeriodCloseChecklistModal
-                isOpen={checklistOpen}
-                periodId={pendingClosePeriodId ?? 0}
-                year={pendingClosePeriodInfo?.year ?? 0}
-                month={pendingClosePeriodInfo?.month ?? 0}
-                onClose={() => {
-                    setChecklistOpen(false)
-                    setPendingClosePeriodId(null)
-                    setPendingClosePeriodInfo(null)
-                }}
-                onConfirm={handleChecklistConfirmed}
-                isLoading={isClosingPeriod}
-            />
+            {newFiscalYearWizard}
         </div>
-    );
+    )
 }

@@ -41,7 +41,6 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/inventory/components/CostCalculatorModal.tsx": { kind: "viewer" },
     "features/accounting/components/AccountingSettingsModal.tsx": { kind: "workspace" },
     "features/accounting/hooks/useReopenConfirm.tsx": { kind: "host" },
-    "features/accounting/components/closures/AccountingPeriodCloseChecklistModal.tsx": { kind: "operation", form: "review" },
     "features/accounting/components/closures/FiscalYearClosingWizard.tsx": { kind: "wizard" },
     "features/accounting/components/rcv/RcvImportModal.tsx": { kind: "operation", form: "import" },
     "features/billing/components/InvoiceRegistrationModal.tsx": { kind: "operation", form: "lines" },

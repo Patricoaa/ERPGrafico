@@ -1102,7 +1102,8 @@ class AccountingPeriodService:
         Reopen a closed accounting period.
 
         This should be restricted to users with special permissions.
-        Cannot reopen if the corresponding tax period is closed.
+        Reopening undoes the close in reverse order (ADR-0216): accounting first, then
+        tax. A closed tax period does not block this; it keeps its invoices locked.
 
         Audit: creates a PeriodReopenLog entry.
 
@@ -1111,24 +1112,12 @@ class AccountingPeriodService:
         """
         from core.models import PeriodReopenLog
 
-        from .models import AccountingPeriod, TaxPeriod
+        from .models import AccountingPeriod
 
         period = AccountingPeriod.objects.get(year=year, month=month)
 
         if period.status != AccountingPeriod.Status.CLOSED:
             raise ValidationError("El período contable no está cerrado.")
-
-        # Check if tax period is closed
-        try:
-            tax_period = TaxPeriod.objects.get(year=year, month=month)
-            if tax_period.status == TaxPeriod.Status.CLOSED:
-                raise ValidationError(
-                    "No se puede reabrir el periodo contable porque "
-                    "el periodo tributario está cerrado. Primero debe reabrir el periodo tributario."
-                )
-        except TaxPeriod.DoesNotExist:
-            # No tax period exists, safe to reopen
-            pass
 
         status_before = period.status
 

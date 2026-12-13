@@ -484,6 +484,8 @@ Contrato recurrente de compra (ADR-0215). `EXPIRED` lo pone la tarea diaria al p
 
 **Permissions:** `can_close_accounting_period`, `can_reopen_accounting_period`.
 
+**Orden de reapertura (ADR-0216):** se cierra F29 y luego contabilidad; se reabre contabilidad y luego F29. `TaxPeriod` no se reabre con el `AccountingPeriod` del mes cerrado; el contable se reabre aunque el tributario esté cerrado.
+
 ## FiscalYear
 
 | Status | Intent | Transitions allowed to |
