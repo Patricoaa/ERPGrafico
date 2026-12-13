@@ -344,22 +344,22 @@ class FiscalYearClosingService:
         fiscal_year.status = FiscalYear.Status.OPEN
         fiscal_year.save()
 
-        # Unlock the specific accounting periods related to the entries (not necessarily Dec/Jan)
+        # Unlock the specific accounting periods related to the entries (not necessarily Dec/Jan).
+        # Through the service: it unlocks their journal entries and leaves the audit trail.
         from tax.models import AccountingPeriod
+        from tax.services import AccountingPeriodService
 
-        if fiscal_year.closing_entry:
-            AccountingPeriod.objects.filter(
-                year=fiscal_year.closing_entry.date.year,
-                month=fiscal_year.closing_entry.date.month,
-                status=AccountingPeriod.Status.CLOSED,
-            ).update(status=AccountingPeriod.Status.OPEN)
-
-        if fiscal_year.opening_entry:
-            AccountingPeriod.objects.filter(
-                year=fiscal_year.opening_entry.date.year,
-                month=fiscal_year.opening_entry.date.month,
-                status=AccountingPeriod.Status.CLOSED,
-            ).update(status=AccountingPeriod.Status.OPEN)
+        entries = [e for e in (fiscal_year.closing_entry, fiscal_year.opening_entry) if e]
+        for period_year, period_month in sorted({(e.date.year, e.date.month) for e in entries}):
+            if AccountingPeriod.objects.filter(
+                year=period_year, month=period_month, status=AccountingPeriod.Status.CLOSED
+            ).exists():
+                AccountingPeriodService.reopen_period(
+                    period_year, period_month, user, reason=f"Reapertura del ejercicio {year}"
+                )
+        # Unlocking changes the entries' status in the database
+        for entry in entries:
+            entry.refresh_from_db()
 
         # --- 3. Entry Reversals ---
         # Reverse opening entry (for year + 1)
