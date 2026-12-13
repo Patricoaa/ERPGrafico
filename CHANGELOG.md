@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.233](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.232...v0.4.233) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** los asistentes de banco y cuenta crean tarjetas y no se cierran al fallar ([0cd0be0](https://github.com/Patricoaa/ERPGrafico/commit/0cd0be03b5ea6f0b0724e137eedad1aba93302d0)), closes [#668](https://github.com/Patricoaa/ERPGrafico/issues/668)
+
 ### [0.4.232](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.231...v0.4.232) (2026-12-13)
 
 
