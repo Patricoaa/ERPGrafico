@@ -197,7 +197,7 @@ def _subscription(
         amount=Decimal(amount),
         recurrence_period=period,
         status=status,
-        next_payment_date=next_payment,
+        next_period_date=next_payment,
     )
 
 

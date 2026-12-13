@@ -125,7 +125,7 @@ def test_days_to_end_and_payment(env):
     sub.end_date = timezone.localdate() + timedelta(days=20)
     sub.save()
     row = _analysis(product)["subscriptions"][0]
-    assert row["days_to_payment"] == -3
+    assert row["days_to_next_period"] == -3
     assert row["days_to_end"] == 20
     assert row["frequency"] == "MONTHLY"
     assert row["annualized"] == pytest.approx(1200.0)

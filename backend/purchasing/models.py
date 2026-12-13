@@ -1,5 +1,3 @@
-import logging
-import re
 from decimal import Decimal
 
 from django.core.validators import MinValueValidator
@@ -13,8 +11,6 @@ from core.services import SequenceService
 from core.strategies.totals import NetFirstTotals
 from core.utils import get_current_date
 from inventory.models import Product, Warehouse
-
-logger = logging.getLogger(__name__)
 
 
 class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixin):
@@ -127,10 +123,37 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         related_name="purchase_orders",
         verbose_name=_("Orden de Trabajo"),
     )
+    # ADR-0215: la OC de un período de un contrato recurrente (antes, texto en `notes`).
+    subscription = models.ForeignKey(
+        "inventory.Subscription",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="purchase_orders",
+        verbose_name=_("Suscripción"),
+    )
+    subscription_period = models.DateField(
+        _("Período de la suscripción"),
+        null=True,
+        blank=True,
+        help_text=_("Inicio del período del contrato que cubre esta OC."),
+    )
 
     class Meta:
         verbose_name = _("Orden de compras y servicios")
         verbose_name_plural = _("Ordenes de compras y servicios")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["subscription", "subscription_period"],
+                condition=~models.Q(status="CANCELLED"),
+                name="po_one_live_order_per_subscription_period",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(subscription__isnull=True, subscription_period__isnull=True)
+                | models.Q(subscription__isnull=False, subscription_period__isnull=False),
+                name="po_subscription_and_period_together",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.display_id} {self.supplier.name}"
@@ -228,56 +251,6 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         if pending <= 0:
             return PaymentStatus.PAID
         return PaymentStatus.PARTIAL if self.total_paid > 0 else PaymentStatus.UNPAID
-
-    def on_fully_paid(self) -> None:
-        """
-        La OC acaba de quedar pagada (TreasuryService, ADR-0084): avanza la suscripción
-        asociada. Antes lo disparaba la transición de estado a PAID en save().
-        """
-        self._handle_subscription_advancement()
-
-    def _handle_subscription_advancement(self):
-        """
-        Check if this PO is associated with a subscription and advance its payment date.
-        """
-        if not self.notes:
-            return
-
-        # Look for subscription_id and period_date in notes
-        # Format: [METADATA] subscription_id=X, period_date=YYYY-MM-DD
-        sub_id_match = re.search(r"subscription_id=(\d+)", self.notes)
-        period_match = re.search(r"period_date=(\d{4}-\d{2}-\d{2})", self.notes)
-        if not sub_id_match or not period_match:
-            return
-        from inventory.models import Subscription
-        from inventory.subscription_service import SubscriptionService
-
-        sub = Subscription.objects.filter(id=int(sub_id_match.group(1))).first()
-        if not sub:
-            return
-        # Solo avanza el período que esta OC paga: pagar dos veces la misma OC, o una OC
-        # de un período ya superado, no adelanta la suscripción otra vez.
-        if sub.next_payment_date is None or sub.next_payment_date.isoformat() != period_match.group(
-            1
-        ):
-            logger.info(
-                "OC %s paga el período %s; la suscripción %s está en %s: no avanza.",
-                self.number,
-                period_match.group(1),
-                sub.id,
-                sub.next_payment_date,
-            )
-            return
-        old_date = sub.next_payment_date
-        sub.next_payment_date = SubscriptionService.calculate_next_payment_date(sub)
-        sub.save(update_fields=["next_payment_date", "updated_at"])
-        logger.info(
-            "Suscripción %s avanza de %s a %s por el pago de la OC %s.",
-            sub.id,
-            old_date,
-            sub.next_payment_date,
-            self.number,
-        )
 
     # --- T-57: Polymorphic invoice hooks ---
     # Estos métodos eliminan los isinstance(invoice.source_order, SaleOrder/PurchaseOrder)

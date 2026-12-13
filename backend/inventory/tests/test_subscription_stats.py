@@ -32,7 +32,7 @@ def test_stats_summarize_subscriptions():
         supplier=Contact.objects.create(name="Proveedor", tax_id="11111111-1"),
         amount=Decimal("1000"),
         start_date=timezone.localdate(),
-        next_payment_date=timezone.localdate(),
+        next_period_date=timezone.localdate(),
     )
 
     response = client.get("/api/inventory/subscriptions/stats/")

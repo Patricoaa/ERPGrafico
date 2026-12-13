@@ -626,11 +626,15 @@ class PurchasingService:
                 line.purchase_line.quantity_received += line.quantity_received
                 line.purchase_line.save()
 
-                # Special logic for SUBSCRIPTION: Create active Subscription record
-                if line.product.product_type == "SUBSCRIPTION":
-                    from inventory.models import Subscription
+                # ADR-0215: la recepción de una OC manual de una suscripción inicia un
+                # contrato nuevo por línea, cuyo primer período cubre esta OC. Las OC que
+                # genera un contrato ya están enlazadas a él y no crean otro.
+                if (
+                    line.product.product_type == "SUBSCRIPTION"
+                    and receipt.purchase_order.subscription_id is None
+                ):
+                    from inventory.subscription_service import SubscriptionService
 
-                    # Determine start date
                     start_date = receipt.receipt_date
                     if subscription_dates and str(line.product.id) in subscription_dates:
                         try:
@@ -640,39 +644,14 @@ class PurchasingService:
                         except (ValueError, TypeError):
                             pass  # Fall back to receipt_date if parsing fails
 
-                    # Create subscription instance
-                    from inventory.models import Product
-
-                    recurrence = line.product.recurrence_period or Product.RecurrencePeriod.MONTHLY
-
-                    # Ensure we don't create multiple subscriptions for the same line if re-run
-                    # (though confirm_receipt checks status)
-                    subscription_instance, created = Subscription.objects.get_or_create(
+                    SubscriptionService.create_covered(
                         product=line.product,
                         supplier=receipt.purchase_order.supplier,
-                        defaults={
-                            "start_date": start_date,
-                            "next_payment_date": start_date,  # Temporary, will be calculated below
-                            "amount": line.total_cost,
-                            "currency": receipt.purchase_order.currency
-                            if hasattr(receipt.purchase_order, "currency")
-                            else "CLP",
-                            "status": Subscription.Status.ACTIVE,
-                            "recurrence_period": recurrence,
-                            "notes": f"Creado automáticamente desde {receipt.purchase_order.display_id}",
-                        },
+                        start_date=start_date,
+                        amount=line.total_cost,
+                        currency=getattr(receipt.purchase_order, "currency", None) or "CLP",
+                        note=f"Creado automáticamente desde {receipt.purchase_order.display_id}",
                     )
-
-                    # Calculate next_payment_date using SubscriptionService
-                    if created:
-                        from inventory.subscription_service import SubscriptionService
-
-                        subscription_instance.next_payment_date = (
-                            SubscriptionService.calculate_next_payment_date(
-                                subscription_instance, from_date=start_date
-                            )
-                        )
-                        subscription_instance.save()
 
                 continue
 

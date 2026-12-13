@@ -90,3 +90,20 @@ def inventory_count_relations(count):
     # Aplicar el conteo genera el documento de ajuste de inventario: es lo único que cuelga de él.
     if count.document_id:
         yield Link("derivation", "outgoing", "adjustment_document", count.document)
+
+
+# ADR-0215: el contrato recurrente y las OC que genera, una por período.
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="inventory.subscription",
+        date_field="start_date",
+        partner_path="supplier",
+        detail=lambda s: display(s, "recurrence_period"),
+    )
+)
+
+
+@relation_provider("inventory.subscription")
+def subscription_relations(subscription):
+    for order in subscription.purchase_orders.order_by("-subscription_period"):
+        yield Link("derivation", "outgoing", "purchase_order", order, is_dependency=False)

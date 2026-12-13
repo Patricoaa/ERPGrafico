@@ -22,7 +22,6 @@ from .models import (
     Product,
     ProductAttributeValue,
     StockMove,
-    Subscription,
     UoM,
     Warehouse,
 )
@@ -30,31 +29,6 @@ from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexpor
 from .pricing_write import apply_product_pricing, ensure_sellable_has_base
 
 logger = logging.getLogger(__name__)
-
-
-class SubscriptionService:
-    @staticmethod
-    def pause_subscription(subscription: Subscription) -> Subscription:
-        if subscription.status != Subscription.Status.ACTIVE:
-            raise ValidationError("Solo se pueden pausar suscripciones activas")
-        subscription.status = Subscription.Status.PAUSED
-        subscription.save()
-        return subscription
-
-    @staticmethod
-    def cancel_subscription(subscription: Subscription) -> Subscription:
-        subscription.status = Subscription.Status.CANCELLED
-        subscription.end_date = timezone.localdate()
-        subscription.save()
-        return subscription
-
-    @staticmethod
-    def resume_subscription(subscription: Subscription) -> Subscription:
-        if subscription.status != Subscription.Status.PAUSED:
-            raise ValidationError("Solo se pueden reanudar suscripciones pausadas")
-        subscription.status = Subscription.Status.ACTIVE
-        subscription.save()
-        return subscription
 
 
 class InventoryService:

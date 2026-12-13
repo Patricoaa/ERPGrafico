@@ -76,7 +76,7 @@ def _subscriptions(product_ids: list[int], payments: list[dict], as_of: date) ->
     for sub in (
         Subscription.objects.filter(product_id__in=product_ids)
         .select_related("supplier")
-        .order_by("next_payment_date", "id")
+        .order_by("next_period_date", "id")
     ):
         amount = float(sub.amount)
         last = last_by_supplier.get(sub.supplier_id)
@@ -88,11 +88,11 @@ def _subscriptions(product_ids: list[int], payments: list[dict], as_of: date) ->
                 "amount": amount,
                 "frequency": sub.recurrence_period,
                 "annualized": amount * _FREQUENCY_FACTOR.get(sub.recurrence_period, 12),
-                "next_payment_date": sub.next_payment_date.isoformat()
-                if sub.next_payment_date
+                "next_period_date": sub.next_period_date.isoformat()
+                if sub.next_period_date
                 else None,
-                "days_to_payment": (sub.next_payment_date - as_of).days
-                if sub.next_payment_date
+                "days_to_next_period": (sub.next_period_date - as_of).days
+                if sub.next_period_date
                 else None,
                 "end_date": sub.end_date.isoformat() if sub.end_date else None,
                 "days_to_end": (sub.end_date - as_of).days if sub.end_date else None,
@@ -140,8 +140,8 @@ class SubscriptionAnalysisSelector:
                 "due_90d_total": sum(
                     s["amount"]
                     for s in active
-                    if s["next_payment_date"]
-                    and date.fromisoformat(s["next_payment_date"]) <= horizon
+                    if s["next_period_date"]
+                    and date.fromisoformat(s["next_period_date"]) <= horizon
                 ),
             },
             "kpis": {

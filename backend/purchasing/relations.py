@@ -38,6 +38,10 @@ def purchase_order_relations(order):
         yield Link("correction", "outgoing", "return", purchase_return)
     if order.work_order_id:
         yield Link("reference", "incoming", "work_order", order.work_order, is_dependency=False)
+    if order.subscription_id:
+        yield Link(
+            "derivation", "incoming", "subscription", order.subscription, is_dependency=False
+        )
     for payment in order.payments.all():
         yield Link("settlement", "incoming", "payment", payment, amount=payment.amount)
     for allocation in order.payment_allocations.select_related("treasury_movement"):

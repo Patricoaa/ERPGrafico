@@ -1352,7 +1352,10 @@ class Command(BaseCommand):
             supplier=suppliers[1],
             defaults={
                 "start_date": timezone.localdate(),
-                "next_payment_date": timezone.localdate() + timezone.timedelta(days=5),
+                "next_period_date": timezone.localdate() + timezone.timedelta(days=5),
+                "payment_day_type": Product.PaymentDayType.INTERVAL,
+                "payment_interval_days": 30,
+                "default_invoice_type": Product.DefaultInvoiceType.FACTURA,
                 "amount": 250000,
                 "currency": "CLP",
                 "status": Subscription.Status.ACTIVE,
@@ -1368,8 +1371,12 @@ class Command(BaseCommand):
             supplier=suppliers[2],
             defaults={
                 "start_date": timezone.localdate(),
-                "next_payment_date": timezone.localdate() + timezone.timedelta(days=20),
-                "amount": 0,  # Variable
+                "next_period_date": timezone.localdate() + timezone.timedelta(days=20),
+                "amount": 0,
+                "is_variable_amount": True,
+                "payment_day_type": Product.PaymentDayType.FIXED_DAY,
+                "payment_day": min(28, (timezone.localdate() + timezone.timedelta(days=20)).day),
+                "default_invoice_type": Product.DefaultInvoiceType.FACTURA,
                 "currency": "CLP",
                 "status": Subscription.Status.ACTIVE,
                 "recurrence_period": Product.RecurrencePeriod.MONTHLY,

@@ -304,7 +304,7 @@ MAKERS = {
         product=_product(n, product_type=Product.Type.SUBSCRIPTION),
         supplier=_contact(n),
         start_date=TODAY,
-        next_payment_date=TODAY + timedelta(days=30),
+        next_period_date=TODAY + timedelta(days=30),
         amount=1,
     ),
     "/api/inventory/categories/": lambda n: ProductCategory.objects.create(
