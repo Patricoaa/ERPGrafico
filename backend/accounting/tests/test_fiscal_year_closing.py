@@ -82,10 +82,10 @@ class TestFiscalYearClosingAndOpening:
 
         assert (data["income_total"], data["expense_total"], data["net_result"]) == ("0", "0", "0")
 
-    def test_close_fiscal_year_generates_correct_opening_entry(self):
+    def test_close_fiscal_year_keeps_balances_without_an_opening_entry(self):
         """
-        Al cerrar el año, se debe generar un asiento de apertura automático para el
-        próximo año donde la Utilidad del Ejercicio pase a Resultados Acumulados.
+        El libro es acumulativo: el cierre no vuelve a registrar los saldos (#729). El resultado
+        queda en Utilidad del Ejercicio hasta su distribución.
         """
         # Mockear validaciones pre-cierre para aislar la lógica del asiento
         import unittest.mock
@@ -110,23 +110,10 @@ class TestFiscalYearClosingAndOpening:
         assert utilidad_item.credit == Decimal("400")
         assert utilidad_item.debit == Decimal("0")
 
-        # 3. Validar el ASIENTO DE APERTURA (El más importante de esta prueba)
+        # 3. Sin asiento de apertura: los saldos del año siguiente no se duplican
         fiscal_year.refresh_from_db()
-        opening_entry = fiscal_year.opening_entry
-        assert opening_entry is not None
-        assert opening_entry.date == date(2027, 1, 1)
-        assert opening_entry.is_manual is False
-
-        opening_items = opening_entry.items.all()
-        # Caja = 400 (Débito)
-        caja_item = opening_items.get(account=self.asset_acc)
-        assert caja_item.debit == Decimal("400")
-
-        # La cuenta "Utilidad del Ejercicio" NO debe estar en el asiento de apertura
-        assert not opening_items.filter(account=self.current_earnings_acc).exists()
-
-        # La utilidad debe haber sido trasladada a "Resultados Acumulados" (Crédito)
-        retained_item = opening_items.get(account=self.retained_earnings_acc)
-        assert retained_item.credit == Decimal("400")
-        assert retained_item.debit == Decimal("0")
-        assert "Traslado" in retained_item.label # Verificar que le pusimos la glosa especial
+        assert fiscal_year.opening_entry is None
+        assert not JournalEntry.objects.filter(date__year=2027).exists()
+        for account in (self.asset_acc, self.current_earnings_acc):
+            account.refresh_from_db()
+            assert account.balance == Decimal("400")

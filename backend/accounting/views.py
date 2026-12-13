@@ -391,7 +391,6 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
         "reopen": "accounting.reopen_fiscalyear",
         # Edit via POST → change_*
         "complete_checklist_item": "accounting.change_fiscalyear",
-        "generate_opening": "accounting.change_fiscalyear",
     }
 
     def get_queryset(self):
@@ -457,23 +456,6 @@ class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
             return Response({"error": f"No existe el ejercicio fiscal {year}."}, status=404)
         mappings = fy.account_mappings.select_related("account").all()
         return Response(FiscalYearMappingSerializer(mappings, many=True).data)
-
-    @action(detail=False, methods=["post"], url_path="(?P<year>[0-9]{4})/generate-opening")
-    def generate_opening(self, request, year=None):
-        """
-        Generates an opening journal entry for the next fiscal year.
-        """
-        try:
-            result = FiscalYearClosingService.generate_opening_entry(
-                year=int(year), user=request.user
-            )
-            serializer = self.get_serializer(result)
-            return Response(serializer.data)
-        except ValidationError as e:
-            return Response(
-                {"error": str(e.message if hasattr(e, "message") else e)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
     @action(detail=False, methods=["get"], url_path="(?P<year>[0-9]{4})/checklist")
     def checklist(self, request, year=None):

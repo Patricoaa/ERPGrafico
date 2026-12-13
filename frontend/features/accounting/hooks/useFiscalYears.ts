@@ -41,16 +41,6 @@ export function useFiscalYears() {
         onError: (error, year) => showApiError(error, `Error al reabrir el ejercicio fiscal ${year}`),
     });
 
-    const generateOpeningMutation = useMutation({
-        mutationFn: (year: number) => api.post(`/accounting/fiscal-years/${year}/generate-opening/`),
-        onSuccess: (_, year) => {
-            markLocalMutation();
-            invalidateCrossFeature(queryClient, [FISCAL_YEARS_QUERY_KEY]);
-            toast.success(`Asiento de apertura para el año ${year + 1} generado exitosamente.`);
-        },
-        onError: (error, year) => showApiError(error, `Error al generar el asiento de apertura para el año ${year + 1}`),
-    });
-
     const previewClosingMutation = useMutation({
         mutationFn: async (year: number) => {
             const response = await api.get(`/accounting/fiscal-years/${year}/preview-closing/`);
@@ -63,14 +53,12 @@ export function useFiscalYears() {
         fiscalYears: (data as FiscalYear[]) ?? [],
         isLoading,
         refetch,
-        isActionLoading: closeMutation.isPending || reopenMutation.isPending || generateOpeningMutation.isPending || previewClosingMutation.isPending,
+        isActionLoading: closeMutation.isPending || reopenMutation.isPending || previewClosingMutation.isPending,
         previewClosing: previewClosingMutation.mutateAsync,
         closeFiscalYear: closeMutation.mutateAsync,
         reopenFiscalYear: reopenMutation.mutateAsync,
-        generateOpeningEntry: generateOpeningMutation.mutateAsync,
         isClosing: closeMutation.isPending,
         isReopening: reopenMutation.isPending,
-        isGeneratingOpening: generateOpeningMutation.isPending,
         isPreviewing: previewClosingMutation.isPending,
     };
 }
