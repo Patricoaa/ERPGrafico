@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.244](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.243...v0.4.244) (2026-12-13)
+
+
+### 💅 Styling
+
+* **accounting:** formatea las pruebas tocadas ([5c2d98a](https://github.com/Patricoaa/ERPGrafico/commit/5c2d98a5e37d7138e55ad8cd53aa5e34058a6b83))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** cierres con selector centrado y meses compactos ([af70d0c](https://github.com/Patricoaa/ERPGrafico/commit/af70d0cf0413519dcf34705fedbb88fd5debd476))
+* **accounting:** el cierre anual no duplica saldos y la reapertura restaura el año ([c687d90](https://github.com/Patricoaa/ERPGrafico/commit/c687d900b2ea37d0642a77ded2cebab18d6b7d84)), closes [#728](https://github.com/Patricoaa/ERPGrafico/issues/728) [#729](https://github.com/Patricoaa/ERPGrafico/issues/729)
+
 ### [0.4.243](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.242...v0.4.243) (2026-12-13)
 
 
