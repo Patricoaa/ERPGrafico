@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.234](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.233...v0.4.234) (2026-12-13)
+
+
+### ✨ Features
+
+* **treasury:** el alta de banco se guarda entera al confirmar ([098b7e3](https://github.com/Patricoaa/ERPGrafico/commit/098b7e309a896cb5e40e223d9f1de5047599c130)), closes [#668](https://github.com/Patricoaa/ERPGrafico/issues/668)
+
+
+### 💅 Styling
+
+* **treasury:** aplica ruff format a serializers.py ([a994b5d](https://github.com/Patricoaa/ERPGrafico/commit/a994b5d43d52a648d11f3f75a4a7cf5914854810))
+
 ### [0.4.233](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.232...v0.4.233) (2026-12-13)
 
 
