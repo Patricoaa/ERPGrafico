@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.231](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.230...v0.4.231) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **sales:** quita las cuotas que el checkout de ventas ignoraba ([1a2d288](https://github.com/Patricoaa/ERPGrafico/commit/1a2d2881077c368ac4fcdf872dc62c881d6678cf))
+
 ### [0.4.230](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.229...v0.4.230) (2026-12-13)
 
 
