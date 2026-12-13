@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.238](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.237...v0.4.238) (2026-12-13)
+
+
+### 📚 Documentation
+
+* **inventory:** ADR-0215 aceptadas D1-D6 y ajustes del plan de la fase 0 ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([d6f1e7c](https://github.com/Patricoaa/ERPGrafico/commit/d6f1e7c6e8cd3522707af72ba5cf114770c933b5))
+* **inventory:** ADR-0215 y plan de tipos de producto por atributo y contratos recurrentes ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([e7957f5](https://github.com/Patricoaa/ERPGrafico/commit/e7957f5382874842c122913465d386f47af47efd))
+
 ### [0.4.237](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.236...v0.4.237) (2026-12-13)
 
 
