@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.248](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.247...v0.4.248) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **ci:** liberar disco antes de cada despliegue de pruebas ([9b901a3](https://github.com/Patricoaa/ERPGrafico/commit/9b901a39645d36cace0fd1bee1396e6046b97c6f))
+
 ### [0.4.247](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.246...v0.4.247) (2026-12-13)
 
 
