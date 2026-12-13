@@ -58,7 +58,9 @@ def generate_subscription_orders(self):
             .values_list("notes", flat=True)
         )
     already_ordered = {
-        sub_id for sub_id, marker in markers.items() if any(marker in notes for notes in existing_notes)
+        sub_id
+        for sub_id, marker in markers.items()
+        if any(marker in notes for notes in existing_notes)
     }
 
     generated_count = 0

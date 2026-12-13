@@ -135,6 +135,7 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.PURCHASE_ORDER}-{fmt_seq_num(self.number)}"
 
     @property
@@ -181,9 +182,12 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         from treasury.selectors import PaymentSelector
 
         return PaymentSelector.paid_amount(
-            self.payments.all(), sale_side=False, exclude_note_payments=True,
+            self.payments.all(),
+            sale_side=False,
+            exclude_note_payments=True,
             allocations=self.payment_allocations.all(),
-            fk_field="purchase_order", document=self,
+            fk_field="purchase_order",
+            document=self,
         )
 
     @property
@@ -191,7 +195,8 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         """Calculates the remaining amount to be paid based on Primary Invoices or Total"""
         # Iteración en Python: respeta prefetch_related (listas sin N+1)
         primary_invoices = [
-            inv for inv in self.invoices.all()
+            inv
+            for inv in self.invoices.all()
             if inv.dte_type in ("FACTURA", "BOLETA", "PURCHASE_INV") and inv.status != "CANCELLED"
         ]
 
@@ -434,6 +439,7 @@ class PurchaseReceipt(TransactionalDocument, DocumentNotesMixin, TotalsCalculati
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.PURCHASE_RECEIPT}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
@@ -569,6 +575,7 @@ class PurchaseReturn(TransactionalDocument, DocumentNotesMixin, TotalsCalculatio
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.PURCHASE_RETURN}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
