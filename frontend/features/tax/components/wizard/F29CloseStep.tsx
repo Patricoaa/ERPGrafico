@@ -1,8 +1,10 @@
 "use client"
 
-import { FileText } from "lucide-react"
+import { useState } from "react"
+import { Eye, FileText, RefreshCw, X } from "lucide-react"
 
-import { DocumentAttachmentDropzone } from "@/components/shared"
+import { Button } from "@/components/ui/button"
+import { DocumentAttachmentDropzone, Section } from "@/components/shared"
 import type { F29CloseController } from "../../hooks/useF29Close"
 import type { TaxDeclaration } from "../../types"
 
@@ -17,6 +19,9 @@ interface F29CloseStepProps {
  * el footer del wizard, igual que el resto de las acciones de avance.
  */
 export function F29CloseStep({ declaration, close }: F29CloseStepProps) {
+    const [replacing, setReplacing] = useState(false)
+    const showDropzone = !close.hasDocument || replacing || close.file !== null
+
     return (
         <div className="space-y-6">
             <div className="flex items-start gap-3">
@@ -25,12 +30,26 @@ export function F29CloseStep({ declaration, close }: F29CloseStepProps) {
                     Para cerrar el período {declaration.tax_period_display}, adjunta el comprobante o formulario F29 en PDF. (Obligatorio)
                 </p>
             </div>
-            {close.hasDocument && !close.file && (
-                <p className="text-xs text-muted-foreground">
-                    Ya hay un comprobante adjunto; puedes reemplazarlo o cerrar con el actual.
-                </p>
-            )}
-            <DocumentAttachmentDropzone file={close.file} onFileChange={close.setFile} accept="application/pdf,.pdf" />
+            <Section.Header
+                as="h3"
+                title="Comprobante F29"
+                actions={close.hasDocument && declaration.document && (
+                    <>
+                        <Button variant="outline" size="sm" className="h-control-xs shrink-0 gap-1 text-xs" asChild>
+                            <a href={declaration.document} target="_blank" rel="noopener noreferrer">
+                                <Eye className="h-3.5 w-3.5" aria-hidden />
+                                Ver adjunto
+                            </a>
+                        </Button>
+                        {showDropzone
+                            ? <Section.Action text="Mantener el actual" icon={X} onClick={() => { close.setFile(null); setReplacing(false) }} />
+                            : <Section.Action text="Reemplazar" icon={RefreshCw} variant="outline" onClick={() => setReplacing(true)} />}
+                    </>
+                )}
+            />
+            {showDropzone
+                ? <DocumentAttachmentDropzone file={close.file} onFileChange={close.setFile} accept="application/pdf,.pdf" />
+                : <p className="text-xs text-muted-foreground">Ya hay un comprobante adjunto; el período se cerrará con él.</p>}
         </div>
     )
 }

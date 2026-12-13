@@ -146,14 +146,40 @@ describe("DeclarationWizard — fases", () => {
         await press(buttonByText(/Anterior/)) // → Resumen
         expect(buttonByText(/Registrar Declaración/)).toBeNull()
         await press(buttonByText(/Anterior/)) // → Cargos manuales
-        const inputs = Array.from(document.querySelectorAll("input"))
-        expect(inputs.length).toBeGreaterThan(0)
-        inputs.forEach(input => expect(input).toBeDisabled())
+        expect(screen.getByText("Se declaró sin cargos manuales.")).toBeInTheDocument()
+        expect(buttonByText(/Agregar|Quitar/)).toBeNull()
 
         await press(buttonByText(/Siguiente/)) // → Resumen
         await press(buttonByText(/Siguiente/)) // → Pago, sin registrar
         expect(m.createDeclaration).not.toHaveBeenCalled()
         expect(m.registerDeclaration).not.toHaveBeenCalled()
+    })
+
+    it("cada cargo manual se agrega y se quita desde su encabezado", async () => {
+        m.period = makePeriod(null)
+        await mount()
+        await press(buttonByText(/Siguiente/)) // → Cargos manuales
+        expect(screen.queryByLabelText("PPM (Pagos Provisionales)")).not.toBeInTheDocument()
+
+        await press(buttonByText(/Agregar/))
+        fireEvent.change(screen.getByLabelText("PPM (Pagos Provisionales)"), { target: { value: "500" } })
+        expect(screen.getByLabelText("PPM (Pagos Provisionales)")).toHaveValue("500")
+
+        await press(buttonByText(/Quitar/))
+        expect(screen.queryByLabelText("PPM (Pagos Provisionales)")).not.toBeInTheDocument()
+    })
+
+    it("el total del resumen incluye el préstamo solidario", async () => {
+        m.period = makePeriod(null)
+        await mount()
+        await press(buttonByText(/Siguiente/)) // → Cargos manuales
+        const add = screen.getAllByRole("button", { name: /Agregar/ })[3] // Préstamo Solidario
+        await press(add ?? null)
+        fireEvent.change(screen.getByLabelText("Préstamo Solidario (3%)"), { target: { value: "777" } })
+        await press(buttonByText(/Siguiente/)) // → Resumen
+
+        const total = screen.getByText("Total a Pagar SII").parentElement
+        expect(total).toHaveTextContent("777")
     })
 
     it("registrar la declaración no cierra el período", async () => {

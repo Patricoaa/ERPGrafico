@@ -91,6 +91,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/settings/components/RcvApiKeyModal.tsx": { kind: "operation", form: "import" },
     "features/settings/components/TuuApiKeyModal.tsx": { kind: "operation", form: "import" },
     "features/tax/components/DeclarationWizard.tsx": { kind: "wizard" },
+    "features/treasury/components/BankCreationWizard.tsx": { kind: "wizard" },
     "features/treasury/card-statements/AddChargeModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/card-statements/BillChargesModal.tsx": { kind: "operation", form: "selection" },
     "features/treasury/card-statements/PayStatementModal.tsx": { kind: "operation", form: "action" },
