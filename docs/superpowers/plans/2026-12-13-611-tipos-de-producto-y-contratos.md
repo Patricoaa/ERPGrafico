@@ -16,7 +16,7 @@ react-hook-form, entity-view.
 **ADR:** [ADR-0215](../../10-architecture/adr/0215-tipos-de-producto-por-atributo-y-contrato-recurrente.md) (Proposed).
 **Issue:** #611 (evaluación en el comentario del 2026-12-13).
 
-## Decisiones a confirmar antes de empezar
+## Decisiones (D1–D6 aceptadas con la recomendación el 2026-12-13)
 
 | # | Decisión | Recomendación | Alternativa |
 |---|---|---|---|
@@ -31,8 +31,8 @@ react-hook-form, entity-view.
 
 - Ningún asiento contable cambia por la migración: la contabilidad de los mismos flujos, antes y
   después, se compara con un test de caracterización (Task 0.1).
-- Un PR por tarea, sobre `master` integrado. No se apila (ver feedback de PRs apiladas). No se
-  mergea sin que el usuario lo pida.
+- Un PR por fase, con un commit por tarea, sobre `master` integrado: las tareas de una fase tocan
+  las mismas funciones y apilar PRs choca con cómo se mergea. No se mergea sin que el usuario lo pida.
 - Invariantes: I1 (cero `any`), I4/I5 (datos en hooks de feature), I9 (formularios con
   `zodResolver`), I10 (lógica en `services.py`), I12 (ADR-0215 pasa a Accepted antes de la fase 2),
   I13 (presentación con `defineEntity`), I14 (cero N+1 en listas de contratos y OC).
@@ -112,9 +112,9 @@ react-hook-form, entity-view.
 ### Task 0.4: Frontend lee atributos, no tipos (PR 4)
 
 **Files:**
-- Modify: `sales/serializers.py` y serializers de líneas de compra/nota (exponer `is_service`,
-  `tracks_stock` junto a `product_type`).
-- Create: `frontend/lib/product-traits.ts` (lee esos campos; un único lugar en el cliente).
+- Create: `frontend/lib/product-traits.ts`: espejo de `inventory/product_traits.py` sobre
+  `product_type` + `track_inventory`, que las respuestas ya traen. No hacen falta campos nuevos en
+  los serializers, y la fase 2 solo cambia los dos módulos de rasgos.
 - Modify: `features/billing/utils/salesNoteAdapter.ts:57`, `features/orders/entity-view/noteLogisticsLine.entity.ts:19`,
   `features/purchasing/components/checkout/Step4_Receipt.tsx:55-57`, `features/purchasing/components/PurchaseCheckoutWizard.tsx:241`,
   `lib/workflow-status.ts:211`, `features/_shared/entity-view/orderLine.entity.tsx:84-85`,
