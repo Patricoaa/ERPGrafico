@@ -2,7 +2,6 @@ from decimal import Decimal
 from typing import Any, Dict, Optional
 
 import pandas as pd
-from django.utils import timezone
 
 from .base import BaseParser
 
@@ -80,34 +79,48 @@ class GenericExcelParser(BaseParser):
             col_map = self.config.get("columns", {})
             line_idx = 1
 
-            # Detectar balances y fechas de config global si existen
-            # ... (similar a GenericCSVParser, por ahora simplificado)
+            markers: Dict[str, Decimal] = {}
+            skipped_rows = []
 
-            opening_balance = Decimal(0)
-            closing_balance = Decimal(0)
-
-            for _index, row in df.iterrows():
+            for position, (_index, row) in enumerate(df.iterrows()):
+                if row.isna().all():
+                    continue
+                # Número de fila tal como se ve en la planilla
+                row_number = position + header_row + 2
                 # Parsear campos obligatorios
                 date_val = get_col_val(row, col_map.get("date"))
                 desc_val = get_col_val(row, col_map.get("description"))
 
+                balance_val = get_col_val(row, col_map.get("balance"))
+                has_balance = not pd.isna(balance_val) and str(balance_val).strip() != ""
+
+                marker = None if pd.isna(desc_val) else self.balance_marker(str(desc_val))
+                if marker and has_balance:
+                    markers[marker] = self.normalize_amount(balance_val)
+                    continue
+
                 if pd.isna(date_val) or pd.isna(desc_val):
+                    skipped_rows.append(
+                        {"row": row_number, "reason": "Falta la fecha o la descripción"}
+                    )
                     continue
 
                 # Normalizar
                 txn_date = self.normalize_date(date_val, self.config.get("date_format", "%d-%m-%Y"))
                 if not txn_date:
+                    skipped_rows.append(
+                        {"row": row_number, "reason": f"Fecha no reconocida: {date_val}"}
+                    )
                     continue
 
                 debit_val = get_col_val(row, col_map.get("debit"))
                 credit_val = get_col_val(row, col_map.get("credit"))
-                balance_val = get_col_val(row, col_map.get("balance"))
                 ref_val = get_col_val(row, col_map.get("reference"))
                 txn_id_val = get_col_val(row, col_map.get("transaction_id"))
 
                 amount_debit = self.normalize_amount(debit_val) if debit_val else Decimal(0)
                 amount_credit = self.normalize_amount(credit_val) if credit_val else Decimal(0)
-                amount_balance = self.normalize_amount(balance_val) if balance_val else Decimal(0)
+                amount_balance = self.normalize_amount(balance_val) if has_balance else None
 
                 # Si debit/credit vienen en una sola columna "Amount"
                 amount_col = col_map.get("amount")
@@ -134,39 +147,13 @@ class GenericExcelParser(BaseParser):
                 lines.append(line)
                 line_idx += 1
 
-            # Determine direction and balances
-            if not lines:
-                return {
-                    "statement_date": timezone.localdate(),
-                    "opening_balance": Decimal("0"),
-                    "closing_balance": Decimal("0"),
-                    "lines": [],
-                    "metadata": {"format": "GENERIC_EXCEL", "original_filename": file.name},
-                }
-
-            # Si el archivo viene en orden inverso (más reciente primero), lo invertimos
-            # Comparamos la fecha de la primera y última línea
-            if len(lines) > 1:
-                first_date = lines[0]["transaction_date"]
-                last_date = lines[-1]["transaction_date"]
-                if first_date > last_date:
-                    lines.reverse()
-
-            # Ahora las líneas están en orden cronológico (más antigua a más reciente)
-            # Opening = Balance de la primera línea - su movimiento neto
-            # Closing = Balance de la última línea
-            first_line = lines[0]
-            last_line = lines[-1]
-
-            opening_balance = first_line["balance"] - (first_line["credit"] - first_line["debit"])
-            closing_balance = last_line["balance"]
-
             return {
-                "statement_date": last_line["transaction_date"],
-                "opening_balance": opening_balance,
-                "closing_balance": closing_balance,
-                "lines": lines,
-                "metadata": {"format": "GENERIC_EXCEL", "original_filename": file.name},
+                **self.build_statement(lines, markers.get("opening"), markers.get("closing")),
+                "metadata": {
+                    "format": "GENERIC_EXCEL",
+                    "original_filename": file.name,
+                    "skipped_rows": skipped_rows,
+                },
             }
 
         except Exception as err:
