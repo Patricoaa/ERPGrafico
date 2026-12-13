@@ -110,7 +110,7 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
                 )}
             </div>
             {phase === "done" && acctClosed && (
-                <p className="text-xs text-muted-foreground">El F29 no se puede reabrir mientras el período contable esté cerrado.</p>
+                <p className="text-xs text-muted-foreground">Para reabrir el F29, reabre primero el período contable.</p>
             )}
         </section>
     )

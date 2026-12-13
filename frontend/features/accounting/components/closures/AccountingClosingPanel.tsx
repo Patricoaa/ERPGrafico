@@ -42,8 +42,6 @@ export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, 
     const monthName = MONTH_NAMES[month - 1]
     const items = status && periodId > 0 ? buildCloseChecklist(status, year, month, onOpenDeclaration) : null
     const canClose = !!status && status.tax_period_closed && status.draft_entries_count === 0 && status.draft_invoices_count === 0
-    // A closed F29 freezes the accounting period: it cannot be reopened.
-    const frozen = !!(acct?.tax_period_id && acct.tax_period_status === "CLOSED")
 
     return (
         <section aria-label="Cierre contable" className="surface-panel space-y-5 p-5">
@@ -71,11 +69,10 @@ export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, 
                     <p className="text-sm text-muted-foreground">
                         Los asientos y movimientos de inventario de {monthName.toLowerCase()} quedaron bloqueados{acct.closed_by_name ? ` · cerrado por ${acct.closed_by_name}` : ""}.
                     </p>
-                    <Button variant="outline" size="sm" disabled={frozen || isBusy} onClick={() => onReopen(acct.id)}>
+                    <Button variant="outline" size="sm" disabled={isBusy} onClick={() => onReopen(acct.id)}>
                         <Undo2 className="mr-2 h-4 w-4" />
                         Reabrir período contable
                     </Button>
-                    {frozen && <p className="text-xs text-muted-foreground">Bloqueado por el cierre del F29.</p>}
                 </>
             ) : isLoading ? (
                 <SkeletonShell isLoading ariaLabel="Verificando estado del período" />

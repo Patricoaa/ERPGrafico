@@ -206,10 +206,9 @@ describe("AccountingClosingPanel", () => {
         expect(screen.queryByRole("region", { name: "Obligatorios" })).not.toBeInTheDocument()
     })
 
-    it("blocks reopening while the F29 is closed", () => {
+    it("allows reopening while the F29 is closed (reopen order: accounting first)", () => {
         render(panel(closing({ id: 3, status: "CLOSED", tax_period_id: 9, tax_period_status: "CLOSED" })))
-        expect(screen.getByRole("button", { name: /Reabrir período contable/ })).toBeDisabled()
-        expect(screen.getByText("Bloqueado por el cierre del F29.")).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: /Reabrir período contable/ })).toBeEnabled()
     })
 
     it("offers a CTA to the list when there are no payrolls or bank statements", () => {

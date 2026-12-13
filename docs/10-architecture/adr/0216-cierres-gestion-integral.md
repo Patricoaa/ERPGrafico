@@ -26,8 +26,17 @@ fila, abrir menús y alternar entre modales, y la pantalla no mostraba qué falt
    12 meses `{ month, tax, acct, draft_entries_count, draft_invoices_count }`, con consultas constantes.
    Exige `tax.view_accountingperiod`.
 
+5. La reapertura deshace el cierre en orden inverso: primero el período contable, después el F29.
+   Antes cada servicio exigía el otro abierto, así que un mes con ambos cerrados no se podía reabrir.
+   `AccountingPeriodService.reopen_period` deja de mirar el período tributario;
+   `TaxPeriodService.reopen_period` sigue exigiendo la contabilidad abierta.
+6. La reapertura del ejercicio reabre sus períodos a través de ese servicio, para desbloquear los
+   asientos y registrar `PeriodReopenLog`.
+
 ## Consecuencias
 
 - Las cards muestran "Tareas pendientes" sin pedir `status_check` mes por mes.
 - Se eliminan `closureEntity`, `closureActions`, `closureTree` y `AccountingPeriodCloseChecklistModal`.
 - Se pierde la vista de varios ejercicios a la vez.
+- Con la contabilidad reabierta y el F29 cerrado se pueden modificar asientos de un mes ya declarado.
+  Las facturas siguen bloqueadas.
