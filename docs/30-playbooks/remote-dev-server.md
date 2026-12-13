@@ -322,12 +322,17 @@ Segundo destino para el mismo flujo, en la VM de pruebas de Oracle (2 núcleos, 
 | Acceso SSH | alias `oracle-stg` → IP de **Tailscale** de la VM (el SSH público está cerrado por `ufw`); **Tailscale debe estar encendido en tu PC** |
 | Carpeta en la VM | `/home/ubuntu/erpgrafico-dev` (espejo de Mutagen, **sin `.git`**, igual que §1) |
 | Compose | proyecto `erpgrafico-dev` = `docker-compose.yml` + `docker-compose.oracle-dev.yml` |
-| URL | `https://dev.imprentapyp.com` (Cloudflare Access). Por `http://<ip-tailscale>:8081` carga la portada, pero **el login no funciona**: el frontend llama a la API en `NEXT_PUBLIC_API_URL=https://dev.imprentapyp.com/api` |
+| URL | `https://dev.imprentapyp.com` (Access: ver «Riesgo conocido», abajo). Por `http://<ip-tailscale>:8081` carga la portada, pero **el login no funciona**: el frontend llama a la API en `NEXT_PUBLIC_API_URL=https://dev.imprentapyp.com/api` |
 | Sesión Mutagen | `erpgrafico-oracle` (`mutagen-oracle.yml`) |
 
 Convive con pruebas (`erpgrafico-prod`, nginx en `:8080`): base de datos y volúmenes propios; solo nginx publica un
 puerto (`8081`); el frontend de desarrollo tiene techo de 6 GB y 1,5 núcleos. **Se enciende al trabajar y se apaga al terminar**:
 con él encendido quedan ~2 GB libres.
+
+**Riesgo conocido y aceptado (2026-12-12):** `dev.imprentapyp.com` responde **200 sin Cloudflare Access**. El dev corre con `DEBUG=1` y
+usuarios de demostración de clave conocida, así que quien tenga la URL puede entrar. Por eso: solo datos de demostración (nunca copias de
+datos reales ni credenciales de terceros) y apagarlo al terminar (`scripts/dev-down.sh`). Los pasos de Access de esta sección son la forma
+de cerrarlo.
 
 ### Puesta en marcha (una vez)
 
@@ -363,7 +368,7 @@ Desde la migración al dev de Oracle, los agentes usan **este** servidor (ver `A
 | Necesito… | Cómo |
 |---|---|
 | Logs y comandos | `ssh oracle-stg 'cd ~/erpgrafico-dev && docker compose -p erpgrafico-dev logs --tail 100 backend'` (Tailscale encendido en el PC donde corre el agente) |
-| Ver los cambios sin PR ni build | Ya ocurre: Mutagen copia el **checkout principal** a `~/erpgrafico-dev` en segundos y el dev corre con recarga en caliente (Next con HMR y Django con autoreload). Cambios en dependencias (`requirements`, `package.json`) piden reconstruir: `scripts/dev-up.sh` |
+| Ver los cambios sin PR ni build | Ya ocurre: Mutagen copia el **checkout principal** a `~/erpgrafico-dev` en segundos y el dev corre con recarga en caliente (Next con HMR y Django con `runserver`). **Celery no recarga** (`restart celery-worker celery-beat`) y las migraciones nuevas se aplican a mano. Cambios en dependencias (`requirements`, `package.json`) piden reconstruir: `scripts/dev-up.sh` |
 | Migraciones | `docker compose -p erpgrafico-dev exec backend python manage.py migrate` (y `makemigrations`: Mutagen devuelve el archivo creado a tu PC) |
 | Probar con Playwright | `BASE_URL=https://dev.imprentapyp.com` + service token de Access (abajo) |
 
@@ -377,7 +382,7 @@ con archivos distintos los copia de vuelta a tu PC.
 
 #### Service token de Cloudflare Access (para Playwright y otros agentes sin navegador interactivo)
 
-El dev está detrás de Access con código por correo, que un agente no puede recibir. Un **service token** entra por cabeceras:
+Con Access activo, el dev pide un código por correo, que un agente no puede recibir. Un **service token** entra por cabeceras:
 
 1. Zero Trust → **Access → Service Auth → Create Service Token**: nombre `agentes-dev`, duración 1 año. Copia *Client ID* y *Client Secret* (el secreto se muestra una vez).
 2. Zero Trust → Access → Applications → la aplicación de `dev.imprentapyp.com` → **Policies → Add a policy**: acción **Service Auth**, regla *Include → Service Token → agentes-dev*.
@@ -387,7 +392,7 @@ El dev está detrás de Access con código por correo, que un agente no puede re
 4. `cd frontend && BASE_URL=https://dev.imprentapyp.com npx playwright test` (`playwright.config.ts` envía las cabeceras solo si hay token y el dominio es `*.imprentapyp.com`).
 5. Si el token se filtra: revócalo en el mismo panel; el dev tiene `DEBUG=1`, así que trátalo como una llave del dev.
 
-Comprobación rápida (debe dar **302** sin token y **200** con él):
+Comprobación rápida (con Access activo da **302** sin token y **200** con él):
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://dev.imprentapyp.com/
 curl -s -o /dev/null -w '%{http_code}\n' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" https://dev.imprentapyp.com/

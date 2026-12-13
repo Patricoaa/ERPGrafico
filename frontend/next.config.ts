@@ -77,6 +77,8 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
+    // Solo dev de Oracle (docker-compose.oracle-dev.yml): con Access, el optimizador no tiene sesión.
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "1",
     remotePatterns: [
       {
         protocol: "https",
