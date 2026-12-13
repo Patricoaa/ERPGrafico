@@ -1,16 +1,15 @@
 """Caracterización: qué cuenta usa cada clase de producto en cada asiento (ADR-0215, #611).
 
-Fija la contabilidad antes de decidir por atributo en vez de por tipo y antes de migrar
-CONSUMABLE/SUBSCRIPTION. Cada caso dice qué cuenta se espera. Un error conocido se marca
-`xfail(strict)` con la expectativa correcta, para que el test se voltee al corregirlo.
+Fijó la contabilidad antes de decidir por atributo y de retirar CONSUMABLE/SUBSCRIPTION
+(fase 2): el consumible es hoy `goods_untracked` con las mismas cuentas, y la migración
+`inventory.0050` conserva la cuenta efectiva de las suscripciones. Un error conocido se
+marca `xfail(strict)` con la expectativa correcta, para que el test se voltee al corregirlo.
 
 Clases de producto:
   - stocked: STORABLE con control de stock.
-  - consumable: CONSUMABLE.
-  - goods_untracked: STORABLE sin control de stock (el consumible tras la migración).
+  - goods_untracked: STORABLE sin control de stock (el antiguo consumible).
   - mfg_stocked / mfg_on_demand: MANUFACTURABLE con y sin stock.
   - service: SERVICE.
-  - subscription: SUBSCRIPTION.
 """
 
 from datetime import date
@@ -46,12 +45,10 @@ SETTING_ACCOUNTS = {
 
 KINDS = {
     "stocked": (Product.Type.STORABLE, True),
-    "consumable": (Product.Type.CONSUMABLE, False),
     "goods_untracked": (Product.Type.STORABLE, False),
     "mfg_stocked": (Product.Type.MANUFACTURABLE, True),
     "mfg_on_demand": (Product.Type.MANUFACTURABLE, False),
     "service": (Product.Type.SERVICE, False),
-    "subscription": (Product.Type.SUBSCRIPTION, False),
 }
 
 
@@ -81,9 +78,6 @@ def products(accounts):
             name=f"Producto {kind}",
             category=category,
             product_type=product_type,
-            recurrence_period=Product.RecurrencePeriod.MONTHLY
-            if product_type == Product.Type.SUBSCRIPTION
-            else None,
         )
         # save() fuerza track_inventory según el tipo; aquí se fija la clase pedida.
         Product.objects.filter(pk=product.pk).update(track_inventory=tracked)
@@ -101,20 +95,16 @@ def _pick(kind, expected, xfail_reason=None):
 
 NOTE_SALE = [
     _pick("stocked", "default_revenue_account"),
-    _pick("consumable", "default_revenue_account"),
     _pick("goods_untracked", "default_revenue_account"),
     _pick("mfg_stocked", "default_revenue_account"),
     _pick("mfg_on_demand", "default_revenue_account"),
     _pick("service", "default_service_revenue_account"),
-    _pick("subscription", "default_subscription_revenue_account"),
 ]
 
 NOTE_PURCHASE = [
     _pick("stocked", "stock_input_account"),
-    _pick("consumable", "default_consumable_account"),
     _pick("goods_untracked", "default_consumable_account"),
     _pick("service", "default_service_expense_account"),
-    _pick("subscription", "default_subscription_expense_account"),
 ]
 
 
@@ -149,7 +139,7 @@ def purchase(products):
         total_net=0,
         total_tax=0,
     )
-    for kind in ("stocked", "consumable", "goods_untracked", "service", "subscription"):
+    for kind in ("stocked", "goods_untracked", "service"):
         line = PurchaseLine.objects.create(
             order=order,
             product=products[kind],
@@ -176,10 +166,8 @@ def _account_of_label(items, code):
 
 RECEIPT = [
     _pick("stocked", "storable_inventory_account"),
-    _pick("consumable", "default_consumable_account"),
     _pick("goods_untracked", "default_consumable_account"),
     _pick("service", "default_service_expense_account"),
-    _pick("subscription", "default_subscription_expense_account"),
 ]
 
 
@@ -194,10 +182,8 @@ def test_receipt_debit_account(products, accounts, purchase, kind, expected):
 
 BOLETA_TAX = [
     _pick("stocked", "storable_inventory_account"),
-    _pick("consumable", "default_consumable_account"),
     _pick("goods_untracked", "default_consumable_account"),
     _pick("service", "default_service_expense_account"),
-    _pick("subscription", "default_subscription_expense_account"),
 ]
 
 

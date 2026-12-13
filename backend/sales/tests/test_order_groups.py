@@ -126,7 +126,8 @@ def test_search_across_lines_does_not_inflate_the_sums(client, customers):
     product = Product.objects.create(
         name="Papel bond",
         internal_code="P-1",
-        product_type=Product.Type.CONSUMABLE,
+        product_type=Product.Type.STORABLE,
+        track_inventory=False,
         uom=unit,
         category=ProductCategory.objects.create(name="Papel", prefix="PAP"),
     )

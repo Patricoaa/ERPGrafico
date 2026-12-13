@@ -37,7 +37,8 @@ def component(db, uom):
     return Product.objects.create(
         name="Papel Test",
         internal_code="PAP-TEST-001",
-        product_type="CONSUMABLE",
+        product_type="STORABLE",
+        track_inventory=False,
         uom=uom,
         category=cat,
     )

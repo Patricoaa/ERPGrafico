@@ -104,7 +104,7 @@ def comprehensive_setup(db):
     consumable = Product.objects.create(
         name="Consumable Product",
         internal_code="CNS01",
-        product_type=Product.Type.CONSUMABLE,
+        product_type=Product.Type.STORABLE,
         uom=uom,
         track_inventory=False,
         category=category,

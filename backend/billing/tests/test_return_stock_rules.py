@@ -131,7 +131,8 @@ def env(db):
     consumable = Product.objects.create(
         name="Embalaje",
         internal_code="CNS-423",
-        product_type=Product.Type.CONSUMABLE,
+        product_type=Product.Type.STORABLE,
+        track_inventory=False,
         uom=uom,
         category=cat,
     )

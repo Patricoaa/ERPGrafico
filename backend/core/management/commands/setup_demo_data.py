@@ -1307,7 +1307,7 @@ class Command(BaseCommand):
             defaults={
                 "name": "Mantención Preventiva Offset",
                 "category": cat_maint,
-                "product_type": Product.Type.SUBSCRIPTION,
+                "product_type": Product.Type.SERVICE,
                 "uom": UoM.objects.get(name="Unidad"),
                 "recurrence_period": Product.RecurrencePeriod.MONTHLY,
                 "renewal_notice_days": 7,
@@ -1332,7 +1332,7 @@ class Command(BaseCommand):
             defaults={
                 "name": "Suministro Eléctrico Taller",
                 "category": cat_utilities,
-                "product_type": Product.Type.SUBSCRIPTION,
+                "product_type": Product.Type.SERVICE,
                 "uom": UoM.objects.get(name="Unidad"),
                 "recurrence_period": Product.RecurrencePeriod.MONTHLY,
                 "is_variable_amount": True,
@@ -1691,16 +1691,8 @@ class Command(BaseCommand):
         entry._is_system_closing_entry = True
         entry.save()
 
-        # Filter products that should receive initial stock
-        # Exclude: manufacturables, services, subscriptions and consumables
-        products = Product.objects.filter(track_inventory=True).exclude(
-            product_type__in=[
-                Product.Type.MANUFACTURABLE,
-                Product.Type.SERVICE,
-                Product.Type.SUBSCRIPTION,
-                Product.Type.CONSUMABLE,
-            ]
-        )
+        # Stock inicial solo para bienes con control de stock (no fabricables ni servicios).
+        products = Product.objects.filter(track_inventory=True, product_type=Product.Type.STORABLE)
 
         total_value = Decimal("0")
         count = 0

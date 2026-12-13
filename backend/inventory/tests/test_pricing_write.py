@@ -155,8 +155,13 @@ def test_create_sellable_without_base_is_400(api, uom, category):
     assert not Product.objects.filter(name="Tarjeta").exists()
 
 
-def test_create_subscription_needs_no_base(api, uom, category):
-    r = api.post(URL, _create_payload(uom, category, product_type="SUBSCRIPTION"), format="json")
+def test_create_purchase_only_service_needs_no_base(api, uom, category):
+    """Un servicio que solo se compra (p. ej. con contrato, ADR-0215) no lleva precio base."""
+    r = api.post(
+        URL,
+        _create_payload(uom, category, product_type="SERVICE", can_be_sold=False),
+        format="json",
+    )
     assert r.status_code == 201, r.json()
     assert not PricingRule.objects.filter(product_id=r.json()["id"]).exists()
 

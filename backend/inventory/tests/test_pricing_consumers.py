@@ -409,9 +409,7 @@ def test_setup_demo_data_creates_bases(db, settings):
     # Variante con el mismo precio que la plantilla: hereda; la de precio propio tiene BASE.
     assert not bases.filter(product__code="PT-POL-BLA-L").exists()
     assert bases.get(product__code="PT-POL-NEG-XL").base_mode == PricingRule.BaseMode.FIXED
-    sellable = Product.objects.filter(can_be_sold=True, parent_template__isnull=True).exclude(
-        product_type=Product.Type.SUBSCRIPTION
-    )
+    sellable = Product.objects.filter(can_be_sold=True, parent_template__isnull=True)
     assert not sellable.exclude(pk__in=bases.values("product_id")).exists()
 
     # #402 (ADR-0204): impresiones con variantes y fotocopia, de entrega inmediata y sin stock.

@@ -54,10 +54,11 @@ export const subscriptionStartEditable = defineEditable(receiptCheckoutLineEntit
     inputs: {
         start: {
             kind: "date",
-            header: "Fecha de inicio",
-            label: (l) => `Fecha de inicio — ${nameOf(l)}`,
+            header: "Inicio del contrato",
+            label: (l) => `Inicio del contrato — ${nameOf(l)}`,
             validation: "tax",
-            required: true,
+            // ADR-0215: vacío = la compra no inicia un contrato recurrente.
+            required: false,
         },
     },
 })

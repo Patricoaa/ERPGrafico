@@ -56,8 +56,7 @@ const PURCHASE_STEP_LABELS: Record<number, string> = {
 
 const RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.purchasing.railCollapsed'
 
-function getStepLabel(stepIndex: number, isSubscriptions: boolean): string {
-    if (isSubscriptions && stepIndex === 4) return 'Pago'
+function getStepLabel(stepIndex: number): string {
     return PURCHASE_STEP_LABELS[stepIndex] ?? `Paso ${stepIndex}`
 }
 
@@ -237,9 +236,9 @@ export function PurchaseCheckoutWizard({
         partialQuantities: []
     })
 
-    // Determine if the order is exclusively for subscriptions
-    const isOnlySubscriptions = currentOrderLines.length > 0 && currentOrderLines.every(l => l.product_type === 'SUBSCRIPTION')
-    const totalSteps = isOnlySubscriptions ? 4 : 5
+    // ADR-0215: no hay compras «solo de suscripciones»; los servicios pasan por la recepción,
+    // donde cada uno puede iniciar un contrato.
+    const totalSteps = 5
 
     // Update payment amount when total changes
     useEffect(() => {
@@ -313,7 +312,7 @@ export function PurchaseCheckoutWizard({
                 return false
             }
         }
-        const isPaymentStep = isOnlySubscriptions ? targetStep === 4 : targetStep === 5
+        const isPaymentStep = targetStep === 5
         if (isPaymentStep && paymentData.amount > 0) {
             // Check if payment method is selected
             if (!paymentData.method) {
@@ -434,31 +433,29 @@ export function PurchaseCheckoutWizard({
             }
 
             // Receipt data
-            if (isOnlySubscriptions) {
-                formData.append('receipt_type', 'IMMEDIATE')
-                formData.append('receipt_data', JSON.stringify({
-                    delivery_reference: 'Auto-compleción suscripción',
-                    notes: 'Procesado automáticamente para suscripción'
-                }))
-            } else {
-                formData.append('receipt_type', receiptData.type)
-                const receiptPayload: Record<string, unknown> = {
-                    delivery_reference: receiptData.deliveryReference,
-                    notes: receiptData.notes
-                }
-
-                // Add partial quantities if applicable
-                if (receiptData.type === 'PARTIAL' && receiptData.partialQuantities) {
-                    receiptPayload.line_data = receiptData.partialQuantities.map((pq) => ({
-                        line_id: pq.lineId,
-                        product_id: pq.productId,
-                        quantity: pq.receivedQty,
-                        uom: pq.uom
-                    }))
-                }
-
-                formData.append('receipt_data', JSON.stringify(receiptPayload))
+            formData.append('receipt_type', receiptData.type)
+            const receiptPayload: Record<string, unknown> = {
+                delivery_reference: receiptData.deliveryReference,
+                notes: receiptData.notes
             }
+
+            // Add partial quantities if applicable
+            if (receiptData.type === 'PARTIAL' && receiptData.partialQuantities) {
+                receiptPayload.line_data = receiptData.partialQuantities.map((pq) => ({
+                    line_id: pq.lineId,
+                    product_id: pq.productId,
+                    quantity: pq.receivedQty,
+                    uom: pq.uom
+                }))
+            }
+
+            // Servicios que inician un contrato recurrente (ADR-0215): solo los que tienen fecha.
+            const contractStarts = Object.fromEntries(
+                Object.entries(receiptData.subscriptionDates ?? {}).filter(([, start]) => !!start),
+            )
+            if (Object.keys(contractStarts).length > 0) receiptPayload.subscriptionDates = contractStarts
+
+            formData.append('receipt_data', JSON.stringify(receiptPayload))
 
             await purchasingApi.createOrder(formData, idempotencyKeyRef.current)
             idempotencyKeyRef.current = generateUuidV4()
@@ -514,9 +511,6 @@ export function PurchaseCheckoutWizard({
                     />
                 )
             case 4:
-                if (isOnlySubscriptions) {
-                    return <Step3_PurchasePayment paymentData={paymentData} setPaymentData={setPaymentData} total={currentTotal} />
-                }
                 return (
                     <Step4_Receipt
                         receiptData={receiptData}
@@ -606,7 +600,7 @@ export function PurchaseCheckoutWizard({
                     </span>
                     <span>·</span>
                     <span className="font-semibold text-foreground">
-                        {getStepLabel(step, isOnlySubscriptions)}
+                        {getStepLabel(step)}
                     </span>
                     {selectedSupplierName && (
                         <>
@@ -679,7 +673,7 @@ export function PurchaseCheckoutWizard({
                         warehouseName={selectedWarehouseName}
                         dteType={step > 2 ? dteData.type : undefined}
                         receiptData={step > 3 ? receiptData : undefined}
-                        paymentData={step > (isOnlySubscriptions ? 3 : 4) ? {
+                        paymentData={step > 4 ? {
                             method: paymentData.method,
                             amount: paymentData.amount,
                             pendingDebt: currentTotal - paymentData.amount

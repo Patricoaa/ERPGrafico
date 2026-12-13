@@ -282,7 +282,7 @@ def _ensure_open_has_no_adjustments(product: Product, prefix: str) -> None:
 
 def ensure_sellable_has_base(product: Product, *, error_prefix: str = "pricing") -> None:
     """I3: un vendible (no suscripción) tiene BASE activa, propia o de su plantilla."""
-    if not product.can_be_sold or product.product_type == Product.Type.SUBSCRIPTION:
+    if not product.can_be_sold:
         return
     owners = [product.pk]
     if product.parent_template_id:

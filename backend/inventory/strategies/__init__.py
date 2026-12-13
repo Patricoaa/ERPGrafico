@@ -1,21 +1,19 @@
 from .product_type import (
     PRODUCT_TYPE_STRATEGIES,
-    ConsumableStrategy,
     ManufacturableStrategy,
     ProductTypeStrategy,
     ServiceStrategy,
     StorableStrategy,
-    SubscriptionStrategy,
+    UntrackedGoodsStrategy,
     get_product_type_strategy,
 )
 
 __all__ = [
     "ProductTypeStrategy",
-    "ConsumableStrategy",
     "StorableStrategy",
+    "UntrackedGoodsStrategy",
     "ManufacturableStrategy",
     "ServiceStrategy",
-    "SubscriptionStrategy",
     "PRODUCT_TYPE_STRATEGIES",
     "get_product_type_strategy",
 ]

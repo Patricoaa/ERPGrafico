@@ -83,11 +83,23 @@ def test_storable_sellable_segment(base):
     assert caps["sells"] is True
 
 
-def test_service_and_subscription_segments(base):
-    assert _caps(_product(base, "Diseño", product_type="SERVICE"))["segment"] == "SERVICE"
-    sub = _caps(_product(base, "Hosting", product_type="SUBSCRIPTION"))
-    assert sub["segment"] == "SUBSCRIPTION"
-    assert sub["recurring"] is True
+def test_service_segment_and_recurring_by_contract(base):
+    """ADR-0215: un servicio es recurrente si tiene contratos, no por un tipo propio."""
+    from contacts.models import Contact
+    from inventory.models import Subscription
+
+    design = _product(base, "Diseño", product_type="SERVICE")
+    hosting = _product(base, "Hosting", product_type="SERVICE")
+    Subscription.objects.create(
+        product=hosting,
+        supplier=Contact.objects.create(name="Hosting SpA", tax_id="77777777-7"),
+        start_date="2026-01-01",
+        amount=1000,
+    )
+    assert _caps(design)["segment"] == "SERVICE"
+    assert _caps(design)["recurring"] is False
+    assert _caps(hosting)["segment"] == "SERVICE"
+    assert _caps(hosting)["recurring"] is True
 
 
 def test_used_in_production_true_with_active_bom_line(base):

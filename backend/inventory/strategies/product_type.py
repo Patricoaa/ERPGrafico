@@ -66,10 +66,11 @@ class ProductTypeStrategy(ABC):
 # ─── Implementaciones ───────────────────────────────────────────────────────
 
 
-class ConsumableStrategy(ProductTypeStrategy):
+class UntrackedGoodsStrategy(ProductTypeStrategy):
     """
-    T-45: Consumible.
-    No controla stock, no tiene BOM, cuenta de gasto al comprar.
+    Bien sin control de stock (el antiguo consumible, ADR-0215).
+    No mueve stock: la compra carga gasto directo. No es un tipo propio: lo usa
+    `StorableStrategy` cuando `track_inventory` es falso.
     """
 
     tracks_inventory = False
@@ -103,8 +104,9 @@ class ConsumableStrategy(ProductTypeStrategy):
 
 class StorableStrategy(ProductTypeStrategy):
     """
-    T-46: Almacenable.
-    Controla stock con valoración promedio ponderado.
+    T-46: Bien (código STORABLE, D1 de ADR-0215).
+    Con `track_inventory`, controla stock con valoración promedio ponderado; sin él, se
+    contabiliza como gasto directo (`UntrackedGoodsStrategy`).
     """
 
     tracks_inventory = True
@@ -113,8 +115,8 @@ class StorableStrategy(ProductTypeStrategy):
     allows_stock_moves = True
     costing_method = "average"
 
-    # ADR-0215: un bien sin control de stock se contabiliza como el consumible.
-    _untracked = ConsumableStrategy()
+    # ADR-0215: un bien sin control de stock se contabiliza como el antiguo consumible.
+    _untracked = UntrackedGoodsStrategy()
 
     def get_asset_account(self, product):
         if not product.track_inventory:
@@ -225,57 +227,12 @@ class ServiceStrategy(ProductTypeStrategy):
         )
 
 
-class SubscriptionStrategy(ProductTypeStrategy):
-    """
-    T-49: Suscripción recurrente.
-    Sin control de stock. Cuentas de suscripción.
-    """
-
-    tracks_inventory = False
-    can_have_bom = False
-    requires_manufacturing_profile = False
-    allows_stock_moves = False
-    costing_method = "none"
-    supports_returns = False
-
-    def get_asset_account(self, product):
-        return None
-
-    def get_income_account(self, product):
-        settings = self._get_settings()
-        if product.category and product.category.income_account:
-            return product.category.income_account
-        return (
-            (settings.default_subscription_revenue_account or settings.default_revenue_account)
-            if settings
-            else None
-        )
-
-    def get_expense_account(self, product):
-        settings = self._get_settings()
-        if product.category and product.category.expense_account:
-            return product.category.expense_account
-        return (
-            (settings.default_subscription_expense_account or settings.default_expense_account)
-            if settings
-            else None
-        )
-
-    def validate(self, product) -> None:
-        if not product.recurrence_period:
-            raise ValidationError(
-                _("Un producto de tipo Suscripción debe tener un Período de Recurrencia definido.")
-            )
-
-
 # ─── Registry ───────────────────────────────────────────────────────────────
 
 PRODUCT_TYPE_STRATEGIES: dict[str, ProductTypeStrategy] = {
-    "CONSUMABLE": ConsumableStrategy(),
     "STORABLE": StorableStrategy(),
     "MANUFACTURABLE": ManufacturableStrategy(),
     "SERVICE": ServiceStrategy(),
-    "SUBSCRIPTION": SubscriptionStrategy(),
 }
 
 

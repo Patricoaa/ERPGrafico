@@ -23,7 +23,7 @@ def supplier(db):
 def service(db):
     category = ProductCategory.objects.create(name="Contratos", prefix="CON")
     return Product.objects.create(
-        name="Arriendo bodega", category=category, product_type=Product.Type.SUBSCRIPTION
+        name="Arriendo bodega", category=category, product_type=Product.Type.SERVICE
     )
 
 

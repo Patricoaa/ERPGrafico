@@ -12,7 +12,7 @@ from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
 from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import StockMove, Warehouse
-from inventory.product_traits import q_deliverable, tracks_stock
+from inventory.product_traits import is_service, q_deliverable, tracks_stock
 from inventory.services import StockService
 from treasury.models import TreasuryAccount, TreasuryMovement
 
@@ -626,24 +626,24 @@ class PurchasingService:
                 line.purchase_line.quantity_received += line.quantity_received
                 line.purchase_line.save()
 
-                # ADR-0215: la recepción de una OC manual de una suscripción inicia un
-                # contrato nuevo por línea, cuyo primer período cubre esta OC. Las OC que
-                # genera un contrato ya están enlazadas a él y no crean otro.
+                # ADR-0215: en una OC manual, la línea de un servicio con fecha de inicio en
+                # `subscription_dates` inicia un contrato nuevo, cuyo primer período cubre esta
+                # OC. Sin fecha no hay contrato. Las OC que genera un contrato ya están
+                # enlazadas a él y no crean otro.
+                start_text = (subscription_dates or {}).get(str(line.product.id))
                 if (
-                    line.product.product_type == "SUBSCRIPTION"
+                    start_text
+                    and is_service(line.product)
                     and receipt.purchase_order.subscription_id is None
                 ):
                     from inventory.subscription_service import SubscriptionService
 
-                    start_date = receipt.receipt_date
-                    if subscription_dates and str(line.product.id) in subscription_dates:
-                        try:
-                            start_date = datetime.strptime(
-                                subscription_dates[str(line.product.id)], "%Y-%m-%d"
-                            ).date()
-                        except (ValueError, TypeError):
-                            pass  # Fall back to receipt_date if parsing fails
-
+                    try:
+                        start_date = datetime.strptime(start_text, "%Y-%m-%d").date()
+                    except (ValueError, TypeError) as exc:
+                        raise ValidationError(
+                            f"Fecha de inicio de contrato inválida para {line.product.name}."
+                        ) from exc
                     SubscriptionService.create_covered(
                         product=line.product,
                         supplier=receipt.purchase_order.supplier,

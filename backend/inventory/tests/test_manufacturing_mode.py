@@ -39,9 +39,7 @@ def test_switching_immediate_delivery_off_takes_effect(base):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "product_type", [Product.Type.STORABLE, Product.Type.SERVICE, Product.Type.CONSUMABLE]
-)
+@pytest.mark.parametrize("product_type", [Product.Type.STORABLE, Product.Type.SERVICE])
 def test_other_types_never_allow_immediate_delivery(base, product_type):
     product = _make(base, product_type=product_type, allows_immediate_delivery=True)
     product.refresh_from_db()

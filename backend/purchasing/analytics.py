@@ -17,13 +17,19 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from core import analytics as stats
+from inventory.product_traits import is_service
 from treasury.models import TreasuryMovement
 
-PRODUCT_GROUPS = {
-    "storable": ("STORABLE", "CONSUMABLE", "MANUFACTURABLE"),
-    "service": ("SERVICE",),
-    "subscription": ("SUBSCRIPTION",),
-}
+# Grupos del desglose por tipo (ADR-0215): «suscripción» son las OC de un contrato, no un tipo.
+PRODUCT_GROUPS = ("storable", "service", "subscription")
+
+
+def _product_group(order, product) -> str:
+    if order.subscription_id:
+        return "subscription"
+    return "service" if is_service(product) else "storable"
+
+
 PAYMENT_KEYS = set(TreasuryMovement.Method.values)
 PRIMARY_DTE_TYPES = ("FACTURA", "BOLETA", "PURCHASE_INV")
 FUNNEL_STAGES = ("DRAFT", "CONFIRMED", "RECEIVED", "INVOICED", "PAID")
@@ -162,22 +168,20 @@ class PurchaseOrderAnalyticsService:
                 products.setdefault(product.id, {"product": product.name, "total": ZERO})[
                     "total"
                 ] += line_total
-                for name, members in PRODUCT_GROUPS.items():
-                    if product.product_type not in members:
-                        continue
-                    group = by_type[name]
-                    types_in_order.add(name)
-                    group["total"] += line_total
-                    item = group["products"].setdefault(
-                        product.id, {"product": product.name, "total": ZERO, "count": ZERO}
-                    )
-                    item["total"] += line_total
-                    item["count"] += stats.num(line.quantity)
-                    if bucket:
-                        group["periods"][bucket] += line_total
-                    group["categories"][
-                        product.category.name if product.category_id else "Sin Categoría"
-                    ] += line_total
+                name = _product_group(order, product)
+                group = by_type[name]
+                types_in_order.add(name)
+                group["total"] += line_total
+                item = group["products"].setdefault(
+                    product.id, {"product": product.name, "total": ZERO, "count": ZERO}
+                )
+                item["total"] += line_total
+                item["count"] += stats.num(line.quantity)
+                if bucket:
+                    group["periods"][bucket] += line_total
+                group["categories"][
+                    product.category.name if product.category_id else "Sin Categoría"
+                ] += line_total
             for name in types_in_order:
                 by_type[name]["orders"] += 1
 

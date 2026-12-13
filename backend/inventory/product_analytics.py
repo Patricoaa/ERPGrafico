@@ -3,7 +3,7 @@ product_analytics.py — Analytics & aggregated KPIs for the products catalog.
 
 Provides decision-oriented metrics over Product rows plus their current stock:
 
-  - Catalog type distribution (STORABLE / CONSUMABLE / SERVICE / MANUFACTURABLE / SUBSCRIPTION).
+  - Catalog type distribution (STORABLE / MANUFACTURABLE / SERVICE, ADR-0215).
   - Availability distribution (sellable × purchasable combos).
   - Catalog category distribution (top categories by product count).
   - Price-range distribution (histogram over the BASE list gross or ``cost_price``,

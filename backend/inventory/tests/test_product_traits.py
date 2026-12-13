@@ -57,11 +57,9 @@ KINDS = {
     # clase: (tipo, track_inventory, is_service, tracks_stock, is_stocked_goods)
     "stocked": (Product.Type.STORABLE, True, False, True, True),
     "goods_untracked": (Product.Type.STORABLE, False, False, False, False),
-    "consumable": (Product.Type.CONSUMABLE, False, False, False, False),
     "mfg_stocked": (Product.Type.MANUFACTURABLE, True, False, True, False),
     "mfg_on_demand": (Product.Type.MANUFACTURABLE, False, False, False, False),
     "service": (Product.Type.SERVICE, False, True, False, False),
-    "subscription": (Product.Type.SUBSCRIPTION, False, True, False, False),
 }
 
 
@@ -74,9 +72,6 @@ def products(db):
             name=kind,
             category=category,
             product_type=product_type,
-            recurrence_period=Product.RecurrencePeriod.MONTHLY
-            if product_type == Product.Type.SUBSCRIPTION
-            else None,
         )
         Product.objects.filter(pk=product.pk).update(track_inventory=tracked)
         product.refresh_from_db()

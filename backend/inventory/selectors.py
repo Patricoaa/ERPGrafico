@@ -463,7 +463,8 @@ class ProductSelector:
             "tracks_stock": bool(product.track_inventory),
             "manufactures": manufactures,
             "immediate_delivery": bool(product.allows_immediate),
-            "recurring": product.product_type == Type.SUBSCRIPTION,
+            # ADR-0215: recurrente = tiene contratos, no un tipo propio.
+            "recurring": product.subscriptions.exists(),
             "used_in_production": used_in_production,
             "has_variants": bool(product.has_variants),
             "segment": str(segment),

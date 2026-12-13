@@ -35,7 +35,8 @@ def product_analytics_setup(db):
     archived = Product.objects.create(
         name="Archivado",
         category=category_b,
-        product_type=Product.Type.CONSUMABLE,
+        product_type=Product.Type.STORABLE,
+        track_inventory=False,
         cost_price=50,
         is_active=False,
     )
@@ -91,10 +92,10 @@ class TestCatalogDistributions:
         dist = ProductAnalyticsService.get_catalog_type_distribution(is_active=None)
         by_id = {row["id"]: row for row in dist}
 
-        assert by_id["STORABLE"]["value"] == 2
+        # El antiguo consumible es un Bien sin control de stock (ADR-0215).
+        assert by_id["STORABLE"]["value"] == 3
         assert by_id["SERVICE"]["value"] == 1
-        assert by_id["CONSUMABLE"]["value"] == 1
-        assert by_id["STORABLE"]["label"] == "Almacenable"
+        assert by_id["STORABLE"]["label"] == "Bien"
 
     def test_category_distribution(self, product_analytics_setup):
         from inventory.product_analytics import ProductAnalyticsService

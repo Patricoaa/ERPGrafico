@@ -43,7 +43,7 @@ def service(accounts, warehouse):  # noqa: F811
     return Product.objects.create(
         name="Arriendo bodega",
         category=category,
-        product_type=Product.Type.SUBSCRIPTION,
+        product_type=Product.Type.SERVICE,
         receiving_warehouse=warehouse,
     )
 
@@ -251,10 +251,10 @@ def test_ending_contract_is_notified_once(service, supplier, quiet_workflow):
 
 
 def test_manual_receipt_starts_a_new_contract_per_line(service, supplier, warehouse):
-    """Una OC manual de una suscripción, al recibirse, inicia un contrato nuevo cada vez."""
+    """Un servicio recibido con fecha de inicio inicia un contrato nuevo cada vez (ADR-0215)."""
     from purchasing.services import PurchasingService
 
-    def receive():
+    def receive(dates=None):
         order = PurchasingService.create_purchase_order(
             {
                 "supplier": supplier,
@@ -263,10 +263,15 @@ def test_manual_receipt_starts_a_new_contract_per_line(service, supplier, wareho
             }
         )
         PurchasingService.confirm_purchase(order)
-        PurchasingService.receive_order(order, warehouse, receipt_date=date(2026, 3, 1))
+        PurchasingService.receive_order(
+            order, warehouse, receipt_date=date(2026, 3, 1), subscription_dates=dates
+        )
 
-    receive()
-    receive()
+    receive()  # sin fecha de inicio: una compra puntual, sin contrato
+    assert not Subscription.objects.filter(product=service).exists()
+
+    receive({str(service.id): "2026-03-01"})
+    receive({str(service.id): "2026-03-01"})
 
     contracts = Subscription.objects.filter(product=service, supplier=supplier)
     assert contracts.count() == 2

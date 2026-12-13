@@ -307,11 +307,11 @@ class Product(models.Model):
     )
 
     class Type(models.TextChoices):
-        CONSUMABLE = "CONSUMABLE", _("Consumible")
-        STORABLE = "STORABLE", _("Almacenable")
+        # ADR-0215: el consumible es un Bien sin control de stock y la suscripción, un
+        # Servicio con contrato (`Subscription`). El código STORABLE se mantiene (D1).
+        STORABLE = "STORABLE", _("Bien")
         MANUFACTURABLE = "MANUFACTURABLE", _("Fabricable")
-        SERVICE = "SERVICE", _("Servicio (Único)")
-        SUBSCRIPTION = "SUBSCRIPTION", _("Suscripción (Recurrente)")
+        SERVICE = "SERVICE", _("Servicio")
 
     internal_code = models.CharField(
         _("Código Interno"), max_length=50, unique=True, editable=False, null=True, blank=True
@@ -796,9 +796,8 @@ class Product(models.Model):
 
         self._normalize_manufacturing_mode()
 
-        # SERVICE, SUBSCRIPTION and CONSUMABLE never track physical inventory —
-        # their strategy.allows_stock_moves is False and the field must match.
-        if self.product_type in (self.Type.SERVICE, self.Type.SUBSCRIPTION, self.Type.CONSUMABLE):
+        # A service never tracks physical inventory: its strategy.allows_stock_moves is False.
+        if self.product_type == self.Type.SERVICE:
             self.track_inventory = False
         else:
             # For STORABLE: default True on creation if not explicitly set.
@@ -2014,6 +2013,27 @@ class Subscription(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - {self.supplier.name}"
+
+
+class ProductTypeMigrationLog(models.Model):
+    """Reversa de la migración de tipos de ADR-0215 (consumible y suscripción retirados).
+
+    Una fila por producto o categoría que la migración cambió, con su estado anterior en
+    `before`. Temporal: se elimina en la limpieza de la fase 2 (Task 2.4).
+    """
+
+    class Kind(models.TextChoices):
+        PRODUCT = "PRODUCT", _("Producto")
+        CATEGORY = "CATEGORY", _("Categoría")
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    object_id = models.PositiveIntegerField()
+    before = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Registro de migración de tipos")
+        indexes = [models.Index(fields=["kind", "object_id"], name="ptml_kind_object")]
 
 
 class ProductFavorite(models.Model):
