@@ -1,6 +1,7 @@
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from inventory.product_traits import is_service
 from tax.services import AccountingPeriodService, TaxPeriodService
 
 
@@ -137,10 +138,7 @@ class PurchaseOrderSelector:
                     "display_id": rec.display_id,
                     "status": rec.status,
                     "date": rec.receipt_date,
-                    "is_service": any(
-                        line.product and line.product.product_type in ["SERVICE", "SUBSCRIPTION"]
-                        for line in lines
-                    ),
+                    "is_service": any(line.product and is_service(line.product) for line in lines),
                 }
             )
         return summary

@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
+from inventory.product_traits import q_service
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
 from tax.services import TaxPeriodService
@@ -1283,12 +1284,12 @@ class BillingService:
 
         elif delivery_type == "SCHEDULED":
             service_lines = (
-                order.lines.filter(product__product_type="SERVICE")
+                order.lines.filter(q_service("product__"))
                 .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
                 .filter(qty_pending__gt=0)
             )
             non_service_pending = (
-                order.lines.exclude(product__product_type="SERVICE")
+                order.lines.exclude(q_service("product__"))
                 .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
                 .filter(qty_pending__gt=0)
             )

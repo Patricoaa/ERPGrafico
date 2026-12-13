@@ -26,6 +26,7 @@ from django.db import transaction
 from billing.models import Invoice
 from core.prefix_registry import EntityPrefix
 from inventory.models import InventoryDocument, InventoryDocumentDetail, StockMove
+from inventory.product_traits import q_service
 from inventory.services import UoMService
 from purchasing.models import PurchaseReceiptLine
 from sales.models import SaleDelivery, SaleDeliveryLine, SaleLine, SaleOrder
@@ -129,7 +130,7 @@ class Command(BaseCommand):
                     product__track_inventory=True,
                     stock_move__isnull=True,
                 )
-                .exclude(product__product_type__in=("SERVICE", "SUBSCRIPTION"))
+                .exclude(q_service("product__"))
                 .select_related("delivery__sale_order", "product__uom", "uom", "sale_line__uom"),
                 lambda ln: UoMService.convert_quantity(
                     ln.quantity, from_uom=ln.uom or ln.sale_line.uom, to_uom=ln.product.uom
@@ -145,7 +146,7 @@ class Command(BaseCommand):
                     product__track_inventory=True,
                     stock_move__isnull=True,
                 )
-                .exclude(product__product_type__in=("SERVICE", "SUBSCRIPTION"))
+                .exclude(q_service("product__"))
                 .select_related(
                     "receipt__purchase_order", "product__uom", "uom", "purchase_line__uom"
                 ),

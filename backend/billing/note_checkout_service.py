@@ -13,6 +13,7 @@ from billing.note_accounts import note_line_account
 from billing.note_workflow import NoteWorkflow
 from core.prefix_registry import EntityPrefix
 from inventory.models import Product, Warehouse
+from inventory.product_traits import is_deliverable
 from purchasing.return_services import PurchaseReturnService
 from purchasing.services import PurchasingService
 from sales.return_services import ReturnService as SalesReturnService
@@ -1100,7 +1101,7 @@ class NoteCheckoutService:
 
             # Devolución física: no más de lo entregado. Servicios: el límite es lo facturado
             # (D1.3, validado en InvoicingService.build_note_lines).
-            deliverable = product.product_type not in ("SERVICE", "SUBSCRIPTION")
+            deliverable = is_deliverable(product)
             if workflow.is_credit_note and workflow.sale_order and deliverable:
                 sale_line = workflow.sale_order.lines.filter(product=product).first()
                 if sale_line and quantity > sale_line.quantity_delivered:

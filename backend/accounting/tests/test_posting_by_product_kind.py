@@ -191,7 +191,7 @@ def _account_of_label(items, code):
 RECEIPT = [
     _pick("stocked", "storable_inventory_account"),
     _pick("consumable", "default_consumable_account"),
-    _pick("goods_untracked", "default_consumable_account", "recepción sin stock carga inventario"),
+    _pick("goods_untracked", "default_consumable_account"),
     _pick("service", "default_service_expense_account"),
     _pick("subscription", "default_subscription_expense_account"),
 ]
@@ -209,11 +209,7 @@ def test_receipt_debit_account(products, accounts, purchase, kind, expected):
 BOLETA_TAX = [
     _pick("stocked", "storable_inventory_account"),
     _pick("consumable", "default_consumable_account"),
-    _pick(
-        "goods_untracked",
-        "default_consumable_account",
-        "IVA de boleta sin stock se capitaliza a inventario",
-    ),
+    _pick("goods_untracked", "default_consumable_account"),
     _pick("service", "default_service_expense_account"),
     _pick("subscription", "default_subscription_expense_account"),
 ]

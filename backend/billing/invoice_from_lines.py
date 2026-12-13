@@ -22,10 +22,10 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from inventory.product_traits import is_deliverable
+
 from .invoicing import PRIMARY_DTE_TYPES, InvoicingService
 from .models import Invoice, InvoiceLine
-
-NON_DELIVERABLE_TYPES = ("SERVICE", "SUBSCRIPTION")
 
 
 @dataclass(frozen=True)
@@ -215,9 +215,7 @@ class InvoiceFromLinesService:
         for item in items:
             line = lines_by_id[int(item["order_line_id"])]
             fid = item.get("fulfillment_line_id")
-            deliverable = (
-                line.product is not None and line.product.product_type not in NON_DELIVERABLE_TYPES
-            )
+            deliverable = line.product is not None and is_deliverable(line.product)
             if not fid:
                 if deliverable and not completes:
                     raise ValidationError(

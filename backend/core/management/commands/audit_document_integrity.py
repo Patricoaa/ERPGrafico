@@ -22,12 +22,12 @@ from billing.sale_documents import FOLIO_EXEMPT_DTE_TYPES
 from core.document_integrity import document_total_violations
 from inventory.integrity import stock_violations
 from inventory.models import StockMove
+from inventory.product_traits import q_service
 from purchasing.models import PurchaseReceiptLine
 from sales.models import SaleDeliveryLine, SaleLine
 from treasury.integrity import statement_notices
 from treasury.models import PaymentAllocation, TreasuryMovement
 
-NON_STOCK_TYPES = ("SERVICE", "SUBSCRIPTION")
 LEDGER_RULES = {
     "R1": "asientos descuadrados",
     "R2": "asientos con menos de dos apuntes",
@@ -82,10 +82,10 @@ class Command(BaseCommand):
         # incluso para ellos, por eso se filtra por tipo de producto).
         delivery_lines = SaleDeliveryLine.objects.filter(
             delivery__status="CONFIRMED", product__track_inventory=True
-        ).exclude(product__product_type__in=NON_STOCK_TYPES)
+        ).exclude(q_service("product__"))
         receipt_lines = PurchaseReceiptLine.objects.filter(
             receipt__status="CONFIRMED", product__track_inventory=True
-        ).exclude(product__product_type__in=NON_STOCK_TYPES)
+        ).exclude(q_service("product__"))
         delivered_lines = SaleLine.objects.filter(
             order__delivery_status="DELIVERED", related_note__isnull=True
         )

@@ -5,6 +5,7 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from core.prefix_registry import EntityPrefix
+from inventory.product_traits import tracks_stock
 
 from .glosa_builder import GlosaBuilder, Roles
 from .models import (
@@ -1664,8 +1665,8 @@ class AccountingMapper:
         items = []
         total_amount = Decimal("0.00")
         for line in receipt.lines.all():
-            # Choose account based on product type (via ProductTypeStrategy)
-            if not line.product.strategy.tracks_inventory:
+            # ADR-0214: by attribute — a good without stock tracking is an expense.
+            if not tracks_stock(line.product):
                 target_account = line.product.get_expense_account
             else:
                 target_account = line.product.get_asset_account
@@ -1676,7 +1677,7 @@ class AccountingMapper:
             line_total = line.total_cost
             total_amount += line_total
 
-            if line.product.strategy.tracks_inventory:
+            if tracks_stock(line.product):
                 role = f"{Roles.INVENTARIO}: {line.product.code}"
             elif not line.product.strategy.supports_returns:
                 role = f"{Roles.GASTO}: {line.product.code} (Servicio)"

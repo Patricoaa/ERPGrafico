@@ -20,6 +20,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
+from inventory.product_traits import is_service, q_tracks_stock
+
 from .models import Product, ProductFavorite, Stock
 from .pricing_inputs import annotate_list_price, pricing_read_prefetches
 
@@ -283,10 +285,7 @@ def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:
 
     from inventory.services import ProductService, UoMService
 
-    products = Product.objects.filter(
-        Q(product_type__in=[Product.Type.STORABLE, Product.Type.CONSUMABLE])
-        | Q(product_type=Product.Type.MANUFACTURABLE, track_inventory=True)
-    ).select_related("category", "uom")
+    products = Product.objects.filter(q_tracks_stock()).select_related("category", "uom")
 
     ProductService.bulk_annotate_reserved_qty(products)
 
@@ -439,7 +438,7 @@ class ProductSelector:
                 segment = "MANUFACTURABLE_STOCKED"
             else:
                 segment = "MANUFACTURABLE_ON_DEMAND"
-        elif product.product_type in (Type.SERVICE, Type.SUBSCRIPTION):
+        elif is_service(product):
             segment = product.product_type
         elif not sells:
             segment = "INPUT"

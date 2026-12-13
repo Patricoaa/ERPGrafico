@@ -1,6 +1,7 @@
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from inventory.product_traits import is_stocked_goods
 from tax.services import AccountingPeriodService, TaxPeriodService
 
 from .models import SaleOrder
@@ -79,7 +80,7 @@ class SaleOrderSelector:
                 line.product
                 for order in orders
                 for line in order.lines.all()
-                if line.product and line.product.product_type == "STORABLE"
+                if line.product and is_stocked_goods(line.product)
             ]
         )
 
