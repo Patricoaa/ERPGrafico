@@ -193,6 +193,7 @@ DEPLOY_FILES=(
   scripts/deploy-prod.sh
   scripts/staging-autodeploy.sh
   scripts/staging-status.sh
+  scripts/erp-cleanup.sh
   scripts/erp-shell.sh
   scripts/install-shell.sh
   scripts/erp-backup.sh
