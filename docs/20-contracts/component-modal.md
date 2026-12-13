@@ -244,8 +244,8 @@ interface GenericWizardHandle {
 |------|------|----------|---------|-------|
 | `title` | `string \| ReactNode` | ✅ | — | Modal title |
 | `steps` | `WizardStep[]` | ✅ | — | Min 1 step |
-| `onComplete` | `() => Promise<void>` | ✅ | — | Called on last step confirm |
-| `onClose` | `() => void` | ❌ | — | Called on cancel/close |
+| `onComplete` | `() => Promise<void>` | ✅ | — | Called on last step confirm. The wizard stays open: close it here, on success only |
+| `onClose` | `() => void` | ❌ | — | Called on cancel/close, never because `onComplete` resolved |
 | `initialStep` | `number` | ❌ | `0` | Zero-indexed |
 | `completeButtonLabel` | `string` | ❌ | `'Completar'` | |
 | `completeButtonIcon` | `ReactNode` | ❌ | — | |
