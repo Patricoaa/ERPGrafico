@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.247](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.246...v0.4.247) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** una sola superficie en asistentes y modales con paneles (ADR-0218) ([8a60c83](https://github.com/Patricoaa/ERPGrafico/commit/8a60c83604cac77cc78134fad4eb19fab0bbea35))
+
 ### [0.4.246](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.245...v0.4.246) (2026-12-13)
 
 
