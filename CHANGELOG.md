@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.236](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.235...v0.4.236) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **shared:** GenericWizard no se cierra solo al completar ([b2b5ecf](https://github.com/Patricoaa/ERPGrafico/commit/b2b5ecfbfc09e6122b173459fb46132a258321b8))
+
 ### [0.4.235](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.234...v0.4.235) (2026-12-13)
 
 
