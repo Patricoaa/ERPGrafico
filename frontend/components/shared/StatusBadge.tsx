@@ -86,7 +86,7 @@ export function StatusBadge({
 
     if (variant === 'quiet') {
         return (
-            <Badge.Quiet intent={intent} className={className}>
+            <Badge.Quiet intent={intent} size={size} className={className}>
                 {displayLabel}
             </Badge.Quiet>
         )

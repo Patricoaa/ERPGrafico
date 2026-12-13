@@ -34,14 +34,27 @@ function Progress({ label, months, pick }: { label: string; months: ClosingMonth
     )
 }
 
+/**
+ * Year bar of the closings screen: counters on the left, year selector in the middle,
+ * year actions on the right. Below `xl` it stacks with the selector first.
+ */
 export function FiscalYearBar({ years, year, onYearChange, months, isClosed, canClose, isBusy, onCloseYear, onReopenYear }: FiscalYearBarProps) {
     const index = years.indexOf(year)
     const older = years[index + 1]
     const newer = years[index - 1]
 
     return (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3">
-            <div className="flex items-center gap-1">
+        <div className="flex shrink-0 flex-col gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:items-center xl:gap-6">
+            <div className="order-2 flex min-w-0 flex-wrap items-center gap-6 xl:order-1 xl:justify-self-start">
+                {months && (
+                    <>
+                        <Progress label="Tributario" months={months} pick={(m) => m.tax?.status === "CLOSED"} />
+                        <Progress label="Contable" months={months} pick={(m) => m.acct?.status === "CLOSED"} />
+                    </>
+                )}
+            </div>
+
+            <div className="order-1 flex items-center gap-1 xl:order-2 xl:justify-self-center">
                 <Button variant="ghost" size="icon" aria-label="Ejercicio anterior" disabled={older === undefined} onClick={() => onYearChange(older)}>
                     <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -57,13 +70,7 @@ export function FiscalYearBar({ years, year, onYearChange, months, isClosed, can
                 </Button>
             </div>
 
-            <div className="ml-auto flex flex-wrap items-center gap-6">
-                {months && (
-                    <>
-                        <Progress label="Tributario" months={months} pick={(m) => m.tax?.status === "CLOSED"} />
-                        <Progress label="Contable" months={months} pick={(m) => m.acct?.status === "CLOSED"} />
-                    </>
-                )}
+            <div className="order-3 flex min-w-0 flex-wrap items-center gap-2 xl:justify-self-end">
                 {isClosed ? (
                     <Button variant="outline" disabled={isBusy} onClick={onReopenYear}>
                         <LockOpen className="mr-2 h-4 w-4" />

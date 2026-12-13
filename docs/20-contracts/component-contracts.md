@@ -43,8 +43,8 @@ Index of all shared components. Sections marked with 📄 have a dedicated contr
 |------|------|----------|---------|-------|
 | `status` | `string` | ✅ | — | Business token, case-insensitive; resolved via `resolveStatus()` / `STATUS_MAP` |
 | `label` | `string` | ❌ | — | Overrides resolved label |
-| `variant` | `'default' \| 'dot' \| 'badge' \| 'hub'` | ❌ | `'default'` | `default`/`dot` = compact (cards, kanban); `badge` = square tinted (drawers, detail); `hub` = circular icon |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | ❌ | `'md'` | sm=h-6/12px (tables), md=h-8/14px (modals), lg=h-10/base (detail) |
+| `variant` | `'default' \| 'dot' \| 'badge' \| 'hub' \| 'quiet'` | ❌ | `'default'` | `default`/`dot` = compact (cards, kanban); `badge` = square tinted (drawers, detail); `hub` = circular icon; `quiet` = dot + text without fill (ADR-0207) |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | ❌ | `'md'` | sm=h-6/12px (tables), md=h-8/14px (modals), lg=h-10/base (detail). `variant="quiet"`: `xs`/`sm` render the text at `text-2xs`, `md` keeps `text-xs` — the compact strip case |
 | `className` | `string` | ❌ | — | Layout/position only — never typography or colors |
 
 ---

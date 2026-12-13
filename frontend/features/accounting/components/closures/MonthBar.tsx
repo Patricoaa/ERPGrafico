@@ -13,11 +13,11 @@ interface MonthBarProps {
     onSelect: (month: number) => void
 }
 
-function CycleLine({ label, state }: { label: string; state: CycleState }) {
+function CycleLine({ label, title, state }: { label: string; title: string; state: CycleState }) {
     return (
-        <div className="space-y-0.5 whitespace-nowrap">
-            <div className="text-2xs text-muted-foreground">{label}</div>
-            <StatusBadge variant="quiet" status={state.key} label={state.short} intent={state.intent} />
+        <div className="flex items-center gap-1 whitespace-nowrap" title={`${title}: ${state.label}`}>
+            <span className="text-4xs text-muted-foreground">{label}</span>
+            <StatusBadge variant="quiet" size="xs" status={state.key} label={state.short} intent={state.intent} />
         </div>
     )
 }
@@ -39,7 +39,7 @@ export function MonthBar({ months, year, selected, currentMonth, onSelect }: Mon
     }
 
     return (
-        <div ref={stripRef} role="radiogroup" aria-label={`Meses del ejercicio ${year}`} className="grid shrink-0 grid-cols-[repeat(12,minmax(5.75rem,1fr))] gap-1 overflow-x-auto p-0.5">
+        <div ref={stripRef} role="radiogroup" aria-label={`Meses del ejercicio ${year}`} className="grid shrink-0 grid-cols-[repeat(12,minmax(6.75rem,1fr))] gap-1 overflow-x-auto p-0.5">
             {months.map((m) => {
                 const tax = taxCycleState(m)
                 const acct = accountingCycleState(m)
@@ -56,13 +56,13 @@ export function MonthBar({ months, year, selected, currentMonth, onSelect }: Mon
                         onClick={() => onSelect(m.month)}
                         onKeyDown={move}
                     >
-                        <div className="space-y-2 px-1.5 py-2">
+                        <div className="flex flex-col gap-0.5 px-1.5 py-1.5">
                             <div className="flex items-baseline justify-between gap-1">
-                                <span className="text-sm font-bold">{name.slice(0, 3)}</span>
-                                {m.month === currentMonth && <span className="text-2xs font-medium text-info-text">Hoy</span>}
+                                <span className="text-xs font-bold">{name.slice(0, 3)}</span>
+                                {m.month === currentMonth && <span className="text-4xs font-medium text-info-text">Hoy</span>}
                             </div>
-                            <CycleLine label="F29" state={tax} />
-                            <CycleLine label="Contable" state={acct} />
+                            <CycleLine label="F29" title="Tributario" state={tax} />
+                            <CycleLine label="Cont." title="Contable" state={acct} />
                         </div>
                     </CardSurface>
                 )
