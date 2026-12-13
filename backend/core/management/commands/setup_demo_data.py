@@ -213,6 +213,7 @@ class Command(BaseCommand):
             self.stdout.write(f"\n{'─' * 50}")
             self.stdout.write("  Inventory & Manufacturing Data...")
             self._create_inventory(accounts, uoms)
+            self._create_untracked_goods(uoms)
             n_prods = Product.objects.count()
             n_boms = BillOfMaterials.objects.count()
             self.stdout.write(
@@ -1291,95 +1292,147 @@ class Command(BaseCommand):
             )
 
     def _create_subscriptions(self, accounts, suppliers):
-        # Create Subscription Products
-        # 1. Maintenance Category
-        cat_maint, _ = ProductCategory.objects.get_or_create(
-            name="Servicios de Mantenimiento",
-            defaults={
-                "income_account": accounts["sales_service"],
-                "expense_account": accounts["expense_general"],
-                "prefix": "MNT",
-            },
-        )
+        """Servicios con contrato recurrente (ADR-0215): el producto es un Servicio y la
+        recurrencia vive en el contrato. Cada contrato genera una OC por período."""
+        from inventory.subscription_service import SubscriptionService
 
-        p_maint_offset, _ = Product.objects.get_or_create(
-            code="SUB-MNT-OFF",
-            defaults={
-                "name": "Mantención Preventiva Offset",
-                "category": cat_maint,
-                "product_type": Product.Type.SERVICE,
-                "uom": UoM.objects.get(name="Unidad"),
-                "can_be_sold": False,
-                "can_be_purchased": True,
-                "track_inventory": False,
-            },
-        )
+        unit = UoM.objects.get(name="Unidad")
+        today = timezone.localdate()
 
-        # 2. Utilities
-        cat_utilities, _ = ProductCategory.objects.get_or_create(
-            name="Servicios Básicos",
-            defaults={
-                "income_account": accounts["sales_service"],
-                "expense_account": accounts["expense_utilities"],
-                "prefix": "SB",
-            },
-        )
+        def category(name, prefix, expense):
+            cat, _ = ProductCategory.objects.get_or_create(
+                name=name,
+                defaults={
+                    "income_account": accounts["sales_service"],
+                    "expense_account": expense,
+                    "prefix": prefix,
+                },
+            )
+            return cat
 
-        p_electric, _ = Product.objects.get_or_create(
-            code="SUB-ELEC",
-            defaults={
-                "name": "Suministro Eléctrico Taller",
-                "category": cat_utilities,
-                "product_type": Product.Type.SERVICE,
-                "uom": UoM.objects.get(name="Unidad"),
-                "can_be_sold": False,
-                "can_be_purchased": True,
-                "track_inventory": False,
-            },
-        )
+        def service(code, name, cat):
+            product, _ = Product.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": name,
+                    "category": cat,
+                    "product_type": Product.Type.SERVICE,
+                    "uom": unit,
+                    "can_be_sold": False,
+                    "can_be_purchased": True,
+                    "track_inventory": False,
+                },
+            )
+            return product
 
-        # Create Active Subscriptions
+        def supplier(rut_body, name, email):
+            contact, _ = Contact.objects.get_or_create(
+                tax_id=f"{rut_body}-{compute_rut_dv(rut_body)}",
+                defaults={"name": name, "email": email},
+            )
+            return contact
 
-        # Contract for Machine maintenance
-        # supplier[1] is Tintas Gráficas SpA (using as example provider)
-        Subscription.objects.get_or_create(
-            product=p_maint_offset,
-            supplier=suppliers[1],
-            defaults={
-                "start_date": timezone.localdate(),
-                "next_period_date": timezone.localdate() + timezone.timedelta(days=5),
-                "payment_day_type": Subscription.PaymentDayType.INTERVAL,
-                "payment_interval_days": 30,
-                "renewal_notice_days": 7,
-                "default_invoice_type": Subscription.DefaultInvoiceType.FACTURA,
-                "amount": 250000,
-                "currency": "CLP",
-                "status": Subscription.Status.ACTIVE,
-                "recurrence_period": Subscription.RecurrencePeriod.MONTHLY,
-                "notes": "Contrato anual de mantenimiento preventivo máquina Heidelberg.",
-            },
-        )
+        cat_maint = category("Servicios de Mantenimiento", "MNT", accounts["expense_general"])
+        cat_utilities = category("Servicios Básicos", "SB", accounts["expense_utilities"])
+        cat_rent = category("Arriendos", "ARR", accounts["expense_rent"])
+        cat_software = category("Software y Licencias", "SOF", accounts["expense_general"])
 
-        # Contract for Electricity (Variable)
-        # supplier[2] is Servicios Eléctricos Enel
-        Subscription.objects.get_or_create(
-            product=p_electric,
-            supplier=suppliers[2],
-            defaults={
-                "start_date": timezone.localdate(),
-                "next_period_date": timezone.localdate() + timezone.timedelta(days=20),
-                "amount": 0,
-                "is_variable_amount": True,
-                "payment_day_type": Subscription.PaymentDayType.FIXED_DAY,
-                "payment_day": min(28, (timezone.localdate() + timezone.timedelta(days=20)).day),
-                "renewal_notice_days": 5,
-                "default_invoice_type": Subscription.DefaultInvoiceType.FACTURA,
-                "currency": "CLP",
-                "status": Subscription.Status.ACTIVE,
-                "recurrence_period": Subscription.RecurrencePeriod.MONTHLY,
-                "notes": "Suministro eléctrico principal. Monto varía según consumo.",
-            },
+        landlord = supplier("77412300", "Inmobiliaria Los Aromos SpA", "arriendos@losaromos.cl")
+        software_vendor = supplier("76998120", "Nube Gráfica SpA", "facturacion@nubegrafica.cl")
+
+        period = Subscription.RecurrencePeriod
+        day_type = Subscription.PaymentDayType
+        contracts = [
+            (
+                service("SUB-MNT-OFF", "Mantención Preventiva Offset", cat_maint),
+                {
+                    "supplier": suppliers[1],
+                    "start_date": today,
+                    "amount": Decimal("250000"),
+                    "recurrence_period": period.MONTHLY,
+                    "payment_day_type": day_type.INTERVAL,
+                    "payment_interval_days": 30,
+                    "renewal_notice_days": 7,
+                    "notes": "Mantenimiento preventivo de la Heidelberg cada 30 días.",
+                },
+            ),
+            (
+                # Monto variable: cada OC queda en borrador hasta cargar la boleta del mes.
+                service("SUB-ELEC", "Suministro Eléctrico Taller", cat_utilities),
+                {
+                    "supplier": suppliers[2],
+                    "start_date": today,
+                    "is_variable_amount": True,
+                    "recurrence_period": period.MONTHLY,
+                    "payment_day_type": day_type.FIXED_DAY,
+                    "payment_day": 20,
+                    "renewal_notice_days": 5,
+                    "notes": "Suministro eléctrico principal. El monto varía según consumo.",
+                },
+            ),
+            (
+                # Termina pronto: aparece en «Contratos por terminar» (aviso a 30 días).
+                service("SUB-ARR-BOD", "Arriendo Bodega Norte", cat_rent),
+                {
+                    "supplier": landlord,
+                    "start_date": today,
+                    "end_date": today + timezone.timedelta(days=25),
+                    "amount": Decimal("850000"),
+                    "recurrence_period": period.MONTHLY,
+                    "payment_day_type": day_type.FIXED_DAY,
+                    "payment_day": 5,
+                    "renewal_notice_days": 30,
+                    "notes": "Arriendo mensual de la bodega de papel; renovar antes del término.",
+                },
+            ),
+            (
+                service("SUB-SOF-ADB", "Licencia Software de Diseño", cat_software),
+                {
+                    "supplier": software_vendor,
+                    "start_date": today,
+                    "amount": Decimal("480000"),
+                    "recurrence_period": period.ANNUAL,
+                    "renewal_notice_days": 30,
+                    "notes": "Licencia anual de diseño para tres puestos.",
+                },
+            ),
+        ]
+        for product, fields in contracts:
+            if product.subscriptions.exists():
+                continue
+            SubscriptionService.create(
+                product=product,
+                default_invoice_type=Subscription.DefaultInvoiceType.FACTURA,
+                **fields,
+            )
+
+    def _create_untracked_goods(self, uoms):
+        """Bienes sin control de stock (el antiguo consumible, ADR-0215): se compran y se
+        registran como gasto en la cuenta de bienes sin stock; nunca mueven inventario."""
+        cat, _ = ProductCategory.objects.get_or_create(
+            name="Artículos de Oficina y Aseo",
+            defaults={"prefix": "OFI"},
         )
+        items = [
+            ("OFI-0001", "Toalla de Papel Industrial", uoms["un"], 4200),
+            ("OFI-0002", "Guantes de Nitrilo (caja 100)", uoms["un"], 6900),
+            ("OFI-0003", "Paños de Limpieza para Rodillos", uoms["un"], 3500),
+            ("OFI-0004", "Tóner Impresora de Oficina", uoms["un"], 38000),
+        ]
+        for code, name, uom, cost in items:
+            Product.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": name,
+                    "category": cat,
+                    "product_type": Product.Type.STORABLE,
+                    "track_inventory": False,
+                    "uom": uom,
+                    "can_be_sold": False,
+                    "can_be_purchased": True,
+                    "cost_price": cost,
+                },
+            )
 
     def _create_opening_balance(self, accounts, partners, total_stock_value=Decimal("0")):
         if JournalEntry.objects.filter(reference="OPEN-2026").exists():
