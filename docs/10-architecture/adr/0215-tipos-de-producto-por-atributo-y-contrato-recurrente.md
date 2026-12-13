@@ -1,7 +1,7 @@
 ---
 id: 0215
 title: Tipos de producto por atributo (Bien, Fabricable, Servicio) y la recurrencia como contrato
-status: Proposed
+status: Accepted
 date: 2026-12-13
 author: platform-team
 ---
