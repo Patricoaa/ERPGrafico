@@ -1,8 +1,8 @@
 """Caracterización: qué cuenta usa cada clase de producto en cada asiento (ADR-0215, #611).
 
 Fija la contabilidad antes de decidir por atributo en vez de por tipo y antes de migrar
-CONSUMABLE/SUBSCRIPTION. Cada caso dice qué cuenta se espera. Un error conocido se marca `xfail(strict)` con la
-expectativa correcta, para que el test se voltee al corregirlo.
+CONSUMABLE/SUBSCRIPTION. Cada caso dice qué cuenta se espera. Un error conocido se marca
+`xfail(strict)` con la expectativa correcta, para que el test se voltee al corregirlo.
 
 Clases de producto:
   - stocked: STORABLE con control de stock.
