@@ -19,14 +19,18 @@ User = get_user_model()
 @pytest.fixture
 def client(db):
     api_client = APIClient()
-    api_client.force_authenticate(user=User.objects.create_superuser(username="viewer", password="x"))
+    api_client.force_authenticate(
+        user=User.objects.create_superuser(username="viewer", password="x")
+    )
     return api_client
 
 
 def _make_product(index: int) -> Product:
     """A product with every optional FK set, so a missing `select_related` would surface as a query."""
     uom = UoM.objects.create(
-        name=f"uom-{index}", ratio=Decimal("1"), category=UoMCategory.objects.create(name=f"cat-{index}")
+        name=f"uom-{index}",
+        ratio=Decimal("1"),
+        category=UoMCategory.objects.create(name=f"cat-{index}"),
     )
     supplier = Contact.objects.create(name=f"Proveedor {index}", tax_id=f"1000000{index}-9")
     return Product.objects.create(

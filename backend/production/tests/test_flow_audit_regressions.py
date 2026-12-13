@@ -45,7 +45,11 @@ def accounts(db):
 
     with patch("core.cache.invalidate_singleton"):
         settings = AccountingSettings.objects.create(
-            asset_prefix="1", liability_prefix="2", equity_prefix="3", income_prefix="4", expense_prefix="5"
+            asset_prefix="1",
+            liability_prefix="2",
+            equity_prefix="3",
+            income_prefix="4",
+            expense_prefix="5",
         )
     with patch("core.cache.cached_singleton", return_value=settings):
         asset = Account.objects.create(name="Inventario", account_type=AccountType.ASSET)
@@ -65,7 +69,11 @@ def accounts(db):
         "manufactured_cogs_account",
     ):
         setattr(settings, field, expense)
-    for field in ("default_revenue_account", "default_service_revenue_account", "default_subscription_revenue_account"):
+    for field in (
+        "default_revenue_account",
+        "default_service_revenue_account",
+        "default_subscription_revenue_account",
+    ):
         setattr(settings, field, income)
     with patch("core.cache.invalidate_singleton"):
         settings.save()
@@ -93,7 +101,9 @@ def category(db, accounts):
 @pytest.fixture
 def warehouse(db, warehouse_factory):
     wh = warehouse_factory()
-    Location.objects.get_or_create(location_type="INTERNAL", warehouse=wh, defaults={"name": "Interno"})
+    Location.objects.get_or_create(
+        location_type="INTERNAL", warehouse=wh, defaults={"name": "Interno"}
+    )
     Location.objects.get_or_create(location_type="VIRTUAL", name="Producción")
     return wh
 
@@ -161,8 +171,12 @@ def test_express_ot_is_finalized_and_consumes_its_bom(
     manufacturable_product.allows_immediate_delivery = True
     manufacturable_product.save()
     component = make_product()
-    bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
-    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
+    bom = BillOfMaterials.objects.create(
+        product=manufacturable_product, name="BOM", active=True, yield_quantity=1
+    )
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=component, quantity=Decimal("1"), uom=component.uom
+    )
     line = sale_line_factory()
 
     wo = WorkOrderService.create_from_sale_line(line)
@@ -193,7 +207,9 @@ def test_finalize_does_not_consume_or_double_count_services(
         stage_data={"quantity": 1},
     )
     _material(wo, paper, qty="3")
-    _material(wo, lamination, qty="2", is_outsourced=True, supplier=supplier, unit_price=Decimal("100"))
+    _material(
+        wo, lamination, qty="2", is_outsourced=True, supplier=supplier, unit_price=Decimal("100")
+    )
 
     WorkOrderService.finalize_production(wo)
 
@@ -203,7 +219,9 @@ def test_finalize_does_not_consume_or_double_count_services(
 
     from accounting.models import JournalEntry
 
-    entry = JournalEntry.objects.get(source_object_id=wo.id, description__startswith="Consumo Producción")
+    entry = JournalEntry.objects.get(
+        source_object_id=wo.id, description__startswith="Consumo Producción"
+    )
     debit = sum(item.debit for item in entry.items.all())
     credit = sum(item.credit for item in entry.items.all())
     # 3 × 10 (paper) + 2 × 100 (outsourced service) = 230, counted once and balanced
@@ -212,7 +230,9 @@ def test_finalize_does_not_consume_or_double_count_services(
 
 
 @pytest.mark.django_db
-def test_finalize_links_each_consumption_to_its_own_move(work_order_factory, make_product, warehouse):
+def test_finalize_links_each_consumption_to_its_own_move(
+    work_order_factory, make_product, warehouse
+):
     finished = make_product(Product.Type.MANUFACTURABLE)
     paper = make_product()
     ink = make_product()
@@ -265,7 +285,9 @@ def test_transition_to_cancelled_applies_annulment_rules(work_order_factory):
 @pytest.mark.django_db
 def test_transition_to_cancelled_cancels_the_linked_purchase_orders(work_order_factory, supplier):
     wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT)
-    po = PurchaseOrder.objects.create(number="9001", supplier=supplier, work_order=wo, status="DRAFT")
+    po = PurchaseOrder.objects.create(
+        number="9001", supplier=supplier, work_order=wo, status="DRAFT"
+    )
 
     WorkOrderService.transition_to(wo, Stage.CANCELLED)
 
@@ -277,7 +299,9 @@ def test_transition_to_cancelled_cancels_the_linked_purchase_orders(work_order_f
 def test_annul_closes_pending_stage_approvals(work_order_factory):
     wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT)
     WorkOrderService.transition_to(wo, Stage.MATERIAL_APPROVAL)
-    assert Task.objects.filter(object_id=wo.pk, task_type="OT_MATERIAL_APPROVAL", status=Task.Status.PENDING).exists()
+    assert Task.objects.filter(
+        object_id=wo.pk, task_type="OT_MATERIAL_APPROVAL", status=Task.Status.PENDING
+    ).exists()
 
     WorkOrderService.annul_work_order(wo)
 
@@ -302,28 +326,38 @@ def test_ot_without_print_phases_can_reach_rectification(work_order_factory):
 
 @pytest.mark.django_db
 def test_prepress_only_job_can_reach_rectification(work_order_factory):
-    wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"prepress": True}})
+    wo = work_order_factory(
+        current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"prepress": True}}
+    )
     _advance(wo, Stage.PREPRESS, Stage.RECTIFICATION)
     assert wo.current_stage == Stage.RECTIFICATION
 
 
 @pytest.mark.django_db
 def test_postpress_only_job_can_be_reached_from_assignment(work_order_factory):
-    wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"postpress": True}})
+    wo = work_order_factory(
+        current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"postpress": True}}
+    )
     _advance(wo, Stage.POSTPRESS)
     assert wo.current_stage == Stage.POSTPRESS
 
 
 @pytest.mark.django_db
 def test_required_phase_cannot_be_skipped(work_order_factory):
-    wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"press": True}})
+    wo = work_order_factory(
+        current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"press": True}}
+    )
     with pytest.raises(ValidationError, match="Transición inválida"):
         WorkOrderService.transition_to(wo, Stage.RECTIFICATION)
 
 
 @pytest.mark.django_db
-def test_material_approval_cannot_be_skipped_when_there_are_materials(work_order_factory, make_product):
-    wo = work_order_factory(current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"press": True}})
+def test_material_approval_cannot_be_skipped_when_there_are_materials(
+    work_order_factory, make_product
+):
+    wo = work_order_factory(
+        current_stage=Stage.MATERIAL_ASSIGNMENT, stage_data={"phases": {"press": True}}
+    )
     _material(wo, make_product())
     with pytest.raises(ValidationError, match="Transición inválida"):
         WorkOrderService.transition_to(wo, Stage.PRESS)
@@ -331,16 +365,22 @@ def test_material_approval_cannot_be_skipped_when_there_are_materials(work_order
 
 @pytest.mark.django_db
 def test_transition_to_the_current_stage_is_rejected(work_order_factory):
-    wo = work_order_factory(current_stage=Stage.PRESS, status=WorkOrder.Status.IN_PROGRESS,
-                            stage_data={"phases": {"press": True}})
+    wo = work_order_factory(
+        current_stage=Stage.PRESS,
+        status=WorkOrder.Status.IN_PROGRESS,
+        stage_data={"phases": {"press": True}},
+    )
     with pytest.raises(ValidationError, match="ya está en la etapa"):
         WorkOrderService.transition_to(wo, Stage.PRESS)
 
 
 @pytest.mark.django_db
 def test_allowed_next_stages_are_exposed_for_the_ui(work_order_factory):
-    wo = work_order_factory(current_stage=Stage.PREPRESS, status=WorkOrder.Status.IN_PROGRESS,
-                            stage_data={"phases": {"prepress": True}})
+    wo = work_order_factory(
+        current_stage=Stage.PREPRESS,
+        status=WorkOrder.Status.IN_PROGRESS,
+        stage_data={"phases": {"prepress": True}},
+    )
     assert WorkOrderService.next_stage(wo) == Stage.RECTIFICATION
 
 
@@ -354,7 +394,9 @@ def test_confirmed_po_only_blocks_rewinds_that_reopen_outsourcing(work_order_fac
         status=WorkOrder.Status.IN_PROGRESS,
         stage_data={"phases": {"press": True, "postpress": True}},
     )
-    PurchaseOrder.objects.create(number="9002", supplier=supplier, work_order=wo, status="CONFIRMED")
+    PurchaseOrder.objects.create(
+        number="9002", supplier=supplier, work_order=wo, status="CONFIRMED"
+    )
 
     WorkOrderService.transition_to(wo, Stage.PRESS, notes="ajuste de tiraje")
     wo.refresh_from_db()
@@ -367,8 +409,11 @@ def test_confirmed_po_only_blocks_rewinds_that_reopen_outsourcing(work_order_fac
 @pytest.mark.django_db
 def test_bulk_transition_cannot_rewind(work_order_factory):
     """Bulk moves carry no reason nor user; a rewind must go through the wizard."""
-    wo = work_order_factory(current_stage=Stage.PRESS, status=WorkOrder.Status.IN_PROGRESS,
-                            stage_data={"phases": {"press": True}})
+    wo = work_order_factory(
+        current_stage=Stage.PRESS,
+        status=WorkOrder.Status.IN_PROGRESS,
+        stage_data={"phases": {"press": True}},
+    )
     results = WorkOrderService.bulk_transition([wo.pk], Stage.MATERIAL_ASSIGNMENT)
     assert results["ok"] == []
     wo.refresh_from_db()
@@ -398,7 +443,9 @@ def test_create_manual_ot_keeps_its_design_files(api_client, manufacturable_prod
         HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
     )
     assert response.status_code == 201, response.data
-    assert Attachment.objects.filter(object_id=response.data["id"], original_filename="arte.pdf").exists()
+    assert Attachment.objects.filter(
+        object_id=response.data["id"], original_filename="arte.pdf"
+    ).exists()
 
 
 @pytest.mark.django_db
@@ -411,25 +458,41 @@ def test_create_linked_ot_keeps_its_design_files(api_client, sale_line_factory, 
         HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
     )
     assert response.status_code == 201, response.data
-    assert Attachment.objects.filter(object_id=response.data["id"], original_filename="arte.pdf").exists()
+    assert Attachment.objects.filter(
+        object_id=response.data["id"], original_filename="arte.pdf"
+    ).exists()
 
 
 @pytest.mark.django_db
 def test_a_sale_line_cannot_get_a_second_active_ot(api_client, sale_line_factory):
     line = sale_line_factory()
-    first = api_client.post("/api/production/orders/", {"sale_order": line.order_id, "sale_line": line.id}, HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+    first = api_client.post(
+        "/api/production/orders/",
+        {"sale_order": line.order_id, "sale_line": line.id},
+        HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+    )
     assert first.status_code == 201, first.data
-    second = api_client.post("/api/production/orders/", {"sale_order": line.order_id, "sale_line": line.id}, HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+    second = api_client.post(
+        "/api/production/orders/",
+        {"sale_order": line.order_id, "sale_line": line.id},
+        HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+    )
     assert second.status_code == 400
     assert WorkOrder.objects.filter(sale_line=line).count() == 1
 
 
 @pytest.mark.django_db
-def test_create_linked_ot_rejects_invalid_fields_instead_of_dropping_them(api_client, sale_line_factory):
+def test_create_linked_ot_rejects_invalid_fields_instead_of_dropping_them(
+    api_client, sale_line_factory
+):
     line = sale_line_factory()
     response = api_client.post(
         "/api/production/orders/",
-        {"sale_order": line.order_id, "sale_line": line.id, "estimated_completion_date": "no-es-fecha"},
+        {
+            "sale_order": line.order_id,
+            "sale_line": line.id,
+            "estimated_completion_date": "no-es-fecha",
+        },
         HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
     )
     assert response.status_code == 400
@@ -444,7 +507,11 @@ def test_create_linked_ot_for_a_non_manufacturable_line_is_rejected(
     line = sale_line_factory()
     line.product = make_product()
     line.save()
-    response = api_client.post("/api/production/orders/", {"sale_order": line.order_id, "sale_line": line.id}, HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+    response = api_client.post(
+        "/api/production/orders/",
+        {"sale_order": line.order_id, "sale_line": line.id},
+        HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+    )
     assert response.status_code == 400
     assert not WorkOrder.objects.filter(sale_line=line).exists()
 
@@ -473,8 +540,12 @@ def test_group_pool_approval_requires_membership(work_order_factory):
 
 
 @pytest.mark.django_db
-def test_update_volume_converts_between_uoms(work_order_factory, make_product, manufacturable_product, unit):
-    hundred = UoM.objects.create(name="ciento", ratio=100, category=unit.category, uom_type="BIGGER")
+def test_update_volume_converts_between_uoms(
+    work_order_factory, make_product, manufacturable_product, unit
+):
+    hundred = UoM.objects.create(
+        name="ciento", ratio=100, category=unit.category, uom_type="BIGGER"
+    )
     wo = work_order_factory(
         is_manual=True,
         product=manufacturable_product,
@@ -491,10 +562,16 @@ def test_update_volume_converts_between_uoms(work_order_factory, make_product, m
 
 
 @pytest.mark.django_db
-def test_duplicate_of_a_linked_ot_keeps_quantity_and_drops_run_state(sale_line_factory, make_product):
+def test_duplicate_of_a_linked_ot_keeps_quantity_and_drops_run_state(
+    sale_line_factory, make_product
+):
     line = sale_line_factory()
     wo = WorkOrderService.create_from_sale_line(line)
-    wo.stage_data = {**(wo.stage_data or {}), "rectification_snapshot": {"materials": {}}, "final_photo": "x.jpg"}
+    wo.stage_data = {
+        **(wo.stage_data or {}),
+        "rectification_snapshot": {"materials": {}},
+        "final_photo": "x.jpg",
+    }
     wo.save()
 
     copy = WorkOrderService.duplicate(wo)
@@ -534,7 +611,9 @@ def test_failed_ot_creation_at_sale_confirmation_leaves_a_task(
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
     sale_line_factory(order=order)
 
-    with patch.object(WorkOrderService, "create_from_sale_line", side_effect=ValidationError("BOM inválido")):
+    with patch.object(
+        WorkOrderService, "create_from_sale_line", side_effect=ValidationError("BOM inválido")
+    ):
         SalesService.confirm_sale(order)
 
     order.refresh_from_db()
@@ -562,7 +641,9 @@ def test_patch_merges_stage_data_instead_of_replacing_it(api_client, work_order_
 
 
 @pytest.mark.django_db
-def test_outsourced_draft_does_not_take_over_an_own_bom_material(work_order_factory, make_product, supplier):
+def test_outsourced_draft_does_not_take_over_an_own_bom_material(
+    work_order_factory, make_product, supplier
+):
     """The draft used to land on the BOM row of the same component: the whole planned
     quantity became outsourced, with the draft's supplier and price."""
     paper = make_product()
@@ -571,11 +652,19 @@ def test_outsourced_draft_does_not_take_over_an_own_bom_material(work_order_fact
     bom_row.source = "BOM"
     bom_row.save()
 
-    WorkOrderService._apply_planning_drafts(wo, {
-        "outsourced_draft": [
-            {"product_id": paper.id, "supplier_id": supplier.id, "quantity": 3, "unit_price": 500},
-        ],
-    })
+    WorkOrderService._apply_planning_drafts(
+        wo,
+        {
+            "outsourced_draft": [
+                {
+                    "product_id": paper.id,
+                    "supplier_id": supplier.id,
+                    "quantity": 3,
+                    "unit_price": 500,
+                },
+            ],
+        },
+    )
 
     bom_row.refresh_from_db()
     assert bom_row.is_outsourced is False and bom_row.supplier is None
@@ -585,23 +674,33 @@ def test_outsourced_draft_does_not_take_over_an_own_bom_material(work_order_fact
 
 
 @pytest.mark.django_db
-def test_outsourced_service_from_another_supplier_is_its_own_line(work_order_factory, make_product, supplier):
+def test_outsourced_service_from_another_supplier_is_its_own_line(
+    work_order_factory, make_product, supplier
+):
     service = make_product(product_type=Product.Type.SERVICE)
     other = Contact.objects.create(name="Otro proveedor", tax_id="76222222-2")
     wo = work_order_factory()
-    WorkOrderService.add_material(wo, service, 1, is_outsourced=True, supplier=supplier, unit_price=100)
+    WorkOrderService.add_material(
+        wo, service, 1, is_outsourced=True, supplier=supplier, unit_price=100
+    )
 
     WorkOrderService.add_material(wo, service, 2, is_outsourced=True, supplier=other, unit_price=80)
 
     rows = {m.supplier_id: m for m in wo.materials.all()}
-    assert rows[supplier.id].quantity_planned == Decimal("1") and rows[supplier.id].unit_price == Decimal("100")
+    assert rows[supplier.id].quantity_planned == Decimal("1") and rows[
+        supplier.id
+    ].unit_price == Decimal("100")
     assert rows[other.id].quantity_planned == Decimal("2")
 
 
 @pytest.mark.django_db
-def test_material_in_another_uom_does_not_add_raw_quantities(work_order_factory, make_product, unit):
+def test_material_in_another_uom_does_not_add_raw_quantities(
+    work_order_factory, make_product, unit
+):
     """Summing 2 'cientos' onto 10 units gave 12: rows in different UoMs stay apart."""
-    hundred = UoM.objects.create(name="ciento", ratio=100, category=unit.category, uom_type="BIGGER")
+    hundred = UoM.objects.create(
+        name="ciento", ratio=100, category=unit.category, uom_type="BIGGER"
+    )
     paper = make_product()
     wo = work_order_factory()
     _material(wo, paper, qty="10")
@@ -640,7 +739,10 @@ def test_checkout_of_a_draft_order_keeps_the_edited_manufacturing_data(
     files = SalesService.apply_checkout_line_edits(
         order,
         [
-            {"line_id": second.id, "manufacturing_data": {"phases": {"prepress": True}, "description": "urgente"}},
+            {
+                "line_id": second.id,
+                "manufacturing_data": {"phases": {"prepress": True}, "description": "urgente"},
+            },
             {"line_id": first.id, "manufacturing_data": None},
         ],
         {0: {"design": [design], "approval": None}},
@@ -672,7 +774,9 @@ def test_checkout_edits_must_belong_to_the_order(sale_order_factory, sale_line_f
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
     foreign = sale_line_factory()
     with pytest.raises(ValidationError, match="no pertenece"):
-        SalesService.apply_checkout_line_edits(order, [{"line_id": foreign.id, "manufacturing_data": {}}])
+        SalesService.apply_checkout_line_edits(
+            order, [{"line_id": foreign.id, "manufacturing_data": {}}]
+        )
 
 
 @pytest.mark.django_db
@@ -735,7 +839,9 @@ def test_express_line_asking_for_workshop_work_is_workshop(
 
 
 @pytest.mark.django_db
-def test_advanced_line_without_inventory_is_always_workshop(sale_line_factory, manufacturable_product):
+def test_advanced_line_without_inventory_is_always_workshop(
+    sale_line_factory, manufacturable_product
+):
     from sales.fulfillment import resolve_fulfillment_mode
     from sales.models import SaleLine
 
@@ -811,8 +917,12 @@ def test_frozen_quick_line_stays_quick_when_the_product_becomes_advanced(
     manufacturable_product.category = category
     _express(manufacturable_product)
     component = make_product()
-    bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
-    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
+    bom = BillOfMaterials.objects.create(
+        product=manufacturable_product, name="BOM", active=True, yield_quantity=1
+    )
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=component, quantity=Decimal("1"), uom=component.uom
+    )
     line = sale_line_factory(fulfillment_mode="QUICK")
 
     manufacturable_product.allows_immediate_delivery = False
@@ -833,8 +943,12 @@ def test_express_line_with_stages_gets_a_workshop_ot(
     manufacturable_product.category = category
     _express(manufacturable_product)
     component = make_product()
-    bom = BillOfMaterials.objects.create(product=manufacturable_product, name="BOM", active=True, yield_quantity=1)
-    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=component.uom)
+    bom = BillOfMaterials.objects.create(
+        product=manufacturable_product, name="BOM", active=True, yield_quantity=1
+    )
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=component, quantity=Decimal("1"), uom=component.uom
+    )
     line = sale_line_factory(manufacturing_data={"phases": {"prepress": True}})
 
     wo = WorkOrderService.create_from_sale_line(line)
@@ -845,7 +959,9 @@ def test_express_line_with_stages_gets_a_workshop_ot(
 
 
 @pytest.mark.django_db
-def test_line_without_own_stages_takes_the_product_defaults(sale_line_factory, manufacturable_product):
+def test_line_without_own_stages_takes_the_product_defaults(
+    sale_line_factory, manufacturable_product
+):
     """ADR-0204 phase 2: a product that allows quick fulfillment but defaults to press goes
     to the workshop unless the line turns the stages off."""
     from sales.fulfillment import resolve_fulfillment_mode
@@ -873,10 +989,16 @@ def _stocked(product, on_hand, warehouse):
     product.save()
     if on_hand:
         internal = Location.objects.get(location_type="INTERNAL", warehouse=warehouse)
-        vendor, _ = Location.objects.get_or_create(location_type="VENDOR", defaults={"name": "Proveedor"})
+        vendor, _ = Location.objects.get_or_create(
+            location_type="VENDOR", defaults={"name": "Proveedor"}
+        )
         StockService.create_move(
-            product=product, quantity=Decimal(on_hand), source_location=vendor,
-            destination_location=internal, unit_cost=Decimal("10"), description="Stock inicial",
+            product=product,
+            quantity=Decimal(on_hand),
+            source_location=vendor,
+            destination_location=internal,
+            unit_cost=Decimal("10"),
+            description="Stock inicial",
         )
     return product
 
@@ -965,7 +1087,9 @@ def test_stock_restriction_does_not_block_a_short_stocked_manufacturable(
 
     order.refresh_from_db()
     assert order.status == SaleOrder.Status.CONFIRMED
-    assert Decimal(str(WorkOrder.objects.get(sale_order=order).stage_data["quantity"])) == Decimal("100")
+    assert Decimal(str(WorkOrder.objects.get(sale_order=order).stage_data["quantity"])) == Decimal(
+        "100"
+    )
 
 
 @pytest.mark.django_db
@@ -1001,9 +1125,14 @@ def test_failed_replenishment_ot_leaves_a_task(
     order = sale_order_factory(status=SaleOrder.Status.DRAFT)
     sale_line_factory(order=order)
 
-    with patch.object(WorkOrderService, "create_stock_replenishment", side_effect=ValidationError("Sin LdM")):
+    with patch.object(
+        WorkOrderService, "create_stock_replenishment", side_effect=ValidationError("Sin LdM")
+    ):
         SalesService.confirm_sale(order)
 
     order.refresh_from_db()
     assert order.status == SaleOrder.Status.CONFIRMED
-    assert "Sin LdM" in Task.objects.get(task_type="OT_CREATION_FAILED", object_id=order.pk).description
+    assert (
+        "Sin LdM"
+        in Task.objects.get(task_type="OT_CREATION_FAILED", object_id=order.pk).description
+    )
