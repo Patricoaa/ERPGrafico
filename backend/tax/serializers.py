@@ -31,6 +31,7 @@ class TaxPeriodSerializer(serializers.ModelSerializer):
 
     def get_declaration_summary(self, obj):
         from .selectors import TaxSelectorExt
+
         return TaxSelectorExt.get_declaration_summary(obj)
 
 
@@ -134,6 +135,7 @@ class F29DeclarationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["journal_entry", "no_movement", "created_at", "updated_at"]
 
+
 class F29DeclarationWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = F29Declaration
@@ -207,3 +209,15 @@ class F29RegistrationSerializer(serializers.Serializer):
     folio_number = serializers.CharField(max_length=50, required=False, allow_blank=True)
     declaration_date = serializers.DateField(required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class ClosingOverviewQuerySerializer(serializers.Serializer):
+    year = serializers.IntegerField(min_value=2000, max_value=2100)
+
+
+class ClosingOverviewMonthSerializer(serializers.Serializer):
+    month = serializers.IntegerField()
+    tax = TaxPeriodSerializer(allow_null=True)
+    acct = AccountingPeriodSerializer(allow_null=True)
+    draft_entries_count = serializers.IntegerField()
+    draft_invoices_count = serializers.IntegerField()

@@ -1,3 +1,6 @@
+from django.db.models import Count
+
+
 class TaxSelectorExt:
     @staticmethod
     def get_declaration_summary(obj):
@@ -48,3 +51,54 @@ class TaxSelectorExt:
             )
             .order_by("date", "id")
         )
+
+
+class ClosingOverviewSelector:
+    """Estado de cierre de los 12 meses de un ejercicio (ADR-0216), con consultas constantes."""
+
+    @staticmethod
+    def _draft_counts(queryset, year: int) -> dict[int, int]:
+        rows = (
+            queryset.filter(date__year=year)
+            .order_by()
+            .values("date__month")
+            .annotate(total=Count("id"))
+        )
+        return {row["date__month"]: row["total"] for row in rows}
+
+    @classmethod
+    def for_year(cls, year: int) -> list[dict]:
+        from accounting.models import JournalEntry
+        from billing.models import Invoice
+
+        from .models import AccountingPeriod, TaxPeriod
+
+        tax_periods = {
+            period.month: period
+            for period in TaxPeriod.objects.filter(year=year)
+            .select_related("closed_by")
+            .prefetch_related("declarations__payments")
+        }
+        acct_periods = {
+            period.month: period
+            for period in AccountingPeriod.objects.filter(year=year).select_related(
+                "closed_by", "tax_period"
+            )
+        }
+        draft_entries = cls._draft_counts(
+            JournalEntry.objects.filter(status=JournalEntry.State.DRAFT), year
+        )
+        draft_invoices = cls._draft_counts(
+            Invoice.objects.filter(status=Invoice.Status.DRAFT), year
+        )
+
+        return [
+            {
+                "month": month,
+                "tax": tax_periods.get(month),
+                "acct": acct_periods.get(month),
+                "draft_entries_count": draft_entries.get(month, 0),
+                "draft_invoices_count": draft_invoices.get(month, 0),
+            }
+            for month in range(1, 13)
+        ]
