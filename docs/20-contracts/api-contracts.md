@@ -613,7 +613,10 @@ GET/POST/PATCH/DELETE   /api/inventory/uom-categories/    categorías de UoM
 GET/POST/PATCH/DELETE   /api/inventory/attributes/        atributos (color, talla, …)
 GET/POST/PATCH/DELETE   /api/inventory/attribute-values/  valores de atributo
 GET/POST/PATCH          /api/inventory/pricing-rules/     reglas de precio (ajustes). `layer`=BASE|ADJUSTMENT y `base_mode`=FIXED|OPEN|SURCHARGE se leen; la BASE no se crea ni edita aquí (400): se edita con `Product.pricing`. DELETE → 405: se desactiva con `active=false`
-GET/POST/PATCH/DELETE   /api/inventory/subscriptions/     suscripciones de producto
+GET/POST/PATCH          /api/inventory/subscriptions/     contratos recurrentes (ADR-0215): `product` (un servicio comprable), `supplier`, `amount` neto por período, `is_variable_amount`, `recurrence_period`, `payment_day_type`/`payment_day`/`payment_interval_days`, `start_date`, `end_date` (nulo: indefinido), `renewal_notice_days`, `default_invoice_type`; lectura: `next_period_date` (próximo período sin OC), `status` ACTIVE|PAUSED|CANCELLED|EXPIRED. PATCH no cambia `product` ni `start_date`. DELETE → 405: se cancela. Filtros: `status`, `supplier`, `product`, `upcoming_days`, `date_from`/`date_to`
+POST                    /api/inventory/subscriptions/{id}/pause/ · resume/   resume salta los períodos pausados
+POST                    /api/inventory/subscriptions/{id}/cancel/   {at_period_end?: bool} — true: vigente hasta el día anterior a su próximo período
+GET                     /api/inventory/subscriptions/{id}/history/  OC del contrato (`period` por OC), historial de precios y notas
 GET/POST/PATCH/DELETE   /api/inventory/documents/         documentos de inventario (InventoryDocument)
 GET/POST/PATCH/DELETE   /api/inventory/counts/            conteos (InventoryCount); un conteo nuevo empieza sin líneas
 POST                    /api/inventory/counts/{id}/add_line/       {product} — almacenable activo con control de inventario
