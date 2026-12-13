@@ -9,11 +9,17 @@ from core.documents import (
 )
 from core.documents.details import display, join, lines_count, quantity
 
-DocumentTypeRegistry.register(DocumentType(
-    label="inventory.stockmove", status_field=None,
-    amount_field=None,
-    detail=lambda m: join(getattr(m.product, "name", None), f"{quantity(m.quantity)} {getattr(m.uom, 'name', '')}".strip()),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="inventory.stockmove",
+        status_field=None,
+        amount_field=None,
+        detail=lambda m: join(
+            getattr(m.product, "name", None),
+            f"{quantity(m.quantity)} {getattr(m.uom, 'name', '')}".strip(),
+        ),
+    )
+)
 
 
 @relation_provider("inventory.stockmove")
@@ -44,26 +50,39 @@ def stock_move_relations(move):
         yield Link("posting", "outgoing", "journal_entry", move.journal_entry)
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="inventory.inventorydocument", amount_field=None,
-    detail=lambda d: join(display(d, "document_type"), lines_count(d, "details")),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="inventory.inventorydocument",
+        amount_field=None,
+        detail=lambda d: join(display(d, "document_type"), lines_count(d, "details")),
+    )
+)
 
 
 @relation_provider("inventory.inventorydocument")
 def inventory_document_relations(doc):
     if doc.source_document_type and doc.source_document_id:
-        yield Link("derivation", "incoming", "source_document", (doc.source_document_type, doc.source_document_id))
+        yield Link(
+            "derivation",
+            "incoming",
+            "source_document",
+            (doc.source_document_type, doc.source_document_id),
+        )
     for detail in doc.details.select_related("stock_move"):
         if detail.stock_move_id:
-            yield Link("derivation", "outgoing", "stock_move", detail.stock_move, quantity=detail.quantity)
+            yield Link(
+                "derivation", "outgoing", "stock_move", detail.stock_move, quantity=detail.quantity
+            )
 
 
-
-DocumentTypeRegistry.register(DocumentType(
-    label="inventory.inventorycount", amount_field=None, date_field="applied_at",
-    detail=lambda c: join(display(c, "warehouse"), display(c, "status")),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="inventory.inventorycount",
+        amount_field=None,
+        date_field="applied_at",
+        detail=lambda c: join(display(c, "warehouse"), display(c, "status")),
+    )
+)
 
 
 @relation_provider("inventory.inventorycount")

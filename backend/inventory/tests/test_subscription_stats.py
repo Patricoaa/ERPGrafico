@@ -17,7 +17,9 @@ User = get_user_model()
 def test_stats_summarize_subscriptions():
     client = APIClient()
     client.force_authenticate(user=User.objects.create_superuser(username="viewer", password="x"))
-    uom = UoM.objects.create(name="unidad", ratio=Decimal("1"), category=UoMCategory.objects.create(name="Unidades"))
+    uom = UoM.objects.create(
+        name="unidad", ratio=Decimal("1"), category=UoMCategory.objects.create(name="Unidades")
+    )
     product = Product.objects.create(
         name="Licencia",
         internal_code="SUB-1",

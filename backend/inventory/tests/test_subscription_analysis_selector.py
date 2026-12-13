@@ -1,5 +1,6 @@
 # ruff: noqa: F811  (the env fixture is imported from test_product_stock_flow)
 """SubscriptionAnalysisSelector: costo recurrente, pagos del período, subidas de precio y vencimientos."""
+
 from datetime import date, timedelta
 
 import pytest
@@ -23,13 +24,19 @@ RANGE = {"date_from": date(2026, 1, 1), "date_to": date(2026, 12, 31)}
 
 
 def _analysis(product, **overrides):
-    return SubscriptionAnalysisSelector.get_analysis(product, SubscriptionAnalysisParams(**{**RANGE, **overrides}))
+    return SubscriptionAnalysisSelector.get_analysis(
+        product, SubscriptionAnalysisParams(**{**RANGE, **overrides})
+    )
 
 
 def test_today_annualized_active_and_next_90_days(env):
     product = _sub_product(env)
-    _subscription(product, "100", period="MONTHLY", next_payment=timezone.localdate() + timedelta(days=30))
-    _subscription(product, "1200", period="ANNUAL", next_payment=timezone.localdate() + timedelta(days=200))
+    _subscription(
+        product, "100", period="MONTHLY", next_payment=timezone.localdate() + timedelta(days=30)
+    )
+    _subscription(
+        product, "1200", period="ANNUAL", next_payment=timezone.localdate() + timedelta(days=200)
+    )
     _subscription(product, "50", status="PAUSED")
     today = _analysis(product)["today"]
     assert today["annualized_total"] == pytest.approx(100 * 12 + 1200)
@@ -62,7 +69,9 @@ def test_previous_and_aligned_points(env):
     result = _analysis(product, date_from=date(2026, 4, 1), date_to=date(2026, 6, 30))
     assert result["kpis"]["previous"] == {"paid": 70.0, "payments": 1}
     assert [(p["period"], p["paid"]) for p in result["series"]["points"]] == [("2026-04", 30.0)]
-    assert [(p["period"], p["paid"]) for p in result["series"]["previous_points"]] == [("2026-04", 70.0)]
+    assert [(p["period"], p["paid"]) for p in result["series"]["previous_points"]] == [
+        ("2026-04", 70.0)
+    ]
 
 
 def test_previous_none_without_date_from(env):
@@ -103,7 +112,11 @@ def test_subscription_without_payments(env):
     product = _sub_product(env)
     _subscription(product, "100")
     row = _analysis(product)["subscriptions"][0]
-    assert (row["last_payment"], row["change_pct"], row["differs_from_amount"]) == (None, None, False)
+    assert (row["last_payment"], row["change_pct"], row["differs_from_amount"]) == (
+        None,
+        None,
+        False,
+    )
 
 
 def test_days_to_end_and_payment(env):
@@ -125,7 +138,8 @@ def test_payments_list_with_change(env):
     _payment(env, product, "120", date(2026, 3, 1), supplier=supplier)
     payments = _analysis(product)["payments"]
     assert [(p["date"], p["amount"], p["change_pct"]) for p in payments] == [
-        ("2026-02-01", 100.0, None), ("2026-03-01", 120.0, pytest.approx(20.0)),
+        ("2026-02-01", 100.0, None),
+        ("2026-03-01", 120.0, pytest.approx(20.0)),
     ]
 
 
