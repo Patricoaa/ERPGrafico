@@ -19,10 +19,13 @@ def product_pre_save(sender, instance, **kwargs):
         try:
             old_instance = Product.objects.get(pk=instance.pk)
             instance._old_cost_price = old_instance.cost_price
+            instance._old_subscription_amount = old_instance.subscription_amount
         except Product.DoesNotExist:
             instance._old_cost_price = None
+            instance._old_subscription_amount = None
     else:
         instance._old_cost_price = None
+        instance._old_subscription_amount = None
 
 
 @receiver(post_save, sender=Product)
@@ -188,9 +191,12 @@ def product_subscription_sync(sender, instance, created, **kwargs):
         )
 
         if active_subs.exists():
+            old_amount = getattr(instance, "_old_subscription_amount", None)
             for sub in active_subs:
-                # Update core financial fields
-                sub.amount = instance.subscription_amount or 0
+                # El monto propio de un contrato (p. ej. el de su OC) no se pisa: solo se
+                # actualiza el que seguía al producto (ADR-0215).
+                if old_amount is not None and sub.amount == old_amount:
+                    sub.amount = instance.subscription_amount or 0
                 sub.recurrence_period = (
                     instance.recurrence_period or Product.RecurrencePeriod.MONTHLY
                 )

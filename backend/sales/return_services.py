@@ -11,6 +11,7 @@ from accounting.models import JournalEntry, JournalItem
 from accounting.services import JournalEntryService
 from core.prefix_registry import EntityPrefix
 from inventory.models import StockMove, Warehouse
+from inventory.product_traits import tracks_stock
 from inventory.services import StockService, UoMService
 
 from .models import SaleOrder, SaleReturn, SaleReturnLine
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 
 def is_stock_returnable(product) -> bool:
     """Only products with finished-goods stock tracking can enter a physical sales return."""
-    return bool(product and product.track_inventory and product.strategy.allows_stock_moves)
+    return bool(product and tracks_stock(product))
 
 
 def _engine_return_price(

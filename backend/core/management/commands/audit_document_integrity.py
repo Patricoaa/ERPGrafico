@@ -22,12 +22,12 @@ from billing.sale_documents import FOLIO_EXEMPT_DTE_TYPES
 from core.document_integrity import document_total_violations
 from inventory.integrity import stock_violations
 from inventory.models import StockMove
+from inventory.product_traits import q_service
 from purchasing.models import PurchaseReceiptLine
 from sales.models import SaleDeliveryLine, SaleLine
 from treasury.integrity import statement_notices
 from treasury.models import PaymentAllocation, TreasuryMovement
 
-NON_STOCK_TYPES = ("SERVICE", "SUBSCRIPTION")
 LEDGER_RULES = {
     "R1": "asientos descuadrados",
     "R2": "asientos con menos de dos apuntes",
@@ -73,17 +73,19 @@ class Command(BaseCommand):
     help = "Informe de integridad del modelo documental (solo lectura)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--strict", action="store_true", help="Termina con error si algún umbral falla.")
+        parser.add_argument(
+            "--strict", action="store_true", help="Termina con error si algún umbral falla."
+        )
 
     def handle(self, *args, strict=False, **options):
         # Servicios y suscripciones no mueven stock (track_inventory vale True por defecto
         # incluso para ellos, por eso se filtra por tipo de producto).
         delivery_lines = SaleDeliveryLine.objects.filter(
             delivery__status="CONFIRMED", product__track_inventory=True
-        ).exclude(product__product_type__in=NON_STOCK_TYPES)
+        ).exclude(q_service("product__"))
         receipt_lines = PurchaseReceiptLine.objects.filter(
             receipt__status="CONFIRMED", product__track_inventory=True
-        ).exclude(product__product_type__in=NON_STOCK_TYPES)
+        ).exclude(q_service("product__"))
         delivered_lines = SaleLine.objects.filter(
             order__delivery_status="DELIVERED", related_note__isnull=True
         )
@@ -95,35 +97,47 @@ class Command(BaseCommand):
         checks = [
             (
                 "GAP-01 líneas de OV DELIVERED con 0 entregado",
-                delivered_lines.filter(quantity_delivered=0).count(), "= 0", None,
+                delivered_lines.filter(quantity_delivered=0).count(),
+                "= 0",
+                None,
             ),
             (
                 "GAP-02 líneas de despacho inventariables sin stock_move",
-                delivery_lines.filter(stock_move__isnull=True).count(), "= 0", None,
+                delivery_lines.filter(stock_move__isnull=True).count(),
+                "= 0",
+                None,
             ),
             (
                 "GAP-02 líneas de recepción inventariables sin stock_move",
-                receipt_lines.filter(stock_move__isnull=True).count(), "= 0", None,
+                receipt_lines.filter(stock_move__isnull=True).count(),
+                "= 0",
+                None,
             ),
             ("GAP-03 % StockMove sin documento", round(orphan_pct, 1), "≤ 5", orphan_pct <= 5),
             (
                 # ADR-0084: emitida = con folio; sin folio debe estar en borrador
                 "ADR-0084 facturas emitidas (POSTED) sin folio",
-                _posted_without_folio().count(), "= 0", None,
+                _posted_without_folio().count(),
+                "= 0",
+                None,
             ),
             (
                 # Asiento de devolución duplicado por anulación anterior al fix INT-15
                 "INT-15 devoluciones por anulación con asiento propio",
                 TreasuryMovement.objects.filter(
                     notes__startswith="Devolución por anulación:", journal_entry__isnull=False
-                ).count(), "= 0", None,
+                ).count(),
+                "= 0",
+                None,
             ),
         ]
         violations = posted_entry_violations()
         checks += [
             (
                 f"ASIENTO-{rule} {label}",
-                len({v.entry_id for v in violations if v.rule == rule}), "= 0", None,
+                len({v.entry_id for v in violations if v.rule == rule}),
+                "= 0",
+                None,
             )
             for rule, label in LEDGER_RULES.items()
         ]
@@ -131,7 +145,9 @@ class Command(BaseCommand):
         checks += [
             (
                 f"DOC-{rule} {label}",
-                len({(v.document, v.document_id) for v in document_violations if v.rule == rule}), "= 0", None,
+                len({(v.document, v.document_id) for v in document_violations if v.rule == rule}),
+                "= 0",
+                None,
             )
             for rule, label in DOCUMENT_RULES.items()
         ]
@@ -139,7 +155,9 @@ class Command(BaseCommand):
         checks += [
             (
                 f"STOCK-{rule} {label}",
-                len({(v.product_id, v.warehouse_id) for v in stock if v.rule == rule}), "= 0", None,
+                len({(v.product_id, v.warehouse_id) for v in stock if v.rule == rule}),
+                "= 0",
+                None,
             )
             for rule, label in STOCK_RULES.items()
         ]
@@ -150,9 +168,18 @@ class Command(BaseCommand):
             ("StockMove total", total_moves),
             ("StockMove sin documento", orphan_moves),
             ("Facturas", Invoice.objects.count()),
-            ("Facturas sin OV ni OC", Invoice.objects.filter(sale_order__isnull=True, purchase_order__isnull=True).count()),
-            ("Movimientos de tesorería con factura y OV", TreasuryMovement.objects.filter(
-                invoice__isnull=False, sale_order__isnull=False).count()),
+            (
+                "Facturas sin OV ni OC",
+                Invoice.objects.filter(
+                    sale_order__isnull=True, purchase_order__isnull=True
+                ).count(),
+            ),
+            (
+                "Movimientos de tesorería con factura y OV",
+                TreasuryMovement.objects.filter(
+                    invoice__isnull=False, sale_order__isnull=False
+                ).count(),
+            ),
             ("PaymentAllocation", PaymentAllocation.objects.count()),
             ("T2 cartolas con saldo de cierre que no cuadra (aviso)", len(notices)),
         ]
@@ -177,7 +204,9 @@ class Command(BaseCommand):
         if stock:
             self.stdout.write(f"Stock con violaciones (máximo {MAX_LISTED_VIOLATIONS}):")
             for v in stock[:MAX_LISTED_VIOLATIONS]:
-                self.stdout.write(f"  producto {v.product_id}, bodega {v.warehouse_id}: {v.rule} {v.detail}")
+                self.stdout.write(
+                    f"  producto {v.product_id}, bodega {v.warehouse_id}: {v.rule} {v.detail}"
+                )
         if notices:
             self.stdout.write(f"Cartolas con aviso (máximo {MAX_LISTED_VIOLATIONS}):")
             for n in notices[:MAX_LISTED_VIOLATIONS]:

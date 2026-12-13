@@ -13,6 +13,7 @@ from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
 from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import Warehouse
+from inventory.product_traits import tracks_stock
 
 from .fulfillment import freeze_fulfillment_modes, is_quick, is_stock, is_workshop, stock_shortfalls
 from .models import SaleDelivery, SaleDeliveryLine, SaleLine, SaleOrder
@@ -679,7 +680,7 @@ class SalesService:
 
             # PATH A: Product tracks inventory directly.
             # Guard against stale field values: also require the strategy to allow moves.
-            if product.track_inventory and product.strategy.allows_stock_moves:
+            if tracks_stock(product):
                 # Base quantity conversion
                 base_qty = UoMService.convert_quantity(
                     line.quantity, from_uom=line.uom or line.sale_line.uom, to_uom=line.product.uom

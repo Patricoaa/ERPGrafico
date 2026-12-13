@@ -1,6 +1,7 @@
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from inventory.product_traits import is_service
 from tax.services import AccountingPeriodService, TaxPeriodService
 
 
@@ -12,17 +13,26 @@ class PurchaseOrderSelector:
 
         from .models import PurchaseOrder
 
-        return PurchaseOrder.objects.select_related(
-            "supplier", "warehouse", "work_order", "payment_method_ref"
-        ).prefetch_related(
-            Prefetch("payments", queryset=TreasuryMovement.objects.select_related(*MOVEMENT_SERIALIZER_RELATIONS)),
-            "payment_allocations__treasury_movement",
-            "invoices",
-            "lines__product__category",
-            "lines__uom",
-            "receipts__lines__stock_move__product",
-            "receipts__lines__product",
-        ).all()
+        return (
+            PurchaseOrder.objects.select_related(
+                "supplier", "warehouse", "work_order", "payment_method_ref"
+            )
+            .prefetch_related(
+                Prefetch(
+                    "payments",
+                    queryset=TreasuryMovement.objects.select_related(
+                        *MOVEMENT_SERIALIZER_RELATIONS
+                    ),
+                ),
+                "payment_allocations__treasury_movement",
+                "invoices",
+                "lines__product__category",
+                "lines__uom",
+                "receipts__lines__stock_move__product",
+                "receipts__lines__product",
+            )
+            .all()
+        )
 
     @staticmethod
     def get_analytics_queryset():
@@ -114,22 +124,23 @@ class PurchaseOrderSelector:
         note_types = (Invoice.DTEType.NOTA_CREDITO, Invoice.DTEType.NOTA_DEBITO)
         summary: dict = {"invoices": [], "notes": [], "receipts": []}
         for inv in order.invoices.all():
-            summary["notes" if inv.dte_type in note_types else "invoices"].append(invoice_summary(inv))
+            summary["notes" if inv.dte_type in note_types else "invoices"].append(
+                invoice_summary(inv)
+            )
         # Una entrada por recepción; `id` es siempre el de la recepción (GAP-07).
         for rec in order.receipts.all():
             if getattr(rec, "related_note_id", None) is not None:
                 continue
             lines = list(rec.lines.all())
-            summary["receipts"].append({
-                "id": rec.id,
-                "display_id": rec.display_id,
-                "status": rec.status,
-                "date": rec.receipt_date,
-                "is_service": any(
-                    line.product and line.product.product_type in ["SERVICE", "SUBSCRIPTION"]
-                    for line in lines
-                ),
-            })
+            summary["receipts"].append(
+                {
+                    "id": rec.id,
+                    "display_id": rec.display_id,
+                    "status": rec.status,
+                    "date": rec.receipt_date,
+                    "is_service": any(line.product and is_service(line.product) for line in lines),
+                }
+            )
         return summary
 
 
@@ -140,8 +151,16 @@ def receipt_cost_expression():
 
     from .models import PurchaseReceiptLine
 
-    lines = PurchaseReceiptLine.objects.filter(receipt=OuterRef("pk")).order_by().values("receipt").annotate(s=Sum("total_cost")).values("s")
-    return Coalesce(Subquery(lines), Value(0), output_field=DecimalField(max_digits=14, decimal_places=2))
+    lines = (
+        PurchaseReceiptLine.objects.filter(receipt=OuterRef("pk"))
+        .order_by()
+        .values("receipt")
+        .annotate(s=Sum("total_cost"))
+        .values("s")
+    )
+    return Coalesce(
+        Subquery(lines), Value(0), output_field=DecimalField(max_digits=14, decimal_places=2)
+    )
 
 
 class PurchaseReceiptSelector:
@@ -149,8 +168,10 @@ class PurchaseReceiptSelector:
     def get_base_queryset():
         from .models import PurchaseReceipt
 
-        return PurchaseReceipt.objects.select_related(
-            "purchase_order__supplier", "warehouse", "related_note"
-        ).prefetch_related(
-            "lines__product", "lines__uom", "lines__stock_move"
-        ).annotate(total_cost=receipt_cost_expression())
+        return (
+            PurchaseReceipt.objects.select_related(
+                "purchase_order__supplier", "warehouse", "related_note"
+            )
+            .prefetch_related("lines__product", "lines__uom", "lines__stock_move")
+            .annotate(total_cost=receipt_cost_expression())
+        )

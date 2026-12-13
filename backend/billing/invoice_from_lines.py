@@ -22,10 +22,10 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from inventory.product_traits import is_deliverable
+
 from .invoicing import PRIMARY_DTE_TYPES, InvoicingService
 from .models import Invoice, InvoiceLine
-
-NON_DELIVERABLE_TYPES = ("SERVICE", "SUBSCRIPTION")
 
 
 @dataclass(frozen=True)
@@ -36,16 +36,20 @@ class _Side:
     def line_model(self):
         if self.is_sale:
             from sales.models import SaleLine
+
             return SaleLine
         from purchasing.models import PurchaseLine
+
         return PurchaseLine
 
     @property
     def fulfil_model(self):
         if self.is_sale:
             from sales.models import SaleDeliveryLine
+
             return SaleDeliveryLine
         from purchasing.models import PurchaseReceiptLine
+
         return PurchaseReceiptLine
 
     line_field = property(lambda self: "sale_line" if self.is_sale else "purchase_line")
@@ -67,7 +71,11 @@ def _round(value: Decimal) -> Decimal:
 def _line_amount(side: _Side, line, quantity: Decimal) -> Decimal:
     """Subtotal de `quantity` unidades de la línea, con la misma semántica que line.subtotal."""
     if side.is_sale and line.unit_price_gross:
-        discount = (line.discount_amount or Decimal("0")) * quantity / line.quantity if line.quantity else 0
+        discount = (
+            (line.discount_amount or Decimal("0")) * quantity / line.quantity
+            if line.quantity
+            else 0
+        )
         return _round(max(Decimal("0"), quantity * line.unit_price_gross - discount))
     unit = line.unit_price if side.is_sale else line.unit_cost
     return _round(quantity * unit)
@@ -76,9 +84,17 @@ def _line_amount(side: _Side, line, quantity: Decimal) -> Decimal:
 class InvoiceFromLinesService:
     @staticmethod
     @transaction.atomic
-    def create(*, side: str, dte_type: str, items: list[dict], status: str = Invoice.Status.DRAFT,
-               number: str = "", date=None, payment_method: str = "CREDIT",
-               document_attachment=None) -> Invoice:
+    def create(
+        *,
+        side: str,
+        dte_type: str,
+        items: list[dict],
+        status: str = Invoice.Status.DRAFT,
+        number: str = "",
+        date=None,
+        payment_method: str = "CREDIT",
+        document_attachment=None,
+    ) -> Invoice:
         """
         items: [{"order_line_id": int, "quantity": Decimal, "fulfillment_line_id": int | None}]
         (`fulfillment_line_id` = línea de despacho en ventas / de recepción en compras)
@@ -105,8 +121,12 @@ class InvoiceFromLinesService:
         primary = orders[0]
         partner = getattr(primary, s.partner_field)
         invoice = Invoice.objects.create(
-            dte_type=dte_type, number=number or "", date=date or timezone.localdate(),
-            status=status, payment_method=payment_method, contact=partner,
+            dte_type=dte_type,
+            number=number or "",
+            date=date or timezone.localdate(),
+            status=status,
+            payment_method=payment_method,
+            contact=partner,
             document_attachment=document_attachment,
             **{s.order_field: primary},
         )
@@ -131,7 +151,11 @@ class InvoiceFromLinesService:
         line_ids = [int(i["order_line_id"]) for i in items]
         # of=("self",): solo se bloquean las líneas; product es nullable (LEFT JOIN) y PostgreSQL
         # no permite FOR UPDATE sobre el lado nullable de un outer join.
-        lines = s.line_model.objects.select_for_update(of=("self",)).filter(pk__in=line_ids).select_related("order", "product")
+        lines = (
+            s.line_model.objects.select_for_update(of=("self",))
+            .filter(pk__in=line_ids)
+            .select_related("order", "product")
+        )
         lines_by_id = {line.pk: line for line in lines}
         missing = set(line_ids) - set(lines_by_id)
         if missing:
@@ -150,17 +174,23 @@ class InvoiceFromLinesService:
             if qty <= 0:
                 raise ValidationError("Las cantidades a facturar deben ser mayores a cero.")
             if line.related_note_id:
-                raise ValidationError("Las líneas de notas no se facturan; use la nota correspondiente.")
+                raise ValidationError(
+                    "Las líneas de notas no se facturan; use la nota correspondiente."
+                )
             requested[line.pk] += qty
             orders[line.order_id] = line.order
 
         order_list = sorted(orders.values(), key=lambda o: o.pk)
         partners = {getattr(o, f"{s.partner_field}_id") for o in order_list}
         if len(partners) > 1:
-            raise ValidationError("Todas las órdenes de una factura deben ser del mismo cliente/proveedor.")
+            raise ValidationError(
+                "Todas las órdenes de una factura deben ser del mismo cliente/proveedor."
+            )
         for order in order_list:
             if order.status in ("DRAFT", "CANCELLED"):
-                raise ValidationError(f"La orden {order.display_id} no admite facturación (estado {order.status}).")
+                raise ValidationError(
+                    f"La orden {order.display_id} no admite facturación (estado {order.status})."
+                )
 
         # D1.1: nunca más de lo pendiente de facturar
         for line_id, qty in requested.items():
@@ -185,7 +215,7 @@ class InvoiceFromLinesService:
         for item in items:
             line = lines_by_id[int(item["order_line_id"])]
             fid = item.get("fulfillment_line_id")
-            deliverable = line.product is not None and line.product.product_type not in NON_DELIVERABLE_TYPES
+            deliverable = line.product is not None and is_deliverable(line.product)
             if not fid:
                 if deliverable and not completes:
                     raise ValidationError(
@@ -195,18 +225,20 @@ class InvoiceFromLinesService:
                 continue
             fulfil = fulfil_by_id.get(int(fid))
             if fulfil is None or getattr(fulfil, f"{s.line_field}_id") != line.pk:
-                raise ValidationError(f"La línea de entrega {fid} no corresponde a la línea de orden {line.pk}.")
+                raise ValidationError(
+                    f"La línea de entrega {fid} no corresponde a la línea de orden {line.pk}."
+                )
             if getattr(fulfil, s.fulfil_doc).status != "CONFIRMED":
                 raise ValidationError(f"La entrega de la línea {fid} no está confirmada.")
             per_fulfil[fulfil.pk] += _q(item["quantity"])
 
         for fid, qty in per_fulfil.items():
             fulfil = fulfil_by_id[fid]
-            already = (
-                InvoiceLine.objects.filter(**{s.fulfil_field: fulfil}, invoice__dte_type__in=PRIMARY_DTE_TYPES)
-                .exclude(invoice__status=Invoice.Status.CANCELLED)
-                .aggregate(total=Sum("quantity"))["total"] or Decimal("0")
-            )
+            already = InvoiceLine.objects.filter(
+                **{s.fulfil_field: fulfil}, invoice__dte_type__in=PRIMARY_DTE_TYPES
+            ).exclude(invoice__status=Invoice.Status.CANCELLED).aggregate(total=Sum("quantity"))[
+                "total"
+            ] or Decimal("0")
             delivered = abs(_q(getattr(fulfil, s.fulfil_qty)))
             if already + qty > delivered:
                 raise ValidationError(
@@ -222,32 +254,46 @@ class InvoiceFromLinesService:
         for item in items:
             line = lines_by_id[int(item["order_line_id"])]
             qty = _q(item["quantity"])
-            rows.append(InvoiceLine(
-                invoice=invoice,
-                **{s.line_field: line},
-                **({f"{s.fulfil_field}_id": int(item["fulfillment_line_id"])} if item.get("fulfillment_line_id") else {}),
-                product=line.product,
-                description=getattr(line, "description", "") or (line.product.name if line.product else ""),
-                quantity=qty,
-                uom_id=line.uom_id,
-                unit_price=line.unit_price if s.is_sale else line.unit_cost,
-                unit_price_gross=getattr(line, "unit_price_gross", None),
-                tax_rate=line.tax_rate or 0,
-                discount_amount=_round((getattr(line, "discount_amount", 0) or 0) * qty / line.quantity) if line.quantity else 0,
-                subtotal=_line_amount(s, line, qty),
-            ))
+            rows.append(
+                InvoiceLine(
+                    invoice=invoice,
+                    **{s.line_field: line},
+                    **(
+                        {f"{s.fulfil_field}_id": int(item["fulfillment_line_id"])}
+                        if item.get("fulfillment_line_id")
+                        else {}
+                    ),
+                    product=line.product,
+                    description=getattr(line, "description", "")
+                    or (line.product.name if line.product else ""),
+                    quantity=qty,
+                    uom_id=line.uom_id,
+                    unit_price=line.unit_price if s.is_sale else line.unit_cost,
+                    unit_price_gross=getattr(line, "unit_price_gross", None),
+                    tax_rate=line.tax_rate or 0,
+                    discount_amount=_round(
+                        (getattr(line, "discount_amount", 0) or 0) * qty / line.quantity
+                    )
+                    if line.quantity
+                    else 0,
+                    subtotal=_line_amount(s, line, qty),
+                )
+            )
         InvoiceLine.objects.bulk_create(rows)
 
     @staticmethod
     def _totals(s: _Side, invoice, orders):
         if s.is_sale:
             invoice.total_discount_amount = sum(
-                (InvoiceFromLinesService._discount_share(invoice, order) for order in orders), Decimal("0")
+                (InvoiceFromLinesService._discount_share(invoice, order) for order in orders),
+                Decimal("0"),
             )
             from core.strategies.totals import GrossFirstTotals
+
             GrossFirstTotals().compute(invoice, commit=False)
         else:
             from core.strategies.totals import NetFirstTotals
+
             NetFirstTotals().compute(invoice, commit=False)
         invoice.save()
 
@@ -263,16 +309,24 @@ class InvoiceFromLinesService:
             return Decimal("0")
 
         def share(inv) -> Decimal:
-            gross = inv.lines.filter(sale_line__order=order).aggregate(t=Sum("subtotal"))["t"] or Decimal("0")
+            gross = inv.lines.filter(sale_line__order=order).aggregate(t=Sum("subtotal"))[
+                "t"
+            ] or Decimal("0")
             return _round(discount * gross / gross_total)
 
-        completes = all(ol.quantity_invoiced + (
-            invoice.lines.filter(sale_line=ol).aggregate(t=Sum("quantity"))["t"] or 0) >= ol.quantity for ol in original)
+        completes = all(
+            ol.quantity_invoiced
+            + (invoice.lines.filter(sale_line=ol).aggregate(t=Sum("quantity"))["t"] or 0)
+            >= ol.quantity
+            for ol in original
+        )
         if not completes:
             return share(invoice)
         previous = (
             Invoice.objects.filter(lines__sale_line__order=order, dte_type__in=PRIMARY_DTE_TYPES)
-            .exclude(pk=invoice.pk).exclude(status=Invoice.Status.CANCELLED).distinct()
+            .exclude(pk=invoice.pk)
+            .exclude(status=Invoice.Status.CANCELLED)
+            .distinct()
         )
         return discount - sum((share(inv) for inv in previous), Decimal("0"))
 
@@ -282,12 +336,19 @@ class InvoiceFromLinesService:
         from accounting.services import AccountingMapper, JournalEntryService
 
         settings = AccountingSettings.get_solo()
-        mapper = AccountingMapper.get_entries_for_sale_invoice if s.is_sale else AccountingMapper.get_entries_for_purchase_bill
+        mapper = (
+            AccountingMapper.get_entries_for_sale_invoice
+            if s.is_sale
+            else AccountingMapper.get_entries_for_purchase_bill
+        )
         description, _reference, items = mapper(invoice, settings)
         entry = JournalEntryService.create_entry(
             {
-                "date": invoice.date, "description": description, "status": JournalEntry.State.DRAFT,
-                "is_manual": False, "source_content_type": ContentType.objects.get_for_model(invoice),
+                "date": invoice.date,
+                "description": description,
+                "status": JournalEntry.State.DRAFT,
+                "is_manual": False,
+                "source_content_type": ContentType.objects.get_for_model(invoice),
                 "source_object_id": invoice.id,
             },
             items,
@@ -309,19 +370,30 @@ class InvoiceFromLinesService:
         direction = TreasuryMovement.Type.INBOUND if s.is_sale else TreasuryMovement.Type.OUTBOUND
         allocated_total = Decimal("0")
         for order in orders:
-            advances = order.payments.filter(invoice__isnull=True, movement_type=direction).exclude(
-                status=TreasuryMovement.MovementStatus.CANCELLED
-            ).order_by("date", "id")
+            advances = (
+                order.payments.filter(invoice__isnull=True, movement_type=direction)
+                .exclude(status=TreasuryMovement.MovementStatus.CANCELLED)
+                .order_by("date", "id")
+            )
             for payment in advances:
                 if remaining <= 0:
                     break
-                used = PaymentAllocation.objects.filter(treasury_movement=payment).aggregate(t=Sum("amount"))["t"] or 0
+                used = (
+                    PaymentAllocation.objects.filter(treasury_movement=payment).aggregate(
+                        t=Sum("amount")
+                    )["t"]
+                    or 0
+                )
                 available = payment.amount - used
                 amount = min(available, remaining)
                 if amount <= 0:
                     continue
-                PaymentAllocation.objects.create(treasury_movement=payment, invoice=invoice, amount=amount,
-                                                 notes=f"Anticipo imputado a {invoice.display_id} (D2)")
+                PaymentAllocation.objects.create(
+                    treasury_movement=payment,
+                    invoice=invoice,
+                    amount=amount,
+                    notes=f"Anticipo imputado a {invoice.display_id} (D2)",
+                )
                 remaining -= amount
                 allocated_total += amount
         if allocated_total <= 0:
@@ -333,9 +405,13 @@ class InvoiceFromLinesService:
         doc_id = invoice.display_id
         entry = JournalEntry.objects.create(
             date=timezone.localdate(),
-            description=GlosaBuilder.build(GlosaBuilder.CONCILIACION_ANTICIPOS, doc_id, partner_name, allocated_total),
-            reference=f"RECO-{invoice.id}", status=JournalEntry.State.DRAFT,
-            source_content_type=ContentType.objects.get_for_model(Invoice), source_object_id=invoice.id,
+            description=GlosaBuilder.build(
+                GlosaBuilder.CONCILIACION_ANTICIPOS, doc_id, partner_name, allocated_total
+            ),
+            reference=f"RECO-{invoice.id}",
+            status=JournalEntry.State.DRAFT,
+            source_content_type=ContentType.objects.get_for_model(Invoice),
+            source_object_id=invoice.id,
         )
         if s.is_sale:
             receivable = settings.default_receivable_account
@@ -345,8 +421,22 @@ class InvoiceFromLinesService:
             payable = settings.default_payable_account
             prepayment = settings.default_prepayment_account or payable
             debit, credit, debit_role, credit_role = payable, prepayment, Roles.CXP, Roles.ANTICIPO
-        JournalItem.objects.create(entry=entry, account=debit, debit=allocated_total, credit=0, partner=partner,
-                                   partner_name=partner_name, label=GlosaBuilder.item(debit_role, partner_name, doc_id))
-        JournalItem.objects.create(entry=entry, account=credit, debit=0, credit=allocated_total, partner=partner,
-                                   partner_name=partner_name, label=GlosaBuilder.item(credit_role, partner_name, doc_id))
+        JournalItem.objects.create(
+            entry=entry,
+            account=debit,
+            debit=allocated_total,
+            credit=0,
+            partner=partner,
+            partner_name=partner_name,
+            label=GlosaBuilder.item(debit_role, partner_name, doc_id),
+        )
+        JournalItem.objects.create(
+            entry=entry,
+            account=credit,
+            debit=0,
+            credit=allocated_total,
+            partner=partner,
+            partner_name=partner_name,
+            label=GlosaBuilder.item(credit_role, partner_name, doc_id),
+        )
         JournalEntryService.post_entry(entry)

@@ -176,7 +176,7 @@ export function ProductSubscriptionTab({ form, isEditing }: ProductSubscriptionT
                                     name="subscription_amount"
                                     render={({ field, fieldState }) => (
                                         <LabeledInput
-                                            label="Monto Cuota"
+                                            label="Monto neto (sin IVA)"
                                             type="number"
                                             min={0}
                                             error={fieldState.error?.message}

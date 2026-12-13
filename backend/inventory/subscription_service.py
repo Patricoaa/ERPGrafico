@@ -47,7 +47,7 @@ class SubscriptionService:
                 Product.RecurrencePeriod.QUARTERLY: 3,
                 Product.RecurrencePeriod.SEMIANNUAL: 6,
                 Product.RecurrencePeriod.ANNUAL: 12,
-            }.get(product.recurrence_period, 1)
+            }.get(subscription.recurrence_period, 1)
 
             # Add months to from_date
             next_date = from_date + relativedelta(months=months_delta)
@@ -72,8 +72,7 @@ class SubscriptionService:
                 Product.RecurrencePeriod.WEEKLY: relativedelta(weeks=1),
                 Product.RecurrencePeriod.SEMIANNUAL: relativedelta(months=6),
             }
-            delta = recurrence_map.get(product.recurrence_period, relativedelta(months=1))
-            delta = recurrence_map.get(product.recurrence_period, relativedelta(months=1))
+            delta = recurrence_map.get(subscription.recurrence_period, relativedelta(months=1))
             return from_date + delta
 
     @staticmethod

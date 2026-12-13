@@ -3,6 +3,7 @@ from functools import cached_property
 
 from rest_framework import serializers
 
+from inventory.product_traits import is_stocked_goods
 from sales.fulfillment import fulfillment_mode_of
 from sales.selectors import SaleOrderSelector
 from sales.services import SalesService
@@ -120,7 +121,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
     available_stock = serializers.SerializerMethodField()
 
     def get_available_stock(self, obj):
-        if obj.product and obj.product.product_type == "STORABLE":
+        if obj.product and is_stocked_goods(obj.product):
             qty = obj.product.qty_available
             return float(qty) if qty is not None else 0.0
         return None
@@ -446,7 +447,7 @@ class CreateSaleOrderSerializer(serializers.ModelSerializer):
             for line in attrs.get("lines", []):
                 product = line.get("product")
                 quantity = line.get("quantity")
-                if product and product.product_type == "STORABLE":
+                if product and is_stocked_goods(product):
                     current_stock = float(product.qty_on_hand or 0)
                     if current_stock < quantity:
                         raise serializers.ValidationError(

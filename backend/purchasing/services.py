@@ -12,6 +12,7 @@ from accounting.services import AccountingMapper, JournalEntryService
 from core.services import BaseNoteService
 from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import StockMove, Warehouse
+from inventory.product_traits import q_deliverable, tracks_stock
 from inventory.services import StockService
 from treasury.models import TreasuryAccount, TreasuryMovement
 
@@ -620,7 +621,7 @@ class PurchasingService:
         for line in receipt.lines.all():
             # Skip stock moves for products that don't allow inventory tracking.
             # Uses both the strategy flag and the field to catch stale data.
-            if not line.product.strategy.allows_stock_moves or not line.product.track_inventory:
+            if not tracks_stock(line.product):
                 # Update Purchase Line (mark as received even though no physical stock)
                 line.purchase_line.quantity_received += line.quantity_received
                 line.purchase_line.save()
@@ -1472,12 +1473,7 @@ class PurchasingService:
             # For services/subscriptions, warehouse might be None if not selected
             # Try to get from order or default, but allow None if service-only logic handles it
             target_warehouse = warehouse
-            if (
-                not target_warehouse
-                and not order.lines.filter(
-                    product__product_type__in=["STORABLE", "CONSUMABLE", "MANUFACTURABLE"]
-                ).exists()
-            ):
+            if not target_warehouse and not order.lines.filter(q_deliverable("product__")).exists():
                 # No physical goods, so warehouse isn't strict requirement for stock moves
                 # But PurchasingService.receive_order might expect it.
                 # Let's pass the first one just in case, or handle inside receive_order.

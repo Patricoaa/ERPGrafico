@@ -1,3 +1,6 @@
+from inventory.product_traits import is_deliverable
+
+
 class NoteWorkflowSelector:
     @staticmethod
     def get_queryset_from_request(view, request):
@@ -439,10 +442,7 @@ class InvoiceableLinesSelector:
                         "quantity": line.quantity,
                         "quantity_invoiced": line.quantity_invoiced,
                         "pending": pending,
-                        "deliverable": bool(
-                            line.product
-                            and line.product.product_type not in ("SERVICE", "SUBSCRIPTION")
-                        ),
+                        "deliverable": bool(line.product and is_deliverable(line.product)),
                         "fulfillments": fulfillments,
                     }
                 )

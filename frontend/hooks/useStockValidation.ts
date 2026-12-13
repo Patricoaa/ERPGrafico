@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import api from '@/lib/api'
 import type { Product } from '@/types/entities'
+import { isStockedGoods } from '@/lib/product-traits'
 
 export interface LineItem {
     product_id: number
@@ -52,7 +53,7 @@ export function useStockValidation() {
         // Quick local validation before calling backend
         if (!product) return false
 
-        if (product.product_type === 'STORABLE') {
+        if (isStockedGoods(product)) {
             return requestedQty <= (product.qty_available || 0)
         }
 
@@ -60,14 +61,14 @@ export function useStockValidation() {
             return requestedQty <= (product.manufacturable_quantity || 0)
         }
 
-        // SERVICE, CONSUMABLE, or MANUFACTURABLE without BOM - always available
+        // Services, goods without stock tracking, or MANUFACTURABLE without BOM - always available
         return true
     }
 
     const getStockMessage = (product: Partial<Product>, requestedQty: number): string | null => {
         if (!product) return null
 
-        if (product.product_type === 'STORABLE') {
+        if (isStockedGoods(product)) {
             const available = product.qty_available || 0
             if (requestedQty > available) {
                 return `Stock insuficiente: Solo hay ${available} unidades disponibles`

@@ -10,6 +10,7 @@ import { type ReceiptData, type CheckoutLine } from "../../types"
 import { type Warehouse, type UoM } from "@/types/entities"
 import {Receipt, FileText, FileCheck} from "lucide-react"
 import { cn } from "@/lib/utils"
+import { isService } from "@/lib/product-traits"
 interface Step4_ReceiptProps {
     receiptData: ReceiptData
     setReceiptData: (data: ReceiptData | ((prev: ReceiptData) => ReceiptData)) => void
@@ -52,8 +53,8 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
     }, [orderLines, warehouses, receiptData.warehouseId, setReceiptData, receiptData])
 
     // Detect if order contains services
-    const hasServices = orderLines.some(line => line.product_type && ['SERVICE', 'SUBSCRIPTION'].includes(line.product_type))
-    const allServices = orderLines.length > 0 && orderLines.every(line => line.product_type && ['SERVICE', 'SUBSCRIPTION'].includes(line.product_type))
+    const hasServices = orderLines.some(isService)
+    const allServices = orderLines.length > 0 && orderLines.every(isService)
     const hasSubscriptions = orderLines.some(line => line.product_type === 'SUBSCRIPTION')
     const receiptLabel = allServices ? 'Confirmación' : (hasServices ? 'Recepción/Confirmación' : 'Recepción')
     const itemLabel = allServices ? 'servicios' : (hasServices ? 'productos/servicios' : 'mercancía')

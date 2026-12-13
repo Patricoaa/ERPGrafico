@@ -7,6 +7,7 @@
  */
 
 import * as z from 'zod'
+import { tracksStock } from '@/lib/product-traits'
 import type { NoteWizardPayload, NoteWizardSourceDocument } from '@/features/notes'
 
 const DEFAULT_TAX_RATE = 19
@@ -54,7 +55,6 @@ const sourceInvoiceSchema = z.object({
 })
 
 const EXEMPT_DTE_TYPES = new Set(['FACTURA_EXENTA', 'BOLETA_EXENTA'])
-const NON_STOCK_PRODUCT_TYPES = new Set(['SERVICE', 'SUBSCRIPTION', 'CONSUMABLE'])
 
 /** Parsea la factura origen (respuesta cruda de la API) al documento canónico del wizard. */
 export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
@@ -63,7 +63,6 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
     const lines = inv.lines.map((l) => {
         const unitPrice = l.unit_price ?? l.unit_cost ?? l.unit_price_net ?? l.unit_price_gross ?? 0
         const trackInventory = l.track_inventory ?? undefined
-        const allowsStockMoves = !NON_STOCK_PRODUCT_TYPES.has(l.product_type ?? '')
         const lineId = l.id ?? l.invoice_line_id ?? 0
         const productId = l.product ?? l.product_id ?? 0
         return {
@@ -75,7 +74,7 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
             trackInventory,
             hasBom: l.has_bom ?? undefined,
             allowsImmediateDelivery: l.allows_immediate_delivery ?? undefined,
-            createsStockMove: Boolean(trackInventory) && allowsStockMoves,
+            createsStockMove: tracksStock({ product_type: l.product_type, track_inventory: trackInventory }),
             uomName: l.uom_name ?? undefined,
             originalQuantity: l.quantity_delivered || l.quantity || 0,
             noteQuantity: 0,

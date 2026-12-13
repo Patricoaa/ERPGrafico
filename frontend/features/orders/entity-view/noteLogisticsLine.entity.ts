@@ -1,4 +1,5 @@
 import { defineEditable, defineEntity } from "@/components/entity-view"
+import { allowsStockMoves } from "@/lib/product-traits"
 
 /**
  * Supplementary dispatch / receipt (or return) of a posted note's goods (ADR-0087 P1): how much of
@@ -15,8 +16,6 @@ export interface NoteInvoiceLine {
     uom_id?: number
     uom_name?: string
 }
-
-const NON_STOCK_PRODUCT_TYPES = new Set(["SERVICE", "SUBSCRIPTION", "CONSUMABLE"])
 
 /** A note line with what was already moved: delivered on sales, received on purchases. */
 export interface NoteLogisticsLine extends NoteInvoiceLine {
@@ -57,7 +56,7 @@ export function noteLogisticsLinesEditableFor(isCredit: boolean) {
         },
         eligible: isCredit
             ? (l) =>
-                  l.track_inventory === false || NON_STOCK_PRODUCT_TYPES.has(String(l.product_type ?? ""))
+                  l.track_inventory === false || !allowsStockMoves(l)
                       ? { ok: false, reason: "Sin control de stock" }
                       : { ok: true }
             : undefined,

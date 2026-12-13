@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { useOrderLineActions } from "../order-lines/OrderLineActionsContext"
 import type { OrderLine } from "@/features/orders"
 import { isLineManufacturable } from "@/lib/workflow-status"
+import { isService } from "@/lib/product-traits"
 
 export interface OrderLineWorkOrderValue {
     workOrderId?: number | null
@@ -81,8 +82,8 @@ export const nameOf = (l: OrderLine) => l.product_name || l.description || `Lín
 export type LineTypeFilter = "PRODUCT" | "SERVICE" | "ALL"
 
 export function matchesLineType(l: OrderLine, filter: LineTypeFilter): boolean {
-    if (filter === "SERVICE") return l.product_type === "SERVICE"
-    if (filter === "PRODUCT") return l.product_type !== "SERVICE"
+    if (filter === "SERVICE") return isService(l)
+    if (filter === "PRODUCT") return !isService(l)
     return true
 }
 

@@ -58,7 +58,9 @@ def generate_subscription_orders(self):
             .values_list("notes", flat=True)
         )
     already_ordered = {
-        sub_id for sub_id, marker in markers.items() if any(marker in notes for notes in existing_notes)
+        sub_id
+        for sub_id, marker in markers.items()
+        if any(marker in notes for notes in existing_notes)
     }
 
     generated_count = 0
@@ -97,8 +99,9 @@ def generate_subscription_orders(self):
                         {
                             "product": sub.product.id,
                             "quantity": 1,
+                            # Monto neto: la línea toma la tasa de IVA por defecto, como una
+                            # OC manual (antes iba con 0 y la factura perdía el IVA crédito).
                             "unit_cost": round(estimated_cost, 0),
-                            "tax_rate": 0,  # Should fetch from product taxes ideally
                         }
                     ],
                 }
