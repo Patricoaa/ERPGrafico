@@ -4,7 +4,7 @@ import type { ProductSubscriptionAnalysis, SubscriptionRow } from "../subscripti
 
 const row = (over: Partial<SubscriptionRow> = {}): SubscriptionRow => ({
     id: 1, supplier: "Hosting SA", status: "ACTIVE", amount: 100, frequency: "MONTHLY", annualized: 1200,
-    next_payment_date: "2026-12-15", days_to_payment: 25, end_date: null, days_to_end: null,
+    next_period_date: "2026-12-15", days_to_next_period: 25, end_date: null, days_to_end: null,
     last_payment: { date: "2026-11-15", amount: 100 }, change_pct: 0, differs_from_amount: false, ...over,
 })
 function subs(rows: SubscriptionRow[], payments = 1): ProductSubscriptionAnalysis {
@@ -31,9 +31,9 @@ describe("composeSubscription findings", () => {
     })
 
     it("flags an overdue payment only for active subscriptions", () => {
-        expect(ids(subs([row({ days_to_payment: -1 })]))).toContain("overdue")
-        expect(ids(subs([row({ days_to_payment: -1, status: "PAUSED" })]))).not.toContain("overdue")
-        expect(ids(subs([row({ days_to_payment: 0 })]))).not.toContain("overdue")
+        expect(ids(subs([row({ days_to_next_period: -1 })]))).toContain("overdue")
+        expect(ids(subs([row({ days_to_next_period: -1, status: "PAUSED" })]))).not.toContain("overdue")
+        expect(ids(subs([row({ days_to_next_period: 0 })]))).not.toContain("overdue")
     })
 
     it("flags a subscription ending within 30 days, not 31 nor already ended", () => {

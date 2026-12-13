@@ -121,24 +121,7 @@ export const productSchema = z.object({
     mfg_press_special: z.boolean().default(false),
     mfg_postpress_finishing: z.boolean().default(false),
     mfg_postpress_binding: z.boolean().default(false),
-    // Recurrence
-    recurrence_period: z.enum(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL', 'WEEKLY']).optional(),
-    renewal_notice_days: z.preprocess((v) => Number(v) || 30, z.number().min(0)).optional(),
-    is_variable_amount: z.boolean().optional(),
-    // Payment Configuration
-    payment_day_type: z.enum(['INTERVAL', 'FIXED_DAY']).optional(),
-    payment_day: z.preprocess((v) => Number(v) || undefined, z.number().min(1).max(31)).optional().nullable(),
-    payment_interval_days: z.preprocess((v) => Number(v) || undefined, z.number().min(1)).optional().nullable(),
-    // Invoice Configuration
-    default_invoice_type: z.enum(['FACTURA', 'BOLETA']).optional(),
-    // Direct Activation
-    subscription_supplier: z.string().optional().or(z.literal("")).nullable(),
-    subscription_amount: z.preprocess((v) => Number(v) || undefined, z.number().min(0)).optional().nullable(),
-    subscription_start_date: z.string().optional().or(z.literal("")).nullable(),
-    auto_activate_subscription: z.boolean().default(true),
-    // Contract Duration
-    is_indefinite: z.boolean().default(true),
-    contract_end_date: z.string().optional().or(z.literal("")).nullable(),
+    // El contrato recurrente (proveedor, monto, calendario) vive en la suscripción (ADR-0215).
     boms: z.array(z.object({
         id: z.number().optional(),
         name: z.string().min(1, "Nombre requerido"),
@@ -218,80 +201,6 @@ export const productSchema = z.object({
 }, {
     message: "La lista de materiales debe tener al menos un componente",
     path: ["boms"]
-}).refine((data) => {
-    // SUBSCRIPTION: Supplier is mandatory because auto-activation is implicit/always active
-    if (data.product_type === 'SUBSCRIPTION' && (!data.subscription_supplier || data.subscription_supplier === "")) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Debe seleccionar un proveedor para el producto de suscripción",
-    path: ["subscription_supplier"]
-}).refine((data) => {
-    // SUBSCRIPTION: Amount is mandatory (even if variable, it serves as reference)
-    if (data.product_type === 'SUBSCRIPTION' && (data.subscription_amount === undefined || data.subscription_amount === null)) {
-        return false;
-    }
-    return true;
-}, {
-    message: "El monto de suscripción es obligatorio",
-    path: ["subscription_amount"]
-}).refine((data) => {
-    // SUBSCRIPTION: Recurrence period is mandatory
-    if (data.product_type === 'SUBSCRIPTION' && !data.recurrence_period) {
-        return false;
-    }
-    return true;
-}, {
-    message: "La periodicidad es obligatoria",
-    path: ["recurrence_period"]
-}).refine((data) => {
-    // SUBSCRIPTION: Start date is mandatory
-    if (data.product_type === 'SUBSCRIPTION' && (!data.subscription_start_date || data.subscription_start_date === "")) {
-        return false;
-    }
-    return true;
-}, {
-    message: "La fecha de inicio es obligatoria",
-    path: ["subscription_start_date"]
-}).refine((data) => {
-    // SUBSCRIPTION: Payment timing config
-    if (data.product_type === 'SUBSCRIPTION') {
-        if (!data.payment_day_type) return false;
-        if (data.payment_day_type === 'FIXED_DAY' && (data.payment_day === undefined || data.payment_day === null)) return false;
-        if (data.payment_day_type === 'INTERVAL' && (data.payment_interval_days === undefined || data.payment_interval_days === null)) return false;
-    }
-    return true;
-}, {
-    message: "Debe seleccionar un tipo de fecha de pago",
-    path: ["payment_day_type"]
-}).refine((data) => {
-    // SUBSCRIPTION: Payment day mandatory if FIXED_DAY
-    if (data.product_type === 'SUBSCRIPTION' && data.payment_day_type === 'FIXED_DAY' && (data.payment_day === undefined || data.payment_day === null)) {
-        return false;
-    }
-    return true;
-}, {
-    message: "El día del mes es obligatorio para fechas fijas",
-    path: ["payment_day"]
-}).refine((data) => {
-    // SUBSCRIPTION: Interval days mandatory if INTERVAL
-    if (data.product_type === 'SUBSCRIPTION' && data.payment_day_type === 'INTERVAL' && (data.payment_interval_days === undefined || data.payment_interval_days === null)) {
-        return false;
-    }
-    return true;
-}, {
-    message: "El intervalo de días es obligatorio",
-    path: ["payment_interval_days"]
-}).refine((data) => {
-    // SUBSCRIPTION: Default invoice type
-    if (data.product_type === 'SUBSCRIPTION' && !data.default_invoice_type) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Debe seleccionar un tipo de documento por defecto",
-    path: ["default_invoice_type"]
 })
 
 export type ProductFormValues = z.infer<typeof productSchema>

@@ -28,12 +28,13 @@ export { PurchaseFulfillmentView } from './components/PurchaseFulfillmentView'
 
 export type { SubscriptionActionsCtx } from './subscriptionActions'
 export { subscriptionActions } from './subscriptionActions'
-export type { Subscription, SubscriptionStats } from './hooks/useSubscriptions'
+export type { Subscription, SubscriptionPayload, SubscriptionStats } from './hooks/useSubscriptions'
 export {
   SUBSCRIPTIONS_QUERY_KEY,
   useSubscriptions,
   useSubscriptionStats,
   useSubscriptionHistory,
+  useSubscriptionMutations,
 } from './hooks/useSubscriptions'
 
 
@@ -57,5 +58,6 @@ export type {
   Step0_SupplierProps,
 } from './components'
 export { purchaseOrderEntity, purchaseOrderViews } from './entity-view/purchaseOrder.entity'
-export { SubscriptionRecordDrawer } from './components/SubscriptionRecordDrawer'
+export { SubscriptionDrawer, type SubscriptionDrawerProps } from './components/SubscriptionDrawer'
+export { ProductContractsPanel } from './components/ProductContractsPanel'
 export { PurchasingSettingsModal } from './components/PurchasingSettingsModal'

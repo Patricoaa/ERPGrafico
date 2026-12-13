@@ -6,10 +6,12 @@ import { showApiError } from "@/lib/errors"
 
 import { useState, useMemo, useCallback } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import { Pause, Play, AlertCircle, Archive } from "lucide-react"
+import { Pause, Play } from "lucide-react"
 import { toast } from "sonner"
 import {
     ActionConfirmModal,
+    FormStack,
+    LabeledSwitch,
     PageHeader,
     PageHeaderButton,
     Metric,
@@ -18,7 +20,7 @@ import {
 } from "@/components/shared"
 import { formatMoney } from '@/lib/money'
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
-import { ProductDrawer, ArchivingRestrictionsModal, useProducts, type Restriction } from "@/features/inventory"
+import { SubscriptionDrawer } from "./SubscriptionDrawer"
 import { SubscriptionHistoryModal } from "./SubscriptionHistoryModal"
 import { subscriptionActions, type SubscriptionActionsCtx } from "../subscriptionActions"
 import { useSubscriptions, useSubscriptionStats, type Subscription } from "../hooks/useSubscriptions"
@@ -44,7 +46,7 @@ interface SubscriptionsClientViewProps {
 
 export function SubscriptionsClientView({ hideHeader = false, externalOpen = false, createAction }: SubscriptionsClientViewProps) {
     const query = useCollectionQuery(subscriptionEntity, { sorting: "client" })
-    const { subscriptions, isLoading: loading, isError, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription } = useSubscriptions(query.params)
+    const { subscriptions, isLoading: loading, isError, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription, cancelSubscription } = useSubscriptions(query.params)
     const { groupBy } = query
     const { view, onViewChange } = useCollectionViewMode("inventory.subscription", "card")
     const collection = useEntityCollection(
@@ -54,20 +56,15 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, sorting: query.sorting, groupBy },
     )
     const { data: stats } = useSubscriptionStats<Stats>()
-    const { updateProduct } = useProducts()
-
-    // Archive confirmation state (local — not URL-driven, it's a transient flow)
-    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
-    const [currentArchivingProduct, setCurrentArchivingProduct] = useState<{ id: number, name: string } | null>(null)
-    const [restrictions, setRestrictions] = useState<Restriction[]>([])
-    const [isRestrictionsDialogOpen, setIsRestrictionsDialogOpen] = useState(false)
-    const [isRetrying, setIsRetrying] = useState(false)
+    // Cancelación: confirmación local con la opción de terminar al cierre del período.
+    const [cancelling, setCancelling] = useState<Subscription | null>(null)
+    const [atPeriodEnd, setAtPeriodEnd] = useState(true)
 
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
 
-    // ADR-0152: editar una suscripción abre su pestaña (la ficha del producto); el panel de página solo crea.
+    // Editar un contrato abre su pestaña (ADR-0215); el panel de página solo crea.
     const { openEntity } = useGlobalModals()
     const formPanel = useCreatePanelRoute({ external: { open: externalOpen } })
     // Historial de una suscripción: modal local de la página, no un enlace (ADR-0168).
@@ -85,34 +82,16 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
         }
     }, [pauseSubscription])
 
-    const handleArchive = useCallback(async () => {
-        if (!currentArchivingProduct) return
-
-        if (isRestrictionsDialogOpen) {
-            setIsRetrying(true)
-        }
-
+    const handleCancel = useCallback(async () => {
+        if (!cancelling) return
         try {
-            await updateProduct({ id: currentArchivingProduct.id, payload: { is_active: false } as never })
-            toast.success("Producto archivado correctamente")
-            setIsConfirmModalOpen(false)
-            setIsRestrictionsDialogOpen(false)
+            await cancelSubscription({ id: cancelling.id, atPeriodEnd })
+            toast.success(atPeriodEnd ? "El contrato terminará al cierre del período" : "Contrato cancelado")
+            setCancelling(null)
         } catch (error: unknown) {
-            const err = error as { response?: { status: number, data?: { restrictions: Restriction[] } } };
-            if (err.response?.status === 400 && err.response?.data?.restrictions) {
-                setRestrictions(err.response.data.restrictions)
-                setIsRestrictionsDialogOpen(true)
-                setIsConfirmModalOpen(false)
-                if (isRestrictionsDialogOpen) {
-                    toast.error("Aún existen dependencias por resolver.")
-                }
-            } else {
-                toast.error("Error al archivar producto")
-            }
-        } finally {
-            setIsRetrying(false)
+            showApiError(error, "Error al cancelar el contrato")
         }
-    }, [currentArchivingProduct, isRestrictionsDialogOpen, updateProduct])
+    }, [cancelling, atPeriodEnd, cancelSubscription])
 
     const handleResume = useCallback(async (id: number) => {
         try {
@@ -124,18 +103,15 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
     }, [resumeSubscription])
 
     const actionsCtx: SubscriptionActionsCtx = useMemo(() => ({
-        onEdit: (productId) => {
-            const sub = subscriptions.find(s => s.product === productId)
-            if (sub) openEntity("inventory.subscription", sub.id, sub)
-        },
+        onEdit: (sub) => openEntity("inventory.subscription", sub.id, sub),
         onPause: (id) => handlePause(id),
         onResume: (id) => handleResume(id),
         onViewHistory: (id) => setHistoryId(id),
-        onArchive: (product) => {
-            setCurrentArchivingProduct(product)
-            setIsConfirmModalOpen(true)
+        onCancel: (sub) => {
+            setAtPeriodEnd(true)
+            setCancelling(sub)
         },
-    }), [subscriptions, handlePause, handleResume, openEntity])
+    }), [handlePause, handleResume, openEntity])
 
     const bulkActions = useMemo<BulkAction<Subscription>[]>(() => [
         {
@@ -168,29 +144,14 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                 }
             },
         },
-        {
-            key: "archive",
-            label: "Archivar",
-            icon: Archive,
-            intent: "destructive",
-            disabled: (items) => items.length === 0 || !items.every(s => s.status === "ACTIVE" || s.status === "PAUSED"),
-            onClick: async (items) => {
-                try {
-                    await Promise.all(items.map(s => updateProduct({ id: s.product, payload: { is_active: false } as never })))
-                    toast.success(`${items.length} productos de suscripción archivados`)
-                } catch (error) {
-                    showApiError(error, "Error al archivar suscripciones")
-                }
-            },
-        },
-    ], [pauseSubscription, resumeSubscription, updateProduct])
+    ], [pauseSubscription, resumeSubscription])
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
             {!hideHeader && (
                 <PageHeader
                     title="Suscripciones"
-                    description="Gestión de servicios mensuales, contratos y facturación automática."
+                    description="Contratos recurrentes con proveedores: cada período genera su orden de compra."
                     variant="minimal"
                     iconName="calendar-clock"
                     titleActions={
@@ -202,7 +163,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                             }}
                             iconName="plus"
                             circular
-                            title="Nueva Suscripción"
+                            title="Nuevo contrato"
                         />
                     }
                 >
@@ -213,7 +174,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
             {stats && (
                 <MetricStrip label="Resumen de suscripciones" className="shrink-0">
                     <Metric label="Suscripciones Activas" value={stats.active_subscriptions} loading={loading} />
-                    <Metric label="Costo Mensual Total" value={formatMoney(stats.total_monthly_cost)} loading={loading} />
+                    <Metric label="Costo mensual neto" value={formatMoney(stats.total_monthly_cost)} loading={loading} />
                     <Metric label="Próximas Renovaciones" value={stats.upcoming_renewals_30_days} tone="warning" loading={loading} />
                     <Metric label="Estado Pausadas" value={stats.paused_subscriptions} loading={loading} />
                 </MetricStrip>
@@ -232,7 +193,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                     table={subscriptionViews.table}
                     card={subscriptionViews.card}
                     emptyTitle="Aún no hay suscripciones"
-                    emptyDescription="Crea una suscripción para gestionar cobros o pagos recurrentes."
+                    emptyDescription="Crea un contrato para generar cada período su orden de compra."
                     emptyAction={createAction}
                     onResetFilters={query.search.clearAll}
                 />
@@ -241,38 +202,38 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
 
             <EntityPanelTab label="inventory.subscription" {...formPanel.tab}>
                 {(open) => (
-                    <ProductDrawer
+                    <SubscriptionDrawer
                         open={open}
                         onOpenChange={(open) => { if (!open) formPanel.close() }}
-                        onSuccess={() => {
+                        subscription={null}
+                        onSaved={() => {
                             formPanel.close()
                             fetchSubscriptions()
                         }}
-                        lockedType="SUBSCRIPTION"
                     />
                 )}
             </EntityPanelTab>
 
             <ActionConfirmModal
-                open={isConfirmModalOpen}
-                onOpenChange={setIsConfirmModalOpen}
-                title="Archivar Producto"
+                open={cancelling !== null}
+                onOpenChange={(open) => { if (!open) setCancelling(null) }}
+                title="Cancelar contrato"
                 variant="destructive"
-                onConfirm={handleArchive}
-                confirmText="Archivar"
+                onConfirm={handleCancel}
+                confirmText="Cancelar contrato"
                 description={
-                    <div className="space-y-3">
+                    <FormStack>
                         <p>
-                            ¿Está seguro de que desea archivar el producto <strong>{currentArchivingProduct?.name}</strong>?
+                            El contrato de <strong>{cancelling?.product_name}</strong> con {cancelling?.supplier_name} no generará más órdenes de compra.
+                            Las ya generadas se mantienen.
                         </p>
-                        <div className="bg-warning/10 border border-warning/20 p-3 rounded-md flex gap-3 text-warning-text">
-                            <AlertCircle className="h-5 w-5 shrink-0" />
-                            <div className="text-xs">
-                                <p className="font-bold mb-1">Impacto en Suscripciones</p>
-                                <p>Al archivar este producto, esta suscripción se ocultará de la lista.</p>
-                            </div>
-                        </div>
-                    </div>
+                        <LabeledSwitch
+                            label="Al cierre del período en curso"
+                            description="Sigue vigente hasta el día anterior a su próximo período; si no, termina hoy."
+                            checked={atPeriodEnd}
+                            onCheckedChange={setAtPeriodEnd}
+                        />
+                    </FormStack>
                 }
             />
 
@@ -282,14 +243,6 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                 subscriptionId={historyId}
             />
 
-            <ArchivingRestrictionsModal
-                open={isRestrictionsDialogOpen}
-                onOpenChange={setIsRestrictionsDialogOpen}
-                productName={currentArchivingProduct?.name || ""}
-                restrictions={restrictions}
-                onRetry={handleArchive}
-                isRetrying={isRetrying}
-            />
         </div>
     )
 }

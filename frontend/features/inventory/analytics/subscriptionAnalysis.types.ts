@@ -30,8 +30,8 @@ export interface SubscriptionRow {
     amount: number
     frequency: SubscriptionFrequency
     annualized: number
-    next_payment_date: string | null
-    days_to_payment: number | null
+    next_period_date: string | null
+    days_to_next_period: number | null
     end_date: string | null
     days_to_end: number | null
     /** Last payment to this supplier over the whole history. */

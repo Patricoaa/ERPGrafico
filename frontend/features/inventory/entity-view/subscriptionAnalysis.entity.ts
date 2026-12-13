@@ -10,7 +10,7 @@ export interface SubscriptionTableRow {
     frequency_label: string
     amount: number
     annualized: number
-    next_payment_date: string | null
+    next_period_date: string | null
     end_date: string | null
     last_payment_amount: number | null
     change_pct: number | null
@@ -24,7 +24,7 @@ export const subscriptionRowsEntity = defineEntity<SubscriptionTableRow>()((f) =
         frequency: f.text("frequency_label", { label: "Frecuencia" }),
         amount: f.money("amount", { label: "Monto configurado" }),
         annualized: f.money("annualized", { label: "Anualizado" }),
-        nextPayment: f.value("dueDate", (r) => ({ date: r.next_payment_date, open: r.status === "ACTIVE" }), { label: "Próximo pago", sortable: false }),
+        nextPayment: f.value("dueDate", (r) => ({ date: r.next_period_date, open: r.status === "ACTIVE" }), { label: "Próxima OC", sortable: false }),
         end: f.date("end_date", { label: "Termina" }),
         lastPayment: f.money("last_payment_amount", { label: "Último pago" }),
         change: f.number("change_pct", { label: "Variación", decimals: 1, suffix: "%" }),

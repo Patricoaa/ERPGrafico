@@ -133,10 +133,10 @@ describe("WorkflowSettings · asignaciones", () => {
 describe("WorkflowSettings · notificaciones", () => {
     const posRule = { id: 9, notification_type: "POS_CREDIT_APPROVAL", assigned_user: 3, assigned_group: null, notify_creator: true }
 
-    it("muestra 5 filas en una sección", () => {
+    it("muestra 6 filas en una sección", () => {
         render(<WorkflowSettings activeTab="notifications" />)
         expect(screen.getByRole("heading", { name: "Reglas de notificación" })).toBeInTheDocument()
-        expect(screen.getAllByRole("listitem")).toHaveLength(5)
+        expect(screen.getAllByRole("listitem")).toHaveLength(6)
         expect(screen.getByRole("switch", { name: "Notificar al creador" })).toBeInTheDocument()
     })
 

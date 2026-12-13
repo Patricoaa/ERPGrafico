@@ -5,7 +5,7 @@ import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { documentHref } from "@/lib/document-navigation"
 
 import { createPortal } from "react-dom"
-import { useId, useState, useEffect, useMemo, useCallback } from "react"
+import { lazy, Suspense, useId, useState, useEffect, useMemo, useCallback } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -15,7 +15,8 @@ import { useProducts } from "../hooks/useProducts"
 import { useUoMs } from "../hooks/useUoMs"
 import { useWarehouses } from "../hooks/useWarehouses"
 import { type ProductInitialData } from "@/types/forms"
-import {ShoppingCart, Package, Truck, Layers, Factory, DollarSign, Info} from "lucide-react"
+import {CalendarClock, Package, Truck, Layers, Factory, DollarSign, Info} from "lucide-react"
+import { isService } from "@/lib/product-traits"
 import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
@@ -34,10 +35,15 @@ import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
-import { ProductSubscriptionTab } from "./product/ProductSubscriptionTab"
 import { ProductPriceEditor } from "./product/ProductPriceEditor"
 import { productSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
+
+
+// Contratos del servicio (ADR-0215): lazy, compras ya importa inventario (sin ciclo, ADR-0180).
+const ProductContractsPanel = lazy(() =>
+    import("@/features/purchasing").then((m) => ({ default: m.ProductContractsPanel })),
+)
 
 interface ProductDrawerProps {
     open: boolean
@@ -189,18 +195,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
         })
 
-        // Subscription tab fields
-        const subFields = [
-            'subscription_supplier', 'subscription_amount', 'recurrence_period',
-            'subscription_start_date', 'payment_day_type', 'payment_day',
-            'payment_interval_days', 'default_invoice_type'
-        ]
-        subFields.forEach(field => {
-            if (errors[field as keyof typeof errors]) {
-                tabErrors['subscription'] = (tabErrors['subscription'] || 0) + 1
-            }
-        })
-
         return tabErrors
     }, [form.formState.errors])
 
@@ -208,6 +202,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const tabErrors = useMemo(() => getTabsWithErrors(), [getTabsWithErrors])
 
     const productType = form.watch("product_type")
+    const isServiceType = isService({ product_type: productType })
     const hasBom = form.watch("has_bom")
     const canBeSold = form.watch("can_be_sold")
     const hasVariants = form.watch("has_variants")
@@ -244,7 +239,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 case "general": return true
                 case "manufacturing": return productType === 'MANUFACTURABLE' || hasBom
                 case "logistics": return ['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType)
-                case "commercial": return productType === 'SUBSCRIPTION'
+                case "contracts": return isServiceType && !!effectiveInitialData?.id
                 case "pricing": return canBeSold && productType !== 'SUBSCRIPTION'
                 case "variants": return hasVariants && !variantMode
                 default: return false
@@ -254,7 +249,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         if (!isTabValid(activeTab) && activeTab !== "general") {
             setActiveTab("general")
         }
-    }, [productType, hasBom, canBeSold, hasVariants, activeTab, variantMode])
+    }, [productType, hasBom, canBeSold, hasVariants, activeTab, variantMode, isServiceType, effectiveInitialData])
 
     // Synchronize allowed_sale_uoms with base UoM and filter incompatible units
     const stockUomId = form.watch("uom")
@@ -354,19 +349,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         notes: l.notes || ""
                     }))
                 })) || [],
-                recurrence_period: data.recurrence_period || "MONTHLY",
-                renewal_notice_days: data.renewal_notice_days || 30,
-                is_variable_amount: data.is_variable_amount ?? false,
-                payment_day_type: data.payment_day_type || undefined,
-                payment_day: data.payment_day || undefined,
-                payment_interval_days: data.payment_interval_days || undefined,
-                default_invoice_type: data.default_invoice_type || undefined,
-                subscription_supplier: getId(data.subscription_supplier),
-                subscription_amount: data.subscription_amount || undefined,
-                subscription_start_date: data.subscription_start_date || "",
-                auto_activate_subscription: data.auto_activate_subscription ?? true,
-                is_indefinite: data.is_indefinite ?? true,
-                contract_end_date: data.contract_end_date || "",
                 preferred_supplier: getId(data.preferred_supplier),
                 // Sin archivo nuevo. La clave debe existir: `ProductImageUpload` registra `image` y
                 // una clave ausente en los valores iniciales deja el formulario sucio al abrir.
@@ -423,9 +405,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         sale_uom: "Unidad de Medida Venta",
         purchase_uom: "Unidad de Medida Compra",
         receiving_warehouse: "Bodega de Recepción",
-        subscription_supplier: "Proveedor de Suscripción",
-        recurrence_period: "Período de Facturación",
-        subscription_amount: "Monto de Suscripción",
         boms: getDomainConceptTitle('ldm'),
         attribute_values: "Valores de Atributos"
     };
@@ -533,31 +512,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
             if (data.variant_updates && data.variant_updates.length > 0) {
                 formData.append('variant_updates', JSON.stringify(data.variant_updates))
-            }
-
-            // Append Subscription fields
-            if (data.product_type === 'SUBSCRIPTION') {
-                formData.append('recurrence_period', data.recurrence_period || 'MONTHLY')
-                formData.append('renewal_notice_days', (data.renewal_notice_days || 30).toString())
-                formData.append('is_variable_amount', data.is_variable_amount ? 'true' : 'false')
-
-                // Payment Configuration
-                if (data.payment_day_type) formData.append('payment_day_type', data.payment_day_type)
-                if (data.payment_day) formData.append('payment_day', data.payment_day.toString())
-                if (data.payment_interval_days) formData.append('payment_interval_days', data.payment_interval_days.toString())
-
-                // Invoice Configuration
-                if (data.default_invoice_type) formData.append('default_invoice_type', data.default_invoice_type)
-
-                // Direct Activation
-                if (data.subscription_supplier) formData.append('subscription_supplier', data.subscription_supplier)
-                if (data.subscription_amount !== undefined && data.subscription_amount !== null) formData.append('subscription_amount', data.subscription_amount.toString())
-                if (data.subscription_start_date) formData.append('subscription_start_date', data.subscription_start_date)
-                formData.append('auto_activate_subscription', data.auto_activate_subscription ? 'true' : 'false')
-
-                // Contract Duration
-                formData.append('is_indefinite', data.is_indefinite ? 'true' : 'false')
-                if (data.contract_end_date) formData.append('contract_end_date', data.contract_end_date)
             }
 
             if (data.image instanceof File) {
@@ -671,14 +625,14 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             ),
         },
         {
-            value: "commercial",
-            form: true,
-            forceMount: true,
-            label: "Comercial",
-            icon: ShoppingCart,
-            hidden: productType !== 'SUBSCRIPTION',
-            hasErrors: !!tabErrors['commercial'],
-            content: <ProductSubscriptionTab form={form} isEditing={!!effectiveInitialData} />,
+            // ADR-0215: los contratos recurrentes del servicio; se editan en su propia ficha.
+            value: "contracts",
+            label: "Contratos",
+            icon: CalendarClock,
+            hidden: !isServiceType || !effectiveInitialData?.id,
+            content: effectiveInitialData?.id ? (
+                <Suspense fallback={null}><ProductContractsPanel productId={effectiveInitialData.id} /></Suspense>
+            ) : null,
         },
         {
             value: "pricing",

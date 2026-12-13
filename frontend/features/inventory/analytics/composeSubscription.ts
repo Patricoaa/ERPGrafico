@@ -32,9 +32,9 @@ export function composeSubscription(data: ProductSubscriptionAnalysis): Subscrip
     if (mismatched.length) {
         findings.push({ id: "amount_mismatch", message: `El último pago no coincide con el monto configurado: ${names(mismatched)}.` })
     }
-    const overdue = rows.filter((r) => r.status === "ACTIVE" && r.days_to_payment !== null && r.days_to_payment < 0)
+    const overdue = rows.filter((r) => r.status === "ACTIVE" && r.days_to_next_period !== null && r.days_to_next_period < 0)
     if (overdue.length) {
-        findings.push({ id: "overdue", message: `Pago vencido sin registrar: ${names(overdue)}.` })
+        findings.push({ id: "overdue", message: `Período sin orden de compra generada: ${names(overdue)}.` })
     }
     const ending = rows.filter((r) => r.days_to_end !== null && r.days_to_end >= 0 && r.days_to_end <= ENDING_SOON_DAYS)
     if (ending.length) {
