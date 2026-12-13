@@ -30,17 +30,25 @@ def user(db):
 
 @pytest.mark.django_db
 def test_execution_report_bounded_queries(django_assert_max_num_queries):
-    budget = Budget.objects.create(name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
+    budget = Budget.objects.create(
+        name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
+    )
     income = Account.objects.create(name="Ventas", code="4.1.01", account_type=AccountType.INCOME)
     expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
-    BudgetItem.objects.create(budget=budget, account=income, year=2026, month=6, amount=Decimal("1000"))
-    BudgetItem.objects.create(budget=budget, account=expense, year=2026, month=6, amount=Decimal("500"))
-
-    entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops"
+    BudgetItem.objects.create(
+        budget=budget, account=income, year=2026, month=6, amount=Decimal("1000")
     )
-    JournalItem.objects.create(entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200"))
-    JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0"))
+    BudgetItem.objects.create(
+        budget=budget, account=expense, year=2026, month=6, amount=Decimal("500")
+    )
+
+    entry = JournalEntry.objects.create(date=date(2026, 6, 15), description="Ops")
+    JournalItem.objects.create(
+        entry=entry, account=income, debit=Decimal("0"), credit=Decimal("1200")
+    )
+    JournalItem.objects.create(
+        entry=entry, account=expense, debit=Decimal("300"), credit=Decimal("0")
+    )
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("900"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -62,13 +70,17 @@ def test_variance_report_tree_shape_and_bounded_queries(django_assert_max_num_qu
     child = Account.objects.create(
         name="Ventas", code="4.1", account_type=AccountType.INCOME, parent=group
     )
-    budget = Budget.objects.create(name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
-    BudgetItem.objects.create(budget=budget, account=child, year=2026, month=7, amount=Decimal("500"))
-
-    entry = JournalEntry.objects.create(
-        date=date(2026, 7, 10), description="Ops"
+    budget = Budget.objects.create(
+        name="Presupuesto", start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)
     )
-    JournalItem.objects.create(entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600"))
+    BudgetItem.objects.create(
+        budget=budget, account=child, year=2026, month=7, amount=Decimal("500")
+    )
+
+    entry = JournalEntry.objects.create(date=date(2026, 7, 10), description="Ops")
+    JournalItem.objects.create(
+        entry=entry, account=child, debit=Decimal("0"), credit=Decimal("600")
+    )
     cash = Account.objects.create(name="Caja", code="9.1", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("600"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -93,12 +105,12 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
     acc1 = Account.objects.create(name="Ventas A", code="4.1.01", account_type=AccountType.INCOME)
     acc2 = Account.objects.create(name="Ventas B", code="4.1.02", account_type=AccountType.INCOME)
     expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
-    entry = JournalEntry.objects.create(
-        date=date(2026, 6, 15), description="Ops"
-    )
+    entry = JournalEntry.objects.create(date=date(2026, 6, 15), description="Ops")
     JournalItem.objects.create(entry=entry, account=acc1, debit=Decimal("0"), credit=Decimal("400"))
     JournalItem.objects.create(entry=entry, account=acc2, debit=Decimal("0"), credit=Decimal("150"))
-    JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0"))
+    JournalItem.objects.create(
+        entry=entry, account=expense, debit=Decimal("100"), credit=Decimal("0")
+    )
     cash = Account.objects.create(name="Caja", code="1.1.09", account_type=AccountType.ASSET)
     JournalItem.objects.create(entry=entry, account=cash, debit=Decimal("450"), credit=Decimal("0"))
     JournalEntryService.post_entry(entry)
@@ -116,5 +128,3 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
             AccountType.EXPENSE, date(2026, 1, 1), date(2026, 12, 31)
         )
     assert {a["code"]: a["balance"] for a in expenses} == {"5.1.01": 100.0}
-
-
