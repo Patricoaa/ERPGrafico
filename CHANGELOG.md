@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.245](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.244...v0.4.245) (2026-12-13)
+
+
+### ✨ Features
+
+* **accounting:** acciones del cierre tributario en la línea de cada paso ([25f5b23](https://github.com/Patricoaa/ERPGrafico/commit/25f5b23fc4bd57453a07132fa437e29f1b5ac81b))
+
 ### [0.4.244](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.243...v0.4.244) (2026-12-13)
 
 
