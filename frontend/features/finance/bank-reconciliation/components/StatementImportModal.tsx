@@ -608,6 +608,7 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
             icon={FileSearch}
             title="Importar Cartola Bancaria"
             size="2xl"
+            variant="wizard"
             className="h-[88vh]"
             hideScrollArea
             footer={

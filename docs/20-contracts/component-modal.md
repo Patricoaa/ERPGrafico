@@ -108,11 +108,18 @@ Primitiva base de todos los modales del proyecto. Wrappea `Dialog` de Shadcn con
 |-------|---------------|
 | `default` | Header y footer sin líneas divisorias por defecto. Icono obligatorio y alineación horizontal. |
 | `transaction` | Header con `bg-primary text-primary-foreground` (sin borde). Para cabeceras de detalle de transacción |
-| `wizard` | Header sin borde y con `pb-2`. Usado internamente por `GenericWizard` |
+| `wizard` | Header sin borde y con `pb-2`; superficie `bg-card` ([ADR-0218](../10-architecture/adr/0218-superficie-de-modales-con-etapas-y-paneles.md)). Usado por `GenericWizard` y los asistentes con riel |
 | `form-tabs` | Header transparente sin borde, adaptado para pestañas dinámicas. Título + Descripción horizontalmente dinámicos. |
 | `raw` | Sin bordes ni cabecera; sin `ScrollArea`. Para layouts totalmente custom |
 
 States handled: — (sin estado propio; estado lo gestiona el componente padre).
+
+### Superficie (ADR-0218)
+
+El modal entero usa una sola superficie. Por defecto `bg-background`. Usa `bg-card`:
+
+- todo asistente con etapas (`variant="wizard"` lo aplica solo);
+- todo modal cuyo cuerpo sea un `DrawerLayout` (`className="bg-card"`), porque ese marco ya pinta `bg-card` y sin la clase la cabecera y el pie quedan de otro color.
 
 ## Política de modales de operación (verificada)
 

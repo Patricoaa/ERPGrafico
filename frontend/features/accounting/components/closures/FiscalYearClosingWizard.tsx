@@ -148,7 +148,6 @@ export function FiscalYearClosingWizard({
                 size="lg"
                 variant="wizard"
                 hideScrollArea
-                className="bg-card"
                 footer={
                     <div className="flex w-full items-center justify-end gap-2">
                         <CancelButton onClick={onClose}>Finalizar</CancelButton>
@@ -191,7 +190,6 @@ export function FiscalYearClosingWizard({
                 isLoading={!preview && isLoading}
                 surface="modal"
                 stableHeight
-                cardSurface
             />
 
             {/* Financial Statements Detail Modal */}

@@ -351,6 +351,7 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
             open={open}
             onOpenChange={setOpen}
             size={width}
+            className="bg-card"
             icon={ShoppingCart}
             title="Editar Orden de Compra"
             description="Modifique los datos de la orden de compra."

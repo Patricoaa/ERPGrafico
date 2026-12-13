@@ -131,6 +131,8 @@ export function BaseModal({
                     "p-0 flex flex-col max-h-[95vh]",
                     allowOverflow ? "overflow-visible" : "overflow-hidden",
                     isTransaction && "border-none shadow-overlay",
+                    // ADR-0218: los asistentes comparten la superficie de los paneles (riel y cuerpo ya son card).
+                    isWizard && "bg-card",
                     className
                 )}
                 {...props}

@@ -540,6 +540,7 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
                 icon={CheckCircle2}
                 title={closedNow ? "Ciclo Finalizado" : "Período Cerrado"}
                 size="lg"
+                variant="wizard"
                 hideScrollArea
                 footer={
                     <div className="flex justify-end w-full">
@@ -598,7 +599,6 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
             footer={renderFooter}
             size="xl"
             stableHeight
-            cardSurface
             surface="modal"
         />
     )
