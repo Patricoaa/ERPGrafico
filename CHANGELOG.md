@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.230](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.229...v0.4.230) (2026-12-13)
+
+
+### 💅 Styling
+
+* **backend:** parte las líneas largas que exige el gate por diff ([d8508aa](https://github.com/Patricoaa/ERPGrafico/commit/d8508aa784d28382d96f81e679fc7f8234e526e1))
+* **backend:** parte las líneas largas restantes ([68f636f](https://github.com/Patricoaa/ERPGrafico/commit/68f636f84f3ca93e114041d1af380459c88ef810))
+
+
+### 🐛 Bug Fixes
+
+* **core:** el índice de búsqueda no añade un savepoint por fila ([bb5d0e4](https://github.com/Patricoaa/ERPGrafico/commit/bb5d0e4d45df9da4fe4453f81f548e45dfb771a5))
+* deja de tragar excepciones y activa S110/S112 ([e01029c](https://github.com/Patricoaa/ERPGrafico/commit/e01029cbac99422584749b3999333e2e91fce819)), closes [#707](https://github.com/Patricoaa/ERPGrafico/issues/707)
+
 ### [0.4.229](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.228...v0.4.229) (2026-12-12)
 
 ### [0.4.228](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.227...v0.4.228) (2026-12-12)
