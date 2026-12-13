@@ -116,13 +116,17 @@ class ProductAnalyticsService:
         Annotates each product with its total on-hand stock (across warehouses)
         and its monetary stock value (stock × weighted cost).
         """
-        return qs.filter(track_inventory=True).annotate(
-            stock_qty=Coalesce(Sum("stocks__quantity"), Value(0, output_field=DecimalField())),
-        ).annotate(
-            stock_value=ExpressionWrapper(
-                F("stock_qty") * F("cost_price"),
-                output_field=DecimalField(max_digits=14, decimal_places=2),
-            ),
+        return (
+            qs.filter(track_inventory=True)
+            .annotate(
+                stock_qty=Coalesce(Sum("stocks__quantity"), Value(0, output_field=DecimalField())),
+            )
+            .annotate(
+                stock_value=ExpressionWrapper(
+                    F("stock_qty") * F("cost_price"),
+                    output_field=DecimalField(max_digits=14, decimal_places=2),
+                ),
+            )
         )
 
     @staticmethod
@@ -168,9 +172,7 @@ class ProductAnalyticsService:
             is_active=is_active,
         )
         rows = (
-            qs.values("product_type")
-            .annotate(value=Count("id"))
-            .order_by("-value", "product_type")
+            qs.values("product_type").annotate(value=Count("id")).order_by("-value", "product_type")
         )
         return [
             {
@@ -227,11 +229,7 @@ class ProductAnalyticsService:
             can_be_purchased=can_be_purchased,
             is_active=is_active,
         )
-        rows = (
-            qs.values("category__name")
-            .annotate(value=Count("id"))
-            .order_by("-value")[:limit]
-        )
+        rows = qs.values("category__name").annotate(value=Count("id")).order_by("-value")[:limit]
         return [{"id": row["category__name"], "value": row["value"]} for row in rows]
 
     @staticmethod
@@ -264,9 +262,7 @@ class ProductAnalyticsService:
             .annotate(value=Count("id"))
         )
         by_bucket = {row["bucket"]: row["value"] for row in rows}
-        return [
-            {"id": label, "value": by_bucket.get(label, 0)} for _, _, label in PRICE_RANGES
-        ]
+        return [{"id": label, "value": by_bucket.get(label, 0)} for _, _, label in PRICE_RANGES]
 
     @staticmethod
     def get_status_distribution(

@@ -3,6 +3,7 @@
 Upsert por diferencia de BASE + ADJUSTMENT dentro de la transacción del producto, con las
 invariantes I3-I5/I7 y los solapes como 400 con ruta.
 """
+
 import json
 from decimal import Decimal
 
@@ -43,7 +44,11 @@ def category(db):
 def make(uom, category):
     def _make(**kwargs):
         values = dict(
-            name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
+            name="Tarjeta",
+            category=category,
+            uom=uom,
+            sale_uom=uom,
+            purchase_uom=uom,
             product_type="STORABLE",
         )
         values.update(kwargs)
@@ -54,16 +59,26 @@ def make(uom, category):
 
 def _base(product, mode="FIXED", gross="1190", **kwargs):
     return PricingRule.objects.create(
-        name="Precio base", product=product, layer=BASE, base_mode=mode, operator="GE",
-        min_quantity=Decimal("0"), uom=product.uom,
-        fixed_price_gross=Decimal(gross) if gross is not None else None, **kwargs,
+        name="Precio base",
+        product=product,
+        layer=BASE,
+        base_mode=mode,
+        operator="GE",
+        min_quantity=Decimal("0"),
+        uom=product.uom,
+        fixed_price_gross=Decimal(gross) if gross is not None else None,
+        **kwargs,
     )
 
 
 def _adj(product, **kwargs):
     values = dict(
-        name="Mayorista", product=product, operator="GE", min_quantity=Decimal("10"),
-        uom=product.uom, fixed_price_gross=Decimal("1000"),
+        name="Mayorista",
+        product=product,
+        operator="GE",
+        min_quantity=Decimal("10"),
+        uom=product.uom,
+        fixed_price_gross=Decimal("1000"),
     )
     values.update(kwargs)
     return PricingRule.objects.create(**values)
@@ -79,7 +94,10 @@ def _patch(api, product, payload):
 
 def _create_payload(uom, category, **kwargs):
     payload = {
-        "name": "Tarjeta", "category": category.id, "product_type": "STORABLE", "uom": uom.id,
+        "name": "Tarjeta",
+        "category": category.id,
+        "product_type": "STORABLE",
+        "uom": uom.id,
     }
     payload.update(kwargs)
     return payload
@@ -92,8 +110,14 @@ def test_create_with_fixed_base_and_adjustment(api, uom, category):
     pricing = {
         "base": {"mode": "FIXED", "gross": 1450},
         "adjustments": [
-            {"name": "Mayorista", "operator": "GE", "min_quantity": 10, "rule_type": "FIXED",
-             "fixed_price_gross": 1200, "uom": uom.id},
+            {
+                "name": "Mayorista",
+                "operator": "GE",
+                "min_quantity": 10,
+                "rule_type": "FIXED",
+                "fixed_price_gross": 1200,
+                "uom": uom.id,
+            },
         ],
     }
     r = api.post(URL, _create_payload(uom, category, pricing=pricing), format="json")
@@ -101,12 +125,16 @@ def test_create_with_fixed_base_and_adjustment(api, uom, category):
     product = Product.objects.get(pk=r.json()["id"])
     base = product.pricing_rules.get(layer=BASE, active=True)
     assert (base.base_mode, base.fixed_price_gross, base.fixed_price) == (
-        "FIXED", Decimal("1450"), Decimal("1218")
+        "FIXED",
+        Decimal("1450"),
+        Decimal("1218"),
     )
     assert base.uom_id == uom.id and base.min_quantity == 0 and base.operator == "GE"
     adj = product.pricing_rules.get(layer=ADJ)
     assert (adj.name, adj.min_quantity, adj.fixed_price_gross) == (
-        "Mayorista", Decimal("10"), Decimal("1200")
+        "Mayorista",
+        Decimal("10"),
+        Decimal("1200"),
     )
 
 
@@ -128,9 +156,7 @@ def test_create_sellable_without_base_is_400(api, uom, category):
 
 
 def test_create_subscription_needs_no_base(api, uom, category):
-    r = api.post(
-        URL, _create_payload(uom, category, product_type="SUBSCRIPTION"), format="json"
-    )
+    r = api.post(URL, _create_payload(uom, category, product_type="SUBSCRIPTION"), format="json")
     assert r.status_code == 201, r.json()
     assert not PricingRule.objects.filter(product_id=r.json()["id"]).exists()
 
@@ -165,11 +191,26 @@ def test_missing_adjustment_is_deactivated_not_deleted(api, make):
     base = _base(product)
     kept = _adj(product, name="Kept", min_quantity=Decimal("5"))
     dropped = _adj(product, name="Dropped", min_quantity=Decimal("10"))
-    r = _patch(api, product, {"pricing": {
-        "base": {"id": base.id, "mode": "FIXED", "gross": 1190},
-        "adjustments": [{"id": kept.id, "name": "Kept", "operator": "GE", "min_quantity": 5,
-                         "rule_type": "FIXED", "fixed_price_gross": 900, "uom": product.uom_id}],
-    }})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "base": {"id": base.id, "mode": "FIXED", "gross": 1190},
+                "adjustments": [
+                    {
+                        "id": kept.id,
+                        "name": "Kept",
+                        "operator": "GE",
+                        "min_quantity": 5,
+                        "rule_type": "FIXED",
+                        "fixed_price_gross": 900,
+                        "uom": product.uom_id,
+                    }
+                ],
+            }
+        },
+    )
     assert r.status_code == 200, r.json()
     kept.refresh_from_db()
     dropped.refresh_from_db()
@@ -183,10 +224,24 @@ def test_foreign_adjustment_id_is_400(api, make):
     _base(product)
     other = make(name="Otro")
     foreign = _adj(other)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        {"id": foreign.id, "name": "X", "operator": "GE", "min_quantity": 1, "rule_type": "FIXED",
-         "fixed_price_gross": 900},
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    {
+                        "id": foreign.id,
+                        "name": "X",
+                        "operator": "GE",
+                        "min_quantity": 1,
+                        "rule_type": "FIXED",
+                        "fixed_price_gross": 900,
+                    },
+                ]
+            }
+        },
+    )
     assert r.status_code == 400
     assert "pricing.adjustments.0.id" in _details(r)
 
@@ -194,10 +249,23 @@ def test_foreign_adjustment_id_is_400(api, make):
 def test_invalid_adjustment_field_path(api, make):
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        {"name": "X", "operator": "NOPE", "min_quantity": 1, "rule_type": "FIXED",
-         "fixed_price_gross": 900},
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    {
+                        "name": "X",
+                        "operator": "NOPE",
+                        "min_quantity": 1,
+                        "rule_type": "FIXED",
+                        "fixed_price_gross": 900,
+                    },
+                ]
+            }
+        },
+    )
     assert r.status_code == 400
     assert "pricing.adjustments.0.operator" in _details(r)
 
@@ -217,7 +285,9 @@ def test_open_with_deactivated_adjustments_ok(api, make):
     product = make()
     base = _base(product)
     adj = _adj(product)
-    r = _patch(api, product, {"pricing": {"base": {"id": base.id, "mode": "OPEN"}, "adjustments": []}})
+    r = _patch(
+        api, product, {"pricing": {"base": {"id": base.id, "mode": "OPEN"}, "adjustments": []}}
+    )
     assert r.status_code == 200, r.json()
     base.refresh_from_db()
     adj.refresh_from_db()
@@ -278,7 +348,9 @@ def test_variant_fixed_then_surcharge_updates_same_row(api, variant):
     r = _patch(api, variant, {"pricing": {"base": {"mode": "FIXED", "gross": 2380}}})
     assert r.status_code == 200, r.json()
     own = variant.pricing_rules.get(layer=BASE, active=True)
-    r = _patch(api, variant, {"pricing": {"base": {"id": own.id, "mode": "SURCHARGE", "gross": 119}}})
+    r = _patch(
+        api, variant, {"pricing": {"base": {"id": own.id, "mode": "SURCHARGE", "gross": 119}}}
+    )
     assert r.status_code == 200, r.json()
     assert variant.pricing_rules.filter(layer=BASE).count() == 1
 
@@ -288,7 +360,9 @@ def test_variant_surcharge(api, variant):
     assert r.status_code == 200, r.json()
     own = variant.pricing_rules.get(layer=BASE, active=True)
     assert (own.base_mode, own.fixed_price_gross, own.fixed_price) == (
-        "SURCHARGE", Decimal("119"), Decimal("100")
+        "SURCHARGE",
+        Decimal("119"),
+        Decimal("100"),
     )
 
 
@@ -316,18 +390,30 @@ def test_variant_inherit_of_template_without_base_is_400(api, make):
 
 
 def test_variant_updates_inline_pricing(api, template, variant):
-    r = _patch(api, template, {"variant_updates": [
-        {"id": variant.id, "pricing": {"base": {"mode": "SURCHARGE", "gross": 238}}},
-    ]})
+    r = _patch(
+        api,
+        template,
+        {
+            "variant_updates": [
+                {"id": variant.id, "pricing": {"base": {"mode": "SURCHARGE", "gross": 238}}},
+            ]
+        },
+    )
     assert r.status_code == 200, r.json()
     own = variant.pricing_rules.get(layer=BASE, active=True)
     assert own.fixed_price_gross == Decimal("238")
 
 
 def test_variant_updates_inline_pricing_error_path(api, template, variant):
-    r = _patch(api, template, {"variant_updates": [
-        {"id": variant.id, "pricing": {"base": {"mode": "FIXED", "gross": 0}}},
-    ]})
+    r = _patch(
+        api,
+        template,
+        {
+            "variant_updates": [
+                {"id": variant.id, "pricing": {"base": {"mode": "FIXED", "gross": 0}}},
+            ]
+        },
+    )
     assert r.status_code == 400
     assert "variant_updates.0.pricing.base.gross" in _details(r)
 
@@ -336,8 +422,14 @@ def test_variant_updates_inline_pricing_error_path(api, template, variant):
 
 
 def _adj_payload(uom, min_quantity, **kwargs):
-    values = {"name": f"Escalón {min_quantity}", "operator": "GE", "min_quantity": min_quantity,
-              "rule_type": "FIXED", "fixed_price_gross": 900, "uom": uom.id}
+    values = {
+        "name": f"Escalón {min_quantity}",
+        "operator": "GE",
+        "min_quantity": min_quantity,
+        "rule_type": "FIXED",
+        "fixed_price_gross": 900,
+        "uom": uom.id,
+    }
     values.update(kwargs)
     return values
 
@@ -345,9 +437,18 @@ def _adj_payload(uom, min_quantity, **kwargs):
 def test_overlapping_adjustments_400(api, make, uom):
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        _adj_payload(uom, 10), _adj_payload(uom, 10, fixed_price_gross=800),
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    _adj_payload(uom, 10),
+                    _adj_payload(uom, 10, fixed_price_gross=800),
+                ]
+            }
+        },
+    )
     assert r.status_code == 400
     details = _details(r)
     assert any(k.startswith("pricing.adjustments.") for k in details), details
@@ -356,17 +457,27 @@ def test_overlapping_adjustments_400(api, make, uom):
 def test_overlap_with_disjoint_dates_ok(api, make, uom):
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        _adj_payload(uom, 10, start_date="2026-12-01", end_date="2026-12-31"),
-        _adj_payload(uom, 10, start_date="2027-01-01"),
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    _adj_payload(uom, 10, start_date="2026-12-01", end_date="2026-12-31"),
+                    _adj_payload(uom, 10, start_date="2027-01-01"),
+                ]
+            }
+        },
+    )
     assert r.status_code == 200, r.json()
 
 
 def test_step_adjustments_ok(api, make, uom):
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [_adj_payload(uom, 5), _adj_payload(uom, 10)]}})
+    r = _patch(
+        api, product, {"pricing": {"adjustments": [_adj_payload(uom, 5), _adj_payload(uom, 10)]}}
+    )
     assert r.status_code == 200, r.json()
     assert product.pricing_rules.filter(layer=ADJ, active=True).count() == 2
 
@@ -387,10 +498,20 @@ def test_adjustment_net_only_write_derives_gross(api, make, uom):
 
 def test_pricing_rule_endpoint_rejects_base(api, make):
     product = make()
-    r = api.post("/api/inventory/pricing-rules/", {
-        "name": "Base", "product": product.id, "uom": product.uom_id, "layer": "BASE",
-        "base_mode": "FIXED", "operator": "GE", "min_quantity": 0, "fixed_price_gross": 1190,
-    }, format="json")
+    r = api.post(
+        "/api/inventory/pricing-rules/",
+        {
+            "name": "Base",
+            "product": product.id,
+            "uom": product.uom_id,
+            "layer": "BASE",
+            "base_mode": "FIXED",
+            "operator": "GE",
+            "min_quantity": 0,
+            "fixed_price_gross": 1190,
+        },
+        format="json",
+    )
     assert r.status_code == 400
     assert "layer" in _details(r)
     assert not PricingRule.objects.filter(product=product).exists()
@@ -418,26 +539,46 @@ def test_pricing_rule_endpoint_overlap_is_400(api, make):
     product = make()
     _base(product)
     _adj(product)
-    r = api.post("/api/inventory/pricing-rules/", {
-        "name": "Dup", "product": product.id, "uom": product.uom_id, "operator": "GE",
-        "min_quantity": 10, "rule_type": "FIXED", "fixed_price_gross": 900,
-    }, format="json")
+    r = api.post(
+        "/api/inventory/pricing-rules/",
+        {
+            "name": "Dup",
+            "product": product.id,
+            "uom": product.uom_id,
+            "operator": "GE",
+            "min_quantity": 10,
+            "rule_type": "FIXED",
+            "fixed_price_gross": 900,
+        },
+        format="json",
+    )
     assert r.status_code == 400
 
 
 def test_pricing_rule_endpoint_active_adjustment_on_open_base_is_400(api, make):
     product = make()
     _base(product, mode="OPEN", gross=None)
-    r = api.post("/api/inventory/pricing-rules/", {
-        "name": "Mayorista", "product": product.id, "uom": product.uom_id, "operator": "GE",
-        "min_quantity": 10, "rule_type": "FIXED", "fixed_price_gross": 900,
-    }, format="json")
+    r = api.post(
+        "/api/inventory/pricing-rules/",
+        {
+            "name": "Mayorista",
+            "product": product.id,
+            "uom": product.uom_id,
+            "operator": "GE",
+            "min_quantity": 10,
+            "rule_type": "FIXED",
+            "fixed_price_gross": 900,
+        },
+        format="json",
+    )
     assert r.status_code == 400
     assert "product" in _details(r)
 
 
 def test_variant_updates_multipart_with_nested_pricing_string(api, template, variant):
-    updates = [{"id": variant.id, "pricing": json.dumps({"base": {"mode": "FIXED", "gross": 2380}})}]
+    updates = [
+        {"id": variant.id, "pricing": json.dumps({"base": {"mode": "FIXED", "gross": 2380}})}
+    ]
     r = api.patch(
         f"{URL}{template.id}/", {"variant_updates": json.dumps(updates)}, format="multipart"
     )
@@ -449,19 +590,35 @@ def test_variant_updates_only_apply_pricing(api, template, variant):
     """En esta fase `variant_updates[i]` procesa solo `id` + `pricing`; el resto se ignora."""
     from production.models import BillOfMaterials
 
-    template_bom = BillOfMaterials.objects.create(product=template, name="BOM plantilla", active=True)
+    template_bom = BillOfMaterials.objects.create(
+        product=template, name="BOM plantilla", active=True
+    )
     variant_bom = BillOfMaterials.objects.create(product=variant, name="BOM variante", active=True)
-    r = _patch(api, template, {"variant_updates": [{
-        "id": variant.id, "copy_bom_from": "template", "code": "NUEVO", "has_bom": True,
-        "sale_uom": None, "sale_price_gross": 9999,
-        "pricing": {"base": {"mode": "FIXED", "gross": 2380}},
-    }]})
+    r = _patch(
+        api,
+        template,
+        {
+            "variant_updates": [
+                {
+                    "id": variant.id,
+                    "copy_bom_from": "template",
+                    "code": "NUEVO",
+                    "has_bom": True,
+                    "sale_uom": None,
+                    "sale_price_gross": 9999,
+                    "pricing": {"base": {"mode": "FIXED", "gross": 2380}},
+                }
+            ]
+        },
+    )
     assert r.status_code == 200, r.json()
     assert list(variant.boms.values_list("pk", flat=True)) == [variant_bom.pk]
     assert template.boms.get().pk == template_bom.pk
     before = Product.objects.get(pk=variant.pk)
     assert (before.code, before.has_bom, before.sale_uom_id) == (
-        variant.code, variant.has_bom, variant.sale_uom_id
+        variant.code,
+        variant.has_bom,
+        variant.sale_uom_id,
     )
     assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")
 
@@ -469,10 +626,23 @@ def test_variant_updates_only_apply_pricing(api, template, variant):
 def test_adjustment_fixed_zero_rejected_in_product_pricing(api, make):
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        {"name": "Gratis", "operator": "GE", "min_quantity": 1, "rule_type": "PACKAGE_FIXED",
-         "fixed_price_gross": 0},
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    {
+                        "name": "Gratis",
+                        "operator": "GE",
+                        "min_quantity": 1,
+                        "rule_type": "PACKAGE_FIXED",
+                        "fixed_price_gross": 0,
+                    },
+                ]
+            }
+        },
+    )
     assert r.status_code == 400
     assert "pricing.adjustments.0.fixed_price_gross" in _details(r)
     assert not product.pricing_rules.filter(layer=ADJ).exists()
@@ -481,10 +651,19 @@ def test_adjustment_fixed_zero_rejected_in_product_pricing(api, make):
 def test_adjustment_fixed_zero_rejected_in_rule_endpoint(api, make):
     product = make()
     _base(product)
-    r = api.post("/api/inventory/pricing-rules/", {
-        "name": "Gratis", "product": product.id, "uom": product.uom_id, "operator": "GE",
-        "min_quantity": 1, "rule_type": "FIXED", "fixed_price_gross": 0,
-    }, format="json")
+    r = api.post(
+        "/api/inventory/pricing-rules/",
+        {
+            "name": "Gratis",
+            "product": product.id,
+            "uom": product.uom_id,
+            "operator": "GE",
+            "min_quantity": 1,
+            "rule_type": "FIXED",
+            "fixed_price_gross": 0,
+        },
+        format="json",
+    )
     assert r.status_code == 400
     assert "fixed_price_gross" in _details(r)
     assert not product.pricing_rules.filter(layer=ADJ).exists()
@@ -494,8 +673,22 @@ def test_inactive_fixed_zero_adjustment_can_be_saved(api, make):
     """Desactivar siempre se puede: una regla inactiva no se cobra."""
     product = make()
     _base(product)
-    r = _patch(api, product, {"pricing": {"adjustments": [
-        {"name": "Vieja", "operator": "GE", "min_quantity": 1, "rule_type": "FIXED",
-         "fixed_price_gross": 0, "active": False},
-    ]}})
+    r = _patch(
+        api,
+        product,
+        {
+            "pricing": {
+                "adjustments": [
+                    {
+                        "name": "Vieja",
+                        "operator": "GE",
+                        "min_quantity": 1,
+                        "rule_type": "FIXED",
+                        "fixed_price_gross": 0,
+                        "active": False,
+                    },
+                ]
+            }
+        },
+    )
     assert r.status_code == 200, r.json()

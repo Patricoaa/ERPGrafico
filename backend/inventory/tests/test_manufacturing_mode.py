@@ -7,13 +7,17 @@ from inventory.models import Product, ProductCategory, UoM, UoMCategory
 
 @pytest.fixture
 def base(db):
-    uom = UoM.objects.create(name="unidad", ratio=1, category=UoMCategory.objects.create(name="Unidades"))
+    uom = UoM.objects.create(
+        name="unidad", ratio=1, category=UoMCategory.objects.create(name="Unidades")
+    )
     category = ProductCategory.objects.create(name="Imprenta", prefix="IMP")
     return {"uom": uom, "category": category}
 
 
 def _make(base, **kwargs):
-    return Product.objects.create(name="Producto", uom=base["uom"], category=base["category"], **kwargs)
+    return Product.objects.create(
+        name="Producto", uom=base["uom"], category=base["category"], **kwargs
+    )
 
 
 @pytest.mark.django_db
@@ -35,7 +39,9 @@ def test_switching_immediate_delivery_off_takes_effect(base):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("product_type", [Product.Type.STORABLE, Product.Type.SERVICE, Product.Type.CONSUMABLE])
+@pytest.mark.parametrize(
+    "product_type", [Product.Type.STORABLE, Product.Type.SERVICE, Product.Type.CONSUMABLE]
+)
 def test_other_types_never_allow_immediate_delivery(base, product_type):
     product = _make(base, product_type=product_type, allows_immediate_delivery=True)
     product.refresh_from_db()

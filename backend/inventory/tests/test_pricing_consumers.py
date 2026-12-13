@@ -1,4 +1,5 @@
 """Consumidores de backend del precio de venta leen las reglas BASE (#276 fase 3, ADR-0163)."""
+
 from datetime import date, datetime
 from datetime import timezone as dt_timezone
 from decimal import Decimal
@@ -26,7 +27,9 @@ BASE = PricingRule.Layer.BASE
 
 @pytest.fixture
 def uom(db):
-    return UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    return UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
 
 
 @pytest.fixture
@@ -38,7 +41,12 @@ def category(db):
 def make(uom, category):
     def _make(**kwargs):
         values = dict(
-            name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
+            name="Tarjeta",
+            category=category,
+            uom=uom,
+            sale_uom=uom,
+            purchase_uom=uom,
+            product_type="STORABLE",
         )
         values.update(kwargs)
         return Product.objects.create(**values)
@@ -62,7 +70,11 @@ def _order():
 
     customer = Contact.objects.create(name="Cliente", tax_id="11111111-1")
     return SaleOrder.objects.create(
-        customer=customer, number="T-RET", total=Decimal("0"), total_net=Decimal("0"), total_tax=Decimal("0"),
+        customer=customer,
+        number="T-RET",
+        total=Decimal("0"),
+        total_net=Decimal("0"),
+        total_tax=Decimal("0"),
     )
 
 
@@ -71,12 +83,25 @@ def test_return_without_origin_uses_engine_price(make):
 
     product = make()
     _fixed(product, "1190")
-    apply_product_pricing(product, {"adjustments": [
-        {"name": "Promo", "operator": "GE", "min_quantity": "1", "rule_type": "FIXED",
-         "fixed_price_gross": "952", "priority": 5},
-    ]})
+    apply_product_pricing(
+        product,
+        {
+            "adjustments": [
+                {
+                    "name": "Promo",
+                    "operator": "GE",
+                    "min_quantity": "1",
+                    "rule_type": "FIXED",
+                    "fixed_price_gross": "952",
+                    "priority": 5,
+                },
+            ]
+        },
+    )
     wh = Warehouse.objects.create(name="Bodega", code="B1")
-    ret = ReturnService.create_return_from_note_request(_order(), [{"product_id": product.id, "quantity": 1}], wh.id)
+    ret = ReturnService.create_return_from_note_request(
+        _order(), [{"product_id": product.id, "quantity": 1}], wh.id
+    )
     line = ret.lines.get()
     assert line.unit_price_gross == Decimal("952")
     assert line.unit_price == Decimal("800")
@@ -89,7 +114,9 @@ def test_return_without_origin_open_requires_price(make):
     _open(product)
     wh = Warehouse.objects.create(name="Bodega", code="B1")
     with pytest.raises(ValidationError) as exc:
-        ReturnService.create_return_from_note_request(_order(), [{"product_id": product.id, "quantity": 1}], wh.id)
+        ReturnService.create_return_from_note_request(
+            _order(), [{"product_id": product.id, "quantity": 1}], wh.id
+        )
     assert "items.0.unit_price_gross" in exc.value.message_dict
 
 
@@ -128,10 +155,20 @@ def test_margin_task_not_enqueued_on_adjustment_change(make, django_capture_on_c
     _fixed(product, "1190")
     with mock.patch("inventory.tasks.check_product_margin_task.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            apply_product_pricing(product, {"adjustments": [
-                {"name": "Promo", "operator": "GE", "min_quantity": "1", "rule_type": "FIXED",
-                 "fixed_price_gross": "952"},
-            ]})
+            apply_product_pricing(
+                product,
+                {
+                    "adjustments": [
+                        {
+                            "name": "Promo",
+                            "operator": "GE",
+                            "min_quantity": "1",
+                            "rule_type": "FIXED",
+                            "fixed_price_gross": "952",
+                        },
+                    ]
+                },
+            )
     assert delay.call_count == 0
 
 
@@ -191,7 +228,9 @@ def test_list_price_changes_reads_base_history(make):
     result = _list_price_changes(product, None, date(2026, 12, 31))
     assert result["baseline"] == pytest.approx(1000.0)
     assert result["baseline_gross"] == pytest.approx(1190.0)
-    assert [(c["date"], c["from"], c["to"], c["from_gross"], c["to_gross"]) for c in result["changes"]] == [
+    assert [
+        (c["date"], c["from"], c["to"], c["from_gross"], c["to_gross"]) for c in result["changes"]
+    ] == [
         ("2026-03-01", 1000.0, 1200.0, 1190.0, 1428.0),
         ("2026-06-01", 1200.0, 1500.0, 1428.0, 1785.0),
     ]
@@ -243,10 +282,20 @@ def test_rule_windows_excludes_base(make):
 
     product = make()
     _fixed(product, "1190")
-    apply_product_pricing(product, {"adjustments": [
-        {"name": "Mayorista", "operator": "GE", "min_quantity": "10", "rule_type": "FIXED",
-         "fixed_price_gross": "952"},
-    ]})
+    apply_product_pricing(
+        product,
+        {
+            "adjustments": [
+                {
+                    "name": "Mayorista",
+                    "operator": "GE",
+                    "min_quantity": "10",
+                    "rule_type": "FIXED",
+                    "fixed_price_gross": "952",
+                },
+            ]
+        },
+    )
     assert [w["name"] for w in rule_windows(product, [product.id])] == ["Mayorista"]
 
 
@@ -256,7 +305,8 @@ def test_segment_base_counts_as_list(make):
 
     product = make()
     env = {
-        "uom": product.uom, "product": product,
+        "uom": product.uom,
+        "product": product,
         "customer": Contact.objects.create(name="Cliente", tax_id="11111111-1"),
         "warehouse": Warehouse.objects.create(name="Bodega", code="B1"),
     }
@@ -304,8 +354,12 @@ def test_generate_variants_creates_no_base(make):
     template = make(has_variants=True)
     _fixed(template, "1190")
     color = ProductAttribute.objects.create(name="Color")
-    values = [ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(2)]
-    ProductService.generate_variants(template, [{"attribute": color.pk, "values": [v.pk for v in values]}])
+    values = [
+        ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(2)
+    ]
+    ProductService.generate_variants(
+        template, [{"attribute": color.pk, "values": [v.pk for v in values]}]
+    )
     variants = list(Product.objects.filter(parent_template=template))
     assert len(variants) == 2
     assert not PricingRule.objects.filter(product__in=variants).exists()
@@ -320,12 +374,22 @@ def test_removed_endpoints_404(make):
     from django.contrib.auth import get_user_model
 
     client = APIClient()
-    client.force_authenticate(user=get_user_model().objects.create_superuser(username="u", password="x"))
+    client.force_authenticate(
+        user=get_user_model().objects.create_superuser(username="u", password="x")
+    )
     template = make(has_variants=True)
-    assert client.post(f"/api/inventory/products/{template.id}/sync-variant-prices/").status_code == 404
-    assert client.post(
-        f"/api/inventory/products/{template.id}/bulk-set-surcharge/", {"surcharge": 100}, format="json"
-    ).status_code == 404
+    assert (
+        client.post(f"/api/inventory/products/{template.id}/sync-variant-prices/").status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/api/inventory/products/{template.id}/bulk-set-surcharge/",
+            {"surcharge": 100},
+            format="json",
+        ).status_code
+        == 404
+    )
     assert client.get("/api/inventory/uom-prices/").status_code == 404
 
 
@@ -350,7 +414,6 @@ def test_setup_demo_data_creates_bases(db, settings):
     )
     assert not sellable.exclude(pk__in=bases.values("product_id")).exists()
 
-
     # #402 (ADR-0204): impresiones con variantes y fotocopia, de entrega inmediata y sin stock.
     from production.models import BillOfMaterials
 
@@ -358,8 +421,13 @@ def test_setup_demo_data_creates_bases(db, settings):
         template = Product.objects.get(code=template_code)
         variants = list(template.variants.all())
         assert template.has_variants and len(variants) == 4
-        assert {tuple(sorted(v.attribute_values.values_list("value", flat=True))) for v in variants} == {
-            ("Bond 75g", "Carta"), ("Bond 75g", "Oficio"), ("Carta", "Couché 150g"), ("Couché 150g", "Oficio"),
+        assert {
+            tuple(sorted(v.attribute_values.values_list("value", flat=True))) for v in variants
+        } == {
+            ("Bond 75g", "Carta"),
+            ("Bond 75g", "Oficio"),
+            ("Carta", "Couché 150g"),
+            ("Couché 150g", "Oficio"),
         }
         for v in variants:
             assert v.allows_immediate and not v.track_inventory
@@ -367,6 +435,10 @@ def test_setup_demo_data_creates_bases(db, settings):
     photocopy = Product.objects.get(code="PT-FOT-BN")
     assert photocopy.product_type == Product.Type.MANUFACTURABLE and photocopy.allows_immediate
     assert not photocopy.track_inventory and photocopy.has_active_bom()
-    assert not Product.objects.filter(name__icontains="Fotocopiado", product_type=Product.Type.SERVICE).exists()
+    assert not Product.objects.filter(
+        name__icontains="Fotocopiado", product_type=Product.Type.SERVICE
+    ).exists()
     # Ningún producto de entrega inmediata trae etapas por defecto: sus ventas no irían al taller.
-    assert not Product.objects.filter(allows_immediate_delivery=True, mfg_enable_press=True).exists()
+    assert not Product.objects.filter(
+        allows_immediate_delivery=True, mfg_enable_press=True
+    ).exists()

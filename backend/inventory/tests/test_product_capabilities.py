@@ -1,4 +1,5 @@
 """ProductSelector.get_capabilities: capacidades y segmento de un producto."""
+
 from decimal import Decimal
 
 import pytest
@@ -10,14 +11,20 @@ from production.models import BillOfMaterials, BillOfMaterialsLine
 
 @pytest.fixture
 def base(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     return {"uom": uom, "category": ProductCategory.objects.create(name="Impresos")}
 
 
 def _product(base, name="P", **kwargs):
     defaults = dict(
-        name=name, category=base["category"], uom=base["uom"], sale_uom=base["uom"],
-        purchase_uom=base["uom"], product_type="STORABLE",
+        name=name,
+        category=base["category"],
+        uom=base["uom"],
+        sale_uom=base["uom"],
+        purchase_uom=base["uom"],
+        product_type="STORABLE",
     )
     defaults.update(kwargs)
     return Product.objects.create(**defaults)
@@ -25,7 +32,9 @@ def _product(base, name="P", **kwargs):
 
 def _bom_for(base, finished, component, active=True):
     bom = BillOfMaterials.objects.create(product=finished, name="BOM", active=active)
-    BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=base["uom"])
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=component, quantity=Decimal("1"), uom=base["uom"]
+    )
     return bom
 
 
@@ -35,7 +44,9 @@ def _caps(product):
 
 def test_manufacturable_express_segment(base):
     component = _product(base, "Papel")
-    product = _product(base, "Express", product_type="MANUFACTURABLE", allows_immediate_delivery=True)
+    product = _product(
+        base, "Express", product_type="MANUFACTURABLE", allows_immediate_delivery=True
+    )
     _bom_for(base, product, component)
     caps = _caps(product)
     assert caps["segment"] == "MANUFACTURABLE_IMMEDIATE"
@@ -100,7 +111,9 @@ def test_used_in_production_true_when_consumed_in_a_work_order_without_active_bo
     finished = _product(base, "Tarjeta", product_type="MANUFACTURABLE")
     work_order = WorkOrder.objects.create(description="OT manual", product=finished, is_manual=True)
     ProductionConsumption.objects.create(
-        work_order=work_order, product=component, quantity=Decimal("2"),
+        work_order=work_order,
+        product=component,
+        quantity=Decimal("2"),
         warehouse=Warehouse.objects.create(name="B", code="B1"),
     )
     assert _caps(component)["used_in_production"] is True
@@ -114,7 +127,9 @@ def test_used_in_production_considers_variant_consumption(base):
     finished = _product(base, "Tarjeta", product_type="MANUFACTURABLE")
     work_order = WorkOrder.objects.create(description="OT manual", product=finished, is_manual=True)
     ProductionConsumption.objects.create(
-        work_order=work_order, product=variant, quantity=Decimal("1"),
+        work_order=work_order,
+        product=variant,
+        quantity=Decimal("1"),
         warehouse=Warehouse.objects.create(name="B", code="B1"),
     )
     assert _caps(template)["used_in_production"] is True

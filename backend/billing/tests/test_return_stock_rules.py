@@ -41,7 +41,9 @@ def env(db):
     settings.default_revenue_account = acc("4.1.01.423", "Ventas", AccountType.INCOME)
     settings.default_expense_account = acc("5.1.01.423", "Costo de Ventas", AccountType.EXPENSE)
     settings.storable_inventory_account = acc("1.2.01.423", "Inventario", AccountType.ASSET)
-    settings.manufacturable_inventory_account = acc("1.2.02.423", "Inv. Fabricables", AccountType.ASSET)
+    settings.manufacturable_inventory_account = acc(
+        "1.2.02.423", "Inv. Fabricables", AccountType.ASSET
+    )
     settings.default_tax_payable_account = acc("2.1.02.423", "IVA Débito", AccountType.LIABILITY)
     settings.save()
 
@@ -49,7 +51,9 @@ def env(db):
     uom, _ = UoM.objects.get_or_create(name="Unidad", defaults={"ratio": 1, "category": uom_cat})
     cat = ProductCategory.objects.create(name="Impresos")
     wh = Warehouse.objects.create(name="Bodega Principal", code="BP-423")
-    Location.objects.get_or_create(location_type="INTERNAL", warehouse=wh, defaults={"name": "Interno"})
+    Location.objects.get_or_create(
+        location_type="INTERNAL", warehouse=wh, defaults={"name": "Interno"}
+    )
     Location.objects.get_or_create(location_type="CUSTOMER", defaults={"name": "Clientes"})
     customer = Contact.objects.create(name="Cliente Test", tax_id="76111222-3")
 
@@ -187,13 +191,15 @@ def test_full_checkout_credit_note_skips_return_for_non_stock_manufacturable(env
     workflow = NoteCheckoutService._process_full_checkout_internal(
         original_invoice_id=invoice.id,
         note_type=Invoice.DTEType.NOTA_CREDITO,
-        selected_items=[{
-            "product_id": product.id,
-            "line_id": sale_line.id,
-            "quantity": 2,
-            "unit_price": 1000,
-            "tax_amount": 190,
-        }],
+        selected_items=[
+            {
+                "product_id": product.id,
+                "line_id": sale_line.id,
+                "quantity": 2,
+                "unit_price": 1000,
+                "tax_amount": 190,
+            }
+        ],
         logistics_data={
             "warehouse_id": env["wh"].id,
             "date": "2026-12-01",
@@ -225,13 +231,15 @@ def test_select_items_excludes_non_stock_manufacturable_for_credit_note(env, pro
     )
     workflow = NoteCheckoutService.select_items(
         workflow_id=workflow.id,
-        selected_items=[{
-            "product_id": product.id,
-            "line_id": sale_line.id,
-            "quantity": 2,
-            "unit_price": 1000,
-            "tax_amount": 190,
-        }],
+        selected_items=[
+            {
+                "product_id": product.id,
+                "line_id": sale_line.id,
+                "quantity": 2,
+                "unit_price": 1000,
+                "tax_amount": 190,
+            }
+        ],
     )
 
     assert workflow.requires_logistics is False
@@ -248,13 +256,15 @@ def test_credit_note_allows_return_and_stock_move_for_stocked_manufacturable(env
     workflow = NoteCheckoutService._process_full_checkout_internal(
         original_invoice_id=invoice.id,
         note_type=Invoice.DTEType.NOTA_CREDITO,
-        selected_items=[{
-            "product_id": product.id,
-            "line_id": sale_line.id,
-            "quantity": 2,
-            "unit_price": 1000,
-            "tax_amount": 190,
-        }],
+        selected_items=[
+            {
+                "product_id": product.id,
+                "line_id": sale_line.id,
+                "quantity": 2,
+                "unit_price": 1000,
+                "tax_amount": 190,
+            }
+        ],
         logistics_data={
             "warehouse_id": env["wh"].id,
             "date": "2026-12-01",
@@ -300,13 +310,15 @@ def test_process_logistics_from_invoice_rejects_non_stock_manufacturable(env):
     workflow = NoteCheckoutService._process_full_checkout_internal(
         original_invoice_id=invoice.id,
         note_type=Invoice.DTEType.NOTA_CREDITO,
-        selected_items=[{
-            "product_id": product.id,
-            "line_id": sale_line.id,
-            "quantity": 1,
-            "unit_price": 1000,
-            "tax_amount": 190,
-        }],
+        selected_items=[
+            {
+                "product_id": product.id,
+                "line_id": sale_line.id,
+                "quantity": 1,
+                "unit_price": 1000,
+                "tax_amount": 190,
+            }
+        ],
         registration_data={"document_number": "NC-PROC-423", "is_pending": True},
         reason="Corrección",
     )
@@ -391,11 +403,16 @@ def test_register_merchandise_return_endpoint_rejects_non_stock_and_serializes_s
         number="F-END-423",
     )
     client = APIClient()
-    client.force_authenticate(User.objects.create_superuser(username="ret423", password="x", email="r@x.cl"))
+    client.force_authenticate(
+        User.objects.create_superuser(username="ret423", password="x", email="r@x.cl")
+    )
 
     bad = client.post(
         f"/api/sales/orders/{order.id}/register_merchandise_return/",
-        {"warehouse_id": env["wh"].id, "return_items": [{"product_id": env["mfg_express"].id, "quantity": 1}]},
+        {
+            "warehouse_id": env["wh"].id,
+            "return_items": [{"product_id": env["mfg_express"].id, "quantity": 1}],
+        },
         format="json",
     )
     assert bad.status_code == 400
@@ -404,7 +421,9 @@ def test_register_merchandise_return_endpoint_rejects_non_stock_and_serializes_s
         f"/api/sales/orders/{order.id}/register_merchandise_return/",
         {
             "warehouse_id": env["wh"].id,
-            "return_items": [{"product_id": env["storable"].id, "quantity": 1, "unit_price_gross": "1190"}],
+            "return_items": [
+                {"product_id": env["storable"].id, "quantity": 1, "unit_price_gross": "1190"}
+            ],
         },
         format="json",
     )

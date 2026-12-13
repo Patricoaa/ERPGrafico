@@ -20,12 +20,14 @@ from sales.models import SaleLine, SaleOrder
 @pytest.fixture(autouse=True)
 def clear_django_cache():
     from django.core.cache import cache
+
     cache.clear()
 
 
 @pytest.fixture(autouse=True)
 def mock_private_storage(monkeypatch):
     from core.storages import PrivateMediaStorage
+
     monkeypatch.setattr(PrivateMediaStorage, "_save", lambda self, name, content: name)
 
 
@@ -71,13 +73,11 @@ def comprehensive_setup(db):
     uom = UoM.objects.create(name="Unit", category=uom_cat)
 
     # Contacts
-    customer = Contact.objects.create(tax_id="1-9",
+    customer = Contact.objects.create(
+        tax_id="1-9",
         name="Test Customer",
-
     )
-    supplier = Contact.objects.create(tax_id="2-7",
-        name="Test Supplier"
-    )
+    supplier = Contact.objects.create(tax_id="2-7", name="Test Supplier")
 
     # Warehouse
     warehouse = Warehouse.objects.create(name="Main Warehouse")
@@ -86,10 +86,9 @@ def comprehensive_setup(db):
     user = User.objects.create_user(username="testuser", email="test@test.com")
 
     from inventory.models import ProductCategory
+
     category = ProductCategory.objects.create(
-        name="Test Category",
-        income_account=acc_revenue,
-        expense_account=acc_expense
+        name="Test Category", income_account=acc_revenue, expense_account=acc_expense
     )
 
     # Products
@@ -509,7 +508,7 @@ def test_process_logistics_creates_stock_moves(posted_sale_invoice):
 
     assert stock_moves.exists()
     move = stock_moves.first()
-    assert move.source_location.location_type == 'CUSTOMER'  # Credit note = IN
+    assert move.source_location.location_type == "CUSTOMER"  # Credit note = IN
     assert move.quantity == Decimal("5")
 
 
@@ -595,7 +594,10 @@ def test_register_document_creates_accounting_entry(posted_sale_invoice):
     # Register document
     dummy_pdf = SimpleUploadedFile("dummy.pdf", b"test content", content_type="application/pdf")
     workflow = NoteCheckoutService.register_document(
-        workflow_id=workflow.id, document_number="NC-TEST-001", is_pending=False, document_attachment=dummy_pdf
+        workflow_id=workflow.id,
+        document_number="NC-TEST-001",
+        is_pending=False,
+        document_attachment=dummy_pdf,
     )
 
     workflow.refresh_from_db()
@@ -660,19 +662,25 @@ def test_stockable_uses_inventory_account(posted_sale_invoice):
 
     dummy_pdf = SimpleUploadedFile("dummy.pdf", b"test content", content_type="application/pdf")
     workflow = NoteCheckoutService.register_document(
-        workflow_id=workflow.id, document_number="NC-STK-001", is_pending=False, document_attachment=dummy_pdf
+        workflow_id=workflow.id,
+        document_number="NC-STK-001",
+        is_pending=False,
+        document_attachment=dummy_pdf,
     )
 
     workflow.refresh_from_db()
 
     # Check that inventory account was used (in the SaleReturn's journal entry)
     from sales.models import SaleReturn
+
     return_doc = SaleReturn.objects.get(sale_order=workflow.sale_order)
     entry = return_doc.journal_entry
     inventory_item = entry.items.filter(account=setup["accounts"]["inventory"]).first()
 
     assert inventory_item is not None
-    assert inventory_item.debit == Decimal("2500")  # 5 * 500 (debit to inventory for return at cost price)
+    assert inventory_item.debit == Decimal(
+        "2500"
+    )  # 5 * 500 (debit to inventory for return at cost price)
 
 
 # ==================== COMPLETE WORKFLOW TESTS ====================
@@ -719,7 +727,10 @@ def test_complete_workflow_end_to_end(posted_sale_invoice):
     # Stage 4: Register document
     dummy_pdf = SimpleUploadedFile("dummy.pdf", b"test content", content_type="application/pdf")
     workflow = NoteCheckoutService.register_document(
-        workflow_id=workflow.id, document_number="NC-E2E-001", is_pending=False, document_attachment=dummy_pdf
+        workflow_id=workflow.id,
+        document_number="NC-E2E-001",
+        is_pending=False,
+        document_attachment=dummy_pdf,
     )
     assert workflow.current_stage == NoteWorkflow.Stage.PAYMENT_PENDING
     assert workflow.invoice.status == Invoice.Status.POSTED

@@ -55,7 +55,9 @@ def accounts(accounting_settings):
 
 @pytest.fixture
 def uom(db):
-    return UoM.objects.create(name="unidad", ratio=1, category=UoMCategory.objects.create(name="Unidades"))
+    return UoM.objects.create(
+        name="unidad", ratio=1, category=UoMCategory.objects.create(name="Unidades")
+    )
 
 
 @pytest.fixture
@@ -92,17 +94,69 @@ class TestStrategyProperties:
     @pytest.mark.parametrize(
         "strategy_cls,expected",
         [
-            (ConsumableStrategy, {"tracks_inventory": False, "can_have_bom": False, "requires_manufacturing_profile": False, "allows_stock_moves": False, "costing_method": "none", "supports_returns": True}),
-            (StorableStrategy, {"tracks_inventory": True, "can_have_bom": False, "requires_manufacturing_profile": False, "allows_stock_moves": True, "costing_method": "average", "supports_returns": True}),
-            (ManufacturableStrategy, {"tracks_inventory": True, "can_have_bom": True, "requires_manufacturing_profile": True, "allows_stock_moves": True, "costing_method": "average", "supports_returns": True}),
-            (ServiceStrategy, {"tracks_inventory": False, "can_have_bom": False, "requires_manufacturing_profile": False, "allows_stock_moves": False, "costing_method": "none", "supports_returns": False}),
-            (SubscriptionStrategy, {"tracks_inventory": False, "can_have_bom": False, "requires_manufacturing_profile": False, "allows_stock_moves": False, "costing_method": "none", "supports_returns": False}),
+            (
+                ConsumableStrategy,
+                {
+                    "tracks_inventory": False,
+                    "can_have_bom": False,
+                    "requires_manufacturing_profile": False,
+                    "allows_stock_moves": False,
+                    "costing_method": "none",
+                    "supports_returns": True,
+                },
+            ),
+            (
+                StorableStrategy,
+                {
+                    "tracks_inventory": True,
+                    "can_have_bom": False,
+                    "requires_manufacturing_profile": False,
+                    "allows_stock_moves": True,
+                    "costing_method": "average",
+                    "supports_returns": True,
+                },
+            ),
+            (
+                ManufacturableStrategy,
+                {
+                    "tracks_inventory": True,
+                    "can_have_bom": True,
+                    "requires_manufacturing_profile": True,
+                    "allows_stock_moves": True,
+                    "costing_method": "average",
+                    "supports_returns": True,
+                },
+            ),
+            (
+                ServiceStrategy,
+                {
+                    "tracks_inventory": False,
+                    "can_have_bom": False,
+                    "requires_manufacturing_profile": False,
+                    "allows_stock_moves": False,
+                    "costing_method": "none",
+                    "supports_returns": False,
+                },
+            ),
+            (
+                SubscriptionStrategy,
+                {
+                    "tracks_inventory": False,
+                    "can_have_bom": False,
+                    "requires_manufacturing_profile": False,
+                    "allows_stock_moves": False,
+                    "costing_method": "none",
+                    "supports_returns": False,
+                },
+            ),
         ],
     )
     def test_bool_properties(self, strategy_cls, expected):
         instance = strategy_cls()
         for prop, value in expected.items():
-            assert getattr(instance, prop) == value, f"{strategy_cls.__name__}.{prop} should be {value}"
+            assert getattr(instance, prop) == value, (
+                f"{strategy_cls.__name__}.{prop} should be {value}"
+            )
 
 
 # ─── Factory ───────────────────────────────────────────────────────────
@@ -216,7 +270,9 @@ class TestAccountResolution:
             category=bare_category,
         )
         strat = ConsumableStrategy()
-        with patch("inventory.strategies.product_type.ProductTypeStrategy._get_settings", return_value=None):
+        with patch(
+            "inventory.strategies.product_type.ProductTypeStrategy._get_settings", return_value=None
+        ):
             assert strat.get_asset_account(product) is None
             assert strat.get_income_account(product) is None
             assert strat.get_expense_account(product) is None

@@ -28,10 +28,17 @@ def client(db):
 
 @pytest.fixture
 def customers(db):
-    return Contact.objects.create(name="Beta", tax_id="11111111-1"), Contact.objects.create(name="Alfa", tax_id="22222222-2")
+    return Contact.objects.create(name="Beta", tax_id="11111111-1"), Contact.objects.create(
+        name="Alfa", tax_id="22222222-2"
+    )
 
 
-def _order(customer: Contact, total: str, status: str = SaleOrder.Status.CONFIRMED, day: date = date(2026, 11, 2)) -> SaleOrder:
+def _order(
+    customer: Contact,
+    total: str,
+    status: str = SaleOrder.Status.CONFIRMED,
+    day: date = date(2026, 11, 2),
+) -> SaleOrder:
     order = SaleOrder.objects.create(customer=customer, status=status, date=day)
     # Totals are recalculated from lines on save: set the figure directly for the sums.
     SaleOrder.objects.filter(pk=order.pk).update(total=Decimal(total))
@@ -55,8 +62,20 @@ def test_groups_by_customer_with_count_sum_label_and_params(client, customers):
 
     # Ordered by label when the list ordering does not name the grouped field.
     assert groups == [
-        {"key": str(alfa.pk), "label": "Alfa", "count": 1, "aggregates": {"total": "30"}, "params": {"customer": str(alfa.pk)}},
-        {"key": str(beta.pk), "label": "Beta", "count": 2, "aggregates": {"total": "150"}, "params": {"customer": str(beta.pk)}},
+        {
+            "key": str(alfa.pk),
+            "label": "Alfa",
+            "count": 1,
+            "aggregates": {"total": "30"},
+            "params": {"customer": str(alfa.pk)},
+        },
+        {
+            "key": str(beta.pk),
+            "label": "Beta",
+            "count": 2,
+            "aggregates": {"total": "150"},
+            "params": {"customer": str(beta.pk)},
+        },
     ]
 
 
@@ -68,7 +87,7 @@ def test_group_params_list_exactly_the_group_rows(client, customers):
 
     _, groups = _queries(client, f"{URL}?group_by=customer")
     for group in groups:
-        (param, value), = group["params"].items()
+        ((param, value),) = group["params"].items()
         rows = client.get(f"/api/sales/orders/?{param}={value}").json()
         assert rows["count"] == group["count"]
 
@@ -105,12 +124,17 @@ def test_search_across_lines_does_not_inflate_the_sums(client, customers):
     category = UoMCategory.objects.create(name="Unidad")
     unit = UoM.objects.create(name="u", ratio=Decimal("1"), category=category)
     product = Product.objects.create(
-        name="Papel bond", internal_code="P-1", product_type=Product.Type.CONSUMABLE, uom=unit,
+        name="Papel bond",
+        internal_code="P-1",
+        product_type=Product.Type.CONSUMABLE,
+        uom=unit,
         category=ProductCategory.objects.create(name="Papel", prefix="PAP"),
     )
     order = _order(beta, "100")
     for _ in range(3):
-        SaleLine.objects.create(order=order, product=product, uom=unit, quantity=Decimal("1"), unit_price=Decimal("1"))
+        SaleLine.objects.create(
+            order=order, product=product, uom=unit, quantity=Decimal("1"), unit_price=Decimal("1")
+        )
     SaleOrder.objects.filter(pk=order.pk).update(total=Decimal("100"))
 
     _, groups = _queries(client, f"{URL}?group_by=customer&search=bond")
