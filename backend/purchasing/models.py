@@ -1,3 +1,4 @@
+import logging
 import re
 from decimal import Decimal
 
@@ -12,6 +13,8 @@ from core.services import SequenceService
 from core.strategies.totals import NetFirstTotals
 from core.utils import get_current_date
 from inventory.models import Product, Warehouse
+
+logger = logging.getLogger(__name__)
 
 
 class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixin):
@@ -243,28 +246,38 @@ class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculation
         # Look for subscription_id and period_date in notes
         # Format: [METADATA] subscription_id=X, period_date=YYYY-MM-DD
         sub_id_match = re.search(r"subscription_id=(\d+)", self.notes)
-        if sub_id_match:
-            try:
-                subscription_id = int(sub_id_match.group(1))
-                from inventory.models import Subscription
-                from inventory.subscription_service import SubscriptionService
+        period_match = re.search(r"period_date=(\d{4}-\d{2}-\d{2})", self.notes)
+        if not sub_id_match or not period_match:
+            return
+        from inventory.models import Subscription
+        from inventory.subscription_service import SubscriptionService
 
-                sub = Subscription.objects.filter(id=subscription_id).first()
-                if sub:
-                    # Determine current next_payment_date from metadata in note to ensure we don't double advance
-                    # if for some reason multiple POs were paid.
-                    # Actually, SubscriptionService.calculate_next_payment_date uses sub.next_payment_date by default.
-
-                    old_date = sub.next_payment_date
-                    new_date = SubscriptionService.calculate_next_payment_date(sub)
-
-                    sub.next_payment_date = new_date
-                    sub.save()
-                    print(
-                        f"Subscription {sub.id} advanced from {old_date} to {new_date} due to PO {self.number} payment."
-                    )
-            except Exception as e:
-                print(f"Error advancing subscription for PO {self.number}: {str(e)}")
+        sub = Subscription.objects.filter(id=int(sub_id_match.group(1))).first()
+        if not sub:
+            return
+        # Solo avanza el período que esta OC paga: pagar dos veces la misma OC, o una OC
+        # de un período ya superado, no adelanta la suscripción otra vez.
+        if sub.next_payment_date is None or sub.next_payment_date.isoformat() != period_match.group(
+            1
+        ):
+            logger.info(
+                "OC %s paga el período %s; la suscripción %s está en %s: no avanza.",
+                self.number,
+                period_match.group(1),
+                sub.id,
+                sub.next_payment_date,
+            )
+            return
+        old_date = sub.next_payment_date
+        sub.next_payment_date = SubscriptionService.calculate_next_payment_date(sub)
+        sub.save(update_fields=["next_payment_date", "updated_at"])
+        logger.info(
+            "Suscripción %s avanza de %s a %s por el pago de la OC %s.",
+            sub.id,
+            old_date,
+            sub.next_payment_date,
+            self.number,
+        )
 
     # --- T-57: Polymorphic invoice hooks ---
     # Estos métodos eliminan los isinstance(invoice.source_order, SaleOrder/PurchaseOrder)

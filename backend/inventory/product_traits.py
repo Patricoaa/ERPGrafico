@@ -1,4 +1,4 @@
-"""Qué hace un producto, preguntado por atributo y no por tipo (ADR-0214).
+"""Qué hace un producto, preguntado por atributo y no por tipo (ADR-0215).
 
 Única fuente de las reglas «¿lleva stock?», «¿es un servicio?», «¿se entrega?». Antes
 cada módulo tenía su tupla de tipos (`("SERVICE", "SUBSCRIPTION")`, a veces con

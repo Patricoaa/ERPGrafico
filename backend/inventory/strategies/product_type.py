@@ -113,7 +113,7 @@ class StorableStrategy(ProductTypeStrategy):
     allows_stock_moves = True
     costing_method = "average"
 
-    # ADR-0214: un bien sin control de stock se contabiliza como el consumible.
+    # ADR-0215: un bien sin control de stock se contabiliza como el consumible.
     _untracked = ConsumableStrategy()
 
     def get_asset_account(self, product):

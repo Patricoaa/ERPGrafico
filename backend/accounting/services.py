@@ -1665,7 +1665,7 @@ class AccountingMapper:
         items = []
         total_amount = Decimal("0.00")
         for line in receipt.lines.all():
-            # ADR-0214: by attribute — a good without stock tracking is an expense.
+            # ADR-0215: by attribute — a good without stock tracking is an expense.
             if not tracks_stock(line.product):
                 target_account = line.product.get_expense_account
             else:

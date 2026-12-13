@@ -1,4 +1,4 @@
-"""ADR-0214: las reglas «¿servicio?», «¿lleva stock?» viven solo en `inventory.product_traits`."""
+"""ADR-0215: las reglas «¿servicio?», «¿lleva stock?» viven solo en `inventory.product_traits`."""
 
 import re
 from pathlib import Path

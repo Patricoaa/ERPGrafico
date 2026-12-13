@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { allowsStockMoves, isService, isStockedGoods, tracksStock } from "../product-traits"
 
-// Mismas clases que backend/inventory/tests/test_product_traits.py (ADR-0214).
+// Mismas clases que backend/inventory/tests/test_product_traits.py (ADR-0215).
 const cases = [
     { kind: "stocked", p: { product_type: "STORABLE", track_inventory: true }, service: false, stock: true, goods: true },
     { kind: "goods_untracked", p: { product_type: "STORABLE", track_inventory: false }, service: false, stock: false, goods: false },

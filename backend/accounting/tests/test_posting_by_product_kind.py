@@ -1,8 +1,8 @@
-"""Caracterización: qué cuenta usa cada clase de producto en cada asiento (ADR-0214, #611).
+"""Caracterización: qué cuenta usa cada clase de producto en cada asiento (ADR-0215, #611).
 
 Fija la contabilidad antes de decidir por atributo en vez de por tipo y antes de migrar
-CONSUMABLE/SUBSCRIPTION. Cada caso dice qué cuenta se espera. Los marcados `xfail(strict)`
-son errores conocidos: su expectativa es la correcta y el test se voltea cuando se corrigen.
+CONSUMABLE/SUBSCRIPTION. Cada caso dice qué cuenta se espera. Un error conocido se marca `xfail(strict)` con la
+expectativa correcta, para que el test se voltee al corregirlo.
 
 Clases de producto:
   - stocked: STORABLE con control de stock.
@@ -101,34 +101,20 @@ def _pick(kind, expected, xfail_reason=None):
 
 NOTE_SALE = [
     _pick("stocked", "default_revenue_account"),
-    _pick("consumable", "default_revenue_account", "NC de venta de consumible carga gasto"),
-    _pick("goods_untracked", "default_revenue_account", "NC de venta sin stock carga gasto"),
+    _pick("consumable", "default_revenue_account"),
+    _pick("goods_untracked", "default_revenue_account"),
     _pick("mfg_stocked", "default_revenue_account"),
-    _pick(
-        "mfg_on_demand", "default_revenue_account", "NC de venta de fabricable a pedido carga gasto"
-    ),
+    _pick("mfg_on_demand", "default_revenue_account"),
     _pick("service", "default_service_revenue_account"),
-    _pick(
-        "subscription",
-        "default_subscription_revenue_account",
-        "NC de suscripción carga gasto genérico",
-    ),
+    _pick("subscription", "default_subscription_revenue_account"),
 ]
 
 NOTE_PURCHASE = [
     _pick("stocked", "stock_input_account"),
     _pick("consumable", "default_consumable_account"),
-    _pick(
-        "goods_untracked",
-        "default_consumable_account",
-        "NC de compra sin stock no usa la cuenta del bien",
-    ),
-    _pick("service", "default_service_expense_account", "NC de compra de servicio carga ingreso"),
-    _pick(
-        "subscription",
-        "default_subscription_expense_account",
-        "NC de compra de suscripción ignora su cuenta",
-    ),
+    _pick("goods_untracked", "default_consumable_account"),
+    _pick("service", "default_service_expense_account"),
+    _pick("subscription", "default_subscription_expense_account"),
 ]
 
 

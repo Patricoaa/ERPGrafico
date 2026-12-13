@@ -1,5 +1,5 @@
 /**
- * Qué hace un producto, preguntado por atributo y no por tipo (ADR-0214).
+ * Qué hace un producto, preguntado por atributo y no por tipo (ADR-0215).
  *
  * Espejo de `backend/inventory/product_traits.py`: es el único lugar del cliente que
  * conoce qué tipos son servicio o pueden mover stock. El resto pregunta aquí en vez de
@@ -32,7 +32,7 @@ export function tracksStock(p: ProductKind): boolean {
 
 /**
  * Bien comprado con stock: el que se vende desde la bodega. Si la respuesta no trae
- * `track_inventory`, un almacenable se trata como con stock (lo que era hasta ADR-0214).
+ * `track_inventory`, un almacenable se trata como con stock (lo que era hasta ADR-0215).
  */
 export function isStockedGoods(p: ProductKind): boolean {
     return p.product_type === "STORABLE" && p.track_inventory !== false
