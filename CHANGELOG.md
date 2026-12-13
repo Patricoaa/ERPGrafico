@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.235](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.234...v0.4.235) (2026-12-13)
+
+
+### ✨ Features
+
+* **treasury:** el asistente de banco usa el riel de pasos y el patrón de drawer ([8d5e04d](https://github.com/Patricoaa/ERPGrafico/commit/8d5e04d4b9cb38200d0f50c4c85d996e1b556055)), closes [#668](https://github.com/Patricoaa/ERPGrafico/issues/668)
+
+
+### 🧪 Testing
+
+* **treasury:** el asistente de banco entra en la lista de wizards del ratchet de drawers ([2988823](https://github.com/Patricoaa/ERPGrafico/commit/2988823a97e57ee1fdf362e68e8142adf39cdaa4))
+
 ### [0.4.234](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.233...v0.4.234) (2026-12-13)
 
 
