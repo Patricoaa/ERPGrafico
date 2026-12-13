@@ -58,12 +58,15 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
     volumes:
-      # Bind-mount del código fuente → auto-reload de Django al editar
+      # Bind-mount del código fuente (runserver recarga al editar)
       - ./backend:/app
       # Bind-mount docs for state-map tests (expected at /docs by test)
       - ./docs:/docs:ro
       # Excluir venv del bind mount para evitar conflictos con el SO
       - backend_venv:/app/venv
+    # La imagen arranca `daphne`, que no recarga. Con "daphne" en INSTALLED_APPS, `runserver` sirve el mismo
+    # ASGI (HTTP y WebSocket) y reinicia al cambiar un .py. No aplica migraciones ni recarga Celery.
+    command: [ "python", "manage.py", "runserver", "0.0.0.0:8100" ]
     ports:
       - "8100:8100"
     networks:

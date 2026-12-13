@@ -46,6 +46,10 @@ fi
 # --env-file: Compose NO lee env_file al sustituir ${VAR} del compose (p. ej. POSTGRES_PASSWORD de la base).
 # Sin esto, Postgres nace con la clave por defecto y el backend usa la de .env.dev («password authentication failed»).
 COMPOSE=(docker compose -p erpgrafico-dev --env-file "$ENV_FILE" -f docker-compose.yml -f docker-compose.oracle-dev.yml)
+# Mutagen crea las carpetas con 0700 y nginx (otro usuario) no puede leer media: daba 403.
+mkdir -p "$DIR/backend/media"
+chmod 755 "$DIR/backend/media"
+
 "${COMPOSE[@]}" up -d --build
 
 # Comprobar que el backend de verdad arrancó (no basta con que los contenedores estén «Started»).

@@ -8,7 +8,7 @@
 #   - proyecto, redes, volúmenes y base de datos propios (nunca toca los datos de pruebas);
 #   - solo nginx publica un puerto (8081); la base y redis no se publican;
 #   - el frontend de desarrollo (Turbopack) es lo que más consume: techo de 6 GB y 1,5 núcleos.
-# Acceso: solo por Cloudflare Access (dev.imprentapyp.com → http://localhost:8081) o por Tailscale.
+# Acceso: dev.imprentapyp.com → http://localhost:8081 (hoy sin Cloudflare Access: riesgo conocido, ver guía) o Tailscale.
 # Guía: docs/30-playbooks/remote-dev-server.md §11 · ADR-0205.
 # Requiere Docker Compose ≥ 2.24 (etiquetas !override / !reset).
 
@@ -26,6 +26,10 @@ services:
   frontend:
     ports: !override
       - "127.0.0.1:3000:3000"
+    environment:
+      # El optimizador de next/image pide la imagen desde el contenedor por la URL pública, sin sesión de
+      # Cloudflare Access. Sin optimizar, la pide el navegador (con su sesión) y la VM no gasta CPU.
+      NEXT_IMAGE_UNOPTIMIZED: "1"
     deploy:
       resources:
         limits:

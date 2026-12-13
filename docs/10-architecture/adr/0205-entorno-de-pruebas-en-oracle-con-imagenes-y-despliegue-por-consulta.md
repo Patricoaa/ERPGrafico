@@ -109,6 +109,7 @@ Oracle Cloud Always Free ofrece máquinas Ampere A1 (ARM) de hasta 4 núcleos y 
 Medido en la VM de pruebas: ~1,8 GB en uso de 6, ~2 núcleos de carga baja. La VM se redimensionó a **2 núcleos y 12 GB** (cambio de forma en
 la consola; se reinicia) para alojar además un **servidor de desarrollo a demanda** (`docker-compose.oracle-dev.yml`, sesión Mutagen
 `mutagen-oracle.yml`, `dev.imprentapyp.com` tras Access; ver [remote-dev-server.md §11](../../30-playbooks/remote-dev-server.md)).
+(2026-12-12: el dev no tiene Access aplicado; riesgo conocido y aceptado, detallado en esa sección.)
 El reparto previsto pasa de pruebas 1/6 + producción 3/18 a **pruebas+dev 2/12 + producción 2/12** (4 núcleos y 24 GB en total), con una VM
 de dev separada si compartir resulta caro. El dev corre con límites de memoria por contenedor y se apaga al terminar. Además, tras activar
 `ufw` (paso `firewall` de `bootstrap-vm.sh`) el **SSH público queda cerrado**: la administración es solo por Tailscale.
