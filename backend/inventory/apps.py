@@ -61,7 +61,7 @@ class InventoryConfig(AppConfig):
                 title_singular="Movimiento de Stock",
                 title_plural="Kardex",
                 icon="arrow-right-left",
-                search_fields=("id", "description", "adjustment_reason"),
+                search_fields=("id", "description"),
                 short_display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
                 display_template=f"{EntityPrefix.STOCK_MOVE}-{{id}}",
                 # No list of its own: moves are read from the stock report (kardex
