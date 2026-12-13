@@ -34,7 +34,7 @@ def get_version():
         )
         if tag:
             return tag
-    except Exception:
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
         pass
     try:
         with open(BASE_DIR / "VERSION", "r") as f:

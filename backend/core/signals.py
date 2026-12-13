@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.db.models.signals import post_migrate, post_save
@@ -6,6 +8,8 @@ from django.dispatch import receiver
 from contacts.models import Contact
 
 from .models import CompanySettings
+
+logger = logging.getLogger(__name__)
 
 
 def _get_system_role_names() -> frozenset[str]:
@@ -86,11 +90,9 @@ def clear_schema_cache_on_migrate(sender, **kwargs):
         try:
             cache.clear()
         except Exception:
-            pass
+            logger.warning("No se pudo limpiar la caché de esquemas", exc_info=True)
     except Exception:
-        # Redis no disponible (ej. entorno de test local sin Docker).
-        # Registrar en silencio para no bloquear las migraciones.
-        pass
+        logger.warning("No se pudo limpiar la caché de esquemas", exc_info=True)
 
 
 @receiver(post_migrate)

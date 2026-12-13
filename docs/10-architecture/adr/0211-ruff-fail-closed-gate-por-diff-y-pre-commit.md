@@ -62,3 +62,12 @@ Además, el ruleset era mínimo (`E, F, I, W`): no cubría `B` (bugbear) ni `S` 
 
 `S` pasa a `select` con el conteo en 0. `S110` y `S112` quedan ignoradas de forma temporal (41 casos que requieren decidir comportamiento, #707). Los tests ignoran además `S311`, `S603` y `S607`; los datos de demostración y benchmark, `S311`. El resto de excepciones son `noqa` en la línea.
 
+## Enmienda 2 (2026-12-12): sin excepciones tragadas
+
+`S110` y `S112` dejan de ignorarse (#707). Reglas aplicadas a los 41 casos:
+
+- Unidades de categorías distintas: **crear** materiales de una OT falla con el error de conversión; **leer** (costos y listas) conserva el número sin convertir y lo registra.
+- El registro de entidades en `apps.py` y la consulta de período en `save()` ya no se protegen: un fallo debe verse.
+- El resto estrecha la excepción o la registra.
+
+Al quitar esas protecciones apareció un fallo que tapaban: con la fecha como texto, `save()` no revisaba si el período estaba cerrado. Ahora la fecha se normaliza antes de la consulta.

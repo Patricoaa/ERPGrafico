@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -13,6 +14,8 @@ from simple_history.models import HistoricalRecords
 from core.edit_policy import EditPolicy
 from core.models import AuditedModel, TimeStampedModel
 from core.utils import get_current_date
+
+logger = logging.getLogger(__name__)
 
 
 class AccountType(models.TextChoices):
@@ -65,7 +68,6 @@ def resolve_effective_category(account, field, by_id):
 
 
 class Account(TimeStampedModel):
-
     # ADR-0091 (clase C): type and posting role are frozen once the account has entries.
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"account_type", "is_category", "parent"}),
@@ -185,10 +187,18 @@ class Account(TimeStampedModel):
     # Saldos materializados (ADR-0115): mantenidos por accounting/balances.py al publicar,
     # anular o revertir un asiento. Leerlos es O(1) por cuenta; no hay joins en la lista.
     posted_debit_total = models.DecimalField(
-        _("Debe contabilizado"), max_digits=20, decimal_places=0, default=Decimal("0"), editable=False
+        _("Debe contabilizado"),
+        max_digits=20,
+        decimal_places=0,
+        default=Decimal("0"),
+        editable=False,
     )
     posted_credit_total = models.DecimalField(
-        _("Haber contabilizado"), max_digits=20, decimal_places=0, default=Decimal("0"), editable=False
+        _("Haber contabilizado"),
+        max_digits=20,
+        decimal_places=0,
+        default=Decimal("0"),
+        editable=False,
     )
     posted_items_count = models.PositiveIntegerField(
         _("Movimientos contabilizados"), default=0, editable=False
@@ -409,6 +419,7 @@ class JournalEntry(AuditedModel):
         mutable_when_locked=frozenset(),
         locked_message="El asiento ya está publicado y no se puede modificar. Revíertalo y registre uno nuevo.",
     )
+
     # NOTE: This class uses "Status" and field name "status" to match the convention of all
     # other transactional models (SaleOrder, Invoice, PurchaseOrder, etc.).
     # The inner class is named both Status AND State (alias) for backwards compatibility.
@@ -491,7 +502,12 @@ class JournalEntry(AuditedModel):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
-        return f"{EntityPrefix.JOURNAL_ENTRY}-{fmt_seq_num(self.number)}" if self.number else f"{EntityPrefix.JOURNAL_ENTRY}-?"
+
+        return (
+            f"{EntityPrefix.JOURNAL_ENTRY}-{fmt_seq_num(self.number)}"
+            if self.number
+            else f"{EntityPrefix.JOURNAL_ENTRY}-?"
+        )
 
     def check_balance(self):
         from django.db.models import Sum
@@ -505,11 +521,18 @@ class JournalEntry(AuditedModel):
 
         if debit != credit:
             import logging
+
             logger = logging.getLogger(__name__)
-            logger.error(f"check_balance FAILED for Entry {self.id} (ref: {self.reference}): Debe: {debit}, Haber: {credit}")
+            logger.error(
+                f"check_balance FAILED for Entry {self.id} (ref: "
+                f"{self.reference}): Debe: {debit}, Haber: {credit}"
+            )
             items = list(self.items.all())
             for idx, item in enumerate(items):
-                logger.error(f"  Item {idx}: account_id={item.account_id} debit={item.debit} credit={item.credit}")
+                logger.error(
+                    f"  Item {idx}: account_id={item.account_id} "
+                    f"debit={item.debit} credit={item.credit}"
+                )
             raise ValidationError(
                 _("El asiento no está cuadrado. Debe: %(debit)s, Haber: %(credit)s"),
                 params={"debit": debit, "credit": credit},
@@ -518,19 +541,18 @@ class JournalEntry(AuditedModel):
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
+        # La API entrega la fecha como texto: normalizarla antes de revisar el período.
+        self.date = self._meta.get_field("date").to_python(self.date)
 
         # 1. Determine/Refresh accounting period context
         if self.date and not self.accounting_period_id:
             from tax.models import AccountingPeriod
 
-            try:
-                period, _created = AccountingPeriod.objects.get_or_create(
-                    year=self.date.year, month=self.date.month
-                )
-                self.accounting_period = period
-                self.period_closed = period.status == AccountingPeriod.Status.CLOSED
-            except Exception:
-                pass
+            period, _created = AccountingPeriod.objects.get_or_create(
+                year=self.date.year, month=self.date.month
+            )
+            self.accounting_period = period
+            self.period_closed = period.status == AccountingPeriod.Status.CLOSED
 
         if self.accounting_period_id:
             from tax.models import AccountingPeriod
@@ -645,7 +667,9 @@ class JournalEntrySequence(TimeStampedModel):
     @staticmethod
     def _highest_existing_number() -> int:
         numbered = JournalEntry.objects.filter(number__regex=r"^[0-9]+$")
-        highest = numbered.aggregate(highest=Max(Cast("number", models.BigIntegerField())))["highest"]
+        highest = numbered.aggregate(highest=Max(Cast("number", models.BigIntegerField())))[
+            "highest"
+        ]
         return highest or 0
 
 
@@ -690,8 +714,12 @@ class JournalItem(TimeStampedModel):
         verbose_name_plural = _("Apuntes Contables")
         # MinValueValidator y clean() no corren en bulk_create ni en update: la base es la garantía.
         constraints = [
-            models.CheckConstraint(condition=models.Q(debit__gte=0), name="journalitem_debit_non_negative"),
-            models.CheckConstraint(condition=models.Q(credit__gte=0), name="journalitem_credit_non_negative"),
+            models.CheckConstraint(
+                condition=models.Q(debit__gte=0), name="journalitem_debit_non_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(credit__gte=0), name="journalitem_credit_non_negative"
+            ),
             models.CheckConstraint(
                 condition=models.Q(debit=0) | models.Q(credit=0), name="journalitem_single_side"
             ),
@@ -1285,7 +1313,9 @@ class AccountingSettings(TimeStampedModel):
         blank=True,
         related_name="settings_hr_intereses",
         verbose_name=_("Cuenta Intereses de Préstamos"),
-        help_text=_("Cuenta de ingreso financiero para los intereses cobrados al descontar cuotas."),
+        help_text=_(
+            "Cuenta de ingreso financiero para los intereses cobrados al descontar cuotas."
+        ),
     )
 
     # Inventory Config
@@ -1681,13 +1711,25 @@ class FiscalYearAccountMapping(models.Model):
         Account, on_delete=models.CASCADE, related_name="fiscal_year_mappings"
     )
     is_category = models.CharField(
-        _("Categoría ER (snapshot)"), max_length=30, choices=ISCategory.choices, null=True, blank=True
+        _("Categoría ER (snapshot)"),
+        max_length=30,
+        choices=ISCategory.choices,
+        null=True,
+        blank=True,
     )
     bs_category = models.CharField(
-        _("Categoría Balance (snapshot)"), max_length=30, choices=BSCategory.choices, null=True, blank=True
+        _("Categoría Balance (snapshot)"),
+        max_length=30,
+        choices=BSCategory.choices,
+        null=True,
+        blank=True,
     )
     cf_category = models.CharField(
-        _("Categoría Flujo Caja (snapshot)"), max_length=30, choices=CFCategory.choices, null=True, blank=True
+        _("Categoría Flujo Caja (snapshot)"),
+        max_length=30,
+        choices=CFCategory.choices,
+        null=True,
+        blank=True,
     )
 
     class Meta:
@@ -1784,7 +1826,10 @@ class ClosingChecklistTemplate(models.Model):
         _("Activa"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la plantilla de cierre; los cierres históricos la siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la plantilla de cierre; "
+            "los cierres históricos la siguen referenciando."
+        ),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

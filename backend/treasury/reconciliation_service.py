@@ -36,7 +36,7 @@ class ReconciliationService:
 
             try:
                 custom_config = json.loads(custom_config)
-            except Exception:
+            except json.JSONDecodeError:
                 pass
 
         if not file:

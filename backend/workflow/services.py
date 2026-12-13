@@ -2,6 +2,7 @@ import logging
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.utils import timezone
 
@@ -16,6 +17,8 @@ from workflow.models import (
     TaskEvent,
     Transition,
 )
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from .models import Comment
@@ -140,15 +143,14 @@ class WorkflowService:
             return
 
         is_credit_pos = (
-            task.category == Task.Category.APPROVAL
-            and task.task_type == "CREDIT_POS_REQUEST"
+            task.category == Task.Category.APPROVAL and task.task_type == "CREDIT_POS_REQUEST"
         )
 
         if task.status == Task.Status.COMPLETED and is_credit_pos and task.created_by:
             # Preferir draft_id de nivel superior (Task 2+); fallback al path legacy
-            draft_id = (task.data or {}).get("draft_id") or (
-                task.data or {}
-            ).get("request_data", {}).get("draft_id")
+            draft_id = (task.data or {}).get("draft_id") or (task.data or {}).get(
+                "request_data", {}
+            ).get("draft_id")
             link = f"/sales/pos?draftId={draft_id}" if draft_id else "/sales/pos"
             WorkflowService.send_notification(
                 notification_type="POS_CREDIT_APPROVAL",
@@ -164,11 +166,13 @@ class WorkflowService:
             draft_id = (task.data or {}).get("draft_id")
             if draft_id:
                 try:
-                    from sales.models import DraftCart
+                    with transaction.atomic():
+                        from sales.models import DraftCart
 
-                    DraftCart.objects.filter(id=draft_id).update(has_pending_approval=False)
+                        DraftCart.objects.filter(id=draft_id).update(has_pending_approval=False)
                 except Exception:
-                    pass  # No crítico: el borrador quedará protegido hasta limpieza manual
+                    # El borrador queda protegido hasta la limpieza manual
+                    logger.exception("No se pudo liberar el borrador %s", draft_id)
 
             if task.created_by:
                 WorkflowService.send_notification(
@@ -198,7 +202,9 @@ class WorkflowService:
 
         if not user.is_superuser:
             if task.assigned_to and task.assigned_to != user:
-                raise PermissionDenied("No tienes permisos para completar esta tarea asignada a otro usuario.")
+                raise PermissionDenied(
+                    "No tienes permisos para completar esta tarea asignada a otro usuario."
+                )
             if task.assigned_group and not user.groups.filter(id=task.assigned_group_id).exists():
                 raise PermissionDenied(
                     f"No tienes permisos para completar esta tarea. Debes pertenecer al grupo '{task.assigned_group.name}'."
@@ -219,11 +225,16 @@ class WorkflowService:
     def complete_task(task, user, notes=None, files=None, confirmations=None):
         from rest_framework.exceptions import PermissionDenied
 
-        task = Task.objects.select_for_update(of=("self",)).select_related(
-            "assigned_to", "assigned_group", "created_by"
-        ).get(pk=task.pk)
+        task = (
+            Task.objects.select_for_update(of=("self",))
+            .select_related("assigned_to", "assigned_group", "created_by")
+            .get(pk=task.pk)
+        )
         if task.category == Task.Category.TASK and task.task_type.startswith("HUB_"):
-            raise ValueError("Las tareas de etapa del HUB se completan automáticamente al finalizar la etapa correspondiente.")
+            raise ValueError(
+                "Las tareas de etapa del HUB se completan "
+                "automáticamente al finalizar la etapa correspondiente."
+            )
         if task.status not in [Task.Status.PENDING, Task.Status.IN_PROGRESS]:
             raise ValueError("Solo se pueden aprobar tareas pendientes o en curso.")
         WorkflowService._ensure_task_decision_permission(task, user)
@@ -270,9 +281,12 @@ class WorkflowService:
                     raise PermissionDenied(
                         "La política prohíbe la auto-aprobación para este tipo de documento."
                     )
-        latest_reopen_id = TaskEvent.objects.filter(
-            task=task, action=TaskEvent.Action.REOPENED
-        ).order_by("-id").values_list("id", flat=True).first()
+        latest_reopen_id = (
+            TaskEvent.objects.filter(task=task, action=TaskEvent.Action.REOPENED)
+            .order_by("-id")
+            .values_list("id", flat=True)
+            .first()
+        )
         approval_events = TaskEvent.objects.filter(
             task=task, action=TaskEvent.Action.COMPLETED, user__isnull=False
         )
@@ -282,7 +296,9 @@ class WorkflowService:
         if user.pk in approved_user_ids:
             raise ValueError("Ya registraste una aprobación para esta tarea en el ciclo actual.")
         if approvals_required > 1 and not task.assigned_group:
-            raise ValueError("La política requiere varias aprobaciones; asigna la tarea a un grupo.")
+            raise ValueError(
+                "La política requiere varias aprobaciones; asigna la tarea a un grupo."
+            )
         approvals_received = len(approved_user_ids) + 1
 
         # The linked object may demand evidence / confirmations for this approval
@@ -314,6 +330,7 @@ class WorkflowService:
             from django.contrib.contenttypes.models import ContentType
 
             from core.models import Attachment
+
             task_ct = ContentType.objects.get_for_model(Task)
             for f in files:
                 attachment = Attachment.objects.create(
@@ -343,9 +360,11 @@ class WorkflowService:
     @staticmethod
     @transaction.atomic
     def reject_task(*, task: "Task", user, notes=None):
-        task = Task.objects.select_for_update(of=("self",)).select_related(
-            "assigned_to", "assigned_group", "created_by"
-        ).get(pk=task.pk)
+        task = (
+            Task.objects.select_for_update(of=("self",))
+            .select_related("assigned_to", "assigned_group", "created_by")
+            .get(pk=task.pk)
+        )
         if task.category != Task.Category.APPROVAL:
             raise ValueError("Solo se pueden rechazar tareas de aprobación.")
         if task.status not in [Task.Status.PENDING, Task.Status.IN_PROGRESS]:
@@ -577,7 +596,7 @@ class WorkflowService:
         try:
             if hasattr(order, "supplier") and order.supplier:
                 contact_name = str(order.supplier.name)
-        except Exception:
+        except (AttributeError, ObjectDoesNotExist):
             pass
 
         order_total = float(order.total) if hasattr(order, "total") else 0
@@ -639,7 +658,9 @@ class WorkflowService:
             doc_num = order.number if (order.number and order.number != "Draft") else f"#{order.id}"
             order_label = f"{prefix}-{doc_num}"
         else:
-            prefix = EntityPrefix.SALE_ORDER if order_type == "sale" else EntityPrefix.PURCHASE_ORDER
+            prefix = (
+                EntityPrefix.SALE_ORDER if order_type == "sale" else EntityPrefix.PURCHASE_ORDER
+            )
             order_label = f"{prefix}-{order.number}"
             # Default labels
         contact_name = ""
@@ -648,7 +669,7 @@ class WorkflowService:
                 contact_name = str(order.customer.name) if order.customer else ""
             elif order_type == "purchase" and hasattr(order, "supplier"):
                 contact_name = str(order.supplier.name) if order.supplier else ""
-        except Exception:
+        except (AttributeError, ObjectDoesNotExist):
             pass
 
         order_total = float(order.total) if hasattr(order, "total") else 0
@@ -730,7 +751,9 @@ class WorkflowService:
         """`data` de una notificación de tarea: su id y, si la tarea es de un documento, ese documento
         como `target` (ADR-0168)."""
         data = {"task_id": task.id}
-        target = DocumentTypeRegistry.open_ref_for(task.content_object) if task.content_type_id else None
+        target = (
+            DocumentTypeRegistry.open_ref_for(task.content_object) if task.content_type_id else None
+        )
         if target:
             data["target"] = target
         return data
@@ -817,18 +840,20 @@ class WorkflowService:
         content_type = ContentType.objects.get_for_model(content_object)
 
         latest_event_action = (
-            TaskEvent.objects.filter(task_id=OuterRef("pk"))
-            .order_by("-id")
-            .values("action")[:1]
+            TaskEvent.objects.filter(task_id=OuterRef("pk")).order_by("-id").values("action")[:1]
         )
-        query = Task.objects.filter(
-            content_type=content_type,
-            object_id=content_object.pk,
-            category=Task.Category.APPROVAL,
-        ).annotate(latest_event_action=Subquery(latest_event_action)).filter(
-            Q(status=Task.Status.COMPLETED)
-            | Q(status=Task.Status.REJECTED)
-            | Q(latest_event_action__in=[TaskEvent.Action.COMPLETED, TaskEvent.Action.REJECTED])
+        query = (
+            Task.objects.filter(
+                content_type=content_type,
+                object_id=content_object.pk,
+                category=Task.Category.APPROVAL,
+            )
+            .annotate(latest_event_action=Subquery(latest_event_action))
+            .filter(
+                Q(status=Task.Status.COMPLETED)
+                | Q(status=Task.Status.REJECTED)
+                | Q(latest_event_action__in=[TaskEvent.Action.COMPLETED, TaskEvent.Action.REJECTED])
+            )
         )
 
         # We assume OT_STAGE_ID_APPROVAL is the task type pattern
@@ -839,7 +864,10 @@ class WorkflowService:
 
         task_ids = list(query.values_list("id", flat=True))
         TaskEvent.objects.bulk_create(
-            [TaskEvent(task_id=task_id, action=TaskEvent.Action.REOPENED, user=user) for task_id in task_ids]
+            [
+                TaskEvent(task_id=task_id, action=TaskEvent.Action.REOPENED, user=user)
+                for task_id in task_ids
+            ]
         )
         Task.objects.filter(pk__in=task_ids).update(
             status=Task.Status.PENDING,
@@ -1006,7 +1034,5 @@ class WorkflowService:
             "REJECTED",
         ]:
             if not updated_task.completed_by:
-                WorkflowService.finalize_task_completion(
-                    task=updated_task, completed_by=user
-                )
+                WorkflowService.finalize_task_completion(task=updated_task, completed_by=user)
             WorkflowService.handle_task_update(updated_task, old_status)

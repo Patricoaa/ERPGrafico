@@ -4,6 +4,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -106,7 +107,11 @@ class CompanySettings(models.Model):
         _("Color de marca"),
         max_length=7,
         blank=True,
-        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$", _("Use un color hexadecimal, por ejemplo #1D4ED8."))],
+        validators=[
+            RegexValidator(
+                r"^#[0-9A-Fa-f]{6}$", _("Use un color hexadecimal, por ejemplo #1D4ED8.")
+            )
+        ],
         help_text=_("Lo usa la plantilla Corporativa de los documentos impresos (ADR-0169)."),
     )
     business_activity = models.CharField(
@@ -177,9 +182,15 @@ class DocumentSettings(models.Model):
     )
     footer_text = models.CharField(_("Texto del pie"), max_length=300, blank=True)
     # Textos fijos por tipo (ADR-0169 §6): texto plano, sin variables. OV y OC guardan copia al confirmar.
-    sale_order_terms = models.TextField(_("Condiciones comerciales (OV)"), max_length=TERMS_MAX_LENGTH, blank=True)
-    purchase_order_terms = models.TextField(_("Condiciones de compra (OC)"), max_length=TERMS_MAX_LENGTH, blank=True)
-    work_order_terms = models.TextField(_("Instrucciones de planta (OT)"), max_length=TERMS_MAX_LENGTH, blank=True)
+    sale_order_terms = models.TextField(
+        _("Condiciones comerciales (OV)"), max_length=TERMS_MAX_LENGTH, blank=True
+    )
+    purchase_order_terms = models.TextField(
+        _("Condiciones de compra (OC)"), max_length=TERMS_MAX_LENGTH, blank=True
+    )
+    work_order_terms = models.TextField(
+        _("Instrucciones de planta (OT)"), max_length=TERMS_MAX_LENGTH, blank=True
+    )
 
     history = HistoricalRecords()
 
@@ -251,7 +262,7 @@ def attachment_upload_path(instance, filename):
         if instance.content_type:
             model_name = instance.content_type.model
             return os.path.join("attachments", model_name, name)
-    except Exception:
+    except (AttributeError, ObjectDoesNotExist):
         pass
 
     return os.path.join("attachments", "general", name)

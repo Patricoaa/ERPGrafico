@@ -487,6 +487,7 @@ class TreasuryMovement(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.TREASURY_MOVEMENT}-{self.id}"
 
     @property
@@ -504,37 +505,32 @@ class TreasuryMovement(models.Model):
     def save(self, *args, **kwargs):
         # Validate Accounting Period is not closed
         is_new = self.pk is None
+        # La API entrega la fecha como texto: normalizarla antes de revisar el período.
+        self.date = self._meta.get_field("date").to_python(self.date)
         from tax.models import AccountingPeriod
 
-        try:
-            period = AccountingPeriod.objects.filter(
-                year=self.date.year, month=self.date.month
-            ).first()
+        period = AccountingPeriod.objects.filter(year=self.date.year, month=self.date.month).first()
 
-            if period and period.status == AccountingPeriod.Status.CLOSED:
-                # If modifying existing, we might allow cancellation (though treasury is usually final)
-                # But for now, strictly follow the rule: No movements in closed periods.
-                if is_new:
-                    raise ValidationError(
-                        _(
-                            "No se puede registrar un movimiento de tesorería en un periodo contable cerrado (%(period)s)."
-                        )
-                        % {"period": str(period)}
+        if period and period.status == AccountingPeriod.Status.CLOSED:
+            # If modifying existing, we might allow cancellation (though treasury is usually final)
+            # But for now, strictly follow the rule: No movements in closed periods.
+            if is_new:
+                raise ValidationError(
+                    _(
+                        "No se puede registrar un movimiento de tesorería "
+                        "en un periodo contable cerrado (%(period)s)."
                     )
-                else:
-                    # In treasury, we rarely modify movements, but if we do, check original
-                    # If the period is closed, we block any modification to avoid financial drift.
-                    raise ValidationError(
-                        _(
-                            "No se puede modificar un movimiento de tesorería en un periodo contable cerrado."
-                        )
+                    % {"period": str(period)}
+                )
+            else:
+                # In treasury, we rarely modify movements, but if we do, check original
+                # If the period is closed, we block any modification to avoid financial drift.
+                raise ValidationError(
+                    _(
+                        "No se puede modificar un movimiento de "
+                        "tesorería en un periodo contable cerrado."
                     )
-        except ValidationError:
-            raise
-        except Exception:
-            # Fallback if period query fails (e.g. missing period record)
-            # Usually we don't want to block if periods haven't been initialized
-            pass
+                )
 
         super().save(*args, **kwargs)
 
@@ -674,11 +670,13 @@ class CardPurchaseGroup(models.Model):
 
     def __str__(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CARD_PURCHASE_GROUP}-{self.uuid}"
 
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CARD_PURCHASE_GROUP}-{self.id}"
 
     @property
@@ -767,11 +765,15 @@ class CardPurchaseInstallment(models.Model):
 
     def __str__(self):
         from core.prefix_registry import EntityPrefix
-        return f"{EntityPrefix.CARD_PURCHASE_INSTALLMENT}-{self.card_purchase_group_id}-{self.number}"
+
+        return (
+            f"{EntityPrefix.CARD_PURCHASE_INSTALLMENT}-{self.card_purchase_group_id}-{self.number}"
+        )
 
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CARD_PURCHASE_INSTALLMENT}-{self.id}"
 
 
@@ -862,6 +864,7 @@ class CardPendingCharge(models.Model):
 
     def __str__(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CARD_PENDING_CHARGE}-{self.id} - {self.get_charge_type_display()} ${self.amount}"
 
 
@@ -903,7 +906,6 @@ class TreasuryAccountManager(models.Manager):
 
 
 class TreasuryAccount(models.Model):
-
     # ADR-0091 (clase C): balances and ledger depend on these fields.
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"account", "account_type", "currency"}),
@@ -916,6 +918,7 @@ class TreasuryAccount(models.Model):
         deletable=True,
         used_message="La cuenta de tesorería ya tiene movimientos; su cuenta contable, tipo y moneda no se pueden cambiar.",
     )
+
     class Type(models.TextChoices):
         CHECKING = "CHECKING", _("Cuenta Bancaria (Corriente/Vista)")
         CREDIT_CARD = "CREDIT_CARD", _("Tarjeta de Crédito (Cta. Propia)")
@@ -1219,7 +1222,9 @@ class POSTerminal(models.Model):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la caja POS; las sesiones históricas lo siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la caja POS; las sesiones históricas lo siguen referenciando."
+        ),
     )
 
     # ManyToMany: Cuentas de tesorería permitidas para este terminal
@@ -1419,12 +1424,15 @@ class BankStatement(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.BANK_STATEMENT}-{self.id}"
 
     @property
     def reconciliation_progress(self):
         """Porcentaje de reconciliación; las líneas excluidas no cuentan como pendientes."""
-        return self.progress_percentage(self.total_lines, self.reconciled_lines, self.excluded_lines)
+        return self.progress_percentage(
+            self.total_lines, self.reconciled_lines, self.excluded_lines
+        )
 
     @staticmethod
     def progress_percentage(total: int, reconciled: int, excluded: int) -> float:
@@ -1649,7 +1657,9 @@ class Bank(models.Model):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar el banco; los movimientos históricos lo siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar el banco; los movimientos históricos lo siguen referenciando."
+        ),
     )
 
     # Ejecutivos de cuenta
@@ -1706,7 +1716,10 @@ class PaymentTerminalProvider(models.Model):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar el proveedor de terminal de cobro; los terminales de cobro históricos lo siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar el proveedor de terminal de cobro; "
+            "los terminales de cobro históricos lo siguen referenciando."
+        ),
     )
     notes = models.TextField(_("Notas"), blank=True)
 
@@ -1818,9 +1831,7 @@ class PaymentTerminalDevice(models.Model):
         INACTIVE = "INACTIVE", _("Inactivo")
         MAINTENANCE = "MAINTENANCE", _("En Mantención")
 
-    name = models.CharField(
-        _("Nombre / Alias"), max_length=100, help_text=_("Ej: TUU Caja 01")
-    )
+    name = models.CharField(_("Nombre / Alias"), max_length=100, help_text=_("Ej: TUU Caja 01"))
     provider = models.ForeignKey(
         PaymentTerminalProvider,
         on_delete=models.CASCADE,
@@ -1843,7 +1854,9 @@ class PaymentTerminalDevice(models.Model):
         blank=True,
         help_text=_("Lista de códigos soportados. 1: Crédito, 2: Débito. Ej: [1, 2]"),
     )
-    device_config = models.JSONField(_("Configuración del terminal de cobro"), default=dict, blank=True)
+    device_config = models.JSONField(
+        _("Configuración del terminal de cobro"), default=dict, blank=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1865,7 +1878,9 @@ class PaymentMethod(models.Model):
     edit_policy = EditPolicy(
         frozen_when_used=frozenset({"method_type", "treasury_account"}),
         is_used=lambda pm: pm.movements.exists(),
-        used_annotation=lambda: Exists(TreasuryMovement.objects.filter(payment_method_new=OuterRef("pk"))),
+        used_annotation=lambda: Exists(
+            TreasuryMovement.objects.filter(payment_method_new=OuterRef("pk"))
+        ),
         deletable=True,
         used_message="El método ya tiene movimientos; su tipo y cuenta de tesorería no se pueden cambiar. Cree un método nuevo.",
     )
@@ -1905,7 +1920,10 @@ class PaymentMethod(models.Model):
         _("Activo"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar el método de pago; los movimientos históricos lo siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar el método de pago; los "
+            "movimientos históricos lo siguen referenciando."
+        ),
     )
     linked_terminal_device = models.ForeignKey(
         "PaymentTerminalDevice",
@@ -2112,7 +2130,8 @@ class TerminalBatch(models.Model):
         help_text=_("Fin del rango de ventas (si abarca varios días)"),
     )
     settlement_date = models.DateField(
-        _("Fecha de Liquidación"), help_text=_("Día en que el terminal de cobro informó la comisión")
+        _("Fecha de Liquidación"),
+        help_text=_("Día en que el terminal de cobro informó la comisión"),
     )
     deposit_date = models.DateField(
         _("Fecha de Depósito"),
@@ -2243,6 +2262,7 @@ class TerminalBatch(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.TERMINAL_BATCH}-{self.id}"
 
     def clean(self):
@@ -2448,14 +2468,19 @@ class POSSessionDevice(TimeStampedModel):
     session = models.ForeignKey(POSSession, on_delete=models.CASCADE, related_name="devices")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     mode = models.CharField(
-        _("Modo de caja"), max_length=10, choices=POSSession.Mode.choices, default=POSSession.Mode.SINGLE
+        _("Modo de caja"),
+        max_length=10,
+        choices=POSSession.Mode.choices,
+        default=POSSession.Mode.SINGLE,
     )
 
     class Meta:
         verbose_name = _("Dispositivo de sesión POS")
         verbose_name_plural = _("Dispositivos de sesión POS")
         constraints = [
-            models.UniqueConstraint(fields=["session", "user"], name="uniq_possessiondevice_session_user"),
+            models.UniqueConstraint(
+                fields=["session", "user"], name="uniq_possessiondevice_session_user"
+            ),
         ]
 
     def __str__(self):
@@ -2485,7 +2510,10 @@ class POSOperatorPass(models.Model):
         EXPIRED = "EXPIRED", _("Vencido")
 
     session = models.ForeignKey(
-        POSSession, on_delete=models.PROTECT, related_name="operator_passes", verbose_name=_("Sesión")
+        POSSession,
+        on_delete=models.PROTECT,
+        related_name="operator_passes",
+        verbose_name=_("Sesión"),
     )
     operator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -2886,6 +2914,7 @@ class Check(models.Model):
     @property
     def display_id(self) -> str:
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CHECK}-{self.id}"
 
     @property
@@ -3024,7 +3053,10 @@ class CreditLine(models.Model):
         _("Activa"),
         default=True,
         db_index=True,
-        help_text=_("Desactivar para archivar la línea de crédito; los movimientos históricos la siguen referenciando."),
+        help_text=_(
+            "Desactivar para archivar la línea de crédito; "
+            "los movimientos históricos la siguen referenciando."
+        ),
     )
 
     # ── Auditoría ────────────────────────────────────────────────────────────
@@ -3055,6 +3087,7 @@ class CreditLine(models.Model):
     @property
     def display_id(self) -> str:
         from core.prefix_registry import EntityPrefix
+
         code_part = self.code or str(self.id)
         return f"{EntityPrefix.CREDIT_LINE}-{code_part}"
 
@@ -3307,6 +3340,7 @@ class BankLoan(models.Model):
     @property
     def display_id(self) -> str:
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.BANK_LOAN}-{self.id}"
 
     @property
@@ -3490,6 +3524,7 @@ class LoanInstallment(models.Model):
     @property
     def display_id(self) -> str:
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.LOAN_INSTALLMENT}-{self.id}"
 
     @property
@@ -3679,6 +3714,7 @@ class CreditCardStatement(models.Model):
     @property
     def display_id(self) -> str:
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CREDIT_CARD_STMT}-{self.id}"
 
     @property
@@ -3824,6 +3860,7 @@ class TerminalSyncSettings(TimeStampedModel):
         default=7,
         validators=[MinValueValidator(1), MaxValueValidator(60)],
     )
+
     class IntervalUnit(models.TextChoices):
         MINUTES = "MINUTES", _("Minutos")
         HOURS = "HOURS", _("Horas")
@@ -4015,17 +4052,13 @@ class TerminalSale(TimeStampedModel):
     card_bin = models.CharField(_("BIN"), max_length=16, blank=True)
     card_issuer = models.CharField(_("Emisor"), max_length=64, blank=True)
     card_origin = models.CharField(_("Origen tarjeta"), max_length=64, blank=True)
-    installment_type = models.CharField(
-        _("Tipo de cuotas"), max_length=64, null=True, blank=True
-    )
+    installment_type = models.CharField(_("Tipo de cuotas"), max_length=64, null=True, blank=True)
     installment_count = models.SmallIntegerField(_("Cuotas"), null=True, blank=True)
     acquirer_id = models.CharField(_("Adquirente"), max_length=64, null=True, blank=True)
     currency = models.CharField(_("Moneda"), max_length=3, default="CLP")
     sale_amount = models.DecimalField(_("Monto venta"), max_digits=14, decimal_places=0, default=0)
     tip_amount = models.DecimalField(_("Propina"), max_digits=14, decimal_places=0, default=0)
-    cashback_amount = models.DecimalField(
-        _("Cashback"), max_digits=14, decimal_places=0, default=0
-    )
+    cashback_amount = models.DecimalField(_("Cashback"), max_digits=14, decimal_places=0, default=0)
     total_amount = models.DecimalField(_("Total"), max_digits=14, decimal_places=0, default=0)
     commission_amount = models.DecimalField(
         _("Comisión"), max_digits=14, decimal_places=0, null=True, blank=True

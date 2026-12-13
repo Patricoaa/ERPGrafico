@@ -24,62 +24,63 @@ class PurchasingConfig(AppConfig):
         except ImportError:
             pass
 
-        try:
-            from core.prefix_registry import EntityPrefix
-            from core.registry import SearchableEntity, UniversalRegistry
-            from purchasing.models import PurchaseOrder, PurchaseReceipt, PurchaseReturn
+        from core.prefix_registry import EntityPrefix
+        from core.registry import SearchableEntity, UniversalRegistry
+        from purchasing.models import PurchaseOrder, PurchaseReceipt, PurchaseReturn
 
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=PurchaseOrder,
-                    label="purchasing.purchaseorder",
-                    title_singular="Orden de Compra",
-                    title_plural="Ordenes de Compra",
-                    icon="shopping-cart",
-                    search_fields=("number", "supplier__name", "supplier__tax_id"),
-                    short_display_template=f"{EntityPrefix.PURCHASE_ORDER}-{{number}}",
-                    display_template=f"{EntityPrefix.PURCHASE_ORDER}-{{number}}",
-                    subtitle_template="{supplier_name}",
-                    extra_info_template="{total}",
-                    list_url="/purchasing/dtes/orders",
-                    permission="purchasing.view_purchaseorder",
-                )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=PurchaseOrder,
+                label="purchasing.purchaseorder",
+                title_singular="Orden de Compra",
+                title_plural="Ordenes de Compra",
+                icon="shopping-cart",
+                search_fields=("number", "supplier__name", "supplier__tax_id"),
+                short_display_template=f"{EntityPrefix.PURCHASE_ORDER}-{{number}}",
+                display_template=f"{EntityPrefix.PURCHASE_ORDER}-{{number}}",
+                subtitle_template="{supplier_name}",
+                extra_info_template="{total}",
+                list_url="/purchasing/dtes/orders",
+                permission="purchasing.view_purchaseorder",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=PurchaseReturn,
-                    label="purchasing.purchasereturn",
-                    title_singular="Devolución de Compra",
-                    title_plural="Devoluciones de Compra",
-                    icon="rotate-3d",
-                    search_fields=("id", "purchase_order__number"),
-                    short_display_template=f"{EntityPrefix.PURCHASE_RETURN}-{{number}}",
-                    display_template=f"{EntityPrefix.PURCHASE_RETURN}-{{number}} · {{purchase_order.number}}",
-                    subtitle_template="{supplier_name}",
-                    extra_info_template="{status}",
-                    list_url="/purchasing/dtes/fulfillment",  # ADR-0090
-                    permission="purchasing.view_purchasereturn",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=PurchaseReturn,
+                label="purchasing.purchasereturn",
+                title_singular="Devolución de Compra",
+                title_plural="Devoluciones de Compra",
+                icon="rotate-3d",
+                search_fields=("id", "purchase_order__number"),
+                short_display_template=f"{EntityPrefix.PURCHASE_RETURN}-{{number}}",
+                display_template=(
+                    f"{EntityPrefix.PURCHASE_RETURN}-{{number}} · {{purchase_order.number}}"
+                ),
+                subtitle_template="{supplier_name}",
+                extra_info_template="{status}",
+                list_url="/purchasing/dtes/fulfillment",  # ADR-0090
+                permission="purchasing.view_purchasereturn",
             )
-            UniversalRegistry.register(
-                SearchableEntity(
-                    model=PurchaseReceipt,
-                    label="purchasing.purchasereceipt",
-                    title_singular="Recepción de Compra",
-                    title_plural="Recepciones de Compra",
-                    icon="file-check",
-                    search_fields=(
-                        "number",
-                        "purchase_order__number",
-                        "purchase_order__supplier__name",
-                    ),
-                    short_display_template=f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}}",
-                    display_template=f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}} · {{purchase_order.number}}",
-                    subtitle_template="{supplier_name}",
-                    extra_info_template="{status}",
-                    list_url="/purchasing/dtes/fulfillment",  # ADR-0090
-                    permission="purchasing.view_purchasereceipt",
-                )
+        )
+        UniversalRegistry.register(
+            SearchableEntity(
+                model=PurchaseReceipt,
+                label="purchasing.purchasereceipt",
+                title_singular="Recepción de Compra",
+                title_plural="Recepciones de Compra",
+                icon="file-check",
+                search_fields=(
+                    "number",
+                    "purchase_order__number",
+                    "purchase_order__supplier__name",
+                ),
+                short_display_template=f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}}",
+                display_template=(
+                    f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}} · {{purchase_order.number}}"
+                ),
+                subtitle_template="{supplier_name}",
+                extra_info_template="{status}",
+                list_url="/purchasing/dtes/fulfillment",  # ADR-0090
+                permission="purchasing.view_purchasereceipt",
             )
-        except Exception:
-            pass
+        )

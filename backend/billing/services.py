@@ -70,7 +70,7 @@ class BillingService:
 
             try:
                 immediate_lines = json.loads(immediate_lines)
-            except Exception:
+            except json.JSONDecodeError:
                 pass
 
         line_files = {}
@@ -183,7 +183,7 @@ class BillingService:
                         }
                         payment_method = pm_type_map.get(pm.method_type) or pm.method_type or "CASH"
                         params["payment_method"] = payment_method
-                except Exception:
+                except (ValueError, TypeError):
                     pass
             # Try to infer from payments array
             if not payment_method and params.get("payments"):
@@ -195,7 +195,7 @@ class BillingService:
                         if m:
                             payment_method = m
                             params["payment_method"] = m
-                except Exception:
+                except AttributeError:
                     pass
 
         if not payment_method:

@@ -1,9 +1,12 @@
+import logging
 import threading
 
 from django.utils.deprecation import MiddlewareMixin
 
 from .models import ActionLog
 from .services import ActionLoggingService
+
+logger = logging.getLogger(__name__)
 
 _current_user = threading.local()
 
@@ -147,6 +150,6 @@ class SecurityAuditMiddleware(MiddlewareMixin):
             )
         except Exception:
             # Nunca bloquear la respuesta por fallo de logging
-            pass
+            logger.exception("No se pudo registrar el acceso denegado")
 
         return response

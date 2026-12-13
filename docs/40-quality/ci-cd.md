@@ -69,8 +69,8 @@ una versión nueva cambia el número.
   líneas nuevas. `line-length = 100` aplica a código nuevo.
 - **Migraciones.** Excluidas con `extend-exclude`; no se lintean.
 - **`B` y `S`.** Activos (`select` en `ruff.toml`). `S` complementa a Bandit (que sigue
-  bloqueando severidad alta). `S110` y `S112` (excepciones tragadas) siguen ignoradas de forma
-  temporal hasta que #707 revise cada caso.
+  bloqueando severidad alta). No se traga un `Exception` genérico: se estrecha o se registra en el
+  log; si hay una escritura dentro del `try`, lleva su propio `transaction.atomic()`.
 
 En local, desde `backend/`:
 
