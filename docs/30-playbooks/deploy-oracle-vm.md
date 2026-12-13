@@ -335,8 +335,13 @@ El latido ve la VM por dentro: **no** detecta un túnel de Cloudflare caído ni 
 `curl -fsSL https://raw.githubusercontent.com/Patricoaa/ERPGrafico/master/scripts/{erp-shell,install-shell}.sh` a `~/erp/scripts/` y
 `bash ~/erp/scripts/install-shell.sh`. Para quitarlos: `bash ~/erp/scripts/install-shell.sh --remove`. La lista cambia según sea pruebas o producción.
 
+**Disco.** `deploy-staging.sh` ejecuta `scripts/erp-cleanup.sh` antes de descargar cada versión: borra las imágenes antiguas del ERP
+y la caché de construcción, y conserva la que corre y la que llega. A mano: `erp-cleanup` (pide confirmación) o
+`bash ~/erp/scripts/erp-cleanup.sh`. No toca volúmenes ni imágenes de otros proyectos. Volver a una versión borrada la descarga de nuevo.
+
 | Quiero… | Hago… |
 |---|---|
+| Liberar disco | `erp-cleanup` |
 | Ver qué versión corre | `grep ERP_TAG ~/erp/.env` |
 | Pausar el autodespliegue | `touch ~/.erp-deploy/pause` (y `rm` para reanudar) |
 | Volver a una versión anterior | `touch ~/.erp-deploy/pause` y `./scripts/deploy-staging.sh sha-ANTERIOR` |

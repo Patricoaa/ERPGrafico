@@ -7,6 +7,13 @@ set -euo pipefail
 TAG="${1:?Uso: $0 sha-<7 caracteres>   (la etiqueta que publicó el CI)}"
 COMPOSE=(docker compose -f docker-compose.prod.yml -p erpgrafico-prod)
 
+# Antes de descargar: cada versión ocupa ~2 GB y sin limpiar el disco se llena. Conserva la que
+# corre ahora (vuelta atrás) y la que se va a desplegar. Que falle no impide desplegar.
+if [ -f scripts/erp-cleanup.sh ]; then
+  echo "→ Liberando disco"
+  ERP_DIR="$PWD" bash scripts/erp-cleanup.sh "$TAG" || echo "  aviso: la limpieza falló; se sigue con el despliegue"
+fi
+
 # Compose lee ERP_TAG de un `.env` junto al compose (no de .env.prod).
 touch .env
 chmod 600 .env

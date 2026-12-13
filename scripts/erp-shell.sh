@@ -51,7 +51,7 @@ HELP
 
   Mantenimiento
     erp-disk               qué ocupa espacio (Docker y carpeta del proyecto)
-    erp-cleanup            borra imágenes y caché de Docker que ya no se usan (pide confirmación)
+    erp-cleanup            borra imágenes antiguas del ERP y caché de construcción (pide confirmación)
 
   Dónde está todo: carpeta ~/erp · guía: docs/30-playbooks/deploy-oracle-vm.md (§12-§14)
 HELP
@@ -81,9 +81,9 @@ erp-backup-ui() {
 }
 erp-disk()        { df -h / | tail -n 2; echo; docker system df; echo; du -sh "$ERP_DIR" 2>/dev/null; }
 erp-cleanup()     {
-  echo "Borra imágenes sin usar y caché de construcción de Docker (no toca contenedores en marcha ni volúmenes)."
+  echo "Borra las imágenes antiguas del ERP y la caché de construcción (conserva la versión desplegada; no toca datos)."
   read -r -p "¿Continuar? [s/N] " r; [ "$r" = s ] || [ "$r" = S ] || { echo cancelado; return 0; }
-  docker image prune -af && docker builder prune -f
+  ERP_DIR="$ERP_DIR" bash "$ERP_DIR/scripts/erp-cleanup.sh" "$@"
 }
 erp-deploy() {
   [ -n "${1:-}" ] || { echo "uso: erp-deploy sha-<7>"; return 1; }
