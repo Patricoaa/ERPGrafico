@@ -9,24 +9,28 @@ from .models import SaleOrder
 class SaleOrderSelector:
     @staticmethod
     def get_tracking_events(order):
-        return order.tracking_events.select_related("operator", "device_user").order_by("occurred_at", "id")
+        return order.tracking_events.select_related("operator", "device_user").order_by(
+            "occurred_at", "id"
+        )
 
     @staticmethod
     def get_base_queryset():
         from .models import SaleOrder
 
-        return SaleOrder.objects.select_related(
-            "customer", "credit_approval_task", "pos_session"
-        ).prefetch_related(
-            "lines",
-            "lines__product",
-            "lines__work_orders",
-            "invoices",
-            "deliveries",
-            "payments",
-            "payment_allocations__treasury_movement",
-            "work_orders",
-        ).order_by("-date", "-id")
+        return (
+            SaleOrder.objects.select_related("customer", "credit_approval_task", "pos_session")
+            .prefetch_related(
+                "lines",
+                "lines__product",
+                "lines__work_orders",
+                "invoices",
+                "deliveries",
+                "payments",
+                "payment_allocations__treasury_movement",
+                "work_orders",
+            )
+            .order_by("-date", "-id")
+        )
 
     @staticmethod
     def get_read_queryset():
@@ -50,28 +54,34 @@ class SaleOrderSelector:
             "product",
             "related_contact",
         ).prefetch_related("consumptions", "materials")
-        return SaleOrder.objects.select_related(
-            "customer", "credit_approval_task__completed_by", "pos_session__user"
-        ).prefetch_related(
-            Prefetch("lines", queryset=lines),
-            Prefetch("work_orders", queryset=work_orders),
-            "invoices",
-            "deliveries",
-            "payments",
-            "payment_allocations__treasury_movement",
-        ).order_by("-date", "-id")
+        return (
+            SaleOrder.objects.select_related(
+                "customer", "credit_approval_task__completed_by", "pos_session__user"
+            )
+            .prefetch_related(
+                Prefetch("lines", queryset=lines),
+                Prefetch("work_orders", queryset=work_orders),
+                "invoices",
+                "deliveries",
+                "payments",
+                "payment_allocations__treasury_movement",
+            )
+            .order_by("-date", "-id")
+        )
 
     @staticmethod
     def preload_reserved_stock(orders) -> None:
         """Bulk-computes the reserved stock that `SaleLineSerializer.available_stock` reads."""
         from inventory.services import ProductService
 
-        ProductService.bulk_annotate_reserved_qty([
-            line.product
-            for order in orders
-            for line in order.lines.all()
-            if line.product and line.product.product_type == "STORABLE"
-        ])
+        ProductService.bulk_annotate_reserved_qty(
+            [
+                line.product
+                for order in orders
+                for line in order.lines.all()
+                if line.product and line.product.product_type == "STORABLE"
+            ]
+        )
 
     @staticmethod
     def preload_invoices(orders) -> None:
@@ -98,7 +108,8 @@ class SaleOrderSelector:
         fetched = {inv.pk: inv for inv in Invoice.objects.filter(pk__in=missing)} if missing else {}
         for invoice_id, order_id in links:
             inv = fetched.get(invoice_id) or next(
-                (invoices[invoice_id] for invoices in by_order.values() if invoice_id in invoices), None
+                (invoices[invoice_id] for invoices in by_order.values() if invoice_id in invoices),
+                None,
             )
             if inv is not None:
                 by_order[order_id][invoice_id] = inv
@@ -114,12 +125,16 @@ class SaleOrderSelector:
         """
         from .models import SaleOrder
 
-        return SaleOrder.objects.select_related("customer").prefetch_related(
-            "lines__product",
-            "invoices",
-            "payments",
-            "payment_allocations__treasury_movement",
-        ).order_by()
+        return (
+            SaleOrder.objects.select_related("customer")
+            .prefetch_related(
+                "lines__product",
+                "invoices",
+                "payments",
+                "payment_allocations__treasury_movement",
+            )
+            .order_by()
+        )
 
     @staticmethod
     def get_customer_name_suggestions(q):
@@ -140,6 +155,7 @@ class SaleOrderSelector:
         return SaleOrder.objects.filter(credit_assignment_origin__isnull=False).order_by(
             "-date", "-created_at"
         )
+
     @staticmethod
     def get_cancel_impact(order: SaleOrder) -> dict:
         action_kind = "soft_cancel" if order.status == "DRAFT" else "full_annul"
@@ -200,16 +216,20 @@ class SaleOrderSelector:
         if invoices is None:
             invoices = InvoicingService.invoices_of(order)
         for inv in invoices:
-            summary["notes" if inv.dte_type in note_types else "invoices"].append(invoice_summary(inv))
+            summary["notes" if inv.dte_type in note_types else "invoices"].append(
+                invoice_summary(inv)
+            )
         for deliv in order.deliveries.all():
             if getattr(deliv, "related_note_id", None) is not None:
                 continue
-            summary["deliveries"].append({
-                "id": deliv.id,
-                "display_id": deliv.display_id,
-                "status": deliv.status,
-                "date": deliv.delivery_date,
-            })
+            summary["deliveries"].append(
+                {
+                    "id": deliv.id,
+                    "display_id": deliv.display_id,
+                    "status": deliv.status,
+                    "date": deliv.delivery_date,
+                }
+            )
         return summary
 
 
@@ -239,11 +259,13 @@ class SaleDeliverySelector:
     def get_base_queryset():
         from .models import SaleDelivery
 
-        return SaleDelivery.objects.select_related(
-            "sale_order__customer", "warehouse", "related_note"
-        ).prefetch_related(
-            "lines__product", "lines__uom", "lines__sale_line", "lines__stock_move"
-        ).all()
+        return (
+            SaleDelivery.objects.select_related("sale_order__customer", "warehouse", "related_note")
+            .prefetch_related(
+                "lines__product", "lines__uom", "lines__sale_line", "lines__stock_move"
+            )
+            .all()
+        )
 
 
 def invoice_summary(inv) -> dict:

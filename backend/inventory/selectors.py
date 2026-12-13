@@ -56,7 +56,9 @@ def products_with_availability_data() -> QuerySet:
     """
     from production.models import BillOfMaterials, BillOfMaterialsLine
 
-    components = Product.objects.annotate(annotated_current_stock=_current_stock()).select_related("uom")
+    components = Product.objects.annotate(annotated_current_stock=_current_stock()).select_related(
+        "uom"
+    )
     active_boms = (
         BillOfMaterials.objects.filter(active=True)
         .order_by("id")
@@ -69,9 +71,8 @@ def products_with_availability_data() -> QuerySet:
             )
         )
     )
-    return (
-        Product.objects.annotate(annotated_current_stock=_current_stock())
-        .prefetch_related(Prefetch("boms", queryset=active_boms))
+    return Product.objects.annotate(annotated_current_stock=_current_stock()).prefetch_related(
+        Prefetch("boms", queryset=active_boms)
     )
 
 
@@ -164,9 +165,13 @@ def list_products(*, user, params: dict) -> QuerySet:
             queryset=BillOfMaterialsLine.objects.select_related("uom").prefetch_related(
                 Prefetch(
                     "component",
-                    queryset=Product.objects.filter(is_active=True).annotate(
-                        annotated_current_stock=Coalesce(Sum("stocks__quantity"), Value(0, output_field=DecimalField()))
-                    ).select_related("uom"),
+                    queryset=Product.objects.filter(is_active=True)
+                    .annotate(
+                        annotated_current_stock=Coalesce(
+                            Sum("stocks__quantity"), Value(0, output_field=DecimalField())
+                        )
+                    )
+                    .select_related("uom"),
                 )
             ),
         )
@@ -225,7 +230,8 @@ def get_product_base_queryset(*, user) -> QuerySet:
                 .select_related("uom", "category")
                 .annotate(annotated_current_stock=_current_stock())
                 .prefetch_related(
-                    "attribute_values", "attribute_values__attribute",
+                    "attribute_values",
+                    "attribute_values__attribute",
                     *pricing_read_prefetches(),
                 ),
             ),
@@ -311,10 +317,18 @@ def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:
         row["product_id"]: row
         for row in moves_qs.values("product_id").annotate(
             moves_in=Sum(
-                Case(When(quantity__gt=0, then=F("quantity")), default=Value(0), output_field=DecimalField())
+                Case(
+                    When(quantity__gt=0, then=F("quantity")),
+                    default=Value(0),
+                    output_field=DecimalField(),
+                )
             ),
             moves_out=Sum(
-                Case(When(quantity__lt=0, then=F("quantity")), default=Value(0), output_field=DecimalField())
+                Case(
+                    When(quantity__lt=0, then=F("quantity")),
+                    default=Value(0),
+                    output_field=DecimalField(),
+                )
             ),
         )
     }
@@ -438,7 +452,9 @@ class ProductSelector:
         if product.has_variants:
             product_ids += list(product.variants.values_list("id", flat=True))
         used_in_production = (
-            BillOfMaterialsLine.objects.filter(component_id__in=product_ids, bom__active=True).exists()
+            BillOfMaterialsLine.objects.filter(
+                component_id__in=product_ids, bom__active=True
+            ).exists()
             or ProductionConsumption.objects.filter(product_id__in=product_ids).exists()
         )
 
@@ -532,7 +548,9 @@ class SubscriptionSelector:
 
         from .models import Subscription
 
-        queryset = Subscription.objects.all().select_related("product", "supplier").order_by("-created_at")
+        queryset = (
+            Subscription.objects.all().select_related("product", "supplier").order_by("-created_at")
+        )
 
         status_filter = params.get("status")
         if status_filter:
@@ -554,6 +572,7 @@ class SubscriptionSelector:
                 pass
 
         from django.utils.dateparse import parse_date
+
         date_from = params.get("date_from")
         if date_from and (d := parse_date(date_from)):
             queryset = queryset.filter(start_date__gte=d)
