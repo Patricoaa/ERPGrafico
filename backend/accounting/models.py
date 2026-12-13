@@ -901,31 +901,6 @@ class AccountingSettings(TimeStampedModel):
         ),
     )
 
-    # Subscription Products Accounts
-    default_subscription_expense_account = models.ForeignKey(
-        Account,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="settings_subscription_expense",
-        verbose_name=_("Default Expense - Suscripciones (SUBSCRIPTION)"),
-        help_text=_(
-            "Cuenta de gasto usada por defecto para productos de tipo suscripción (ej: 5.1.04)."
-        ),
-    )
-
-    default_subscription_revenue_account = models.ForeignKey(
-        Account,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="settings_subscription_revenue",
-        verbose_name=_("Default Revenue - Suscripciones (SUBSCRIPTION)"),
-        help_text=_(
-            "Cuenta de ingreso usada por defecto para productos de tipo suscripción (ej: 4.1.03)."
-        ),
-    )
-
     # Adjustment Accounts
     adjustment_income_account = models.ForeignKey(
         Account,

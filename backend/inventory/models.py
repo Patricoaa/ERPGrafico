@@ -464,117 +464,6 @@ class Product(models.Model):
 
     # Delivery Configuration
 
-    # Subscription / Recurrence Configuration
-    class RecurrencePeriod(models.TextChoices):
-        MONTHLY = "MONTHLY", _("Mensual")
-        QUARTERLY = "QUARTERLY", _("Trimestral")
-        SEMIANNUAL = "SEMIANNUAL", _("Semestral")
-        ANNUAL = "ANNUAL", _("Anual")
-        WEEKLY = "WEEKLY", _("Semanal")
-
-    recurrence_period = models.CharField(
-        _("Período de Recurrencia"),
-        max_length=20,
-        choices=RecurrencePeriod.choices,
-        null=True,
-        blank=True,
-        help_text=_("Frecuencia de facturación/renovación para productos de tipo Suscripción"),
-    )
-    renewal_notice_days = models.PositiveIntegerField(
-        _("Días de Aviso Renovación"),
-        default=30,
-        help_text=_("Días de anticipación para avisar sobre la renovación del servicio"),
-    )
-    is_variable_amount = models.BooleanField(
-        _("Monto Variable"),
-        default=False,
-        help_text=_("Indica si el costo mensual varía (ej: luz, agua)"),
-    )
-
-    # Payment Day Configuration
-    class PaymentDayType(models.TextChoices):
-        INTERVAL = "INTERVAL", _("Cada N días")
-        FIXED_DAY = "FIXED_DAY", _("Día fijo del mes")
-
-    payment_day_type = models.CharField(
-        _("Tipo de Fecha de Pago"),
-        max_length=20,
-        choices=PaymentDayType.choices,
-        null=True,
-        blank=True,
-        help_text=_("Define si el pago es cada N días o un día fijo del mes"),
-    )
-    payment_day = models.PositiveIntegerField(
-        _("Día de Pago"),
-        null=True,
-        blank=True,
-        help_text=_("Día del mes para pago (1-31). Solo aplica si payment_day_type es FIXED_DAY"),
-    )
-    payment_interval_days = models.PositiveIntegerField(
-        _("Intervalo de Días"),
-        null=True,
-        blank=True,
-        help_text=_("Cantidad de días entre pagos. Solo aplica si payment_day_type es INTERVAL"),
-    )
-
-    # Invoice Configuration
-    class DefaultInvoiceType(models.TextChoices):
-        FACTURA = "FACTURA", _("Factura")
-        BOLETA = "BOLETA", _("Boleta")
-
-    default_invoice_type = models.CharField(
-        _("Tipo de Documento por Defecto"),
-        max_length=20,
-        choices=DefaultInvoiceType.choices,
-        null=True,
-        blank=True,
-        help_text=_("Tipo de documento a usar en renovaciones automáticas"),
-    )
-
-    # Direct Activation Fields
-    subscription_supplier = models.ForeignKey(
-        "contacts.Contact",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="subscription_products",
-        verbose_name=_("Proveedor de Suscripción"),
-        help_text=_("Proveedor para activar la suscripción automáticamente"),
-    )
-    subscription_amount = models.DecimalField(
-        _("Monto de Suscripción"),
-        max_digits=12,
-        decimal_places=0,
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(0)],
-        help_text=_("Monto mensual/periódico de la suscripción"),
-    )
-    subscription_start_date = models.DateField(
-        _("Fecha de Inicio"),
-        null=True,
-        blank=True,
-        help_text=_("Fecha de inicio de la suscripción (default: hoy)"),
-    )
-    auto_activate_subscription = models.BooleanField(
-        _("Activar Suscripción Automáticamente"),
-        default=False,
-        help_text=_("Si está activo, crea el registro de suscripción al guardar el producto"),
-    )
-
-    # Contract Duration
-    is_indefinite = models.BooleanField(
-        _("Suscripción Indefinida"),
-        default=True,
-        help_text=_("Si está activo, la suscripción no tiene fecha de finalización"),
-    )
-    contract_end_date = models.DateField(
-        _("Fecha de Finalización del Contrato"),
-        null=True,
-        blank=True,
-        help_text=_("Fecha en que finaliza el contrato (solo si no es indefinida)"),
-    )
-
     # Inventory Tracking Control
     track_inventory = models.BooleanField(
         _("Controlar Stock"),
@@ -709,24 +598,6 @@ class Product(models.Model):
                     "label": "Fabricación",
                     "fields": ["has_bom", "allows_immediate_delivery"],
                 },
-                {
-                    "id": "subscription",
-                    "label": "Suscripción",
-                    "fields": [
-                        "subscription_supplier",
-                        "subscription_amount",
-                        "recurrence_period",
-                        "subscription_start_date",
-                        "auto_activate_subscription",
-                        "is_indefinite",
-                        "contract_end_date",
-                        "default_invoice_type",
-                        "payment_day_type",
-                        "payment_day",
-                        "payment_interval_days",
-                        "renewal_notice_days",
-                    ],
-                },
             ]
         }
         field_config = {
@@ -749,36 +620,6 @@ class Product(models.Model):
             },
             "preferred_supplier": {
                 "visible_if": {"field": "product_type", "in": ["STORABLE", "MANUFACTURABLE"]}
-            },
-            "subscription_supplier": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "subscription_amount": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "subscription_start_date": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "auto_activate_subscription": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "is_indefinite": {"visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}},
-            "contract_end_date": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "default_invoice_type": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "payment_day_type": {"visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}},
-            "payment_day": {"visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}},
-            "payment_interval_days": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "renewal_notice_days": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
-            },
-            "recurrence_period": {
-                "visible_if": {"field": "product_type", "equals": "SUBSCRIPTION"}
             },
         }
 
@@ -1923,6 +1764,21 @@ class Subscription(models.Model):
         CANCELLED = "CANCELLED", _("Cancelada")
         EXPIRED = "EXPIRED", _("Vencida")
 
+    class RecurrencePeriod(models.TextChoices):
+        MONTHLY = "MONTHLY", _("Mensual")
+        QUARTERLY = "QUARTERLY", _("Trimestral")
+        SEMIANNUAL = "SEMIANNUAL", _("Semestral")
+        ANNUAL = "ANNUAL", _("Anual")
+        WEEKLY = "WEEKLY", _("Semanal")
+
+    class PaymentDayType(models.TextChoices):
+        INTERVAL = "INTERVAL", _("Cada N días")
+        FIXED_DAY = "FIXED_DAY", _("Día fijo del mes")
+
+    class DefaultInvoiceType(models.TextChoices):
+        FACTURA = "FACTURA", _("Factura")
+        BOLETA = "BOLETA", _("Boleta")
+
     class Direction(models.TextChoices):
         PURCHASE = "PURCHASE", _("Compra")
         # SALE queda reservado para cobrar servicios recurrentes a clientes (ADR-0215 §6).
@@ -1965,13 +1821,13 @@ class Subscription(models.Model):
     recurrence_period = models.CharField(
         _("Frecuencia"),
         max_length=20,
-        choices=Product.RecurrencePeriod.choices,
-        default=Product.RecurrencePeriod.MONTHLY,
+        choices=RecurrencePeriod.choices,
+        default=RecurrencePeriod.MONTHLY,
     )
     payment_day_type = models.CharField(
         _("Tipo de fecha de pago"),
         max_length=20,
-        choices=Product.PaymentDayType.choices,
+        choices=PaymentDayType.choices,
         null=True,
         blank=True,
     )
@@ -1995,7 +1851,7 @@ class Subscription(models.Model):
     default_invoice_type = models.CharField(
         _("Documento esperado"),
         max_length=20,
-        choices=Product.DefaultInvoiceType.choices,
+        choices=DefaultInvoiceType.choices,
         null=True,
         blank=True,
     )

@@ -10,8 +10,8 @@ from contacts.models import Contact
 from inventory.models import Product, ProductCategory, Subscription
 from inventory.subscription_service import SubscriptionService
 
-Period = Product.RecurrencePeriod
-DayType = Product.PaymentDayType
+Period = Subscription.RecurrencePeriod
+DayType = Subscription.PaymentDayType
 
 
 @pytest.fixture
@@ -130,8 +130,7 @@ def test_amount_change_applies_from_the_next_period(service, supplier):
 def test_product_changes_do_not_touch_contracts(service, supplier):
     sub = _create(service, supplier)
 
-    service.subscription_amount = Decimal("999999")
-    service.recurrence_period = Period.ANNUAL
+    service.name = "Arriendo bodega norte"
     service.save()
 
     sub.refresh_from_db()

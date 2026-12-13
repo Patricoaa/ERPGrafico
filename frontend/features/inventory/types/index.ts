@@ -38,7 +38,7 @@ export interface BaseProduct {
     name: string
     /** Resolved gross price actually charged (inheritance, UoM prices, rules); use this to display variants (ADR-0151) */
     effective_price?: string | number
-    product_type?: 'STORABLE' | 'CONSUMABLE' | 'SERVICE' | 'MANUFACTURABLE' | 'SUBSCRIPTION' | string
+    product_type?: 'STORABLE' | 'SERVICE' | 'MANUFACTURABLE' | string
     image?: string | null
     image_thumbnail?: string | null
     /** Category as object OR as numeric FK */

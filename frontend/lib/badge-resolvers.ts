@@ -226,11 +226,9 @@ interface CategoryEntry {
 
 const CATEGORY_MAP: Record<CategoryDomain, Record<string, CategoryEntry>> = {
     product_type: {
-        'STORABLE': { intent: 'info', label: 'Almacenable' },
-        'CONSUMABLE': { intent: 'warning', label: 'Consumible' },
+        'STORABLE': { intent: 'info', label: 'Bien' },
         'MANUFACTURABLE': { intent: 'success', label: 'Fabricable' },
         'SERVICE': { intent: 'primary', label: 'Servicio' },
-        'SUBSCRIPTION': { intent: 'destructive', label: 'Suscripción' },
     },
     tax_type: {
         'EXEMPT': { intent: 'success', label: 'Exento' },

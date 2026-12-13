@@ -135,9 +135,9 @@ export const productSchema = z.object({
         })).default([]),
     })).default([]),
 }).superRefine((data, ctx) => {
-    // I3 (ADR-0163): un vendible (no suscripción) tiene base; una base fija vale más que 0.
+    // I3 (ADR-0163): un vendible tiene base; una base fija vale más que 0.
     // Una variante no edita su precio aquí (Hereda/Propio/Recargo se editan en la plantilla).
-    if (!data.can_be_sold || data.product_type === 'SUBSCRIPTION' || data.parent_template) return
+    if (!data.can_be_sold || data.parent_template) return
     const base = data.pricing.base
     if (base === null) {
         ctx.addIssue({ code: "custom", path: ["pricing", "base"], message: "Defina un precio base (fijo o abierto)" })
@@ -145,10 +145,10 @@ export const productSchema = z.object({
         ctx.addIssue({ code: "custom", path: ["pricing", "base", "gross"], message: "El precio debe ser mayor a 0" })
     }
 }).refine((data) => {
-    // UoM is required for inventory-tracked products (STORABLE, CONSUMABLE, MANUFACTURABLE)
+    // UoM is required for goods (STORABLE, MANUFACTURABLE)
     // and for SERVICE when can_be_sold is true
     const requiresUom =
-        ['STORABLE', 'CONSUMABLE', 'MANUFACTURABLE'].includes(data.product_type) ||
+        ['STORABLE', 'MANUFACTURABLE'].includes(data.product_type) ||
         (data.product_type === 'SERVICE' && data.can_be_sold);
 
     if (requiresUom && (!data.uom || data.uom === "")) {
@@ -161,7 +161,6 @@ export const productSchema = z.object({
 }).refine((data) => {
     // If can_be_sold is true, sale_uom must be selected
     // EXCEPTION: If has_variants is true, sale_uom might be defined per variant
-    if (data.product_type === 'SUBSCRIPTION') return true;
     if (data.can_be_sold && !data.has_variants && (!data.sale_uom || data.sale_uom === "")) {
         return false;
     }
@@ -174,7 +173,6 @@ export const productSchema = z.object({
     // EXCEPTION: If has_variants is true, this might be handled per variant.
     // However, usually allowed UoMs are global? If the user request implies they are per variant or just hidden, we skip.
     // The user said: "Unidad de medida de venta deberia asignarse a cada variante".
-    if (data.product_type === 'SUBSCRIPTION') return true;
     if (data.can_be_sold && !data.has_variants && (!data.allowed_sale_uoms || data.allowed_sale_uoms.length === 0)) {
         return false;
     }

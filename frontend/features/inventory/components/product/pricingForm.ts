@@ -121,7 +121,7 @@ export function pricingSubmitPayload(
     values: ProductPricingFormValues,
     ctx: PricingSubmitContext,
 ): ProductPricingWrite | Pick<ProductPricingWrite, "base"> | null {
-    if (!ctx.canBeSold || ctx.productType === "SUBSCRIPTION" || ctx.isVariant) return null
+    if (!ctx.canBeSold || ctx.isVariant) return null
     const payload = pricingPayload(values)
     return ctx.knowsAdjustments ? payload : { base: payload.base }
 }

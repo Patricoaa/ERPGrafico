@@ -182,15 +182,6 @@ export function translateFieldName(field: string): string {
     'product_type': 'Tipo de Producto',
     'internal_code': 'Código Interno',
     'has_variants': 'Tiene Variantes',
-    'is_variable_amount': 'Monto Variable',
-    'recurrence_period': 'Período Recurrencia',
-    'renewal_notice_days': 'Días Aviso Renovación',
-    'subscription_supplier': 'Proveedor Suscripción',
-    'subscription_amount': 'Monto Suscripción',
-    'subscription_start_date': 'Inicio Suscripción',
-    'auto_activate_subscription': 'Activar Suscripción Auto.',
-    'is_indefinite': 'Contrato Indefinido',
-    'contract_end_date': 'Fin de Contrato',
     'preferred_supplier': 'Proveedor Preferido',
     'active': 'Activo',
     'list_price_gross': 'Precio de lista',
@@ -413,11 +404,9 @@ export function translateFieldName(field: string): string {
 
 export function translateProductType(type: string): string {
   const map: Record<string, string> = {
-    'CONSUMABLE': 'Consumible',
-    'STORABLE': 'Almacenable',
+    'STORABLE': 'Bien',
     'MANUFACTURABLE': 'Fabricable',
     'SERVICE': 'Servicio',
-    'SUBSCRIPTION': 'Suscripción',
   }
   return map[type.toUpperCase()] || type
 }

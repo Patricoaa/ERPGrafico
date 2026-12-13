@@ -115,7 +115,7 @@ Implemented via **Django Channels (bidirectional WebSocket)** and **SSE (unidire
 Resumen para orientación:
 
 - **GenericForeignKey** en `JournalEntry`, `TreasuryMovement`, `Invoice` reemplaza FKs explícitas hacia documentos origen. Cargar siempre con `select_related('source_content_type')` para evitar N+1.
-- **ProductTypeStrategy** (`inventory/strategies/product_type.py`) elimina los `if product.product_type == ...`: 5 tipos (CONSUMABLE, STORABLE, MANUFACTURABLE, SERVICE, SUBSCRIPTION) con tabla de capacidades en el ADR.
+- **ProductTypeStrategy** (`inventory/strategies/product_type.py`) elimina los `if product.product_type == ...`: 3 tipos (STORABLE «Bien», MANUFACTURABLE, SERVICE; [ADR-0215](adr/0215-tipos-de-producto-por-atributo-y-contrato-recurrente.md)). El Bien sin control de stock usa `UntrackedGoodsStrategy`.
 - **ProductManufacturingProfile** (T-44) se eliminó en la fase 4 del #402 ([ADR-0204](adr/0204-modo-de-cumplimiento-por-linea.md)): los campos `mfg_*` viven en `Product`.
 - **Columnas legacy** (FKs directos en `JournalEntry`, `TreasuryMovement`, `Invoice`) siguen en DB pero ya no reciben writes. Migration de eliminación pendiente — ver ADR-0016 §"Deprecation window".
 

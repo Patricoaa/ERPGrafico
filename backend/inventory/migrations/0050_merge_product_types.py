@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from django.db import migrations, models
+from django.db import connection, migrations, models
 from django.utils import timezone
 
 REASON = "ADR-0215: tipos de producto unificados"
@@ -43,22 +43,41 @@ class Report:
         return out
 
 
-def _account_overrides(settings) -> dict[str, int]:
-    """Cuentas de suscripción que difieren de las de servicio (lo que se perdería)."""
-    if settings is None:
-        return {}
+def _account_overrides(apps) -> dict[str, int]:
+    """Cuentas de suscripción que difieren de las de servicio (lo que se perdería).
 
-    def pick(*names):
-        return next((getattr(settings, f"{n}_id", None) for n in names if getattr(settings, f"{n}_id", None)), None)
+    Lee las columnas de la tabla y no del modelo: el comando corre con el modelo vivo, que
+    ya no tiene las cuentas de suscripción (accounting 0058 las borra después).
+    """
+    table = apps.get_model("accounting", "AccountingSettings")._meta.db_table
+    with connection.cursor() as cursor:
+        present = {c.name for c in connection.introspection.get_table_description(cursor, table)}
+        names = [
+            f"default_{kind}_{side}_account_id"
+            for kind in ("subscription", "service")
+            for side in ("expense", "revenue")
+        ] + ["default_expense_account_id", "default_revenue_account_id"]
+        cols = [n for n in names if n in present]
+        q = connection.ops.quote_name
+        # Identificadores de una lista fija (columnas presentes y la tabla del modelo).
+        sql = f"SELECT {', '.join(map(q, cols))} FROM {q(table)} ORDER BY id LIMIT 1"  # noqa: S608
+        cursor.execute(sql)
+        row = cursor.fetchone()
+    if row is None:
+        return {}
+    values = dict(zip(cols, row, strict=True))
+
+    def pick(*keys):
+        return next((values[k] for k in keys if values.get(k)), None)
 
     pairs = {
         "expense_account_id": (
-            pick("default_subscription_expense_account", "default_expense_account"),
-            pick("default_service_expense_account", "default_expense_account"),
+            pick("default_subscription_expense_account_id", "default_expense_account_id"),
+            pick("default_service_expense_account_id", "default_expense_account_id"),
         ),
         "income_account_id": (
-            pick("default_subscription_revenue_account", "default_revenue_account"),
-            pick("default_service_revenue_account", "default_revenue_account"),
+            pick("default_subscription_revenue_account_id", "default_revenue_account_id"),
+            pick("default_service_revenue_account_id", "default_revenue_account_id"),
         ),
     }
     return {f: sub for f, (sub, svc) in pairs.items() if sub is not None and sub != svc}
@@ -93,7 +112,6 @@ def _history(apps, products) -> None:
 def run(apps, *, dry_run: bool = False) -> Report:
     Product = apps.get_model("inventory", "Product")
     Category = apps.get_model("inventory", "ProductCategory")
-    Settings = apps.get_model("accounting", "AccountingSettings")
     Log = None if dry_run else apps.get_model("inventory", "ProductTypeMigrationLog")
     report = Report()
 
@@ -102,7 +120,7 @@ def run(apps, *, dry_run: bool = False) -> Report:
             Log.objects.create(kind=kind, object_id=object_id, before=before)
 
     # 1. Conservar la cuenta efectiva de las suscripciones.
-    overrides = _account_overrides(Settings.objects.first())
+    overrides = _account_overrides(apps)
     subs = Product.objects.filter(product_type="SUBSCRIPTION")
     new_category: dict[int | None, int] = {}
     if overrides:

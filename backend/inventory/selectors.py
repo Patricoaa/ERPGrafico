@@ -216,7 +216,6 @@ def get_product_base_queryset(*, user) -> QuerySet:
             "parent_template",
             "receiving_warehouse",
             "preferred_supplier",
-            "subscription_supplier",
         )
         .prefetch_related(
             "attribute_values",
@@ -594,9 +593,9 @@ class SubscriptionSelector:
         from django.db.models import Case, Count, DecimalField, F, Sum, When
         from django.utils import timezone
 
-        from .models import Product, Subscription
+        from .models import Subscription
 
-        period = Product.RecurrencePeriod
+        period = Subscription.RecurrencePeriod
         MONTHLY_FACTOR = {
             period.WEEKLY: Decimal("52") / Decimal("12"),
             period.QUARTERLY: Decimal("1") / Decimal("3"),

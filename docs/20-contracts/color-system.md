@@ -188,10 +188,8 @@ bg-{intent}/5      text-{intent}-text    border-{intent}/10
 | Type | Token | Light OKLCH | Intent |
 |------|-------|-------------|--------|
 | `STORABLE` | `info` | `0.45 0.22 280` | Physical inventory (blue = informational) |
-| `CONSUMABLE` | `warning` | `0.90 0.18 95` | Consumable supplies (yellow = caution) |
 | `MANUFACTURABLE` | `success` | `0.65 0.18 145` | Manufactured goods (green = production) |
 | `SERVICE` | `primary` | `0 0 0` | Services (K100 = brand action) |
-| `SUBSCRIPTION` | `destructive` | `0.55 0.24 25` | Recurring billing (red = financial flow) |
 
 These are identifiers, not status signals — they use semantic tokens for visual distinction, not for state meaning. Defined in: `typography-scale.md`.
 

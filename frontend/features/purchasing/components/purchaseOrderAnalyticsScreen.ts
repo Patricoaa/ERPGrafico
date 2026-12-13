@@ -286,7 +286,7 @@ export function buildPurchaseAnalyticsScreen(analyticsData: PurchasingAnalyticsD
                                             type: "chart-card",
                                             config: {
                                                 title: "Top Productos Físicos por Gasto",
-                                                subtitle: "Almacenables, Consumibles y Fabricables más comprados",
+                                                subtitle: "Bienes y fabricables más comprados",
                                                 chart: {
                                                     type: "bar-chart",
                                                     preset: "card",

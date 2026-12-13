@@ -261,11 +261,11 @@ Los colores de tipo de producto en `ProductTypeSelector` son identificadores vis
 
 | Tipo | Token |
 |------|-------|
-| `STORABLE` (Almacenable) | `text-info` |
-| `CONSUMABLE` (Consumible) | `text-warning-text` |
+| `STORABLE` (Bien) | `text-info` |
 | `MANUFACTURABLE` (Fabricable) | `text-success-text` |
 | `SERVICE` (Servicio) | `text-primary` |
-| `SUBSCRIPTION` (Suscripción) | `text-destructive` |
+
+Desde [ADR-0215](../10-architecture/adr/0215-tipos-de-producto-por-atributo-y-contrato-recurrente.md) hay tres tipos: el bien sin stock y el servicio con contrato son atributos.
 
 ---
 

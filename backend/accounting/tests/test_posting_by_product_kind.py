@@ -29,13 +29,11 @@ from purchasing.models import PurchaseLine, PurchaseOrder, PurchaseReceipt, Purc
 SETTING_ACCOUNTS = {
     "default_revenue_account": AccountType.INCOME,
     "default_service_revenue_account": AccountType.INCOME,
-    "default_subscription_revenue_account": AccountType.INCOME,
     "default_expense_account": AccountType.EXPENSE,
     "default_consumable_account": AccountType.EXPENSE,
     "merchandise_cogs_account": AccountType.EXPENSE,
     "manufactured_cogs_account": AccountType.EXPENSE,
     "default_service_expense_account": AccountType.EXPENSE,
-    "default_subscription_expense_account": AccountType.EXPENSE,
     "storable_inventory_account": AccountType.ASSET,
     "manufacturable_inventory_account": AccountType.ASSET,
     "stock_input_account": AccountType.LIABILITY,

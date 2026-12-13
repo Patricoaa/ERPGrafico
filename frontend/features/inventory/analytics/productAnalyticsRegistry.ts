@@ -8,10 +8,8 @@ export type ProductSegment =
     | "MANUFACTURABLE_STOCKED"
     | "MANUFACTURABLE_ON_DEMAND"
     | "SERVICE"
-    | "SUBSCRIPTION"
     | "INPUT"
     | "STORABLE"
-    | "CONSUMABLE"
 
 export interface ProductCapabilities {
     sells: boolean

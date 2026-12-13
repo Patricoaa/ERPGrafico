@@ -9,7 +9,7 @@ import { ActionConfirmModal, AnalyticsPanelContent, type BulkAction } from '@/co
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { toPage } from '@/lib/pagination'
 import { ProductDrawer } from "./ProductDrawer"
-import { Plus, AlertTriangle } from "lucide-react"
+import { Plus } from "lucide-react"
 import { toast } from "sonner"
 import { Archive as ArchiveIcon } from "lucide-react"
 import { ArchivingRestrictionsModal } from "./ArchivingRestrictionsModal"
@@ -148,11 +148,7 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
 
         try {
             await updateProduct({ id: targetProduct.id, payload: { is_active: !targetProduct.is_active } })
-            toast.success(`Producto ${isArchiving ? 'archivado' : 'restaurar'} correctamente.`, {
-                description: targetProduct.product_type === 'SUBSCRIPTION'
-                    ? `Las suscripciones asociadas han sido ${isArchiving ? 'ocultas' : 'restauradas en la lista'}.`
-                    : undefined
-           })
+            toast.success(`Producto ${isArchiving ? 'archivado' : 'restaurar'} correctamente.`)
             setIsRestrictionsDialogOpen(false)
             setIsConfirmModalOpen(false)
         } catch (error: unknown) {
@@ -311,22 +307,6 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
                             ¿Está seguro de que desea {currentArchivingProduct?.is_active ? "archivar" : "restaurar"} el producto{" "}
                             <strong>{currentArchivingProduct?.name}</strong>?
                         </p>
-
-                        {currentArchivingProduct?.is_active && currentArchivingProduct?.product_type === 'SUBSCRIPTION' && (
-                            <div className="bg-warning/10 border border-warning/10 p-3 rounded-md flex gap-3 text-warning-text">
-                                <AlertTriangle className="h-5 w-5 shrink-0" />
-                                <div className="text-xs">
-                                    <p className="font-bold mb-1">Impacto en Suscripciones</p>
-                                    <p>Al archivar este producto, sus suscripciones activas/pausadas se ocultarán del gestor hasta que el producto sea restaurado.</p>
-                                </div>
-                            </div>
-                        )}
-
-                        {!currentArchivingProduct?.is_active && currentArchivingProduct?.product_type === 'SUBSCRIPTION' && (
-                            <p className="text-xs bg-primary/10 text-primary p-2 rounded-md">
-                                Al restaurar el producto, sus suscripciones volverán a aparecer en el gestor central.
-                            </p>
-                        )}
                     </div>
                 }
             />

@@ -43,7 +43,6 @@ def _make_product(index: int) -> Product:
         purchase_uom=uom,
         receiving_warehouse=Warehouse.objects.create(name=f"Bodega {index}", code=f"WH-{index}"),
         preferred_supplier=supplier,
-        subscription_supplier=supplier,
     )
 
 

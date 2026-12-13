@@ -64,16 +64,11 @@ def accounts(db):
         "default_consumable_account",
         "default_expense_account",
         "default_service_expense_account",
-        "default_subscription_expense_account",
         "merchandise_cogs_account",
         "manufactured_cogs_account",
     ):
         setattr(settings, field, expense)
-    for field in (
-        "default_revenue_account",
-        "default_service_revenue_account",
-        "default_subscription_revenue_account",
-    ):
+    for field in ("default_revenue_account", "default_service_revenue_account"):
         setattr(settings, field, income)
     with patch("core.cache.invalidate_singleton"):
         settings.save()

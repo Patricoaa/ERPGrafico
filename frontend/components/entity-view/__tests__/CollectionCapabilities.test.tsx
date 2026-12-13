@@ -125,7 +125,7 @@ describe("grouping", () => {
         }
 
         render(<TaggedHarness />)
-        expect(screen.getAllByRole("rowheader").map((g) => g.textContent)).toEqual(["Almacenable (2)", "Servicio (1)"])
+        expect(screen.getAllByRole("rowheader").map((g) => g.textContent)).toEqual(["Bien (2)", "Servicio (1)"])
     })
 
     it("warns when grouping shows fewer rows than the server total", () => {

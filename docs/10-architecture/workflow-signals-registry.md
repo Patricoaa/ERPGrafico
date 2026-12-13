@@ -21,7 +21,6 @@ Central registry for all Django signals in ERPGrafico. Purpose: maintain loose c
 | `pre_save` | `inventory` | `Product` | `inventory` | `product_pre_save` | Any save | Captures `_old_cost_price` and `_old_sale_price` for change detection in `product_post_save`. |
 | `post_save` | `inventory` | `Product` | `inventory` | `product_post_save` | Cost or sale price changed | Queues `check_product_margin_task` async via Celery. |
 | `post_save` | `inventory` | `StockMove` | `inventory` | `handle_stock_move_updates` | Any save | Resets `cost_price` to 0 when `qty_on_hand <= 0`. Invalidates report cache. |
-| `post_save` | `inventory` | `Product` | `inventory` | `product_subscription_sync` | `product_type == SUBSCRIPTION` | On create: auto-activates subscription if enabled. On update: syncs amount/period/end_date to all active subscriptions. |
 | `post_save` | `tax` | `TaxPeriod` | `billing` | `mark_invoices_as_closed` | `status == CLOSED` or `OPEN` | Sets `tax_period_closed` flag on affected invoices to prevent modifications. |
 | `post_save` | `tax` | `AccountingPeriod` | `accounting` | `mark_journal_entries_as_closed` | `status == CLOSED` or `OPEN` | Sets `period_closed` flag on affected JournalEntries. |
 | `pre_save` | `treasury` | `PaymentTerminalProvider` | `treasury` | `_capture_provider_previous_bridge` | Any save | Captures previous `bank_treasury_account_id` for change detection. |

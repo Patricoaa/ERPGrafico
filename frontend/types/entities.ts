@@ -11,10 +11,8 @@
 
 export type ProductType =
     | 'STORABLE'
-    | 'CONSUMABLE'
     | 'SERVICE'
     | 'MANUFACTURABLE'
-    | 'SUBSCRIPTION'
 
 export interface ProductAttributeValue {
     id: number
@@ -75,20 +73,6 @@ export interface Product {
     variant_display_name?: string
     has_active_bom?: boolean
 
-    // Subscription fields
-    recurrence_period?: string
-    renewal_notice_days?: number
-    is_variable_amount?: boolean
-    payment_day_type?: string
-    payment_day?: number
-    payment_interval_days?: number
-    default_invoice_type?: string
-    subscription_supplier?: number | { id: number; name: string }
-    subscription_amount?: number
-    subscription_start_date?: string
-    auto_activate_subscription?: boolean
-    is_indefinite?: boolean
-    contract_end_date?: string
 
     // BOM
     boms?: ProductBOM[]

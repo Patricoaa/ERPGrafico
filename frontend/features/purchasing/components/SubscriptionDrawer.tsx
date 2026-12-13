@@ -128,7 +128,7 @@ export function SubscriptionDrawer({ open, onOpenChange, subscription, productId
                                         required
                                         value={field.value}
                                         onChange={(v) => field.onChange(v ?? "")}
-                                        productTypes={["SERVICE", "SUBSCRIPTION"]}
+                                        productTypes={["SERVICE"]}
                                         canBePurchased
                                         context="purchase"
                                         disabled={editing || !!productId}

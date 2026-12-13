@@ -20,8 +20,8 @@ from django.utils import timezone
 from .models import Product, Subscription
 from .product_traits import is_service
 
-Period = Product.RecurrencePeriod
-DayType = Product.PaymentDayType
+Period = Subscription.RecurrencePeriod
+DayType = Subscription.PaymentDayType
 
 PERIOD_DELTA = {
     Period.WEEKLY: relativedelta(weeks=1),
@@ -153,8 +153,7 @@ class SubscriptionService:
     ) -> Subscription:
         """Contrato cuyo primer período ya cubre una OC existente (la recepción que lo inicia).
 
-        La configuración de pago parte de la del producto (hasta que el producto deje de
-        tenerla, ADR-0215 fase 2).
+        Nace mensual y con monto fijo; el calendario se ajusta luego en el contrato.
         """
         sub = Subscription(
             product=product,
@@ -163,13 +162,7 @@ class SubscriptionService:
             amount=amount,
             currency=currency,
             notes=note,
-            recurrence_period=product.recurrence_period or Period.MONTHLY,
-            is_variable_amount=product.is_variable_amount,
-            payment_day_type=product.payment_day_type,
-            payment_day=product.payment_day,
-            payment_interval_days=product.payment_interval_days,
-            renewal_notice_days=product.renewal_notice_days,
-            default_invoice_type=product.default_invoice_type,
+            recurrence_period=Period.MONTHLY,
         )
         SubscriptionService._validate(sub)
         sub.next_period_date = SubscriptionService.next_due_date(sub, start_date)

@@ -26,7 +26,7 @@ const isAutoIssuedSaleDte = (inv: Record<string, unknown>) => isDteClassAutoIssu
 
 const isCorrectableDte = (inv: Record<string, unknown>) => CORRECTABLE_DTE_TYPES.includes(inv.dte_type as string)
 const isPostedCorrectableDte = (inv: Record<string, unknown>) => isCorrectableDte(inv) && inv.status === 'POSTED'
-const NON_STOCK_PRODUCT_TYPES = new Set(['SERVICE', 'SUBSCRIPTION', 'CONSUMABLE'])
+const NON_STOCK_PRODUCT_TYPES = new Set(['SERVICE'])
 
 const isStockReturnableLine = (line: Record<string, unknown>): boolean => {
     const productObj = typeof line.product === 'object' && line.product !== null

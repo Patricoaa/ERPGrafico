@@ -43,8 +43,6 @@ def accounts(accounting_settings):
     accounting_settings.default_expense_account = expense
     accounting_settings.default_service_revenue_account = income
     accounting_settings.default_service_expense_account = expense
-    accounting_settings.default_subscription_revenue_account = income
-    accounting_settings.default_subscription_expense_account = expense
     accounting_settings.merchandise_cogs_account = expense
     accounting_settings.manufactured_cogs_account = expense
     with patch("core.cache.invalidate_singleton"):

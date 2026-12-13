@@ -36,9 +36,11 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
     const isMfg = productType === 'MANUFACTURABLE'
 
     // Determine if switch is disabled based on requirements
-    const isSwitchDisabled = productType === 'STORABLE' || productType === 'CONSUMABLE' || productType === 'SERVICE' || frozenFieldsOf(initialData).has('track_inventory')
+    // ADR-0215: un Bien puede no llevar stock (el antiguo consumible); el switch lo decide
+    // mientras el campo no esté congelado por uso.
+    const isSwitchDisabled = productType !== 'STORABLE' || frozenFieldsOf(initialData).has('track_inventory')
 
-    const showControlSection = !isService && Boolean(trackInventory)
+    const showControlSection = !isService && (Boolean(trackInventory) || productType === 'STORABLE')
 
     return (
         <div className={cn("space-y-10", fadeInClass({ duration: 500 }))}>
@@ -131,7 +133,9 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                         {!isMfg && (
                                             <LabeledSwitch
                                                 label="Seguimiento de Inventario"
-                                                description="Habilita el control de existencias y movimientos para este producto."
+                                                description={field.value
+                                                    ? "Controla existencias y movimientos de este bien."
+                                                    : "Sin stock: se compra y se registra como gasto (insumos, artículos de oficina)."}
                                                 checked={field.value}
                                                 onCheckedChange={(val) => {
                                                     requestAnimationFrame(() => {
@@ -145,6 +149,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                             />
                                         )}
 
+                                        {Boolean(trackInventory) && (
                                         <div className={fadeInClass({ from: "top", duration: 400 })}>
                                             <FormStack>
                                                 <FormField
@@ -193,6 +198,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                                 )}
                                             </FormStack>
                                         </div>
+                                        )}
                                     </FormStack>
                                 )}
                             />

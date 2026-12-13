@@ -19,6 +19,15 @@ Definitive vocabulary. When a term appears in code or docs, use this meaning —
 | **WorkOrder** | Production job on shop floor, linked to SaleOrder | `production.WorkOrder` |
 | **Order hub** | Frontend aggregate view over the 3 above — NOT a backend entity | `features/orders` only |
 
+## Products (UI terms — Spanish, canonical; ADR-0215)
+
+| UI term | Definition | Backend entity |
+|---------|------------|----------------|
+| **Bien** | Physical good. With stock control it moves inventory; without it (insumos, artículos de oficina) it is bought and expensed. Replaces «Almacenable» and «Consumible» | `Product.Type.STORABLE` (+ `track_inventory`) |
+| **Fabricable** | Good made in-house from a BOM | `Product.Type.MANUFACTURABLE` |
+| **Servicio** | Non-physical product, sold or bought; never holds stock | `Product.Type.SERVICE` |
+| **Contrato (suscripción)** | Recurring agreement with a supplier for a service: generates one purchase order per period. Recurrence lives here, not on the product | `inventory.Subscription` |
+
 ## Financial
 
 | Term | Definition |

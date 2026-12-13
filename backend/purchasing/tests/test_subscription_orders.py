@@ -59,7 +59,7 @@ def _contract(service, supplier, **overrides):
         "supplier": supplier,
         "start_date": date(2026, 3, 1),
         "amount": Decimal("100000"),
-        "recurrence_period": Product.RecurrencePeriod.MONTHLY,
+        "recurrence_period": Subscription.RecurrencePeriod.MONTHLY,
     }
     data.update(overrides)
     return SubscriptionService.create(**data)
