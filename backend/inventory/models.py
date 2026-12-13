@@ -1871,27 +1871,6 @@ class Subscription(models.Model):
         return f"{self.product.name} - {self.supplier.name}"
 
 
-class ProductTypeMigrationLog(models.Model):
-    """Reversa de la migración de tipos de ADR-0215 (consumible y suscripción retirados).
-
-    Una fila por producto o categoría que la migración cambió, con su estado anterior en
-    `before`. Temporal: se elimina en la limpieza de la fase 2 (Task 2.4).
-    """
-
-    class Kind(models.TextChoices):
-        PRODUCT = "PRODUCT", _("Producto")
-        CATEGORY = "CATEGORY", _("Categoría")
-
-    kind = models.CharField(max_length=10, choices=Kind.choices)
-    object_id = models.PositiveIntegerField()
-    before = models.JSONField(default=dict)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        verbose_name = _("Registro de migración de tipos")
-        indexes = [models.Index(fields=["kind", "object_id"], name="ptml_kind_object")]
-
-
 class ProductFavorite(models.Model):
     user = models.ForeignKey(
         "core.User", on_delete=models.CASCADE, related_name="product_favorites"

@@ -54,7 +54,7 @@ def inventory(db):
         for name, cat, kind in [
             ("Resma", papers, "STORABLE"),
             ("Bond", papers, "STORABLE"),
-            ("Tinta", inks, "CONSUMABLE"),
+            ("Tinta", inks, "MANUFACTURABLE"),
         ]
     ]
     for product, day in zip(products, DAYS, strict=True):

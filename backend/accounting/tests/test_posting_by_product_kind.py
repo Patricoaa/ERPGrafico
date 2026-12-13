@@ -1,8 +1,8 @@
 """Caracterización: qué cuenta usa cada clase de producto en cada asiento (ADR-0215, #611).
 
 Fijó la contabilidad antes de decidir por atributo y de retirar CONSUMABLE/SUBSCRIPTION
-(fase 2): el consumible es hoy `goods_untracked` con las mismas cuentas, y la migración
-`inventory.0050` conserva la cuenta efectiva de las suscripciones. Un error conocido se
+(fase 2): el consumible es hoy `goods_untracked` con las mismas cuentas y la suscripción
+es un servicio con contrato. Un error conocido se
 marca `xfail(strict)` con la expectativa correcta, para que el test se voltee al corregirlo.
 
 Clases de producto:
