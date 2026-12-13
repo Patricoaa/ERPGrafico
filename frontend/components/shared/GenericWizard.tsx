@@ -95,8 +95,6 @@ export interface GenericWizardProps extends Omit<BaseModalProps, "children" | "t
      * modal does not jump between steps of different content length.
      */
     stableHeight?: boolean
-    /** Modal only. Paints the step body with the drawer surface (`bg-card`) instead of the dialog background. */
-    cardSurface?: boolean
     /** Extra classes for the center column wrapper */
     bodyClassName?: string
 
@@ -155,7 +153,6 @@ export function GenericWizard({
     footer: footerOverride,
     contentClassName,
     stableHeight = false,
-    cardSurface = false,
     bodyClassName,
     handleRef,
     ...props
@@ -359,6 +356,7 @@ export function GenericWizard({
                 }}
                 title={title}
                 size={size}
+                variant="wizard"
                 showCloseButton={true}
                 {...props}
             >
@@ -469,7 +467,7 @@ export function GenericWizard({
             variant="wizard"
             footer={footer ?? undefined}
             hideScrollArea
-            className={cn(stableHeight && "h-[min(85vh,48rem)]", cardSurface && "bg-card")}
+            className={cn(stableHeight && "h-[min(85vh,48rem)]")}
             {...props}
         >
             {/* Scroll propio: el contenido del paso siempre puede desplazarse dentro del modal. */}

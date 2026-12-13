@@ -156,7 +156,6 @@ export function NewFiscalYearWizard({
             size="xl"
             surface="modal"
             stableHeight
-            cardSurface
         />
     );
 }

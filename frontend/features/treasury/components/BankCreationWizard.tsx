@@ -96,7 +96,7 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
             variant="wizard"
             size="xl"
             hideScrollArea
-            className="h-[min(85vh,48rem)] bg-card"
+            className="h-[min(85vh,48rem)]"
             icon={Landmark}
             title="Nuevo Banco"
             description={

@@ -195,7 +195,6 @@ export function MassPaymentWizard({ open, onOpenChange, resolution, onSuccess }:
             completeButtonLabel="Firmar y Transferir"
             size="xl"
             stableHeight
-            cardSurface
             initialStep={0}
         />
     )

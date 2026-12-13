@@ -514,7 +514,6 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
                 completeButtonLabel="Ejecutar Contabilidad"
                 size="xl"
                 stableHeight
-                cardSurface
                 initialStep={initialResolution?.status === 'DRAFT' ? 1 : 0}
             />
 

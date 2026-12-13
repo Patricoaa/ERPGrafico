@@ -151,6 +151,7 @@ export function ProductAnalyticsModal({
             icon={BarChart3}
             title="Análisis de producto"
             size="xl"
+            className="bg-card"
             hideScrollArea
             contentClassName="overflow-hidden"
         >
