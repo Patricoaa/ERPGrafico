@@ -178,7 +178,7 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
                 onOpenChange={setConfirmingYearReopen}
                 onConfirm={async () => { await reopenFiscalYear(year); reload() }}
                 title={`Reabrir ejercicio ${year}`}
-                description="Se reversa el cierre y los períodos contables del año vuelven a quedar abiertos."
+                description="Se reversan los asientos de cierre y apertura, y se reabren los períodos contables donde están: el último del año y enero del siguiente."
                 confirmText="Reabrir ejercicio"
                 variant="warning"
             />
