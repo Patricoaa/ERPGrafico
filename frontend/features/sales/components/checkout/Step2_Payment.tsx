@@ -26,7 +26,6 @@ export function Step2_Payment({ paymentData, setPaymentData, total, terminalId, 
             checkNumber: data.checkNumber,
             checkBankId: data.checkBankId,
             checkDueDate: data.checkDueDate,
-            installments: data.installments,
             isPending: data.isPending ?? false,
             payments: data.payments,
         } as CheckoutPaymentData)

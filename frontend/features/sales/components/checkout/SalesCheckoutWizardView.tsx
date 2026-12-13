@@ -597,9 +597,6 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 if (paymentData.method === 'CHECK' && paymentData.checkNumber) formData.append('check_number', paymentData.checkNumber)
                 if (paymentData.method === 'CHECK' && paymentData.checkBankId) formData.append('check_bank_id', paymentData.checkBankId.toString())
                 if (paymentData.method === 'CHECK' && paymentData.checkDueDate) formData.append('check_due_date', paymentData.checkDueDate)
-                if (paymentData.installments && paymentData.installments > 1) {
-                    formData.append('installments', paymentData.installments.toString())
-                }
             }
             formData.append('payment_is_pending', paymentData.isPending.toString())
             formData.append('payment_type', 'INBOUND')
