@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.232](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.231...v0.4.232) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **dev:** recarga del backend al editar y media legible en el dev de Oracle ([0be9b09](https://github.com/Patricoaa/ERPGrafico/commit/0be9b09fba1dd6b2deff4b8702e754f4fca08ce6))
+
 ### [0.4.231](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.230...v0.4.231) (2026-12-13)
 
 
