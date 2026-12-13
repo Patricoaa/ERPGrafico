@@ -331,14 +331,18 @@ export { badgeVariants }
  * Badge.Quiet — static dot + text, no fill and no pulse. For states that need no attention in a list
  * (ADR-0207): the colour is carried by the dot, the text stays in the foreground tone.
  *
+ * `xs`/`sm` drop the text to `text-2xs` so the state fits a dense strip (component-contracts.md › StatusBadge);
+ * `md` keeps the default `text-xs`.
+ *
  * @example
  * <Badge.Quiet intent="success">Confirmado</Badge.Quiet>
+ * <Badge.Quiet intent="success" size="xs">Cerrado</Badge.Quiet>
  */
-Badge.Quiet = function BadgeQuiet({ intent = 'neutral', children, className }: BadgeDotProps) {
+Badge.Quiet = function BadgeQuiet({ intent = 'neutral', size = 'md', children, className }: BadgeDotProps) {
     return (
         <span className={cn('inline-flex items-center gap-1.5', className)}>
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOT_COLOR[intent ?? 'neutral'])} />
-            <span className="font-sans text-xs font-medium leading-none text-foreground">{children}</span>
+            <span className={cn('font-sans text-xs font-medium leading-none text-foreground', (size === 'xs' || size === 'sm') && 'text-2xs')}>{children}</span>
         </span>
     )
 }
