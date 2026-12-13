@@ -109,7 +109,6 @@ export function NoteProcessSidebar({
                     showNumbers
                     detailVisibility="both"
                     showCounter={false}
-                    showConnector={false}
                     listClassName="px-2 pt-1 space-y-1.5"
                     collapsed={collapsed}
                     onToggleCollapsed={onToggleCollapsed}

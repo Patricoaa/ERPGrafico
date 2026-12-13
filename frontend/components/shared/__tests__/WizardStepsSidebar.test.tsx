@@ -213,7 +213,7 @@ describe("WizardStepsSidebar — status board rail", () => {
         )
     })
 
-    it("renders a progress bar and progress-aware connector", async () => {
+    it("renders a progress bar", async () => {
         render(
             <WizardStepsSidebar
                 title="Proceso"
@@ -224,7 +224,6 @@ describe("WizardStepsSidebar — status board rail", () => {
         )
         expect(screen.getByTestId("rail-progress")).toHaveAttribute("aria-valuenow", "67")
         expect(screen.getByText("67%")).toBeInTheDocument()
-        expect(screen.getByTestId("step-connector-fill")).toHaveStyle({ height: "67%" })
     })
 
     it("clamps progress above 100", async () => {
@@ -253,9 +252,9 @@ describe("WizardStepsSidebar — status board rail", () => {
         expect(row).toHaveClass("px-3")
     })
 
-    it("renders a sticky header with the connector line in the rail", async () => {
+    it("renders a sticky header and no connector line", async () => {
         render(<WizardStepsSidebar title="Proceso" currentStep={1} steps={baseSteps} />)
-        expect(screen.getByTestId("step-connector").className).toContain("bg-gradient-to-b")
+        expect(screen.queryByTestId("step-connector")).not.toBeInTheDocument()
         const header = screen.getByText("Proceso").closest("[data-rail-header]")
         expect(header).toHaveClass("sticky")
     })
@@ -317,10 +316,6 @@ describe("WizardStepsSidebar — status board rail", () => {
             expect.stringContaining("Productos"),
         )
 
-        // The rail is narrow and the connector is centered.
-        const root = screen.getByRole("list").closest("[data-collapsed]")
-        expect(root).toHaveClass("w-14")
-        expect(screen.getByTestId("step-connector").className).toContain("left-[27px]")
 
         const toggle = screen.getByRole("button", { name: "Expandir etapas" })
         expect(toggle).toHaveAttribute("aria-expanded", "false")
