@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 from django.utils.functional import cached_property
 from rest_framework import serializers
 
+from accounting.models import Account
 from core.crypto import CryptoError
 from core.fiscal_match import FiscalMatchStatus
 from core.serializers.fiscal_match import FiscalMatchRefSerializer
@@ -60,6 +63,37 @@ class BankOptionSerializer(serializers.ModelSerializer):
         model = Bank
         fields = ["id", "name", "code", "is_active"]
         read_only_fields = fields
+
+
+class _OnboardingItemSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    currency = serializers.CharField(max_length=3, default="CLP")
+    account = serializers.PrimaryKeyRelatedField(queryset=Account.objects.all())
+
+
+class OnboardingAccountSerializer(_OnboardingItemSerializer):
+    account_number = serializers.CharField(max_length=50)
+    tenders = serializers.ListField(
+        child=serializers.ChoiceField(choices=["TRANSFER", "CHECK", "DEBIT_CARD"]),
+        required=False,
+    )
+
+
+class OnboardingCardSerializer(_OnboardingItemSerializer):
+    card_number = serializers.CharField(max_length=50)
+    credit_limit = serializers.DecimalField(
+        max_digits=18, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
+    )
+
+
+class BankOnboardingSerializer(serializers.Serializer):
+    """Banco nuevo con sus cuentas corrientes y tarjetas, para crearlo de una vez (ADR-0213)."""
+
+    name = serializers.CharField(max_length=100)
+    code = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    swift_code = serializers.CharField(max_length=11, required=False, allow_blank=True)
+    accounts = OnboardingAccountSerializer(many=True, required=False)
+    cards = OnboardingCardSerializer(many=True, required=False)
 
 
 class PaymentMethodSerializer(EditLockDetailMixin, serializers.ModelSerializer):
@@ -264,6 +298,7 @@ class POSTerminalSerializer(EditLockDetailMixin, serializers.ModelSerializer):
 
     def validate(self, attrs):
         from .validators import TerminalValidator
+
         return TerminalValidator.validate_pos_terminal(self.instance, attrs)
 
 
@@ -347,6 +382,7 @@ class TreasuryMovementListSerializer(serializers.ModelSerializer):
     Includes the treasury-account path and counterparty because the list card/table render
     origin → destination (ADR-0087); without them the UI fell back to generic labels.
     """
+
     account_name = serializers.CharField(source="account.name", read_only=True)
     from_account_name = serializers.CharField(
         source="from_account.name", read_only=True, allow_null=True
@@ -381,15 +417,32 @@ class TreasuryMovementListSerializer(serializers.ModelSerializer):
     class Meta:
         model = TreasuryMovement
         fields = [
-            "id", "display_id", "account", "account_name", "amount", "date",
-            "movement_type", "movement_type_display", "payment_method", "payment_method_display",
-            "status", "is_reconciled", "is_pending_registration", "created_at",
-            "from_account", "from_account_name", "to_account", "to_account_name",
-            "partner_name", "partner_id",
+            "id",
+            "display_id",
+            "account",
+            "account_name",
+            "amount",
+            "date",
+            "movement_type",
+            "movement_type_display",
+            "payment_method",
+            "payment_method_display",
+            "status",
+            "is_reconciled",
+            "is_pending_registration",
+            "created_at",
+            "from_account",
+            "from_account_name",
+            "to_account",
+            "to_account_name",
+            "partner_name",
+            "partner_id",
         ]
+
 
 class TreasuryMovementWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views."""
+
     class Meta:
         model = TreasuryMovement
         fields = [
@@ -415,6 +468,7 @@ class TreasuryMovementWriteSerializer(serializers.ModelSerializer):
             "is_pending_registration",
         ]
         read_only_fields = ["is_reconciled", "is_pending_registration"]
+
 
 class TreasuryMovementSerializer(serializers.ModelSerializer):
     is_editable = IsEditableField()
@@ -503,9 +557,13 @@ class TreasuryMovementSerializer(serializers.ModelSerializer):
         model = TreasuryMovement
         fields = "__all__"
         read_only_fields = [
-            "created_by", "created_at", "history", "is_pending_registration",
+            "created_by",
+            "created_at",
+            "history",
+            "is_pending_registration",
             # ADR-0109: los fija el servicio (anulación / guard de caja POS), nunca la API
-            "cancelled_at", "pos_external_reason",
+            "cancelled_at",
+            "pos_external_reason",
         ]
 
     def get_invoice_display_id(self, obj):
@@ -577,13 +635,45 @@ class TreasuryMovementSerializer(serializers.ModelSerializer):
     def get_document_info(self, obj):
         info = {"type": None, "id": None, "number": None, "label": None, "display_id": None}
         if obj.invoice:
-            info.update({"type": "invoice", "id": obj.invoice.id, "number": obj.invoice.number, "display_id": obj.invoice.display_id, "label": obj.invoice.display_id})
+            info.update(
+                {
+                    "type": "invoice",
+                    "id": obj.invoice.id,
+                    "number": obj.invoice.number,
+                    "display_id": obj.invoice.display_id,
+                    "label": obj.invoice.display_id,
+                }
+            )
         elif obj.purchase_order:
-            info.update({"type": "purchase_order", "id": obj.purchase_order.id, "number": obj.purchase_order.number, "display_id": obj.purchase_order.display_id, "label": obj.purchase_order.display_id})
+            info.update(
+                {
+                    "type": "purchase_order",
+                    "id": obj.purchase_order.id,
+                    "number": obj.purchase_order.number,
+                    "display_id": obj.purchase_order.display_id,
+                    "label": obj.purchase_order.display_id,
+                }
+            )
         elif obj.sale_order:
-            info.update({"type": "sale_order", "id": obj.sale_order.id, "number": obj.sale_order.number, "display_id": obj.sale_order.display_id, "label": obj.sale_order.display_id})
+            info.update(
+                {
+                    "type": "sale_order",
+                    "id": obj.sale_order.id,
+                    "number": obj.sale_order.number,
+                    "display_id": obj.sale_order.display_id,
+                    "label": obj.sale_order.display_id,
+                }
+            )
         elif obj.journal_entry:
-            info.update({"type": "journal_entry", "id": obj.journal_entry.id, "number": obj.journal_entry.number, "display_id": obj.journal_entry.display_id, "label": obj.journal_entry.display_id})
+            info.update(
+                {
+                    "type": "journal_entry",
+                    "id": obj.journal_entry.id,
+                    "number": obj.journal_entry.number,
+                    "display_id": obj.journal_entry.display_id,
+                    "label": obj.journal_entry.display_id,
+                }
+            )
         return info if info["type"] else None
 
     def get_bank_statement_info(self, obj):
@@ -636,7 +726,15 @@ class POSSessionTerminalSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = POSTerminal
-        fields = ["id", "name", "code", "location", "is_active", "payment_terminal_device", "payment_terminal_device_name"]
+        fields = [
+            "id",
+            "name",
+            "code",
+            "location",
+            "is_active",
+            "payment_terminal_device",
+            "payment_terminal_device_name",
+        ]
         read_only_fields = fields
 
 
@@ -665,7 +763,9 @@ class POSSessionSerializer(serializers.ModelSerializer):
 
     def get_opener_mode(self, obj):
         """Modo de caja de quien abrió: el que hereda quien se une (ADR-0195)."""
-        cached = getattr(obj, "opener_devices", None)  # precargado por la vista (sin consulta por fila)
+        cached = getattr(
+            obj, "opener_devices", None
+        )  # precargado por la vista (sin consulta por fila)
         if cached is not None:
             return cached[0].mode if cached else obj.Mode.SINGLE
         return obj.mode_for(obj.user)
@@ -723,8 +823,12 @@ class POSOperatorSerializer(serializers.Serializer):
 class IdentifyOperatorSerializer(serializers.Serializer):
     operator_id = serializers.IntegerField()
     tab_key = serializers.CharField(max_length=64)
-    purpose = serializers.ChoiceField(choices=["DRAFT", "CASH_MOVEMENT", "SESSION_CLOSE", "PARTNER_WITHDRAWAL", "DOCUMENT_EDIT"])
-    target_type = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    purpose = serializers.ChoiceField(
+        choices=["DRAFT", "CASH_MOVEMENT", "SESSION_CLOSE", "PARTNER_WITHDRAWAL", "DOCUMENT_EDIT"]
+    )
+    target_type = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
     target_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     # Primera edición: se acepta y se ignora. PIN/tarjeta se validan en una edición posterior.
     credential = serializers.DictField(required=False, allow_null=True, default=None)
@@ -780,6 +884,7 @@ class BankStatementLineSerializer(serializers.ModelSerializer):
 
     def get_reconciliation_group_data(self, obj):
         from .selectors import ReconciliationMatchSelector
+
         return ReconciliationMatchSelector.get_group_data(obj)
 
     class Meta:
@@ -938,7 +1043,9 @@ class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSe
     )
 
     # La API key es solo escritura: gateway_config (con el token cifrado) nunca se expone.
-    api_key = serializers.CharField(write_only=True, required=False, allow_blank=True, trim_whitespace=True)
+    api_key = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, trim_whitespace=True
+    )
     has_api_key = serializers.SerializerMethodField()
     masked_key = serializers.SerializerMethodField()
     # Anotado por `terminal_providers_with_usage`; un proveedor recién creado no lo trae.
@@ -1346,9 +1453,13 @@ class BankLoanSerializer(serializers.ModelSerializer):
             obj._loan_aggregates_cache = {
                 "installments_count": len(installments),
                 "paid_installments_count": paid_count,
-                "outstanding_balance": str((obj.principal - paid_principal).quantize(Decimal("0.01"))),
+                "outstanding_balance": str(
+                    (obj.principal - paid_principal).quantize(Decimal("0.01"))
+                ),
                 "next_due_date": str(pending_sorted[0].due_date) if pending_sorted else None,
-                "next_installment_amount": pending_sorted[0].total_amount if pending_sorted else None,
+                "next_installment_amount": pending_sorted[0].total_amount
+                if pending_sorted
+                else None,
             }
         return obj._loan_aggregates_cache
 
@@ -1507,6 +1618,7 @@ class BankLoanWriteSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         from .validators import LoanValidator
+
         return LoanValidator.validate_bank_loan(attrs)
 
 

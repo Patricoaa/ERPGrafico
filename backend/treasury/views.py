@@ -22,6 +22,7 @@ from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, EditPolicyMixin, GroupedListMixin
 from core.services.grouping import GroupField
 
+from .bank_onboarding_service import BankOnboardingService
 from .deletion_service import BankDeletionService
 from .difference_service import DifferenceService
 from .matching_service import MatchingService
@@ -59,6 +60,7 @@ from .selectors import (
 from .serializers import (
     BankLoanSerializer,
     BankLoanWriteSerializer,
+    BankOnboardingSerializer,
     BankOptionSerializer,
     BankSerializer,
     BankStatementLineSerializer,
@@ -125,6 +127,8 @@ class BankViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         # Edit via POST → change_*
         "archive": "treasury.change_bank",
         "restore": "treasury.change_bank",
+        # Crea también cuentas de tesorería (ADR-0213)
+        "onboard": ("treasury.add_bank", "treasury.add_treasuryaccount"),
     }
 
     def _limited_read(self):
@@ -152,6 +156,17 @@ class BankViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         if self._limited_read():
             qs = qs.prefetch_related(None)  # no se leen los ejecutivos
         return apply_archivo_is_active_filter(qs, self.request, self.action)
+
+    @action(detail=False, methods=["post"])
+    def onboard(self, request):
+        """Alta de banco con sus cuentas y tarjetas, en una sola transacción (ADR-0213)."""
+        payload = BankOnboardingSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            bank = BankOnboardingService.onboard(payload.validated_data, created_by=request.user)
+        except ValidationError as e:
+            return Response({"detail": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(BankSerializer(bank).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["get"])
     def overview(self, request, pk=None):

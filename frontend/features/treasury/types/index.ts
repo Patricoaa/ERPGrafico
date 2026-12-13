@@ -430,6 +430,24 @@ export interface BankCreatePayload {
 
 export type BankUpdatePayload = Partial<BankCreatePayload>
 
+/** New bank with its checking accounts and cards, created in one transaction (ADR-0213). */
+export interface BankOnboardingPayload extends BankCreatePayload {
+    accounts: {
+        name: string
+        account_number: string
+        currency: string
+        account: number
+        tenders: string[]
+    }[]
+    cards: {
+        name: string
+        card_number: string
+        currency: string
+        account: number
+        credit_limit: number | null
+    }[]
+}
+
 export interface PaymentMethodCreatePayload {
     name: string
     method_type: PaymentMethodType
