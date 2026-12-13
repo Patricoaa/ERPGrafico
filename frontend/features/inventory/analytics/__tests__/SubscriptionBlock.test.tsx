@@ -38,7 +38,7 @@ function subs(over: Partial<ProductSubscriptionAnalysis> = {}): ProductSubscript
         },
         subscriptions: [{
             id: 1, supplier: "Nube Hosting", status: "ACTIVE", amount: 1000, frequency: "MONTHLY", annualized: 12000,
-            next_payment_date: "2026-12-15", days_to_payment: 25, end_date: null, days_to_end: null,
+            next_period_date: "2026-12-15", days_to_next_period: 25, end_date: null, days_to_end: null,
             last_payment: { date: "2026-11-15", amount: 1200 }, change_pct: 20, differs_from_amount: true,
         }],
         payments: [{ date: "2026-11-15", supplier: "Nube Hosting", amount: 1200, change_pct: 20 }],

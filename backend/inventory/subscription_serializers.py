@@ -1,12 +1,12 @@
 from rest_framework import serializers
 
-from .models import Subscription
+from contacts.models import Contact
+
+from .models import Product, Subscription
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
-    """
-    Serializer for Subscription model with enriched data for management UI.
-    """
+    """Contrato recurrente para la lista y la ficha (ADR-0215): todo sale del contrato."""
 
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
@@ -17,17 +17,11 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     )
     status_display = serializers.CharField(source="get_status_display", read_only=True)
 
-    # Payment configuration from product
-    payment_day_type = serializers.CharField(source="product.payment_day_type", read_only=True)
-    payment_day = serializers.IntegerField(source="product.payment_day", read_only=True)
-    payment_interval_days = serializers.IntegerField(
-        source="product.payment_interval_days", read_only=True
-    )
-
     class Meta:
         model = Subscription
         fields = [
             "id",
+            "direction",
             "product",
             "product_name",
             "product_code",
@@ -36,8 +30,9 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             "supplier_id",
             "start_date",
             "end_date",
-            "next_payment_date",
+            "next_period_date",
             "amount",
+            "is_variable_amount",
             "currency",
             "status",
             "status_display",
@@ -46,8 +41,39 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             "payment_day_type",
             "payment_day",
             "payment_interval_days",
+            "renewal_notice_days",
+            "default_invoice_type",
             "notes",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["created_at", "updated_at"]
+        read_only_fields = fields
+
+
+class SubscriptionWriteSerializer(serializers.Serializer):
+    """Entrada del alta y la edición; las reglas las valida `SubscriptionService`."""
+
+    product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all())
+    supplier = serializers.PrimaryKeyRelatedField(queryset=Contact.objects.all())
+    start_date = serializers.DateField()
+    end_date = serializers.DateField(required=False, allow_null=True)
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
+    is_variable_amount = serializers.BooleanField(required=False, default=False)
+    currency = serializers.CharField(required=False, default="CLP", max_length=10)
+    recurrence_period = serializers.ChoiceField(choices=Product.RecurrencePeriod.choices)
+    payment_day_type = serializers.ChoiceField(
+        choices=Product.PaymentDayType.choices, required=False, allow_null=True
+    )
+    payment_day = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1, max_value=31
+    )
+    payment_interval_days = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    renewal_notice_days = serializers.IntegerField(required=False, default=30, min_value=0)
+    default_invoice_type = serializers.ChoiceField(
+        choices=Product.DefaultInvoiceType.choices, required=False, allow_null=True
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class SubscriptionCancelSerializer(serializers.Serializer):
+    at_period_end = serializers.BooleanField(required=False, default=False)

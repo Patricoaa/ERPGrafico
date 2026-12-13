@@ -963,7 +963,7 @@ class WorkflowService:
                     )
                 )
             # Fallback for subscription OC if no rule: notify superusers
-            elif notification_type == "SUBSCRIPTION_OC_CREATED":
+            elif notification_type in ("SUBSCRIPTION_OC_CREATED", "SUBSCRIPTION_ENDING"):
                 from core.models import User
 
                 superusers = User.objects.filter(is_superuser=True)

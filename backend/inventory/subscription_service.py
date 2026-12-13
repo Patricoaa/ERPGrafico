@@ -1,138 +1,259 @@
+"""Contrato recurrente (`Subscription`, ADR-0215): alta, cambios, estados y calendario.
+
+El calendario usa solo datos del contrato. `next_period_date` es la fecha de la próxima
+OC sin generar; avanza cuando la OC se genera (`purchasing.subscription_orders`), no
+cuando se paga.
+"""
+
+from __future__ import annotations
+
 from calendar import monthrange
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from .models import Product, Subscription
+from .product_traits import is_service
+
+Period = Product.RecurrencePeriod
+DayType = Product.PaymentDayType
+
+PERIOD_DELTA = {
+    Period.WEEKLY: relativedelta(weeks=1),
+    Period.MONTHLY: relativedelta(months=1),
+    Period.QUARTERLY: relativedelta(months=3),
+    Period.SEMIANNUAL: relativedelta(months=6),
+    Period.ANNUAL: relativedelta(years=1),
+}
+
+# Campos que el alta y la edición aceptan (el resto lo maneja el servicio).
+EDITABLE = (
+    "supplier",
+    "amount",
+    "is_variable_amount",
+    "currency",
+    "recurrence_period",
+    "payment_day_type",
+    "payment_day",
+    "payment_interval_days",
+    "renewal_notice_days",
+    "default_invoice_type",
+    "end_date",
+    "notes",
+)
+# Cambian el calendario: tras editarlos se recalcula la próxima fecha.
+SCHEDULE_FIELDS = {"recurrence_period", "payment_day_type", "payment_day", "payment_interval_days"}
+
+
+def _on_day(d: date, day: int) -> date:
+    """El día `day` del mes de `d`, o el último si el mes es más corto."""
+    return d.replace(day=min(day, monthrange(d.year, d.month)[1]))
 
 
 class SubscriptionService:
-    """
-    Service for managing subscription-related business logic,
-    particularly intelligent date calculation based on payment configuration.
-    """
+    # ─── Calendario ─────────────────────────────────────────────────────────
 
     @staticmethod
-    def calculate_next_payment_date(subscription: Subscription, from_date=None):
-        """
-        Calculates the next payment date based on the product's payment configuration.
-
-        Supports three modes:
-        1. INTERVAL: Every N days from the last payment
-        2. FIXED_DAY: Specific day of the month (e.g., day 3 of each month)
-        3. Fallback: Uses recurrence_period (MONTHLY, QUARTERLY, etc.)
-
-        Args:
-            subscription: Subscription instance
-            from_date: Optional date to calculate from (defaults to next_payment_date or start_date)
-
-        Returns:
-            date: The calculated next payment date
-        """
-        from_date = from_date or subscription.next_payment_date or subscription.start_date
-        product = subscription.product
-
-        # Case 1: Interval-based (every N days)
-        if product.payment_day_type == Product.PaymentDayType.INTERVAL:
-            days = product.payment_interval_days or 30
-            return from_date + timedelta(days=days)
-
-        # Case 2: Fixed day of the month
-        elif product.payment_day_type == Product.PaymentDayType.FIXED_DAY:
-            # Determine how many months to add based on recurrence_period
-            months_delta = {
-                Product.RecurrencePeriod.WEEKLY: 0,  # Not applicable for fixed day
-                Product.RecurrencePeriod.MONTHLY: 1,
-                Product.RecurrencePeriod.QUARTERLY: 3,
-                Product.RecurrencePeriod.SEMIANNUAL: 6,
-                Product.RecurrencePeriod.ANNUAL: 12,
-            }.get(subscription.recurrence_period, 1)
-
-            # Add months to from_date
-            next_date = from_date + relativedelta(months=months_delta)
-
-            # Adjust to the specific day
-            target_day = product.payment_day or 1
-
-            try:
-                return next_date.replace(day=target_day)
-            except ValueError:
-                # Day doesn't exist in the month (e.g., day 31 in February)
-                # Use the last day of the month instead
-                last_day = monthrange(next_date.year, next_date.month)[1]
-                return next_date.replace(day=last_day)
-
-        # Case 3: Fallback to recurrence_period
-        else:
-            recurrence_map = {
-                Product.RecurrencePeriod.MONTHLY: relativedelta(months=1),
-                Product.RecurrencePeriod.QUARTERLY: relativedelta(months=3),
-                Product.RecurrencePeriod.ANNUAL: relativedelta(years=1),
-                Product.RecurrencePeriod.WEEKLY: relativedelta(weeks=1),
-                Product.RecurrencePeriod.SEMIANNUAL: relativedelta(months=6),
-            }
-            delta = recurrence_map.get(subscription.recurrence_period, relativedelta(months=1))
-            return from_date + delta
-
-    @staticmethod
-    def align_next_payment_date(subscription: Subscription):
-        """
-        Adjusts the next_payment_date to align with new configuration rules
-        without necessarily shifting it to the next period if the current
-        one is still valid and in the future.
-        """
-        product = subscription.product
-        if not subscription.next_payment_date:
-            subscription.next_payment_date = SubscriptionService.calculate_next_payment_date(
-                subscription
+    def next_due_date(sub: Subscription, from_date: date) -> date:
+        """La fecha de la OC siguiente a `from_date`. Siempre posterior a `from_date`."""
+        if sub.payment_day_type == DayType.INTERVAL and sub.payment_interval_days:
+            return from_date + timedelta(days=sub.payment_interval_days)
+        candidate = from_date + PERIOD_DELTA.get(
+            sub.recurrence_period, PERIOD_DELTA[Period.MONTHLY]
+        )
+        if sub.payment_day_type == DayType.FIXED_DAY and sub.payment_day:
+            if sub.recurrence_period != Period.WEEKLY:
+                candidate = _on_day(candidate, sub.payment_day)
+        if candidate <= from_date:  # nunca devuelve la misma fecha (evita bucles)
+            candidate = from_date + PERIOD_DELTA.get(
+                sub.recurrence_period, PERIOD_DELTA[Period.MONTHLY]
             )
-            return subscription.next_payment_date
-
-        current_next = subscription.next_payment_date
-
-        # If it's fixed day, adjust the day of the current next_payment_date
-        if product.payment_day_type == Product.PaymentDayType.FIXED_DAY:
-            target_day = product.payment_day or 1
-            try:
-                new_date = current_next.replace(day=target_day)
-            except ValueError:
-                last_day = monthrange(current_next.year, current_next.month)[1]
-                new_date = current_next.replace(day=last_day)
-
-            # If the adjusted date is in the past, move it to the next valid period
-            if new_date < timezone.localdate():
-                subscription.next_payment_date = SubscriptionService.calculate_next_payment_date(
-                    subscription, from_date=current_next
-                )
-            else:
-                subscription.next_payment_date = new_date
-
-        # For interval, we just keep the current next_payment_date unless it's past
-        elif product.payment_day_type == Product.PaymentDayType.INTERVAL:
-            if current_next < timezone.localdate():
-                subscription.next_payment_date = SubscriptionService.calculate_next_payment_date(
-                    subscription
-                )
-
-        return subscription.next_payment_date
+        return candidate
 
     @staticmethod
-    def is_renewal_due(subscription: Subscription, days_before: int = 7) -> bool:
+    def first_due_date(sub: Subscription) -> date:
+        """Primera OC de un contrato nuevo: su inicio, o el primer día de pago desde el inicio."""
+        start = sub.start_date
+        if (
+            sub.payment_day_type == DayType.FIXED_DAY
+            and sub.payment_day
+            and sub.recurrence_period != Period.WEEKLY
+        ):
+            candidate = _on_day(start, sub.payment_day)
+            return (
+                candidate
+                if candidate >= start
+                else _on_day(start + relativedelta(months=1), sub.payment_day)
+            )
+        return start
+
+    @staticmethod
+    def periods_due(sub: Subscription, until: date, limit: int = 24) -> list[date]:
+        """Fechas sin OC hasta `until` (incluidas las atrasadas), sin pasar del fin del contrato."""
+        periods: list[date] = []
+        current = sub.next_period_date
+        while current and current <= until and len(periods) < limit:
+            if sub.end_date and current > sub.end_date:
+                break
+            periods.append(current)
+            current = SubscriptionService.next_due_date(sub, current)
+        return periods
+
+    @staticmethod
+    def _realign(sub: Subscription) -> None:
+        """Tras cambiar el calendario: próxima fecha por la regla nueva, sin repetir períodos."""
+        last = sub.purchase_orders.aggregate(last=Max("subscription_period"))["last"]
+        if last is None:
+            sub.next_period_date = SubscriptionService.first_due_date(sub)
+            return
+        candidate = SubscriptionService.next_due_date(sub, last)
+        sub.next_period_date = candidate
+
+    # ─── Alta y edición ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def _validate(sub: Subscription) -> None:
+        errors = {}
+        if not is_service(sub.product):
+            errors["product"] = "Solo un servicio puede tener un contrato recurrente."
+        elif not sub.product.can_be_purchased:
+            errors["product"] = "El servicio debe poder comprarse."
+        if sub.amount is None or sub.amount < 0:
+            errors["amount"] = "Indique el monto neto (0 si es variable)."
+        if sub.payment_day_type == DayType.FIXED_DAY and not sub.payment_day:
+            errors["payment_day"] = "Indique el día de pago."
+        if sub.payment_day_type == DayType.INTERVAL and not sub.payment_interval_days:
+            errors["payment_interval_days"] = "Indique cada cuántos días."
+        if sub.end_date and sub.end_date < sub.start_date:
+            errors["end_date"] = "El fin no puede ser anterior al inicio."
+        if errors:
+            raise ValidationError(errors)
+
+    @staticmethod
+    @transaction.atomic
+    def create(*, product: Product, start_date: date, **fields) -> Subscription:
+        """Contrato nuevo, activo; la primera OC sale en su primera fecha de pago."""
+        data = {k: v for k, v in fields.items() if k in EDITABLE}
+        data.setdefault("amount", Decimal("0"))
+        sub = Subscription(product=product, start_date=start_date, **data)
+        SubscriptionService._validate(sub)
+        sub.next_period_date = SubscriptionService.first_due_date(sub)
+        sub.save()
+        return sub
+
+    @staticmethod
+    @transaction.atomic
+    def create_covered(
+        *, product: Product, supplier, start_date: date, amount: Decimal, currency: str, note: str
+    ) -> Subscription:
+        """Contrato cuyo primer período ya cubre una OC existente (la recepción que lo inicia).
+
+        La configuración de pago parte de la del producto (hasta que el producto deje de
+        tenerla, ADR-0215 fase 2).
         """
-        Checks if a subscription renewal is due within the specified number of days.
+        sub = Subscription(
+            product=product,
+            supplier=supplier,
+            start_date=start_date,
+            amount=amount,
+            currency=currency,
+            notes=note,
+            recurrence_period=product.recurrence_period or Period.MONTHLY,
+            is_variable_amount=product.is_variable_amount,
+            payment_day_type=product.payment_day_type,
+            payment_day=product.payment_day,
+            payment_interval_days=product.payment_interval_days,
+            renewal_notice_days=product.renewal_notice_days,
+            default_invoice_type=product.default_invoice_type,
+        )
+        SubscriptionService._validate(sub)
+        sub.next_period_date = SubscriptionService.next_due_date(sub, start_date)
+        sub.save()
+        return sub
 
-        Args:
-            subscription: Subscription instance
-            days_before: Number of days before next_payment_date to consider "due"
+    @staticmethod
+    @transaction.atomic
+    def update(sub: Subscription, **changes) -> Subscription:
+        """Los cambios de monto o calendario rigen desde el próximo período sin generar."""
+        if sub.status in (Subscription.Status.CANCELLED, Subscription.Status.EXPIRED):
+            raise ValidationError("Un contrato cancelado o vencido no se edita.")
+        changed = set()
+        for field, value in changes.items():
+            if field in EDITABLE and getattr(sub, field) != value:
+                setattr(sub, field, value)
+                changed.add(field)
+        if not changed:
+            return sub
+        SubscriptionService._validate(sub)
+        if changed & SCHEDULE_FIELDS:
+            SubscriptionService._realign(sub)
+        if "end_date" in changed:
+            sub.renewal_notified_on = None
+        sub.save()
+        return sub
 
-        Returns:
-            bool: True if renewal is due
-        """
-        if subscription.status != Subscription.Status.ACTIVE:
-            return False
+    # ─── Estados ────────────────────────────────────────────────────────────
 
-        today = timezone.localdate()
-        threshold = today + timedelta(days=days_before)
+    @staticmethod
+    def pause(sub: Subscription) -> Subscription:
+        if sub.status != Subscription.Status.ACTIVE:
+            raise ValidationError("Solo se pueden pausar suscripciones activas")
+        sub.status = Subscription.Status.PAUSED
+        sub.save(update_fields=["status", "updated_at"])
+        return sub
 
-        return subscription.next_payment_date <= threshold
+    @staticmethod
+    def resume(sub: Subscription, today: date | None = None) -> Subscription:
+        """Retoma desde el primer período que no haya pasado: los pausados no se generan."""
+        if sub.status != Subscription.Status.PAUSED:
+            raise ValidationError("Solo se pueden reanudar suscripciones pausadas")
+        today = today or timezone.localdate()
+        while sub.next_period_date and sub.next_period_date < today:
+            sub.next_period_date = SubscriptionService.next_due_date(sub, sub.next_period_date)
+        sub.status = Subscription.Status.ACTIVE
+        sub.save(update_fields=["status", "next_period_date", "updated_at"])
+        return sub
+
+    @staticmethod
+    def cancel(
+        sub: Subscription, *, at_period_end: bool = False, today: date | None = None
+    ) -> Subscription:
+        """Hoy: cancelada ya. Al final del período: no genera más OC y vence sola."""
+        if sub.status in (Subscription.Status.CANCELLED, Subscription.Status.EXPIRED):
+            raise ValidationError("La suscripción ya terminó.")
+        today = today or timezone.localdate()
+        last_covered = sub.next_period_date and sub.next_period_date - timedelta(days=1)
+        if at_period_end and last_covered and last_covered >= sub.start_date:
+            sub.end_date = last_covered
+            sub.save(update_fields=["end_date", "updated_at"])
+            return sub
+        sub.status = Subscription.Status.CANCELLED
+        sub.end_date = today
+        sub.save(update_fields=["status", "end_date", "updated_at"])
+        return sub
+
+    @staticmethod
+    def expire_due(today: date) -> int:
+        """Contratos cuyo fin ya pasó: pasan a Vencida."""
+        return Subscription.objects.filter(
+            status__in=[Subscription.Status.ACTIVE, Subscription.Status.PAUSED],
+            end_date__lt=today,
+        ).update(status=Subscription.Status.EXPIRED, updated_at=timezone.now())
+
+    @staticmethod
+    def ending_soon(today: date) -> list[Subscription]:
+        """Activos cuyo fin entra en su ventana de aviso y aún no se avisó para esa fecha."""
+        candidates = Subscription.objects.filter(
+            status=Subscription.Status.ACTIVE, end_date__gte=today
+        ).select_related("product", "supplier")
+        return [
+            sub
+            for sub in candidates
+            if sub.end_date - timedelta(days=sub.renewal_notice_days) <= today
+            and sub.renewal_notified_on != sub.end_date
+        ]

@@ -559,13 +559,17 @@ class SubscriptionSelector:
         if supplier_id:
             queryset = queryset.filter(supplier_id=supplier_id)
 
+        product_id = params.get("product")
+        if product_id:
+            queryset = queryset.filter(product_id=product_id)
+
         upcoming_days = params.get("upcoming_days")
         if upcoming_days:
             try:
                 days = int(upcoming_days)
                 threshold = timezone.localdate() + timezone.timedelta(days=days)
                 queryset = queryset.filter(
-                    status=Subscription.Status.ACTIVE, next_payment_date__lte=threshold
+                    status=Subscription.Status.ACTIVE, next_period_date__lte=threshold
                 )
             except (ValueError, TypeError):
                 pass
@@ -586,23 +590,41 @@ class SubscriptionSelector:
     def get_stats():
         from datetime import timedelta
 
-        from django.db.models import Count, Sum
+        from django.db.models import Case, Count, DecimalField, F, Sum, When
         from django.utils import timezone
 
-        from .models import Subscription
+        from .models import Product, Subscription
 
+        period = Product.RecurrencePeriod
+        MONTHLY_FACTOR = {
+            period.WEEKLY: Decimal("52") / Decimal("12"),
+            period.QUARTERLY: Decimal("1") / Decimal("3"),
+            period.SEMIANNUAL: Decimal("1") / Decimal("6"),
+            period.ANNUAL: Decimal("1") / Decimal("12"),
+        }
         threshold_30 = timezone.localdate() + timedelta(days=30)
 
         agg = Subscription.objects.aggregate(
             active_count=Count("pk", filter=Q(status=Subscription.Status.ACTIVE)),
             paused_count=Count("pk", filter=Q(status=Subscription.Status.PAUSED)),
             cancelled_count=Count("pk", filter=Q(status=Subscription.Status.CANCELLED)),
-            total_monthly_cost=Sum("amount", filter=Q(status=Subscription.Status.ACTIVE)),
+            # Equivalente mensual: un contrato anual pesa un doceavo, uno semanal ×52/12.
+            total_monthly_cost=Sum(
+                Case(
+                    *[
+                        When(recurrence_period=period, then=F("amount") * factor)
+                        for period, factor in MONTHLY_FACTOR.items()
+                    ],
+                    default=F("amount"),
+                    output_field=DecimalField(max_digits=14, decimal_places=2),
+                ),
+                filter=Q(status=Subscription.Status.ACTIVE),
+            ),
             upcoming_renewals=Count(
                 "pk",
                 filter=Q(
                     status=Subscription.Status.ACTIVE,
-                    next_payment_date__lte=threshold_30,
+                    next_period_date__lte=threshold_30,
                 ),
             ),
         )
@@ -617,52 +639,47 @@ class SubscriptionSelector:
 
     @staticmethod
     def get_full_history(subscription):
+        """OC, precios y notas del contrato: solo las OC enlazadas a él (ADR-0215)."""
         from billing.models import Invoice
-        from purchasing.models import PurchaseLine, PurchaseOrder
 
-        product = subscription.product
-        supplier = subscription.supplier
-
-        orders_qs = (
-            PurchaseOrder.objects.filter(supplier=supplier, lines__product=product)
-            .distinct()
-            .order_by("-date")
+        orders = list(
+            subscription.purchase_orders.select_related(None)
+            .prefetch_related("lines")
+            .order_by("-subscription_period", "-id")
         )
-
         orders_data = [
             {
                 "id": o.id,
                 "number": o.number,
                 "display_id": o.display_id,
                 "date": o.date,
+                "period": o.subscription_period,
                 "status": o.status,
                 "total": float(o.total),
                 "receiving_status": o.receiving_status,
             }
-            for o in orders_qs
+            for o in orders
         ]
-
-        price_history_qs = PurchaseLine.objects.filter(
-            product=product,
-            order__supplier=supplier,
-            order__status=PurchaseOrder.Status.CONFIRMED,
-        ).order_by("-order__date")[:20]
-
         price_history = [
             {
-                "date": line.order.date,
+                "date": o.subscription_period,
                 "unit_cost": float(line.unit_cost),
-                "order_number": line.order.number,
+                "order_number": o.number,
             }
-            for line in price_history_qs
-        ]
+            for o in orders
+            if o.status != "CANCELLED"
+            for line in o.lines.all()
+            if line.product_id == subscription.product_id
+        ][:20]
 
-        order_ids = [o["id"] for o in orders_data]
-        notes_qs = Invoice.objects.filter(
-            purchase_order__in=order_ids,
-            dte_type__in=[Invoice.DTEType.NOTA_CREDITO, Invoice.DTEType.NOTA_DEBITO],
-        ).order_by("-date")
-
+        notes_qs = (
+            Invoice.objects.filter(
+                purchase_order__in=[o.id for o in orders],
+                dte_type__in=[Invoice.DTEType.NOTA_CREDITO, Invoice.DTEType.NOTA_DEBITO],
+            )
+            .select_related("purchase_order")
+            .order_by("-date")
+        )
         notes_data = [
             {
                 "id": n.id,
@@ -681,8 +698,8 @@ class SubscriptionSelector:
             "orders": orders_data,
             "price_history": price_history,
             "notes": notes_data,
-            "product_name": product.name,
-            "supplier_name": supplier.name,
+            "product_name": subscription.product.name,
+            "supplier_name": subscription.supplier.name,
         }
 
 

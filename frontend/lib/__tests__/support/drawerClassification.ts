@@ -22,7 +22,7 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "contacts.partner": E("features/partners/components/PartnerDrawer.tsx"),
     "treasury.treasuryaccount": E("features/treasury/components/TreasuryAccountDrawer.tsx"),
     "inventory.product": E(PRODUCT),
-    "inventory.subscription": E(PRODUCT),
+    "inventory.subscription": E("features/purchasing/components/SubscriptionDrawer.tsx"),
     "inventory.pricingrule": E(PRODUCT),
     "inventory.category": E("features/inventory/components/CategoryDrawer.tsx"),
     "inventory.warehouse": E("features/inventory/components/WarehouseDrawer.tsx"),

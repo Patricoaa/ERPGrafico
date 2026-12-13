@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Exists, ExpressionWrapper, OuterRef
 from django.utils.translation import gettext_lazy as _
@@ -1912,12 +1912,25 @@ class PricingRule(models.Model):
 
 
 class Subscription(models.Model):
+    """Contrato recurrente (ADR-0215): con quién, cuánto, cada cuánto y desde cuándo.
+
+    El producto (un servicio) solo dice qué se contrata. Cada período genera una OC
+    enlazada por `PurchaseOrder.subscription` + `subscription_period`, se pague o no.
+    """
+
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", _("Activa")
         PAUSED = "PAUSED", _("Pausada")
         CANCELLED = "CANCELLED", _("Cancelada")
         EXPIRED = "EXPIRED", _("Vencida")
 
+    class Direction(models.TextChoices):
+        PURCHASE = "PURCHASE", _("Compra")
+        # SALE queda reservado para cobrar servicios recurrentes a clientes (ADR-0215 §6).
+
+    direction = models.CharField(
+        _("Sentido"), max_length=10, choices=Direction.choices, default=Direction.PURCHASE
+    )
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="subscriptions")
     supplier = models.ForeignKey(
         "contacts.Contact", on_delete=models.PROTECT, related_name="subscriptions"
@@ -1925,9 +1938,24 @@ class Subscription(models.Model):
 
     start_date = models.DateField(_("Fecha Inicio"))
     end_date = models.DateField(_("Fecha Fin"), null=True, blank=True)
-    next_payment_date = models.DateField(_("Próximo Pago"), null=True, blank=True)
+    next_period_date = models.DateField(
+        _("Próximo período"),
+        null=True,
+        blank=True,
+        help_text=_("Inicio del próximo período sin OC generada."),
+    )
 
-    amount = models.DecimalField(_("Monto Recurrente"), max_digits=12, decimal_places=2)
+    amount = models.DecimalField(
+        _("Monto neto recurrente"),
+        max_digits=12,
+        decimal_places=2,
+        help_text=_("Monto neto por período; la OC le suma el IVA de la línea."),
+    )
+    is_variable_amount = models.BooleanField(
+        _("Monto variable"),
+        default=False,
+        help_text=_("El monto cambia cada período (luz, agua): la OC queda en borrador."),
+    )
     currency = models.CharField(_("Moneda"), max_length=10, default="CLP")
 
     status = models.CharField(
@@ -1935,13 +1963,42 @@ class Subscription(models.Model):
     )
     notes = models.TextField(_("Notas"), blank=True)
 
-    # Snapshot of configuration at time of creation? Or always use product's?
-    # Better to store instance specific config if it differs from product defaults
     recurrence_period = models.CharField(
         _("Frecuencia"),
         max_length=20,
         choices=Product.RecurrencePeriod.choices,
         default=Product.RecurrencePeriod.MONTHLY,
+    )
+    payment_day_type = models.CharField(
+        _("Tipo de fecha de pago"),
+        max_length=20,
+        choices=Product.PaymentDayType.choices,
+        null=True,
+        blank=True,
+    )
+    payment_day = models.PositiveIntegerField(
+        _("Día de pago"),
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+    )
+    payment_interval_days = models.PositiveIntegerField(
+        _("Intervalo de días"), null=True, blank=True, validators=[MinValueValidator(1)]
+    )
+    renewal_notice_days = models.PositiveIntegerField(_("Días de aviso de término"), default=30)
+    renewal_notified_on = models.DateField(
+        _("Aviso de término enviado"),
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=_("Fecha de fin para la que ya se avisó; evita repetir el aviso."),
+    )
+    default_invoice_type = models.CharField(
+        _("Documento esperado"),
+        max_length=20,
+        choices=Product.DefaultInvoiceType.choices,
+        null=True,
+        blank=True,
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1950,7 +2007,10 @@ class Subscription(models.Model):
     class Meta:
         verbose_name = _("Suscripción")
         verbose_name_plural = _("Suscripciones")
-        ordering = ["-next_payment_date"]
+        ordering = ["-next_period_date"]
+        indexes = [
+            models.Index(fields=["status", "next_period_date"], name="sub_status_next_period"),
+        ]
 
     def __str__(self):
         return f"{self.product.name} - {self.supplier.name}"

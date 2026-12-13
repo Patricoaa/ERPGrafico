@@ -300,7 +300,7 @@ export function translateFieldName(field: string): string {
     'flow_display': 'Origen → Destino',
     'source_location_name': 'Origen',
     'destination_location_name': 'Destino',
-    'next_payment_date': 'Próximo Pago',
+    'next_period_date': 'Próxima OC',
     'recurrence_display': 'Frecuencia',
     'parent_name': 'Categoría Padre',
     'value_count': 'Valores',

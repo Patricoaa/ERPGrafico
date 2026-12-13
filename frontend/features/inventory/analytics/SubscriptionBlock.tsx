@@ -54,7 +54,7 @@ function SubscriptionBody({ data }: { data: ProductSubscriptionAnalysis }) {
             frequency_label: FREQUENCY_LABELS[s.frequency] ?? s.frequency,
             amount: s.amount,
             annualized: s.annualized,
-            next_payment_date: s.next_payment_date,
+            next_period_date: s.next_period_date,
             end_date: s.end_date,
             last_payment_amount: s.last_payment?.amount ?? null,
             change_pct: s.change_pct,

@@ -3,9 +3,8 @@ import logging
 from django.db.models import Exists, OuterRef
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
-from django.utils import timezone
 
-from .models import PricingRule, Product, StockMove, Subscription
+from .models import PricingRule, Product, StockMove
 
 logger = logging.getLogger(__name__)
 
@@ -19,21 +18,18 @@ def product_pre_save(sender, instance, **kwargs):
         try:
             old_instance = Product.objects.get(pk=instance.pk)
             instance._old_cost_price = old_instance.cost_price
-            instance._old_subscription_amount = old_instance.subscription_amount
         except Product.DoesNotExist:
             instance._old_cost_price = None
-            instance._old_subscription_amount = None
     else:
         instance._old_cost_price = None
-        instance._old_subscription_amount = None
 
 
 @receiver(post_save, sender=Product)
 def product_post_save(sender, instance, created, **kwargs):
     """
-    Handles side effects of product updates:
-    1. Synchronize subscriptions.
-    2. Check for low margin if cost price changed (el precio de venta lo vigila `pricing_rule_post_save`).
+    Check for low margin if cost price changed
+    (el precio de venta lo vigila `pricing_rule_post_save`).
+    Las suscripciones ya no se sincronizan desde el producto: son contratos (ADR-0215).
     """
     old_cost = getattr(instance, "_old_cost_price", None)
     cost_changed = (created and instance.cost_price > 0) or (
@@ -136,76 +132,3 @@ def handle_stock_move_delete(sender, instance, **kwargs):
         InventoryService.actualizar_stock(
             instance.product.id, instance.source_location.warehouse_id, instance.quantity
         )
-
-
-@receiver(post_save, sender=Product)
-def product_subscription_sync(sender, instance, created, **kwargs):
-    """
-    Handles both creation and updates for SUBSCRIPTION products:
-    1. Creation: Auto-activates subscription if enabled.
-    2. Update: Synchronizes changes to all associated ACTIVE subscriptions.
-    """
-    if instance.product_type != Product.Type.SUBSCRIPTION:
-        return
-
-    from .subscription_service import SubscriptionService
-
-    if created:
-        # --- CREATION LOGIC ---
-        if not instance.auto_activate_subscription:
-            return
-
-        if not instance.subscription_supplier or (
-            not instance.is_variable_amount and not instance.subscription_amount
-        ):
-            logger.warning(f"Product {instance.id} missing supplier or amount for auto-activation")
-            return
-
-        start_date = instance.subscription_start_date or timezone.localdate()
-
-        subscription = Subscription.objects.create(
-            product=instance,
-            supplier=instance.subscription_supplier,
-            start_date=start_date,
-            next_payment_date=start_date,  # Temp
-            amount=instance.subscription_amount or 0,
-            currency="CLP",
-            status=Subscription.Status.ACTIVE,
-            recurrence_period=instance.recurrence_period or Product.RecurrencePeriod.MONTHLY,
-            notes="Activada automáticamente desde configuración de producto",
-        )
-
-        subscription.next_payment_date = SubscriptionService.calculate_next_payment_date(
-            subscription, from_date=start_date
-        )
-        if not instance.is_indefinite and instance.contract_end_date:
-            subscription.end_date = instance.contract_end_date
-        subscription.save()
-
-        logger.info(f"Auto-created subscription {subscription.id}")
-
-    else:
-        # --- UPDATE/SYNC LOGIC ---
-        active_subs = Subscription.objects.filter(
-            product=instance, status=Subscription.Status.ACTIVE
-        )
-
-        if active_subs.exists():
-            old_amount = getattr(instance, "_old_subscription_amount", None)
-            for sub in active_subs:
-                # El monto propio de un contrato (p. ej. el de su OC) no se pisa: solo se
-                # actualiza el que seguía al producto (ADR-0215).
-                if old_amount is not None and sub.amount == old_amount:
-                    sub.amount = instance.subscription_amount or 0
-                sub.recurrence_period = (
-                    instance.recurrence_period or Product.RecurrencePeriod.MONTHLY
-                )
-                sub.end_date = instance.contract_end_date if not instance.is_indefinite else None
-
-                # Align next payment date with new configuration
-                SubscriptionService.align_next_payment_date(sub)
-                sub.save()
-
-            logger.info(
-                f"Synchronized {active_subs.count()} active subscriptions for product {instance.id}"
-            )

@@ -19,6 +19,7 @@ import type {
     JournalEntryInitialData,
 } from "@/types/forms"
 import type { Employee, Absence, EmployeeMovement, PayrollConcept } from "@/types/hr"
+import type { Subscription } from "@/features/purchasing"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 
 /** Lo que una regla de precio necesita para abrir su producto (ADR-0164). */
@@ -159,8 +160,8 @@ const PaymentMethodDrawer = dynamic(
     { ssr: false, loading: () => skeleton("método de pago") }
 )
 
-const SubscriptionRecordDrawer = dynamic(
-    () => import("@/features/purchasing").then((m) => m.SubscriptionRecordDrawer),
+const SubscriptionDrawer = dynamic(
+    () => import("@/features/purchasing").then((m) => m.SubscriptionDrawer),
     { ssr: false, loading: () => skeleton("suscripción") }
 )
 
@@ -488,8 +489,10 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             {(record, pending) => <PaymentMethodDrawer open={open} onOpenChange={onOpenChange} method={record} recordPending={pending} onSuccess={() => onSuccess?.()} />}
         </RecordDrawer>
     ),
-    "inventory.subscription": ({ id, data, open, onOpenChange, onSuccess }) => (
-        <SubscriptionRecordDrawer id={id} data={data} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />
+    "inventory.subscription": ({ id, open, onOpenChange, data, onSuccess }) => (
+        <RecordDrawer<Subscription> endpoint="/inventory/subscriptions" id={id} data={data} label="suscripción" refetch>
+            {(record, pending) => <SubscriptionDrawer open={open} onOpenChange={onOpenChange} subscription={record} recordPending={pending} onSaved={() => onSuccess?.()} />}
+        </RecordDrawer>
     ),
     "production.bom": ({ id, open, onOpenChange, onSuccess }) => (
         <BOMRecordDrawer id={id} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />
