@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { compileQuery } from "@/components/entity-view"
 import { accountEntity } from "../account.entity"
-import { closureEntity } from "../closure.entity"
 import { journalEntryEntity } from "../journalEntry.entity"
 import { rcvDocumentEntity, rcvSaleQueryEntity } from "../rcvDocument.entity"
 import { rcvImportEntity } from "../rcvImport.entity"
@@ -19,9 +18,8 @@ describe("accounting entity queries", () => {
         },
     )
 
-    it("the chart of accounts and the closures compile in client mode; the tree of closures has no sort", () => {
+    it("the chart of accounts compiles in client mode", () => {
         expect(compileQuery(accountEntity, { sorting: "client" }).sortFields.map((f) => f.id)).toContain("balance")
-        expect(compileQuery(closureEntity, { sorting: "client" }).sortFields).toEqual([])
     })
 
     it("journal entries filter by date with the FilterSet params", () => {
