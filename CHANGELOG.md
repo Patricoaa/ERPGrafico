@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.249](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.248...v0.4.249) (2026-12-13)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** importar cartolas con fechas sin año en Python 3.15 ([71b12f5](https://github.com/Patricoaa/ERPGrafico/commit/71b12f5c6c10ca4c5c780fdeaac3be6c53a88737))
+
 ### [0.4.248](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.247...v0.4.248) (2026-12-13)
 
 
