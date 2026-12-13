@@ -54,7 +54,7 @@ class ContactsConfig(AppConfig):
                 title_singular="Transacción de Socio",
                 title_plural="Transacciones de Socios",
                 icon="arrow-left-right",
-                search_fields=("partner__name", "description", "display_id"),
+                search_fields=("id", "partner__name", "description"),
                 short_display_template="{display_id}",
                 display_template="{display_id} · {partner.name}",
                 subtitle_template="{get_transaction_type_display}",
