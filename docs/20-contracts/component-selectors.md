@@ -87,6 +87,7 @@ Combobox for accounting accounts (Chart of Accounts). Popover + advanced modal s
 | `onChange` | `(value: string \| null) => void` | ✅ | — | Returns `id.toString()` or `null` |
 | `placeholder` | `string` | ❌ | `'Seleccionar...'` | Default canónico (R6) |
 | `accountType` | `string \| string[]` | ❌ | — | Filter by `account_type` field (`'asset' \| 'liability' \| 'equity' \| 'income' \| 'expense'`) |
+| `codePrefix` | `string` | ❌ | — | Only accounts whose code starts with the prefix, i.e. one branch of the chart ([ADR-0212](../10-architecture/adr/0212-accountselector-acota-por-rama-del-plan.md)) |
 | `showAll` | `boolean` | ❌ | `false` | `true`: include parent accounts. `false`: leaf accounts only |
 | `isReconcilable` | `boolean` | ❌ | — | Filter reconcilable accounts (journal entry use) |
 | `disabled` | `boolean` | ❌ | `false` | |

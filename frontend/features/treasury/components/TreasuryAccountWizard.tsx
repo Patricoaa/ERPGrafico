@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button"
 import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useBanks } from "../hooks/useMasterData"
 import { useProvisionAccount } from "../hooks/useTreasuryAccounts"
+import { CASH_POOL_CODE_PREFIX } from "../lib/cashPool"
 import type { TreasuryAccountType } from "../types"
 
 interface TreasuryAccountWizardProps {
@@ -74,6 +75,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
     const [bank, setBank] = useState<string>("")
     const [accountNumber, setAccountNumber] = useState("")
     const [creditLimit, setCreditLimit] = useState("")
+    const [cardNumber, setCardNumber] = useState("")
     const [tenders, setTenders] = useState<string[]>([])
     const [usage, setUsage] = useState<Usage>("both")
 
@@ -90,6 +92,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
             setBank(defaultBankId ? String(defaultBankId) : "")
             setAccountNumber("")
             setCreditLimit("")
+            setCardNumber("")
             setTenders([])
             setUsage("both")
         })
@@ -99,6 +102,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
     const requiresBank = accountType === "CHECKING" || accountType === "CREDIT_CARD" || accountType === "LOAN"
     const isLiabilityType = accountType === "CREDIT_CARD" || accountType === "LOAN"
     const requiresAccountNumber = accountType === "CHECKING"
+    const requiresCardNumber = accountType === "CREDIT_CARD"
     const showTendersStep = accountType === "CHECKING"
 
     const selectType = (type: TreasuryAccountType) => {
@@ -106,6 +110,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
         setTenders([])
         setBank("")
         setAccountNumber("")
+        setCardNumber("")
         setStepIndex(1)
     }
 
@@ -155,7 +160,8 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                 title: "Datos de la Cuenta",
                 isValid: !!name.trim() && !!accountId
                     && (!requiresBank || !!bank)
-                    && (!requiresAccountNumber || !!accountNumber.trim()),
+                    && (!requiresAccountNumber || !!accountNumber.trim())
+                    && (!requiresCardNumber || !!cardNumber.trim()),
                 component: (
                     <div className="pt-2">
                         <FormStack>
@@ -164,6 +170,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                                 <FormGrid.Item span={2}>
                                     <LabeledInput
                                         label="Nombre de la Cuenta"
+                                        required
                                         placeholder="Ej: BCI Corriente"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
@@ -172,6 +179,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                                 <FormGrid.Item span={2}>
                                     <LabeledSelect
                                         label="Moneda"
+                                        required
                                         value={currency}
                                         onChange={setCurrency}
                                         options={[
@@ -190,25 +198,42 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                                 value={accountId}
                                 onChange={setAccountId}
                                 accountType={isLiabilityType ? "LIABILITY" : "ASSET"}
+                                codePrefix={isLiabilityType ? undefined : CASH_POOL_CODE_PREFIX}
+                                required
                             />
                             {requiresBank && (
                                 <FormGrid>
                                     <FormGrid.Item span={2}>
                                         <LabeledSelect
                                             label="Entidad Bancaria"
+                                            required
                                             value={bank}
                                             onChange={setBank}
                                             options={(banks ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
                                         />
                                     </FormGrid.Item>
-                                    <FormGrid.Item span={2}>
-                                        <LabeledInput
-                                            label={requiresAccountNumber ? "N° de Cuenta Bancaria" : "N° de Cuenta (opcional)"}
-                                            placeholder="00123456"
-                                            value={accountNumber}
-                                            onChange={(e) => setAccountNumber(e.target.value)}
-                                        />
-                                    </FormGrid.Item>
+                                    {requiresAccountNumber && (
+                                        <FormGrid.Item span={2}>
+                                            <LabeledInput
+                                                label="N° de Cuenta Bancaria"
+                                                required
+                                                placeholder="00123456"
+                                                value={accountNumber}
+                                                onChange={(e) => setAccountNumber(e.target.value)}
+                                            />
+                                        </FormGrid.Item>
+                                    )}
+                                    {requiresCardNumber && (
+                                        <FormGrid.Item span={2}>
+                                            <LabeledInput
+                                                label="N° de Tarjeta"
+                                                required
+                                                placeholder="0000 0000 0000 0000"
+                                                value={cardNumber}
+                                                onChange={(e) => setCardNumber(e.target.value)}
+                                            />
+                                        </FormGrid.Item>
+                                    )}
                                 </FormGrid>
                             )}
                             <LabeledInput
@@ -312,8 +337,8 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
             },
         ]
         return list.filter((s): s is WizardStep => s !== null)
-    }, [accountType, name, code, currency, accountId, bank, accountNumber, creditLimit, tenders, usage, isProvisioning, banks,
-        requiresBank, requiresAccountNumber, showTendersStep, fixedTenderLabel, isLiabilityType])
+    }, [accountType, name, code, currency, accountId, bank, accountNumber, cardNumber, creditLimit, tenders, usage, isProvisioning, banks,
+        requiresBank, requiresAccountNumber, requiresCardNumber, showTendersStep, fixedTenderLabel, isLiabilityType])
 
     const handleComplete = async () => {
         try {
@@ -324,7 +349,8 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                 account: accountId ? parseInt(accountId) : null,
                 account_type: accountType as TreasuryAccountType,
                 bank: requiresBank && bank ? parseInt(bank) : null,
-                account_number: accountNumber.trim() || null,
+                account_number: requiresAccountNumber ? accountNumber.trim() : null,
+                card_number: requiresCardNumber ? cardNumber.trim() : null,
                 credit_limit: creditLimit ? Number(creditLimit) : null,
                 tenders: accountType === "CHECKING" ? tenders : [],
                 usage,
@@ -344,7 +370,6 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
             steps={steps}
             initialStep={stepIndex}
             onComplete={handleComplete}
-            onClose={() => onOpenChange(false)}
             isCompleting={isProvisioning}
             completeButtonLabel="Crear Cuenta"
             completeButtonIcon={<CheckCircle2 className="h-4 w-4" />}

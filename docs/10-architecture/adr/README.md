@@ -270,5 +270,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0205](0205-entorno-de-pruebas-en-oracle-con-imagenes-y-despliegue-por-consulta.md) | Entorno de pruebas en Oracle Cloud Always Free: imágenes multiarquitectura en GHCR, despliegue por consulta (pull), Cloudflare Tunnel + Access y aprovisionamiento con `bootstrap-vm.sh` | Accepted |
 | [0209](0209-una-region-un-duenio-skeleton-de-carga.md) | Una región, un dueño: el skeleton de carga de una ruta con colección lo dibuja solo `Collection.View`; `loading.tsx` dibuja solo chrome | Accepted |
 | [0210](0210-el-toggle-de-vista-sale-de-lo-que-collection-view-renderiza.md) | El toggle de vista sale de las superficies que `Collection.View` renderiza (table, y card si recibe `card`), no de `viewPolicy`; `kanban`/`timeline` por `Toolbar views` |
+| [0212](0212-accountselector-acota-por-rama-del-plan.md) | `AccountSelector` acota por rama del plan de cuentas (`codePrefix`) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

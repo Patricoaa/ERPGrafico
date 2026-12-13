@@ -14,6 +14,7 @@ import { AccountSelector } from "@/components/selectors/AccountSelector"
 import { useBanks } from "../hooks/useMasterData"
 import { useProvisionAccount, useTreasuryAccounts } from "../hooks/useTreasuryAccounts"
 import { useLoanMutations } from "../loans"
+import { CASH_POOL_CODE_PREFIX } from "../lib/cashPool"
 import { useAccountSearch } from "@/features/accounting"
 
 // ─── Local types ─────────────────────────────────────────────────────────────
@@ -29,8 +30,10 @@ interface NewCheckingAccount {
 
 interface NewCreditCard {
     name: string
+    cardNumber: string
     currency: string
     creditLimit: string
+    accountId: string | null
 }
 
 interface NewLoan {
@@ -53,7 +56,7 @@ function emptyAccount(): NewCheckingAccount {
 }
 
 function emptyCard(): NewCreditCard {
-    return { name: "", currency: "CLP", creditLimit: "" }
+    return { name: "", cardNumber: "", currency: "CLP", creditLimit: "", accountId: null }
 }
 
 function emptyLoan(): NewLoan {
@@ -224,7 +227,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                     account_type: "CREDIT_CARD",
                     bank: createdBankId,
                     currency: card.currency,
-                    account: null,
+                    account: card.accountId ? parseInt(card.accountId) : null,
+                    card_number: card.cardNumber.trim(),
                     credit_limit: card.creditLimit ? Number(card.creditLimit) : null,
                     tenders: [],
                     usage: "purchases",
@@ -281,7 +285,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                         <FormStack>
                             <Section.Header title="Identificación" icon={Landmark} />
                             <LabeledInput
-                                label="Nombre del Banco *"
+                                label="Nombre del Banco"
+                                required
                                 placeholder="Ej: Banco de Chile"
                                 value={bankName}
                                 onChange={(e) => setBankName(e.target.value)}
@@ -326,7 +331,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                         <FormGrid>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="Nombre de la cuenta *"
+                                                    label="Nombre de la cuenta"
+                                                    required
                                                     placeholder="Ej: BCI Corriente"
                                                     value={acc.name}
                                                     onChange={(e) => updateAccount(i, { name: e.target.value })}
@@ -334,7 +340,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="N° de cuenta *"
+                                                    label="N° de cuenta"
+                                                    required
                                                     placeholder="00123456"
                                                     value={acc.accountNumber}
                                                     onChange={(e) => updateAccount(i, { accountNumber: e.target.value })}
@@ -342,7 +349,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                         </FormGrid>
                                         <LabeledSelect
-                                            label="Moneda *"
+                                            label="Moneda"
+                                            required
                                             value={acc.currency}
                                             onChange={(v) => updateAccount(i, { currency: v })}
                                             options={CURRENCY_OPTIONS}
@@ -352,6 +360,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             value={acc.accountId}
                                             onChange={(v) => updateAccount(i, { accountId: v })}
                                             accountType="ASSET"
+                                            codePrefix={CASH_POOL_CODE_PREFIX}
+                                            required
                                         />
                                         <MultiSelectTagInput
                                             label="Habilitar formas de pago"
@@ -381,7 +391,7 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
             {
                 id: "cards",
                 title: "Tarjetas de Crédito",
-                isValid: creditCards.every((c) => c.name.trim()),
+                isValid: creditCards.every((c) => c.name.trim() && c.cardNumber.trim() && c.accountId),
                 component: (
                     <div className="pt-2">
                         <FormStack>
@@ -393,7 +403,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                         <FormGrid>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="Nombre de la tarjeta *"
+                                                    label="Nombre de la tarjeta"
+                                                    required
                                                     placeholder="Ej: Visa Empresas BCI"
                                                     value={card.name}
                                                     onChange={(e) => updateCard(i, { name: e.target.value })}
@@ -416,7 +427,23 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                                     onChange={(e) => updateCard(i, { creditLimit: e.target.value })}
                                                 />
                                             </FormGrid.Item>
+                                            <FormGrid.Item span={2}>
+                                                <LabeledInput
+                                                    label="N° de tarjeta"
+                                                    required
+                                                    placeholder="0000 0000 0000 0000"
+                                                    value={card.cardNumber}
+                                                    onChange={(e) => updateCard(i, { cardNumber: e.target.value })}
+                                                />
+                                            </FormGrid.Item>
                                         </FormGrid>
+                                        <AccountSelector
+                                            label="Cuenta de pasivo (tarjeta por pagar)"
+                                            value={card.accountId}
+                                            onChange={(v) => updateCard(i, { accountId: v })}
+                                            accountType="LIABILITY"
+                                            required
+                                        />
                                     </ItemCard>
                                 ))}
                             </FormStack>
@@ -459,7 +486,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span={2}>
                                                 <LabeledSelect
-                                                    label="Moneda *"
+                                                    label="Moneda"
+                                                    required
                                                     value={loan.currency}
                                                     onChange={(v) => updateLoan(i, { currency: v as "CLP" | "UF" })}
                                                     options={[
@@ -472,7 +500,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                         <FormGrid>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="Capital *"
+                                                    label="Capital"
+                                                    required
                                                     placeholder="50000000"
                                                     type="number"
                                                     value={loan.principal}
@@ -481,7 +510,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="Tasa de interés *"
+                                                    label="Tasa de interés"
+                                                    required
                                                     placeholder="0.35"
                                                     type="number"
                                                     value={loan.interest_rate}
@@ -514,7 +544,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span="full">
                                                 <LabeledInput
-                                                    label="Plazo (meses) *"
+                                                    label="Plazo (meses)"
+                                                    required
                                                     placeholder="24"
                                                     type="number"
                                                     value={loan.term_months}
@@ -525,7 +556,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                         <FormGrid>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="Fecha de inicio *"
+                                                    label="Fecha de inicio"
+                                                    required
                                                     type="date"
                                                     value={loan.start_date}
                                                     onChange={(e) => updateLoan(i, { start_date: e.target.value })}
@@ -533,7 +565,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span={2}>
                                                 <LabeledInput
-                                                    label="1er vencimiento *"
+                                                    label="1er vencimiento"
+                                                    required
                                                     type="date"
                                                     value={loan.first_due_date}
                                                     onChange={(e) => updateLoan(i, { first_due_date: e.target.value })}
@@ -543,7 +576,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                         <FormGrid>
                                             <FormGrid.Item span={2}>
                                                 <LabeledSelect
-                                                    label="Cuenta desembolso *"
+                                                    label="Cuenta desembolso"
+                                                    required
                                                     value={loan.disbursement_account}
                                                     onChange={(v) => updateLoan(i, { disbursement_account: v })}
                                                     options={disbursementOptions}
@@ -551,7 +585,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                                             </FormGrid.Item>
                                             <FormGrid.Item span={2}>
                                                 <AccountSelector
-                                                    label="Cuenta contable de pasivo (2.x) *"
+                                                    label="Cuenta contable de pasivo (2.x)"
+                                                    required
                                                     value={loan.liability_account}
                                                     onChange={(v) => updateLoan(i, { liability_account: v ?? '' })}
                                                     accountType="LIABILITY"
@@ -608,7 +643,7 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                             ))}
                             {checkingAccounts.length === 0 && creditCards.length === 0 && loans.length === 0 && (
                                 <Section.Note tone="success">
-                                    Solo se creará el banco. Puede agregar cuentas y productos desde el detalle del banco.
+                                    Solo se creará el banco. Puede agregar sus cuentas en Tesorería → Cuentas.
                                 </Section.Note>
                             )}
                         </Section>
