@@ -55,15 +55,6 @@ class BillingService:
         if isinstance(payment_is_pending, str):
             payment_is_pending = payment_is_pending.lower() == "true"
 
-        installments = data.get("installments")
-        if installments is not None:
-            try:
-                installments = int(installments)
-            except (ValueError, TypeError):
-                installments = 1
-        else:
-            installments = 1
-
         immediate_lines = data.get("immediate_lines")
         if isinstance(immediate_lines, str):
             import json
@@ -130,7 +121,6 @@ class BillingService:
             "document_date": data.get("document_date"),
             "document_attachment": request.FILES.get("document_attachment"),
             "amount": data.get("amount"),
-            "installments": installments,
             "treasury_account_id": data.get("treasury_account_id"),
             "payment_type": data.get("payment_type", "INBOUND"),
             "pos_session_id": data.get("pos_session_id"),
@@ -209,7 +199,6 @@ class BillingService:
             is_pending_registration=params["is_pending_registration"],
             payment_is_pending=params["payment_is_pending"],
             amount=params["amount"],
-            installments=params["installments"],
             treasury_account_id=params["treasury_account_id"],
             document_number=params["document_number"],
             document_date=params["document_date"],
@@ -912,7 +901,6 @@ class BillingService:
         is_pending_registration=False,
         payment_is_pending=False,
         amount=None,
-        installments=1,
         treasury_account_id=None,
         document_number=None,
         document_date=None,
@@ -1497,12 +1485,6 @@ class BillingService:
                 payment_method_inst = methods.get(
                     checkout_docs.payment_method_key(payment_method_id)
                 )
-
-                if not isinstance(installments, int):
-                    try:
-                        installments = int(installments) if installments is not None else 1
-                    except (ValueError, TypeError):
-                        installments = 1
 
                 if payment_method_inst is not None:
                     if (

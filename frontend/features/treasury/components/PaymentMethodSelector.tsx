@@ -361,7 +361,7 @@ export function PaymentMethodSelector({
                         </>
                     )}
 
-                    {method === 'CREDIT_CARD' && (
+                    {operation === 'purchases' && method === 'CREDIT_CARD' && (
                         <LabeledInput
                             label="N° de Cuotas"
                             type="number"
