@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.243](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.242...v0.4.243) (2026-12-13)
+
+
+### ✨ Features
+
+* **accounting:** cierres como pantalla de trabajo por ejercicio y mes ([e4b1606](https://github.com/Patricoaa/ERPGrafico/commit/e4b16065b018591be4098b8eea9d17918ba91f0e))
+* **tax:** resumen de cierre por ejercicio en accounting-periods/overview (ADR-0216) ([61623f8](https://github.com/Patricoaa/ERPGrafico/commit/61623f8b43a64a36d7d1caae74847f0331af741d))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** el aviso de reabrir ejercicio dice qué períodos se reabren ([0d8b84c](https://github.com/Patricoaa/ERPGrafico/commit/0d8b84cd1dedc34b36023f79fbb4c299c475f159))
+* **accounting:** reabrir el ejercicio desbloquea los asientos y deja auditoría ([c852724](https://github.com/Patricoaa/ERPGrafico/commit/c8527246add4e04f6cbe2b090f6c3235ac2cb3e4))
+* **tax:** un mes con F29 y contabilidad cerrados se puede reabrir (ADR-0216) ([7edb772](https://github.com/Patricoaa/ERPGrafico/commit/7edb77217e05b84cd9ad72247a2ebddb788737ca))
+
 ### [0.4.242](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.241...v0.4.242) (2026-12-13)
 
 

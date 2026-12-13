@@ -9,6 +9,7 @@ export {
   useUploadF29Document,
   useReopenPeriod,
 } from './useTaxMutations'
+export { useF29Figures, type F29Figures } from './useF29Figures'
 export { TAX_KEYS } from './queryKeys'
 export { FISCAL_MATCH_KEYS } from './fiscalMatchKeys'
 export {

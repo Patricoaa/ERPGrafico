@@ -5,6 +5,7 @@ import type { Account, AccountFilters, AccountPayload, AccountingPeriod, FiscalY
 import { toPage, type Page } from '@/lib/pagination'
 import { fetchBoundedList } from '@/lib/bounded-list'
 import { z } from 'zod'
+import type { ClosingMonth } from '../utils/closureModel'
 
 /** Documento pendiente del checklist de cierre (espejo de `AccountingPeriodService.get_period_status`). */
 const pendingDocumentSchema = z.object({
@@ -132,6 +133,11 @@ export const accountingApi = {
 
     getAccountingPeriods: async (params?: Record<string, unknown>): Promise<AccountingPeriod[]> => {
         const { data } = await api.get<AccountingPeriod[]>('/tax/accounting-periods/', { params })
+        return data
+    },
+
+    getClosingOverview: async (year: number): Promise<ClosingMonth[]> => {
+        const { data } = await api.get<ClosingMonth[]>('/tax/accounting-periods/overview/', { params: { year } })
         return data
     },
 
