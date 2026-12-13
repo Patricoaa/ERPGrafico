@@ -1,7 +1,7 @@
 ---
 id: 0215
 title: Tipos de producto por atributo (Bien, Fabricable, Servicio) y la recurrencia como contrato
-status: Proposed
+status: Accepted
 date: 2026-12-13
 author: platform-team
 ---
@@ -28,9 +28,9 @@ vende y el contrato describe cuándo, cuánto y con quién.
 
 ## Decisión
 
-1. **Tres tipos.** `STORABLE` (etiqueta «Bien»), `MANUFACTURABLE` y `SERVICE`. `CONSUMABLE` se migra a
-   `STORABLE` con `track_inventory=False`; `SUBSCRIPTION` se migra a `SERVICE`. Se conserva el código
-   `STORABLE` para que la migración sea solo de datos.
+1. **Tres tipos.** `STORABLE` (etiqueta «Bien»), `MANUFACTURABLE` y `SERVICE`. El antiguo `CONSUMABLE` es
+   un `STORABLE` con `track_inventory=False`, y `SUBSCRIPTION` es un `SERVICE` con contrato. Se
+   conserva el código `STORABLE` para no tocar los datos de bienes.
 2. **El comportamiento se decide por atributo.** Un único módulo `inventory/product_traits.py` responde
    `tracks_stock(product)`, `is_service(product)`, `is_deliverable(product)` y
    `supports_returns(product)`. Contabilidad (recepción, factura, notas, DTE), entregas, recepciones y
@@ -38,7 +38,7 @@ vende y el contrato describe cuándo, cuánto y con quién.
    El frontend las recibe en `capabilities` (ADR-0144) o en campos derivados del serializer.
 3. **La cuenta del bien sin stock** sale de la estrategia por atributo: un `STORABLE` sin
    `track_inventory` usa `category.expense_account` y, si no hay, `default_consumable_account`
-   (renombrada «Gasto — bienes sin control de stock»). Ningún asiento cambia con la migración.
+   (renombrada «Gasto — bienes sin control de stock»). Un bien sin stock se contabiliza igual que el antiguo consumible.
 4. **`Subscription` es el contrato.** Recibe del producto: monto, monto variable, período, tipo y día de
    pago, intervalo, fin, aviso de renovación y documento por defecto. `Product` pierde los 14 campos de
    suscripción y la señal de sincronización. Un producto `SERVICE` comprable puede tener cualquier
@@ -56,10 +56,10 @@ vende y el contrato describe cuándo, cuánto y con quién.
   pago salen de `/inventory/products/` y entran en `/inventory/subscriptions/`, y `next_payment_date`
   pasa a llamarse `next_period_date`.
 - Las cuentas `default_subscription_expense_account` y `default_subscription_revenue_account` se
-  retiran. La migración asigna la de gasto a las categorías de los productos migrados cuando sería la
-  cuenta efectiva, o lo reporta si la categoría es mixta.
-- `edit_policy` congela `product_type` cuando hay movimientos; la migración de datos lo salta con
-  `QuerySet.update` y deja historial.
+  retiran.
+- **Sin migración de datos** (decisión del 2026-12-13, fase 2): no hay datos reales que conservar;
+  dev y staging se vuelven a sembrar con `setup_demo_data --purge`. La migración de la fase 2 solo
+  cambia las opciones del enum y borra los campos.
 - ADR-0144 (segmentos de producto) y ADR-0148 (suscripciones por producto) se actualizan: el segmento
   `SUBSCRIPTION` pasa a ser `recurring = existe un contrato activo`.
 - Plan de implementación: `docs/superpowers/plans/2026-12-13-611-tipos-de-producto-y-contratos.md`.

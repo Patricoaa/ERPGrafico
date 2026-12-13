@@ -60,9 +60,9 @@ class SubscriptionWriteSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
     is_variable_amount = serializers.BooleanField(required=False, default=False)
     currency = serializers.CharField(required=False, default="CLP", max_length=10)
-    recurrence_period = serializers.ChoiceField(choices=Product.RecurrencePeriod.choices)
+    recurrence_period = serializers.ChoiceField(choices=Subscription.RecurrencePeriod.choices)
     payment_day_type = serializers.ChoiceField(
-        choices=Product.PaymentDayType.choices, required=False, allow_null=True
+        choices=Subscription.PaymentDayType.choices, required=False, allow_null=True
     )
     payment_day = serializers.IntegerField(
         required=False, allow_null=True, min_value=1, max_value=31
@@ -70,7 +70,7 @@ class SubscriptionWriteSerializer(serializers.Serializer):
     payment_interval_days = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     renewal_notice_days = serializers.IntegerField(required=False, default=30, min_value=0)
     default_invoice_type = serializers.ChoiceField(
-        choices=Product.DefaultInvoiceType.choices, required=False, allow_null=True
+        choices=Subscription.DefaultInvoiceType.choices, required=False, allow_null=True
     )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 

@@ -8,6 +8,7 @@ nunca se borran: las que dejan de venir se desactivan (deletion-policy).
 Las invariantes de BD (I1, I2, I7) se validan aquí antes de escribir, para que un IntegrityError
 nunca llegue al cliente.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
@@ -29,9 +30,19 @@ class _AdjustmentInputSerializer(serializers.ModelSerializer):
     class Meta:
         model = PricingRule
         fields = [
-            "name", "uom", "operator", "min_quantity", "max_quantity", "rule_type",
-            "fixed_price", "fixed_price_gross", "discount_percentage", "start_date", "end_date",
-            "priority", "active",
+            "name",
+            "uom",
+            "operator",
+            "min_quantity",
+            "max_quantity",
+            "rule_type",
+            "fixed_price",
+            "fixed_price_gross",
+            "discount_percentage",
+            "start_date",
+            "end_date",
+            "priority",
+            "active",
         ]
         extra_kwargs = {"name": {"required": False}}
 
@@ -260,9 +271,9 @@ def save_adjustment_rule(instance: PricingRule | None, data: dict) -> PricingRul
 def _ensure_open_has_no_adjustments(product: Product, prefix: str) -> None:
     """I4: un producto con BASE OPEN no tiene ajustes activos."""
     rules = product.pricing_rules.filter(active=True)
-    if rules.filter(layer=PricingRule.Layer.BASE, base_mode=PricingRule.BaseMode.OPEN).exists() and (
-        rules.filter(layer=PricingRule.Layer.ADJUSTMENT).exists()
-    ):
+    if rules.filter(
+        layer=PricingRule.Layer.BASE, base_mode=PricingRule.BaseMode.OPEN
+    ).exists() and (rules.filter(layer=PricingRule.Layer.ADJUSTMENT).exists()):
         raise _error(
             f"{prefix}.base.mode",
             "Un precio abierto no admite reglas de precio activas. Desactive las reglas primero.",
@@ -271,7 +282,7 @@ def _ensure_open_has_no_adjustments(product: Product, prefix: str) -> None:
 
 def ensure_sellable_has_base(product: Product, *, error_prefix: str = "pricing") -> None:
     """I3: un vendible (no suscripción) tiene BASE activa, propia o de su plantilla."""
-    if not product.can_be_sold or product.product_type == Product.Type.SUBSCRIPTION:
+    if not product.can_be_sold:
         return
     owners = [product.pk]
     if product.parent_template_id:

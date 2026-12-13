@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from inventory.models import Product
 
 # Tipos sin entrega física ni stock: se prestan, no se despachan.
-SERVICE_TYPES: tuple[str, ...] = ("SERVICE", "SUBSCRIPTION")
+SERVICE_TYPES: tuple[str, ...] = ("SERVICE",)
 # Tipos cuyo stock puede moverse (si además el producto tiene `track_inventory`).
 STOCK_MOVE_TYPES: tuple[str, ...] = ("STORABLE", "MANUFACTURABLE")
 

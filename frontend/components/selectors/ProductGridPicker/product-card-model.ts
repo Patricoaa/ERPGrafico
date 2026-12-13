@@ -151,10 +151,6 @@ export function getAvailability(product: BaseProduct, ctx: ProductCardContext): 
             return manufacturableAvailability(product, ctx)
         case 'SERVICE':
             return { text: 'Servicio', tone: 'neutral', icon: 'service' }
-        case 'SUBSCRIPTION':
-            return { text: 'Suscripción', tone: 'neutral', icon: 'service' }
-        case 'CONSUMABLE':
-            return { text: 'Disponible', tone: 'ok', icon: 'stock' }
         default:
             return null
     }

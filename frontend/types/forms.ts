@@ -135,20 +135,6 @@ export interface ProductInitialData extends Partial<Omit<Product, 'boms'>> {
             notes?: string
         }>
     }>
-    // Subscription fields
-    recurrence_period?: "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL" | "WEEKLY"
-    renewal_notice_days?: number
-    is_variable_amount?: boolean
-    payment_day_type?: string
-    payment_day?: number
-    payment_interval_days?: number
-    default_invoice_type?: string
-    subscription_supplier?: number | { id: number; name: string }
-    subscription_amount?: number
-    subscription_start_date?: string
-    auto_activate_subscription?: boolean
-    is_indefinite?: boolean
-    contract_end_date?: string
     bom_cost?: number
     qty_reserved?: number
 }

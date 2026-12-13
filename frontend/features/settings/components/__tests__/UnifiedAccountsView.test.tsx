@@ -57,9 +57,9 @@ beforeEach(() => {
 
 describe("UnifiedAccountsView · mapeos", () => {
     it.each([
-        ["ventas", salesAccountsSchema, 4, 2],
+        ["ventas", salesAccountsSchema, 3, 2],
         ["facturacion", billingAccountsSchema, 4, 2],
-        ["compras", purchasingSchema, 4, 1],
+        ["compras", purchasingSchema, 3, 1],
         ["inventario", inventoryAccountsSchema, 10, 4],
         ["tesoreria", treasurySchema, 28, 7],
         ["rrhh", hrSchema, 5, 1],

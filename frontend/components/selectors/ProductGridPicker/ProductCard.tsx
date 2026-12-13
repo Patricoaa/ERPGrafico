@@ -7,7 +7,7 @@
 
 import { memo } from 'react'
 import Image from 'next/image'
-import { Ban, Boxes, ChevronRight, Clock, Factory, Heart, Layers, Minus, Package, Plus, Repeat, Wrench, type LucideIcon } from 'lucide-react'
+import { Ban, Boxes, ChevronRight, Clock, Factory, Heart, Layers, Minus, Package, Plus, Wrench, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/money'
 import { resolveMediaUrl } from '@/lib/media-url'
@@ -48,9 +48,7 @@ const AVAILABILITY_ICONS: Record<AvailabilityIcon, typeof Package> = {
 // Same fallback as the product EntityCard (catalog): meaningful icon by product type when no image/category icon.
 const TYPE_ICON: Record<string, LucideIcon> = {
     STORABLE: Boxes,
-    CONSUMABLE: Package,
     SERVICE: Wrench,
-    SUBSCRIPTION: Repeat,
     MANUFACTURABLE: Factory,
 }
 

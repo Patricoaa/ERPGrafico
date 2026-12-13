@@ -273,6 +273,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0212](0212-accountselector-acota-por-rama-del-plan.md) | `AccountSelector` acota por rama del plan de cuentas (`codePrefix`) | Accepted |
 | [0213](0213-alta-de-banco-en-una-sola-transaccion.md) | Alta de banco con sus cuentas y tarjetas en una sola transacción (`banks/onboard/`) | Accepted |
 | [0214](0214-riel-de-pasos-sin-linea-conectora.md) | Riel de pasos sin línea conectora (`WizardStepsSidebar`, sin `showConnector`) | Accepted |
-| [0215](0215-tipos-de-producto-por-atributo-y-contrato-recurrente.md) | Tres tipos de producto (Bien, Fabricable, Servicio) decididos por atributo; la recurrencia pasa a un contrato `Subscription` con una OC por período (#611) | Proposed |
+| [0215](0215-tipos-de-producto-por-atributo-y-contrato-recurrente.md) | Tres tipos de producto (Bien, Fabricable, Servicio) decididos por atributo; la recurrencia pasa a un contrato `Subscription` con una OC por período (#611) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

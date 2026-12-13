@@ -56,7 +56,7 @@ Single source of truth for every entity state. `StatusBadge` variants must match
 | `CONFIRMED` | — | `warning` | `CANCELLED` |
 | `CANCELLED` | — | `destructive` | — |
 
-> **ADR-0084:** recepción (`receiving_status`), facturación (`invoicing_status`) y pago (`payment_status`, mismos valores que en OV) son ejes independientes; `RECEIVED`/`INVOICED`/`PAID` dejaron de ser estados de la OC (migración `purchasing/0014`). La OC que queda pagada avanza su suscripción (`on_fully_paid`).
+> **ADR-0084:** recepción (`receiving_status`), facturación (`invoicing_status`) y pago (`payment_status`, mismos valores que en OV) son ejes independientes; `RECEIVED`/`INVOICED`/`PAID` dejaron de ser estados de la OC (migración `purchasing/0014`). Una OC de un contrato (`subscription` + `subscription_period`, ADR-0215) se genera por período, se pague o no la anterior; pagarla ya no avanza el contrato.
 
 **ReceivingStatus** (independent tracking):
 
@@ -452,9 +452,11 @@ statement esté en `OPEN` (no pagado, no anulado).
 | Status | Intent | Transitions allowed to |
 |--------|--------|------------------------|
 | `ACTIVE` | `success` | `PAUSED`, `CANCELLED`, `EXPIRED` |
-| `PAUSED` | `warning` | `ACTIVE`, `CANCELLED` |
+| `PAUSED` | `warning` | `ACTIVE`, `CANCELLED`, `EXPIRED` |
 | `CANCELLED` | `destructive` | — |
 | `EXPIRED` | `warning` | — |
+
+Contrato recurrente de compra (ADR-0215). `EXPIRED` lo pone la tarea diaria al pasar `end_date`; cancelar «al cierre del período» fija `end_date` y deja que expire. Reanudar salta los períodos en pausa. Un contrato cancelado o vencido no se edita.
 
 ## Task (Workflow)
 

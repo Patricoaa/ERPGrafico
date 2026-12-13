@@ -207,8 +207,7 @@ export const getHubStatuses = (order: HubOrderSource) => {
     else prodStatus = 'neutral'
 
     // 2. Logistics
-    // Visible if there are physical items
-    const showLogistics = lines.length > 0 && !lines.every((l) => l.product_type === 'SUBSCRIPTION')
+    const showLogistics = lines.length > 0
 
     let logStatus = 'neutral'
     let logisticsProgress = 0

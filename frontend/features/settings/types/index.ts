@@ -5,7 +5,6 @@ export interface SalesSettings {
     // Revenue accounts
     default_revenue_account: string | null
     default_service_revenue_account: string | null
-    default_subscription_revenue_account: string | null
     // POS accounts (Basic mapping)
     pos_default_customer: number | null
     pos_default_warehouse: number | null

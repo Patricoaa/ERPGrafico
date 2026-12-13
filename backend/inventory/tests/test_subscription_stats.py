@@ -23,7 +23,7 @@ def test_stats_summarize_subscriptions():
     product = Product.objects.create(
         name="Licencia",
         internal_code="SUB-1",
-        product_type=Product.Type.SUBSCRIPTION,
+        product_type=Product.Type.SERVICE,
         uom=uom,
         category=ProductCategory.objects.create(name="Software", prefix="SOF"),
     )

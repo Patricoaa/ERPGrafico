@@ -836,16 +836,18 @@ class AccountingSettings(TimeStampedModel):
         help_text=_("Cuenta de activo para productos MANUFACTURABLE (ej: 1.1.03.03)"),
     )
 
-    # Consumable Products Account
+    # Bienes sin control de stock (el antiguo consumible, ADR-0215). Se conserva el nombre
+    # del campo: solo cambia qué productos lo usan.
     default_consumable_account = models.ForeignKey(
         Account,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="settings_consumable",
-        verbose_name=_("Default Expense - Consumibles (CONSUMABLE)"),
+        verbose_name=_("Default Expense - Bienes sin control de stock"),
         help_text=_(
-            "Cuenta de gasto usada por defecto para productos consumibles (tintas, papel, etc.) - ej: 5.2.05"
+            "Cuenta de gasto por defecto para bienes sin control de stock (insumos de oficina, "
+            "aseo) - ej: 5.2.05"
         ),
     )
 
@@ -896,31 +898,6 @@ class AccountingSettings(TimeStampedModel):
         verbose_name=_("Default Revenue - Servicios (SERVICE)"),
         help_text=_(
             "Cuenta de ingreso usada por defecto para productos de tipo servicio (ej: 4.1.02)."
-        ),
-    )
-
-    # Subscription Products Accounts
-    default_subscription_expense_account = models.ForeignKey(
-        Account,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="settings_subscription_expense",
-        verbose_name=_("Default Expense - Suscripciones (SUBSCRIPTION)"),
-        help_text=_(
-            "Cuenta de gasto usada por defecto para productos de tipo suscripción (ej: 5.1.04)."
-        ),
-    )
-
-    default_subscription_revenue_account = models.ForeignKey(
-        Account,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="settings_subscription_revenue",
-        verbose_name=_("Default Revenue - Suscripciones (SUBSCRIPTION)"),
-        help_text=_(
-            "Cuenta de ingreso usada por defecto para productos de tipo suscripción (ej: 4.1.03)."
         ),
     )
 

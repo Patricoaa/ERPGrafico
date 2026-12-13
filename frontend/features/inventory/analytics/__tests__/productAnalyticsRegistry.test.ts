@@ -43,8 +43,8 @@ describe("visibleTabIds", () => {
         ])
     })
 
-    it("consumable that is only bought", () => {
-        expect(visibleTabIds(caps({ segment: "CONSUMABLE", buys: true }))).toEqual(["overview", "costs", "procurement"])
+    it("good without stock that is only bought", () => {
+        expect(visibleTabIds(caps({ segment: "STORABLE", buys: true }))).toEqual(["overview", "costs", "procurement"])
     })
 
     it("immediate-delivery manufacturable that sells has production but no inventory", () => {
@@ -75,12 +75,12 @@ describe("visibleTabIds", () => {
         ])
     })
 
-    it("subscription that is not sold or bought only has overview and subscription", () => {
-        expect(visibleTabIds(caps({ segment: "SUBSCRIPTION", recurring: true }))).toEqual(["overview", "subscription"])
+    it("service with contracts that is not sold or bought only has overview and subscription", () => {
+        expect(visibleTabIds(caps({ segment: "SERVICE", recurring: true }))).toEqual(["overview", "subscription"])
     })
 
-    it("subscription that is bought adds costs and procurement", () => {
-        expect(visibleTabIds(caps({ segment: "SUBSCRIPTION", buys: true, recurring: true }))).toEqual([
+    it("service with contracts that is bought adds costs and procurement", () => {
+        expect(visibleTabIds(caps({ segment: "SERVICE", buys: true, recurring: true }))).toEqual([
             "overview", "costs", "procurement", "subscription",
         ])
     })

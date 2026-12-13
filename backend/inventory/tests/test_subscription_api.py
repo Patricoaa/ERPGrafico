@@ -28,7 +28,7 @@ def service(db):
     return Product.objects.create(
         name="Hosting",
         category=ProductCategory.objects.create(name="Servicios API", prefix="SAP"),
-        product_type=Product.Type.SUBSCRIPTION,
+        product_type=Product.Type.SERVICE,
     )
 
 

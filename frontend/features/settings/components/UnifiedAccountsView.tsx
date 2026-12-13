@@ -53,7 +53,6 @@ export function UnifiedAccountsView({ activeTab }: UnifiedAccountsViewProps) {
 const VENTAS_DEFAULTS: SalesAccountsFormValues = {
     default_revenue_account: null,
     default_service_revenue_account: null,
-    default_subscription_revenue_account: null,
     default_uncollectible_expense_account: null,
 }
 
@@ -71,7 +70,6 @@ function VentasForm() {
         mapData: (s) => ({
             default_revenue_account: (s as unknown as Record<string, unknown>).default_revenue_account?.toString() ?? null,
             default_service_revenue_account: (s as unknown as Record<string, unknown>).default_service_revenue_account?.toString() ?? null,
-            default_subscription_revenue_account: (s as unknown as Record<string, unknown>).default_subscription_revenue_account?.toString() ?? null,
             default_uncollectible_expense_account: (s as unknown as Record<string, unknown>).default_uncollectible_expense_account?.toString() ?? null,
         }),
     })
@@ -92,7 +90,6 @@ function VentasForm() {
                         <Section title="Cuentas de Ingresos Naturales" description="Cuentas contables para registrar los distintos tipos de ingresos por venta">
                             <AccountRow form={form} name="default_revenue_account" label="Ingreso General (Productos)" accountType="INCOME" />
                             <AccountRow form={form} name="default_service_revenue_account" label="Ingresos por Servicios" accountType="INCOME" />
-                            <AccountRow form={form} name="default_subscription_revenue_account" label="Ingresos por Suscripciones" accountType="INCOME" />
                         </Section>
 
                         <Section title="Cuenta de Castigo (Incobrables)" description="Cuenta donde se cargarán las pérdidas al castigar deudas de clientes">
@@ -175,7 +172,6 @@ function ComprasForm() {
             default_expense_account: null,
             default_consumable_account: null,
             default_service_expense_account: null,
-            default_subscription_expense_account: null,
         },
     })
 
@@ -208,9 +204,8 @@ function ComprasForm() {
                     <form className="space-y-6">
                         <Section title="Cuentas de Gastos Predeterminadas" description="Configuración de contrapartidas contables para compras y gastos operativos">
                             <AccountRow form={form} name="default_expense_account" label="Gastos Generales / Insumos (STORABLE)" accountType="EXPENSE" />
-                            <AccountRow form={form} name="default_consumable_account" label="Gastos Materiales Consumibles (CONSUMABLE)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="default_consumable_account" label="Gastos de bienes sin control de stock" accountType="EXPENSE" />
                             <AccountRow form={form} name="default_service_expense_account" label="Gastos por Servicios (SERVICE)" accountType="EXPENSE" />
-                            <AccountRow form={form} name="default_subscription_expense_account" label="Gastos por Suscripciones (SUBSCRIPTION)" accountType="EXPENSE" />
                         </Section>
                     </form>
                 </Form>
@@ -270,9 +265,9 @@ function InventarioForm() {
                 <Form {...form}>
                     <form className="space-y-6">
                         <Section title="Cuentas por Tipo de Producto" description="Cuentas de inventario según el tipo de producto">
-                            <AccountRow form={form} name="storable_inventory_account" label="Almacenables (STORABLE)" accountType="ASSET" />
+                            <AccountRow form={form} name="storable_inventory_account" label="Bienes con stock" accountType="ASSET" />
                             <AccountRow form={form} name="manufacturable_inventory_account" label="Fabricables (MANUFACTURABLE)" accountType="ASSET" />
-                            <AccountRow form={form} name="default_consumable_account" label="Consumibles (Gasto)" accountType="EXPENSE" />
+                            <AccountRow form={form} name="default_consumable_account" label="Bienes sin control de stock (gasto)" accountType="EXPENSE" />
                         </Section>
 
                         <Section title="Cuentas Puente" description="Cuentas intermedias para movimientos de stock">

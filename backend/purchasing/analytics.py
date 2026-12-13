@@ -8,6 +8,7 @@ the figures match the list and the document sheet. Sums are exact (Decimal) and 
 end; period buckets are the first day of the period (ISO), labelled by the client. Only the
 figures the analytics panel shows are computed.
 """
+
 from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
@@ -16,13 +17,19 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from core import analytics as stats
+from inventory.product_traits import is_service
 from treasury.models import TreasuryMovement
 
-PRODUCT_GROUPS = {
-    "storable": ("STORABLE", "CONSUMABLE", "MANUFACTURABLE"),
-    "service": ("SERVICE",),
-    "subscription": ("SUBSCRIPTION",),
-}
+# Grupos del desglose por tipo (ADR-0215): «suscripción» son las OC de un contrato, no un tipo.
+PRODUCT_GROUPS = ("storable", "service", "subscription")
+
+
+def _product_group(order, product) -> str:
+    if order.subscription_id:
+        return "subscription"
+    return "service" if is_service(product) else "storable"
+
+
 PAYMENT_KEYS = set(TreasuryMovement.Method.values)
 PRIMARY_DTE_TYPES = ("FACTURA", "BOLETA", "PURCHASE_INV")
 FUNNEL_STAGES = ("DRAFT", "CONFIRMED", "RECEIVED", "INVOICED", "PAID")
@@ -54,7 +61,9 @@ def _top_products(products: dict) -> list[dict]:
 
 class PurchaseOrderAnalyticsService:
     @staticmethod
-    def compute(queryset: QuerySet, *, granularity: str = "month", today: date | None = None) -> dict:
+    def compute(
+        queryset: QuerySet, *, granularity: str = "month", today: date | None = None
+    ) -> dict:
         from .serializers import PurchaseOrderSerializer
 
         serializer = PurchaseOrderSerializer(context={})
@@ -73,8 +82,13 @@ class PurchaseOrderAnalyticsService:
         products: dict[int, dict] = {}
         product_types: defaultdict[str, Decimal] = defaultdict(Decimal)
         by_type = {
-            name: {"products": {}, "periods": defaultdict(Decimal),
-                   "categories": defaultdict(Decimal), "total": ZERO, "orders": 0}
+            name: {
+                "products": {},
+                "periods": defaultdict(Decimal),
+                "categories": defaultdict(Decimal),
+                "total": ZERO,
+                "orders": 0,
+            }
             for name in PRODUCT_GROUPS
         }
 
@@ -108,12 +122,21 @@ class PurchaseOrderAnalyticsService:
             payment[TreasuryMovement.Method(_payment_key(order)).label] += 1
             warehouses[order.warehouse.name if order.warehouse_id else "Sin almacén"] += 1
             # By contact id: two suppliers with the same name are different suppliers.
-            supplier = suppliers.setdefault(order.supplier_id, {"supplier": order.supplier.name if order.supplier_id else "Desconocido", "total": ZERO, "order_count": 0})
+            supplier = suppliers.setdefault(
+                order.supplier_id,
+                {
+                    "supplier": order.supplier.name if order.supplier_id else "Desconocido",
+                    "total": ZERO,
+                    "order_count": 0,
+                },
+            )
             supplier["total"] += total
             supplier["order_count"] += 1
 
             # Same rule as the serializer's is_invoiced / invoice_details: the first primary invoice.
-            primary = next((inv for inv in order.invoices.all() if inv.dte_type in PRIMARY_DTE_TYPES), None)
+            primary = next(
+                (inv for inv in order.invoices.all() if inv.dte_type in PRIMARY_DTE_TYPES), None
+            )
             if primary:
                 counts["invoiced"] += 1
                 money["invoiced"] += total
@@ -133,55 +156,79 @@ class PurchaseOrderAnalyticsService:
                 if line.related_note_id is not None:
                     continue
                 product = line.product
-                line_total = stats.num(line.subtotal) or stats.num(line.quantity) * stats.num(line.unit_cost)
+                line_total = stats.num(line.subtotal) or stats.num(line.quantity) * stats.num(
+                    line.unit_cost
+                )
                 money["lines"] += line_total
-                product_types[product.get_product_type_display() if product else "General"] += line_total
+                product_types[product.get_product_type_display() if product else "General"] += (
+                    line_total
+                )
                 if not product:
                     continue
-                products.setdefault(product.id, {"product": product.name, "total": ZERO})["total"] += line_total
-                for name, members in PRODUCT_GROUPS.items():
-                    if product.product_type not in members:
-                        continue
-                    group = by_type[name]
-                    types_in_order.add(name)
-                    group["total"] += line_total
-                    item = group["products"].setdefault(product.id, {"product": product.name, "total": ZERO, "count": ZERO})
-                    item["total"] += line_total
-                    item["count"] += stats.num(line.quantity)
-                    if bucket:
-                        group["periods"][bucket] += line_total
-                    group["categories"][product.category.name if product.category_id else "Sin Categoría"] += line_total
+                products.setdefault(product.id, {"product": product.name, "total": ZERO})[
+                    "total"
+                ] += line_total
+                name = _product_group(order, product)
+                group = by_type[name]
+                types_in_order.add(name)
+                group["total"] += line_total
+                item = group["products"].setdefault(
+                    product.id, {"product": product.name, "total": ZERO, "count": ZERO}
+                )
+                item["total"] += line_total
+                item["count"] += stats.num(line.quantity)
+                if bucket:
+                    group["periods"][bucket] += line_total
+                group["categories"][
+                    product.category.name if product.category_id else "Sin Categoría"
+                ] += line_total
             for name in types_in_order:
                 by_type[name]["orders"] += 1
 
-        return stats.to_json({
-            "granularity": granularity,
-            "totals": {
-                "total_volume": money["volume"],
-                "order_count": counts["orders"],
-                "overdue_count": counts["overdue"],
-                "pending_receipt_count": counts["pending_receipt"],
-                "on_time_count": counts["on_time"],
-                "late_count": counts["late"],
-                "total_line_volume": money["lines"],
-            },
-            "funnel": [{"id": stage, "value": funnel[stage]} for stage in FUNNEL_STAGES if funnel[stage]],
-            "payment_method": stats.ranked(payment),
-            "top_suppliers": sorted(suppliers.values(), key=lambda s: s["total"], reverse=True)[:TOP_SUPPLIERS],
-            "periods": [periods[k] for k in sorted(periods)],
-            "warehouses": [{"warehouse": k, "count": v} for k, v in warehouses.most_common()],
-            "top_products": _top_products(products),
-            "product_types": stats.ranked(product_types),
-            "dte": stats.ranked(dte),
-            "invoiced": {"invoiced_count": counts["invoiced"], "invoiced_volume": money["invoiced"], "pending_volume": money["not_invoiced"]},
-            "by_type": {
-                name: {
-                    "top_products": _top_products(g["products"]),
-                    "periods": [{"bucket": k, "total": g["periods"][k]} for k in sorted(g["periods"]) if g["periods"][k] > 0],
-                    "categories": stats.ranked(g["categories"]),
-                    "total_volume": g["total"],
-                    "order_count": g["orders"],
-                }
-                for name, g in by_type.items()
-            },
-        })
+        return stats.to_json(
+            {
+                "granularity": granularity,
+                "totals": {
+                    "total_volume": money["volume"],
+                    "order_count": counts["orders"],
+                    "overdue_count": counts["overdue"],
+                    "pending_receipt_count": counts["pending_receipt"],
+                    "on_time_count": counts["on_time"],
+                    "late_count": counts["late"],
+                    "total_line_volume": money["lines"],
+                },
+                "funnel": [
+                    {"id": stage, "value": funnel[stage]}
+                    for stage in FUNNEL_STAGES
+                    if funnel[stage]
+                ],
+                "payment_method": stats.ranked(payment),
+                "top_suppliers": sorted(suppliers.values(), key=lambda s: s["total"], reverse=True)[
+                    :TOP_SUPPLIERS
+                ],
+                "periods": [periods[k] for k in sorted(periods)],
+                "warehouses": [{"warehouse": k, "count": v} for k, v in warehouses.most_common()],
+                "top_products": _top_products(products),
+                "product_types": stats.ranked(product_types),
+                "dte": stats.ranked(dte),
+                "invoiced": {
+                    "invoiced_count": counts["invoiced"],
+                    "invoiced_volume": money["invoiced"],
+                    "pending_volume": money["not_invoiced"],
+                },
+                "by_type": {
+                    name: {
+                        "top_products": _top_products(g["products"]),
+                        "periods": [
+                            {"bucket": k, "total": g["periods"][k]}
+                            for k in sorted(g["periods"])
+                            if g["periods"][k] > 0
+                        ],
+                        "categories": stats.ranked(g["categories"]),
+                        "total_volume": g["total"],
+                        "order_count": g["orders"],
+                    }
+                    for name, g in by_type.items()
+                },
+            }
+        )

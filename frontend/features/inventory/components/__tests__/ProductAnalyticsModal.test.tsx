@@ -115,8 +115,8 @@ describe("ProductAnalyticsModal", () => {
         expect(rail().getAllByRole("button").map(b => b.getAttribute("aria-label"))).toEqual(["Resumen"])
     })
 
-    it("shows the subscription tab for a recurring product", () => {
-        state.capsById = { 1: caps({ recurring: true, segment: "SUBSCRIPTION" }) }
+    it("shows the subscription tab for a service with contracts", () => {
+        state.capsById = { 1: caps({ recurring: true, segment: "SERVICE" }) }
         open(1)
         fireEvent.click(rail().getByRole("button", { name: "Suscripción" }))
         expect(screen.getByText("bloque-suscripcion-1")).toBeInTheDocument()
@@ -132,7 +132,7 @@ describe("ProductAnalyticsModal", () => {
 
     it("does not show the product segment anywhere", () => {
         open(2)
-        for (const label of ["Insumo", "Almacenable", "Servicio", "Suscripción", "Consumible", "Fabricable con stock"]) {
+        for (const label of ["Insumo", "Bien", "Servicio", "Suscripción", "Fabricable con stock"]) {
             expect(screen.queryByText(label)).not.toBeInTheDocument()
         }
     })

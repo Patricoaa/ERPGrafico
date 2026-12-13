@@ -12,7 +12,7 @@ export interface ProductKind {
     track_inventory?: boolean | null
 }
 
-const SERVICE_TYPES: ReadonlySet<string> = new Set(["SERVICE", "SUBSCRIPTION"])
+const SERVICE_TYPES: ReadonlySet<string> = new Set(["SERVICE"])
 const STOCK_MOVE_TYPES: ReadonlySet<string> = new Set(["STORABLE", "MANUFACTURABLE"])
 
 /** Se presta, no se entrega: sin stock, sin despacho, sin devolución física. */

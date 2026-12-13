@@ -171,7 +171,7 @@ def _sub_product(env):
         uom=env["uom"],
         sale_uom=env["uom"],
         purchase_uom=env["uom"],
-        product_type="SUBSCRIPTION",
+        product_type="SERVICE",
         track_inventory=False,
         can_be_sold=False,
     )

@@ -1543,7 +1543,6 @@ class SalesSettingsService:
         "default_receivable_account",
         "default_revenue_account",
         "default_service_revenue_account",
-        "default_subscription_revenue_account",
         "default_uncollectible_expense_account",
         "pos_default_credit_percentage",
         "credit_auto_block_days",

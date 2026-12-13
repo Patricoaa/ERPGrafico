@@ -5,7 +5,7 @@ import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { documentHref } from "@/lib/document-navigation"
 
 import { createPortal } from "react-dom"
-import { lazy, Suspense, useId, useState, useEffect, useMemo, useCallback } from "react"
+import { lazy, Suspense, useId, useRef, useState, useEffect, useMemo, useCallback } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, type FieldErrors, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -62,10 +62,8 @@ function toProductInitialData(product: InventoryProduct): ProductInitialData {
     let productType: ProductType
     switch (product.product_type) {
         case "STORABLE":
-        case "CONSUMABLE":
         case "SERVICE":
         case "MANUFACTURABLE":
-        case "SUBSCRIPTION":
             productType = product.product_type
             break
         default:
@@ -212,20 +210,22 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     // is guarded by getValues comparison to avoid spurious notifications.
     // The immediate-delivery rules live in ProductManufacturingTab's switch handler — not
     // here — to avoid cross-component cascade.
+    // A Bien defaults to tracked stock only when the user picks the type: an existing Bien
+    // without stock (ADR-0215, the former consumable) keeps its choice when the form opens.
+    const ruledType = useRef(productType)
     useEffect(() => {
         const opts = { shouldDirty: false, shouldValidate: false, shouldTouch: false }
+        const typeChanged = ruledType.current !== productType
+        ruledType.current = productType
 
         if (productType === "STORABLE") {
-            if (!form.getValues("track_inventory") && !form.getValues("allows_immediate_delivery")) {
+            const isNew = !effectiveInitialData?.id
+            if ((typeChanged || isNew) && !form.getValues("track_inventory") && !form.getValues("allows_immediate_delivery")) {
                 form.setValue("track_inventory", true, opts)
             }
         } else if (productType === "MANUFACTURABLE") {
             if (form.getValues("can_be_purchased")) form.setValue("can_be_purchased", false, opts)
-        } else if (productType === "CONSUMABLE") {
-            if (form.getValues("track_inventory")) form.setValue("track_inventory", false, opts)
         } else if (productType === "SERVICE") {
-            if (form.getValues("track_inventory")) form.setValue("track_inventory", false, opts)
-        } else if (productType === "SUBSCRIPTION") {
             if (form.getValues("track_inventory")) form.setValue("track_inventory", false, opts)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,7 +240,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 case "manufacturing": return productType === 'MANUFACTURABLE' || hasBom
                 case "logistics": return ['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType)
                 case "contracts": return isServiceType && !!effectiveInitialData?.id
-                case "pricing": return canBeSold && productType !== 'SUBSCRIPTION'
+                case "pricing": return canBeSold
                 case "variants": return hasVariants && !variantMode
                 default: return false
             }
@@ -640,7 +640,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             forceMount: true,
             label: "Precios",
             icon: DollarSign,
-            hidden: !canBeSold || productType === 'SUBSCRIPTION',
+            hidden: !canBeSold,
             hasErrors: !!tabErrors['pricing'],
             content: (
                 <FormStack level="sections">

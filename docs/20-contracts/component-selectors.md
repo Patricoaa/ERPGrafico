@@ -480,7 +480,7 @@ Feature hook: `useWarehouses` de `features/inventory`.
 
 ## ProductTypeSelector 🟢
 
-Dropdown para tipo de producto (`STORABLE | CONSUMABLE | MANUFACTURABLE | SERVICE | SUBSCRIPTION`). Usa Shadcn `<Select>` (no popover) porque es un enum estático de 5 opciones.
+Dropdown para tipo de producto (`STORABLE | MANUFACTURABLE | SERVICE`, ADR-0215). Usa Shadcn `<Select>` (no popover) porque es un enum estático de 3 opciones.
 
 ```tsx
 <ProductTypeSelector

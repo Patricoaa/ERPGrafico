@@ -1,6 +1,6 @@
 "use client"
 
-import { Ban, Boxes, Factory, Layers, Package, Repeat, Wrench, type LucideIcon } from "lucide-react"
+import { Ban, Boxes, Factory, Layers, Package, Wrench, type LucideIcon } from "lucide-react"
 import { Chip, DataCell } from "@/components/shared"
 import { defineEntity, registerValueKind, toNumber, formatMoneyValue, type ValueRenderProps } from "@/components/entity-view"
 import { cn } from "@/lib/utils"
@@ -103,9 +103,7 @@ export function registerInventoryValueKinds(): void {
 
 const TYPE_ICON: Record<string, LucideIcon> = {
     STORABLE: Boxes,
-    CONSUMABLE: Package,
     SERVICE: Wrench,
-    SUBSCRIPTION: Repeat,
     MANUFACTURABLE: Factory,
 }
 
@@ -157,11 +155,9 @@ export const productEntity = defineEntity<Product>()((f) => ({
                 field: "type",
                 control: "single",
                 options: [
-                    { value: "STORABLE", label: "Almacenable" },
-                    { value: "CONSUMABLE", label: "Consumible" },
-                    { value: "SERVICE", label: "Servicio" },
+                    { value: "STORABLE", label: "Bien" },
                     { value: "MANUFACTURABLE", label: "Fabricable" },
-                    { value: "SUBSCRIPTION", label: "Suscripción" },
+                    { value: "SERVICE", label: "Servicio" },
                 ],
             },
             category: { field: "category", control: "single", options: "remote" },

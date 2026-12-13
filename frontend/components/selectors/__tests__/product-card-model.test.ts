@@ -138,10 +138,6 @@ describe('getProductCardModel · availability', () => {
         expect(getProductCardModel(product({ product_type: 'SERVICE' }), ctx).availability?.text).toBe('Servicio')
     })
 
-    it('subscriptions keep their own label', () => {
-        expect(getProductCardModel(product({ product_type: 'SUBSCRIPTION' }), ctx).availability?.text).toBe('Suscripción')
-    })
-
     it('templates defer availability to their variants', () => {
         const model = getProductCardModel(product({ product_type: 'STORABLE', has_variants: true, qty_available: 0 }), ctx)
         expect(model.availability?.text).toBe('Disponibilidad por variante')

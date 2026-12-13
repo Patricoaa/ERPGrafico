@@ -108,10 +108,8 @@ describe('isPOSProductDisabled', () => {
     })
 
     // ── Otros tipos ───────────────────────────────────────────────────────────
-    it('SERVICE / CONSUMABLE / SUBSCRIPTION nunca se deshabilitan', () => {
-        for (const productType of ['SERVICE', 'CONSUMABLE', 'SUBSCRIPTION'] as const) {
-            expect(isPOSProductDisabled(makeProduct({ product_type: productType }))).toBe(false)
-        }
+    it('SERVICE nunca se deshabilita', () => {
+        expect(isPOSProductDisabled(makeProduct({ product_type: 'SERVICE' }))).toBe(false)
     })
 
     it('flags de manufactura ausentes: fail open en vez de deshabilitar el catálogo', () => {

@@ -15,7 +15,7 @@ export interface Product {
     qty_reserved?: number
     qty_available?: number
     manufacturable_quantity?: number | null
-    product_type?: 'STORABLE' | 'CONSUMABLE' | 'SERVICE' | 'MANUFACTURABLE' | 'SUBSCRIPTION' | string
+    product_type?: 'STORABLE' | 'SERVICE' | 'MANUFACTURABLE' | string
     track_inventory?: boolean
     variants_count?: number
     has_variants?: boolean

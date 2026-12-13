@@ -9,6 +9,8 @@ author: frontend-team + backend-team
 # 0148 — Rotación, cobertura y suscripciones por producto
 
 > **Reemplazada por [ADR-0150](0150-analisis-de-producto-por-bloque-y-periodo.md) (2026-11-20):** el endpoint `operations` y `OperationsBlock` se retiraron; la rotación y la cobertura (`OperationsSelector._rotation`, `coverage`) se conservan y las usan `stock-analysis` y `procurement`; las suscripciones pasaron a `subscription-analysis`.
+>
+> **ADR-0215 (2026-12-13):** la suscripción deja de ser un tipo de producto; `recurring` significa que el servicio tiene contratos, `next_payment_date` pasó a `next_period_date` y los pagos se leen de las OC enlazadas al contrato (`PurchaseOrder.subscription`).
 
 **Relacionado:** `docs/superpowers/specs/2026-11-19-product-operations-design.md`, ADR-0144 (capacidades), ADR-0147 (abastecimiento), `zero-n-plus-one-policy.md` (ADR-0118).
 

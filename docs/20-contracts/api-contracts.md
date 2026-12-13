@@ -458,7 +458,7 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "code": "string",
   "internal_code": "string | null",
   "category": "number (id)",
-  "product_type": "STORABLE|MANUFACTURABLE|SERVICE|SUBSCRIPTION",
+  "product_type": "STORABLE|MANUFACTURABLE|SERVICE",
   "uom": "number (id)",
   "sale_uom": "number (id) | null",
   "purchase_uom": "number (id) | null",

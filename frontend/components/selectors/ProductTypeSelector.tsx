@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Package, Zap, Factory, Wrench, Repeat } from "lucide-react"
+import { Package, Factory, Wrench } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { LabeledContainer, SELECTOR_PLACEHOLDER_CLASS, SELECTOR_TRIGGER_BASE } from "@/components/shared"
@@ -21,11 +21,10 @@ interface ProductTypeSelectorProps {
 }
 
 const PRODUCT_TYPES = [
-    { id: 'STORABLE',       label: 'Almacenable',             icon: Package, color: 'text-info'        },
-    { id: 'CONSUMABLE',     label: 'Consumible',              icon: Zap,     color: 'text-warning-text'     },
-    { id: 'MANUFACTURABLE', label: 'Fabricable',              icon: Factory, color: 'text-success-text'     },
-    { id: 'SERVICE',        label: 'Servicio (Único)',         icon: Wrench,  color: 'text-primary'     },
-    { id: 'SUBSCRIPTION',   label: 'Suscripción (Recurrente)', icon: Repeat,  color: 'text-destructive' },
+    // ADR-0215: el bien sin stock y el servicio con contrato son atributos, no tipos.
+    { id: 'STORABLE',       label: 'Bien',       icon: Package, color: 'text-info'         },
+    { id: 'MANUFACTURABLE', label: 'Fabricable', icon: Factory, color: 'text-success-text' },
+    { id: 'SERVICE',        label: 'Servicio',   icon: Wrench,  color: 'text-primary'      },
 ]
 
 export function ProductTypeSelector({

@@ -331,9 +331,6 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
     receiving_warehouse_name = serializers.CharField(
         source="receiving_warehouse.name", read_only=True
     )
-    subscription_supplier_name = serializers.CharField(
-        source="subscription_supplier.name", read_only=True
-    )
     preferred_supplier_name = serializers.CharField(
         source="preferred_supplier.name", read_only=True
     )
@@ -531,9 +528,6 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
             "mfg_press_special",
             "mfg_postpress_finishing",
             "mfg_postpress_binding",
-            "recurrence_period",
-            "renewal_notice_days",
-            "is_variable_amount",
             "track_inventory",
             "can_be_sold",
             "can_be_purchased",
@@ -566,17 +560,6 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
             "qty_reserved",
             "qty_available",
             "boms",
-            "subscription_supplier",
-            "subscription_supplier_name",
-            "subscription_amount",
-            "subscription_start_date",
-            "auto_activate_subscription",
-            "default_invoice_type",
-            "is_indefinite",
-            "contract_end_date",
-            "payment_day_type",
-            "payment_day",
-            "payment_interval_days",
             "attachments",
             "available_uoms",
             "has_variants",
@@ -792,7 +775,6 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "min_variant_price",
             "min_variant_price_gross",
             "variants_qty_available",
-            "is_variable_amount",
             "has_bom",
             "allows_immediate_delivery",
             "manufacturable_quantity",
@@ -833,9 +815,6 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "mfg_press_special",
             "mfg_postpress_finishing",
             "mfg_postpress_binding",
-            "recurrence_period",
-            "renewal_notice_days",
-            "is_variable_amount",
             "track_inventory",
             "can_be_sold",
             "can_be_purchased",
@@ -847,16 +826,6 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "cost_price",
             "is_active",
             "preferred_supplier",
-            "subscription_supplier",
-            "subscription_amount",
-            "subscription_start_date",
-            "auto_activate_subscription",
-            "default_invoice_type",
-            "is_indefinite",
-            "contract_end_date",
-            "payment_day_type",
-            "payment_day",
-            "payment_interval_days",
             "variant_generation_selection",
             "pricing",
             "variant_updates",

@@ -72,7 +72,7 @@ describe("pricingForm", () => {
         expect(inheritedAdjustments(undefined)).toEqual([])
     })
 
-    it("productSchema exige base si can_be_sold y no es SUBSCRIPTION", () => {
+    it("productSchema exige base si can_be_sold", () => {
         expect(issuePaths(validProduct())).toEqual([])
         expect(issuePaths(validProduct({ pricing: { base: { mode: "FIXED", gross: 0 }, adjustments: [] } })))
             .toContain("pricing.base.gross")
@@ -85,9 +85,9 @@ describe("pricingForm", () => {
             .not.toContain("pricing.base")
     })
 
-    it("SUBSCRIPTION no exige base", () => {
-        expect(issuePaths(validProduct({ product_type: "SUBSCRIPTION", pricing: { base: null, adjustments: [] } })))
-            .not.toContain("pricing.base")
+    it("un servicio vendible también exige base (ADR-0215: ya no hay tipo suscripción)", () => {
+        expect(issuePaths(validProduct({ product_type: "SERVICE", pricing: { base: null, adjustments: [] } })))
+            .toContain("pricing.base")
     })
 
     it("productSchema no tiene sale_price ni is_dynamic_pricing", () => {
@@ -113,10 +113,9 @@ describe("pricingSubmitPayload", () => {
         expect(pricingSubmitPayload(values, ctx)).toEqual(pricingPayload(values))
     })
 
-    it("una variante, un no vendible o una suscripción no envían precio", () => {
+    it("una variante o un no vendible no envían precio", () => {
         expect(pricingSubmitPayload(values, { ...ctx, isVariant: true })).toBeNull()
         expect(pricingSubmitPayload(values, { ...ctx, canBeSold: false })).toBeNull()
-        expect(pricingSubmitPayload(values, { ...ctx, productType: "SUBSCRIPTION" })).toBeNull()
     })
 
     it("sin la lectura de ajustes no se envían (el backend desactivaría los existentes)", () => {

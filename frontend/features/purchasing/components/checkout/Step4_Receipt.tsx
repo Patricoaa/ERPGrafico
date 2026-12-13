@@ -3,7 +3,6 @@
 import {useState, useEffect} from "react"
 import { FormStack, LabeledInput, LabeledContainer, ChoiceCard, ChoiceGroup, StepHeader, Section, fadeInClass } from "@/components/shared"
 import { purchasingApi } from "../../api/purchasingApi"
-import { useServerDate } from "@/hooks/useServerDate"
 import { EditableCollection, editableSchema, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { orderedOf, receiptQuantitiesEditable, subscriptionKeyOf, subscriptionStartEditable, type ReceiptCheckoutRow } from "../../entity-view/checkoutReceipt.entity"
 import { type ReceiptData, type CheckoutLine } from "../../types"
@@ -55,7 +54,6 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
     // Detect if order contains services
     const hasServices = orderLines.some(isService)
     const allServices = orderLines.length > 0 && orderLines.every(isService)
-    const hasSubscriptions = orderLines.some(line => line.product_type === 'SUBSCRIPTION')
     const receiptLabel = allServices ? 'Confirmación' : (hasServices ? 'Recepción/Confirmación' : 'Recepción')
     const itemLabel = allServices ? 'servicios' : (hasServices ? 'productos/servicios' : 'mercancía')
 
@@ -100,23 +98,6 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
         }
     }, [receiptData.type, receiptData.partialQuantities?.length, orderLines, setReceiptData, receiptData])
 
-    const { dateString } = useServerDate()
-
-    // Initialize subscription dates if not set
-    useEffect(() => {
-        if (hasSubscriptions && dateString && (!receiptData.subscriptionDates || Object.keys(receiptData.subscriptionDates).length === 0)) {
-            const defaultDates: Record<string, string> = {}
-            orderLines.forEach(line => {
-                if (line.product_type === 'SUBSCRIPTION') {
-                    const productId = (line.product || line.id)?.toString()
-                    if (productId) {
-                        defaultDates[productId] = dateString
-                    }
-                }
-            })
-            setReceiptData({ ...receiptData, subscriptionDates: defaultDates })
-        }
-    }, [hasSubscriptions, orderLines, receiptData, setReceiptData, dateString])
 
     // ── Receipt quantities and subscription dates (EditableCollection, ADR-0087) ──
     const rowOf = (line: CheckoutLine, idx: number): ReceiptCheckoutRow => {
@@ -160,11 +141,12 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
         }))
     }
 
-    const subscriptionRows = orderLines.filter(line => line.product_type === 'SUBSCRIPTION').map(rowOf)
+    // ADR-0215: cualquier servicio comprado puede iniciar un contrato si se le da fecha de inicio.
+    const subscriptionRows = orderLines.filter(isService).map(rowOf)
     const subscriptionValue: EditableRowValue[] = subscriptionRows.map((row) => ({
         key: row.key,
         values: {},
-        textValues: { start: receiptData.subscriptionDates?.[subscriptionKeyOf(row)] || dateString || "" },
+        textValues: { start: receiptData.subscriptionDates?.[subscriptionKeyOf(row)] ?? "" },
     }))
     const handleSubscriptionChange = (next: EditableRowValue[]) => {
         const byKey = new Map(subscriptionRows.map((r) => [r.key, r]))
@@ -222,15 +204,15 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
                 </div>
             )}
 
-            {hasSubscriptions && (receiptData.type as string) !== 'DEFERRED' && (
+            {hasServices && (receiptData.type as string) !== 'DEFERRED' && (
                 <div className={cn("space-y-4", fadeInClass({ from: "top" }))}>
-                    <Section.Header title="Fechas de Inicio de Suscripciones" />
+                    <Section.Header title="Iniciar contrato recurrente (opcional)" />
                     <EditableCollection
                         definition={subscriptionStartEditable}
                         rows={subscriptionRows}
                         value={subscriptionValue}
                         onChange={handleSubscriptionChange}
-                        label="Fechas de inicio de suscripciones"
+                        label="Inicio de contratos recurrentes"
                     />
                 </div>
             )}

@@ -71,8 +71,8 @@ describe("formatters", () => {
     })
 
     it("translates domain tags but keeps free tags as-is", () => {
-        expect(formatTags(["STORABLE"], "product_type")).toBe("Almacenable")
-        expect(formatTags(["STORABLE", "SERVICE"], "product_type")).toBe("Almacenable, Servicio")
+        expect(formatTags(["STORABLE"], "product_type")).toBe("Bien")
+        expect(formatTags(["STORABLE", "SERVICE"], "product_type")).toBe("Bien, Servicio")
         expect(formatTags(["STORABLE"])).toBe("STORABLE")
         expect(formatTags([], "product_type")).toBe(EMPTY)
     })
@@ -116,8 +116,8 @@ describe("field resolution", () => {
             fields: { type: f.tags((p) => [p.product_type], { label: "Tipo", domain: "product_type" }) },
         }))
         const def = tagged.field("type")
-        expect(resolveField(def, { id: 1, product_type: "STORABLE" }).text).toBe("Almacenable")
-        expect(sortValueOf(def, { id: 1, product_type: "STORABLE" })).toBe("Almacenable")
+        expect(resolveField(def, { id: 1, product_type: "STORABLE" }).text).toBe("Bien")
+        expect(sortValueOf(def, { id: 1, product_type: "STORABLE" })).toBe("Bien")
     })
 
     it("sorts by the displayed (semantic) value, not by a raw key (fixes TC-007)", () => {

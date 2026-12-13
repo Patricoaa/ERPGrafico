@@ -301,7 +301,7 @@ MAKERS = {
     "/api/hr/payrolls/1/items/": make_payroll_item,
     "/api/hr/payroll-payments/": _payroll,
     "/api/inventory/subscriptions/": lambda n: Subscription.objects.create(
-        product=_product(n, product_type=Product.Type.SUBSCRIPTION),
+        product=_product(n, product_type=Product.Type.SERVICE),
         supplier=_contact(n),
         start_date=TODAY,
         next_period_date=TODAY + timedelta(days=30),

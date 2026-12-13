@@ -218,7 +218,7 @@ export function buildSalesAnalyticsScreen(analyticsData: SalesAnalyticsData, ui:
                                 sections: [
                                     {
                                         id: "product-type-dist",
-                                        content: { type: "chart-card", config: { title: "Tipo de Producto", subtitle: "Distribución por tipo (Almacenable, Servicio, etc.)", chart: { type: "pie-chart", preset: "card", data: analyticsData.productTypeBreakdown, valueFormat: "currency", compact: true } } },
+                                        content: { type: "chart-card", config: { title: "Tipo de Producto", subtitle: "Distribución por tipo (Bien, Servicio, etc.)", chart: { type: "pie-chart", preset: "card", data: analyticsData.productTypeBreakdown, valueFormat: "currency", compact: true } } },
                                     },
                                 ],
                             },

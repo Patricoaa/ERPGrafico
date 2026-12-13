@@ -6,11 +6,9 @@ import { allowsStockMoves, isService, isStockedGoods, tracksStock } from "../pro
 const cases = [
     { kind: "stocked", p: { product_type: "STORABLE", track_inventory: true }, service: false, stock: true, goods: true },
     { kind: "goods_untracked", p: { product_type: "STORABLE", track_inventory: false }, service: false, stock: false, goods: false },
-    { kind: "consumable", p: { product_type: "CONSUMABLE", track_inventory: false }, service: false, stock: false, goods: false },
     { kind: "mfg_stocked", p: { product_type: "MANUFACTURABLE", track_inventory: true }, service: false, stock: true, goods: false },
     { kind: "mfg_on_demand", p: { product_type: "MANUFACTURABLE", track_inventory: false }, service: false, stock: false, goods: false },
     { kind: "service", p: { product_type: "SERVICE", track_inventory: false }, service: true, stock: false, goods: false },
-    { kind: "subscription", p: { product_type: "SUBSCRIPTION", track_inventory: false }, service: true, stock: false, goods: false },
 ] as const
 
 describe("product-traits", () => {
@@ -27,7 +25,7 @@ describe("product-traits", () => {
 
     it("allowsStockMoves depende solo del tipo", () => {
         expect(allowsStockMoves({ product_type: "STORABLE", track_inventory: false })).toBe(true)
-        expect(allowsStockMoves({ product_type: "CONSUMABLE" })).toBe(false)
+        expect(allowsStockMoves({ product_type: "SERVICE" })).toBe(false)
         expect(allowsStockMoves({})).toBe(false)
     })
 })
