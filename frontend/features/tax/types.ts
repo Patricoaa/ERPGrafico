@@ -50,6 +50,9 @@ export interface TaxPayment {
     payment_date: string
     amount: number
     payment_method_display: string
+    /** Movimiento de tesorería del pago; `null` en pagos antiguos sin movimiento. */
+    movement_id: number | null
+    movement_code: string | null
 }
 
 export interface DteBreakdownItem {

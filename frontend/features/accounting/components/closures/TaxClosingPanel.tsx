@@ -1,10 +1,13 @@
 "use client"
 
-import { CheckCircle2, Circle, Download, FileCheck, FileText, Undo2 } from 'lucide-react'
+import { useState } from 'react'
+import { CheckCircle2, Circle, Eye, FileCheck, FileText, Undo2, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { Banner, MoneyDisplay, Section, SkeletonShell, StatusBadge } from '@/components/shared'
 import { deriveF29Phase, useF29Figures } from '@/features/tax'
 import { useOnDocumentReturn } from '../../hooks/useOnDocumentReturn'
+import { formatPlainDate } from '@/lib/utils'
 import { MONTH_NAMES, taxCycleState, type ClosingMonth } from '../../utils/closureModel'
 
 interface TaxClosingPanelProps {
@@ -14,12 +17,6 @@ interface TaxClosingPanelProps {
     onOpenDeclaration: () => void
     onReopen: (taxPeriodId: number) => void
 }
-
-const PHASE_ACTION = {
-    prior: { label: "Declarar F29", icon: FileText },
-    payment: { label: "Registrar pago", icon: FileText },
-    close: { label: "Cerrar período tributario", icon: FileCheck },
-} as const
 
 const money = (amount: number) => <MoneyDisplay amount={amount} showColor={false} />
 
@@ -36,8 +33,10 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
     const state = taxCycleState(closing)
     const { figures, isLoading, isError, refetch } = useF29Figures(year, month, phase !== "prior")
     useOnDocumentReturn(refetch)
+    const { openEntity } = useGlobalModals()
+    const [showPayments, setShowPayments] = useState(false)
+    const payments = summary?.payments ?? []
 
-    const action = phase === "done" ? null : PHASE_ACTION[phase]
     // Same rule as the former row menu: a first declaration needs an open accounting period.
     const blocked = phase === "prior" && (!acct || acct.status === "CLOSED")
     const acctClosed = acct?.status === "CLOSED"
@@ -47,10 +46,10 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
             <header className="flex flex-wrap items-center gap-3">
                 <h2 className="text-base font-bold">Cierre tributario</h2>
                 <StatusBadge variant="quiet" status={state.key} label={state.label} intent={state.intent} />
-                {action && (
-                    <Button className="ml-auto" disabled={blocked || isBusy} onClick={onOpenDeclaration}>
-                        <action.icon className="mr-2 h-4 w-4" />
-                        {action.label}
+                {phase !== "done" && (
+                    <Button className="ml-auto" disabled={phase !== "close" || isBusy} onClick={onOpenDeclaration}>
+                        <FileCheck className="mr-2 h-4 w-4" />
+                        Cerrar período tributario
                     </Button>
                 )}
             </header>
@@ -78,11 +77,54 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
             )}
 
             <Section title="Pasos">
-                <Section.Row leading={<StepMark done={phase !== "prior"} />} title="Declaración" description={summary?.folio_number ? `Folio SII ${summary.folio_number}` : "Revisar la propuesta y registrar la declaración"} />
+                <Section.Row
+                    leading={<StepMark done={phase !== "prior"} />}
+                    title="Declaración"
+                    description={summary?.folio_number ? `Folio SII ${summary.folio_number}` : "Revisar la propuesta y registrar la declaración"}
+                    actions={<>
+                        {phase === "prior" && (
+                            <Section.Action text="Declarar F29" icon={FileText} variant="outline" disabled={blocked || isBusy} onClick={onOpenDeclaration} />
+                        )}
+                        {summary?.document && (
+                            <Button variant="ghost" size="icon" className="h-control-xs w-7 shrink-0" asChild>
+                                <a href={summary.document} target="_blank" rel="noopener noreferrer" aria-label="Ver comprobante F29" title="Ver comprobante F29">
+                                    <Eye className="h-3.5 w-3.5" aria-hidden />
+                                </a>
+                            </Button>
+                        )}
+                    </>}
+                />
                 <Section.Row
                     leading={<StepMark done={phase === "close" || phase === "done"} />}
                     title="Pago"
                     description={summary ? <>Pagado {money(Number(summary.total_paid))} de {money(Number(summary.vat_to_pay))}</> : "Se registra después de declarar"}
+                    actions={phase === "payment" && (
+                        <Section.Action text="Registrar pago" icon={Wallet} variant="outline" disabled={isBusy} onClick={onOpenDeclaration} />
+                    )}
+                    expand={payments.length > 0 ? {
+                        label: `Ver ${payments.length} ${payments.length === 1 ? "pago" : "pagos"}`,
+                        expanded: showPayments,
+                        onToggle: () => setShowPayments((v) => !v),
+                        content: (
+                            <ul>
+                                {payments.map((payment) => (
+                                    <li key={payment.id}>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-auto w-full justify-start gap-3 px-2 py-1 text-left text-xs font-normal"
+                                            disabled={payment.movement_id === null}
+                                            onClick={() => { if (payment.movement_id !== null) openEntity("treasury.treasurymovement", payment.movement_id) }}
+                                        >
+                                            <span className="min-w-0 flex-1 truncate">{payment.movement_code ?? "Sin movimiento"} · {payment.payment_method_display}</span>
+                                            <span className="shrink-0 text-muted-foreground tabular-nums">{formatPlainDate(payment.payment_date)}</span>
+                                            <MoneyDisplay amount={payment.amount} showColor={false} className="shrink-0 text-xs" />
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ),
+                    } : undefined}
                 />
                 <Section.Row
                     leading={<StepMark done={phase === "done"} />}
@@ -93,22 +135,12 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
                 />
             </Section>
 
-            <div className="flex flex-wrap items-center gap-2">
-                {summary?.document && (
-                    <Button variant="outline" size="sm" asChild>
-                        <a href={summary.document} target="_blank" rel="noopener noreferrer">
-                            <Download className="mr-2 h-4 w-4" />
-                            Comprobante F29
-                        </a>
-                    </Button>
-                )}
-                {phase === "done" && tax && (
-                    <Button variant="outline" size="sm" disabled={acctClosed || isBusy} onClick={() => onReopen(tax.id)}>
-                        <Undo2 className="mr-2 h-4 w-4" />
-                        Reabrir F29
-                    </Button>
-                )}
-            </div>
+            {phase === "done" && tax && (
+                <Button variant="outline" size="sm" disabled={acctClosed || isBusy} onClick={() => onReopen(tax.id)}>
+                    <Undo2 className="mr-2 h-4 w-4" />
+                    Reabrir F29
+                </Button>
+            )}
             {phase === "done" && acctClosed && (
                 <p className="text-xs text-muted-foreground">Para reabrir el F29, reabre primero el período contable.</p>
             )}

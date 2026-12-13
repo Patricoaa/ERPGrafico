@@ -259,7 +259,7 @@ describe("DeclarationWizard — fase estable y estado por apertura", () => {
     it("la vista de período cerrado lista el historial de pagos sin botón Anular", async () => {
         m.period = makePeriod({
             vat_to_pay: 1000, total_paid: 1000, is_fully_paid: true, folio_number: "A-1",
-            payments: [{ id: 1, payment_date: "2026-11-05", amount: 1000, payment_method_display: "Transferencia" }],
+            payments: [{ id: 1, payment_date: "2026-11-05", amount: 1000, payment_method_display: "Transferencia" , movement_id: null, movement_code: null }],
         }, "CLOSED")
         await mount()
         expect(screen.getByText("Período Cerrado", { selector: "h3" })).toBeInTheDocument()
