@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from billing.models import Invoice
+from billing.note_accounts import note_line_account
 from billing.note_workflow import NoteWorkflow
 from core.prefix_registry import EntityPrefix
 from inventory.models import Product, Warehouse
@@ -838,22 +839,7 @@ class NoteCheckoutService:
                 line_tax = Decimal(str(item.get("line_tax", 0)))
                 line_amount += line_tax
 
-            if product.product_type == Product.Type.SERVICE:
-                product_account = product.get_income_account or settings.default_revenue_account
-            elif product.product_type == Product.Type.CONSUMABLE:
-                product_account = product.get_expense_account or settings.default_expense_account
-            elif product.track_inventory:
-                # For sales, reverse revenue. For purchases, reverse stock bridge/inventory.
-                # Here we handle the REVENUE/EXPENSE side first.
-                if is_sale:
-                    product_account = product.get_income_account or settings.default_revenue_account
-                else:
-                    # Purchase return: Credit the "Inventory bridge" (liability) or Expense
-                    product_account = (
-                        settings.stock_input_account or settings.default_expense_account
-                    )
-            else:
-                product_account = settings.default_expense_account
+            product_account = note_line_account(product, is_sale=is_sale, settings=settings)
 
             if not product_account:
                 account_req = "Ingresos" if is_sale else "Gastos"
