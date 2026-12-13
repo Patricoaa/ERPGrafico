@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.241](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.240...v0.4.241) (2026-12-13)
+
+
+### 💅 Styling
+
+* ruff format de archivos que toca la fase 2 de [#611](https://github.com/Patricoaa/ERPGrafico/issues/611) ([afdd5f4](https://github.com/Patricoaa/ERPGrafico/commit/afdd5f4a90738d92194aa0b8b31e2ed49d252ffb))
+* ruff format de dos tests que toca la Task 2.3 de [#611](https://github.com/Patricoaa/ERPGrafico/issues/611) ([855dfac](https://github.com/Patricoaa/ERPGrafico/commit/855dfac675e1bb6fde53b033ad5da2f2903525c6))
+
+
+### ✨ Features
+
+* **demo:** datos de demostración con los tres tipos y contratos (ADR-0215) ([b4e8252](https://github.com/Patricoaa/ERPGrafico/commit/b4e8252f559d2033011dc5a6b1c45ed859c85f30))
+* **inventory:** retira los campos de suscripción del producto (ADR-0215 Task 2.3) ([3d59ecf](https://github.com/Patricoaa/ERPGrafico/commit/3d59ecfdcbe7936aa05f91cc7acf1027012360b6))
+* **inventory:** tres tipos de producto; consumible y suscripción migrados (ADR-0215 Task 2.2) ([cf2115b](https://github.com/Patricoaa/ERPGrafico/commit/cf2115b1cf476e98556921f64eea9b8893e62577))
+
+
+### ⚙️ Refactors
+
+* **inventory:** sin migración de datos de tipos (ADR-0215 fase 2) ([90db2f0](https://github.com/Patricoaa/ERPGrafico/commit/90db2f0e946585d6ad4478948f6bd37bfee15963)), closes [#725](https://github.com/Patricoaa/ERPGrafico/issues/725)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0215 pasa a Accepted ([644c6d1](https://github.com/Patricoaa/ERPGrafico/commit/644c6d1edf40e4048260ed5fc59536f8d9d4c1e7))
+* estado y mapa de estados de ADR-0215 fase 2 ([6db8f56](https://github.com/Patricoaa/ERPGrafico/commit/6db8f5695a6e8c5a84ec8e81479b796adfd932a1))
+
+
+### 🐛 Bug Fixes
+
+* **accounting:** 0058 depende de inventory 0051 para poder retroceder ([4b81b34](https://github.com/Patricoaa/ERPGrafico/commit/4b81b343f9aa5c4a3507ade3d9214e74ed0ced78)), closes [#725](https://github.com/Patricoaa/ERPGrafico/issues/725)
+
 ### [0.4.240](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.239...v0.4.240) (2026-12-13)
 
 
