@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.239](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.238...v0.4.239) (2026-12-13)
+
+
+### 🧪 Testing
+
+* **accounting:** caracterización de cuentas por clase de producto ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([b30591c](https://github.com/Patricoaa/ERPGrafico/commit/b30591cb2bbbcb58636afd75760d64cb393e9dc2))
+
+
+### ⚙️ Refactors
+
+* **frontend:** reglas de producto por atributo en lib/product-traits ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([2672ef6](https://github.com/Patricoaa/ERPGrafico/commit/2672ef6cbf228ff51e92bb2ad0ff85d3e64fa9e8))
+* **inventory:** reglas de producto por atributo en product_traits ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([09a212b](https://github.com/Patricoaa/ERPGrafico/commit/09a212b4641aeb5096b3b03cfd75e2da34d152bc))
+
+
+### 🐛 Bug Fixes
+
+* **billing,purchasing:** cuentas de notas y ciclo de suscripción ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([428bcfd](https://github.com/Patricoaa/ERPGrafico/commit/428bcfda9e843e32ad48461d71cc9026b6cfef70))
+
+
+### 💅 Styling
+
+* ruff format de archivos legacy que toca la fase 0 de [#611](https://github.com/Patricoaa/ERPGrafico/issues/611) ([eb0f857](https://github.com/Patricoaa/ERPGrafico/commit/eb0f857ed90ef78f07903767a597ad0d287d6c21))
+* ruff format de purchasing/tasks.py y purchasing/models.py ([#611](https://github.com/Patricoaa/ERPGrafico/issues/611)) ([35ca8a5](https://github.com/Patricoaa/ERPGrafico/commit/35ca8a5eb4ef212f33e1222d0e2d704cdacede78))
+* **tests:** parte una línea larga del docstring (gate E501) ([9166bd5](https://github.com/Patricoaa/ERPGrafico/commit/9166bd5034cdad49b5005721ca3420a2318188be))
+
 ### [0.4.238](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.237...v0.4.238) (2026-12-13)
 
 
