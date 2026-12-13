@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { resolveMediaUrl } from "../api/inventoryApi"
 import { getAvailability, getPrice, variantChipLabel, type AvailabilityIcon, type AvailabilityTone, type CardAvailability, type CardPrice, type CardPriceKind } from "../utils/productCardModel"
 import type { Product } from "../types"
+import { tracksStock } from "@/lib/product-traits"
 
 /**
  * Feature extension: product sale price. Dynamic pricing replaces the amount with a chip
@@ -143,7 +144,7 @@ export const productEntity = defineEntity<Product>()((f) => ({
         category: f.text("category_name", { label: "Categoría", tone: "secondary", orderBy: "category__name", groupKey: "category" }),
         type: f.tags((p) => [p.product_type], { label: "Tipo", domain: "product_type", orderBy: "product_type", groupKey: "product_type" }),
         // Services carry no stock: "—" instead of "0 Unidad".
-        stock: f.quantity((p) => (p.product_type === "SERVICE" ? null : p.current_stock), { label: "Stock", uom: (p) => p.uom_name, orderBy: "annotated_current_stock" }),
+        stock: f.quantity((p) => (tracksStock(p) ? p.current_stock : null), { label: "Stock", uom: (p) => p.uom_name, orderBy: "annotated_current_stock" }),
         // The card and the table share the gross list price; templates price from their cheapest variant.
         price: f.value("productPrice", productListPrice, { label: "Precio c/IVA", orderBy: "list_price_gross" }),
         availabilityLine: f.value("productAvailability", availabilityForCard, { label: "Disponibilidad", sortable: false }),

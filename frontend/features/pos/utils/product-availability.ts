@@ -1,5 +1,6 @@
 import type { Product } from '../types'
 import { manufacturableBlockReason } from '@/lib/manufacturing-mode'
+import { isStockedGoods } from '@/lib/product-traits'
 
 /**
  * Determina si un producto está deshabilitado para su venta directa en el POS
@@ -20,7 +21,7 @@ export function isPOSProductDisabled(product: Product): boolean {
             && product.variants_qty_available <= 0
     }
 
-    if (product.product_type === 'STORABLE') {
+    if (isStockedGoods(product)) {
         return (product.qty_available ?? 0) <= 0
     }
 
@@ -33,6 +34,6 @@ export function isPOSProductDisabled(product: Product): boolean {
         return manufacturableBlockReason(product) !== null
     }
 
-    // SERVICE, CONSUMABLE, SUBSCRIPTION → always available
+    // Services and goods without stock tracking → always available
     return false
 }

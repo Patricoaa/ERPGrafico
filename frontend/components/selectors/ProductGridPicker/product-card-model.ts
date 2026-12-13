@@ -5,6 +5,7 @@
 import type { BaseProduct } from '@/features/inventory/types'
 import { formatQuantity } from '@/lib/money'
 import { manufacturingModeOf } from '@/lib/manufacturing-mode'
+import { isStockedGoods } from '@/lib/product-traits'
 
 export type AvailabilityTone = 'ok' | 'warning' | 'none' | 'neutral'
 export type AvailabilityIcon = 'stock' | 'service' | 'manufacture' | 'blocked'
@@ -144,6 +145,7 @@ export function getAvailability(product: BaseProduct, ctx: ProductCardContext): 
     }
     switch (product.product_type) {
         case 'STORABLE':
+            if (!isStockedGoods(product)) return { text: 'Disponible', tone: 'ok', icon: 'stock' }
             return stockAvailability(product, ctx)
         case 'MANUFACTURABLE':
             return manufacturableAvailability(product, ctx)
