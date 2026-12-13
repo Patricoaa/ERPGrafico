@@ -33,7 +33,7 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
     const { onboardBank, isOnboarding } = useBankOnboarding()
     const form = useForm<BankWizardValues>({ resolver: zodResolver(bankWizardSchema), defaultValues: EMPTY_BANK })
     const [step, setStep] = useState(0)
-    const [railCollapsed, setRailCollapsed] = useState(false)
+    const [railCollapsed, setRailCollapsed] = useState(true)
     const formId = useId()
     const [name, accounts, cards] = useWatch({ control: form.control, name: ["name", "accounts", "cards"] })
 

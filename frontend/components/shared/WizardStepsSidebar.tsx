@@ -36,10 +36,8 @@ export interface WizardStepsSidebarProps {
     detailVisibility?: "both" | "active" | "past" | "none"
     showCounter?: boolean
     density?: "compact" | "comfortable"
-    /** 0-100. When provided, renders a progress bar and a progress-aware spine. */
+    /** 0-100. When provided, renders a progress bar in the header. */
     progressPercent?: number
-    /** Vertical line joining the step icons. Defaults to true. */
-    showConnector?: boolean
     /** Extra classes for the list of steps (e.g. outer padding). */
     listClassName?: string
     /** Prefix for the header counter, e.g. "Viendo". */
@@ -69,7 +67,6 @@ export function WizardStepsSidebar({
     showCounter = true,
     density = "compact",
     progressPercent,
-    showConnector = true,
     listClassName,
     counterLabel,
     collapsed = false,
@@ -108,7 +105,6 @@ export function WizardStepsSidebar({
     const py = isCompact ? "py-1.5" : "py-2.5"
     const px = collapsed ? "px-0" : isCompact ? "px-2" : "px-3"
     const gap = collapsed ? "gap-0" : isCompact ? "gap-2" : "gap-3"
-    const connectorLeft = collapsed ? "left-[27px]" : "left-[17px]"
     const iconSize = isCompact ? "h-5 w-5" : "h-5 w-5"
     const labelSize = isCompact ? "text-xs" : "text-sm"
     const detailSize = isCompact ? "text-3xs" : "text-2xs"
@@ -193,33 +189,6 @@ export function WizardStepsSidebar({
             </div>
 
             <div className="flex-1 min-h-0 overflow-hidden relative">
-                {/* Connector: progress-aware fill when progressPercent is provided. */}
-                {!showConnector ? null : hasProgress ? (
-                    <>
-                        <div
-                            data-testid="step-connector"
-                            className={cn("absolute top-0 bottom-0 w-[2px] bg-border/60 pointer-events-none", connectorLeft)}
-                            aria-hidden="true"
-                        />
-                        <div
-                            data-testid="step-connector-fill"
-                            className={cn("absolute top-0 w-[2px] bg-success/60 pointer-events-none transition-[height] duration-300 ease-premium motion-reduce:transition-none", connectorLeft)}
-                            style={{ height: `${progress}%` }}
-                            aria-hidden="true"
-                        />
-                    </>
-                ) : (
-                    <div
-                        data-testid="step-connector"
-                        className={cn(
-                            "absolute top-0 bottom-0 w-[2px] pointer-events-none",
-                            connectorLeft,
-                            "bg-gradient-to-b from-success/50 via-success/30 to-border"
-                        )}
-                        aria-hidden="true"
-                    />
-                )}
-
                 <div className={cn("relative z-10 space-y-1 pb-4", listClassName)} role="list" aria-label={title}>
                     {steps.map((step, index) => {
                         const stepNumber = index + 1

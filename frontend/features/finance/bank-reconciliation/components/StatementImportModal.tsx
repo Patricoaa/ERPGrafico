@@ -685,7 +685,6 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                                 showCounter={false}
                                 width="w-full"
                                 collapsedWidth="w-full"
-                                showConnector={false}
                                 listClassName="px-2 pt-1 space-y-1.5"
                                 className="bg-transparent flex-1 min-h-0"
                                 collapsed={sidebarCollapsed}

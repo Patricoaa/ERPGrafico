@@ -37,6 +37,11 @@ describe("BankCreationWizard", { timeout: 30_000 }, () => {
         onboardBank.mockReset()
     })
 
+    it("abre con el riel plegado", () => {
+        render(<BankCreationWizard open onOpenChange={vi.fn()} />)
+        expect(screen.getByRole("button", { name: "Expandir etapas" })).toBeInTheDocument()
+    })
+
     it("no avanza sin el nombre y dice por qué", async () => {
         render(<BankCreationWizard open onOpenChange={vi.fn()} />)
         next()
