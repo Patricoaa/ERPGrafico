@@ -36,7 +36,7 @@ class TaxPeriodViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     pagination_class = StandardResultsSetPagination
     queryset = (
         TaxPeriod.objects.select_related("closed_by")
-        .prefetch_related("declarations__payments")
+        .prefetch_related("declarations__payments__journal_entry__treasury_movement")
         .all()
     )
     serializer_class = TaxPeriodSerializer

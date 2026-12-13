@@ -23,9 +23,19 @@ class TaxSelectorExt:
                     "payment_date": p.payment_date,
                     "amount": p.amount,
                     "payment_method_display": p.get_payment_method_display(),
+                    **TaxSelectorExt._movement_ref(p),
                 }
                 for p in pays
             ],
+        }
+
+    @staticmethod
+    def _movement_ref(payment) -> dict:
+        """Movimiento de tesorería del pago; los pagos antiguos pueden no tenerlo."""
+        movement = getattr(payment.journal_entry, "treasury_movement", None)
+        return {
+            "movement_id": movement.id if movement else None,
+            "movement_code": movement.display_id if movement else None,
         }
 
     @staticmethod
@@ -77,7 +87,7 @@ class ClosingOverviewSelector:
             period.month: period
             for period in TaxPeriod.objects.filter(year=year)
             .select_related("closed_by")
-            .prefetch_related("declarations__payments")
+            .prefetch_related("declarations__payments__journal_entry__treasury_movement")
         }
         acct_periods = {
             period.month: period
