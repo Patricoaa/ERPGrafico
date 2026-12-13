@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.240](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.239...v0.4.240) (2026-12-13)
+
+
+### 💅 Styling
+
+* ruff format de archivos que toca la fase 1 de [#611](https://github.com/Patricoaa/ERPGrafico/issues/611) ([218a24a](https://github.com/Patricoaa/ERPGrafico/commit/218a24ac84826bf814972c026bddc404298ff864))
+
+
+### ✨ Features
+
+* **purchasing:** ficha del contrato recurrente y contratos en la ficha del servicio (ADR-0215 Task 1.4) ([fff25c0](https://github.com/Patricoaa/ERPGrafico/commit/fff25c0c5cfbbc21bb1017b46c5ea582546124eb))
+* **subscriptions:** el contrato recurrente con datos propios y una OC por período (ADR-0215 fase 1) ([ff6bb3d](https://github.com/Patricoaa/ERPGrafico/commit/ff6bb3d69c7f4a67def99bae3d230d02f3657bb6)), closes [#611](https://github.com/Patricoaa/ERPGrafico/issues/611)
+
+
+### 📚 Documentation
+
+* **api:** contrato de /api/inventory/subscriptions/ tras ADR-0215 fase 1 ([c86a925](https://github.com/Patricoaa/ERPGrafico/commit/c86a9250a01fc1f38e92517e45b0c342b1bf2b31))
+
 ### [0.4.239](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.238...v0.4.239) (2026-12-13)
 
 
