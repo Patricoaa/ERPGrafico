@@ -271,5 +271,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0209](0209-una-region-un-duenio-skeleton-de-carga.md) | Una región, un dueño: el skeleton de carga de una ruta con colección lo dibuja solo `Collection.View`; `loading.tsx` dibuja solo chrome | Accepted |
 | [0210](0210-el-toggle-de-vista-sale-de-lo-que-collection-view-renderiza.md) | El toggle de vista sale de las superficies que `Collection.View` renderiza (table, y card si recibe `card`), no de `viewPolicy`; `kanban`/`timeline` por `Toolbar views` |
 | [0212](0212-accountselector-acota-por-rama-del-plan.md) | `AccountSelector` acota por rama del plan de cuentas (`codePrefix`) | Accepted |
+| [0213](0213-alta-de-banco-en-una-sola-transaccion.md) | Alta de banco con sus cuentas y tarjetas en una sola transacción (`banks/onboard/`) | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

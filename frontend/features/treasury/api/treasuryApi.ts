@@ -21,6 +21,7 @@ import type {
     PaymentTerminalDeviceUpdatePayload,
     Bank,
     BankCreatePayload,
+    BankOnboardingPayload,
     BankUpdatePayload,
     PaymentMethodCreatePayload,
     PaymentMethodUpdatePayload,
@@ -259,6 +260,11 @@ export const treasuryApi = {
 
     getBanks: async (): Promise<Bank[]> => {
         const { data } = await api.get<Bank[]>('/treasury/banks/')
+        return data
+    },
+
+    onboardBank: async (payload: BankOnboardingPayload): Promise<Bank> => {
+        const { data } = await api.post<Bank>('/treasury/banks/onboard/', payload)
         return data
     },
 

@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 from django.utils.functional import cached_property
 from rest_framework import serializers
 
+from accounting.models import Account
 from core.crypto import CryptoError
 from core.fiscal_match import FiscalMatchStatus
 from core.serializers.fiscal_match import FiscalMatchRefSerializer
@@ -60,6 +63,37 @@ class BankOptionSerializer(serializers.ModelSerializer):
         model = Bank
         fields = ["id", "name", "code", "is_active"]
         read_only_fields = fields
+
+
+class _OnboardingItemSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    currency = serializers.CharField(max_length=3, default="CLP")
+    account = serializers.PrimaryKeyRelatedField(queryset=Account.objects.all())
+
+
+class OnboardingAccountSerializer(_OnboardingItemSerializer):
+    account_number = serializers.CharField(max_length=50)
+    tenders = serializers.ListField(
+        child=serializers.ChoiceField(choices=["TRANSFER", "CHECK", "DEBIT_CARD"]),
+        required=False,
+    )
+
+
+class OnboardingCardSerializer(_OnboardingItemSerializer):
+    card_number = serializers.CharField(max_length=50)
+    credit_limit = serializers.DecimalField(
+        max_digits=18, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
+    )
+
+
+class BankOnboardingSerializer(serializers.Serializer):
+    """Banco nuevo con sus cuentas corrientes y tarjetas, para crearlo de una vez (ADR-0213)."""
+
+    name = serializers.CharField(max_length=100)
+    code = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    swift_code = serializers.CharField(max_length=11, required=False, allow_blank=True)
+    accounts = OnboardingAccountSerializer(many=True, required=False)
+    cards = OnboardingCardSerializer(many=True, required=False)
 
 
 class PaymentMethodSerializer(EditLockDetailMixin, serializers.ModelSerializer):
