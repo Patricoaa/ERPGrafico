@@ -7,7 +7,7 @@ import { Calendar, CreditCard, History, Plus } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { ActionConfirmModal, Banner, Chip, Metric, MetricStrip } from "@/components/shared"
+import { ActionConfirmModal, Banner, Chip, Metric, MetricStrip, Section } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formatCurrency } from "@/lib/money"
 import { parseDateOnly } from "@/lib/utils"
@@ -88,20 +88,14 @@ export function F29PaymentStep({ declaration, onChanged }: F29PaymentStepProps) 
             {isFullyPaid ? (
                 <Banner tone="success">Esta declaración ha sido pagada en su totalidad.</Banner>
             ) : (
-                <Banner
-                    tone="info"
-                    actions={
-                        <Button variant="ghost" onClick={() => setIsRegisteringPayment(true)}>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Registrar Abono
-                        </Button>
-                    }
-                >
-                    Hay un saldo pendiente por pagar.
-                </Banner>
+                <Banner tone="info">Hay un saldo pendiente por pagar.</Banner>
             )}
 
-            <F29PaymentHistory payments={declaration.payments} onAnnul={setPaymentToAnnul} />
+            <F29PaymentHistory
+                payments={declaration.payments}
+                onAnnul={setPaymentToAnnul}
+                onRegister={isFullyPaid ? undefined : () => setIsRegisteringPayment(true)}
+            />
 
             <ActionConfirmModal
                 open={paymentToAnnul !== null}
@@ -139,16 +133,20 @@ interface F29PaymentHistoryProps {
     payments: TaxPayment[]
     /** Sin `onAnnul` la lista es de solo lectura (período cerrado). */
     onAnnul?: (paymentId: number) => void
+    /** Con saldo pendiente, ofrece registrar un abono desde el encabezado. */
+    onRegister?: () => void
 }
 
 /** Historial de pagos de una declaración F29; con `onAnnul` ofrece anular cada pago. */
-export function F29PaymentHistory({ payments, onAnnul }: F29PaymentHistoryProps) {
+export function F29PaymentHistory({ payments, onAnnul, onRegister }: F29PaymentHistoryProps) {
     return (
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold uppercase text-muted-foreground tracking-wider">
-                <History className="h-4 w-4" />
-                <span>Historial de Pagos</span>
-            </div>
+            <Section.Header
+                as="h3"
+                title="Historial de Pagos"
+                icon={History}
+                actions={onRegister && <Section.Action text="Registrar Abono" icon={Plus} variant="outline" onClick={onRegister} />}
+            />
             <div className="surface-panel overflow-hidden">
                 {payments.length > 0 ? (
                     <div className="divide-y">

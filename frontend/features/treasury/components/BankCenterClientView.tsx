@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { useGlobalModals } from "@/components/providers"
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
@@ -46,7 +46,7 @@ export function BankCenterClientView({ externalOpen, onOpenChange, createAction 
         }
     })
 
-    // ADR-0152: cada banco abre su ficha en una pestaña propia; esta pestaña de página solo crea (asistente).
+    // ADR-0152: cada banco abre su ficha en una pestaña propia; esta página solo crea (asistente en modal).
     const openEdit = (bank: Bank) => openEntity("treasury.bank", bank.id, bank)
 
     const closeWizard = () => {
@@ -104,18 +104,13 @@ export function BankCenterClientView({ externalOpen, onOpenChange, createAction 
                 />
             </Collection.Root>
 
-            <EntityPanelTab label="treasury.bank" id={null} open={wizardOpen || !!externalOpen} onClose={closeWizard}>
-                {(open) => (
-                    <BankCreationWizard
-                        open={open}
-                        onOpenChange={(open: boolean) => { if (!open) closeWizard() }}
-                        onSuccess={() => {
-                            refetch()
-                        }}
-                    />
-                )}
-            </EntityPanelTab>
-
+            <BankCreationWizard
+                open={wizardOpen || !!externalOpen}
+                onOpenChange={(open: boolean) => { if (!open) closeWizard() }}
+                onSuccess={() => {
+                    refetch()
+                }}
+            />
 
             <ActionConfirmModal
                 open={archiveConfirm.isOpen}

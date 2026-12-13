@@ -4,8 +4,9 @@ import { useEffect, useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, CreditCard, Landmark, Wallet } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
-import { CancelButton, Drawer, DrawerLayout, SubmitButton, WizardStepsSidebar } from "@/components/shared"
+import { BaseModal, CancelButton, SubmitButton, WizardStepsSidebar } from "@/components/shared"
 import { Form } from "@/components/ui/form"
+import { cn } from "@/lib/utils"
 import { useBankOnboarding } from "../hooks/useBankOnboarding"
 import { BankAccountsStep } from "./bank-wizard/BankAccountsStep"
 import { BankCardsStep } from "./bank-wizard/BankCardsStep"
@@ -89,18 +90,16 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
     const details = [name?.trim() || undefined, count(accounts?.length ?? 0, "cuenta", "cuentas"), count(cards?.length ?? 0, "tarjeta", "tarjetas")]
 
     return (
-        <Drawer
+        <BaseModal
             open={open}
             onOpenChange={(value) => { if (!busy) onOpenChange(value) }}
-            side="bottom"
-            boundary="embedded"
-            defaultSize="100%"
-            resizable={false}
-            fillContent
-            contentClassName="p-0 flex flex-col overflow-hidden bg-card"
+            variant="wizard"
+            size="xl"
+            hideScrollArea
+            className="h-[min(85vh,48rem)] bg-card"
             icon={Landmark}
             title="Nuevo Banco"
-            subtitle={
+            description={
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="font-mono font-bold text-primary">
                         {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
@@ -133,9 +132,8 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                 </div>
             }
         >
-            <DrawerLayout
-                leftRailRaw
-                leftRail={
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+                <div className={cn("shrink-0 h-full overflow-hidden", railCollapsed ? "w-14" : "w-64")}>
                     <WizardStepsSidebar
                         title="Etapas"
                         currentStep={step + 1}
@@ -152,18 +150,13 @@ export function BankCreationWizard({ open, onOpenChange, onSuccess }: BankCreati
                             disabled: i > step,
                         }))}
                     />
-                }
-                leftRailWidth={railCollapsed ? "w-14" : "w-64"}
-                noPadding
-            >
+                </div>
                 <Form {...form}>
-                    <form id={formId} onSubmit={submit} noValidate className="flex-1 min-h-0 overflow-y-auto p-6">
-                        <div className="mx-auto w-full max-w-3xl">
-                            <current.Step />
-                        </div>
+                    <form id={formId} onSubmit={submit} noValidate className="flex-1 min-w-0 min-h-0 overflow-y-auto p-6">
+                        <current.Step />
                     </form>
                 </Form>
-            </DrawerLayout>
-        </Drawer>
+            </div>
+        </BaseModal>
     )
 }

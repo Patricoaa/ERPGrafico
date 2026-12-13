@@ -5,10 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import {
     BaseModal,
-    FormGrid,
-    FormStack,
     GenericWizard,
-    LabeledInput,
     MoneyDisplay,
     SubmitButton,
     type WizardRenderContext,
@@ -39,6 +36,7 @@ import { type TaxPeriod, type TaxPeriodDetail, type TaxDeclaration, type TaxCalc
 import { deriveF29Phase, type F29Phase } from "../utils/f29Phase"
 import { F29PaymentStep, F29PaymentHistory } from "./wizard/F29PaymentStep"
 import { F29CloseStep } from "./wizard/F29CloseStep"
+import { F29ChargesStep } from "./wizard/F29ChargesStep"
 import { useF29Close } from "../hooks/useF29Close"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { generateUuidV4 } from "@/lib/uuid"
@@ -313,7 +311,7 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
     const totalVATCredits = vatCredit + (manualFields.vat_credit_carryforward || 0) + (manualFields.vat_correction_amount || 0)
     const vatToPay = Math.max(0, vatDebit - totalVATCredits)
     const vatRemanent = Math.max(0, totalVATCredits - vatDebit)
-    const otherTaxes = (manualFields.withholding_tax || 0) + (manualFields.second_category_tax || 0) + (manualFields.ppm_amount || 0)
+    const otherTaxes = (manualFields.withholding_tax || 0) + (manualFields.second_category_tax || 0) + (manualFields.ppm_amount || 0) + (manualFields.loan_retention || 0)
     const declaredDue = Number(summary?.vat_to_pay)
     const finalToPay = isDeclared && Number.isFinite(declaredDue) ? declaredDue : vatToPay + otherTaxes
     const includePayment = isDeclared ? (!Number.isFinite(declaredDue) || declaredDue > 0) : finalToPay > 0
@@ -421,67 +419,12 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
             title: "Cargos Manuales del Período",
             isValid: true,
             component: (
-                <fieldset disabled={isDeclared} className="min-w-0 border-0 p-0 m-0">
-                    <FormStack>
-                        {isDeclared && (
-                            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <Lock className="h-3.5 w-3.5" />
-                                Declaración registrada: los cargos se muestran en modo lectura.
-                            </p>
-                        )}
-                        <FormGrid>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="PPM (Pagos Provisionales)"
-                                    type="number"
-                                    value={manualFields.ppm_amount}
-                                    onChange={e => setManualFields({ ...manualFields, ppm_amount: Number(e.target.value) })}
-                                />
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Retención Honorarios (13.75%)"
-                                    type="number"
-                                    value={manualFields.withholding_tax}
-                                    onChange={e => setManualFields({ ...manualFields, withholding_tax: Number(e.target.value) })}
-                                />
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Impuesto Único 2da Cat."
-                                    type="number"
-                                    value={manualFields.second_category_tax}
-                                    onChange={e => setManualFields({ ...manualFields, second_category_tax: Number(e.target.value) })}
-                                />
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Préstamo Solidario (3%)"
-                                    type="number"
-                                    value={manualFields.loan_retention}
-                                    onChange={e => setManualFields({ ...manualFields, loan_retention: Number(e.target.value) })}
-                                />
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Remanente Mes Anterior"
-                                    type="number"
-                                    readOnly
-                                    value={manualFields.vat_credit_carryforward}
-                                    containerClassName="opacity-60"
-                                />
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Reajuste Art. 31"
-                                    type="number"
-                                    value={manualFields.vat_correction_amount}
-                                    onChange={e => setManualFields({ ...manualFields, vat_correction_amount: Number(e.target.value) })}
-                                />
-                            </FormGrid.Item>
-                        </FormGrid>
-                    </FormStack>
-                </fieldset>
+                <F29ChargesStep
+                    key={sessionKey}
+                    values={manualFields}
+                    readOnly={isDeclared}
+                    onChange={(key, value) => setManualFields(prev => ({ ...prev, [key]: value }))}
+                />
             )
         },
         {
