@@ -99,6 +99,23 @@ describe("GenericWizard", () => {
         expect(screen.getByText("listo")).toBeInTheDocument()
     })
 
+    it("does not close itself when onComplete resolves", async () => {
+        const onClose = vi.fn()
+        const onOpenChange = vi.fn()
+        const onComplete = vi.fn().mockResolvedValue(undefined)
+        await mount(
+            <GenericWizard open onOpenChange={onOpenChange} onClose={onClose} title="Wizard" steps={makeSteps()} onComplete={onComplete} />
+        )
+
+        await press(screen.getByRole("button", { name: /Siguiente/ }))
+        await press(screen.getByRole("button", { name: /Siguiente/ }))
+        await press(screen.getByRole("button", { name: /Finalizar/ }))
+
+        expect(onComplete).toHaveBeenCalledTimes(1)
+        expect(onClose).not.toHaveBeenCalled()
+        expect(onOpenChange).not.toHaveBeenCalled()
+    })
+
     it("renders sidebar slots and exposes the current step to render props", async () => {
         await mount(
             <GenericWizard

@@ -204,16 +204,14 @@ export function GenericWizard({
         }
 
         if (isLastStep) {
+            // The wizard never closes itself here: a handler that catches its own error resolves
+            // too, so closing would drop what the user typed. `onComplete` closes on success.
             await onComplete()
-            if (successContent) {
-                setIsFinished(true)
-            } else {
-                onClose?.()
-            }
+            if (successContent) setIsFinished(true)
         } else {
             setCurrentStep(prev => prev + 1)
         }
-    }, [currentStepData, isLastStep, onComplete, onClose, successContent])
+    }, [currentStepData, isLastStep, onComplete, successContent])
 
     const handleBack = React.useCallback(() => {
         setCurrentStep(prev => Math.max(prev - 1, 0))

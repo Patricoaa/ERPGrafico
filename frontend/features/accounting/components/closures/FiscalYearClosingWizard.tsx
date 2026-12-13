@@ -47,8 +47,12 @@ export function FiscalYearClosingWizard({
     }, [isOpen]);
 
     const handleConfirm = async () => {
-        await onConfirm();
-        setIsClosed(true);
+        try {
+            await onConfirm();
+            setIsClosed(true);
+        } catch {
+            // The mutation already reported it; stay on the confirmation step to retry.
+        }
     };
 
     const netResult = parseFloat(preview?.net_result || '0');
