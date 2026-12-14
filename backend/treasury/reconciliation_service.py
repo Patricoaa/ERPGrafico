@@ -703,7 +703,9 @@ class ReconciliationService:
             raise ValueError(f"No se pudo generar vista previa: {str(err)}") from err
 
     @staticmethod
-    def kickoff_auto_match(statement_id: int, confidence_threshold: float = 90.0) -> str:
+    def kickoff_auto_match(
+        statement_id: int, confidence_threshold: float = 90.0, user_id: int | None = None
+    ) -> str:
         from celery import uuid
         from django.db import transaction
 
@@ -712,7 +714,7 @@ class ReconciliationService:
         task_id = uuid()
         transaction.on_commit(
             lambda: auto_match_statement_task.apply_async(
-                args=[statement_id, confidence_threshold], task_id=task_id
+                args=[statement_id, confidence_threshold, user_id], task_id=task_id
             )
         )
         return task_id

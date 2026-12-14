@@ -99,6 +99,8 @@ export function useUnreconciledPaymentsQuery(treasuryAccountId: number, params: 
         queryFn: async () => {
             const paymentsData = await financeApi.getPayments({
                 is_reconciled: 'False',
+                // Agrupado y sin confirmar (MATCHED) ya no está disponible.
+                unmatched: 'true',
                 treasury_account: treasuryAccountId,
                 page: params.page || 1,
                 page_size: params.pageSize || 50,

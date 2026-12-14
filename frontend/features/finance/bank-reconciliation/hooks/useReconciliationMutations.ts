@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { financeApi } from '../../api/financeApi'
@@ -220,6 +221,32 @@ export function useRestoreMutation(statementId: number) {
         }
     })
     return { restore: restoreMutation.mutateAsync, isRestoring: restoreMutation.isPending }
+}
+
+/** Confirma un grupo que quedó MATCHED (p. ej. Auto-match de alguien sin permiso para confirmar). */
+export function useConfirmMatchMutation() {
+    const refresh = useRefreshReconciliation()
+    const { markLocalMutation } = useRealtime()
+
+    const confirmMutation = useMutation({
+        mutationFn: (lineId: number) => financeApi.confirmMatch(lineId, {}),
+        onSuccess: () => {
+            markLocalMutation()
+            toast.success('Conciliación confirmada')
+        },
+        onError: (err) => showApiError(err, 'Error al confirmar la conciliación'),
+        onSettled: refresh,
+    })
+    return { confirmMatch: confirmMutation.mutate, isConfirmingMatch: confirmMutation.isPending }
+}
+
+/** Recarga todo lo de conciliación (pendientes, conciliados, sugerencias y avance de la cartola). */
+export function useRefreshReconciliation() {
+    const queryClient = useQueryClient()
+    return useCallback(
+        () => invalidateCrossFeature(queryClient, [reconciliationKeys.all]),
+        [queryClient],
+    )
 }
 
 export function useAutoMatchMutation(statementId: number) {

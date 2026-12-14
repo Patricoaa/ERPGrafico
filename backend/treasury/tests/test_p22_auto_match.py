@@ -139,3 +139,71 @@ def test_calculate_match_score_can_skip_payment_data(auto_match_setup):
     assert without_serializer["payment_data"] is None
     assert without_serializer["score"] == with_serializer["score"]
     assert without_serializer["reasons"] == with_serializer["reasons"]
+
+
+def _line(statement, number, credit):
+    return BankStatementLine.objects.create(
+        statement=statement,
+        line_number=number,
+        transaction_date=date(2026, 1, 1),
+        description="Pago recibido",
+        transaction_id=f"TXN-{number}",
+        credit=Decimal(credit),
+        debit=0,
+        balance=Decimal(credit),
+    )
+
+
+def _payment(setup, number, amount):
+    return TreasuryMovement.objects.create(
+        movement_type=TreasuryMovement.Type.INBOUND,
+        to_account=setup["treasury"],
+        amount=Decimal(amount),
+        date=date(2026, 1, 1),
+        transaction_number=f"TXN-{number}",
+        created_by=setup["user"],
+        account=setup["account"],
+    )
+
+
+def test_auto_match_confirms_when_the_user_can_confirm(auto_match_setup):
+    user = User.objects.create_superuser(username="boss", password="password")
+    statement = auto_match_setup["statement"]
+    line = _line(statement, 1, "100.00")
+    payment = _payment(auto_match_setup, 1, "100.00")
+
+    auto_match_statement_task.backend = _StubResultBackend()
+    auto_match_statement_task.apply(args=[statement.id, 80.0, user.id])
+
+    line.refresh_from_db()
+    payment.refresh_from_db()
+    assert line.reconciliation_status == BankStatementLine.ReconciliationStatus.RECONCILED
+    assert payment.is_reconciled
+    assert payment.reconciled_by == user
+
+
+def test_auto_match_leaves_amount_differences_to_the_operator(auto_match_setup):
+    statement = auto_match_setup["statement"]
+    line = _line(statement, 1, "100.00")
+    payment = _payment(auto_match_setup, 1, "90.00")
+
+    auto_match_statement_task.backend = _StubResultBackend()
+    result = auto_match_statement_task.apply(args=[statement.id, 50.0]).result
+
+    line.refresh_from_db()
+    payment.refresh_from_db()
+    assert result["matched_count"] == 0
+    assert line.reconciliation_status == BankStatementLine.ReconciliationStatus.UNRECONCILED
+    assert payment.reconciliation_match_id is None
+
+
+def test_a_grouped_payment_cannot_be_matched_again(auto_match_setup):
+    statement = auto_match_setup["statement"]
+    first = _line(statement, 1, "100.00")
+    second = _line(statement, 2, "100.00")
+    payment = _payment(auto_match_setup, 1, "100.00")
+    MatchingService.create_match_group([first.id], [payment.id], auto_match_setup["user"])
+
+    with pytest.raises(ValueError, match="otra conciliación"):
+        MatchingService.create_match_group([second.id], [payment.id], auto_match_setup["user"])
+    assert MatchingService.suggest_matches(second.id) == []

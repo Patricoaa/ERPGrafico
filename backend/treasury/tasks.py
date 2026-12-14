@@ -340,7 +340,9 @@ def accrue_monthly_loan_interest(year: int = None, month: int = None):
 
 
 @shared_task(bind=True, max_retries=1, soft_time_limit=300)
-def auto_match_statement_task(self, statement_id: int, confidence_threshold: float = 90.0):
+def auto_match_statement_task(
+    self, statement_id: int, confidence_threshold: float = 90.0, user_id: int | None = None
+):
     """
     S4.8: Auto-match asincrónico con reporte de progreso incremental.
 
@@ -353,6 +355,7 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
     try:
         from datetime import timedelta
 
+        from django.contrib.auth import get_user_model
         from django.db.models import Q
 
         from .models import BankStatement, ReconciliationSettings, TreasuryMovement
@@ -368,6 +371,8 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
             raise ValueError("Cartola ya confirmada")
 
         account = statement.treasury_account
+        # Quien lanzó el auto-match: firma la conciliación y decide si queda confirmada.
+        user = get_user_model().objects.filter(pk=user_id).first() if user_id else None
 
         # Load Settings
         settings = ReconciliationSettings.get_for_account(account)
@@ -406,6 +411,7 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
         candidates_qs = TreasuryMovement.objects.filter(
             Q(
                 is_reconciled=False,
+                reconciliation_match__isnull=True,
                 is_pending_registration=False,
                 date__gte=range_min,
                 date__lte=range_max,
@@ -499,16 +505,16 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
                 if best_entry is not None and best_score_val >= threshold:
                     payment = all_candidates[best_pi]
                     try:
-                        MatchingService.create_match_group([line.id], [payment.id], None)
-                        already_matched_payment_ids.add(payment.id)
-                        matched_count += 1
-                        matches.append(
-                            {
-                                "line_id": line.id,
-                                "payment_id": payment.id,
-                                "score": best_score_val,
-                            }
-                        )
+                        if MatchingService.apply_auto_match(line, payment, user):
+                            already_matched_payment_ids.add(payment.id)
+                            matched_count += 1
+                            matches.append(
+                                {
+                                    "line_id": line.id,
+                                    "payment_id": payment.id,
+                                    "score": best_score_val,
+                                }
+                            )
                     except Exception:
                         logger.exception(
                             "Conciliación automática: falló la línea %s con el pago %s",
@@ -553,16 +559,16 @@ def auto_match_statement_task(self, statement_id: int, confidence_threshold: flo
                 if best_suggestion and best_score >= threshold:
                     payment = best_suggestion["payment"]
                     try:
-                        MatchingService.create_match_group([line.id], [payment.id], None)
-                        already_matched_payment_ids.add(payment.id)
-                        matched_count += 1
-                        matches.append(
-                            {
-                                "line_id": line.id,
-                                "payment_id": payment.id,
-                                "score": best_suggestion["score"],
-                            }
-                        )
+                        if MatchingService.apply_auto_match(line, payment, user):
+                            already_matched_payment_ids.add(payment.id)
+                            matched_count += 1
+                            matches.append(
+                                {
+                                    "line_id": line.id,
+                                    "payment_id": payment.id,
+                                    "score": best_suggestion["score"],
+                                }
+                            )
                     except Exception:
                         logger.exception(
                             "Conciliación automática: falló la línea %s con el pago %s",

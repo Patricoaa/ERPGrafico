@@ -25,6 +25,8 @@ vi.mock("../../hooks/useReconciliationQueries", () => ({
 vi.mock("../../hooks/useReconciliationMutations", () => ({
     useGroupMatchMutation: () => ({ groupMatch: m.groupMatch, isGroupMatching: false }),
     useUnmatchMutation: () => ({ unmatch: m.unmatch, isUnmatching: false }),
+    useConfirmMatchMutation: () => ({ confirmMatch: vi.fn(), isConfirmingMatch: false }),
+    useRefreshReconciliation: () => vi.fn(),
     useExcludeMutation: () => ({ exclude: vi.fn() }),
     useBulkExcludeMutation: () => ({ bulkExclude: vi.fn() }),
     useRestoreMutation: () => ({ restore: vi.fn() }),
@@ -90,5 +92,17 @@ describe("buildReconciledRows", () => {
         expect(row.state?.label).toBe("Con ajuste")
         expect(row.target).toBeNull()
         expect(row.children.map((c) => c.target)).toEqual([{ type: "payment", id: 5 }, { type: "journal_entry", id: 7 }])
+    })
+})
+
+describe("buildReconciledRows: grupo por confirmar (ADR-0219)", () => {
+    it("marca como pendiente un grupo MATCHED", () => {
+        const [row] = buildReconciledRows([{
+            key: "group-1",
+            group: null,
+            lines: [{ id: 1, line_number: 1, transaction_date: "2026-11-02", description: "Abono", reference: "", credit: "100", debit: "0", reconciliation_status: "MATCHED" } as never],
+        }])
+        expect(row.pending).toBe(true)
+        expect(row.state?.label).toBe("Por confirmar")
     })
 })

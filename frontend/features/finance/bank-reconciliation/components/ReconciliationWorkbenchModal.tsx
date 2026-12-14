@@ -100,7 +100,7 @@ export function ReconciliationWorkbenchModal({ statementId, onClose }: Reconcili
                 // A stray click outside must not drop the selection in progress.
                 onInteractOutside={(event) => event.preventDefault()}
                 size="2xl"
-                className="h-[95vh]"
+                className="h-[95vh] bg-card"
                 hideScrollArea
                 icon={Activity}
                 title={statement ? `Mesa de conciliación · ${statement.display_id}` : "Mesa de conciliación"}

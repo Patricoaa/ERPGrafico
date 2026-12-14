@@ -840,7 +840,7 @@ class BankStatementViewSet(
 
         try:
             threshold = float(request.data.get("confidence_threshold", 90.0))
-            task_id = ReconciliationService.kickoff_auto_match(int(pk), threshold)
+            task_id = ReconciliationService.kickoff_auto_match(int(pk), threshold, request.user.id)
             return Response({"task_id": task_id, "status": "PENDING"})
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

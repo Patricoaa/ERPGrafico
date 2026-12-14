@@ -18,6 +18,7 @@ const child = (row: Pick<ReconciledRow, "key" | "party" | "amount" | "direction"
     line,
     date,
     lineId: null,
+    pending: false,
     difference: null,
     state: null,
     children: [],
@@ -31,6 +32,7 @@ export function buildReconciledRows(groups: ReconciledGroup[]): ReconciledRow[] 
         const direction = total >= 0 ? "inflow" : "outflow"
         const difference = Number(group?.difference_amount ?? 0)
         const adjusted = Math.abs(difference) > 0.01
+        const pending = first.reconciliation_status === "MATCHED"
 
         const movements = (group?.movements ?? []).map((m) => child({
             key: `${key}-movement-${m.id}`,
@@ -76,6 +78,7 @@ export function buildReconciledRows(groups: ReconciledGroup[]): ReconciledRow[] 
         return {
             key,
             lineId: first.id,
+            pending,
             date: first.transaction_date,
             line: lines.length > 1 ? { primary: `${lines.length} líneas de cartola`, secondary: first.description } : lineCell(first),
             party: head
@@ -84,7 +87,9 @@ export function buildReconciledRows(groups: ReconciledGroup[]): ReconciledRow[] 
             amount: Math.abs(total),
             direction,
             difference: adjusted ? difference : 0,
-            state: adjusted
+            state: pending
+                ? { status: "PENDING", label: "Por confirmar", intent: "warning" }
+                : adjusted
                 ? { status: "ADJUSTED", label: "Con ajuste", intent: "warning" }
                 : { status: "SQUARED", label: "Cuadrado", intent: "success" },
             target: flat ? head?.target ?? null : null,
