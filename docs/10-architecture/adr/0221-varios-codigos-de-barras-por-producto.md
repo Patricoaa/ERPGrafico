@@ -21,12 +21,15 @@ author: fullstack-team
 3. La API de productos lee y escribe `barcodes` como lista completa; omitirla no la toca. `GET /inventory/products/by-code/` resuelve un código exacto, variantes incluidas.
 4. La interfaz los gestiona en la pestaña Logística («Unidades y códigos» en servicios). En productos con variantes se registran en cada variante.
 5. El POS busca primero en la lista cargada y, si no está, consulta `by-code/`.
+6. En el conteo de inventario cada escaneo suma 1 al stock real; la línea sin contar parte de 0 y un producto que falta se agrega. Las líneas traen `product_barcodes`.
 
 ## Consecuencias
 
 - Un escaneo identifica a un solo producto.
 - El código de un producto archivado sigue reservado; hay que quitarlo de ese producto para reutilizarlo.
-- El escaneo en conteo, entrega y recepción queda para entregas posteriores de #721.
+- En el conteo, el escaneo también actúa con el cursor en una cantidad: `useKeyboardScan` admite `captureIn` y `onBurstStart` para deshacer lo que el lector escribió antes de reconocerse.
+- Con el cursor en un buscador o selector, el lector escribe ahí, como en el resto del sistema. Los códigos de menos de 6 caracteres no se reconocen como escaneo.
+- El escaneo en entrega y recepción queda para una entrega posterior de #721.
 
 ## Alternativas consideradas
 

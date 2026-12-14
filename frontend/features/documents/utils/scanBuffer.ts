@@ -32,5 +32,8 @@ export function createScanBuffer(opts: { maxGapMs?: number; minLength?: number }
         return null
     }
 
-    return { push, reset }
+    /** Caracteres acumulados: 1 justo tras la primera tecla de una posible ráfaga. */
+    const size = () => chars.length
+
+    return { push, reset, size }
 }

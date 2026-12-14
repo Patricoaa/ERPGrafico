@@ -10,7 +10,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
 import { ActionConfirmModal, PrintableReceipt, BaseModal, StepHeader, SummaryPanelLayout, fadeInClass } from '@/components/shared'
-import type { ProductCategory } from '@/features/inventory'
+import { inventoryApi, type ProductCategory } from '@/features/inventory'
 import { useVatRate } from '@/hooks/useVatRate'
 import { netFromGross } from '@/lib/vat'
 import { useDeviceContext } from '@/hooks/useDeviceContext'
@@ -338,7 +338,7 @@ export function POSClientView() {
         // Fuera de la lista cargada (otra categoría, una variante): el servidor conoce todos los códigos.
         if (!exact) {
             try {
-                exact = (await posApi.getProductByCode(raw)) ?? undefined
+                exact = ((await inventoryApi.getProductByCode(raw)) as unknown as Product | null) ?? undefined
             } catch (error) {
                 showApiError(error, "No se pudo buscar el código")
             }

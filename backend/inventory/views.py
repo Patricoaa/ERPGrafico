@@ -729,7 +729,7 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
     }
     queryset = (
         InventoryCount.objects.select_related("warehouse", "created_by", "document")
-        .prefetch_related("lines", "lines__product")
+        .prefetch_related("lines", "lines__product", "lines__product__barcodes")
         .annotate(
             total_products_count=Count("lines"),
             counted_products_count=Count("lines", filter=Q(lines__counted_qty__isnull=False)),
@@ -755,8 +755,9 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
     def save_lines(self, request, pk=None):
         from .services import InventoryCountService
 
-        count = InventoryCountService.save_lines(count_id=pk, updates=request.data.get("lines", []))
-        return Response(self.get_serializer(count).data)
+        InventoryCountService.save_lines(count_id=pk, updates=request.data.get("lines", []))
+        # Se relee con el queryset de la vista: totales anotados y códigos precargados.
+        return Response(self.get_serializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"])
     def add_line(self, request, pk=None):
