@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.253](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.252...v0.4.253) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** auto-match confirma sus conciliaciones y ajustes de la mesa (ADR-0219) ([86fe84d](https://github.com/Patricoaa/ERPGrafico/commit/86fe84d94e8d858782511ebcb09ba17d9e530644))
+
 ### [0.4.252](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.251...v0.4.252) (2026-12-14)
 
 
