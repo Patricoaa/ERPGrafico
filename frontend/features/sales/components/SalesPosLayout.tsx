@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react";
-import { useState, useEffect, lazy, Suspense } from "react"
+import { lazy, Suspense } from "react"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { CardSkeleton, SkeletonShell, FadeIn } from "@/components/shared"
 
@@ -10,27 +10,16 @@ const POSSessionsClientView = lazy(() => import("@/features/sales/components/POS
 
 interface SalesPosLayoutProps {
     activeTab: string
-    modal?: string
     createAction?: React.ReactNode
 }
 
-export const SalesPosLayout: React.FC<SalesPosLayoutProps> = ({ activeTab, modal, createAction }) => {
-    const [isTerminalModalOpen, setIsTerminalModalOpen] = useState(false)
-
-    useEffect(() => {
-        requestAnimationFrame(() => {
-            if (modal === "new-terminal") setIsTerminalModalOpen(true)
-        })
-    }, [modal])
-
+export const SalesPosLayout: React.FC<SalesPosLayoutProps> = ({ activeTab, createAction }) => {
     return (
         <Tabs value={activeTab} className="h-full flex flex-col">
             <TabsContent value="cajas" className="mt-0 outline-none flex-1 min-h-0">
                 <Suspense fallback={<CardSkeleton variant="grid" count={3} />}>
                     <FadeIn className="h-full">
                         <PosTerminalClientView
-                            externalOpen={isTerminalModalOpen}
-                            onExternalOpenChange={setIsTerminalModalOpen}
                             createAction={activeTab === "cajas" ? createAction : undefined}
                         />
                     </FadeIn>

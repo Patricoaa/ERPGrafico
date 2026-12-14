@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react";
-import { useState, useEffect, useMemo, useEffectEvent } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
@@ -18,15 +18,11 @@ import { ProviderDrawer } from "./ProviderDrawer"
 import { DeviceDrawer } from "./DeviceDrawer"
 
 interface PaymentHardwareClientViewProps {
-    externalDeviceOpen?: boolean
-    externalProviderOpen?: boolean
     activeTab?: "providers" | "devices"
     createAction?: React.ReactNode
 }
 
 export function PaymentHardwareClientView({
-    externalDeviceOpen,
-    externalProviderOpen,
     activeTab: externalActiveTab,
     createAction
 }: PaymentHardwareClientViewProps) {
@@ -54,24 +50,6 @@ export function PaymentHardwareClientView({
     const providerPanel = useCreatePanelRoute({ createValue: 'new-provider' })
     const devicePanel = useCreatePanelRoute({ createValue: 'new-device' })
 
-
-    const openFromExternal = useEffectEvent((modal: "new-provider" | "new-device") => {
-        const params = new URLSearchParams(searchParams.toString())
-        params.set("modal", modal)
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-    })
-
-    useEffect(() => {
-        if (externalDeviceOpen) {
-            requestAnimationFrame(() => openFromExternal("new-device"))
-        }
-    }, [externalDeviceOpen])
-
-    useEffect(() => {
-        if (externalProviderOpen) {
-            requestAnimationFrame(() => openFromExternal("new-provider"))
-        }
-    }, [externalProviderOpen])
 
     const openCreate = (modal: "new-provider" | "new-device") => {
         const params = new URLSearchParams(searchParams.toString())

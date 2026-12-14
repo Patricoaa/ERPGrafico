@@ -16,7 +16,7 @@ import { profitDistributionEntity, profitDistributionViews } from "../entity-vie
 import { useGlobalModals } from "@/components/providers"
 
 interface ProfitDistributionsTabProps {
-    /** Whether the new-distribution flow should open on mount (driven by URL ?modal=new-distribution) */
+    /** Whether the new-distribution flow should open on mount (driven by URL ?modal=new) */
     initialFlowOpen?: boolean
     createAction?: React.ReactNode
 }
@@ -48,7 +48,7 @@ export function ProfitDistributionsTab({ initialFlowOpen = false, createAction }
     // Cada distribución abre su detalle en una pestaña propia (ADR-0152).
     const { openEntity } = useGlobalModals()
 
-    // Apertura del flujo desde la URL (?modal=new-distribution)
+    // Apertura del flujo desde la URL (?modal=new)
     useOnOpen(initialFlowOpen, () => setFlow(prev => ({ ...prev, selectedResolution: undefined, isFlowOpen: true })))
 
     const closeFlow = () => {

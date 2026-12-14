@@ -15,12 +15,10 @@ import { posTerminalEntity, posTerminalViews } from "../entity-view/posTerminal.
 import { PosTerminalDrawer } from "./PosTerminalDrawer"
 
 interface PosTerminalClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function PosTerminalClientView({ externalOpen, onExternalOpenChange, createAction }: PosTerminalClientViewProps) {
+export function PosTerminalClientView({ createAction }: PosTerminalClientViewProps) {
     const { terminals, refetch, isLoading, isError } = usePosTerminals()
     const query = useCollectionQuery(posTerminalEntity, { sorting: "client" })
     const { status, search: text } = query.search.filters
@@ -29,7 +27,7 @@ export function PosTerminalClientView({ externalOpen, onExternalOpenChange, crea
     const router = useRouter()
 
     // Cada terminal abre su ficha en una pestaña propia (ADR-0152); esta pestaña de página solo crea.
-    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     // Same definition, confirmation and permission as the drawer's ⋮ (ADR-0171).
