@@ -17,7 +17,6 @@ const ALLOWED: Record<string, string> = {
     "features/notes/components/UnifiedNoteWizard.tsx": "wizard",
     "features/production/components/WorkOrderWizard.tsx": "wizard",
     "features/production/components/MobileStageDrawer.tsx": "stage navigator of the work-order wizard",
-    "features/purchasing/components/PurchaseCheckoutWizard.tsx": "wizard",
     "features/sales/components/forms/AdvancedManufacturingDrawer.tsx": "sub-form of the sales checkout wizard",
     // Small auxiliary drawers that are not entity records.
     "features/documents/components/DocumentRelationsButton.tsx": "relations list opened from a document",

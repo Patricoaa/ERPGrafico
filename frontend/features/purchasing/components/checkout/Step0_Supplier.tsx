@@ -75,6 +75,7 @@ export function Step0_Supplier({
                         if (contact.tax_id) setSelectedSupplierRut?.(contact.tax_id)
                     }}
                     contactType="SUPPLIER"
+                    creatable
                     placeholder="Buscar por Nombre, RUT o Email..."
                 />
 

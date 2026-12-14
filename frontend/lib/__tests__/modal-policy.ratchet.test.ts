@@ -80,6 +80,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/profile/components/EmployeePayrollModal.tsx": { kind: "viewer" },
     "features/profile/components/PayrollPaymentsModal.tsx": { kind: "viewer" },
     "features/profile/components/ProfileSettingsModal.tsx": { kind: "workspace" },
+    "features/purchasing/components/PurchaseCheckoutWizard.tsx": { kind: "wizard" },
     "features/purchasing/components/PurchaseOrderModal.tsx": { kind: "host" },
     "features/purchasing/components/PurchasingSettingsModal.tsx": { kind: "workspace" },
     "features/purchasing/components/ReceiptModal.tsx": { kind: "operation", form: "lines" },

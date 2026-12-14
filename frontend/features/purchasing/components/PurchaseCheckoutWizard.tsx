@@ -22,7 +22,7 @@ import { useVatRate } from '@/hooks/useVatRate'
 import { useTreasuryAccounts } from "@/hooks/useTreasuryAccounts"
 import { useServerDate } from "@/hooks/useServerDate"
 import {
-    Drawer,
+    BaseModal,
     DrawerLayout,
     type DrawerLayoutTab,
     CancelButton,
@@ -578,22 +578,22 @@ export function PurchaseCheckoutWizard({
     ] : undefined
 
     return (
-        <Drawer
+        <BaseModal
             open={open}
             onOpenChange={onOpenChange}
-            side="bottom"
-            boundary="embedded"
-            defaultSize="100%"
-            resizable={false}
-            fillContent
-            contentClassName="p-0 flex flex-col overflow-hidden bg-card"
+            asDialog
+            variant="wizard"
+            size="full"
+            hideScrollArea
+            // Un clic fuera del modal no debe descartar la compra a medio ingresar.
+            onInteractOutside={(event) => event.preventDefault()}
             icon={ShoppingCart}
             title={
                 internalOrder
                     ? formatEntityDisplay('purchasing.purchaseorder', internalOrder as unknown as Record<string, unknown>)
                     : "Nueva Orden de Compra"
             }
-            subtitle={
+            description={
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="font-mono font-bold text-primary">
                         {String(step).padStart(2, '0')} / {String(totalSteps).padStart(2, '0')}
@@ -702,6 +702,6 @@ export function PurchaseCheckoutWizard({
             >
                 {!checkoutTabs && checkoutContent}
             </DrawerLayout>
-        </Drawer>
+        </BaseModal>
     )
 }
