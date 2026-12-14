@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.255](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.254...v0.4.255) (2026-12-14)
+
+
+### ✨ Features
+
+* **compras:** wizard de compra en modal y creación de proveedor en el paso 1 ([0cea045](https://github.com/Patricoaa/ERPGrafico/commit/0cea045b27dbb7e5be6db00735fcf1b180c48431))
+
 ### [0.4.254](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.253...v0.4.254) (2026-12-14)
 
 ### [0.4.253](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.252...v0.4.253) (2026-12-14)
