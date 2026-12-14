@@ -176,6 +176,10 @@ cd ~/erp && chmod +x scripts/*.sh
 ```
 Descarga las imágenes, levanta el stack (las migraciones corren solas), reinicia nginx y espera a la API (la primera vez aplica todas las migraciones y puede tardar más de 5 minutos). Termina con `OK`.
 
+**Archivos subidos** (`USE_S3=False`): quedan en el volumen `erpgrafico-prod_media_data`, que sobrevive a los despliegues y
+que `down -v` borra. nginx los sirve en `/media/` **sin autenticación**, incluidos cartolas y adjuntos, así que Access (sección 8)
+debe estar activo. El respaldo de la base no los incluye.
+
 **Alternativa sin imágenes** (lenta: 15–40 min en 1 núcleo, puede quedarse sin memoria):
 `docker compose -f docker-compose.prod.yml -p erpgrafico-prod up -d --build`.
 

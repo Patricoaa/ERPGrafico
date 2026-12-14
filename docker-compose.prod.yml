@@ -87,6 +87,9 @@ services:
       DB_HOST: db
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
+    # Archivos subidos con USE_S3=False: sin volumen se pierden en cada despliegue.
+    volumes:
+      - media_data:/app/media
     ports:
       - "8101:8100"
     networks:
@@ -123,6 +126,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - media_data:/app/media
     entrypoint: []
     command: [ "celery", "-A", "config", "worker", "-l", "INFO", "--concurrency=2" ]
     deploy:
@@ -193,7 +198,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./nginx/nginx.prod-dev.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./backend/media:/app/media:ro
+      - media_data:/app/media:ro,nocopy
     ports:
       - "8080:80"
     networks:
@@ -219,3 +224,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  media_data:

@@ -72,7 +72,8 @@ RUN groupadd -g 1000 django && \
 
 # Copiar el resto del código
 COPY . .
-RUN chown -R django:django /app
+# media/ debe existir en la imagen: un volumen vacío hereda de aquí su dueño.
+RUN mkdir -p /app/media && chown -R django:django /app
 
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod 755 /entrypoint.sh
