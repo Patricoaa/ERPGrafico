@@ -41,7 +41,7 @@ export default async function PartnersCompositionPage({ searchParams }: PageProp
   }
 
   const createAction = (
-    <ToolbarCreateButton label="Añadir Socio" href="/finances/partners/composition?modal=add-partner" />
+    <ToolbarCreateButton label="Añadir Socio" href="/finances/partners/composition?modal=new" />
   )
 
   return (
@@ -56,7 +56,7 @@ export default async function PartnersCompositionPage({ searchParams }: PageProp
 
       <PartnersView
         activeTab="composition"
-        initialAddPartnerOpen={modal === "add-partner"}
+        initialAddPartnerOpen={modal === "new"}
         createAction={createAction}
       />
     </>

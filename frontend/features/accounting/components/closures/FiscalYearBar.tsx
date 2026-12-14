@@ -87,7 +87,7 @@ export function FiscalYearBar({ years, year, onYearChange, months, isClosed, can
                         Cerrar ejercicio
                     </Button>
                 )}
-                <ToolbarCreateButton href="/accounting/closures?modal=fy" label="Nuevo Ejercicio Fiscal" />
+                <ToolbarCreateButton href="/accounting/closures?modal=new" label="Nuevo Ejercicio Fiscal" />
             </div>
         </div>
     )

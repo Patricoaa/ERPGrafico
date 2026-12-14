@@ -20,12 +20,7 @@ import { MonthBar } from './MonthBar'
 import { NewFiscalYearWizard } from './NewFiscalYearWizard'
 import { TaxClosingPanel } from './TaxClosingPanel'
 
-interface AccountingClosuresClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
-}
-
-export function AccountingClosuresClientView({ externalOpen, onExternalOpenChange }: AccountingClosuresClientViewProps) {
+export function AccountingClosuresClientView() {
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
@@ -61,10 +56,11 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
         params.set('year', String(nextYear))
         if (month) params.set('month', String(month))
         else params.delete('month')
+        params.delete('modal')
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     }, [router, pathname, searchParams])
 
-    const newFYPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const newFYPanel = useCreatePanelRoute()
 
     const [declarationMonth, setDeclarationMonth] = useState<{ id?: number; year: number; month: number } | null>(null)
     const [previewYear, setPreviewYear] = useState<number | null>(null)
@@ -88,7 +84,6 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
         try {
             await createPeriod({ year: newYear, month: 1 })
             void refetchFiscalYears()
-            select(newYear, 1)
             return true
         } catch {
             return false
@@ -98,7 +93,8 @@ export function AccountingClosuresClientView({ externalOpen, onExternalOpenChang
     const newFiscalYearWizard = (
         <NewFiscalYearWizard
             isOpen={newFYPanel.open}
-            onClose={newFYPanel.close}
+            // Selecting the new year also drops ?modal=, in a single navigation.
+            onClose={(createdYear) => createdYear ? select(createdYear, 1) : newFYPanel.close()}
             onConfirm={handleCreateFY}
             isLoading={isPeriodBusy}
             existingYears={fiscalYears.map((fy) => fy.year)}

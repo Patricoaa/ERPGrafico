@@ -43,7 +43,7 @@ export default async function PartnersDistributionsPage({ searchParams }: PagePr
   const createAction = (
     <ToolbarCreateButton
       label="Nueva Distribución"
-      href="/finances/partners/distributions?modal=new-distribution"
+      href="/finances/partners/distributions?modal=new"
     />
   )
 
@@ -59,7 +59,7 @@ export default async function PartnersDistributionsPage({ searchParams }: PagePr
 
       <PartnersView
         activeTab="distributions"
-        initialFlowOpen={modal === "new-distribution"}
+        initialFlowOpen={modal === "new"}
         createAction={createAction}
       />
     </>

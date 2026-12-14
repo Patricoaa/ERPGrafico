@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, ShieldAlert } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Calendar, CheckCircle2 } from 'lucide-react';
 import { useServerDate } from '@/hooks/useServerDate';
-import { FormStack, GenericWizard, LabeledContainer, Section, type WizardStep, fadeInClass } from '@/components/shared';
+import { Banner, ChoiceCard, ChoiceGroup, FormStack, GenericWizard, Section, type WizardStep } from '@/components/shared';
 
 interface NewFiscalYearWizardProps {
     isOpen: boolean;
-    onClose: () => void;
+    /** Receives the year when it was just created. */
+    onClose: (createdYear?: number) => void;
     onConfirm: (year: number) => Promise<boolean>;
     isLoading: boolean;
     existingYears: number[];
@@ -55,7 +55,7 @@ export function NewFiscalYearWizard({
     const handleConfirm = async () => {
         const success = await onConfirm(selectedYear);
         if (success) {
-            onClose();
+            onClose(selectedYear);
         }
     };
 
@@ -69,53 +69,24 @@ export function NewFiscalYearWizard({
             component: (
                 <FormStack>
                     {hasOpenPeriods && (
-                        <div className={cn("p-4 rounded-md bg-destructive/10 border border-destructive/20 flex gap-4 items-start", fadeInClass({ from: "top", distance: 4 }))}>
-                            <ShieldAlert className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                            <div className="space-y-1">
-                                <p className="text-xs font-bold text-destructive uppercase tracking-wider">Acción Bloqueada</p>
-                                <p className="text-xs text-destructive/80 leading-relaxed font-medium">
-                                    No se puede inicializar un nuevo ejercicio fiscal mientras existan periodos mensuales <strong>ABIERTOS</strong>.
-                                    Por favor, cierra todos los meses anteriores antes de continuar.
-                                </p>
-                            </div>
-                        </div>
+                        <Banner tone="destructive" title="Acción bloqueada">
+                            No se puede inicializar un nuevo ejercicio fiscal mientras existan periodos mensuales abiertos.
+                            Cierra todos los meses anteriores antes de continuar.
+                        </Banner>
                     )}
-                    <LabeledContainer
-                        label="Seleccione el Ejercicio Fiscal"
-                    >
-                        <div className="grid grid-cols-4 gap-3 p-1">
-                            {years.map(y => {
-                                const isExisting = existingYears.includes(y);
-                                return (
-                                    <div
-                                        key={y}
-                                        className={cn(
-                                            "relative group overflow-hidden rounded-md border px-4 py-6 text-center transition-all duration-200",
-                                            isExisting
-                                                ? "bg-muted/30 border-muted opacity-50 cursor-not-allowed"
-                                                : "cursor-pointer",
-                                            selectedYear === y && !isExisting
-                                                ? "bg-primary/10 border-primary/30 ring-1 ring-primary/20"
-                                                : (!isExisting ? "bg-card border-border/50 hover:border-primary/20 hover:bg-primary/5" : "")
-                                        )}
-                                        onClick={() => !isExisting && setSelectedYear(y)}
-                                    >
-                                        <div className={cn(
-                                            "text-lg font-black tracking-tighter transition-all",
-                                            selectedYear === y && !isExisting ? "text-primary scale-110" : "text-foreground/60"
-                                        )}>
-                                            {y}
-                                        </div>
-                                        {isExisting && (
-                                            <div className="absolute top-1 right-1">
-                                                <CheckCircle2 className="h-3 w-3 text-success/50" />
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </LabeledContainer>
+                    <ChoiceGroup label="Ejercicio fiscal" columns="grid-cols-2 sm:grid-cols-4">
+                        {years.map(y => (
+                            <ChoiceCard
+                                key={y}
+                                size="compact"
+                                icon={Calendar}
+                                title={String(y)}
+                                selected={selectedYear === y && !existingYears.includes(y)}
+                                disabled={existingYears.includes(y)}
+                                onSelect={() => setSelectedYear(y)}
+                            />
+                        ))}
+                    </ChoiceGroup>
                 </FormStack>
             ),
         },
@@ -153,9 +124,7 @@ export function NewFiscalYearWizard({
             isCompleting={isLoading}
             completeButtonLabel="Crear Periodo Enero"
             completeButtonIcon={<CheckCircle2 className="h-4 w-4 mr-2" />}
-            size="xl"
-            surface="modal"
-            stableHeight
+            size="md"
         />
     );
 }

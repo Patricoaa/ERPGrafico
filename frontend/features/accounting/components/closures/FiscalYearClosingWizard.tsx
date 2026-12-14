@@ -154,7 +154,7 @@ export function FiscalYearClosingWizard({
                         <SubmitButton
                             onClick={() => {
                                 onClose();
-                                router.push(`/finances/partners/distributions?modal=new-distribution&yearId=${year}`);
+                                router.push(`/finances/partners/distributions?modal=new&yearId=${year}`);
                             }}
                             icon={<PieChart className="mr-2 h-4 w-4" />}
                         >
