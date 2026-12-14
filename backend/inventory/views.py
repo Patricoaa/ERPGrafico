@@ -13,6 +13,7 @@ from core.mixins import AuditHistoryMixin as AuditHistory
 from core.mixins import BulkImportMixin, EditPolicyMixin, GroupedListMixin, NoDestroyModelMixin
 from core.services.grouping import GroupField
 
+from .barcodes import find_product_id_by_code
 from .filters import InventoryDocumentFilter, ProductFilter, StockMoveFilter, UoMFilter
 from .models import (
     InventoryCount,
@@ -125,7 +126,7 @@ class ProductViewSet(
     }
 
     def get_serializer_class(self):
-        if self.action == "list":
+        if self.action in ["list", "by_code"]:
             return ProductListSerializer
         if self.action in ["create", "update", "partial_update"]:
             return ProductWriteSerializer
@@ -134,7 +135,7 @@ class ProductViewSet(
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ProductFilter
     pagination_class = StandardResultsSetPagination
-    search_fields = ["name", "internal_code", "code"]
+    search_fields = ["name", "internal_code", "code", "barcodes__code"]
     # Server ordering of the product list (ADR-0087 lote 2): the client sends `?ordering=<key>,id`.
     # No default `ordering`: without the param the selector's order is kept.
     ordering_fields = [
@@ -193,6 +194,19 @@ class ProductViewSet(
         ProductService.bulk_annotate_pricing(products)
         ProductService.bulk_annotate_reserved_qty(products)
         return Response(self.get_serializer(instance).data)
+
+    @action(detail=False, methods=["get"], url_path="by-code")
+    def by_code(self, request):
+        """Producto (o variante) que responde a un código escaneado exacto (ADR-0221)."""
+        product_id = find_product_id_by_code(request.query_params.get("code", ""))
+        if product_id is None:
+            return Response({"detail": "Ningún producto tiene ese código."}, status=404)
+        params = {"show_technical_variants": "true"}
+        product = list_products(user=request.user, params=params).get(pk=product_id)
+        ProductService.bulk_annotate_reserved_qty([product])
+        ProductService.bulk_annotate_pricing([product])
+        ProductService.bulk_annotate_reserved_qty(list(product.variants.all()))
+        return Response(self.get_serializer(product).data)
 
     @action(detail=False, methods=["get"], url_path="filter-suggestions")
     def filter_suggestions(self, request):

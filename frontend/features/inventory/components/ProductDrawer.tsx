@@ -186,7 +186,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         })
 
         // Logistics tab fields
-        const logisticsFields = ['uom', 'purchase_uom', 'allowed_sale_uoms', 'receiving_warehouse', 'preferred_supplier']
+        const logisticsFields = ['uom', 'purchase_uom', 'allowed_sale_uoms', 'receiving_warehouse', 'preferred_supplier', 'barcodes']
         logisticsFields.forEach(field => {
             if (errors[field as keyof typeof errors]) {
                 tabErrors['logistics'] = (tabErrors['logistics'] || 0) + 1
@@ -309,6 +309,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             return {
                 code: data.code || "",
                 internal_code: data.internal_code || "",
+                barcodes: data.barcodes ?? [],
                 name: data.name || "",
                 category: getId(data.category),
                 product_type: data.product_type || "STORABLE",
@@ -363,6 +364,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             return {
                 code: "",
                 internal_code: "",
+                barcodes: [],
                 name: "",
                 category: "",
                 product_type: lockedType || "STORABLE",
@@ -399,7 +401,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     const FIELD_LABELS: Record<string, string> = {
         name: "Nombre Comercial",
-        code: "Código / SKU",
+        code: "SKU",
+        barcodes: "Códigos de barras",
         category: "Categoría",
         product_type: "Tipo de Producto",
         pricing: "Precio de Venta",
@@ -456,6 +459,10 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 knowsAdjustments: !effectiveInitialData?.id || !!effectiveInitialData?.pricing,
             })
             if (pricing) formData.append('pricing', JSON.stringify(pricing))
+            // La lista reemplaza a la guardada: solo se envía si se llegó a leer (o el producto es nuevo).
+            if (!effectiveInitialData?.id || effectiveInitialData.barcodes) {
+                formData.append('barcodes', JSON.stringify(data.barcodes))
+            }
 
             const appendValid = (key: string, val: unknown) => {
                 if (val !== undefined && val !== null && val !== 'undefined' && val !== '') {
@@ -551,8 +558,11 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         } catch (error: unknown) {
             console.error("Error saving product", error)
             // Errores de precio con ruta (`pricing.adjustments.2.min_quantity`) van a su fila.
-            const applied = applyApiFieldErrors(error, form.setError, { known: (path) => path.startsWith("pricing") })
-            if (applied.length > 0) {
+            const applied = applyApiFieldErrors(error, form.setError, { known: (path) => path.startsWith("pricing") || path === "barcodes" })
+            if (applied.includes("barcodes")) {
+                setActiveTab("logistics")
+                showApiError(error, "No se pudo guardar el producto.")
+            } else if (applied.length > 0) {
                 setActiveTab("pricing")
                 toast.error("Revise los precios del producto.")
             } else {
@@ -612,7 +622,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             value: "logistics",
             form: true,
             forceMount: true,
-            label: productType === 'SERVICE' ? "Unidades" : "Logística",
+            label: productType === 'SERVICE' ? "Unidades y códigos" : "Logística",
             icon: Truck,
             hidden: !['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType),
             hasErrors: !!tabErrors['logistics'],

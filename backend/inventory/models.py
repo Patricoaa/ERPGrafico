@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Exists, ExpressionWrapper, OuterRef
+from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFill
@@ -1869,6 +1870,25 @@ class Subscription(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - {self.supplier.name}"
+
+
+class ProductBarcode(TimeStampedModel):
+    """Código de barras de un producto (ADR-0221). Un producto puede tener varios."""
+
+    product = models.ForeignKey("Product", on_delete=models.CASCADE, related_name="barcodes")
+    code = models.CharField(_("Código de barras"), max_length=50)
+    description = models.CharField(_("Descripción"), max_length=100, blank=True)
+
+    class Meta:
+        verbose_name = _("Código de barras")
+        verbose_name_plural = _("Códigos de barras")
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(Lower("code"), name="uniq_productbarcode_code_ci"),
+        ]
+
+    def __str__(self):
+        return self.code
 
 
 class ProductFavorite(models.Model):

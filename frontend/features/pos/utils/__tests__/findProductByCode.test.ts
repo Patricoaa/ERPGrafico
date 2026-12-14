@@ -19,4 +19,10 @@ describe('findProductByCode', () => {
         expect(findProductByCode([product(1, null, null)], 'X')).toBeUndefined()
         expect(findProductByCode([product(1, 'A', 'B')], '')).toBeUndefined()
     })
+
+    it('coincide por cualquiera de sus códigos de barras, antes que por SKU', () => {
+        const scanned = { ...product(2, null, 'P-2'), barcodes: [{ code: '111', description: '' }, { code: 'ABC-9', description: '' }] }
+        const list = [product(1, 'abc-9', 'P-1'), scanned]
+        expect(findProductByCode(list, 'abc-9')?.id).toBe(2)
+    })
 })

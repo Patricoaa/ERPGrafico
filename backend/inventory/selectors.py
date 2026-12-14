@@ -96,6 +96,7 @@ def list_products(*, user, params: dict) -> QuerySet:
         .prefetch_related(
             "attribute_values",
             "attribute_values__attribute",
+            "barcodes",
             "allowed_sale_uoms",
             "attachments",
             Prefetch(
@@ -105,7 +106,7 @@ def list_products(*, user, params: dict) -> QuerySet:
                 queryset=annotate_list_price(Product.objects.filter(is_active=True))
                 .select_related("uom")
                 .annotate(annotated_current_stock=_current_stock())
-                .prefetch_related("attribute_values", "attribute_values__attribute"),
+                .prefetch_related("attribute_values", "attribute_values__attribute", "barcodes"),
             ),
         )
         .annotate(
@@ -220,6 +221,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
         .prefetch_related(
             "attribute_values",
             "attribute_values__attribute",
+            "barcodes",
             "allowed_sale_uoms",
             "attachments",
             *pricing_read_prefetches(),
@@ -233,6 +235,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
                 .prefetch_related(
                     "attribute_values",
                     "attribute_values__attribute",
+                    "barcodes",
                     *pricing_read_prefetches(),
                 ),
             ),

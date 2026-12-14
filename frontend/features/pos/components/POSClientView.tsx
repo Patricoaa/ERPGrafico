@@ -1,6 +1,6 @@
 "use client"
 
-import { getErrorMessage } from "@/lib/errors"
+import { getErrorMessage, showApiError } from "@/lib/errors"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useReactToPrint } from 'react-to-print'
@@ -314,6 +314,10 @@ export function POSClientView() {
         } else addProductToCart(product)
     }
 
+    // Tras esperar al servidor, el carrito pudo cambiar: se agrega con la versión vigente del manejador.
+    const productClickRef = useRef(handleProductClick)
+    useEffect(() => { productClickRef.current = handleProductClick })
+
     /** Resuelve un escaneo (o el Enter del buscador): documento ERP → modal de órdenes; si no, producto por código exacto. */
     const resolveScannedText = async (raw: string, fromSearch: boolean) => {
         const handled = await handleScanEnter(raw, {
@@ -330,8 +334,16 @@ export function POSClientView() {
             },
         })
         if (handled) return
-        const exact = findProductByCode(filteredProducts, raw)
-        if (exact) { handleProductClick(exact); if (fromSearch) setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
+        let exact = findProductByCode(filteredProducts, raw)
+        // Fuera de la lista cargada (otra categoría, una variante): el servidor conoce todos los códigos.
+        if (!exact) {
+            try {
+                exact = (await posApi.getProductByCode(raw)) ?? undefined
+            } catch (error) {
+                showApiError(error, "No se pudo buscar el código")
+            }
+        }
+        if (exact) { productClickRef.current(exact); if (fromSearch) setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
         if (fromSearch && filteredProducts.length === 1) { handleProductClick(filteredProducts[0]); setSearchTerm(""); scannerFeedbackRef.current?.triggerSuccess(); return }
         // Escaneo sin foco en el buscador y sin coincidencia en la lista cargada: se deja como búsqueda para que el servidor lo resuelva.
         if (!fromSearch) setSearchTerm(raw)

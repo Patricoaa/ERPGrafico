@@ -23,7 +23,7 @@ interface Product {
     name: string
     internal_code: string
     code?: string
-    barcode?: string
+    barcodes?: { code: string }[]
     image?: string
     cost_price: number
     product_type: string
@@ -73,7 +73,7 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
         filters: {
             is_active: true,
             track_inventory: true,
-            fields: 'id,name,cost_price,image,uom_name,internal_code,barcode,product_type,available_uoms,category,uom'
+            fields: 'id,name,cost_price,image,uom_name,internal_code,barcodes,product_type,available_uoms,category,uom'
         }
     })
     const products = rawProducts as unknown as Product[]
@@ -174,7 +174,7 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
     const filteredProducts = products.filter(p => {
         const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             p.internal_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.barcode?.toLowerCase().includes(searchTerm.toLowerCase())
+            p.barcodes?.some(b => b.code.toLowerCase().includes(searchTerm.toLowerCase()))
 
         const categoryId = typeof p.category === 'object' ? p.category?.id : p.category
         const matchesCategory = selectedCategoryId === null || categoryId === selectedCategoryId
