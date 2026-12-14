@@ -7,6 +7,7 @@ export { useDocumentDownload, useDocumentOutput, type DocumentOutput, type Docum
 export { useDocumentRelations } from './hooks/useDocumentRelations'
 export { useDocumentScanner } from './hooks/useDocumentScanner'
 export { useKeyboardScan } from './hooks/useKeyboardScan'
+export { useLineScanner, type ScanLine } from './hooks/useLineScanner'
 export { useScanIntoTable, type ScanChange, type ScanResult } from './hooks/useScanIntoTable'
 export type { DocumentDomain, DocumentLink, DocumentRef, DocumentRelations, DocumentRelationsFilters, DocumentSemantic } from './types'
 export { DOCUMENT_DOMAINS } from './types'

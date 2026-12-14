@@ -10,7 +10,8 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { SubmitButton, Banner, CancelButton, BaseModal, FormFooter, LabeledSelect, PeriodValidationDateInput, StatusBadge, Section, FormStack, FormGrid } from "@/components/shared"
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
 import { deliveryLinesEditable, hasPartialLines, matchesLineType, serviceDeliveryLinesEditable, toLineQuantities, type LineTypeFilter } from "@/features/_shared"
-import type { Warehouse } from "@/features/inventory"
+import { inventoryApi, type Warehouse } from "@/features/inventory"
+import { useLineScanner } from "@/features/documents"
 import { useSalesOrders } from "../hooks/useSalesOrders"
 import { useDeliveryData, useDeliveryStock, type DeliveryOrder } from "../hooks/useDeliveryData"
 import { deliveryFormSchema, type DeliveryFormValues } from "../schema"
@@ -136,6 +137,22 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
 
     const isPartial = hasPartialLines(lines, rows, "toDeliver")
 
+    const tableRef = useRef<HTMLDivElement>(null)
+    useLineScanner({
+        busy: form.formState.isSubmitting,
+        tableRef,
+        input: "toDeliver",
+        lines: rows.map((row) => ({
+            key: String(row.id),
+            productId: row.product ?? null,
+            name: row.product_name ?? row.description ?? "",
+            max: definition.eligible?.(row).ok === false ? 0 : definition.inputs.toDeliver.max?.(row) ?? 0,
+        })),
+        read: () => form.getValues("lines"),
+        write: (next) => form.setValue("lines", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted }),
+        findProductId: async (code) => (await inventoryApi.getProductByCode(code))?.id ?? null,
+    })
+
     const onSubmit = async (values: DeliveryFormValues) => {
         if (stockLoading) {
             toast.info("Consultando el stock de la bodega. Intente nuevamente en un momento.")
@@ -218,6 +235,8 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
                     </FormStack>
                     <FormStack>
                     <Section.Header title={isServiceMode ? "Detalle de Servicios" : "Detalle de Productos"} icon={Package} />
+                    <p className="text-xs text-muted-foreground">Para verificar con lector: el primer escaneo deja las cantidades en 0 y cada lectura suma 1.</p>
+                    <div ref={tableRef}>
                     <Controller
                         control={form.control}
                         name="lines"
@@ -232,6 +251,7 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
                             />
                         )}
                     />
+                    </div>
                     {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
 
                     {isPartial && (
