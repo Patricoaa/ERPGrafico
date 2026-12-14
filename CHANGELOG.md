@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.258](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.257...v0.4.258) (2026-12-14)
+
+
+### ✨ Features
+
+* **inventory:** varios códigos de barras por producto ([d8f3cc4](https://github.com/Patricoaa/ERPGrafico/commit/d8f3cc40ccfc41c35503679359f3411dc9833044)), closes [#721](https://github.com/Patricoaa/ERPGrafico/issues/721)
+
+
+### 💅 Styling
+
+* **inventory:** acorta dos docstrings que exceden el largo de línea ([c289f7d](https://github.com/Patricoaa/ERPGrafico/commit/c289f7da4418657631922c7c7b572a4bfbaefaa1))
+
 ### [0.4.257](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.256...v0.4.257) (2026-12-14)
 
 
