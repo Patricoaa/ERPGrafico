@@ -125,7 +125,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
         cleanup()
     })
 
-    it("renders as an embedded bottom Drawer utilizing DrawerLayout with top tabs and rails", async () => {
+    it("renders as a modal utilizing DrawerLayout with top tabs and rails", async () => {
         renderWithProviders(
             <PurchaseCheckoutWizard
                 open={true}
@@ -137,7 +137,8 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             />
         )
 
-        // Drawer header
+        // Modal header
+        expect(screen.getByRole("dialog")).toBeInTheDocument()
         expect(screen.getByText("Nueva Orden de Compra")).toBeInTheDocument()
         // "01 / 05" and "Proveedor" appear in both the drawer subtitle and the WizardStepsSidebar
         expect(screen.getAllByText("01 / 05").length).toBeGreaterThanOrEqual(1)
@@ -194,7 +195,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
         expect(await screen.findByTestId("relations-tab")).toBeInTheDocument()
         expect(screen.getByText("Relaciones del pedido #10")).toBeInTheDocument()
 
-        // In non-checkout tab, footer shows "Cerrar". The drawer's X close button also
+        // In non-checkout tab, footer shows "Cerrar". The modal's X close button also
         // matches /cerrar/i, so use getAllByRole and assert at least one.
         expect(screen.getAllByRole("button", { name: /cerrar/i }).length).toBeGreaterThanOrEqual(1)
     })

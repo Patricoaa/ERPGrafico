@@ -4,7 +4,6 @@ import { ToolbarCreateButton } from '@/components/shared'
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { PurchaseCheckoutWizard, PurchaseOrdersView, useRefreshPurchaseOrders } from "@/features/purchasing"
 import { useVatRate } from '@/hooks/useVatRate'
-import { EntityPanelTab } from '@/components/providers'
 
 export default function PurchasingPageClient() {
     const searchParams = useSearchParams()
@@ -29,26 +28,19 @@ export default function PurchasingPageClient() {
                 viewMode="orders"
                 createAction={<ToolbarCreateButton label="Nueva Orden" href="/purchasing/dtes/orders?modal=new" />}
             />
-            <EntityPanelTab
-                label="purchasing.purchaseorder"
-                id={null}
-                open={isNew}
-                onClose={closeWizard}
-            >
-                {(open) => (
-                    <PurchaseCheckoutWizard
-                        open={open}
-                        onOpenChange={(isOpen) => { if (!isOpen) closeWizard() }}
-                        order={null}
-                        orderLines={[{ product: "", product_name: "", quantity: 1, uom: "", uom_name: "", unit_cost: 0, tax_rate: rate }]}
-                        total={0}
-                        onComplete={() => {
-                            refreshOrders()
-                            closeWizard()
-                        }}
-                    />
-                )}
-            </EntityPanelTab>
+            {isNew && (
+                <PurchaseCheckoutWizard
+                    open
+                    onOpenChange={(isOpen) => { if (!isOpen) closeWizard() }}
+                    order={null}
+                    orderLines={[{ product: "", product_name: "", quantity: 1, uom: "", uom_name: "", unit_cost: 0, tax_rate: rate }]}
+                    total={0}
+                    onComplete={() => {
+                        refreshOrders()
+                        closeWizard()
+                    }}
+                />
+            )}
         </div>
     )
 }
