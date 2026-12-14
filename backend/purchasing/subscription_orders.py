@@ -21,15 +21,13 @@ from django.db import IntegrityError, OperationalError, transaction
 
 from core.prefix_registry import EntityPrefix
 from inventory.models import Subscription, Warehouse
-from inventory.subscription_service import SubscriptionService
+from inventory.subscription_service import ORDER_LEAD_DAYS, SubscriptionService
 
 from .models import PurchaseOrder
 from .services import PurchasingService
 
 logger = logging.getLogger(__name__)
 
-# Días de anticipación con que se genera la OC de un período.
-ORDER_LEAD_DAYS = 7
 # Cota por ejecución: lo que quede lo toma la siguiente.
 MAX_SUBSCRIPTIONS_PER_RUN = 500
 

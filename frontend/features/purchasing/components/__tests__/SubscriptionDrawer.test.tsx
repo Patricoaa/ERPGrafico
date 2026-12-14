@@ -27,6 +27,7 @@ const record: Subscription = {
     id: 7, direction: "PURCHASE", product: 3, product_name: "Arriendo bodega", product_code: "SRV-3",
     supplier: 4, supplier_id: 4, supplier_name: "Arrendador", start_date: "2026-01-01", end_date: null,
     next_period_date: "2027-01-01", amount: "100000.00", is_variable_amount: false, currency: "CLP",
+    next_order_date: null,
     status: "ACTIVE", status_display: "Activa", recurrence_period: "MONTHLY", recurrence_display: "Mensual",
     payment_day_type: null, payment_day: null, payment_interval_days: null, renewal_notice_days: 30,
     default_invoice_type: "FACTURA", notes: "Bodega 2",
@@ -41,9 +42,9 @@ describe("SubscriptionDrawer (ADR-0215)", () => {
         expect(screen.queryByRole("tab", { name: /Relaciones/ })).not.toBeInTheDocument()
     })
 
-    it("contrato abierto: pestañas Contrato y Relaciones con sus OC", () => {
+    it("contrato abierto: pestañas Suscripción y Relaciones con sus OC", () => {
         render(<SubscriptionDrawer open onOpenChange={vi.fn()} subscription={record} />)
-        expect(screen.getByRole("tab", { name: /Contrato/ })).toBeInTheDocument()
+        expect(screen.getByRole("tab", { name: /Suscripción/ })).toBeInTheDocument()
         expect(screen.getByRole("tab", { name: /Relaciones/ })).toHaveTextContent("2")
         expect(m.relationsCalls).toContainEqual(["inventory.subscription", 7, { window: "recent" }])
         expect(screen.getByDisplayValue("Bodega 2")).toBeEnabled()

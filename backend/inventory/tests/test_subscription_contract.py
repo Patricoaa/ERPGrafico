@@ -1,6 +1,6 @@
 """El contrato recurrente (ADR-0215, fase 1): alta, calendario, cambios y estados."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -203,3 +203,20 @@ def test_ending_soon_once_per_end_date(service, supplier):
     SubscriptionService.update(sub, end_date=date(2026, 12, 31))
     sub.refresh_from_db()
     assert sub.renewal_notified_on is None
+
+
+def test_next_order_date_is_the_lead_before_the_period(service, supplier):
+    sub = _create(service, supplier)
+    period = sub.next_period_date
+    early = period - timedelta(days=30)
+
+    assert SubscriptionService.next_order_date(sub, early) == period - timedelta(days=7)
+    # Ya dentro del margen (o atrasada): sale en la próxima revisión, nunca en el pasado.
+    assert SubscriptionService.next_order_date(sub, period) == period
+
+    sub.end_date = period - timedelta(days=1)
+    assert SubscriptionService.next_order_date(sub, early) is None
+
+    sub.end_date = None
+    sub.status = Subscription.Status.PAUSED
+    assert SubscriptionService.next_order_date(sub, early) is None

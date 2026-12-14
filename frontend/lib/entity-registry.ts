@@ -356,7 +356,7 @@ const REGISTRY = {
     icon: Repeat,
     iconName: 'Repeat',
     feminine: true,
-    description: 'Contrato recurrente de producto o servicio',
+    description: 'Suscripción a un servicio recurrente con un proveedor',
     shortTemplate: 'SUB-{id}',
     listUrl: '/purchasing/subscriptions',
     partnerField: 'customer_name',

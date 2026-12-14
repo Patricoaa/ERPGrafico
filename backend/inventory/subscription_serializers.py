@@ -1,8 +1,10 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from contacts.models import Contact
 
 from .models import Product, Subscription
+from .subscription_service import SubscriptionService
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -16,6 +18,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         source="get_recurrence_period_display", read_only=True
     )
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+    next_order_date = serializers.SerializerMethodField()
 
     class Meta:
         model = Subscription
@@ -31,6 +34,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             "start_date",
             "end_date",
             "next_period_date",
+            "next_order_date",
             "amount",
             "is_variable_amount",
             "currency",
@@ -48,6 +52,9 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_next_order_date(self, obj: Subscription):
+        return SubscriptionService.next_order_date(obj, timezone.localdate())
 
 
 class SubscriptionWriteSerializer(serializers.Serializer):

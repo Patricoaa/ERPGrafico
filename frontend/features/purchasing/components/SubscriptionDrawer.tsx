@@ -106,11 +106,11 @@ export function SubscriptionDrawer({ open, onOpenChange, subscription, productId
                     payment_interval_days: values.payment_day_type === "INTERVAL" ? values.payment_interval_days : null,
                 },
             })
-            toast.success(editing ? "Contrato actualizado" : "Contrato creado")
+            toast.success(editing ? "Suscripción actualizada" : "Suscripción creada")
             onOpenChange(false)
             onSaved?.(saved)
         } catch (e: unknown) {
-            showApiError(e, "Error al guardar el contrato")
+            showApiError(e, "Error al guardar la suscripción")
         }
     }
 
@@ -316,7 +316,7 @@ export function SubscriptionDrawer({ open, onOpenChange, subscription, productId
                 <EntityDrawer.Tabs
                     tabs={[
                         // forceMount: the footer submits the form from any tab.
-                        { value: "details", label: "Contrato", icon: FileText, form: true, forceMount: true, content: formNode },
+                        { value: "details", label: "Suscripción", icon: FileText, form: true, forceMount: true, content: formNode },
                         {
                             ...relationsTab("inventory.subscription", subscription.id),
                             badge: relationsTotal(relations),

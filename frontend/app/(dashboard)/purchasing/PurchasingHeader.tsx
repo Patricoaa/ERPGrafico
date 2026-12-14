@@ -32,6 +32,7 @@ export function PurchasingHeader() {
   const segmentToTab: Record<string, string> = {
     docs: "dtes",
     dtes: "dtes",
+    subscriptions: "subscriptions",
   }
 
   const activeValue = segmentToTab[currentSegment] || "dtes"

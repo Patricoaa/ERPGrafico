@@ -61,7 +61,7 @@ const RECURRENT_TASK_TYPES = [
 const NOTIFICATION_TYPES = [
     { id: "POS_CREDIT_APPROVAL",    name: "Aprobaciones de Crédito (POS)",        description: "Notificar resultados de solicitudes de crédito." },
     { id: "SUBSCRIPTION_OC_CREATED", name: "Órdenes de Compra (Suscripciones)",   description: "Notificar cuando se generan OCs automáticas." },
-    { id: "SUBSCRIPTION_ENDING",     name: "Contratos por terminar",              description: "Avisar antes del término de un contrato recurrente." },
+    { id: "SUBSCRIPTION_ENDING",     name: "Suscripciones por terminar",          description: "Avisar antes del término de una suscripción." },
     { id: "LOW_MARGIN_ALERT",        name: "Alerta de Margen Bajo",               description: "Notificar cuando el costo de un producto almacenable deja el margen por debajo del umbral." },
 ]
 

@@ -21,7 +21,7 @@ import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
-import { BaseModal, FormStack } from '@/components/shared'
+import { BaseModal, FormStack, SkeletonShell } from '@/components/shared'
 import { Button } from "@/components/ui/button"
 // Removed Badge import for governance compliance
 
@@ -40,9 +40,9 @@ import { productSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
 
-// Contratos del servicio (ADR-0215): lazy, compras ya importa inventario (sin ciclo, ADR-0180).
-const ProductContractsPanel = lazy(() =>
-    import("@/features/purchasing").then((m) => ({ default: m.ProductContractsPanel })),
+// Suscripciones del servicio (ADR-0215): lazy, compras ya importa inventario (sin ciclo, ADR-0180).
+const ProductSubscriptionsPanel = lazy(() =>
+    import("@/features/purchasing").then((m) => ({ default: m.ProductSubscriptionsPanel })),
 )
 
 interface ProductDrawerProps {
@@ -203,6 +203,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const isServiceType = isService({ product_type: productType })
     const hasBom = form.watch("has_bom")
     const canBeSold = form.watch("can_be_sold")
+    // ADR-0215: solo un servicio que se compra admite suscripciones (lo valida el backend).
+    const showsSubscriptions = isServiceType && !!form.watch("can_be_purchased") && !!effectiveInitialData?.id
     const hasVariants = form.watch("has_variants")
 
     // Effect 1: Product-type-driven business rules.
@@ -239,7 +241,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 case "general": return true
                 case "manufacturing": return productType === 'MANUFACTURABLE' || hasBom
                 case "logistics": return ['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType)
-                case "contracts": return isServiceType && !!effectiveInitialData?.id
+                case "subscriptions": return showsSubscriptions
                 case "pricing": return canBeSold
                 case "variants": return hasVariants && !variantMode
                 default: return false
@@ -249,7 +251,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         if (!isTabValid(activeTab) && activeTab !== "general") {
             setActiveTab("general")
         }
-    }, [productType, hasBom, canBeSold, hasVariants, activeTab, variantMode, isServiceType, effectiveInitialData])
+    }, [productType, hasBom, canBeSold, hasVariants, activeTab, variantMode, showsSubscriptions])
 
     // Synchronize allowed_sale_uoms with base UoM and filter incompatible units
     const stockUomId = form.watch("uom")
@@ -625,13 +627,17 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             ),
         },
         {
-            // ADR-0215: los contratos recurrentes del servicio; se editan en su propia ficha.
-            value: "contracts",
-            label: "Contratos",
+            // ADR-0215: las suscripciones del servicio; se editan en su propia ficha.
+            // forceMount: el chunk y la lista cargan al abrir la ficha, no al entrar al tab.
+            value: "subscriptions",
+            forceMount: true,
+            label: "Suscripciones",
             icon: CalendarClock,
-            hidden: !isServiceType || !effectiveInitialData?.id,
-            content: effectiveInitialData?.id ? (
-                <Suspense fallback={null}><ProductContractsPanel productId={effectiveInitialData.id} /></Suspense>
+            hidden: !showsSubscriptions,
+            content: showsSubscriptions && effectiveInitialData?.id ? (
+                <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando suscripciones" />}>
+                    <ProductSubscriptionsPanel productId={effectiveInitialData.id} />
+                </Suspense>
             ) : null,
         },
         {

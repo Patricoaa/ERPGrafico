@@ -22,6 +22,6 @@ def generate_subscription_orders(self):
         logger.warning("Suscripciones con error: %s", "; ".join(result.failed))
     return (
         f"Se generaron {len(result.generated)} órdenes de compra de suscripciones, "
-        f"se recibieron {len(result.received)}, vencieron {result.expired} contratos "
+        f"se recibieron {len(result.received)}, vencieron {result.expired} suscripciones "
         f"y se enviaron {result.notified} avisos de término."
     )
