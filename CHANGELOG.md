@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.261](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.260...v0.4.261) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** lector en recepciones y ajustes de los códigos de barras ([a2f5906](https://github.com/Patricoaa/ERPGrafico/commit/a2f59064a8d9e0241b7c5230d8a01f8902e5cf4e)), closes [#721](https://github.com/Patricoaa/ERPGrafico/issues/721)
+
 ### [0.4.260](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.259...v0.4.260) (2026-12-14)
 
 
