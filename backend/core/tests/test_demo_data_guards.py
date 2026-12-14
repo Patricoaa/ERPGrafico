@@ -1,4 +1,4 @@
-"""Frenos de `setup_demo_data` (#599). Ningún test purga: los pasos de la purga están sustituidos."""
+"""Frenos de `setup_demo_data` (#599). Ningún test purga: sus pasos están sustituidos."""
 
 import pytest
 from django.core.management import call_command
