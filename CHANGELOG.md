@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.256](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.255...v0.4.256) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **core:** la purga de demo borra archivos, caché y cola de Celery ([f370e95](https://github.com/Patricoaa/ERPGrafico/commit/f370e95c3a61478a027bc35e986eade28035eabf))
+
+
+### 🧪 Testing
+
+* **core:** acorta el docstring que excede el largo de línea ([62a57ba](https://github.com/Patricoaa/ERPGrafico/commit/62a57bab4cb69f94e255a62a19356fd35340ddb7))
+
 ### [0.4.255](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.254...v0.4.255) (2026-12-14)
 
 
