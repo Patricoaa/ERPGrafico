@@ -1,4 +1,4 @@
-"""Frenos de `setup_demo_data` (#599). Ningún test purga: `_purge_data` está sustituido."""
+"""Frenos de `setup_demo_data` (#599). Ningún test purga: sus pasos están sustituidos."""
 
 import pytest
 from django.core.management import call_command
@@ -18,6 +18,12 @@ def purged(monkeypatch, settings):
     monkeypatch.delenv("ALLOW_PURGE_WITHOUT_CONFIRM", raising=False)
     calls: list[bool] = []
     monkeypatch.setattr(setup_demo_data.Command, "_purge_data", lambda self: calls.append(True))
+    monkeypatch.setattr(
+        setup_demo_data.demo_purge, "find_files", lambda: [("bucket-x", None, ["a"])]
+    )
+    monkeypatch.setattr(
+        setup_demo_data.Command, "_purge_outside_database", lambda self, found_files: None
+    )
 
     def stop():
         raise _ReachedSeeding
@@ -88,3 +94,14 @@ def test_no_input_with_the_variable_purges(purged, monkeypatch):
     with pytest.raises(_ReachedSeeding):
         call_command("setup_demo_data", "--purge", "--no-input")
     assert purged == [True]
+
+
+@pytest.mark.django_db
+def test_purge_shows_the_files_before_asking(purged, monkeypatch, capsys):
+    def ask(prompt=""):
+        assert "Archivos a borrar en bucket-x: 1" in capsys.readouterr().out
+        return ""
+
+    monkeypatch.setattr("builtins.input", ask)
+    with pytest.raises(CommandError, match="no coincide"):
+        call_command("setup_demo_data", "--purge")

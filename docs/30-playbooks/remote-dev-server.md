@@ -176,7 +176,9 @@ docker compose exec backend python manage.py migrate
 
 # Datos de demo / superusuario
 docker compose exec backend python manage.py setup_demo_data
-# Reinicia la base: vacía TODAS las tablas y pide escribir su nombre (solo con DEBUG)
+# Reinicia el entorno: vacía TODAS las tablas, borra los archivos subidos (media/ o los buckets
+# configurados), la caché y la cola de Celery. Muestra cuántos archivos caerán y pide escribir el
+# nombre de la base (solo con DEBUG). No usar si el bucket se comparte con otro entorno.
 docker compose exec backend python manage.py setup_demo_data --purge
 # Además de lo base, crea operaciones (clientes, pedidos de venta de borrador a despachado, facturas,
 # cobros, OT, compras, POS, devolución y nota de crédito) por los servicios del dominio.
