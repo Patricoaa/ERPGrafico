@@ -277,5 +277,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0216](0216-cierres-gestion-integral.md) | Cierres como pantalla de trabajo por ejercicio y mes; resumen de cierre en `accounting-periods/overview/` | Proposed |
 | [0217](0217-cierre-anual-sin-asiento-de-apertura.md) | El cierre anual no genera asiento de apertura; la reapertura fecha los reversos como el original (#728, #729) | Proposed |
 | [0218](0218-superficie-de-modales-con-etapas-y-paneles.md) | Superficie única en modales: `bg-card` en asistentes y modales con `DrawerLayout` | Proposed |
+| [0219](0219-mesa-de-conciliacion-en-modal.md) | La mesa de conciliación es un modal `2xl`; `Collection.Toolbar` admite `leading` (reemplaza el punto 5 de ADR-0112) | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

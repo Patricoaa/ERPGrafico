@@ -144,7 +144,7 @@ export function StatementsClientView({ externalOpen = false, createAction, bankI
 
     const actionsCtx = useMemo<StatementActionsCtx>(() => ({
         onView: (stmt) => openEntity("treasury.bankstatement", stmt.id, undefined, undefined, { display: stmt.display_id }),
-        onReconcile: (stmt) => openWorkbench(stmt.id, stmt.display_id),
+        onReconcile: (stmt) => openWorkbench(stmt.id),
         onDownload: (stmt) => downloadFile({ statementId: stmt.id, fileName: stmt.file_name ?? stmt.display_id }),
         onDelete: (stmt) => setDeletingStatement(stmt),
     }), [openEntity, openWorkbench, downloadFile])

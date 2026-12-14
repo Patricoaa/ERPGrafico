@@ -25,7 +25,7 @@ export {
   StatementImportModal,
   ReconciliationBreadcrumbs,
   StatementDetailPanel,
-  ReconciliationWorkbenchTab,
+  ReconciliationWorkbenchModal,
 } from './bank-reconciliation/components'
 export { financeApi } from './api/financeApi'
 export { useStatementQuery } from './bank-reconciliation/hooks/useReconciliationQueries'

@@ -175,7 +175,7 @@ export function StatementDetailPanel({
                         <Collection.Toolbar
                             action={
                                 !hideCreateAction && statement.state !== "CONFIRMED" && statement.reconciliation_progress < 100 ? (
-                                    <Button onClick={() => openWorkbench(statement.id, statement.display_id)}>
+                                    <Button onClick={() => openWorkbench(statement.id)}>
                                         <Activity className="mr-2 h-4 w-4" />
                                         Reconciliar
                                     </Button>

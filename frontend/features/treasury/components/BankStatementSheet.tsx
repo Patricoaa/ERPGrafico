@@ -85,7 +85,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
             id: "reconcile",
             label: "Reconciliar",
             icon: Activity,
-            onClick: () => openWorkbench(statement.id, statement.display_id),
+            onClick: () => openWorkbench(statement.id),
             disabled: !canReconcile,
             disabledReason: canReconcile ? undefined : "La cartola ya está confirmada o conciliada al 100 %.",
         },
