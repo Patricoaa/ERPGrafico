@@ -9,7 +9,8 @@ import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, Labele
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
 import { hasPartialLines, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter } from "@/features/_shared"
 import type { OrderLine } from "@/features/orders"
-import type { Warehouse } from "@/features/inventory"
+import { inventoryApi, type Warehouse } from "@/features/inventory"
+import { useLineScanner } from "@/features/documents"
 import { purchasingApi } from "../api/purchasingApi"
 import { useReceiptData } from "../hooks/useReceiptData"
 import { receiptFormSchema, type ReceiptFormValues } from "../schema"
@@ -131,6 +132,22 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
 
     const isPartial = !isRefund && hasPartialLines(lines, rows, "quantity")
 
+    const tableRef = useRef<HTMLDivElement>(null)
+    useLineScanner({
+        busy: form.formState.isSubmitting,
+        tableRef,
+        input: "quantity",
+        lines: rows.map((row) => ({
+            key: String(row.id),
+            productId: row.product ?? null,
+            name: row.product_name ?? row.description ?? "",
+            max: definition.eligible?.(row).ok === false ? 0 : definition.inputs.quantity.max?.(row) ?? 0,
+        })),
+        read: () => form.getValues("lines"),
+        write: (next) => form.setValue("lines", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted }),
+        findProductId: async (code) => (await inventoryApi.getProductByCode(code))?.id ?? null,
+    })
+
     const onSubmit = async (values: ReceiptFormValues) => {
         onSubmittingChange(true)
         try {
@@ -219,20 +236,23 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
                     </Chip>
                 </div>
 
-                <Controller
-                    control={form.control}
-                    name="lines"
-                    render={({ field }) => (
-                        <EditableCollection
-                            definition={definition}
-                            rows={rows}
-                            value={field.value}
-                            onChange={field.onChange}
-                            errors={editableErrorsFromForm(errors.lines, field.value)}
-                            label={isRefund ? "Cantidades a devolver" : "Cantidades a recibir"}
-                        />
-                    )}
-                />
+                <p className="text-xs text-muted-foreground">Para verificar con lector: el primer escaneo deja las cantidades en 0 y cada lectura suma 1.</p>
+                <div ref={tableRef}>
+                    <Controller
+                        control={form.control}
+                        name="lines"
+                        render={({ field }) => (
+                            <EditableCollection
+                                definition={definition}
+                                rows={rows}
+                                value={field.value}
+                                onChange={field.onChange}
+                                errors={editableErrorsFromForm(errors.lines, field.value)}
+                                label={isRefund ? "Cantidades a devolver" : "Cantidades a recibir"}
+                            />
+                        )}
+                    />
+                </div>
                 {rootError && <Banner tone="destructive" live="alert">{rootError}</Banner>}
 
                 {isPartial && (
