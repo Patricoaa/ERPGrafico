@@ -1,7 +1,7 @@
 """Reglas de los códigos de barras de un producto (ADR-0221).
 
-Un código identifica a un solo producto: no se repite entre productos (sin distinguir mayúsculas) ni
-coincide con el SKU o el código interno de otro. Así un escaneo no es ambiguo.
+Un código identifica a un solo producto: no se repite entre productos (sin distinguir
+mayúsculas) ni coincide con el SKU o el código interno de otro. Así un escaneo no es ambiguo.
 """
 
 import re
@@ -95,7 +95,10 @@ def check_sku_is_not_a_barcode(product: Product) -> None:
 
 
 def find_product_id_by_code(raw: str) -> int | None:
-    """Producto activo que responde a ``raw``: código de barras, después SKU, después código interno."""
+    """Id del producto activo que responde a ``raw``.
+
+    Busca en los códigos de barras, después en el SKU y después en el código interno.
+    """
     term = raw.strip()
     if not term:
         return None
