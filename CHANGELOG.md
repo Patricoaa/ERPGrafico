@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.259](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.258...v0.4.259) (2026-12-14)
+
+
+### ✨ Features
+
+* **inventory:** contar con lector en el conteo de inventario ([3801a0c](https://github.com/Patricoaa/ERPGrafico/commit/3801a0c36c83b0fa935d5f9f036c3b428c7beb49)), closes [#721](https://github.com/Patricoaa/ERPGrafico/issues/721)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** no perder cuentas entre escaneos seguidos ([b01f509](https://github.com/Patricoaa/ERPGrafico/commit/b01f50939232f26b7e19e76a855838bfe1b9537b))
+
 ### [0.4.258](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.257...v0.4.258) (2026-12-14)
 
 
