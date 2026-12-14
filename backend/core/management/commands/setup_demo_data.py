@@ -1,4 +1,5 @@
-# Solo desarrollo (DEBUG). Con --purge vacía todas las tablas y pide el nombre de la base.
+# Solo desarrollo (DEBUG). Con --purge vacía las tablas, los archivos subidos, la caché y la cola
+# de Celery; antes pide el nombre de la base.
 # SYNC_TRIGGER_20260207_0251
 
 import os
@@ -27,6 +28,7 @@ from contacts.partner_models import (
     PartnerEquityStake,
     PartnerTransaction,
 )
+from core import demo_purge
 from core.models import (
     CompanySettings,
     User,
@@ -104,7 +106,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--purge",
             action="store_true",
-            help="Delete all existing business data before seeding",
+            help="Delete all data, uploaded files, cache and queued tasks before seeding",
         )
         parser.add_argument(
             "--no-demo-flows",
@@ -140,8 +142,10 @@ class Command(BaseCommand):
             help="Purge without asking; also requires ALLOW_PURGE_WITHOUT_CONFIRM=1",
         )
 
-    def _confirm_purge(self, no_input: bool) -> None:
-        """Detiene la purga salvo confirmación explícita."""
+    def _confirm_purge(self, no_input: bool, found_files: list) -> None:
+        """Muestra qué archivos caerán y detiene la purga salvo confirmación explícita."""
+        for label, _storage, paths in found_files:
+            self.stdout.write(f"  Archivos a borrar en {label}: {len(paths)}")
         if no_input:
             if os.environ.get("ALLOW_PURGE_WITHOUT_CONFIRM") != "1":
                 raise CommandError("--no-input exige la variable ALLOW_PURGE_WITHOUT_CONFIRM=1.")
@@ -169,8 +173,10 @@ class Command(BaseCommand):
         # entire connection as aborted if any single savepoint fails, breaking all subsequent
         # deletions with "current transaction is aborted".
         if options["purge"]:
-            self._confirm_purge(options["no_input"])
+            found_files = demo_purge.find_files()
+            self._confirm_purge(options["no_input"], found_files)
             self._purge_data()
+            self._purge_outside_database(found_files)
 
         # Wrap the seeding phase in its own atomic block so we get full rollback
         # if anything fails during data creation (separate from the purge phase above).
@@ -440,6 +446,23 @@ class Command(BaseCommand):
         ).order_by("account_type"):
             gl = f"{ta.account.code} - {ta.account.name}" if ta.account_id else "—"
             self.stdout.write(f"     • {ta.code} ({ta.get_account_type_display()}): GL {gl}")
+
+    def _purge_outside_database(self, found_files: list) -> None:
+        """Cola de Celery, archivos y caché. Sin Redis se avisa y se sigue."""
+        try:
+            n_tasks = demo_purge.purge_task_queue()
+            self.stdout.write(f"  ✓ {n_tasks} tareas de Celery descartadas")
+        except Exception as error:  # el broker puede no estar levantado
+            self.stdout.write(self.style.WARNING(f"  ! Cola de Celery sin vaciar: {error}"))
+
+        n_files = demo_purge.delete_files(found_files)
+        self.stdout.write(f"  ✓ {n_files} archivos borrados")
+
+        try:
+            demo_purge.clear_cache()
+            self.stdout.write("  ✓ Caché vaciada")
+        except Exception as error:  # Redis puede no estar levantado
+            self.stdout.write(self.style.WARNING(f"  ! Caché sin vaciar: {error}"))
 
     # Tablas que la purga NUNCA vacía: metadatos que Django regenera en post_migrate
     # (content types y permisos). `django_migrations` no es un modelo, así que no entra.
