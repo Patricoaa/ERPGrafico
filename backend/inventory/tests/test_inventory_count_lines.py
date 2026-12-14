@@ -6,12 +6,15 @@ from unittest.mock import patch
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from inventory.models import (
     InventoryCount,
     InventoryCountLine,
     Product,
+    ProductBarcode,
     ProductCategory,
     Stock,
     Warehouse,
@@ -160,3 +163,35 @@ def test_save_and_apply_lock_the_count(count, user, make_product, operation):
         getattr(InventoryCountService, operation)(count_id=count.id, **kwargs)
 
     assert lock.called
+
+
+def test_lines_carry_barcodes_without_queries_per_line(count, user, make_product):
+    """ADR-0221: el escaneo del conteo compara contra los códigos de cada línea."""
+    client = APIClient()
+    client.force_authenticate(user=user)
+    url = f"/api/inventory/counts/{count.id}/"
+
+    def add(name):
+        product = make_product(name)
+        ProductBarcode.objects.create(product=product, code=f"EAN-{name}")
+        InventoryCountService.add_line(count_id=count.id, product_id=product.id)
+
+    def queries():
+        with CaptureQueriesContext(connection) as ctx:
+            assert client.get(url).status_code == 200
+        return len(ctx)
+
+    add("Uno")
+    one = queries()
+    add("Dos")
+    add("Tres")
+    assert queries() == one
+
+    line_id = count.lines.order_by("id").first().id
+    saved = client.post(
+        f"{url}save_lines/", {"lines": [{"line_id": line_id, "counted_qty": 2}]}, format="json"
+    ).data
+    assert saved["total_products"] == 3
+    assert [b["code"] for line in saved["lines"] for b in line["product_barcodes"]].count(
+        "EAN-Uno"
+    ) == 1

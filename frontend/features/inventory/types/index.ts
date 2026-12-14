@@ -229,6 +229,7 @@ export interface InventoryCountLine {
     product_name: string
     product_code: string
     product_internal_code?: string
+    product_barcodes?: { code: string; description: string }[]
     theoretical_qty: number
     counted_qty: number | null
     unit_cost: number

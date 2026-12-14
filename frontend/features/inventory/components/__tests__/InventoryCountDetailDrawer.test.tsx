@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { InventoryCountDetailDrawer } from "../InventoryCountDetailDrawer"
@@ -12,7 +12,10 @@ const m = vi.hoisted(() => ({
     addStorables: vi.fn(async () => ({ total_products: 5 })),
     removeLine: vi.fn(async () => ({})),
     customDisabled: { current: undefined as undefined | ((p: unknown) => boolean) },
+    getProductByCode: vi.fn(async (): Promise<{ id: number } | null> => null),
 }))
+
+vi.mock("../../api/inventoryApi", () => ({ inventoryApi: { getProductByCode: m.getProductByCode } }))
 
 vi.mock("@/components/selectors", () => ({
     ProductSelector: ({ onChange, excludeIds, customDisabled }: {
@@ -55,7 +58,8 @@ vi.mock("../../hooks/useInventoryCounts", () => ({
     }),
 }))
 
-const line = (id: number, name: string, theoretical: number, counted: number | null) => ({
+const line = (id: number, name: string, theoretical: number, counted: number | null, barcode?: string) => ({
+    product_barcodes: barcode ? [{ code: barcode, description: "" }] : [],
     id, product: id, product_name: name, product_code: `P${id}`, theoretical_qty: theoretical,
     counted_qty: counted, unit_cost: 0, uom_name: "Un", difference: null, has_difference: false,
 })
@@ -179,5 +183,93 @@ describe("InventoryCountDetailDrawer sobre EditableCollection y DocumentSheet (A
         expect(disabled({ id: 21, has_variants: true, variants: [{ id: 1 }, { id: 2 }] })).toBe(true)
         expect(disabled({ id: 22, has_variants: true, variants: [{ id: 1 }, { id: 30 }] })).toBe(false)
         expect(disabled({ id: 23, has_variants: false })).toBe(false)
+    })
+})
+
+/** El lector escribe en el elemento enfocado y termina con Enter. Los tiempos se fijan: en jsdom son los del render. */
+let clock = 0
+function scan(code: string, target: Element = document.body, type?: (typed: string) => void) {
+    clock += 1000
+    const press = (key: string) => {
+        const event = createEvent.keyDown(target, { key })
+        Object.defineProperty(event, "timeStamp", { value: (clock += 5) })
+        fireEvent(target, event)
+    }
+    let typed = ""
+    for (const key of code) {
+        press(key)
+        typed += key
+        type?.(typed)
+    }
+    press("Enter")
+}
+
+describe("InventoryCountDetailDrawer con lector (ADR-0221)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        const count = makeCount("IN_PROGRESS")
+        count.lines = [
+            line(1, "Papel", 10, 8, "7801234567890"),
+            line(2, "Tinta", 4, null, "7809999999999"),
+        ]
+        m.count.current = count
+    })
+
+    const papel = () => screen.getByLabelText("Stock real — Papel")
+    const tinta = () => screen.getByLabelText("Stock real — Tinta")
+
+    it("cada escaneo suma 1; la línea sin contar parte de 0 y no del teórico", async () => {
+        setup()
+        scan("7801234567890")
+        await waitFor(() => expect(papel()).toHaveValue(9))
+
+        scan("7809999999999")
+        scan("7809999999999")
+        await waitFor(() => expect(tinta()).toHaveValue(2))
+        expect(m.getProductByCode).not.toHaveBeenCalled()
+    })
+
+    it("con el cursor en otra cantidad, lo que escribe el lector se deshace", async () => {
+        setup()
+        const input = tinta()
+        input.focus()
+        scan("780123", input, (typed) => fireEvent.change(input, { target: { value: `4${typed}` } }))
+        // 6 caracteres sin coincidencia: se consulta al servidor.
+        await waitFor(() => expect(m.getProductByCode).toHaveBeenCalledWith("780123"))
+        expect(tinta()).toHaveValue(4)
+        expect(screen.getByRole("button", { name: /Guardar \(0\)/ })).toBeDisabled()
+    })
+
+    it("un producto que no está en el conteo se agrega y se cuenta", async () => {
+        m.getProductByCode.mockResolvedValueOnce({ id: 9 })
+        m.addLine.mockResolvedValueOnce({ lines: [line(9, "Barniz", 3, null)] })
+        setup()
+        scan("555000111")
+        await waitFor(() => expect(m.addLine).toHaveBeenCalledWith({ id: 5, productId: 9 }))
+        await waitFor(() => expect(screen.getByRole("button", { name: /Guardar \(1\)/ })).toBeEnabled())
+    })
+
+    it("un código de documento no se cuenta", async () => {
+        setup()
+        scan("ERPOV42")
+        await Promise.resolve()
+        expect(m.getProductByCode).not.toHaveBeenCalled()
+    })
+
+    it("la respuesta de un escaneo que llega durante el siguiente no se pierde", async () => {
+        let answer: (product: { id: number }) => void = () => {}
+        m.getProductByCode.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+        setup()
+        const input = tinta()
+        input.focus()
+        scan("555000111")
+        await waitFor(() => expect(m.getProductByCode).toHaveBeenCalled())
+        // Mientras el lector escribe el segundo código en la celda, llega la respuesta del primero.
+        scan("7801234567890", input, (typed) => {
+            fireEvent.change(input, { target: { value: `4${typed}` } })
+            if (typed.length === 3) answer({ id: 2 })
+        })
+        await waitFor(() => expect(papel()).toHaveValue(9))
+        expect(tinta()).toHaveValue(1)
     })
 })

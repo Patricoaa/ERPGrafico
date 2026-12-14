@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback, useRef } from "react"
 import { Check, ClipboardCheck, Equal, PackagePlus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { ProductSelector } from "@/components/selectors"
 import { DocumentSheet, type DocumentSheetSection } from "@/features/documents"
 import { showApiError } from "@/lib/errors"
 import { inventoryCountLineEntity, inventoryCountLinesEditable, startingQty, type AugmentedCountLine } from "../entity-view/inventoryCountLine.entity"
+import { useCountScanner } from "../hooks/useCountScanner"
 import { useInventoryCount, useInventoryCountMutations } from "../hooks/useInventoryCounts"
 import type { InventoryCountLine } from "../types"
 
@@ -77,6 +78,19 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
     const hasErrors = Object.keys(lineErrors).length > 0
     const hasLines = (count?.lines.length ?? 0) > 0
     const isBusy = isSaving || isApplying || isEditingLines
+    const linesRef = useRef<HTMLDivElement>(null)
+    useCountScanner({
+        enabled: open && isInProgress,
+        busy: isSaving || isApplying || confirmApply,
+        lines: count?.lines,
+        edits,
+        setEdits,
+        tableRef: linesRef,
+        addProduct: useCallback(
+            async (productId: number) => (await addLine({ id: countId as number, productId })).lines,
+            [addLine, countId],
+        ),
+    })
     const countedProductIds = useMemo(() => (count?.lines ?? []).map((l) => l.product), [count?.lines])
 
     const handleLinesChange = useCallback((next: EditableRowValue[]) => {
@@ -212,28 +226,33 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                         ) : undefined}
                     />
                 </Collection.Root>
-                <EditableCollection
-                    definition={inventoryCountLinesEditable}
-                    rows={visibleLines}
-                    value={lineValues}
-                    onChange={handleLinesChange}
-                    errors={lineErrors}
-                    label="Líneas de conteo"
-                    disabled={!isInProgress || isSaving || isApplying}
-                    emptyText={lineSearch.isFiltered ? "Ningún producto coincide con la búsqueda." : "Agrega los productos que vas a contar."}
-                    rowActions={isInProgress ? (line) => (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Quitar línea — ${line.product_name}`}
-                            disabled={isBusy}
-                            onClick={() => void handleRemoveLine(line.id)}
-                        >
-                            <Trash2 className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                    ) : undefined}
-                />
+                {isInProgress && (
+                    <p className="text-xs text-muted-foreground">Cada código escaneado suma 1 al stock real del producto.</p>
+                )}
+                <div ref={linesRef}>
+                    <EditableCollection
+                        definition={inventoryCountLinesEditable}
+                        rows={visibleLines}
+                        value={lineValues}
+                        onChange={handleLinesChange}
+                        errors={lineErrors}
+                        label="Líneas de conteo"
+                        disabled={!isInProgress || isSaving || isApplying}
+                        emptyText={lineSearch.isFiltered ? "Ningún producto coincide con la búsqueda." : "Agrega los productos que vas a contar."}
+                        rowActions={isInProgress ? (line) => (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Quitar línea — ${line.product_name}`}
+                                disabled={isBusy}
+                                onClick={() => void handleRemoveLine(line.id)}
+                            >
+                                <Trash2 className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+                        ) : undefined}
+                    />
+                </div>
                 {isInProgress && (
                     <FormGrid>
                         <FormGrid.Item span={2}>
@@ -272,7 +291,7 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                         variant="outline"
                         icon={Check}
                         loading={isSaving && !isApplying}
-                        disabled={unsaved === 0 || hasErrors || isApplying}
+                        disabled={unsaved === 0 || hasErrors || isApplying || isEditingLines}
                         onClick={() => void handleSaveAll()}
                     >
                         Guardar ({unsaved})

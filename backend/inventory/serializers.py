@@ -1099,6 +1099,10 @@ class InventoryCountLineSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_code = serializers.CharField(source="product.code", read_only=True)
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)
+    # ADR-0221: el escaneo del conteo compara contra estos códigos sin ir al servidor.
+    product_barcodes = ProductBarcodeSerializer(
+        source="product.barcodes", many=True, read_only=True
+    )
 
     class Meta:
         model = InventoryCountLine
@@ -1108,6 +1112,7 @@ class InventoryCountLineSerializer(serializers.ModelSerializer):
             "product_name",
             "product_code",
             "product_internal_code",
+            "product_barcodes",
             "theoretical_qty",
             "counted_qty",
             "unit_cost",

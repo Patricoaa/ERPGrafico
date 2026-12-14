@@ -8,6 +8,7 @@ import type { ProductSales, SalesParams } from "../analytics/sales.types"
 import type { SalesImpact, SalesImpactParams } from "../analytics/salesImpact.types"
 import type { ProductCapabilities } from "../analytics/productAnalyticsRegistry"
 import api from '@/lib/api'
+import { errorStatus } from '@/lib/errors'
 import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
@@ -106,6 +107,17 @@ export const inventoryApi = {
 
         const { data } = await api.get<{ count: number; results: Product[] }>('inventory/products/', { params })
         return toPage<Product>(data, filters?.page ?? 1, filters?.page_size ?? 50)
+    },
+
+    /** Producto o variante que responde a un código exacto (ADR-0221); null si ninguno. */
+    getProductByCode: async (code: string): Promise<Product | null> => {
+        try {
+            const { data } = await api.get<Product>('inventory/products/by-code/', { params: { code } })
+            return data
+        } catch (error) {
+            if (errorStatus(error) === 404) return null
+            throw error
+        }
     },
 
     /**
