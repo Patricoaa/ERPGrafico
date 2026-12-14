@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.252](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.251...v0.4.252) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** suscripciones en la ficha de producto, el riel y la página de compras ([abda37d](https://github.com/Patricoaa/ERPGrafico/commit/abda37d66cceabf062f1f1d65458116834f9cdd1))
+
 ### [0.4.251](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.250...v0.4.251) (2026-12-14)
 
 
