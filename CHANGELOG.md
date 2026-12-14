@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.251](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.250...v0.4.251) (2026-12-14)
+
+
+### ✨ Features
+
+* **treasury:** mesa de conciliación en modal 2xl (ADR-0219) ([e993240](https://github.com/Patricoaa/ERPGrafico/commit/e993240b61fee2a7b0d2b716472a1cab2b904eb9))
+
 ### [0.4.250](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.249...v0.4.250) (2026-12-14)
 
 
