@@ -179,21 +179,6 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                         )}
                     />
                 </FormGrid.Item>
-                <FormGrid.Item span="full">
-                    <FormField
-                        control={form.control}
-                        name="code"
-                        render={({ field, fieldState }) => (
-                            <LabeledInput
-                                label="SKU"
-                                placeholder="Código"
-                                error={fieldState.error?.message}
-                                {...field}
-                                value={field.value || ""}
-                            />
-                        )}
-                    />
-                </FormGrid.Item>
             </FormGrid>
         </FormStack>
     )

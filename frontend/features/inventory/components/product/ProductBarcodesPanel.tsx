@@ -1,18 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import { useFieldArray, useFormContext } from "react-hook-form"
-import { Barcode, Plus, Trash2 } from "lucide-react"
+import { useFieldArray, useFormContext, useWatch } from "react-hook-form"
+import { Barcode, Download, Plus, Trash2 } from "lucide-react"
 import { FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { FormStack, LabeledInput, Section } from "@/components/shared"
 import { BarcodeModal } from "../BarcodeModal"
+import { downloadBarcodePng } from "../barcodeImage"
 import { type ProductBarcodesFormValues } from "./schema"
 
 /** Códigos de barras de un producto (ADR-0221). Lee y escribe `barcodes` del formulario que lo contiene. */
 export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
     const form = useFormContext<ProductBarcodesFormValues>()
     const { fields, append, remove } = useFieldArray({ control: form.control, name: "barcodes" })
+    const barcodes = useWatch({ control: form.control, name: "barcodes" })
     const [generatorRow, setGeneratorRow] = useState<number | null>(null)
     // El backend rechaza la lista con un solo mensaje (código repetido o de otro producto).
     const listError = form.formState.errors.barcodes
@@ -20,9 +22,21 @@ export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
 
     return (
         <FormStack>
-            <Section.Header title="Códigos de barras" icon={Barcode} />
+            <Section.Header
+                title="Códigos de barras"
+                icon={Barcode}
+                actions={
+                    <Section.Action
+                        text="Agregar código"
+                        icon={Plus}
+                        variant="outline"
+                        onClick={() => append({ code: "", description: "" })}
+                        disabled={disabled}
+                    />
+                }
+            />
             {fields.length === 0 && (
-                <p className="text-sm text-muted-foreground">Sin códigos. El POS también reconoce el SKU y el código interno.</p>
+                <p className="text-sm text-muted-foreground">Sin códigos. El POS también reconoce el código interno.</p>
             )}
             {fields.map((row, index) => (
                 <div key={row.id} className="flex items-start gap-2">
@@ -35,7 +49,7 @@ export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
                                 label="Código"
                                 placeholder="Escanea o escribe"
                                 className="font-mono"
-                                containerClassName="flex-1 min-w-0"
+                                containerClassName="flex-[2] min-w-0"
                                 error={fieldState.error?.message}
                                 disabled={disabled}
                             />
@@ -59,11 +73,22 @@ export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
                         variant="ghost"
                         size="icon-sm"
                         className="self-center"
-                        aria-label={`Generar o imprimir el código ${index + 1}`}
+                        aria-label={`Generar el código ${index + 1}`}
                         onClick={() => setGeneratorRow(index)}
                         disabled={disabled}
                     >
                         <Barcode className="h-4 w-4 text-primary" />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="self-center"
+                        aria-label={`Descargar el código ${index + 1}`}
+                        onClick={() => downloadBarcodePng(barcodes[index].code.trim())}
+                        disabled={!barcodes[index]?.code.trim()}
+                    >
+                        <Download className="h-4 w-4 text-muted-foreground" />
                     </Button>
                     <Button
                         type="button"
@@ -79,16 +104,6 @@ export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
                 </div>
             ))}
             {listMessage && <p role="alert" className="text-sm text-destructive">{listMessage}</p>}
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={() => append({ code: "", description: "" })}
-                disabled={disabled}
-            >
-                <Plus className="h-4 w-4" /> Agregar código
-            </Button>
             <BarcodeModal
                 open={generatorRow !== null}
                 onOpenChange={(open) => { if (!open) setGeneratorRow(null) }}

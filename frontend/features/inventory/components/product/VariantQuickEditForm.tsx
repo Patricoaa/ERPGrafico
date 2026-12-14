@@ -6,10 +6,10 @@ import { createPortal } from "react-dom"
 import { type Product } from "@/types/entities"
 import { useForm, type UseFormReturn, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Form, FormField } from "@/components/ui/form"
+import { Form } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
-import { FormStack, LabeledInput, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
+import { FormStack, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
 import { Factory, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
@@ -162,19 +162,6 @@ export function VariantQuickEditForm({
                 </div>
               )}
 
-              <FormField
-                control={form.control}
-                name="code"
-                render={({ field, fieldState }) => (
-                  <LabeledInput
-                    {...field}
-                    label="SKU"
-                    placeholder="Ej: VAR-001"
-                    error={fieldState.error?.message}
-                    className="h-10 font-mono"
-                  />
-                )}
-              />
               <ProductBarcodesPanel />
 
             </FormStack>

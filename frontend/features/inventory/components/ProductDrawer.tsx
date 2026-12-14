@@ -622,7 +622,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             value: "logistics",
             form: true,
             forceMount: true,
-            label: productType === 'SERVICE' ? "Unidades y códigos" : "Logística",
+            label: productType === 'SERVICE' ? "Unidades y códigos" : "Almacenamiento",
             icon: Truck,
             hidden: !['STORABLE', 'MANUFACTURABLE', 'SERVICE'].includes(productType),
             hasErrors: !!tabErrors['logistics'],
