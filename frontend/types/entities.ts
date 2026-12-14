@@ -28,11 +28,18 @@ export interface ProductVariant {
     attribute_values_data?: ProductAttributeValue[]
 }
 
+/** Código de barras de un producto (ADR-0221). */
+export interface ProductBarcode {
+    code: string
+    description: string
+}
+
 export interface Product {
     /** Campos congelados por historia contable (ADR-0091) */
     frozen_fields?: string[]
     id: number
     code: string
+    barcodes?: ProductBarcode[]
     internal_code?: string
     name: string
     product_type: ProductType

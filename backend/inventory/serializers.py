@@ -17,6 +17,7 @@ from .models import (
     Product,
     ProductAttribute,
     ProductAttributeValue,
+    ProductBarcode,
     ProductCategory,
     StockMove,
     UoM,
@@ -321,6 +322,12 @@ class ProductSimpleSerializer(ListPriceFieldsMixin, serializers.ModelSerializer)
         ]
 
 
+class ProductBarcodeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductBarcode
+        fields = ["code", "description"]
+
+
 class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.ModelSerializer):
     frozen_fields = FrozenFieldsField()
     category_name = serializers.CharField(source="category.name", read_only=True)
@@ -358,6 +365,7 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
     pricing = serializers.SerializerMethodField()
     last_purchase_price = serializers.SerializerMethodField()
     manufacturable_quantity = serializers.SerializerMethodField()
+    barcodes = ProductBarcodeSerializer(many=True, read_only=True)
     bom_cost = serializers.SerializerMethodField()
 
     # BOM validation fields
@@ -509,6 +517,7 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
             "id",
             "internal_code",
             "code",
+            "barcodes",
             "name",
             "category",
             "product_type",
@@ -592,6 +601,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
     uom_name = serializers.CharField(source="uom.name", read_only=True)
     sale_uom_name = serializers.CharField(source="sale_uom.name", read_only=True)
+    barcodes = ProductBarcodeSerializer(many=True, read_only=True)
 
     is_favorite = serializers.SerializerMethodField()
 
@@ -740,6 +750,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "id",
             "internal_code",
             "code",
+            "barcodes",
             "name",
             "category",
             "category_name",
@@ -788,6 +799,8 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     # ADR-0163: única vía de escritura del precio de venta (reglas BASE + ADJUSTMENT).
     pricing = serializers.JSONField(write_only=True, required=False)
     variant_updates = serializers.JSONField(write_only=True, required=False)
+    # ADR-0221: lista completa `[{code, description}]`; si no viene, no se toca.
+    barcodes = serializers.JSONField(write_only=True, required=False)
 
     class Meta:
         model = Product
@@ -829,6 +842,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "variant_generation_selection",
             "pricing",
             "variant_updates",
+            "barcodes",
             "parent_template",
         ]
 
@@ -851,6 +865,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         """
         data = super().to_representation(instance)
         data["pricing"] = _pricing_block(instance, self.context)
+        data["barcodes"] = ProductBarcodeSerializer(instance.barcodes.all(), many=True).data
         return data
 
     def run_validation(self, data=empty):

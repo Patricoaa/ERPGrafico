@@ -1,7 +1,8 @@
 import api from '@/lib/api'
+import { errorStatus } from '@/lib/errors'
 import type { OperatorPurpose } from '@/lib/pos-operator'
 import { fetchPOSSessions } from '@/hooks/usePOSSessions'
-import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession } from '../types'
+import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession, Product } from '../types'
 
 /** Cliente por defecto del POS: solo se leen estos campos; el resto se conserva tal cual. */
 interface DefaultCustomer {
@@ -18,6 +19,16 @@ export const posApi = {
         const ref = data.sale_order
         if (ref == null) return null
         return typeof ref === 'object' ? ref.id : ref
+    },
+    /** Producto o variante que responde a un código exacto (ADR-0221); null si ninguno. */
+    getProductByCode: async (code: string): Promise<Product | null> => {
+        try {
+            const { data } = await api.get<Product>('/inventory/products/by-code/', { params: { code } })
+            return data
+        } catch (error) {
+            if (errorStatus(error) === 404) return null
+            throw error
+        }
     },
     // ── Drafts ──
     getDrafts: async (params?: Record<string, unknown>) => {

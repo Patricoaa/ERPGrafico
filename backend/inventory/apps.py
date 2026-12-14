@@ -45,7 +45,7 @@ class InventoryConfig(AppConfig):
                 title_singular="Producto",
                 title_plural="Productos",
                 icon="package",
-                search_fields=("name", "code", "internal_code"),
+                search_fields=("name", "code", "internal_code", "barcodes__code"),
                 short_display_template=f"{EntityPrefix.PRODUCT}-{{id}}",
                 display_template="{name}",
                 subtitle_template="SKU: {code}",

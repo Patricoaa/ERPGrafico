@@ -31,6 +31,7 @@ class ProductValidator:
             "variant_updates",
             "variant_generation_selection",
             "pricing",
+            "barcodes",
         ]:
             if f in ret:
                 rv = ret[f]

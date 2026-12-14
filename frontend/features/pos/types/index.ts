@@ -10,6 +10,7 @@ export interface Product {
     id: number
     code: string
     internal_code?: string
+    barcodes?: { code: string; description: string }[]
     name: string
     current_stock?: number
     qty_reserved?: number

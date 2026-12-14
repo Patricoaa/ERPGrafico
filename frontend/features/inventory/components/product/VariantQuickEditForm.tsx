@@ -10,12 +10,12 @@ import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
 import { FormStack, LabeledInput, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
-import { Factory, Barcode, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
+import { Factory, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
 import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
-import { BarcodeModal } from "@/features/inventory/components/BarcodeModal"
+import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
 import type { BOM, ProductMinimal } from "@/features/production"
 import { templateAdjustments, variantPricingFromRead, variantPricingPayload } from './variantPricing'
 import { VariantPriceBaseSection } from './VariantPriceBaseSection'
@@ -52,13 +52,13 @@ export function VariantQuickEditForm({
   const { boms: availableBOMs, deleteBom, refetch: refetchVariantBOMs, isBOMsLoading } = useBOMs({ product_id: variant.id })
   const isFetchingInitialData = isUoMsLoading || isBOMsLoading
     const { updateProduct } = useProductMutations()
-  const [isBarcodeModalOpen, setIsBarcodeModalOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<string>('precios')
   const [bomModalOpen, setBomModalOpen] = useState(false)
   const [bomToEdit, setBomToEdit] = useState<BOM | undefined>(undefined)
 
   const defaults = (): VariantQuickEditValues => ({
     code: variant.code || "",
+    barcodes: variant.barcodes ?? [],
     base: variantPricingFromRead(variant.pricing),
   })
 
@@ -68,7 +68,7 @@ export function VariantQuickEditForm({
   })
 
   useEffect(() => {
-    form.reset({ code: variant.code || "", base: variantPricingFromRead(variant.pricing) })
+    form.reset({ code: variant.code || "", barcodes: variant.barcodes ?? [], base: variantPricingFromRead(variant.pricing) })
     // uoms y availableBOMs se mantienen reactivos vía useUoMs / useBOMs —
     // ya no hace falta refetchear manualmente al cambiar de variant porque
     // el queryKey del useBOMs incluye variant.id (se re-fetchea solo).
@@ -93,12 +93,17 @@ export function VariantQuickEditForm({
 
   const onSubmit = async (data: VariantQuickEditValues) => {
     // ADR-0163: la base de la variante viaja como `pricing.base`; solo el bruto (ADR-0151).
-    const payload = { code: data.code || variant.code || "", ...variantPricingPayload(data.base) }
+    const payload = {
+      code: data.code || variant.code || "",
+      ...(variant.barcodes ? { barcodes: data.barcodes } : {}),
+      ...variantPricingPayload(data.base),
+    }
     try {
       const res = await updateProduct({ id: variant.id, payload })
       toast.success("Variante guardada")
       onSaved({ ...variant, ...res } as Product)
     } catch (e) {
+      // Un error de `barcodes` no tiene ese prefijo: llega como toast.
       const applied = applyApiFieldErrors(e, form.setError, { prefix: "pricing." })
       if (applied.length === 0) showApiError(e, "Error al guardar variante")
     }
@@ -157,40 +162,20 @@ export function VariantQuickEditForm({
                 </div>
               )}
 
-              <div className="flex items-end gap-2">
-                <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field, fieldState }) => (
-                    <LabeledInput
-                      {...field}
-                      label="SKU / Código de Barras"
-                      placeholder="Ej: VAR-001"
-                      error={fieldState.error?.message}
-                      className="h-10 font-mono"
-                      containerClassName="flex-1"
-                    />
-                  )}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 h-control-lg w-10 rounded-md border-primary/10 hover:bg-primary/5 shadow-card transition-all mb-1 self-end"
-                  onClick={() => setIsBarcodeModalOpen(true)}
-                  title="Generador de Barras"
-                >
-                  <Barcode className="h-4 w-4 text-primary" />
-                </Button>
-                <BarcodeModal
-                  open={isBarcodeModalOpen}
-                  onOpenChange={setIsBarcodeModalOpen}
-                  initialValue={form.getValues("code")}
-                  onApply={(val) => {
-                    form.setValue("code", val, { shouldDirty: true, shouldValidate: true })
-                  }}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="code"
+                render={({ field, fieldState }) => (
+                  <LabeledInput
+                    {...field}
+                    label="SKU"
+                    placeholder="Ej: VAR-001"
+                    error={fieldState.error?.message}
+                    className="h-10 font-mono"
+                  />
+                )}
+              />
+              <ProductBarcodesPanel />
 
             </FormStack>
           </Form>

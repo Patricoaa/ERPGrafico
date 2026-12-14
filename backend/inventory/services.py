@@ -14,6 +14,7 @@ from accounting.models import JournalEntry, JournalItem
 from accounting.services import JournalEntryService
 from accounting.vat import gross_from_net, net_from_gross
 
+from .barcodes import check_sku_is_not_a_barcode, sync_barcodes
 from .models import (
     InventoryCount,
     InventoryCountLine,
@@ -1237,8 +1238,11 @@ class ProductService:
         attribute_values = validated_data.pop("attribute_values", [])
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
         pricing = validated_data.pop("pricing", None)
+        barcodes = validated_data.pop("barcodes", None)
 
         product = Product.objects.create(**validated_data)
+        check_sku_is_not_a_barcode(product)
+        sync_barcodes(product, barcodes)
         apply_product_pricing(product, pricing)
 
         if allowed_sale_uoms:
@@ -1284,11 +1288,15 @@ class ProductService:
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
         variant_updates = validated_data.pop("variant_updates", None)
         pricing = validated_data.pop("pricing", None)
+        barcodes = validated_data.pop("barcodes", None)
 
         # Standard scalar update
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
+        if "code" in validated_data:
+            check_sku_is_not_a_barcode(instance)
+        sync_barcodes(instance, barcodes)
         apply_product_pricing(instance, pricing)
 
         if allowed_sale_uoms is not None:

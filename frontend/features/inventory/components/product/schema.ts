@@ -57,9 +57,18 @@ export const variantPricingBaseSchema = z.discriminatedUnion("mode", [
     }),
 ])
 
-/** Edición rápida de una variante: SKU y base de precio. */
+/** Códigos de barras (ADR-0221): la unicidad la valida el backend. */
+const barcodesSchema = z.array(z.object({
+    code: z.string().trim().min(1, "Escribe el código o quita la fila").max(50, "Máximo 50 caracteres"),
+    description: z.string().max(100, "Máximo 100 caracteres"),
+})).default([])
+
+export type ProductBarcodesFormValues = { barcodes: z.infer<typeof barcodesSchema> }
+
+/** Edición rápida de una variante: SKU, códigos de barras y base de precio. */
 export const variantQuickEditSchema = z.object({
     code: z.string().optional(),
+    barcodes: barcodesSchema,
     base: variantPricingBaseSchema,
 })
 
@@ -77,6 +86,7 @@ export type VariantPricingBase = z.infer<typeof variantPricingBaseSchema>
 export const productSchema = z.object({
     code: z.string().optional().or(z.literal("")),
     internal_code: z.string().optional().or(z.literal("")),
+    barcodes: barcodesSchema,
     name: z.string().min(2, "Nombre requerido"),
     category: z.string().min(1, "Categoría requerida"),
     product_type: z.string().min(1, "Tipo requerido"),

@@ -1,13 +1,11 @@
 "use client"
 
 import { FormField } from "@/components/ui/form"
-import { FormGrid, FormStack, LabeledInput, LabeledContainer, LabeledSwitch, NotchedButton, Section } from "@/components/shared"
-import { ShoppingCart, Truck, Barcode, Fingerprint, Layers } from "lucide-react"
+import { FormGrid, FormStack, LabeledInput, LabeledContainer, LabeledSwitch, Section } from "@/components/shared"
+import { ShoppingCart, Truck, Fingerprint, Layers } from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
-import { BarcodeModal } from "@/features/inventory/components/BarcodeModal"
 
-import { useState } from "react"
 import { CategorySelector, ProductTypeSelector } from "@/components/selectors"
 
 export interface ProductBasicInfoProps {
@@ -21,7 +19,6 @@ export interface ProductBasicInfoProps {
 import { ProductImageUpload } from "./ProductImageUpload"
 
 export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType }: ProductBasicInfoProps) {
-    const [isBarcodeModalOpen, setIsBarcodeModalOpen] = useState(false)
     const productType = form.watch("product_type")
 
     return (
@@ -187,29 +184,13 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                         control={form.control}
                         name="code"
                         render={({ field, fieldState }) => (
-                            <div className="flex items-stretch gap-2">
-                                <LabeledInput
-                                    label="Código SKU / EAN / Barras"
-                                    placeholder="Código"
-                                    error={fieldState.error?.message}
-                                    containerClassName="flex-1 min-w-0"
-                                    {...field}
-                                    value={field.value || ""}
-                                />
-                                <NotchedButton
-                                    className="shrink-0 w-12"
-                                    onClick={() => setIsBarcodeModalOpen(true)}
-                                    title="Generador de Barras"
-                                >
-                                    <Barcode className="h-4 w-4 text-primary" />
-                                </NotchedButton>
-                                <BarcodeModal
-                                    open={isBarcodeModalOpen}
-                                    onOpenChange={setIsBarcodeModalOpen}
-                                    initialValue={field.value}
-                                    onApply={(val) => form.setValue("code", val, { shouldDirty: true, shouldValidate: true })}
-                                />
-                            </div>
+                            <LabeledInput
+                                label="SKU"
+                                placeholder="Código"
+                                error={fieldState.error?.message}
+                                {...field}
+                                value={field.value || ""}
+                            />
                         )}
                     />
                 </FormGrid.Item>

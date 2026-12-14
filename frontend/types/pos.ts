@@ -11,6 +11,7 @@ export interface Product {
     id: number
     code: string
     internal_code?: string
+    barcodes?: { code: string; description: string }[]
     name: string
     /** ADR-0163: bruto de lista de la BASE (null si abierto). */
     list_price_gross?: string | number | null

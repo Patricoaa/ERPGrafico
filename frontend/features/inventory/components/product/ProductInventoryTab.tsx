@@ -4,6 +4,7 @@ import { FormField } from "@/components/ui/form"
 import {Package, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
+import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
 import { FormStack, LabeledSwitch, MultiSelectTagInput, Section, fadeInClass } from "@/components/shared"
 import { UoMSelector, WarehouseSelector, AdvancedContactSelector } from "@/components/selectors"
 import { cn } from "@/lib/utils"
@@ -46,7 +47,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
         <div className={cn("space-y-10", fadeInClass({ duration: 500 }))}>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-x-8 gap-y-10 items-start">
                 {/* Units Section */}
-                <div className={cn("col-span-1", !showControlSection ? "md:col-span-4" : "md:col-span-2")}>
+                <div className="col-span-1 md:col-span-2">
                     <FormStack>
                         <Section.Header title="Unidades y Conversión" icon={Package} />
                         <FormField
@@ -205,6 +206,15 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                         </FormStack>
                     </div>
                 )}
+
+                {/* ADR-0221: en una plantilla los códigos van en cada variante; los que ya tenga se pueden quitar. */}
+                <div className={cn("col-span-1", showControlSection ? "md:col-span-4" : "md:col-span-2")}>
+                    {form.watch("has_variants") && form.watch("barcodes").length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Los códigos de barras se registran en cada variante.</p>
+                    ) : (
+                        <ProductBarcodesPanel />
+                    )}
+                </div>
             </div>
         </div>
     )

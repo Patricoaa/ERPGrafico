@@ -96,6 +96,7 @@ export interface Product {
     id: number
     code: string
     internal_code: string
+    barcodes?: { code: string; description: string }[]
     name: string
     product_type: string
     category_id: number

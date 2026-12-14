@@ -12,6 +12,10 @@ vi.mock("@/components/shared", () => ({
     fadeInClass: () => "",
 }))
 
+vi.mock("../ProductBarcodesPanel", () => ({
+    ProductBarcodesPanel: () => <div>Panel de códigos</div>,
+}))
+
 vi.mock("@/components/selectors", () => ({
     UoMSelector: ({ label }: { label: string }) => <div>{label}</div>,
     WarehouseSelector: ({ label }: { label: string }) => <div>{label}</div>,
@@ -23,11 +27,13 @@ function InventoryTabHarness({
     canBeSold = true,
     canBePurchased = true,
     trackInventory,
+    hasVariants = false,
 }: {
     productType: string
     canBeSold?: boolean
     canBePurchased?: boolean
     trackInventory?: boolean
+    hasVariants?: boolean
 }) {
     const form = useForm<ProductFormValues>({
         defaultValues: {
@@ -39,6 +45,8 @@ function InventoryTabHarness({
             purchase_uom: "",
             allowed_sale_uoms: [],
             allows_immediate_delivery: false,
+            has_variants: hasVariants,
+            barcodes: [],
         },
     })
 
@@ -115,5 +123,18 @@ describe("ProductInventoryTab", () => {
         render(<InventoryTabHarness productType="STORABLE" canBeSold={true} />)
 
         expect(screen.getByText("Unidades de Venta Permitidas")).toBeInTheDocument()
+    })
+
+    it.each(["STORABLE", "MANUFACTURABLE", "SERVICE"])("manages barcodes for %s products", (productType) => {
+        render(<InventoryTabHarness productType={productType} />)
+
+        expect(screen.getByText("Panel de códigos")).toBeInTheDocument()
+    })
+
+    it("sends barcodes to each variant on a template", () => {
+        render(<InventoryTabHarness productType="STORABLE" hasVariants />)
+
+        expect(screen.getByText("Los códigos de barras se registran en cada variante.")).toBeInTheDocument()
+        expect(screen.queryByText("Panel de códigos")).not.toBeInTheDocument()
     })
 })
