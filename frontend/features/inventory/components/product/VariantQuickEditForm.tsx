@@ -13,7 +13,7 @@ import { FormStack, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/co
 import { Factory, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
 import { Banner, Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
-import { applyApiFieldErrors, showApiError } from "@/lib/errors"
+import { applyApiFieldErrors, getFieldErrorMessage, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
 import type { BOM, ProductMinimal } from "@/features/production"
@@ -103,9 +103,11 @@ export function VariantQuickEditForm({
       toast.success("Variante guardada")
       onSaved({ ...variant, ...res } as Product)
     } catch (e) {
-      // Un error de `barcodes` no tiene ese prefijo: llega como toast.
+      // Un error de `barcodes` no tiene ese prefijo: llega como toast, sin el nombre del campo.
       const applied = applyApiFieldErrors(e, form.setError, { prefix: "pricing." })
-      if (applied.length === 0) showApiError(e, "Error al guardar variante")
+      const barcodesMessage = getFieldErrorMessage(e, "barcodes")
+      if (barcodesMessage) toast.error(barcodesMessage)
+      else if (applied.length === 0) showApiError(e, "Error al guardar variante")
     }
   }
 

@@ -75,10 +75,13 @@ class ProductValidator:
         return ret
 
     @staticmethod
-    def validate(data):
-        if not data.get("uom"):
-            data["uom"] = data.get("sale_uom") or data.get("purchase_uom")
-        uom = data.get("uom")
+    def validate(data, instance=None):
+        # Un PATCH parcial no trae `uom`: vale la guardada y `data` no se toca (#748).
+        uom = data["uom"] if "uom" in data else getattr(instance, "uom", None)
+        if not uom:
+            fallback = data.get("sale_uom") or data.get("purchase_uom")
+            if fallback:
+                uom = data["uom"] = fallback
         if uom:
             su = data.get("sale_uom")
             pu = data.get("purchase_uom")
