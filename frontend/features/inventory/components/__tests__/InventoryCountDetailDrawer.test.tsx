@@ -255,4 +255,21 @@ describe("InventoryCountDetailDrawer con lector (ADR-0221)", () => {
         await Promise.resolve()
         expect(m.getProductByCode).not.toHaveBeenCalled()
     })
+
+    it("la respuesta de un escaneo que llega durante el siguiente no se pierde", async () => {
+        let answer: (product: { id: number }) => void = () => {}
+        m.getProductByCode.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+        setup()
+        const input = tinta()
+        input.focus()
+        scan("555000111")
+        await waitFor(() => expect(m.getProductByCode).toHaveBeenCalled())
+        // Mientras el lector escribe el segundo código en la celda, llega la respuesta del primero.
+        scan("7801234567890", input, (typed) => {
+            fireEvent.change(input, { target: { value: `4${typed}` } })
+            if (typed.length === 3) answer({ id: 2 })
+        })
+        await waitFor(() => expect(papel()).toHaveValue(9))
+        expect(tinta()).toHaveValue(1)
+    })
 })
