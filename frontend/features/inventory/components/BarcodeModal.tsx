@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import { BaseModal, FormFooter, LabeledContainer, FormStack } from '@/components/shared'
-import { Barcode, Download, Printer, RefreshCw, Check } from "lucide-react"
+import { Barcode, Download, RefreshCw, Check } from "lucide-react"
 import { toast } from "sonner"
+import { downloadBarcodePng } from "./barcodeImage"
 
 interface BarcodeModalProps {
     open: boolean
@@ -33,8 +34,8 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
                 displayValue: true,
                 fontSize: 16,
                 margin: 10,
-                background: "white", // High contrast white for machine reading
-                lineColor: "black", // High contrast black for machine reading
+                background: "transparent",
+                lineColor: "currentColor",
             })
         } catch (error) {
             console.error("Barcode generation failed:", error)
@@ -84,66 +85,6 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
         setBarcodeValue(randomStr)
     }
 
-    const downloadBarcode = () => {
-        if (!barcodeSvgRef.current) return
-
-        const svg = barcodeSvgRef.current
-        const svgData = new XMLSerializer().serializeToString(svg)
-        const canvas = document.createElement("canvas")
-        const svgSize = svg.getBBox()
-        canvas.width = svgSize.width + 20
-        canvas.height = svgSize.height + 20
-        const ctx = canvas.getContext("2d")
-        if (!ctx) return
-
-        const img = new Image()
-        img.onload = () => {
-            ctx.fillStyle = "white"
-            ctx.fillRect(0, 0, canvas.width, canvas.height)
-            ctx.drawImage(img, 10, 10)
-            const pngFile = canvas.toDataURL("image/png")
-            const downloadLink = document.createElement("a")
-            downloadLink.download = `barcode-${barcodeValue}.png`
-            downloadLink.href = pngFile
-            downloadLink.click()
-            toast.success("Código de barras descargado")
-        }
-        img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)))
-    }
-
-    const printBarcode = () => {
-        if (!barcodeSvgRef.current) return
-        
-        const svgData = new XMLSerializer().serializeToString(barcodeSvgRef.current)
-        const printWindow = window.open('', '_blank')
-        if (!printWindow) return
-
-        printWindow.document.write(`
-            <html>
-                <head>
-                    <title>Imprimir Código de Barras</title>
-                    <style>
-                        body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-                        @media print {
-                            body { margin: 0; }
-                            svg { width: 100%; max-width: 300px; }
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${svgData}
-                    <script>
-                        window.onload = () => {
-                            window.print();
-                            window.close();
-                        }
-                    </script>
-                </body>
-            </html>
-        `)
-        printWindow.document.close()
-    }
-
     return (
         <BaseModal
             open={open}
@@ -154,6 +95,18 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
             description="Visualice, genere o descargue el código de barras para este producto."
             footer={
                 <FormFooter
+                    leftActions={
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="gap-2"
+                            onClick={() => downloadBarcodePng(barcodeValue)}
+                            disabled={!barcodeValue}
+                        >
+                            <Download className="h-4 w-4" />
+                            Descargar
+                        </Button>
+                    }
                     actions={
                         <>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
@@ -179,58 +132,38 @@ export function BarcodeModal({ open, onOpenChange, initialValue = "", onApply }:
             }
         >
             <FormStack>
-                    <LabeledContainer label="Valor del Código">
-                        <div className="flex gap-2 py-0.5">
-                            <Input
-                                value={barcodeValue}
-                                onChange={(e) => setBarcodeValue(e.target.value)}
-                                placeholder="Ingrese el código..."
-                                className="font-mono font-bold border-0 focus-visible:ring-0 h-control-sm flex-1"
-                            />
+                    <LabeledContainer
+                        label="Valor del Código"
+                        suffix={
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="icon"
                                 onClick={generateRandomBarcode}
                                 title="Generar nuevo código"
+                                aria-label="Generar nuevo código"
                                 className="h-control-sm w-8 shrink-0"
                             >
                                 <RefreshCw className="h-4 w-4" />
                             </Button>
-                        </div>
+                        }
+                    >
+                        <Input
+                            value={barcodeValue}
+                            onChange={(e) => setBarcodeValue(e.target.value)}
+                            placeholder="Ingrese el código..."
+                            className="font-mono font-bold border-0 focus-visible:ring-0 h-control-sm flex-1"
+                        />
                     </LabeledContainer>
 
-                    <div className="flex flex-col items-center justify-center p-6 bg-high-contrast-bg rounded-md border-2 border-dashed border-border min-h-[160px]">
+                    <div className="flex flex-col items-center justify-center p-6 bg-transparent rounded-md border-2 border-dashed border-border min-h-[160px]">
                         {barcodeValue ? (
-                            <svg ref={setRef} className="max-w-full h-auto" />
+                            <svg ref={setRef} className="max-w-full h-auto text-foreground" />
                         ) : (
                             <div className="text-center text-muted-foreground italic text-sm">
                                 Ingrese un valor para previsualizar
                             </div>
                         )}
-                    </div>
-
-                    <div className="flex justify-center gap-4">
-                        <Button 
-                            type="button" 
-                            variant="secondary" 
-                            className="flex-1 gap-2"
-                            onClick={downloadBarcode}
-                            disabled={!barcodeValue}
-                        >
-                            <Download className="h-4 w-4" />
-                            Descargar
-                        </Button>
-                        <Button 
-                            type="button" 
-                            variant="secondary" 
-                            className="flex-1 gap-2"
-                            onClick={printBarcode}
-                            disabled={!barcodeValue}
-                        >
-                            <Printer className="h-4 w-4" />
-                            Imprimir
-                        </Button>
                     </div>
             </FormStack>
         </BaseModal>

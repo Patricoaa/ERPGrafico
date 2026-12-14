@@ -7,7 +7,7 @@ import { showApiError } from "@/lib/errors"
 
 import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormStack, FormGrid } from '@/components/shared'
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
-import { hasPartialLines, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter } from "@/features/_shared"
+import { hasPartialLines, linePending, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter } from "@/features/_shared"
 import type { OrderLine } from "@/features/orders"
 import { inventoryApi, type Warehouse } from "@/features/inventory"
 import { useLineScanner } from "@/features/documents"
@@ -141,7 +141,10 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
             key: String(row.id),
             productId: row.product ?? null,
             name: row.product_name ?? row.description ?? "",
-            max: definition.eligible?.(row).ok === false ? 0 : definition.inputs.quantity.max?.(row) ?? 0,
+            // Recibir no tiene tope (se admite exceso), pero el lector no pasa de lo pendiente.
+            max: definition.eligible?.(row).ok === false
+                ? 0
+                : definition.inputs.quantity.max?.(row) ?? Math.max(0, linePending(row)),
         })),
         read: () => form.getValues("lines"),
         write: (next) => form.setValue("lines", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted }),

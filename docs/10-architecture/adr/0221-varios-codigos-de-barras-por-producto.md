@@ -17,9 +17,9 @@ author: fullstack-team
 ## Decisión
 
 1. Modelo `ProductBarcode` (producto, código, descripción). El código es único sin distinguir mayúsculas y no puede coincidir con el SKU o el código interno de otro producto, ni con la forma de un documento interno (`ERP<tipo><pk>`). Las reglas viven en `inventory/barcodes.py`.
-2. `code` queda como SKU. No se migran datos: el escaneo sigue reconociendo `code` e `internal_code`.
+2. `code` queda como SKU, pero las fichas de producto y variante ya no lo piden: se conserva donde existe. No se migran datos: el escaneo y la búsqueda siguen reconociendo `code` e `internal_code`.
 3. La API de productos lee y escribe `barcodes` como lista completa; omitirla no la toca. `GET /inventory/products/by-code/` resuelve un código exacto, variantes incluidas.
-4. La interfaz los gestiona en la pestaña Logística («Unidades y códigos» en servicios). En productos con variantes se registran en cada variante.
+4. La interfaz los gestiona en la pestaña Almacenamiento («Unidades y códigos» en servicios). En productos con variantes se registran en cada variante.
 5. El POS busca primero en la lista cargada y, si no está, consulta `by-code/`.
 6. En el conteo de inventario cada escaneo suma 1 al stock real; la línea sin contar parte de 0 y un producto que falta se agrega. Las líneas traen `product_barcodes`.
 7. En los modales de entrega de venta y recepción o devolución de compra el escaneo verifica: el primero reconocido deja las cantidades en 0 y cada lectura suma 1, sin pasar de lo pendiente. Sin escaneo funcionan como antes. El producto se resuelve con `by-code/`.
