@@ -1360,6 +1360,9 @@ class TreasuryMovementSelector:
 
         if (is_rec := params.get("is_reconciled")) is not None and is_rec != "":
             qs = qs.filter(is_reconciled=str(is_rec).lower() not in ("false", "0", "no"))
+        # Sin grupo de conciliación: un MATCHED sin confirmar ya no está disponible.
+        if str(params.get("unmatched", "")).lower() == "true":
+            qs = qs.filter(reconciliation_match__isnull=True)
 
         from django.utils.dateparse import parse_date
 

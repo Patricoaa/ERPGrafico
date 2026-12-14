@@ -9,8 +9,8 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ActionConfirmModal, BaseModal, Banner, CancelButton, Chip, DrawerScope, type DrawerScopeValue, FormFooter, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, SEG_TRIGGER, SEG_WRAPPER, StaleDataBanner, SubmitButton } from "@/components/shared"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ActionConfirmModal, BaseModal, Banner, CancelButton, Chip, DrawerScope, type DrawerScopeValue, FormFooter, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, StaleDataBanner, SubmitButton } from "@/components/shared"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { LazyDrawer } from "@/features/_shared"
 import { MovementWizard, type MovementData } from "@/features/treasury"
@@ -32,9 +32,11 @@ import {
 import {
     useBulkExcludeMutation,
     useBulkRestoreMutation,
+    useConfirmMatchMutation,
     useCreateMovementMutation,
     useExcludeMutation,
     useGroupMatchMutation,
+    useRefreshReconciliation,
     useRestoreMutation,
     useUnmatchMutation,
 } from "../hooks/useReconciliationMutations"
@@ -106,8 +108,8 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const [detail, setDetail] = useState<{ id: number; type: string } | null>(null)
 
     const { data: statement, isError: isErrorStmt } = useStatementQuery(statementId)
-    const { data: bankData, isLoading: loadingLines, isError: isErrorBank, refetch: refetchLines } = useUnreconciledLinesQuery(statementId, bankParams)
-    const { data: systemData, isLoading: loadingPayments, isError: isErrorSystem, refetch: refetchPayments } = useUnreconciledPaymentsQuery(treasuryAccountId, systemParams)
+    const { data: bankData, isLoading: loadingLines, isError: isErrorBank } = useUnreconciledLinesQuery(statementId, bankParams)
+    const { data: systemData, isLoading: loadingPayments, isError: isErrorSystem } = useUnreconciledPaymentsQuery(treasuryAccountId, systemParams)
     const reconciledParams: QueryPaginationParams = {
         page: 1,
         pageSize: 200,
@@ -133,6 +135,8 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const { bulkExclude } = useBulkExcludeMutation(statementId)
     const { restore } = useRestoreMutation(statementId)
     const { unmatch, isUnmatching } = useUnmatchMutation(statementId, treasuryAccountId)
+    const { confirmMatch, isConfirmingMatch } = useConfirmMatchMutation()
+    const refreshReconciliation = useRefreshReconciliation()
     const { mutateAsync: bulkRestore, isPending: restoringLines } = useBulkRestoreMutation(statementId)
     const { createMovement } = useCreateMovementMutation(treasuryAccountId)
 
@@ -381,25 +385,23 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
         <div className="relative flex h-full min-h-0 flex-col">
             {isError && <StaleDataBanner className="px-4 py-2" />}
             <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-                <Tabs value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col gap-0">
                     <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-3">
                         <Collection.Root collection={lineCollection} query={query} selection="bulk" label="Líneas de cartola pendientes" onOpen={pickLine} actions={statementLineActions.forCollection(statementLineActionsCtx)}>
                             <Collection.Toolbar
                                 leading={
-                                    <div className={SEG_WRAPPER}>
-                                        <TabsList className="h-7 shrink-0 gap-0 bg-transparent p-0">
-                                            <TabsTrigger value="unreconciled" className={SEG_TRIGGER}>Pendientes</TabsTrigger>
-                                            <TabsTrigger value="reconciled" className={SEG_TRIGGER}>Conciliados</TabsTrigger>
-                                        </TabsList>
-                                    </div>
+                                    <ToggleGroup type="single" variant="segmented" value={view} onValueChange={(next) => { if (next) setView(next) }} aria-label="Líneas a mostrar" className="shrink-0">
+                                        <ToggleGroupItem value="unreconciled" className="h-7 px-3 text-xs">Pendientes</ToggleGroupItem>
+                                        <ToggleGroupItem value="reconciled" className="h-7 px-3 text-xs">Conciliados</ToggleGroupItem>
+                                    </ToggleGroup>
                                 }
                             />
 
-                            <TabsContent value="unreconciled" className="mt-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+                            {view === "unreconciled" ? (
                                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
                                     <WorkbenchPane title="Cartola bancaria" count={bankData?.count ?? 0}>
                                         <Collection.View
                                             table={workbenchLineViews.table}
+                                            stickyHeader={false}
                                             empty="message"
                                             emptyTitle="Sin líneas pendientes"
                                             emptyDescription="Todas las líneas están conciliadas o excluidas. Confirma la cartola para cerrarla."
@@ -432,6 +434,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                                         <Collection.Root collection={itemCollection} selection="bulk" label="Movimientos de tesorería disponibles" onOpen={togglePayment} actions={systemItemActions.forCollection(systemItemActionsCtx)}>
                                             <Collection.View
                                                 table={workbenchItemViews.table}
+                                                stickyHeader={false}
                                                 empty="message"
                                                 emptyTitle="Sin movimientos disponibles"
                                                 emptyDescription="No hay movimientos sin conciliar en esta cuenta. Crea uno si falta."
@@ -439,9 +442,8 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                                         </Collection.Root>
                                     </WorkbenchPane>
                                 </div>
-                            </TabsContent>
-
-                            <TabsContent value="reconciled" className="mt-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+                            ) : (
+                            <div className="flex min-h-0 flex-1 flex-col">
                                 {reconciledTruncated && (
                                     <p className="pb-2 text-3xs text-muted-foreground">
                                         Mostrando las primeras {reconciledData?.results?.length ?? 0} de {reconciledCount} líneas conciliadas. Filtra por fecha o texto para acotar.
@@ -452,20 +454,21 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                                         collection={reconciledCollection}
                                         label="Líneas conciliadas"
                                         onOpen={(row: ReconciledRow) => { if (row.target) setDetail(row.target) }}
-                                        actions={reconciledActions.forCollection({ canRevert: statement?.state !== "CONFIRMED" && !isUnmatching, onRevert: setUnmatchLineId })}
+                                        actions={reconciledActions.forCollection({ canRevert: statement?.state !== "CONFIRMED" && !isUnmatching && !isConfirmingMatch, onRevert: setUnmatchLineId, onConfirm: confirmMatch })}
                                     >
                                         <Collection.View
                                             table={reconciledMatchViews.table}
+                                            stickyHeader={false}
                                             empty="message"
                                             emptyTitle={search.isFiltered ? "Ningún resultado para el filtro" : "Aún no hay líneas conciliadas"}
                                             emptyDescription={search.isFiltered ? "Prueba con otros términos o limpia los filtros." : "Lo que concilies aparecerá aquí."}
                                         />
                                     </Collection.Root>
                                 </div>
-                            </TabsContent>
+                            </div>
+                            )}
                         </Collection.Root>
                     </div>
-                </Tabs>
             </DndContext>
 
             <div className="flex min-h-15 shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t border-border px-5 py-2" aria-live="polite">
@@ -587,18 +590,19 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                 confirmText="Iniciar Auto-Match"
             />
 
-            <AutoMatchProgressModal
-                open={autoMatchProgressOpen}
-                statementId={statementId}
-                confidenceThreshold={confidenceThreshold}
-                onOpenChange={setAutoMatchProgressOpen}
-                onSuccess={() => {
-                    setAutoMatchProgressOpen(false)
-                    clearSelection()
-                    void refetchLines()
-                    void refetchPayments()
-                }}
-            />
+            {autoMatchProgressOpen && (
+                <AutoMatchProgressModal
+                    open
+                    statementId={statementId}
+                    confidenceThreshold={confidenceThreshold}
+                    onOpenChange={setAutoMatchProgressOpen}
+                    onSuccess={() => {
+                        setAutoMatchProgressOpen(false)
+                        clearSelection()
+                        void refreshReconciliation()
+                    }}
+                />
+            )}
 
             <BaseModal
                 open={tool === "intelligence"}

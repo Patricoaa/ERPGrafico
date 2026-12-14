@@ -121,8 +121,10 @@ class MatchingService:
 
         # Criterios básicos: no reconciliado
         # Permitimos ver pendientes en sugerencias manuales para ayudar al usuario
+        # Ni conciliado ni ya agrupado (MATCHED por confirmar).
         base_filters = Q(
             is_reconciled=False,
+            reconciliation_match__isnull=True,
         )
 
         # Filtro de cuenta y sentido
@@ -240,7 +242,11 @@ class MatchingService:
         except TreasuryMovement.DoesNotExist:
             return []
 
-        if payment.is_reconciled or not (payment.from_account or payment.to_account):
+        if (
+            payment.is_reconciled
+            or payment.reconciliation_match_id
+            or not (payment.from_account or payment.to_account)
+        ):
             return []
 
         # 1. Identificar cuenta bancaria y sentido
@@ -504,6 +510,8 @@ class MatchingService:
         for p in payments:
             if p.is_reconciled:
                 raise ValueError(f"Pago {p.id} ya reconciliado")
+            if p.reconciliation_match_id:
+                raise ValueError(f"Pago {p.id} ya está en otra conciliación")
             # S2.5: Permited matching even if pending registration.
             # The match itself is the proof of registration.
             if p.is_pending_registration:
@@ -513,6 +521,8 @@ class MatchingService:
         for b in batches:
             if b.status == TerminalBatch.Status.RECONCILED:
                 raise ValueError(f"Lote {b.display_id} ya reconciliado")
+            if b.reconciliation_match_id:
+                raise ValueError(f"Lote {b.display_id} ya está en otra conciliación")
 
         # Create Group
         treasury_account = lines[0].statement.treasury_account
@@ -555,6 +565,20 @@ class MatchingService:
         invalidate_report_cache("treasury")
 
         return group
+
+    @classmethod
+    @transaction.atomic
+    def apply_auto_match(cls, line: BankStatementLine, movement: TreasuryMovement, user) -> bool:
+        """
+        Concilia un par propuesto por Auto-match. Con diferencia de monto no hace nada: el ajuste lo
+        decide el operador. Confirma solo si ``user`` puede confirmar; si no, queda MATCHED.
+        """
+        if abs(line.credit - line.debit) != abs(movement.amount):
+            return False
+        cls.create_match_group([line.id], [movement.id], user)
+        if user is not None and user.has_perm("treasury.confirm_bankstatement"):
+            cls.confirm_match(line.id, user)
+        return True
 
     @staticmethod
     @transaction.atomic
@@ -839,6 +863,7 @@ class MatchingService:
         candidates_qs = TreasuryMovement.objects.filter(
             Q(
                 is_reconciled=False,
+                reconciliation_match__isnull=True,
                 is_pending_registration=False,
                 date__gte=range_min,
                 date__lte=range_max,
@@ -947,11 +972,8 @@ class MatchingService:
 
                 payment = all_candidates[best_pi]
                 try:
-                    MatchingService.create_match_group(
-                        [line.id],
-                        [payment.id],
-                        None,
-                    )
+                    if not MatchingService.apply_auto_match(line, payment, None):
+                        continue
                     already_matched_payment_ids.add(payment.id)
                     matched_count += 1
                     matches.append(
@@ -999,11 +1021,8 @@ class MatchingService:
                 payment = best_suggestion["payment"]
 
                 try:
-                    MatchingService.create_match_group(
-                        [line.id],
-                        [payment.id],
-                        None,
-                    )
+                    if not MatchingService.apply_auto_match(line, payment, None):
+                        continue
 
                     already_matched_payment_ids.add(payment.id)
                     matched_count += 1

@@ -16,6 +16,8 @@ export interface ReconciledRow {
     key: string
     /** Statement line that reverts the whole group; `null` on child rows. */
     lineId: number | null
+    /** Root of a group still MATCHED: it can be confirmed. */
+    pending: boolean
     date: string | null
     line: { primary: string; secondary: string } | null
     party: { primary: string; secondary: string }

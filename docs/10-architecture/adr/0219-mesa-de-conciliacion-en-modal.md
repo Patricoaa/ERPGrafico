@@ -22,6 +22,10 @@ ADR-0112 (punto 5) puso la mesa de conciliación en una pestaña del espacio de 
 6. **`Collection.Toolbar` admite `leading`** (solo con `query`): el control que abre la barra, antes del buscador. La barra queda en una fila, sin la fila de utilidades vacía ni el total mientras no hay filtros.
 7. La ficha que se abre desde la mesa usa `DrawerScope` con `boundary: "screen"` para quedar sobre el modal.
 
+8. **Superficie `bg-card`**, como los demás modales de trabajo (ADR-0218). Las cabeceras de sus tablas no son fijas y «Pendientes / Conciliados» es un `ToggleGroup` segmentado.
+9. **Auto-match concilia solo pares sin diferencia de monto** y los confirma si quien lo lanza tiene `treasury.confirm_bankstatement`; si no, quedan «Por confirmar» en Conciliados.
+10. **Un movimiento o lote agrupado deja de estar disponible:** no se sugiere, no entra en Auto-match, no admite un segundo grupo y la lista de pendientes lo excluye con el parámetro `unmatched=true` de `/treasury/payments/`.
+
 ## Consequences
 
 - Positive: más filas visibles, una sola superficie de enfoque y menos clics en el cruce 1 a 1.
