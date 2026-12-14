@@ -309,6 +309,12 @@ export interface ToolbarExtraAction {
 export interface CollectionToolbarProps {
     /** Search/filters slot (e.g. UnifiedSearchBar). */
     children?: React.ReactNode
+    /**
+     * Control that opens the command bar, before the search (e.g. a segmented switch between the views of a
+     * work surface). Makes the bar one row: no empty utility row and no result count while nothing is
+     * filtered (ADR-0219). Only with `query`.
+     */
+    leading?: React.ReactNode
     /** Primary action: the only control after the divider. Wraps below search on narrow screens. */
     action?: React.ReactNode
     /** Overrides the modes offered. Default: table, plus cards when `Collection.View` has a `card` layout (ADR-0210). */
@@ -381,7 +387,7 @@ function UtilityActions({ showsAnalytics, analyticsOpen, onAnalyticsOpen, export
     )
 }
 
-function Toolbar({ children, action, views, exportFilters, extraActions = [] }: CollectionToolbarProps) {
+function Toolbar({ children, leading, action, views, exportFilters, extraActions = [] }: CollectionToolbarProps) {
     const ctx = useCollectionContext<CollectionRow>()
     const allowed = views ?? (ctx.hasCard ? CARD_MODES : TABLE_MODES)
     const exportSpec = ctx.collection.entity.export
@@ -407,7 +413,7 @@ function Toolbar({ children, action, views, exportFilters, extraActions = [] }: 
     if (ctx.query) {
         return (
             <ResultCountProvider count={resultCount}>
-                <CommandToolbar query={ctx.query} modes={allowed} action={action} resultCount={resultCount} utilities={utilities} hasUtilities={hasUtilities} topRow={topRow}>
+                <CommandToolbar query={ctx.query} modes={allowed} leading={leading} action={action} resultCount={resultCount} utilities={utilities} hasUtilities={hasUtilities} topRow={topRow}>
                     {children}
                 </CommandToolbar>
             </ResultCountProvider>
@@ -441,6 +447,7 @@ function Toolbar({ children, action, views, exportFilters, extraActions = [] }: 
 interface CommandToolbarProps {
     query: CollectionQuery<string>
     modes: readonly CollectionViewMode[]
+    leading?: React.ReactNode
     action?: React.ReactNode
     resultCount: number | null
     children?: React.ReactNode
@@ -454,7 +461,7 @@ interface CommandToolbarProps {
  * button per tool, the primary action after the divider, then the applied-filters row with the total.
  * Below `md` the four tools collapse into one «Ajustes» popover with their active-change count.
  */
-function CommandToolbar({ query, modes, action, resultCount, children, utilities, hasUtilities, topRow }: CommandToolbarProps) {
+function CommandToolbar({ query, modes, leading, action, resultCount, children, utilities, hasUtilities, topRow }: CommandToolbarProps) {
     const ctx = useCollectionContext<CollectionRow>()
     const isMobile = useIsMobile()
     const { compiled, search } = query
@@ -518,8 +525,9 @@ function CommandToolbar({ query, modes, action, resultCount, children, utilities
     )
     return (
         <div className="flex flex-col gap-2">
-            {showTabs ? tabs : topRow}
+            {showTabs ? tabs : leading && !hasUtilities ? null : topRow}
             <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label={`Herramientas de ${ctx.label}`}>
+                {leading}
                 {compiled.searchBox ? (
                     <div className="min-w-56 flex-1">
                         <UnifiedSearchBar config={compiled.search} {...bindUnifiedSearch(search)} placeholder={compiled.placeholder} />
@@ -531,7 +539,7 @@ function CommandToolbar({ query, modes, action, resultCount, children, utilities
                 {children}
                 {action && <div className="basis-full md:basis-auto">{action}</div>}
             </div>
-            <AppliedFilters chips={search.chips} onClearAll={() => void search.clearAll()} resultCount={resultCount} showCountWhenEmpty />
+            <AppliedFilters chips={search.chips} onClearAll={() => void search.clearAll()} resultCount={resultCount} showCountWhenEmpty={!leading} />
         </div>
     )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect, Suspense, lazy } from "react"
-import { ArrowLeftRight, FilePlus2, type LucideIcon } from "lucide-react"
+import { FilePlus2, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { ENTITY_DRAWERS, hasEntityDrawer } from "@/lib/entity-drawers"
 import { formatEntityDisplay, getEntityMetadata, type EntityLabel } from "@/lib/entity-registry"
@@ -53,22 +53,19 @@ export interface NoteTabState {
     display?: string
 }
 
-/** Pestaña efímera del espacio de trabajo: un documento (`entity`), un drawer de la página (`panel`), una mesa de conciliación (`workbench`) o una nota en emisión (`note`). */
+/** Pestaña efímera del espacio de trabajo: un documento (`entity`), un drawer de la página (`panel`) o una nota en emisión (`note`). */
 type WorkspaceTab =
     | ({ type: "entity" } & OpenEntityState)
     | ({ type: "panel" } & PanelTabState)
-    | { type: "workbench"; statementId: number; display?: string }
     | ({ type: "note" } & NoteTabState)
 
 const entityKey = (label: string, id: number) => `${label}:${id}`
-const workbenchKey = (statementId: number) => `workbench:${statementId}`
 const noteKey = ({ invoiceId, noteType }: Pick<NoteTabState, "invoiceId" | "noteType">) => `note:${noteType}:${invoiceId}`
 /** Clave de la pestaña de un drawer de la página (la usa `useEntityPanelTab` para saber si está activa). */
 export const panelTabKey = ({ label, id, variant }: Pick<PanelTabState, "label" | "id" | "variant">) => `panel:${label}${variant ? `:${variant}` : ""}:${id ?? "new"}`
 const panelKey = panelTabKey
 const tabKey = (tab: WorkspaceTab) => {
     if (tab.type === "entity") return entityKey(tab.label, tab.id)
-    if (tab.type === "workbench") return workbenchKey(tab.statementId)
     if (tab.type === "note") return noteKey(tab)
     return panelKey(tab)
 }
@@ -123,9 +120,9 @@ const NoteWizardTab = dynamic(
     { ssr: false },
 )
 
-/** Mesa de conciliación de una cartola (pestaña propia, ver `openWorkbench`). */
-const ReconciliationWorkbenchTab = dynamic(
-    () => import("@/features/finance").then(m => ({ default: m.ReconciliationWorkbenchTab })),
+/** Mesa de conciliación de una cartola (modal sobre el espacio de trabajo, ver `openWorkbench`; ADR-0219). */
+const ReconciliationWorkbenchModal = dynamic(
+    () => import("@/features/finance").then(m => ({ default: m.ReconciliationWorkbenchModal })),
     { ssr: false },
 )
 
@@ -142,10 +139,6 @@ function tabView(tab: WorkspaceTab, active: boolean, pageModuleId: string | unde
         const title = `${isCredit ? "NC" : "ND"}${tab.display ? ` · ${tab.display}` : ""}`
         const kind = isCredit ? "Nota de crédito" : "Nota de débito"
         return { key: noteKey(tab), kind: "tool", title, description: `Emitir ${kind.toLowerCase()}${tab.display ? ` sobre ${tab.display}` : ""}`, icon: FilePlus2, active }
-    }
-    if (tab.type === "workbench") {
-        const title = tab.display ?? "Mesa de conciliación"
-        return { key: workbenchKey(tab.statementId), kind: "tool", title, description: `Mesa de conciliación ${title}`, icon: ArrowLeftRight, active }
     }
     const metadata = getEntityMetadata(tab.label)
     const documentModule = getEntityModule(tab.label)
@@ -190,7 +183,7 @@ interface GlobalModalActionsContextType {
      * Abre la mesa de conciliación de una cartola como pestaña propia del espacio de trabajo (o activa
      * la existente). Es la vía canónica: nunca un drawer ni una página nueva.
      */
-    openWorkbench: (statementId: number, display?: string) => void
+    openWorkbench: (statementId: number) => void
     /**
      * Abre el wizard de nota de crédito/débito sobre una factura como pestaña propia del espacio de
      * trabajo (o activa la existente). La pestaña conserva lo ingresado al cambiar de pestaña.
@@ -490,10 +483,8 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         }
     }, [addTab, removeTab, panelClosers, live, markSaved])
 
-    const openWorkbench = useCallback((statementId: number, display?: string) => {
-        if (live.activeKey === workbenchKey(statementId)) return
-        runGuarded(() => addTab({ type: "workbench", statementId, display }))
-    }, [runGuarded, live, addTab])
+    const [workbenchStatementId, setWorkbenchStatementId] = useState<number | null>(null)
+    const openWorkbench = useCallback((statementId: number) => setWorkbenchStatementId(statementId), [])
 
     const openNoteWizard = useCallback((note: NoteTabState) => {
         if (live.activeKey === noteKey(note)) return
@@ -640,16 +631,6 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
 
     const renderActiveTab = () => {
         if (!activeTab) return null
-        if (activeTab.type === "workbench") {
-            return (
-                <ReconciliationWorkbenchTab
-                    key={workbenchKey(activeTab.statementId)}
-                    statementId={activeTab.statementId}
-                    onClose={() => handleDrawerOpenChange(false)}
-                    onConfirmed={closeActiveTab}
-                />
-            )
-        }
         if (activeTab.type === "entity") {
             const render = ENTITY_DRAWERS[activeTab.label]
             if (!render) return null
@@ -682,6 +663,15 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             <Suspense fallback={null}>
                 <DocumentLinkReader onOpen={openFromLink} />
             </Suspense>
+            {workbenchStatementId !== null && (
+                <ErrorBoundary variant="inline">
+                    <ReconciliationWorkbenchModal
+                        key={workbenchStatementId}
+                        statementId={workbenchStatementId}
+                        onClose={() => setWorkbenchStatementId(null)}
+                    />
+                </ErrorBoundary>
+            )}
             <ErrorBoundary variant="inline">
                 <PersistentPanelContext.Provider value={true}>
                     {renderActiveTab()}

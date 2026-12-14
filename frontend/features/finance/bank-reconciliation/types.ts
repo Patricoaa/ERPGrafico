@@ -161,7 +161,7 @@ export interface PaymentAllocationPayload {
 export interface PaymentSuggestion {
     is_batch?: boolean
     payment_data?: { id: number, contact_name: string }
-    batch_data?: { id: number, name: string, display_id?: string }
+    batch_data?: { id: number, name: string, display_id?: string, net_amount?: string }
     difference: string
 }
 
