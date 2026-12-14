@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.250](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.249...v0.4.250) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** alinear el parámetro ?modal= de los paneles de creación ([cdc7349](https://github.com/Patricoaa/ERPGrafico/commit/cdc734924f052899ffac35becfe19e5a7987033c))
+
+
+### 🧪 Testing
+
+* **ui:** quitar NewFiscalYearWizard de la lista de iconos success ([cba553f](https://github.com/Patricoaa/ERPGrafico/commit/cba553febfaaf15f4058f9940a36ba45f7f008b5))
+
 ### [0.4.249](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.248...v0.4.249) (2026-12-13)
 
 
