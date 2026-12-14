@@ -20,6 +20,8 @@ export interface Subscription {
     end_date: string | null
     /** Inicio del próximo período sin OC generada. */
     next_period_date: string | null
+    /** Día en que se genera sola la próxima OC; `null` si ya no genera. */
+    next_order_date: string | null
     /** Monto neto por período; la OC le suma el IVA. */
     amount: string
     is_variable_amount: boolean

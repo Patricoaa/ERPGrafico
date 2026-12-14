@@ -206,13 +206,13 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
 
             {hasServices && (receiptData.type as string) !== 'DEFERRED' && (
                 <div className={cn("space-y-4", fadeInClass({ from: "top" }))}>
-                    <Section.Header title="Iniciar contrato recurrente (opcional)" />
+                    <Section.Header title="Iniciar suscripción (opcional)" />
                     <EditableCollection
                         definition={subscriptionStartEditable}
                         rows={subscriptionRows}
                         value={subscriptionValue}
                         onChange={handleSubscriptionChange}
-                        label="Inicio de contratos recurrentes"
+                        label="Inicio de suscripciones"
                     />
                 </div>
             )}

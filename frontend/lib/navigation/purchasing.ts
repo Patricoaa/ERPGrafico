@@ -68,7 +68,7 @@ export const PURCHASING_TABS: NavTabConfig[] = [
     href: "/purchasing/subscriptions",
     iconName: "calendar-clock",
     headerTitle: "Suscripciones",
-    headerDescription: "Gestión de servicios recurrentes, contratos y facturación automática.",
+    headerDescription: "Servicios recurrentes con proveedores: cada período genera su orden de compra.",
     metadataTitle: "Suscripciones | ERPGrafico",
     subTabs: [],
   },

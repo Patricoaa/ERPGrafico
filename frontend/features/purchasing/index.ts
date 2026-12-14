@@ -59,5 +59,5 @@ export type {
 } from './components'
 export { purchaseOrderEntity, purchaseOrderViews } from './entity-view/purchaseOrder.entity'
 export { SubscriptionDrawer, type SubscriptionDrawerProps } from './components/SubscriptionDrawer'
-export { ProductContractsPanel } from './components/ProductContractsPanel'
+export { ProductSubscriptionsPanel } from './components/ProductSubscriptionsPanel'
 export { PurchasingSettingsModal } from './components/PurchasingSettingsModal'

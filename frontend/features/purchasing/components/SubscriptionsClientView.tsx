@@ -64,7 +64,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
     const pathname = usePathname()
     const searchParams = useSearchParams()
 
-    // Editar un contrato abre su pestaña (ADR-0215); el panel de página solo crea.
+    // Editar una suscripción abre su pestaña (ADR-0215); el panel de página solo crea.
     const { openEntity } = useGlobalModals()
     const formPanel = useCreatePanelRoute({ external: { open: externalOpen } })
     // Historial de una suscripción: modal local de la página, no un enlace (ADR-0168).
@@ -86,10 +86,10 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
         if (!cancelling) return
         try {
             await cancelSubscription({ id: cancelling.id, atPeriodEnd })
-            toast.success(atPeriodEnd ? "El contrato terminará al cierre del período" : "Contrato cancelado")
+            toast.success(atPeriodEnd ? "La suscripción terminará al cierre del período" : "Suscripción cancelada")
             setCancelling(null)
         } catch (error: unknown) {
-            showApiError(error, "Error al cancelar el contrato")
+            showApiError(error, "Error al cancelar la suscripción")
         }
     }, [cancelling, atPeriodEnd, cancelSubscription])
 
@@ -151,7 +151,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
             {!hideHeader && (
                 <PageHeader
                     title="Suscripciones"
-                    description="Contratos recurrentes con proveedores: cada período genera su orden de compra."
+                    description="Servicios recurrentes con proveedores: cada período genera su orden de compra."
                     variant="minimal"
                     iconName="calendar-clock"
                     titleActions={
@@ -163,7 +163,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                             }}
                             iconName="plus"
                             circular
-                            title="Nuevo contrato"
+                            title="Nueva suscripción"
                         />
                     }
                 >
@@ -176,7 +176,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                     <Metric label="Suscripciones Activas" value={stats.active_subscriptions} loading={loading} />
                     <Metric label="Costo mensual neto" value={formatMoney(stats.total_monthly_cost)} loading={loading} />
                     <Metric label="Próximas Renovaciones" value={stats.upcoming_renewals_30_days} tone="warning" loading={loading} />
-                    <Metric label="Estado Pausadas" value={stats.paused_subscriptions} loading={loading} />
+                    <Metric label="Pausadas" value={stats.paused_subscriptions} loading={loading} />
                 </MetricStrip>
             )}
 
@@ -193,7 +193,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                     table={subscriptionViews.table}
                     card={subscriptionViews.card}
                     emptyTitle="Aún no hay suscripciones"
-                    emptyDescription="Crea un contrato para generar cada período su orden de compra."
+                    emptyDescription="Crea una suscripción para generar cada período su orden de compra."
                     emptyAction={createAction}
                     onResetFilters={query.search.clearAll}
                 />
@@ -217,14 +217,14 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
             <ActionConfirmModal
                 open={cancelling !== null}
                 onOpenChange={(open) => { if (!open) setCancelling(null) }}
-                title="Cancelar contrato"
+                title="Cancelar suscripción"
                 variant="destructive"
                 onConfirm={handleCancel}
-                confirmText="Cancelar contrato"
+                confirmText="Cancelar suscripción"
                 description={
                     <FormStack>
                         <p>
-                            El contrato de <strong>{cancelling?.product_name}</strong> con {cancelling?.supplier_name} no generará más órdenes de compra.
+                            La suscripción de <strong>{cancelling?.product_name}</strong> con {cancelling?.supplier_name} no generará más órdenes de compra.
                             Las ya generadas se mantienen.
                         </p>
                         <LabeledSwitch

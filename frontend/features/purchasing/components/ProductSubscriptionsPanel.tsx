@@ -1,22 +1,23 @@
 "use client"
 
 import { useState } from "react"
+import { Plus } from "lucide-react"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { PageHeaderButton } from "@/components/shared"
+import { Section } from "@/components/shared"
 import { useGlobalModals } from "@/components/providers"
 import { subscriptionEntity, subscriptionViews } from "../entity-view/subscription.entity"
 import { useSubscriptions } from "../hooks/useSubscriptions"
 import { SubscriptionDrawer } from "./SubscriptionDrawer"
 
-interface ProductContractsPanelProps {
+interface ProductSubscriptionsPanelProps {
     productId: number
 }
 
 /**
- * Contratos recurrentes de un servicio, en la ficha del producto (ADR-0215). Solo lista: cada
- * contrato se edita en su propia ficha y «Nuevo contrato» lo crea con el servicio ya elegido.
+ * Suscripciones de un servicio, en la ficha del producto (ADR-0215). Solo lista: cada una se edita
+ * en su propia ficha y «Nueva suscripción» la crea con el servicio ya elegido.
  */
-export function ProductContractsPanel({ productId }: ProductContractsPanelProps) {
+export function ProductSubscriptionsPanel({ productId }: ProductSubscriptionsPanelProps) {
     const { subscriptions, isLoading, isError, refetch } = useSubscriptions(undefined, { productId })
     const { openEntity } = useGlobalModals()
     const [creating, setCreating] = useState(false)
@@ -25,23 +26,25 @@ export function ProductContractsPanel({ productId }: ProductContractsPanelProps)
         { rows: subscriptions, isLoading, error: isError, refetch },
         { pagination: { mode: "none" } },
     )
-    const createAction = <PageHeaderButton onClick={() => setCreating(true)} iconName="plus" circular title="Nuevo contrato" />
 
     return (
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col gap-3">
+            <Section.Header
+                title="Suscripciones"
+                actions={<Section.Action text="Nueva suscripción" icon={Plus} variant="outline" onClick={() => setCreating(true)} />}
+            />
             <Collection.Root
                 collection={collection}
-                label="Contratos del servicio"
+                label="Suscripciones del servicio"
                 onOpen={(sub) => openEntity("inventory.subscription", sub.id, sub)}
             >
-                <Collection.Toolbar action={createAction} />
                 <Collection.View
                     table={subscriptionViews.table}
-                    emptyTitle="Sin contratos"
-                    emptyDescription="Crea un contrato para que cada período genere su orden de compra."
-                    emptyAction={createAction}
+                    emptyTitle="Sin suscripciones"
+                    emptyDescription="Crea una suscripción para que cada período genere su orden de compra."
                 />
             </Collection.Root>
+
             <SubscriptionDrawer
                 open={creating}
                 onOpenChange={setCreating}

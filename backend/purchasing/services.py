@@ -642,7 +642,7 @@ class PurchasingService:
                         start_date = datetime.strptime(start_text, "%Y-%m-%d").date()
                     except (ValueError, TypeError) as exc:
                         raise ValidationError(
-                            f"Fecha de inicio de contrato inválida para {line.product.name}."
+                            f"Fecha de inicio de suscripción inválida para {line.product.name}."
                         ) from exc
                     SubscriptionService.create_covered(
                         product=line.product,

@@ -31,6 +31,9 @@ PERIOD_DELTA = {
     Period.ANNUAL: relativedelta(years=1),
 }
 
+# Días de anticipación con que se genera la OC de un período.
+ORDER_LEAD_DAYS = 7
+
 # Campos que el alta y la edición aceptan (el resto lo maneja el servicio).
 EDITABLE = (
     "supplier",
@@ -105,6 +108,16 @@ class SubscriptionService:
         return periods
 
     @staticmethod
+    def next_order_date(sub: Subscription, today: date) -> date | None:
+        """Cuándo se genera sola la próxima OC; `None` si el contrato ya no genera."""
+        period = sub.next_period_date
+        if sub.status != Subscription.Status.ACTIVE or period is None:
+            return None
+        if sub.end_date and period > sub.end_date:
+            return None
+        return max(period - timedelta(days=ORDER_LEAD_DAYS), today)
+
+    @staticmethod
     def _realign(sub: Subscription) -> None:
         """Tras cambiar el calendario: próxima fecha por la regla nueva, sin repetir períodos."""
         last = sub.purchase_orders.aggregate(last=Max("subscription_period"))["last"]
@@ -120,7 +133,7 @@ class SubscriptionService:
     def _validate(sub: Subscription) -> None:
         errors = {}
         if not is_service(sub.product):
-            errors["product"] = "Solo un servicio puede tener un contrato recurrente."
+            errors["product"] = "Solo un servicio puede tener una suscripción."
         elif not sub.product.can_be_purchased:
             errors["product"] = "El servicio debe poder comprarse."
         if sub.amount is None or sub.amount < 0:
@@ -174,7 +187,7 @@ class SubscriptionService:
     def update(sub: Subscription, **changes) -> Subscription:
         """Los cambios de monto o calendario rigen desde el próximo período sin generar."""
         if sub.status in (Subscription.Status.CANCELLED, Subscription.Status.EXPIRED):
-            raise ValidationError("Un contrato cancelado o vencido no se edita.")
+            raise ValidationError("Una suscripción cancelada o vencida no se edita.")
         changed = set()
         for field, value in changes.items():
             if field in EDITABLE and getattr(sub, field) != value:
