@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.260](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.259...v0.4.260) (2026-12-14)
+
+
+### ✨ Features
+
+* **sales,purchasing:** verificar entregas y recepciones con lector ([c6d085a](https://github.com/Patricoaa/ERPGrafico/commit/c6d085a24a613e1d540e1bee46259e627b6878c2)), closes [#721](https://github.com/Patricoaa/ERPGrafico/issues/721)
+
 ### [0.4.259](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.258...v0.4.259) (2026-12-14)
 
 
