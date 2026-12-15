@@ -22,7 +22,7 @@ import {
 } from "lucide-react"
 import { EmptyState, FormGrid, FormStack, LabeledInput, StatusBadge } from "@/components/shared"
 import { EmployeePayrollModal } from "./EmployeePayrollModal"
-import { PartnerProfileTab } from "./PartnerProfileTab"
+import { PartnerProfileTab, type PartnerProfileSection } from "./PartnerProfileTab"
 import { profilePayrollActions, type ProfilePayrollActionsCtx } from './profilePayrollActions'
 import { PayrollPaymentsModal } from './PayrollPaymentsModal'
 
@@ -35,6 +35,8 @@ import { useDensityPreference } from "@/hooks/useDensityPreference"
 import { useThemeSync } from "@/hooks/useThemeSync"
 import { passwordSchema } from "../schema"
 import type { PasswordFormValues } from "../schema"
+
+const PARTNER_SECTIONS: PartnerProfileSection[] = ["partner", "partner-movements", "partner-distributions"]
 
 interface ProfileViewProps {
     activeSection: string
@@ -68,11 +70,11 @@ export function ProfileView({ activeSection, initialProfile, onSectionChange }: 
                     <PersonalTab profile={profile} activeSubTab="payrolls" />
                 </TabsContent>
 
-                {isPartner && contactDetail && (
-                    <TabsContent value="partner" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
-                        <PartnerProfileTab contactId={contactDetail.id} />
+                {isPartner && contactDetail && PARTNER_SECTIONS.map((section) => (
+                    <TabsContent key={section} value={section} className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
+                        <PartnerProfileTab contactId={contactDetail.id} section={section} />
                     </TabsContent>
-                )}
+                ))}
             </div>
         </Tabs>
     )

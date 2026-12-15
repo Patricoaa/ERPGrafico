@@ -25,7 +25,7 @@ export function ProfileSettingsModal({ onOpenChange, initialSection = "preferenc
             open
             onOpenChange={onOpenChange}
             title={displayName}
-            description="Configuración de cuenta"
+            description="Perfil"
             icon={<Blobatar name={displayName} className="h-10 w-10 shrink-0 rounded-full" />}
             size="full"
             variant="raw"

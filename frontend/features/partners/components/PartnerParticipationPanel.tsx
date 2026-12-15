@@ -2,51 +2,56 @@
 
 import { useMemo } from "react"
 import { getChartPalette } from "@/lib/chart-colors"
-import { PieChart } from "@/components/shared"
-import { usePartners, netEquityPercentages, type Partner } from "@/features/contacts"
+import { ChartLegend, PieChart } from "@/components/shared"
+import { usePartners } from "@/features/contacts"
 
-/** Distribución del capital entre los socios, con la participación del socio de la ficha destacada. */
-export function PartnerParticipationPanel({ partner }: { partner: Partner }) {
+/**
+ * Distribución del capital entre los socios según su participación registrada (la misma de la evolución histórica),
+ * con la del socio de la ficha destacada.
+ */
+export function PartnerParticipationPanel({ partnerId }: { partnerId: number }) {
     const { partners } = usePartners()
-    const pct = useMemo(() => netEquityPercentages(partners ?? []), [partners])
     const data = useMemo(() => {
         const palette = getChartPalette()
         return (partners ?? [])
-            .filter(p => (Number(p.partner_net_equity) || 0) > 0)
-            .map((p, i) => ({
-                id: p.name,
-                value: parseFloat(pct[p.id] ?? "0") || 0,
-                color: p.id === partner.id ? "var(--primary)" : palette[i % palette.length],
-            }))
-    }, [partners, pct, partner.id])
-    const own = data.find(d => d.id === partner.name)?.value ?? 0
+            .map((p) => ({ partnerId: p.id, id: p.name, value: Number(p.partner_equity_percentage) || 0 }))
+            .filter((d) => d.value > 0)
+            .map((d, i) => ({ ...d, color: d.partnerId === partnerId ? "var(--primary)" : palette[i % palette.length] }))
+    }, [partners, partnerId])
+    const own = data.find((d) => d.partnerId === partnerId)
+    const ownValue = own?.value ?? 0
 
     return (
-        <div className="h-52">
-            <PieChart
-                data={data}
-                activeId={partner.name}
-                activeOuterRadiusOffset={14}
-                activeInnerRadiusOffset={8}
-                innerRadius={0.55}
-                padAngle={1.5}
-                cornerRadius={4}
-                borderWidth={1.5}
-                borderColor={{ theme: "background" }}
-                enableArcLabels={false}
-                enableArcLinkLabels={false}
-                legends={[]}
-                margin={{ top: 12, right: 20, bottom: 12, left: 20 }}
-                centerLabel={{ value: `${own}%`, label: "Participación" }}
-                ariaLabel={`Distribución del capital: ${partner.name} participa con ${own}%`}
-                renderTooltip={(datum) => (
-                    <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: datum.color }} />
-                        <span className="font-medium">{String(datum.label ?? datum.id)}</span>
-                        <span className="text-sm font-normal">{datum.value.toFixed(1)}%</span>
-                    </div>
-                )}
-            />
+        <div className="flex min-w-0 flex-col">
+            <div className="h-52">
+                <PieChart
+                    data={data}
+                    activeId={own?.id}
+                    activeOuterRadiusOffset={14}
+                    activeInnerRadiusOffset={8}
+                    innerRadius={0.55}
+                    padAngle={1.5}
+                    cornerRadius={4}
+                    borderWidth={1.5}
+                    borderColor={{ theme: "background" }}
+                    enableArcLabels={false}
+                    enableArcLinkLabels={false}
+                    legends={[]}
+                    margin={{ top: 12, right: 20, bottom: 12, left: 20 }}
+                    centerLabel={{ value: `${ownValue}%`, label: "Participación" }}
+                    ariaLabel={`Distribución del capital: la participación del socio es ${ownValue}%`}
+                    renderTooltip={(datum) => (
+                        <div className="flex items-center gap-2">
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: datum.color }} />
+                            <span className="font-medium">{String(datum.label ?? datum.id)}</span>
+                            <span className="text-sm font-normal">{datum.value.toFixed(1)}%</span>
+                        </div>
+                    )}
+                />
+            </div>
+            <div className="flex min-h-10 items-center justify-center pt-2">
+                <ChartLegend items={data.map((d) => ({ label: d.id, color: d.color }))} />
+            </div>
         </div>
     )
 }

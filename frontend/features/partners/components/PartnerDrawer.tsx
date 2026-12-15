@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { PieChart, TrendingUp, Landmark, ArrowRightLeft } from "lucide-react"
-import { toDrawerItems, type StructuredAction } from "@/components/shared"
+import { Section, toDrawerItems, type StructuredAction } from "@/components/shared"
 import { EntityDrawer, relationsTab, changePermissionOf } from "@/features/_shared"
 import { useAuth } from "@/contexts/AuthContext"
 import { DocumentRelationsTab } from "@/features/documents"
@@ -80,7 +80,17 @@ export function PartnerDrawer({ id, open, onOpenChange, onSuccess }: PartnerDraw
                         { value: "summary", label: "Resumen", icon: TrendingUp, content: <PartnerSummaryPanel partner={partner} onGoToTab={setActiveTab} /> },
                         { value: "capital", label: "Capital", icon: Landmark, content: <PartnerCapitalPanel partner={partner} run={run} /> },
                         { value: "movements", label: "Movimientos de capital", icon: ArrowRightLeft, content: <PartnerCapitalMovementsPanel partner={partner} /> },
-                        { value: "distributions", label: "Utilidades", icon: PieChart, content: <PartnerDistributionsPanel partnerId={id} /> },
+                        {
+                            value: "distributions",
+                            label: "Distribución de utilidades",
+                            icon: PieChart,
+                            content: (
+                                <section aria-label="Distribución de utilidades" className="space-y-4">
+                                    <Section.Header spaced title="Distribución de utilidades" icon={PieChart} />
+                                    <PartnerDistributionsPanel partnerId={id} />
+                                </section>
+                            ),
+                        },
                         {
                             ...relationsTab("contacts.partner", id),
                             content: <DocumentRelationsTab label="contacts.partner" id={id} sectionActions={{}} rowActions={() => []} />,

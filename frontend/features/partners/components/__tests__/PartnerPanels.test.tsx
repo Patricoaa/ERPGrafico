@@ -18,7 +18,10 @@ const hooks = vi.hoisted(() => ({
 vi.mock("../../hooks/usePartnerOverview", () => ({ usePartnerOverview: hooks.usePartnerOverview }))
 vi.mock("../../hooks/usePartnerStatement", () => ({ usePartnerStatement: hooks.usePartnerStatement }))
 vi.mock("../../hooks/usePartnerStakes", () => ({ usePartnerStakes: hooks.usePartnerStakes }))
-vi.mock("@/features/contacts", () => ({ usePartners: () => ({ partners: [] }), netEquityPercentages: () => ({}) }))
+vi.mock("@/features/contacts", () => ({ usePartners: () => ({ partners: [] }) }))
+
+// El enlace al documento necesita el router y el proveedor de drawers de la app.
+vi.mock("@/features/documents/components/DocumentRefLink", () => ({ DocumentRefLink: ({ display }: { display: string }) => <span>{display}</span> }))
 
 const renderIn = (ui: ReactElement) => render(<NuqsTestingAdapter>{ui}</NuqsTestingAdapter>)
 
@@ -42,7 +45,14 @@ const overview: PartnerOverview = {
     composition: { capital: "4000", earnings_balance: "0", dividends_payable: "0", provisional_withdrawals: "0" },
 }
 
-const statement = (transactions: PartnerTransaction[]) => ({ data: { transactions }, isLoading: false, isError: false, refetch: vi.fn() })
+const statement = (transactions: PartnerTransaction[]) => ({
+    data: {
+        contact: { id: 7, name: "Ana Socia", tax_id: "1-9", partner_since: "2025-01-02" },
+        summary: { total_contributions: "5000", total_paid_in: "4000", provisional_withdrawals: "0", earnings_balance: "0" },
+        transactions,
+    },
+    isLoading: false, isError: false, refetch: vi.fn(),
+})
 
 const stake = (id: number, percentage: string, from: string, until: string | null): PartnerEquityStake => ({
     id, partner: 7, partner_name: "Ana Socia", percentage, effective_from: from, effective_until: until,
@@ -65,16 +75,14 @@ describe("PartnerSummaryPanel", () => {
         await userEvent.click(buttons[0])
         expect(onGoToTab).toHaveBeenCalledWith("capital")
     })
-    it("empieza por los datos del socio (RUT) y no muestra tarjetas KPI", () => {
+    it("muestra la participación como en el perfil: distribución, cifras y evolución", () => {
         hooks.usePartnerOverview.mockReturnValue({ data: { ...overview, alerts: [] }, isLoading: false, isError: false, refetch: vi.fn() })
         renderIn(<PartnerSummaryPanel partner={partner} onGoToTab={vi.fn()} />)
         expect(screen.queryByRole("region", { name: "Alertas" })).not.toBeInTheDocument()
-        const datos = screen.getByRole("region", { name: "Datos del socio" })
-        expect(within(datos).getByText("RUT")).toBeInTheDocument()
-        expect(within(datos).getByText("Socio desde")).toBeInTheDocument()
-        expect(within(datos).getByRole("region", { name: "Distribución de capital" })).toBeInTheDocument()
-        expect(screen.getByRole("region", { name: "Participación histórica" })).toBeInTheDocument()
-        expect(screen.queryByText("Capital suscrito")).not.toBeInTheDocument()
+        expect(screen.getByRole("region", { name: "Distribución de capital" })).toBeInTheDocument()
+        expect(screen.getByText("Capital suscrito")).toBeInTheDocument()
+        expect(screen.getByText("Utilidades retenidas")).toBeInTheDocument()
+        expect(screen.getByRole("region", { name: "Evolución de la participación" })).toBeInTheDocument()
     })
     it("error con reintento", async () => {
         const refetch = vi.fn()

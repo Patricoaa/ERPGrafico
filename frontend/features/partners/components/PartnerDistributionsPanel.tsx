@@ -3,13 +3,12 @@
 import { useMemo } from "react"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { distributionPartnerEntity, distributionLineToRow, partnerProfitViews, toDistributionSearchRow, type DistributionPartnerSearchRow } from "../entity-view/distributionPartner.entity"
-import { distributionPartnerActions } from "./distributionPartnerActions"
 import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useProfitDistributions } from "../hooks"
 
 /**
- * Pestaña Utilidades: las resoluciones de distribución de utilidades en las que participa el socio,
- * con su reparto (bruto, retiros provisorios compensados, neto y destino) y lo ya pagado; cada fila abre la distribución.
+ * Distribuciones de utilidades en las que participa el socio, con su reparto (neto, destino y lo ya pagado);
+ * el ejercicio abre la distribución. La comparten el perfil del usuario socio y la ficha del socio.
  */
 export function PartnerDistributionsPanel({ partnerId }: { partnerId: number }) {
     const { distributions, isLoading, error, refetch } = useProfitDistributions()
@@ -27,20 +26,19 @@ export function PartnerDistributionsPanel({ partnerId }: { partnerId: number }) 
         { pagination: { mode: "client", pageSize: 10 } },
     )
     return (
-        <div className="h-full min-h-0 flex flex-col gap-3">
-            <Collection.Root
-                collection={collection}
-                query={query}
-                actions={distributionPartnerActions.forCollection({ onViewDistribution: id => openEntity?.("contacts.profitdistributionresolution", id) })}
-            >
-                <Collection.Toolbar />
-                <Collection.View
-                    table={partnerProfitViews.table}
-                    emptyTitle="Sin utilidades"
-                    emptyDescription="Este socio no participa en ninguna resolución de distribución de utilidades."
-                    onResetFilters={() => void search.clearAll()}
-                />
-            </Collection.Root>
-        </div>
+        <Collection.Root
+            collection={collection}
+            query={query}
+            onOpen={openEntity ? (row) => { if (row.resolution) openEntity("contacts.profitdistributionresolution", row.resolution.id) } : undefined}
+        >
+            <Collection.Toolbar />
+            <Collection.View
+                table={partnerProfitViews.table}
+                pager="pages"
+                emptyTitle="Sin utilidades"
+                emptyDescription="Este socio no participa en ninguna resolución de distribución de utilidades."
+                onResetFilters={() => void search.clearAll()}
+            />
+        </Collection.Root>
     )
 }
