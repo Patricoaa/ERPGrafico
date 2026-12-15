@@ -3,9 +3,12 @@
 from core.documents import DocumentType, DocumentTypeRegistry, Link, relation_provider
 from core.documents.details import display, join
 
-DocumentTypeRegistry.register(DocumentType(
-    label="billing.invoice", detail=lambda inv: join(display(inv, "dte_type"), display(inv, "payment_method")),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="billing.invoice",
+        detail=lambda inv: join(display(inv, "dte_type"), display(inv, "payment_method")),
+    )
+)
 
 NOTE_ROLES = {"NOTA_CREDITO": "credit_note", "NOTA_DEBITO": "debit_note"}
 
@@ -25,8 +28,31 @@ def invoice_relations(invoice):
     for payment in invoice.payments.select_related("terminal_batch").all():
         yield Link("settlement", "incoming", "payment", payment, amount=payment.amount)
         if payment.terminal_batch_id:
-            yield Link("association", "incoming", "terminal_batch", payment.terminal_batch, is_dependency=False)
+            yield Link(
+                "association",
+                "incoming",
+                "terminal_batch",
+                payment.terminal_batch,
+                is_dependency=False,
+            )
     for allocation in invoice.payment_allocations.select_related("treasury_movement"):
-        yield Link("settlement", "incoming", "payment", allocation.treasury_movement, amount=allocation.amount)
+        yield Link(
+            "settlement",
+            "incoming",
+            "payment",
+            allocation.treasury_movement,
+            amount=allocation.amount,
+        )
     if invoice.journal_entry_id:
         yield Link("posting", "outgoing", "journal_entry", invoice.journal_entry)
+    # Factura de comisiones de terminal (ADR-0224): sus abonos. El asiento que cancela la
+    # puente tiene la factura como origen y el marco ya lo enlaza.
+    for settlement in invoice.terminal_settlements.all():
+        yield Link(
+            "reference",
+            "incoming",
+            "terminal_settlement",
+            settlement,
+            amount=settlement.commission_amount,
+            is_dependency=False,
+        )

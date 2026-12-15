@@ -106,6 +106,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/treasury/components/ConfirmTerminalSettlementModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/components/ManualTerminalSettlementModal.tsx": { kind: "operation", form: "selection" },
     "features/treasury/components/ResolveReversedSaleModal.tsx": { kind: "operation", form: "action" },
+    "features/treasury/components/CommissionInvoiceModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/components/TerminalBatchSelectionModal.tsx": { kind: "operation", form: "selection" },
     "features/treasury/components/TerminalSyncModal.tsx": { kind: "operation", form: "action" },
     "features/treasury/loans/LoanDetailModal.tsx": { kind: "host" },

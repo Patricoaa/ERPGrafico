@@ -105,6 +105,7 @@ export const TERMINAL_SETTLEMENTS_KEYS = {
     details: () => [...TERMINAL_SETTLEMENTS_KEYS.all, 'detail'] as const,
     detail: (id: number) => [...TERMINAL_SETTLEMENTS_KEYS.details(), id] as const,
     unsettledSales: () => [...TERMINAL_SETTLEMENTS_KEYS.all, 'unsettled-sales'] as const,
+    invoicePreview: () => [...TERMINAL_SETTLEMENTS_KEYS.all, 'invoice-preview'] as const,
 }
 
 export const TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS = {

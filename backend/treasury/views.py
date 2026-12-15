@@ -101,6 +101,9 @@ from .serializers import (
     TerminalSettlementConfirmSerializer,
     TerminalSettlementDetailSerializer,
     TerminalSettlementFilterSerializer,
+    TerminalSettlementInvoicePeriodSerializer,
+    TerminalSettlementInvoicePreviewSerializer,
+    TerminalSettlementInvoiceSerializer,
     TerminalSettlementManualSerializer,
     TerminalSettlementReopenSerializer,
     TerminalSettlementSerializer,
@@ -119,8 +122,10 @@ from .services import BankStatementService, TerminalBatchService, TreasuryServic
 from .terminal_settlement_service import (
     cancel_settlement,
     confirm_settlement,
+    create_commission_invoice_from_request,
     create_manual_settlement,
     dismiss_adjustment,
+    invoice_preview,
     reopen_settlement,
     resolve_reversed_sale,
 )
@@ -2123,6 +2128,8 @@ class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
         "cancel": "treasury.cancel_terminalsettlement",
         "reopen": "treasury.reopen_terminalsettlement",
         "manual": "treasury.add_terminalsettlement",
+        "invoice_preview": ("treasury.view_terminalsettlement",),
+        "invoice": "billing.add_invoice",
         "unsettled_sales": ("treasury.view_terminalsettlement", "treasury.view_terminalsale"),
     }
 
@@ -2182,6 +2189,24 @@ class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
             notes=v.get("notes", ""),
         )
         return Response(self._detail(settlement).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["get"], url_path="invoice-preview")
+    def invoice_preview(self, request):
+        """Totales del mes (por fecha de abono) para cuadrar contra el DTE de comisiones."""
+        period = TerminalSettlementInvoicePeriodSerializer(data=request.query_params)
+        period.is_valid(raise_exception=True)
+        p = period.validated_data
+        totals = invoice_preview(p["provider"], p["year"], p["month"])
+        return Response(TerminalSettlementInvoicePreviewSerializer(totals).data)
+
+    @action(detail=False, methods=["post"])
+    def invoice(self, request):
+        """Registra el DTE mensual de comisiones y cancela la puente de los abonos del mes."""
+        data = TerminalSettlementInvoiceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        result = create_commission_invoice_from_request(v, request.user)
+        return Response(result, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["get"], url_path="unsettled-sales")
     def unsettled_sales(self, request):

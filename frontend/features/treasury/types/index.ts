@@ -899,6 +899,9 @@ export interface TerminalSettlement {
     cancelled_at: string | null
     /** Incidencias abiertas en la mesa de ajustes. */
     open_adjustments: number
+    /** Factura mensual de comisiones que lo incluye (fase 4); null si falta facturarlo. */
+    supplier_invoice: number | null
+    supplier_invoice_number: string | null
 }
 
 export interface TerminalSalePayout {
@@ -1017,4 +1020,29 @@ export interface TerminalSyncRunFilters {
 export interface ManualSyncPayload {
     start_date?: string
     end_date?: string
+}
+
+/** Mes a facturar de un proveedor: abonos confirmados cuyo depósito cae en el mes. */
+export interface TerminalSettlementInvoicePeriod {
+    provider: number
+    year: number
+    month: number
+}
+
+/** Totales del mes para cuadrar contra el DTE de comisiones. */
+export interface TerminalSettlementInvoicePreview {
+    count: number
+    /** Σ comisión con IVA que TUU descontó: el saldo de la cuenta puente. */
+    commission: string
+    commission_net: string
+    commission_vat: string
+}
+
+export interface TerminalSettlementInvoiceResult {
+    invoice_id: number
+    number: string
+    settlements: number
+    commission: string
+    /** Total del DTE − comisiones descontadas: saldo que queda con el proveedor. */
+    difference: string
 }

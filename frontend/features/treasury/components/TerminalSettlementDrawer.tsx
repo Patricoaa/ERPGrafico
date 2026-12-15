@@ -29,6 +29,8 @@ export interface TerminalSettlementDrawerProps {
  * Confirmar (borrador completo) es la acción principal; anular va en el menú (un automático en
  * borrador no se anula: se recalcula solo).
  */
+const INVOICED_REASON = "El abono ya está en una factura de comisiones: anule esa factura antes"
+
 export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSettlementDrawerProps) {
     const { settlement, isLoading, isError } = useTerminalSettlement(id)
     const { cancelSettlement, isCancelling, reopenSettlement, isReopening } = useTerminalSettlementMutations()
@@ -42,6 +44,7 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
     const canReopen = can("treasury.reopen_terminalsettlement")
     const isDraft = settlement?.status === "DRAFT"
     const cancellable = settlement?.status === "CONFIRMED" || (isDraft && settlement?.source === "MANUAL")
+    const invoiced = Boolean(settlement?.supplier_invoice)
 
     const primaryAction = settlement && isDraft ? {
         id: "confirm",
@@ -58,10 +61,12 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
         label: "Reabrir abono",
         icon: RotateCcw,
         onClick: () => setReopenOpen(true),
-        disabled: !canReopen || isReopening || settlement.movement_reconciled,
+        disabled: !canReopen || isReopening || settlement.movement_reconciled || invoiced,
         disabledReason: !canReopen
             ? "No tienes permiso para reabrir abonos"
-            : "El ingreso está conciliado con la cartola: deshaga la conciliación primero",
+            : invoiced
+                ? INVOICED_REASON
+                : "El ingreso está conciliado con la cartola: deshaga la conciliación primero",
     }] : []
     const cancelAction = settlement && cancellable ? [{
         id: "cancel",
@@ -69,8 +74,8 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
         icon: Ban,
         destructive: true,
         onClick: () => setCancelOpen(true),
-        disabled: !canCancel || isCancelling,
-        disabledReason: "No tienes permiso para anular abonos",
+        disabled: !canCancel || isCancelling || invoiced,
+        disabledReason: invoiced ? INVOICED_REASON : "No tienes permiso para anular abonos",
     }] : []
     const actions = [...reopenAction, ...cancelAction]
 
@@ -172,6 +177,13 @@ function TerminalSettlementDetailBody({ settlement }: { settlement: TerminalSett
                     <Stat title="Confirmado" value={`${formatDate(settlement.confirmed_at, true)}${settlement.confirmed_by_name ? ` · ${settlement.confirmed_by_name}` : ""}`} plain />
                 )}
                 {settlement.payment_method_name && <Stat title="Método de depósito" value={settlement.payment_method_name} plain />}
+                {settlement.status === "CONFIRMED" && (
+                    <Stat
+                        title="Factura de comisiones"
+                        value={settlement.supplier_invoice_number ? `Folio ${settlement.supplier_invoice_number}` : "Sin facturar"}
+                        plain
+                    />
+                )}
                 {settlement.cancelled_at && (
                     <Stat title="Anulado" value={`${formatDate(settlement.cancelled_at, true)}${settlement.cancelled_by_name ? ` · ${settlement.cancelled_by_name}` : ""}`} plain />
                 )}

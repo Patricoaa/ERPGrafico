@@ -2256,11 +2256,16 @@ class TerminalSettlementSerializer(serializers.ModelSerializer):
             "confirmed_at",
             "cancelled_at",
             "open_adjustments",
+            "supplier_invoice",
+            "supplier_invoice_number",
         ]
         read_only_fields = fields
 
     # Anotado por el selector (incidencias abiertas en la mesa de ajustes).
     open_adjustments = serializers.IntegerField(read_only=True, default=0)
+    supplier_invoice_number = serializers.CharField(
+        source="supplier_invoice.number", read_only=True, default=None
+    )
 
 
 class TerminalSalePayoutSerializer(serializers.ModelSerializer):
@@ -2340,6 +2345,29 @@ class TerminalSettlementCancelSerializer(serializers.Serializer):
 
 class TerminalSettlementReopenSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
+
+
+class TerminalSettlementInvoicePeriodSerializer(serializers.Serializer):
+    provider = serializers.PrimaryKeyRelatedField(queryset=PaymentTerminalProvider.objects.all())
+    year = serializers.IntegerField(min_value=2000, max_value=2100)
+    month = serializers.IntegerField(min_value=1, max_value=12)
+
+
+class TerminalSettlementInvoicePreviewSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    commission = serializers.DecimalField(max_digits=14, decimal_places=0)
+    commission_net = serializers.DecimalField(max_digits=14, decimal_places=0)
+    commission_vat = serializers.DecimalField(max_digits=14, decimal_places=0)
+
+
+class TerminalSettlementInvoiceSerializer(TerminalSettlementInvoicePeriodSerializer):
+    """DTE mensual de comisiones: el neto y el IVA se copian del documento."""
+
+    number = serializers.CharField(max_length=50)
+    date = serializers.DateField()
+    total_net = serializers.DecimalField(max_digits=14, decimal_places=0, min_value=1)
+    total_tax = serializers.DecimalField(max_digits=14, decimal_places=0, min_value=0)
+    document_attachment = serializers.FileField(required=False, allow_null=True)
 
 
 class TerminalSettlementManualSerializer(serializers.Serializer):

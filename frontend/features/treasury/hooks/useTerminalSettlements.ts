@@ -10,7 +10,7 @@ import { treasuryApi } from '../api/treasuryApi'
 import { MOVEMENTS_KEYS, PAYMENTS_KEYS, TERMINAL_SALES_KEYS, TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS, TERMINAL_SETTLEMENTS_KEYS } from './queryKeys'
 import type {
     ResolveReversedSalePayload, TerminalSettlementAdjustmentFilters, TerminalSettlementFilters,
-    TerminalSettlementManualPayload, UnsettledTerminalSalesFilters,
+    TerminalSettlementInvoicePeriod, TerminalSettlementManualPayload, UnsettledTerminalSalesFilters,
 } from '../types'
 
 function cleanParams<T extends object>(filters: T): T {
@@ -65,6 +65,18 @@ export function useUnsettledTerminalSales(filters: UnsettledTerminalSalesFilters
     return { sales: data?.results ?? [], totalCount: data?.count ?? 0, isLoading: params !== null && isLoading, isError }
 }
 
+/** Totales del mes a facturar (abonos confirmados sin factura, por fecha de abono). */
+export function useTerminalSettlementInvoicePreview(period: TerminalSettlementInvoicePeriod | null) {
+    const { data, isLoading, isError } = useQuery({
+        queryKey: [...TERMINAL_SETTLEMENTS_KEYS.invoicePreview(), period],
+        queryFn: ({ signal }) => treasuryApi.getTerminalSettlementInvoicePreview(period as TerminalSettlementInvoicePeriod, signal),
+        enabled: period !== null,
+        staleTime: staleTime.standard,
+    })
+
+    return { preview: data, isLoading: period !== null && isLoading, isError }
+}
+
 /** Confirmar, anular y registrar a mano abonos. */
 export function useTerminalSettlementMutations() {
     const queryClient = useQueryClient()
@@ -108,6 +120,15 @@ export function useTerminalSettlementMutations() {
         onError: (err) => showApiError(err, 'No se pudo reabrir el abono'),
     })
 
+    const createInvoice = useMutation({
+        mutationFn: (formData: FormData) => treasuryApi.createTerminalSettlementInvoice(formData),
+        onSuccess: (result) => {
+            onChanged()
+            toast.success(`Factura ${result.number} registrada con ${result.settlements} abono(s)`)
+        },
+        onError: (err) => showApiError(err, 'No se pudo registrar la factura de comisiones'),
+    })
+
     const createManual = useMutation({
         mutationFn: (payload: TerminalSettlementManualPayload) => treasuryApi.createManualTerminalSettlement(payload),
         onSuccess: () => {
@@ -124,6 +145,8 @@ export function useTerminalSettlementMutations() {
         isCancelling: cancel.isPending,
         reopenSettlement: reopen.mutateAsync,
         isReopening: reopen.isPending,
+        createInvoice: createInvoice.mutateAsync,
+        isCreatingInvoice: createInvoice.isPending,
         createManualSettlement: createManual.mutateAsync,
         isCreatingManual: createManual.isPending,
     }

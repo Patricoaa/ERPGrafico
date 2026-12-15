@@ -353,6 +353,15 @@ def terminal_settlement_relations(settlement):
         yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
     if settlement.journal_entry_id:
         yield Link("posting", "outgoing", "journal_entry", settlement.journal_entry)
+    if settlement.supplier_invoice_id:
+        yield Link(
+            "reference",
+            "outgoing",
+            "invoice",
+            settlement.supplier_invoice,
+            is_dependency=False,
+            detail="Factura de comisiones",
+        )
     for adjustment in settlement.adjustments.all():
         yield Link(
             "correction",
