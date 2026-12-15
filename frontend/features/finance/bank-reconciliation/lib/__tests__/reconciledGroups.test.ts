@@ -10,7 +10,6 @@ function line(id: number, groupId?: number): BankStatementLine {
         reconciliation_group_data: groupId === undefined ? undefined : {
             id: groupId,
             movements: [],
-            batches: [],
             difference_amount: 0,
             difference_type: "",
             difference_type_display: "",

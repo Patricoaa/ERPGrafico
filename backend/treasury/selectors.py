@@ -741,7 +741,6 @@ class POSSelector:
                     "invoice__sale_order__customer",
                     "purchase_order__supplier",
                     "invoice__purchase_order__supplier",
-                    "terminal_batch",
                     "journal_entry",
                     "card_purchase_group__partner",
                     "bank_statement_line__statement",
@@ -1307,7 +1306,6 @@ MOVEMENT_SERIALIZER_RELATIONS = (
     "payment_method_new",
     "reconciled_by",
     "created_by",
-    "terminal_batch",
     "contact",
     "invoice__contact",
     "invoice__sale_order__customer",
@@ -1381,9 +1379,6 @@ class TreasuryMovementSelector:
             qs = qs.filter(amount__gte=amin)
         if amax := params.get("amount_max"):
             qs = qs.filter(amount__lte=amax)
-
-        if val_str := params.get("terminal_batch__isnull"):
-            qs = qs.filter(terminal_batch__isnull=(val_str.lower() == "true"))
 
         if provider := params.get("terminal_provider"):
             qs = qs.filter(
@@ -1535,9 +1530,6 @@ class BankStatementSelector:
 
     @staticmethod
     def get_partner_name(obj) -> str:
-        if obj.terminal_batch:
-            contact_prefix = obj.contact.name if obj.contact else "Liquidación"
-            return f"{contact_prefix} (Lote: {obj.terminal_batch.display_id})"
         if obj.contact:
             return obj.contact.name
         if obj.invoice:
@@ -1630,18 +1622,11 @@ class ReconciliationMatchSelector:
                 seen.add(m.id)
                 movements.append(m)
 
-        batches = sorted(
-            {m.terminal_batch for m in movements if m.terminal_batch is not None},
-            key=lambda b: b.id,
-        )
-        standalone_movements = [m for m in movements if m.terminal_batch is None]
-
-        from .serializers import TerminalBatchSerializer, TreasuryMovementSerializer
+        from .serializers import TreasuryMovementSerializer
 
         return {
             "id": match.id,
-            "movements": TreasuryMovementSerializer(standalone_movements, many=True).data,
-            "batches": TerminalBatchSerializer(batches, many=True).data,
+            "movements": TreasuryMovementSerializer(movements, many=True).data,
             "difference_amount": float(match.difference_amount),
             "difference_type": match.difference_reason,
             "difference_type_display": match.difference_reason,

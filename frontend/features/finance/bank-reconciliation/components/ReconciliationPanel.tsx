@@ -63,13 +63,6 @@ interface ReconciliationPanelProps {
     idleFooter: React.ReactNode
 }
 
-/** A suggested terminal batch: it is not one of the listed movements, so it is selected apart. */
-interface SelectedBatch {
-    id: number
-    name: string
-    amount: string
-}
-
 const UNDO_MS = 8000
 const PAGE_SIZE = 50
 /** The workbench is a modal: a record opened from it must cover it, not the page behind. */
@@ -88,7 +81,6 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const [view, setView] = useState("unreconciled")
     const [selectedLines, setSelectedLines] = useState<BankStatementLine[]>([])
     const [selectedPayments, setSelectedPayments] = useState<ReconciliationSystemItem[]>([])
-    const [selectedBatch, setSelectedBatch] = useState<SelectedBatch | null>(null)
     const [bankParams, setBankParams] = useState<QueryPaginationParams>({ page: 1, pageSize: PAGE_SIZE })
     const [systemParams, setSystemParams] = useState<QueryPaginationParams>({ page: 1, pageSize: PAGE_SIZE })
 
@@ -162,15 +154,14 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const clearSelection = useCallback(() => {
         setSelectedLines([])
         setSelectedPayments([])
-        setSelectedBatch(null)
     }, [])
 
     // ─── Totals ───────────────────────────────────────────────────────────────
 
     const lineTotal = safeSum(selectedLines.map(lineAmount))
-    const paymentTotal = safeSum([...selectedPayments, ...(selectedBatch ? [selectedBatch] : [])].map((p) => Math.abs(safeParseFloat(p.amount))))
+    const paymentTotal = safeSum(selectedPayments.map((p) => Math.abs(safeParseFloat(p.amount))))
     const difference = safeDifference(lineTotal, paymentTotal)
-    const paymentCount = selectedPayments.length + (selectedBatch ? 1 : 0)
+    const paymentCount = selectedPayments.length
     const excludedSelected = selectedLines.filter((line) => line.reconciliation_status === "EXCLUDED")
     const hasSelection = selectedLines.length > 0 || paymentCount > 0
     const canMatch = selectedLines.length > 0 && paymentCount > 0
@@ -191,7 +182,6 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
         const payload = {
             line_ids: selectedLines.map((l) => l.id),
             payment_ids: selectedPayments.map((p) => p.id),
-            ...(selectedBatch ? { batch_ids: [selectedBatch.id] } : {}),
             ...(force ? { difference_reason: diffType, notes: diffNotes } : {}),
         }
         const confirmPayload = force
@@ -259,27 +249,17 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
         if (!payment || !line) return
         setSelectedLines([line])
         setSelectedPayments([payment])
-        setSelectedBatch(null)
     }
 
     // ─── Suggestion for the selected line ─────────────────────────────────────
 
     const showsSuggestion = !!oneLine && oneLine.reconciliation_status !== "EXCLUDED" && paymentCount === 0 && suggestions.length > 0
     const suggestion: PaymentSuggestion | undefined = showsSuggestion ? suggestions[0] : undefined
-    const suggestedPayment = suggestion && !suggestion.is_batch && suggestion.payment_data
-        ? unreconciledPayments.find((p) => p.id === suggestion.payment_data?.id) ?? (suggestion.payment_data as ReconciliationSystemItem)
+    const suggestedPayment = suggestion?.payment_data
+        ? unreconciledPayments.find((p) => p.id === suggestion?.payment_data?.id) ?? (suggestion.payment_data as ReconciliationSystemItem)
         : null
-    const suggestedBatch: SelectedBatch | null = suggestion?.is_batch && suggestion.batch_data
-        ? {
-            id: suggestion.batch_data.id,
-            name: suggestion.batch_data.display_id || suggestion.batch_data.name || "Lote de terminal de cobro",
-            amount: suggestion.batch_data.net_amount ?? suggestion.difference,
-        }
-        : null
-    const suggestionName = suggestedBatch?.name ?? suggestedPayment?.contact_name ?? suggestedPayment?.display_id
-    const suggestionDetail = suggestedBatch
-        ? formatCurrency(safeParseFloat(suggestedBatch.amount))
-        : suggestedPayment
+    const suggestionName = suggestedPayment?.contact_name ?? suggestedPayment?.display_id
+    const suggestionDetail = suggestedPayment
             ? [
                 suggestedPayment.display_id,
                 suggestedPayment.date ? format(parseDateOnly(suggestedPayment.date), "dd MMM", { locale: es }) : null,
@@ -287,8 +267,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
             ].filter(Boolean).join(" · ")
             : ""
     const applySuggestion = () => {
-        if (suggestedBatch) setSelectedBatch(suggestedBatch)
-        else if (suggestedPayment) setSelectedPayments([suggestedPayment])
+        if (suggestedPayment) setSelectedPayments([suggestedPayment])
     }
 
     // ─── Collections ──────────────────────────────────────────────────────────
@@ -303,7 +282,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
             let typeLabel = deposit ? "Depósito" : "Retiro"
             if (item.movement_type === "TRANSFER") typeLabel = deposit ? "Transf. entrante" : "Transf. saliente"
             if (item.movement_type === "ADJUSTMENT") typeLabel = "Ajuste"
-            const suggested = suggestions.some((s) => (s.is_batch ? s.batch_data?.id === item.terminal_batch_id : s.payment_data?.id === item.id))
+            const suggested = suggestions.some((s) => s.payment_data?.id === item.id)
             return { ...item, deposit, typeLabel, suggested }
         }),
         [unreconciledPayments, suggestions, treasuryAccountId],
@@ -317,8 +296,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const paymentSelection = useMemo(() => ({
         state: Object.fromEntries(selectedPayments.map((p) => [String(p.id), true])),
         onChange: (next: Record<string, boolean>) => {
-            setSelectedBatch(null)
-            setSelectedPayments(unreconciledPayments.filter((p) => next[String(p.id)]))
+                setSelectedPayments(unreconciledPayments.filter((p) => next[String(p.id)]))
         },
     }), [selectedPayments, unreconciledPayments])
 
@@ -369,7 +347,6 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
         if (!wasOnly) setSelectedLines([line])
     }
     const togglePayment = (item: WorkbenchItemRow) => {
-        setSelectedBatch(null)
         setSelectedPayments((prev) => (prev.some((p) => p.id === item.id) ? prev.filter((p) => p.id !== item.id) : [...prev, item]))
     }
 

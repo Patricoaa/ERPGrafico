@@ -282,5 +282,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0221](0221-varios-codigos-de-barras-por-producto.md) | Un producto tiene varios códigos de barras, distintos de su SKU | Proposed |
 | [0222](0222-registro-por-documento-de-la-importacion-rcv.md) | La importación RCV registra qué hizo con cada documento; códigos `RCV` / `IRCV` | Proposed |
 | [0223](0223-los-datos-se-cargan-en-el-cliente.md) | Los datos se cargan en el cliente; el adelanto desde el servidor es una excepción medida (#547) | Proposed |
+| [0224](0224-abonos-de-terminal-semiautomaticos.md) | Abonos de terminal semiautomáticos, agrupados por ID de abono (#751) | Proposed |
+| [0225](0225-retiro-de-los-lotes-de-terminal.md) | Se retiran los lotes de terminal (`TerminalBatch`); los abonos los reemplazan (#751) | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

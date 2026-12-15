@@ -67,28 +67,18 @@ describe("ReconciliationPanel (ADR-0219)", () => {
         await user.click(await screen.findByRole("button", { name: "Deshacer" }))
         expect(m.unmatch).toHaveBeenCalledWith(1)
     })
-
-    it("envía un lote sugerido como lote, no como movimiento", async () => {
-        m.suggestions = [{ is_batch: true, batch_data: { id: 101, name: "Terminal", display_id: "LOTE-1", net_amount: "1000" }, difference: "0" }]
-        const user = setup()
-        await user.click(await screen.findByText("Transferencia Andes"))
-        await user.click(screen.getByRole("button", { name: "Usar sugerencia" }))
-        await user.click(screen.getByRole("button", { name: "Conciliar" }))
-
-        expect(m.groupMatch).toHaveBeenCalledWith({ payload: { line_ids: [1], payment_ids: [], batch_ids: [101] }, confirmPayload: {}, lineId: 1 })
-    })
 })
 
 describe("buildReconciledRows", () => {
     const movement = { id: 5, display_id: "ING-5", amount: "500", movement_type_display: "Depósito" }
 
     it("un solo movimiento queda en una fila que lo abre", () => {
-        const [row] = buildReconciledRows([{ key: "group-1", group: { id: 1, movements: [movement], batches: [], difference_amount: 0, difference_type: "OTHER", difference_type_display: "" }, lines: [{ ...line, credit: "500" }] }])
+        const [row] = buildReconciledRows([{ key: "group-1", group: { id: 1, movements: [movement], difference_amount: 0, difference_type: "OTHER", difference_type_display: "" }, lines: [{ ...line, credit: "500" }] }])
         expect(row).toMatchObject({ lineId: 1, amount: 500, difference: 0, target: { type: "payment", id: 5 }, children: [], state: { label: "Cuadrado" } })
     })
 
     it("un grupo con ajuste despliega sus partes", () => {
-        const [row] = buildReconciledRows([{ key: "group-2", group: { id: 2, movements: [movement], batches: [], difference_amount: -13, difference_type: "COMMISSION", difference_type_display: "", difference_journal_entry: 7 }, lines: [{ ...line, credit: "487" }] }])
+        const [row] = buildReconciledRows([{ key: "group-2", group: { id: 2, movements: [movement], difference_amount: -13, difference_type: "COMMISSION", difference_type_display: "", difference_journal_entry: 7 }, lines: [{ ...line, credit: "487" }] }])
         expect(row.state?.label).toBe("Con ajuste")
         expect(row.target).toBeNull()
         expect(row.children.map((c) => c.target)).toEqual([{ type: "payment", id: 5 }, { type: "journal_entry", id: 7 }])

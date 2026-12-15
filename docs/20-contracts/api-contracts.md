@@ -75,7 +75,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 
 > **Nota:** `pos-drafts/` expone `session_local_id` (N° temporal secuencial 1,2,3… por sesión POS) y `wizard_state.phaseId` (fase actual del checkout: `cart`|`customer`|`dte`|`manufacturing`|`delivery`|`payment`) en listado, detalle y endpoint `/sync/`. Único por sesión; se reinicia al cerrar.
 | `tax` | `/api/tax/` | `periods/`, `accounting-periods/`, `declarations/`, `payments/` |
-| `treasury` | `/api/treasury/` | `accounts/`, `movements/`, `payments/` (= movements), `statements/`, `statement-lines/`, `banks/`, `payment-methods/`, `checks/`, `loans/`, `loan-installments/`, `credit-lines/`, `card-statements/`, `pos-terminals/`, `terminal-batches/`, `terminal-settlements/`, `terminal-providers/`, `terminal-devices/`, `pos-sessions/`, `dashboard/`, `reconciliation-settings/` |
+| `treasury` | `/api/treasury/` | `accounts/`, `movements/`, `payments/` (= movements), `statements/`, `statement-lines/`, `banks/`, `payment-methods/`, `checks/`, `loans/`, `loan-installments/`, `credit-lines/`, `card-statements/`, `pos-terminals/`, `terminal-settlements/`, `terminal-providers/`, `terminal-devices/`, `pos-sessions/`, `dashboard/`, `reconciliation-settings/` |
 | `workflow` | `/api/workflow/` | `tasks/`, `notifications/`, `assignment-rules/`, `notification-rules/`, `settings/` |
 
 > **Prefijos de ruta:** los routers registran el **sustantivo real** de cada app (`orders/`, `entries/`, `moves/`, `periods/`, `statements/`, `declarations/`), no nombres largos estilo `journal-entries/`. El frontend mapea a su propia URL de navegación (que puede diferir, p.ej. `/inventory/stock-moves` en el navegador vs `/api/inventory/moves/` en la API).
@@ -884,7 +884,6 @@ GET/POST/PATCH/DELETE   /api/treasury/payment-methods/          métodos de pago
 GET/POST/PATCH/DELETE   /api/treasury/checks/                   cheques (CheckService: receive/issue)
 GET/POST/PATCH/DELETE   /api/treasury/credit-lines/             líneas de crédito (ADR-0049/0050)
 GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
-GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal (se retiran en la fase 4 de ADR-0224)
 GET                     /api/treasury/terminal-settlements/     abonos de terminal (ADR-0224); filtros `provider`, `status`, `source`, `date_from`, `date_to`. El detalle agrega `payouts` (pagos de venta), `payment_method`, `journal_entry`, `movement` y quién confirmó/anuló
 POST                    /api/treasury/terminal-settlements/{id}/confirm/   {payment_method?}: borrador completo → asiento (banco + puente de comisión contra CxC del terminal) y movimiento de ingreso. Exige `treasury.confirm_terminalsettlement`; sin método usa la cuenta de depósito del proveedor
 POST                    /api/treasury/terminal-settlements/{id}/cancel/    {reason}: confirmado (motivo obligatorio) o manual en borrador. Anula movimiento y revierte asiento; suelta los pagos. Exige `treasury.cancel_terminalsettlement`

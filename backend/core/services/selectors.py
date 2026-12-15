@@ -52,7 +52,7 @@ class CoreSelector:
             POSTerminal,
             ReconciliationMatch,
             ReconciliationSettings,
-            TerminalBatch,
+            TerminalSettlement,
             TreasuryAccount,
             TreasuryMovement,
         )
@@ -102,7 +102,7 @@ class CoreSelector:
             (Bank, "bank", "Banco"),
             (POSTerminal, "pos_terminal", "Terminal POS"),
             (POSSession, "pos_session", "Sesión POS"),
-            (TerminalBatch, "terminal_batch", "Lote de Terminal"),
+            (TerminalSettlement, "terminal_settlement", "Abono de Terminal"),
             (PaymentAllocation, "payment_allocation", "Imputación de Pago"),
             (PaymentMethod, "payment_method", "Método de Pago"),
             (PaymentTerminalProvider, "payment_terminal_provider", "Proveedor de Terminal"),
@@ -149,7 +149,9 @@ class CoreSelector:
         for m, t_slug, t_lbl in models:
             if not hasattr(m, "history"):
                 continue
-            for r in HistoricalRecordSerializer(m.history.select_related("history_user")[:limit], many=True).data:
+            for r in HistoricalRecordSerializer(
+                m.history.select_related("history_user")[:limit], many=True
+            ).data:
                 verb = (
                     "creó"
                     if r["history_type"] == "+"
@@ -157,9 +159,7 @@ class CoreSelector:
                     if r["history_type"] == "~"
                     else "eliminó"
                 )
-                obj_name = str(
-                    next((r.get(f) for f in _id_fields if r.get(f)), "")
-                )
+                obj_name = str(next((r.get(f) for f in _id_fields if r.get(f)), ""))
                 r.update(
                     {
                         "source": "history",

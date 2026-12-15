@@ -63,8 +63,8 @@ export const statementLineEntity = defineEntity<BankStatementLine>()((f) => ({
         ),
         matchedPayment: f.code(
             (l) => {
-                // The server sends the match as `reconciliation_group_data` (movements + terminal batches), never a single payment.
-                const refs = [...(l.reconciliation_group_data?.movements ?? []), ...(l.reconciliation_group_data?.batches ?? [])]
+                // The server sends the match as `reconciliation_group_data` (its movements), never a single payment.
+                const refs = (l.reconciliation_group_data?.movements ?? [])
                     .map((r) => r.display_id)
                     .filter((id): id is string => Boolean(id))
                 if (refs.length === 0) return null

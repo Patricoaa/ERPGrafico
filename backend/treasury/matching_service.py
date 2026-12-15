@@ -18,7 +18,6 @@ from .models import (
     BankStatement,
     BankStatementLine,
     ReconciliationSettings,
-    TerminalBatch,
     TreasuryMovement,
 )
 
@@ -171,66 +170,7 @@ class MatchingService:
         # Order by score descending and limit
         suggestions.sort(key=lambda x: x["score"], reverse=True)
 
-        # 3. Batch Suggestions (Specific for Terminal Settlements)
-        if is_inbound and len(suggestions) < limit:
-            batch_suggestions = MatchingService._suggest_batches(line, limit - len(suggestions))
-            suggestions.extend(batch_suggestions)
-
         return suggestions[:limit]
-
-    @staticmethod
-    def _suggest_batches(line: BankStatementLine, limit: int) -> List[Dict[str, Any]]:
-        """Busca lotes de terminales que coincidan con la línea de abono."""
-        line_amount = line.credit - line.debit
-
-        # Use configured date range
-        account = line.statement.treasury_account
-        settings = ReconciliationSettings.get_for_account(account)
-        lookback = settings.date_range_days
-
-        date_min = line.transaction_date - timedelta(days=lookback)
-        date_max = line.transaction_date + timedelta(days=lookback)
-
-        batches = TerminalBatch.objects.filter(
-            status=TerminalBatch.Status.SETTLED,
-            reconciliation_match__isnull=True,
-            net_amount__gte=line_amount * Decimal("0.95"),
-            net_amount__lte=line_amount * Decimal("1.05"),
-            sales_date__gte=date_min,
-            sales_date__lte=date_max,
-            provider__bank_treasury_account=line.statement.treasury_account,
-        )
-
-        suggestions = []
-        from .serializers import TerminalBatchSerializer
-
-        for b in batches[:limit]:
-            score = 60  # Base score for amount/date proximity
-            reasons = ["batch_match"]
-
-            diff = line_amount - b.net_amount
-            if diff == 0:
-                score += 30
-                reasons.append("exact_amount")
-
-            if (
-                b.terminal_reference
-                and line.reference
-                and b.terminal_reference.upper() in line.reference.upper()
-            ):
-                score += 10
-                reasons.append("reference_match")
-
-            suggestions.append(
-                {
-                    "batch_data": TerminalBatchSerializer(b).data,
-                    "score": min(score, 100),
-                    "reasons": reasons,
-                    "difference": diff,
-                    "is_batch": True,
-                }
-            )
-        return suggestions
 
     @staticmethod
     def suggest_lines_for_payment(payment_id: int, limit: int = 5) -> List[Dict[str, Any]]:
@@ -452,7 +392,6 @@ class MatchingService:
         user=None,
         difference_reason: Optional[str] = None,
         notes: Optional[str] = None,
-        batch_ids: Optional[List[int]] = None,
     ):
         """
         Crea un grupo de conciliación (N:M).
@@ -461,16 +400,8 @@ class MatchingService:
 
         lines = list(BankStatementLine.objects.filter(id__in=line_ids).select_for_update())
         payments = list(TreasuryMovement.objects.filter(id__in=movement_ids).select_for_update())
-        batches = []
-        if batch_ids:
-            batches = list(TerminalBatch.objects.filter(id__in=batch_ids).select_for_update())
-
-        if (
-            len(lines) != len(line_ids)
-            or len(payments) != len(movement_ids)
-            or (batch_ids and len(batches) != len(batch_ids))
-        ):
-            raise ValueError("Algunas líneas, pagos o lotes no existen")
+        if len(lines) != len(line_ids) or len(payments) != len(movement_ids):
+            raise ValueError("Algunas líneas o pagos no existen")
 
         # Validaciones de estado y consistencia
         is_all_abonos = all(line.credit > 0 for line in lines)
@@ -490,11 +421,9 @@ class MatchingService:
             )
 
         # Validación de sentido cruzado
-        if is_all_abonos and not (
-            is_all_inbound or (batches and all(b.net_amount > 0 for b in batches))
-        ):
+        if is_all_abonos and not is_all_inbound:
             raise ValueError(
-                "Los Abonos bancarios solo pueden conciliarse con Ingresos del sistema o Lotes de Terminal."
+                "Los Abonos bancarios solo pueden conciliarse con Ingresos del sistema."
             )
         if is_all_cargos and not is_all_outbound:
             raise ValueError(
@@ -518,12 +447,6 @@ class MatchingService:
                 p.is_pending_registration = False
                 p.save()
 
-        for b in batches:
-            if b.status == TerminalBatch.Status.RECONCILED:
-                raise ValueError(f"Lote {b.display_id} ya reconciliado")
-            if b.reconciliation_match_id:
-                raise ValueError(f"Lote {b.display_id} ya está en otra conciliación")
-
         # Create Group
         treasury_account = lines[0].statement.treasury_account
         group = ReconciliationMatch.objects.create(
@@ -544,12 +467,6 @@ class MatchingService:
             p.reconciliation_match = group
             p.save()
             total_payments_amount += abs(p.amount)
-
-        # Link Batches
-        for b in batches:
-            b.reconciliation_match = group
-            b.save()
-            total_payments_amount += b.net_amount
 
         # Calculate Difference — stored at group level (not distributed per line)
         difference = total_lines_amount - total_payments_amount
@@ -626,24 +543,6 @@ class MatchingService:
         BankStatementLine.objects.bulk_update(
             lines_in_group, ["reconciliation_status", "reconciled_at", "reconciled_by"]
         )
-
-        # Update All Terminal Batches in Group
-        for b in group.terminal_batches.all():
-            b.status = TerminalBatch.Status.RECONCILED
-            # Also set deposit_date to statement date if null
-            if not b.deposit_date:
-                b.deposit_date = line.transaction_date
-            b.bank_statement_line = line
-            b.save()
-
-            # Also reconcile the settlement movement if it exists
-            if hasattr(b, "settlement_movement") and b.settlement_movement:
-                sm = b.settlement_movement
-                sm.is_reconciled = True
-                sm.reconciled_at = now
-                sm.reconciled_by = user
-                sm.reconciliation_match = group
-                sm.save()
 
         # Update All TreasuryMovements in Group AND Handle Transfer if Accounts Differs
         for p in group.movements.all():
@@ -780,22 +679,7 @@ class MatchingService:
             ["reconciliation_match", "reconciliation_status", "reconciled_at"],
         )
 
-        # 3. TerminalBatches
-        for b in group.terminal_batches.all():
-            b.status = TerminalBatch.Status.SETTLED
-            b.reconciliation_match = None
-            b.bank_statement_line = None
-            b.save()
-
-            # Also un-reconcile the settlement movement if it exists
-            if hasattr(b, "settlement_movement") and b.settlement_movement:
-                sm = b.settlement_movement
-                sm.is_reconciled = False
-                sm.reconciled_at = None
-                sm.reconciliation_match = None
-                sm.save()
-
-        # 4. Delete Group
+        # 3. Delete Group
         group.delete()
 
         line.refresh_from_db()

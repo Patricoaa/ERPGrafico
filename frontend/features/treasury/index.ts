@@ -1,7 +1,7 @@
 // Re-export all treasury-related modules for convenient importing
 export {
-  TERMINALS_KEYS, BATCHES_KEYS, MOVEMENTS_KEYS, TREASURY_ACCOUNTS_KEYS,
-  PAYMENT_REFERENCES_KEYS, MONTHLY_INVOICES_KEYS, BANKS_KEYS, PAYMENT_METHODS_KEYS,
+  TERMINALS_KEYS, MOVEMENTS_KEYS, TREASURY_ACCOUNTS_KEYS,
+  PAYMENT_REFERENCES_KEYS, BANKS_KEYS, PAYMENT_METHODS_KEYS,
   TERMINAL_PROVIDERS_KEYS, TERMINAL_DEVICES_KEYS, PAYMENTS_KEYS, BANK_STATEMENTS_KEYS,
   CREDIT_LINES_KEYS, TERMINAL_SALES_KEYS, TERMINAL_SYNC_KEYS,
 } from './hooks/queryKeys'
@@ -15,7 +15,6 @@ export type {
   PaymentTerminalProviderUpdatePayload,
   PaymentTerminalDevice, PaymentTerminalDeviceCreatePayload,
   PaymentTerminalDeviceUpdatePayload,
-  TerminalBatch, TerminalBatchCreatePayload,
   TerminalSale, TerminalSaleDetail, TerminalSalesSummary, TerminalSalesSummaryFilters,
   TerminalSettlement, TerminalSettlementDetail, TerminalSettlementFilters, TerminalSettlementStatus,
   TerminalSettlementSource, TerminalSalePayout, TerminalSettlementAdjustment, TerminalSettlementAdjustmentKind,
@@ -31,7 +30,7 @@ export type {
   Bank, BankCreatePayload, BankUpdatePayload,
   PaymentMethodCreatePayload, PaymentMethodUpdatePayload,
   POSSession, TransferPayload, MovementCreatePayload,
-  MonthlyInvoicePayload, PaymentUpdatePayload,
+  PaymentUpdatePayload,
   PartnerCapitalInfo, ContactBrief,
   ApiErrorResponse, ApiError,
 } from './types'
@@ -40,7 +39,6 @@ export type { TreasuryAccountActionsCtx, TreasuryAccountRecord } from './treasur
 export { treasuryApi } from './api/treasuryApi'
 export { useProvisionAccount, useTreasuryAccounts } from './hooks/useTreasuryAccounts'
 export type { TreasuryAccountFilters } from './hooks/useTreasuryAccounts'
-export { useTerminalBatches } from './hooks/useTerminalBatches'
 export { useTerminalSales, useTerminalSalesSummary, useTerminalSale } from './hooks/useTerminalSales'
 export {
   useTerminalSettlements, useTerminalSettlement, useUnsettledTerminalSales, useTerminalSettlementMutations,
@@ -49,16 +47,13 @@ export {
 export {
   useTerminalSyncRuns, useTerminalSyncRun, useStartTerminalSync, useTerminalSyncSettings, useUpdateTerminalSyncSettings,
 } from './hooks/useTerminalSync'
-export { useTerminalBatchMutations } from './hooks/useTerminalBatchMutations'
 export { useTerminalProviders, useTerminalDevices } from './hooks/useTerminalProviders'
 export { terminalProviderApiKeyEntity, terminalProviderApiKeyViews } from './entity-view/terminalProviderApiKey.entity'
 export { useBanks, usePaymentMethods } from './hooks/useMasterData'
 export { useTreasuryMovements } from './hooks/useTreasuryMovements'
-export { useTerminalMovements } from './hooks/useTerminalMovements'
 export { usePaymentReference } from './hooks/usePayments'
 export { usePayment } from './hooks/usePayment'
 export { useTransfer } from './hooks/useTransfer'
-export { useMonthlyInvoice } from './hooks/useMonthlyInvoice'
 export { usePOSSession } from './hooks/usePOSSession'
 export { useSuppliers } from './hooks/useSuppliers'
 export { useAllBanksOverview } from './hooks/useAllBanksOverview'
@@ -81,7 +76,6 @@ export type { POSSessionSheetProps } from './components/POSSessionSheet'
 export { PaymentEditDrawer } from './components/PaymentEditDrawer'
 export { paymentActions } from './paymentActions'
 export { BankStatementSheet } from './components/BankStatementSheet'
-export { TerminalBatchesClientView } from './components/TerminalBatchesClientView'
 export { TerminalSalesClientView } from './components/TerminalSalesClientView'
 export { TerminalSaleDrawer } from './components/TerminalSaleDrawer'
 export { TerminalSettlementsClientView } from './components/TerminalSettlementsClientView'
@@ -95,9 +89,6 @@ export { TerminalSyncRunsClientView } from './components/TerminalSyncRunsClientV
 export { TerminalSyncRunDrawer } from './components/TerminalSyncRunDrawer'
 export type { TerminalSyncRunDrawerProps } from './components/TerminalSyncRunDrawer'
 export { PaymentHardwareClientView } from './components/PaymentHardwareClientView'
-/** @deprecated Use TerminalBatchSelectionModal */
-export { default as TerminalBatchForm } from './components/TerminalBatchSelectionModal'
-export { default as TerminalBatchSelectionModal } from './components/TerminalBatchSelectionModal'
 export { TransferDrawer } from './components/TransferDrawer'
 export { ProviderDrawer } from './components/ProviderDrawer'
 export { DeviceDrawer } from './components/DeviceDrawer'
@@ -108,7 +99,6 @@ export { BankDrawer } from './components/BankDrawer'
 export { PaymentMethodSelector } from './components/PaymentMethodSelector'
 export type { PaymentData, PaymentAllocation } from './components/PaymentMethodSelector'
 export { PaymentModal } from './components/PaymentModal'
-export { MonthlyInvoiceModal } from './components/MonthlyInvoiceModal'
 export { TreasuryAccountDrawer } from './components/TreasuryAccountDrawer'
 export { TreasuryAccountWizard } from './components/TreasuryAccountWizard'
 export { ChecksClientView } from './checks/ChecksClientView'

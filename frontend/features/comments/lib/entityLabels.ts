@@ -22,7 +22,6 @@ export const COMMENT_LABEL_BY_AUDIT_TYPE: Partial<Record<AuditEntityType, string
     purchase_return: "purchasing.purchasereturn",
     inventory_document: "inventory.inventorydocument",
     check: "treasury.check",
-    terminal_batch: "treasury.terminalbatch",
     profit_distribution: "contacts.profitdistributionresolution",
     user: "core.user",
     work_order: "production.workorder",

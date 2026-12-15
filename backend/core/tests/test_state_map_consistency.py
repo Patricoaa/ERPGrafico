@@ -30,7 +30,6 @@ STATE_MAP_ENTITIES = {
     "Payroll": ("hr", "payroll"),
     "BankStatement": ("treasury", "bankstatement"),
     "POSSession": ("treasury", "possession"),
-    "TerminalBatch": ("treasury", "terminalbatch"),
     "TerminalSettlement": ("treasury", "terminalsettlement"),
     "TerminalSettlementAdjustment": ("treasury", "terminalsettlementadjustment"),
     "Subscription": ("inventory", "subscription"),

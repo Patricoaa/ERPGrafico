@@ -125,7 +125,6 @@ const TYPE_TO_LABEL: Record<string, string> = {
   credit_line: 'treasury.creditline',
   check: 'treasury.check',
   credit_card_statement: 'treasury.creditcardstatement',
-  terminal_batch: 'treasury.terminalbatch',
   treasury_account: 'treasury.treasuryaccount',
   terminal: 'treasury.terminal',
   terminal_provider: 'treasury.terminalprovider',

@@ -3,11 +3,9 @@
  *
  * Sub-entidades cubiertas:
  *   - Terminal              (TERMINALS_KEYS)
- *   - TerminalBatch         (BATCHES_KEYS)
  *   - TreasuryMovement      (MOVEMENTS_KEYS)
  *   - TreasuryAccount       (TREASURY_ACCOUNTS_KEYS)
  *   - PaymentReference      (PAYMENT_REFERENCES_KEYS)
- *   - MonthlyInvoice        (MONTHLY_INVOICES_KEYS)
  *   - Bank                  (BANKS_KEYS — master data, sin detalle/edit)
  *   - PaymentMethod         (PAYMENT_METHODS_KEYS — master data)
  *
@@ -19,12 +17,6 @@ export const TERMINALS_KEYS = {
     lists: () => [...TERMINALS_KEYS.all, 'list'] as const,
     details: () => [...TERMINALS_KEYS.all, 'detail'] as const,
     detail: (id: number) => [...TERMINALS_KEYS.details(), id] as const,
-}
-
-export const BATCHES_KEYS = {
-    all: ['terminal-batches'] as const,
-    list: () => [...BATCHES_KEYS.all, 'list'] as const,
-    detail: (id: number) => [...BATCHES_KEYS.all, 'detail', id] as const,
 }
 
 export const MOVEMENTS_KEYS = {
@@ -41,11 +33,6 @@ import { MOVEMENTS_ROOT_KEY, PAYMENTS_ROOT_KEY } from '@/lib/query-roots'
 export const PAYMENT_REFERENCES_KEYS = {
     all: ['payment-references'] as const,
     list: () => [...PAYMENT_REFERENCES_KEYS.all, 'list'] as const,
-}
-
-export const MONTHLY_INVOICES_KEYS = {
-    all: ['monthly-invoices'] as const,
-    list: () => [...MONTHLY_INVOICES_KEYS.all, 'list'] as const,
 }
 
 export const BANKS_KEYS = {

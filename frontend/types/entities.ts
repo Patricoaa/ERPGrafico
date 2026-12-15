@@ -347,17 +347,6 @@ export interface TreasuryAccountRow {
     is_active: boolean
 }
 
-export interface TerminalBatchRow {
-    id: number
-    business_date: string
-    terminal: { id: number; name: string }
-    net_deposit: number | string
-    total_commission: number | string
-    status: string
-    batch_count?: number
-    deposit_account?: { id: number; name: string } | null
-}
-
 // ─── Workflow Types ──────────────────────────────────────
 
 export interface WorkflowRule {

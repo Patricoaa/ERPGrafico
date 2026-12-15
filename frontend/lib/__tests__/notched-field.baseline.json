@@ -34,11 +34,5 @@
     "line": 330,
     "rule": "R2",
     "snippet": "max-h-[200px] overflow-y-auto"
-  },
-  {
-    "file": "features/treasury/components/TerminalBatchSelectionModal.tsx",
-    "line": 190,
-    "rule": "R2",
-    "snippet": "max-h-[200px] overflow-y-auto space-y-1"
   }
 ]

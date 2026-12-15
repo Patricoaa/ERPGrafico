@@ -1,10 +1,9 @@
-import type { BankStatementLine, ReconciliationBatch, ReconciliationMovement } from "../types"
+import type { BankStatementLine, ReconciliationMovement } from "../types"
 
 /** Grupo de conciliación de una o más líneas bancarias (serializado por el backend). */
 export interface ReconGroupData {
     id: number
     movements: ReconciliationMovement[]
-    batches: ReconciliationBatch[]
     difference_amount: number
     difference_type: string
     difference_type_display: string
