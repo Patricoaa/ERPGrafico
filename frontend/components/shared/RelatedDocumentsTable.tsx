@@ -98,6 +98,7 @@ export const RELATED_ROLE_LABELS: Record<string, string> = {
     source_document: "Documento origen",
     fiscal_match: "Cuadre",
     import_run: "Importación",
+    missing_import: "Ausente desde",
     return: "Devolución",
     reverses: "Revierte a",
     reversal: "Reversión",

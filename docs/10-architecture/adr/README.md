@@ -280,5 +280,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0219](0219-mesa-de-conciliacion-en-modal.md) | La mesa de conciliación es un modal `2xl`; `Collection.Toolbar` admite `leading` (reemplaza el punto 5 de ADR-0112) | Proposed |
 | [0220](0220-wizard-de-compra-en-modal.md) | El wizard de compra es un modal; el paso de proveedor permite crear contactos (reemplaza en parte ADR-0143) | Proposed |
 | [0221](0221-varios-codigos-de-barras-por-producto.md) | Un producto tiene varios códigos de barras, distintos de su SKU | Proposed |
+| [0222](0222-registro-por-documento-de-la-importacion-rcv.md) | La importación RCV registra qué hizo con cada documento; códigos `RCV` / `IRCV` | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

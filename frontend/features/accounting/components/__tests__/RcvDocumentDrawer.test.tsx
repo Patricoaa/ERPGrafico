@@ -6,18 +6,17 @@ import type { RcvDocumentDetail } from "../../types"
 const m = vi.hoisted(() => ({
     doc: undefined as unknown,
     isError: false,
-    openEntity: vi.fn(),
 }))
 
 vi.mock("../../hooks/useRcvDocuments", () => ({
     useRcvDocument: () => ({ document: m.doc, isLoading: false, isError: m.isError }),
 }))
-vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),
-    useGlobalModalActions: () => ({ openEntity: m.openEntity }),
-}))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
+vi.mock("@/features/documents", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/documents")>(),
+    DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div>relations-tab {label} #{id}</div>,
+}))
 vi.mock("@/features/comments", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/comments")>(),
     EntitySidebar: () => null,
@@ -26,7 +25,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 import { RcvDocumentDrawer } from "../rcv/RcvDocumentDrawer"
 
 const doc: RcvDocumentDetail = {
-    id: 9, direction: "PURCHASES", company_rut: "11111111-1", period: "202610", dte_type: 33, dte_type_label: "Factura Electrónica",
+    id: 9, display_id: "RCV-9", direction: "PURCHASES", company_rut: "11111111-1", period: "202610", dte_type: 33, dte_type_label: "Factura Electrónica",
     folio: 4521, counterparty_rut: "76000000-0", counterparty_name: "Proveedor de Prueba", issue_date: "2026-10-05",
     received_at: "2026-10-06T10:00:00-03:00", acknowledged_at: null, operation_type: "", status: "Confirmada",
     acknowledgement: "Recibo otorgado por el receptor", service_indicator: null, exempt_amount: "0", net_amount: "10000",
@@ -41,7 +40,6 @@ const doc: RcvDocumentDetail = {
 beforeEach(() => {
     m.doc = doc
     m.isError = false
-    m.openEntity.mockClear()
 })
 
 describe("RcvDocumentDrawer", () => {
@@ -71,10 +69,10 @@ describe("RcvDocumentDrawer", () => {
         expect(screen.getByText("Octubre 2026")).toBeInTheDocument()
     })
 
-    it("enlaza a la importación que trajo el documento", async () => {
+    it("se nombra por su código y ofrece la pestaña Relaciones", () => {
         render(<RcvDocumentDrawer id={9} open onOpenChange={vi.fn()} />)
-        await userEvent.click(screen.getByRole("button", { name: "Importación Noviembre 2026" }))
-        expect(m.openEntity).toHaveBeenCalledWith("accounting.rcvimport", 5)
+        expect(screen.getByText("RCV-9")).toBeInTheDocument()
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Detalle", "Relaciones"])
     })
 
     it("avisa si el documento no vino en la última importación", () => {
@@ -91,18 +89,16 @@ describe("RcvDocumentDrawer", () => {
     })
 
     describe("Cuadre", () => {
-        it("con grupo muestra su estado y «Ver cuadre» abre tax.fiscalmatch", async () => {
+        it("muestra el estado del grupo sin botón: la ficha del cuadre se abre desde Relaciones", () => {
             m.doc = { ...doc, fiscal_match: { id: 21, status: "MISSING_ERP", status_display: "Falta en el ERP" } }
             render(<RcvDocumentDrawer id={9} open onOpenChange={vi.fn()} />)
             expect(screen.getByText("Falta en el ERP")).toBeInTheDocument()
-            await userEvent.click(screen.getByRole("button", { name: "Ver cuadre" }))
-            expect(m.openEntity).toHaveBeenCalledWith("tax.fiscalmatch", 21)
+            expect(screen.queryByRole("button", { name: "Ver cuadre" })).not.toBeInTheDocument()
         })
 
-        it("sin grupo muestra «Sin evaluar» y no ofrece «Ver cuadre»", () => {
+        it("sin grupo muestra «Sin evaluar»", () => {
             render(<RcvDocumentDrawer id={9} open onOpenChange={vi.fn()} />)
             expect(screen.getByText("Sin evaluar")).toBeInTheDocument()
-            expect(screen.queryByRole("button", { name: "Ver cuadre" })).not.toBeInTheDocument()
         })
 
         it("la vinculación y el registro en el ERP viven en la ficha del grupo, no aquí", () => {

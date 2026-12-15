@@ -17,6 +17,8 @@ from .rcv_serializers import (
     RCVDocumentFilterSerializer,
     RCVDocumentListSerializer,
     RCVDocumentSerializer,
+    RCVImportDocumentFilterSerializer,
+    RCVImportDocumentSerializer,
     RCVImportFilterSerializer,
     RCVImportListSerializer,
     RCVImportSerializer,
@@ -28,6 +30,7 @@ from .selectors import (
     rcv_document_detail_queryset,
     rcv_documents_queryset,
     rcv_import_detail_queryset,
+    rcv_import_documents_queryset,
     rcv_imports_queryset,
 )
 
@@ -54,7 +57,10 @@ class RCVImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
 
     pagination_class = StandardResultsSetPagination
     queryset = RCVImport.objects.none()
-    action_permissions = {"start": "accounting.add_rcvimport"}
+    action_permissions = {
+        "start": "accounting.add_rcvimport",
+        "documents": ("accounting.view_rcvimport", "accounting.view_rcvdocument"),
+    }
 
     def get_queryset(self):
         if self.action == "retrieve":
@@ -67,6 +73,15 @@ class RCVImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
 
     def get_serializer_class(self):
         return RCVImportSerializer if self.action == "retrieve" else RCVImportListSerializer
+
+    @action(detail=True, methods=["get"])
+    def documents(self, request, pk=None):
+        """Documentos de esta importación: nuevos, actualizados, sin cambios o faltantes."""
+        filters = RCVImportDocumentFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        rows = rcv_import_documents_queryset(self.get_object(), filters.validated_data)
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(RCVImportDocumentSerializer(page, many=True).data)
 
     @idempotent_endpoint(scope="accounting.rcv_import.manual")
     @action(detail=False, methods=["post"])

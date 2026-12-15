@@ -3,10 +3,19 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { RcvImportDetail } from "../../types"
 
-const m = vi.hoisted(() => ({ imp: undefined as unknown, isError: false }))
+const m = vi.hoisted(() => ({
+    imp: undefined as unknown,
+    isError: false,
+    documents: [] as unknown[],
+    filters: [] as { outcome?: string }[],
+}))
 
 vi.mock("../../hooks/useRcvImports", () => ({
     useRcvImport: () => ({ rcvImport: m.imp, isLoading: false, isError: m.isError }),
+    useRcvImportDocuments: (_id: number, filters: { outcome?: string }) => {
+        m.filters.push(filters)
+        return { page: { count: m.documents.length }, documents: m.documents, isLoading: false, isRefetching: false, isError: false, refetch: vi.fn() }
+    },
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
@@ -18,7 +27,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 import { RcvImportDrawer } from "../rcv/RcvImportDrawer"
 
 const imp: RcvImportDetail = {
-    id: 5, direction: "SALES", year: 2026, month: 10, period: "2026-10", trigger: "MANUAL", status: "SUCCESS",
+    id: 5, display_id: "IRCV-5", direction: "SALES", year: 2026, month: 10, period: "2026-10", trigger: "MANUAL", status: "SUCCESS",
     triggered_by: 1, triggered_by_name: "Ana Prueba",
     started_at: "2026-11-14T10:00:00-03:00", finished_at: "2026-11-14T10:01:05-03:00",
     error_code: "", error_message: "", warnings: ["El detalle del tipo 48 no cuadra con el resumen del SII."],
@@ -40,6 +49,8 @@ const imp: RcvImportDetail = {
 beforeEach(() => {
     m.imp = imp
     m.isError = false
+    m.documents = []
+    m.filters = []
 })
 
 describe("RcvImportDrawer", () => {
@@ -49,14 +60,16 @@ describe("RcvImportDrawer", () => {
         expect(screen.getByText("Solo resumen")).toBeInTheDocument()
     })
 
-    it("muestra el intento 'Sin cupo' con la key enmascarada", () => {
+    it("muestra el intento 'Sin cupo' con la key enmascarada", async () => {
         render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
+        await userEvent.click(screen.getByRole("button", { name: /Mostrar/ }))
         expect(screen.getByText("Sin cupo")).toBeInTheDocument()
         expect(screen.getByText("••••1111")).toBeInTheDocument()
     })
 
-    it("muestra estado, usuario, duración y los avisos en un banner", () => {
+    it("muestra estado, usuario, duración y los avisos en un banner", async () => {
         render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
+        await userEvent.click(screen.getByRole("button", { name: /Mostrar/ }))
         expect(screen.getByText("Exitosa con avisos")).toBeInTheDocument()
         expect(screen.getByText("Ana Prueba")).toBeInTheDocument()
         expect(screen.getByText("1:05")).toBeInTheDocument()
@@ -78,10 +91,25 @@ describe("RcvImportDrawer", () => {
         expect(screen.getByText(/"folio": 4521/)).toBeInTheDocument()
     })
 
-    it("se titula por período y dirección, sin pie ni botón de guardar (solo lectura)", () => {
+    it("se titula por su código, sin pie ni botón de guardar (solo lectura)", () => {
         render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText(/Importación .*2026/)).toBeInTheDocument()
+        expect(screen.getByText("IRCV-5")).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: /Guardar|Crear/ })).not.toBeInTheDocument()
+    })
+
+    it("Detalle lista los documentos con su resultado y filtra por él", async () => {
+        m.documents = [{ id: 9, display_id: "RCV-9", dte_type: 33, dte_type_label: "Factura", folio: 4521, counterparty_name: "Proveedor de Prueba", total_amount: "11900", outcome: "MISSING" }]
+        render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
+        await userEvent.click(screen.getByRole("tab", { name: "Detalle" }))
+        expect(screen.getByText("Proveedor de Prueba")).toBeInTheDocument()
+        await userEvent.click(screen.getByRole("radio", { name: "Actualizado" }))
+        expect(m.filters.at(-1)?.outcome).toBe("UPDATED")
+    })
+
+    it("Detalle avisa que las importaciones antiguas no registraban sus documentos", async () => {
+        render(<RcvImportDrawer id={5} open onOpenChange={vi.fn()} />)
+        await userEvent.click(screen.getByRole("tab", { name: "Detalle" }))
+        expect(screen.getByText("Sin registro por documento")).toBeInTheDocument()
     })
 
     it("si la carga falla muestra el error", () => {

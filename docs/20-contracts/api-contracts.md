@@ -156,6 +156,16 @@ Line fields de fabricación ([ADR-0204](../10-architecture/adr/0204-modo-de-cump
 
 Base: `/api/accounting/`
 
+### rcv-imports/ (RCVImport, ADR-0222)
+
+```
+GET    /api/accounting/rcv-imports/{id}/documents/?outcome=   documentos de la importación, paginado
+```
+
+`outcome`: `CREATED` | `UPDATED` | `UNCHANGED` | `MISSING` (400 si es otro). Cada fila: `id` (el del documento), `display_id`, `dte_type`, `dte_type_label`, `folio`, `counterparty_name`, `total_amount`, `outcome`. Exige `view_rcvimport` y `view_rcvdocument`. Las importaciones anteriores a ADR-0222 no tienen filas.
+
+Importaciones y documentos exponen `display_id` (`IRCV-{id}`, `RCV-{id}`). `updated_count` cuenta solo los documentos que cambiaron.
+
 ### rcv-documents/ (RCVDocument)
 
 ```

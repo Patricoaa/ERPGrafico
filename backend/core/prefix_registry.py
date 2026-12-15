@@ -73,6 +73,8 @@ class EntityPrefix(StrEnum):
 
     # ── Accounting ─────────────────────────────────────────────────────
     JOURNAL_ENTRY = "AS"
+    RCV_DOCUMENT = "RCV"
+    RCV_IMPORT = "IRCV"
     FISCAL_YEAR = "EJ"
     BUDGET = "BUD"
 

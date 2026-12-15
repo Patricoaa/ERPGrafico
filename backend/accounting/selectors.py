@@ -58,7 +58,9 @@ def account_subtree_totals() -> dict[int, tuple[Decimal, Decimal]]:
     One query over all accounts, whatever the list filters: a filtered list must not show
     partial parent totals.
     """
-    rows = Account.objects.values_list("id", "parent_id", "posted_debit_total", "posted_credit_total")
+    rows = Account.objects.values_list(
+        "id", "parent_id", "posted_debit_total", "posted_credit_total"
+    )
     own: dict[int, list[Decimal]] = {}
     parent_of: dict[int, int | None] = {}
     for pk, parent_id, debit, credit in rows:
@@ -97,7 +99,11 @@ def list_budgetable_accounts(*, account_types: str | None) -> QuerySet:
 
 
 def get_account_ledger(
-    *, account: Account, start_date: str | None, end_date: str | None, limit: int | None = None,
+    *,
+    account: Account,
+    start_date: str | None,
+    end_date: str | None,
+    limit: int | None = None,
     with_source: bool = True,
 ) -> dict:
     """
@@ -148,12 +154,8 @@ def get_account_ledger(
     full_count = items.count()
 
     windowed = items.annotate(
-        _cum_debit=Window(
-            Sum("debit"), order_by=[F("entry__date"), F("entry__id"), F("id")]
-        ),
-        _cum_credit=Window(
-            Sum("credit"), order_by=[F("entry__date"), F("entry__id"), F("id")]
-        ),
+        _cum_debit=Window(Sum("debit"), order_by=[F("entry__date"), F("entry__id"), F("id")]),
+        _cum_credit=Window(Sum("credit"), order_by=[F("entry__date"), F("entry__id"), F("id")]),
     )
     page_items = windowed[:page_size]
 
@@ -266,6 +268,18 @@ def rcv_imports_queryset(filters: dict) -> QuerySet[RCVImport]:
         if filters.get(field):
             qs = qs.filter(**{field: filters[field]})
     return _filter_period(qs, filters)
+
+
+def rcv_import_documents_queryset(rcv_import: RCVImport, filters: dict):
+    """Documentos de una importación con su resultado; los más recientes primero."""
+    qs = (
+        rcv_import.import_documents.select_related("document")
+        .defer("document__raw")
+        .order_by("-document__issue_date", "-document__folio", "-document_id")
+    )
+    if filters.get("outcome"):
+        qs = qs.filter(outcome=filters["outcome"])
+    return qs
 
 
 def rcv_import_detail_queryset() -> QuerySet[RCVImport]:

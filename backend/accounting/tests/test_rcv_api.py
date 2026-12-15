@@ -16,6 +16,7 @@ from accounting.models import (
     RCVDocument,
     RCVImport,
     RCVImportAttempt,
+    RCVImportDocument,
     RCVImportSummary,
     RCVSettings,
 )
@@ -474,9 +475,7 @@ def test_settings_fiscal_match_fields_writable(manager):
     body = r.json()
     assert body["fiscal_match_start_date"] == "2026-11-01"
     assert body["terminal_match_window_minutes"] == 30
-    bad = manager.patch(
-        SETTINGS_URL, {"terminal_match_window_minutes": 0}, format="json"
-    )
+    bad = manager.patch(SETTINGS_URL, {"terminal_match_window_minutes": 0}, format="json")
     assert bad.status_code == 400
 
 
@@ -486,6 +485,42 @@ def test_documents_filter_by_fiscal_match_status(reader):
     matched = _doc(imp, fiscal_match=_group("MATCHED"))
     _doc(imp, fiscal_match=_group("DIFF"))
     _doc(imp)
-    rows = reader.get("/api/accounting/rcv-documents/?fiscal_match_status=MATCHED").json()["results"]
+    rows = reader.get("/api/accounting/rcv-documents/?fiscal_match_status=MATCHED").json()[
+        "results"
+    ]
     assert [r["id"] for r in rows] == [matched.id]
     assert reader.get("/api/accounting/rcv-documents/?fiscal_match_status=NOPE").status_code == 400
+
+
+@pytest.mark.django_db
+def test_import_documents_lists_outcomes_and_filters(reader, django_assert_max_num_queries):
+    imp = _import()
+    for outcome in ["CREATED", "UPDATED", *["UNCHANGED"] * 6]:
+        RCVImportDocument.objects.create(rcv_import=imp, document=_doc(imp), outcome=outcome)
+    url = f"/api/accounting/rcv-imports/{imp.id}/documents/"
+
+    with django_assert_max_num_queries(10):
+        body = reader.get(url).json()
+
+    assert body["count"] == 8
+    assert body["results"][0]["display_id"].startswith("RCV-")
+    updated = reader.get(url, {"outcome": "UPDATED"}).json()
+    assert [r["outcome"] for r in updated["results"]] == ["UPDATED"]
+    assert reader.get(url, {"outcome": "NOPE"}).status_code == 400
+
+
+@pytest.mark.django_db
+def test_document_relations_link_its_imports(reader):
+    first = _import(month=9)
+    last = _import(month=10)
+    doc = _doc(first, last_import=last, missing_since_import=last)
+
+    r = reader.get(f"/api/core/documents/accounting.rcvdocument/{doc.id}/relations/")
+
+    assert r.status_code == 200, r.content
+    links = {(x["role"], x["target"]["display_id"]) for x in r.json()["relations"]}
+    assert links == {
+        ("import_run", f"IRCV-{first.id}"),
+        ("import_run", f"IRCV-{last.id}"),
+        ("missing_import", f"IRCV-{last.id}"),
+    }

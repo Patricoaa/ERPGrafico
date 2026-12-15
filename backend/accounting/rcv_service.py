@@ -41,6 +41,7 @@ from accounting.models import (
     RCVDocument,
     RCVImport,
     RCVImportAttempt,
+    RCVImportDocument,
     RCVImportSummary,
     RCVSettings,
 )
@@ -93,6 +94,9 @@ _UPDATE_FIELDS = (
     "missing_since_import",
     "updated_at",
 )
+
+# Lo que distingue un documento «actualizado»: ``raw`` queda fuera porque repite lo ya mapeado.
+_COMPARED_FIELDS = tuple(name for name in _DOC_FIELDS if name != "raw")
 
 DocKey = tuple[int, int, str]
 
@@ -549,6 +553,24 @@ def _save_summaries(
     return complete
 
 
+def _record_documents(
+    rcv_import: RCVImport,
+    created: list[RCVDocument],
+    seen: list[RCVDocument],
+    changed: set[int],
+    missing: list[RCVDocument],
+) -> None:
+    """Guarda qué pasó con cada documento de esta importación."""
+    Outcome = RCVImportDocument.Outcome
+    outcomes = [(d, Outcome.CREATED) for d in created]
+    outcomes += [(d, Outcome.UPDATED if d.pk in changed else Outcome.UNCHANGED) for d in seen]
+    outcomes += [(d, Outcome.MISSING) for d in missing]
+    RCVImportDocument.objects.filter(rcv_import=rcv_import).delete()
+    RCVImportDocument.objects.bulk_create(
+        [RCVImportDocument(rcv_import=rcv_import, document=d, outcome=o) for d, o in outcomes]
+    )
+
+
 @transaction.atomic
 def apply_report(rcv_import: RCVImport, report: NormalizedReport) -> None:
     """Guarda resúmenes, hace upsert de documentos y marca los ausentes."""
@@ -586,6 +608,7 @@ def apply_report(rcv_import: RCVImport, report: NormalizedReport) -> None:
     now = timezone.now()
     to_create: list[RCVDocument] = []
     to_update: list[RCVDocument] = []
+    changed: set[int] = set()
     for key, doc in documents.items():
         values = {name: getattr(doc, name) for name in _DOC_FIELDS}
         current = existing.get(key)
@@ -601,6 +624,12 @@ def apply_report(rcv_import: RCVImport, report: NormalizedReport) -> None:
                 )
             )
             continue
+        if (
+            current.period != period
+            or current.missing_since_import_id is not None
+            or any(getattr(current, name) != values[name] for name in _COMPARED_FIELDS)
+        ):
+            changed.add(current.pk)
         for name, value in values.items():
             setattr(current, name, value)
         current.period = period
@@ -611,6 +640,8 @@ def apply_report(rcv_import: RCVImport, report: NormalizedReport) -> None:
     RCVDocument.objects.bulk_create(to_create)
     if to_update:
         RCVDocument.objects.bulk_update(to_update, _UPDATE_FIELDS)
+
+    _record_documents(rcv_import, to_create, to_update, changed, absent if complete else [])
 
     missing_count = 0
     if complete:
@@ -624,7 +655,7 @@ def apply_report(rcv_import: RCVImport, report: NormalizedReport) -> None:
     rcv_import.warnings = warnings
     rcv_import.received_count = len(documents)
     rcv_import.created_count = len(to_create)
-    rcv_import.updated_count = len(to_update)
+    rcv_import.updated_count = len(changed)
     rcv_import.missing_count = missing_count
     rcv_import.save(
         update_fields=[

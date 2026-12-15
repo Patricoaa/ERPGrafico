@@ -15,6 +15,7 @@ from .models import (
     RCVDocument,
     RCVImport,
     RCVImportAttempt,
+    RCVImportDocument,
     RCVImportSummary,
     RCVSettings,
 )
@@ -35,6 +36,7 @@ class RCVDocumentListSerializer(serializers.ModelSerializer):
         model = RCVDocument
         fields = [
             "id",
+            "display_id",
             "direction",
             "company_rut",
             "period",
@@ -125,6 +127,7 @@ class RCVImportListSerializer(serializers.ModelSerializer):
         model = RCVImport
         fields = [
             "id",
+            "display_id",
             "direction",
             "year",
             "month",
@@ -199,6 +202,38 @@ class RCVImportAttemptSerializer(serializers.ModelSerializer):
 
     def get_masked_key(self, obj: RCVImportAttempt) -> str | None:
         return _masked(obj.api_key)
+
+
+class RCVImportDocumentSerializer(serializers.ModelSerializer):
+    """Fila de «Detalle» de una importación. ``id`` es el del documento, que es lo que se abre."""
+
+    id = serializers.IntegerField(source="document_id", read_only=True)
+    display_id = serializers.CharField(source="document.display_id", read_only=True)
+    dte_type = serializers.IntegerField(source="document.dte_type", read_only=True)
+    dte_type_label = serializers.CharField(source="document.dte_type_label", read_only=True)
+    folio = serializers.IntegerField(source="document.folio", read_only=True)
+    counterparty_name = serializers.CharField(source="document.counterparty_name", read_only=True)
+    total_amount = serializers.DecimalField(
+        source="document.total_amount", max_digits=14, decimal_places=0, read_only=True
+    )
+
+    class Meta:
+        model = RCVImportDocument
+        fields = [
+            "id",
+            "display_id",
+            "dte_type",
+            "dte_type_label",
+            "folio",
+            "counterparty_name",
+            "total_amount",
+            "outcome",
+        ]
+        read_only_fields = fields
+
+
+class RCVImportDocumentFilterSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=RCVImportDocument.Outcome.choices, required=False)
 
 
 class RCVImportSerializer(RCVImportListSerializer):
