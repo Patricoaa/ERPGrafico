@@ -187,6 +187,9 @@ COVERED: dict[str, tuple[str, str]] = {
     "treasury.views.TerminalSaleViewSet": (
         "core/tests/test_operation_list_queries.py", "/api/treasury/terminal-sales/"
     ),
+    "treasury.views.TerminalSettlementViewSet": (
+        "core/tests/test_operation_list_queries.py", "/api/treasury/terminal-settlements/"
+    ),
     "accounting.rcv_views.RCVDocumentViewSet": (
         "core/tests/test_operation_list_queries.py", "/api/accounting/rcv-documents/"
     ),

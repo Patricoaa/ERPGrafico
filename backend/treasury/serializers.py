@@ -21,6 +21,7 @@ from .models import (
     POSTerminal,
     ReconciliationSettings,
     TerminalSale,
+    TerminalSettlement,
     TerminalSyncRun,
     TerminalSyncRunSale,
     TerminalSyncSettings,
@@ -2155,6 +2156,7 @@ class TerminalSaleListSerializer(serializers.ModelSerializer):
             "instance",
             "card_brand",
             "card_issuer",
+            "card_type",
             "installment_count",
             "currency",
             "sale_amount",
@@ -2162,6 +2164,8 @@ class TerminalSaleListSerializer(serializers.ModelSerializer):
             "cashback_amount",
             "total_amount",
             "commission_amount",
+            "commission_net",
+            "commission_vat",
             "net_amount",
             "settlement_date",
             "settlement_id",
@@ -2214,3 +2218,37 @@ class TerminalSyncRunFilterSerializer(serializers.Serializer):
     provider = serializers.IntegerField(required=False, min_value=1)
     status = serializers.ChoiceField(choices=TerminalSyncRun.Status.choices, required=False)
     trigger = serializers.ChoiceField(choices=TerminalSyncRun.Trigger.choices, required=False)
+
+
+class TerminalSettlementFilterSerializer(serializers.Serializer):
+    provider = serializers.IntegerField(required=False)
+    status = serializers.ChoiceField(choices=TerminalSettlement.Status.choices, required=False)
+
+
+class TerminalSettlementSerializer(serializers.ModelSerializer):
+    provider_name = serializers.CharField(source="provider.name", read_only=True)
+
+    class Meta:
+        model = TerminalSettlement
+        fields = [
+            "id",
+            "display_id",
+            "provider",
+            "provider_name",
+            "external_id",
+            "source",
+            "status",
+            "settlement_date",
+            "gross_amount",
+            "commission_amount",
+            "commission_net",
+            "commission_vat",
+            "net_amount",
+            "sales_count",
+            "is_complete",
+            "has_installments",
+            "notes",
+            "confirmed_at",
+            "cancelled_at",
+        ]
+        read_only_fields = fields

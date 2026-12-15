@@ -24,6 +24,7 @@ from treasury.models import (
     BankStatementLine,
     Check,
     TerminalSale,
+    TerminalSettlement,
     TreasuryAccount,
     TreasuryMovement,
 )
@@ -131,6 +132,13 @@ def make_terminal_sale(n: int) -> None:
     )
 
 
+def make_terminal_settlement(n: int) -> None:
+    TerminalSettlement.objects.create(
+        provider=make_terminal_provider(name=f"Proveedor abono {n}"), external_id=str(n),
+        source=TerminalSettlement.Source.AUTO, settlement_date=date(2026, 3, 2),
+    )
+
+
 def make_rcv_document(n: int) -> None:
     rcv_import = RCVImport.objects.create(
         direction=RCVDocument._meta.get_field("direction").choices[0][0], year=2026, month=n,
@@ -155,6 +163,7 @@ LISTS = [
     ("/api/treasury/statement-lines/", make_statement),
     ("/api/treasury/checks/", make_check),
     ("/api/treasury/terminal-sales/", make_terminal_sale),
+    ("/api/treasury/terminal-settlements/", make_terminal_settlement),
     ("/api/accounting/rcv-documents/", make_rcv_document),
     ("/api/workflow/notifications/", make_notification),
 ]

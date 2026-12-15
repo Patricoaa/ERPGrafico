@@ -1,0 +1,70 @@
+---
+id: 0224
+title: Abonos de terminal semiautomáticos, agrupados por ID de abono
+status: Proposed
+date: 2026-12-15
+author: fullstack-team
+---
+
+# 0224 — Abonos de terminal semiautomáticos
+
+**Relacionado:** issue #751 (separado de #545), ADR-0138/0139 (cuadre fiscal con TUU), #528 (pagos parciales). **Cambia contrato:** API de tesorería (`terminal-settlements/` nueva; campos nuevos en `terminal-sales/`; `TerminalSale.payment_type` cambia de origen) y glosario.
+
+## Contexto
+
+El «lote» (`TerminalBatch`) se registra a mano: el usuario tipea bruto, comisión y neto, y elige un método de depósito aunque el proveedor ya tenga uno. TUU entrega por venta el ID de abono, la comisión y la fecha de abono (`TerminalSale`), pero `TerminalSale.settlement_id` es un texto suelto y el normalizador conserva solo la primera conciliación (`recs[0]`). Una venta en cuotas trae varias conciliaciones, cada una con su ID y su fecha.
+
+Los lotes registrados hasta hoy son datos de prueba: no hay nada que migrar.
+
+### Hechos verificados con datos reales (staging y portal de TUU, diciembre 2026)
+
+- `reconciliations[].amount` es el **bruto** de la venta (igual a `totalAmount`).
+- `amountCommission` (`TerminalSale.commission_amount`) **incluye el IVA**. Venta 600081514726 de $1.600: el portal muestra CMI $78 + IVA $15 = $93 y abono $1.507; staging la tiene con comisión 93 y neto 1507.
+- El depósito descuenta la comisión con IVA: el abono 21041687 depositó $286.988 = bruto $291.120 − Σ comisiones $4.132.
+- El reporte de sucursal clasifica por la tarjeta (`transactionType`: una tarjeta internacional llega como `CREDIT` o `PREPAID`), pero TUU cobra y factura esas ventas como débito, igual que el reporte general (`typeTransaction`).
+- La factura mensual de Haulmer de noviembre (Nº 2803924) pone como neto $54.742, que es Σ comisiones **con** IVA, y agrega IVA 19 % encima (total $65.143). Queda por aclarar con TUU o contabilidad si cobra IVA sobre IVA.
+- Todas las ventas observadas son de una cuota; no hay un caso real de cuotas.
+
+## Decisión
+
+1. **Abono (`TerminalSettlement`)** reemplaza al lote: el depósito de TUU al banco, identificado por `(proveedor, ID de abono)`. Los abonos manuales no tienen ID de TUU. Un abono anulado libera su ID (la unicidad excluye `CANCELLED`).
+2. **Pago de venta (`TerminalSalePayout`)**: una fila por conciliación de TUU (ID, cuota, fecha, monto bruto, parte de la comisión). El abono agrupa pagos, no ventas. `TerminalSale.settlement_*` queda como resumen de la primera conciliación.
+3. **Agrupación automática y repetible.** Tras cada sincronización, la tarea `rebuild_terminal_settlements` llama a `terminal_settlement_service.rebuild_settlements(provider, run_id)`:
+   - relee solo las ventas de esa sincronización y recalcula los abonos afectados, todos los borradores y los pagos sin abono o de abonos anulados;
+   - serializa los recálculos de un proveedor bloqueando su fila, y bloquea los abonos que escribe;
+   - solo escribe abonos `DRAFT` y con la guarda `status = DRAFT` en el UPDATE, así una confirmación concurrente nunca se pisa;
+   - un borrador que queda sin pagos (ventas anuladas o ID cambiado) se elimina;
+   - no toca pagos manuales (`external_id` vacío) ni pagos de abonos confirmados.
+4. **Montos:** bruto = Σ montos de sus pagos; comisión = Σ partes de comisión (con IVA); neto = bruto − comisión, que es lo que llega al banco. La comisión de una venta se reparte entre sus cuotas según el monto y el resto del redondeo va a la última, de modo que las partes suman la comisión. Si alguna venta no tiene comisión informada, `is_complete = false` y el abono no se puede confirmar. Si alguna venta va en cuotas, `has_installments = true`: el reparto queda por verificar hasta ver un caso real.
+5. **Desglose de IVA.** La API de TUU no lo entrega. Al importar, `TerminalSale.commission_net = round(comisión × 100 / (100 + tasa))` y `commission_vat = comisión − commission_net`, con la tasa de `AccountingSettings.default_vat_rate` (configurable). El abono guarda el mismo desglose sobre su total. El IVA **se reconoce con la factura mensual (el DTE manda)**: al confirmar, el asiento lleva la comisión con IVA a la cuenta puente de comisión del proveedor, sin separar IVA; la factura mensual reparte neto e IVA según el DTE y cancela la cuenta puente. El desglose del abono es informativo y sirve para cuadrar contra la factura.
+6. **Medio de pago.** `TerminalSale.payment_type` es el tipo con que TUU cobra (reporte general; respaldo: sucursal). El tipo según la tarjeta queda en `card_type`. Las ventas ya importadas se recalculan desde el crudo guardado (migración 0117).
+7. **Estados:** `DRAFT` (calculado, se recalcula) → `CONFIRMED` (una persona lo revisó contra la cuenta corriente; crea asiento y movimiento bancario; guarda método de depósito, asiento, movimiento, quién y cuándo) → `CANCELLED` (revierte asiento y movimiento, suelta los pagos; el recálculo puede volver a armar un borrador con el mismo ID). El modelo guarda historial.
+8. **Pagos después de confirmar.** Un pago que llega o cambia con el ID de un abono confirmado no se agrega a él: queda sin abono y con `is_late = true`, como diferencia para la mesa de ajustes.
+9. **Ventas anuladas** (`REVERSED`) y **efectivo** (sin ID de abono) no suman. Una venta anulada después de confirmar es una diferencia de la mesa de ajustes.
+10. **Registro manual:** un abono `MANUAL` cubre ventas concretas mediante pagos sin ID de TUU; el recálculo no los mueve.
+11. **Método de depósito:** el del proveedor (`default_deposit_account`), editable al confirmar.
+12. **Cuadre total de ventas** (RCV, sistema y TUU): solo advierte. Distinto de `is_complete`, que sí impide confirmar porque sin comisión no hay monto.
+13. **Diferencia entre TUU y el banco:** se resuelve en la conciliación bancaria y la mesa de ajustes, no editando el abono.
+
+## Fases
+
+1. Este ADR; modelos, desglose de IVA, clasificación por tipo de cobro, agrupación tras cada sincronización y API de solo lectura `GET /api/treasury/terminal-settlements/`.
+2. Confirmación y anulación (asiento a cuenta puente, movimiento bancario, permisos por acción), registro manual, interfaz «Abonos» y vínculo en Relacionados de la venta.
+3. Mesa de ajustes (pagos `is_late`, ventas anuladas tras confirmar, diferencias con el banco) y conciliación bancaria sobre abonos (`matching_service`).
+4. Factura mensual de comisiones desde abonos confirmados, con cuadre contra el DTE, y retiro de `TerminalBatch` (con su propio ADR de retiro de API).
+
+**Transición:** hasta la fase 4 la factura mensual solo suma lotes. Los abonos confirmados antes de la fase 4 no se facturan solos; como los datos actuales son de prueba, la fase 2 no se usa en producción hasta tener la fase 4.
+
+## Consecuencias
+
+- Un abono puede quedar incompleto durante días mientras TUU informa comisiones: es esperado, no un error.
+- Si TUU cambia el ID de abono de un pago, el pago se mueve en el recálculo mientras el abono sea borrador; si ya está confirmado, queda como diferencia.
+- `payment_type` deja de distinguir crédito y prepago en tarjetas que TUU cobra como débito; quien necesite el tipo de tarjeta usa `card_type`.
+- El desglose de IVA por venta puede diferir en un peso del portal; la cifra fiscal es la del DTE.
+
+## Alternativas consideradas
+
+- Agrupar ventas por `TerminalSale.settlement_id`: pierde las cuotas.
+- Migrar los lotes a abonos: son datos de prueba.
+- Bloquear la confirmación si el cuadre total no cierra: un descuadre ajeno al depósito frenaría el ingreso al banco.
+- Separar el IVA crédito al confirmar cada abono: duplica el IVA con la factura mensual o lo deja distinto del DTE.

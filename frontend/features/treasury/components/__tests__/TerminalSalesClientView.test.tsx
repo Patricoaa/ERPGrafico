@@ -43,10 +43,10 @@ const render = (ui: React.ReactElement) => rtlRender(<NuqsTestingAdapter searchP
 const sale: TerminalSale = {
     id: 1, display_id: "TCV-13347", provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
     sale_id: "13347", sequence_number: "", location_id: "", transaction_at: "2026-11-12T10:00:00-03:00",
-    status: "COMPLETED", raw_status: "Completed", payment_type: "CASH", document_type: 39, document_type_label: "Boleta Electrónica", dte_type: "BOLETA",
+    status: "COMPLETED", raw_status: "Completed", payment_type: "CASH", card_type: "", document_type: 39, document_type_label: "Boleta Electrónica", dte_type: "BOLETA",
     instance: null, card_brand: "", card_issuer: "", installment_count: null, currency: "CLP",
     sale_amount: "3200", tip_amount: "0", cashback_amount: "0", total_amount: "3200",
-    commission_amount: null, net_amount: null, settlement_date: null, settlement_id: null, settlement_amount: null,
+    commission_amount: null, commission_net: null, commission_vat: null, net_amount: null, settlement_date: null, settlement_id: null, settlement_amount: null,
     fiscal_match: { id: 4, status: "MISSING_ERP", status_display: "Falta en el ERP" },
 }
 

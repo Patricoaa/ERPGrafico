@@ -4095,6 +4095,16 @@ class TerminalSale(TimeStampedModel):
     card_bin = models.CharField(_("BIN"), max_length=16, blank=True)
     card_issuer = models.CharField(_("Emisor"), max_length=64, blank=True)
     card_origin = models.CharField(_("Origen tarjeta"), max_length=64, blank=True)
+    card_type = models.CharField(
+        _("Tipo de tarjeta"),
+        max_length=10,
+        choices=PaymentType.choices,
+        blank=True,
+        help_text=_(
+            "Tipo según la tarjeta (reporte de sucursal). Puede diferir del medio de pago, "
+            "que es el tipo con que el proveedor cobra comisión."
+        ),
+    )
     installment_type = models.CharField(_("Tipo de cuotas"), max_length=64, null=True, blank=True)
     installment_count = models.SmallIntegerField(_("Cuotas"), null=True, blank=True)
     acquirer_id = models.CharField(_("Adquirente"), max_length=64, null=True, blank=True)
@@ -4105,6 +4115,12 @@ class TerminalSale(TimeStampedModel):
     total_amount = models.DecimalField(_("Total"), max_digits=14, decimal_places=0, default=0)
     commission_amount = models.DecimalField(
         _("Comisión"), max_digits=14, decimal_places=0, null=True, blank=True
+    )
+    commission_net = models.DecimalField(
+        _("Comisión sin IVA"), max_digits=14, decimal_places=0, null=True, blank=True
+    )
+    commission_vat = models.DecimalField(
+        _("IVA de la comisión"), max_digits=14, decimal_places=0, null=True, blank=True
     )
     net_amount = models.DecimalField(
         _("Neto"), max_digits=14, decimal_places=0, null=True, blank=True
@@ -4194,3 +4210,178 @@ class TerminalSale(TimeStampedModel):
         if self.document_type is None:
             return None
         return SII_CODE_TO_DTE_TYPE.get(self.document_type)
+
+
+class TerminalSettlement(TimeStampedModel):
+    """Abono del proveedor de terminal al banco, agrupado por ID de abono (ADR-0224)."""
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", _("Borrador")
+        CONFIRMED = "CONFIRMED", _("Confirmado")
+        CANCELLED = "CANCELLED", _("Anulado")
+
+    class Source(models.TextChoices):
+        AUTO = "AUTO", _("Automático")
+        MANUAL = "MANUAL", _("Manual")
+
+    provider = models.ForeignKey(
+        PaymentTerminalProvider,
+        on_delete=models.PROTECT,
+        related_name="settlements",
+        verbose_name=_("Proveedor"),
+    )
+    external_id = models.CharField(
+        _("ID de abono"),
+        max_length=64,
+        blank=True,
+        help_text=_("ID de abono informado por el proveedor; vacío en abonos manuales."),
+    )
+    source = models.CharField(_("Origen"), max_length=10, choices=Source.choices)
+    status = models.CharField(_("Estado"), max_length=10, choices=Status.choices, default="DRAFT")
+    settlement_date = models.DateField(_("Fecha de abono"), db_index=True)
+    gross_amount = models.DecimalField(_("Monto bruto"), max_digits=14, decimal_places=0, default=0)
+    commission_amount = models.DecimalField(
+        _("Comisión con IVA"), max_digits=14, decimal_places=0, default=0
+    )
+    commission_net = models.DecimalField(
+        _("Comisión sin IVA"), max_digits=14, decimal_places=0, default=0
+    )
+    commission_vat = models.DecimalField(
+        _("IVA de la comisión"), max_digits=14, decimal_places=0, default=0
+    )
+    net_amount = models.DecimalField(_("Monto abonado"), max_digits=14, decimal_places=0, default=0)
+    sales_count = models.PositiveIntegerField(_("Ventas"), default=0)
+    is_complete = models.BooleanField(
+        _("Completo"),
+        default=False,
+        help_text=_("Falso mientras alguna venta del abono no tenga comisión informada."),
+    )
+    has_installments = models.BooleanField(
+        _("Incluye cuotas"),
+        default=False,
+        help_text=_("Alguna venta se abona en cuotas: el reparto de comisión está por verificar."),
+    )
+    notes = models.TextField(_("Notas"), blank=True)
+
+    # Confirmación (fase 2): se llenan al confirmar y quedan fijos.
+    payment_method = models.ForeignKey(
+        "PaymentMethod",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlements",
+        verbose_name=_("Método de depósito"),
+    )
+    journal_entry = models.ForeignKey(
+        "accounting.JournalEntry",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlements",
+        verbose_name=_("Asiento"),
+    )
+    movement = models.ForeignKey(
+        "TreasuryMovement",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlements",
+        verbose_name=_("Movimiento bancario"),
+    )
+    confirmed_at = models.DateTimeField(_("Confirmado el"), null=True, blank=True)
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Confirmado por"),
+    )
+    cancelled_at = models.DateTimeField(_("Anulado el"), null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Anulado por"),
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = _("Abono de Terminal")
+        verbose_name_plural = _("Abonos de Terminal")
+        ordering = ["-settlement_date", "-id"]
+        constraints = [
+            # Un abono anulado libera su ID: el recálculo puede volver a armarlo.
+            models.UniqueConstraint(
+                fields=["provider", "external_id"],
+                condition=~models.Q(external_id="") & ~models.Q(status="CANCELLED"),
+                name="uniq_terminal_settlement_provider_ext_id",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Abono {self.external_id or self.pk} ({self.settlement_date})"
+
+    @property
+    def display_id(self):
+        return f"ABO-{self.pk}"
+
+
+class TerminalSalePayout(TimeStampedModel):
+    """Una conciliación de TUU de una venta: ID de abono, fecha, cuota y monto."""
+
+    sale = models.ForeignKey(
+        TerminalSale,
+        on_delete=models.CASCADE,
+        related_name="payouts",
+        verbose_name=_("Venta"),
+    )
+    settlement = models.ForeignKey(
+        TerminalSettlement,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="payouts",
+        verbose_name=_("Abono"),
+    )
+    external_id = models.CharField(
+        _("ID de abono"),
+        max_length=64,
+        blank=True,
+        help_text=_("Vacío en pagos de abonos manuales; el recálculo no los toca."),
+    )
+    installment_number = models.PositiveSmallIntegerField(_("N° de cuota"), default=1)
+    payment_date = models.DateField(_("Fecha de abono"), null=True, blank=True)
+    amount = models.DecimalField(_("Monto bruto"), max_digits=14, decimal_places=0, default=0)
+    commission = models.DecimalField(
+        _("Comisión con IVA"),
+        max_digits=14,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        help_text=_("Parte de la comisión de la venta que corresponde a este pago."),
+    )
+    is_late = models.BooleanField(
+        _("Llegó después de confirmar"),
+        default=False,
+        help_text=_(
+            "Su ID de abono ya está confirmado: es una diferencia para la mesa de ajustes."
+        ),
+    )
+
+    class Meta:
+        verbose_name = _("Pago de Venta de Terminal")
+        verbose_name_plural = _("Pagos de Ventas de Terminal")
+        ordering = ["payment_date", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sale", "external_id", "installment_number"],
+                name="uniq_terminal_payout_sale_ext_inst",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Pago {self.external_id} cuota {self.installment_number}"
