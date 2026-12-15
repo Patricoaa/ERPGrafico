@@ -501,7 +501,7 @@ class ProductSerializer(EditLockDetailMixin, ListPriceFieldsMixin, serializers.M
     def validate(self, data):
         from .validators import ProductValidator
 
-        return ProductValidator.validate(data)
+        return ProductValidator.validate(data, self.instance)
 
     def run_validation(self, data=empty):
         from .validators import ProductValidator
@@ -849,7 +849,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     def validate(self, data):
         from .validators import ProductValidator
 
-        return ProductValidator.validate(data)
+        return ProductValidator.validate(data, self.instance)
 
     def to_internal_value(self, data):
         from .validators import ProductValidator
