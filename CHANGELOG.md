@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.268](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.267...v0.4.268) (2026-12-15)
+
+
+### 📚 Documentation
+
+* **adr:** 0223, los datos se cargan en el cliente por defecto ([#547](https://github.com/Patricoaa/ERPGrafico/issues/547)) ([9fa1439](https://github.com/Patricoaa/ERPGrafico/commit/9fa1439595e78f826b85f0929c8bf06a45c39aa2))
+
+
+### ⚙️ Refactors
+
+* **frontend:** los datos se cargan en el cliente en las nueve rutas (ADR-0223, [#547](https://github.com/Patricoaa/ERPGrafico/issues/547)) ([2ab17b4](https://github.com/Patricoaa/ERPGrafico/commit/2ab17b46a5b71862f247b113ad07673b66632176))
+
 ### [0.4.267](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.266...v0.4.267) (2026-12-15)
 
 
