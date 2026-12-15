@@ -314,6 +314,11 @@ const TerminalSettlementDrawer = dynamic(
     { ssr: false, loading: () => skeleton("abono de terminal de cobro") }
 )
 
+const TerminalSettlementAdjustmentDrawer = dynamic(
+    () => import("@/features/treasury").then((m) => m.TerminalSettlementAdjustmentDrawer),
+    { ssr: false, loading: () => skeleton("ajuste de abono") }
+)
+
 const TerminalSyncRunDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.TerminalSyncRunDrawer),
     { ssr: false, loading: () => skeleton("importación de ventas TUU") }
@@ -781,6 +786,13 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
     "treasury.terminalsettlement": ({ id, open, onOpenChange }) => (
         <TerminalSettlementDrawer
+            id={id}
+            open={open}
+            onOpenChange={onOpenChange}
+        />
+    ),
+    "treasury.terminalsettlementadjustment": ({ id, open, onOpenChange }) => (
+        <TerminalSettlementAdjustmentDrawer
             id={id}
             open={open}
             onOpenChange={onOpenChange}

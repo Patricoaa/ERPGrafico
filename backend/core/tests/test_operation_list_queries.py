@@ -24,7 +24,9 @@ from treasury.models import (
     BankStatementLine,
     Check,
     TerminalSale,
+    TerminalSalePayout,
     TerminalSettlement,
+    TerminalSettlementAdjustment,
     TreasuryAccount,
     TreasuryMovement,
 )
@@ -200,6 +202,37 @@ def make_terminal_settlement(n: int) -> None:
     )
 
 
+def make_terminal_settlement_adjustment(n: int) -> None:
+    provider = make_terminal_provider(name=f"Proveedor ajuste {n}")
+    settlement = TerminalSettlement.objects.create(
+        provider=provider,
+        external_id=str(n),
+        source=TerminalSettlement.Source.AUTO,
+        status=TerminalSettlement.Status.CONFIRMED,
+        settlement_date=date(2026, 3, 2),
+    )
+    sale = TerminalSale.objects.create(
+        provider=provider,
+        natural_key=f"aj{n}",
+        serial_number="S",
+        sale_id=f"aj{n}",
+        sequence_number=str(n),
+        payment_type=TerminalSale.PaymentType.DEBIT,
+        status=TerminalSale.Status.REVERSED,
+        transaction_at=timezone.make_aware(datetime(2026, 3, 2, 12)),
+    )
+    payout = TerminalSalePayout.objects.create(
+        sale=sale, settlement=settlement, external_id=str(n), amount=1000
+    )
+    TerminalSettlementAdjustment.objects.create(
+        provider=provider,
+        settlement=settlement,
+        payout=payout,
+        kind=TerminalSettlementAdjustment.Kind.REVERSED_SALE,
+        amount=1000,
+    )
+
+
 def make_rcv_document(n: int) -> None:
     rcv_import = RCVImport.objects.create(
         direction=RCVDocument._meta.get_field("direction").choices[0][0],
@@ -239,6 +272,7 @@ LISTS = [
     ("/api/treasury/checks/", make_check),
     ("/api/treasury/terminal-sales/", make_terminal_sale),
     ("/api/treasury/terminal-settlements/", make_terminal_settlement),
+    ("/api/treasury/terminal-settlement-adjustments/", make_terminal_settlement_adjustment),
     ("/api/accounting/rcv-documents/", make_rcv_document),
     ("/api/workflow/notifications/", make_notification),
 ]

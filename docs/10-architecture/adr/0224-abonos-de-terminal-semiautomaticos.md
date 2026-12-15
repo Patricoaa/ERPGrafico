@@ -50,10 +50,18 @@ Los lotes registrados hasta hoy son datos de prueba: no hay nada que migrar.
 
 1. Este ADR; modelos, desglose de IVA, clasificación por tipo de cobro, agrupación tras cada sincronización y API de solo lectura `GET /api/treasury/terminal-settlements/`.
 2. Confirmación y anulación (asiento a cuenta puente, movimiento bancario, permisos por acción), registro manual, interfaz «Abonos» y vínculo en Relacionados de la venta.
-3. Mesa de ajustes (pagos `is_late`, ventas anuladas tras confirmar, diferencias con el banco) y conciliación bancaria sobre abonos (`matching_service`).
+3. Mesa de ajustes (pagos `is_late`, ventas anuladas tras confirmar) y conciliación bancaria sobre abonos. Las diferencias con el banco siguen en la conciliación (`DifferenceService`).
 4. Factura mensual de comisiones desde abonos confirmados, con cuadre contra el DTE, y retiro de `TerminalBatch` (con su propio ADR de retiro de API).
 
 **Fase 2, como quedó:** el movimiento de un abono vigente no se anula desde tesorería (`assert_not_owned`), solo anulando el abono. Prefijo `ABO-`. Los pagos de un abono manual llevan `external_id` vacío; si TUU informa después el mismo pago, el recálculo no lo duplica (la venta ya está cubierta). La venta muestra en Relacionados su abono (`terminal_settlement`) y el abono sus ventas, su movimiento y su asiento. La pestaña «Lotes» sigue hasta la fase 4 porque de ahí sale la factura mensual.
+
+**Fase 3, como quedó (decisiones del usuario, 2026-12-15):**
+
+- *Conciliación bancaria:* no hay camino propio. El ingreso de un abono confirmado lleva `transaction_number` = ID de abono de TUU y contacto = proveedor, así que la sugerencia existente lo puntúa por monto, fecha, ID y glosa. Los lotes conservan su camino hasta la fase 4.
+- *Pago tardío* (`LATE_PAYOUT`): se resuelve **reabriendo** el abono (confirmado → borrador): se anula el ingreso, se revierte el asiento y el abono se recalcula en el acto con lo que informa TUU; luego se confirma de nuevo. Solo si su ingreso no está conciliado (hay que deshacer la conciliación antes).
+- *Venta anulada tras abonar* (`REVERSED_SALE`): anular el cobro con tarjeta ya devolvió la venta a la CxC del terminal, y el abono también la descargó, así que la CxC queda negativa: es un saldo **a favor de TUU**, que lo descuenta de un depósito posterior. Se resuelve indicando en qué abono confirmado lo descontó: asiento Debe CxC del terminal / Haber banco y un egreso del banco por lo descontado, que se concilia junto al ingreso de ese abono. Si TUU devuelve o no la comisión de esa venta queda sin modelar hasta verlo en datos reales.
+- Un abono con ajustes ya contabilizados (como afectado o como abono del descuento) no se reabre ni se anula. Un abono reabierto que queda sin pagos se anula en vez de borrarse.
+- La mesa vive en la pestaña «Ajustes» de Terminal de cobro; prefijo `AJA-`.
 
 **Transición:** hasta la fase 4 la factura mensual solo suma lotes. Los abonos confirmados antes de la fase 4 no se facturan solos; como los datos actuales son de prueba, la fase 2 no se usa en producción hasta tener la fase 4.
 

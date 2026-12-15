@@ -25,6 +25,11 @@ class TreasuryConfig(AppConfig):
                     ("reverse_creditcardstatement", "Puede reversar tarjeta de crédito"),
                     ("confirm_terminalsettlement", "Puede confirmar abono de terminal"),
                     ("cancel_terminalsettlement", "Puede anular abono de terminal"),
+                    ("reopen_terminalsettlement", "Puede reabrir abono de terminal"),
+                    (
+                        "resolve_terminalsettlementadjustment",
+                        "Puede resolver ajustes de abonos de terminal",
+                    ),
                 ],
             )
         except ImportError:

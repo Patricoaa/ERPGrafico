@@ -890,6 +890,10 @@ POST                    /api/treasury/terminal-settlements/{id}/confirm/   {paym
 POST                    /api/treasury/terminal-settlements/{id}/cancel/    {reason}: confirmado (motivo obligatorio) o manual en borrador. Anula movimiento y revierte asiento; suelta los pagos. Exige `treasury.cancel_terminalsettlement`
 POST                    /api/treasury/terminal-settlements/manual/         {provider, settlement_date, sales[], commission_amount?, notes?} → 201, borrador `MANUAL`. Exige `treasury.add_terminalsettlement`
 GET                     /api/treasury/terminal-settlements/unsettled-sales/   ventas con tarjeta completadas sin abono vigente; `provider` obligatorio, `date_from`, `date_to`; paginado como `terminal-sales/`
+POST                    /api/treasury/terminal-settlements/{id}/reopen/    {reason}: confirmado → borrador. Revierte asiento y movimiento; un automático se recalcula. 400 si su ingreso está conciliado o tiene ajustes contabilizados. Exige `treasury.reopen_terminalsettlement`. Listado y detalle de abonos traen `open_adjustments`; el detalle, `movement_reconciled`
+GET                     /api/treasury/terminal-settlement-adjustments/     mesa de ajustes (ADR-0224 fase 3); filtros `provider`, `status`, `kind`, `settlement`
+POST                    /api/treasury/terminal-settlement-adjustments/{id}/resolve/   {applied_settlement, amount?, notes?}: venta anulada descontada por TUU en ese abono confirmado → asiento (Debe CxC terminal / Haber banco) y egreso del banco con `transaction_number` = ID TUU. Exige `treasury.resolve_terminalsettlementadjustment`
+POST                    /api/treasury/terminal-settlement-adjustments/{id}/dismiss/   {notes}: cierra sin contabilidad. Mismo permiso
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal (lectura: `has_api_key`, `masked_key`, `used_this_month`, ADR-0199)
 DELETE                  /api/treasury/terminal-providers/{id}/api-key/   quita la API key (exige `change_paymentterminalprovider`; el tipo no cambia, ADR-0198)
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal

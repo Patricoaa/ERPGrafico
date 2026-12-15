@@ -87,6 +87,8 @@ export const STATUS_MAP: Record<string, StatusStyle> = {
     DISPUTED:       { label: 'Disputado',    intent: 'destructive' },
     EXCLUDED:       { label: 'Excluido',     intent: 'neutral' },
     OPEN:           { label: 'Abierto',      intent: 'success' },
+    RESOLVED:       { label: 'Resuelto',     intent: 'success' },
+    DISMISSED:      { label: 'Descartado',   intent: 'neutral' },
     CLOSED:         { label: 'Cerrado',      intent: 'info' },
     CLOSING:        { label: 'En Cierre',    intent: 'warning' },
     UNDER_REVIEW:   { label: 'En Revisión',  intent: 'warning' },

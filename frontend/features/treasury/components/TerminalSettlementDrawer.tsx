@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { Ban, Check, FileText } from "lucide-react"
+import { Ban, Check, FileText, RotateCcw } from "lucide-react"
 import { ActionConfirmModal, FormStack, Metric, MetricStrip, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
@@ -31,13 +31,15 @@ export interface TerminalSettlementDrawerProps {
  */
 export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSettlementDrawerProps) {
     const { settlement, isLoading, isError } = useTerminalSettlement(id)
-    const { cancelSettlement, isCancelling } = useTerminalSettlementMutations()
+    const { cancelSettlement, isCancelling, reopenSettlement, isReopening } = useTerminalSettlementMutations()
     const { can } = useAuth()
     const [confirmOpen, setConfirmOpen] = useState(false)
     const [cancelOpen, setCancelOpen] = useState(false)
+    const [reopenOpen, setReopenOpen] = useState(false)
 
     const canConfirm = can("treasury.confirm_terminalsettlement")
     const canCancel = can("treasury.cancel_terminalsettlement")
+    const canReopen = can("treasury.reopen_terminalsettlement")
     const isDraft = settlement?.status === "DRAFT"
     const cancellable = settlement?.status === "CONFIRMED" || (isDraft && settlement?.source === "MANUAL")
 
@@ -51,7 +53,17 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
             ? "No tienes permiso para confirmar abonos"
             : "Faltan comisiones de algunas ventas: espere la próxima importación",
     } : null
-    const actions = settlement && cancellable ? [{
+    const reopenAction = settlement?.status === "CONFIRMED" ? [{
+        id: "reopen",
+        label: "Reabrir abono",
+        icon: RotateCcw,
+        onClick: () => setReopenOpen(true),
+        disabled: !canReopen || isReopening || settlement.movement_reconciled,
+        disabledReason: !canReopen
+            ? "No tienes permiso para reabrir abonos"
+            : "El ingreso está conciliado con la cartola: deshaga la conciliación primero",
+    }] : []
+    const cancelAction = settlement && cancellable ? [{
         id: "cancel",
         label: "Anular abono",
         icon: Ban,
@@ -60,6 +72,7 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
         disabled: !canCancel || isCancelling,
         disabledReason: "No tienes permiso para anular abonos",
     }] : []
+    const actions = [...reopenAction, ...cancelAction]
 
     return (
         <>
@@ -93,6 +106,25 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
             )}
             {settlement && (
                 <ActionConfirmModal
+                    open={reopenOpen}
+                    onOpenChange={setReopenOpen}
+                    title={`Reabrir abono ${settlement.display_id}`}
+                    description="Se anula el ingreso al banco y se revierte el asiento. El abono vuelve a borrador, se recalcula con lo que informa TUU (pagos tardíos, ventas anuladas) y hay que confirmarlo de nuevo."
+                    variant="warning"
+                    confirmText="Reabrir abono"
+                    requireReason
+                    onConfirm={async (reason) => {
+                        setReopenOpen(false)
+                        try {
+                            await reopenSettlement({ id: settlement.id, reason: reason ?? "" })
+                        } catch {
+                            // The hook toasts the error.
+                        }
+                    }}
+                />
+            )}
+            {settlement && (
+                <ActionConfirmModal
                     open={cancelOpen}
                     onOpenChange={setCancelOpen}
                     title={`Anular abono ${settlement.display_id}`}
@@ -119,7 +151,6 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
 function TerminalSettlementDetailBody({ settlement }: { settlement: TerminalSettlementDetail }) {
     const status = terminalSettlementStatus(settlement.status)
     const completeness = terminalSettlementCompleteness(settlement)
-    const lateCount = settlement.payouts.filter((p) => p.is_late).length
     const missing = settlement.payouts.filter((p) => p.commission === null).length
 
     return (
@@ -149,9 +180,9 @@ function TerminalSettlementDetailBody({ settlement }: { settlement: TerminalSett
                         {missing === 1 ? "A una venta" : `A ${missing} ventas`} le falta la comisión: el abono no se puede confirmar hasta que la informe TUU.
                     </Section.Note>
                 )}
-                {lateCount > 0 && (
+                {settlement.open_adjustments > 0 && (
                     <Section.Note>
-                        {lateCount === 1 ? "Un pago llegó" : `${lateCount} pagos llegaron`} después de confirmar el abono y no está en su asiento. Revíselo en la mesa de ajustes.
+                        {settlement.open_adjustments === 1 ? "Tiene una incidencia abierta" : `Tiene ${settlement.open_adjustments} incidencias abiertas`} en la mesa de ajustes (pagos tardíos o ventas anuladas tras abonar). Véalas en la pestaña Relaciones.
                     </Section.Note>
                 )}
                 {settlement.has_installments && (

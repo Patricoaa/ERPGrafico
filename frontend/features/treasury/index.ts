@@ -18,7 +18,8 @@ export type {
   TerminalBatch, TerminalBatchCreatePayload,
   TerminalSale, TerminalSaleDetail, TerminalSalesSummary, TerminalSalesSummaryFilters,
   TerminalSettlement, TerminalSettlementDetail, TerminalSettlementFilters, TerminalSettlementStatus,
-  TerminalSettlementSource, TerminalSalePayout, TerminalSettlementManualPayload, UnsettledTerminalSalesFilters,
+  TerminalSettlementSource, TerminalSalePayout, TerminalSettlementAdjustment, TerminalSettlementAdjustmentKind,
+  TerminalSettlementAdjustmentStatus, TerminalSettlementAdjustmentFilters, ResolveReversedSalePayload, TerminalSettlementManualPayload, UnsettledTerminalSalesFilters,
   TerminalSaleFilters, TerminalSaleStatus, TerminalSalePaymentType, TerminalSaleSource,
   TerminalSyncRun, TerminalSyncRunFilters, TerminalSyncRunStatus, TerminalSyncTrigger,
   TerminalSyncLastRun, TerminalSyncSettings, TerminalSyncSettingsPatch, ManualSyncPayload,
@@ -43,6 +44,7 @@ export { useTerminalBatches } from './hooks/useTerminalBatches'
 export { useTerminalSales, useTerminalSalesSummary, useTerminalSale } from './hooks/useTerminalSales'
 export {
   useTerminalSettlements, useTerminalSettlement, useUnsettledTerminalSales, useTerminalSettlementMutations,
+  useTerminalSettlementAdjustments, useTerminalSettlementAdjustment, useTerminalSettlementAdjustmentMutations,
 } from './hooks/useTerminalSettlements'
 export {
   useTerminalSyncRuns, useTerminalSyncRun, useStartTerminalSync, useTerminalSyncSettings, useUpdateTerminalSyncSettings,
@@ -85,6 +87,9 @@ export { TerminalSaleDrawer } from './components/TerminalSaleDrawer'
 export { TerminalSettlementsClientView } from './components/TerminalSettlementsClientView'
 export { TerminalSettlementDrawer } from './components/TerminalSettlementDrawer'
 export type { TerminalSettlementDrawerProps } from './components/TerminalSettlementDrawer'
+export { TerminalSettlementAdjustmentsClientView } from './components/TerminalSettlementAdjustmentsClientView'
+export { TerminalSettlementAdjustmentDrawer } from './components/TerminalSettlementAdjustmentDrawer'
+export type { TerminalSettlementAdjustmentDrawerProps } from './components/TerminalSettlementAdjustmentDrawer'
 export type { TerminalSaleDrawerProps } from './components/TerminalSaleDrawer'
 export { TerminalSyncRunsClientView } from './components/TerminalSyncRunsClientView'
 export { TerminalSyncRunDrawer } from './components/TerminalSyncRunDrawer'

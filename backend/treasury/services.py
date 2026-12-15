@@ -1010,6 +1010,11 @@ class TreasuryService:
             raise ValidationError(
                 "Este movimiento pertenece a un abono de terminal; anúlelo desde el abono."
             )
+        if movement.terminal_settlement_adjustments.exists():
+            raise ValidationError(
+                "Este movimiento es el descuento de una venta anulada registrado en la mesa "
+                "de ajustes de abonos."
+            )
         entry = movement.journal_entry
         if entry is None:
             return

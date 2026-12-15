@@ -897,6 +897,8 @@ export interface TerminalSettlement {
     notes: string
     confirmed_at: string | null
     cancelled_at: string | null
+    /** Incidencias abiertas en la mesa de ajustes. */
+    open_adjustments: number
 }
 
 export interface TerminalSalePayout {
@@ -922,6 +924,56 @@ export interface TerminalSettlementDetail extends TerminalSettlement {
     movement: number | null
     confirmed_by_name: string | null
     cancelled_by_name: string | null
+    /** El ingreso del abono está conciliado con la cartola: no se puede reabrir. */
+    movement_reconciled: boolean
+}
+
+export type TerminalSettlementAdjustmentKind = 'LATE_PAYOUT' | 'REVERSED_SALE'
+export type TerminalSettlementAdjustmentStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED'
+
+/** Incidencia de un abono confirmado (mesa de ajustes, ADR-0224 fase 3). */
+export interface TerminalSettlementAdjustment {
+    id: number
+    /** «AJA-<id>» */
+    display_id: string
+    kind: TerminalSettlementAdjustmentKind
+    status: TerminalSettlementAdjustmentStatus
+    provider: number
+    provider_name: string
+    settlement: number
+    settlement_display_id: string
+    settlement_external_id: string
+    settlement_status: TerminalSettlementStatus
+    sale: number
+    sale_display_id: string
+    transaction_at: string
+    installment_number: number
+    /** Monto bruto del pago. */
+    amount: string
+    applied_settlement: number | null
+    applied_settlement_display_id: string | null
+    applied_amount: string | null
+    journal_entry: number | null
+    movement: number | null
+    notes: string
+    created_at: string
+    resolved_at: string | null
+    resolved_by_name: string | null
+}
+
+export interface TerminalSettlementAdjustmentFilters {
+    provider?: number
+    status?: TerminalSettlementAdjustmentStatus
+    kind?: TerminalSettlementAdjustmentKind
+    settlement?: number
+    page?: number
+    page_size?: number
+}
+
+export interface ResolveReversedSalePayload {
+    applied_settlement: number
+    amount?: number | null
+    notes?: string
 }
 
 export interface TerminalSettlementFilters {
