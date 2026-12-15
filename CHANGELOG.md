@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.265](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.264...v0.4.265) (2026-12-15)
+
+
+### ✨ Features
+
+* **accounting:** códigos, relaciones y detalle de importaciones RCV ([170b31e](https://github.com/Patricoaa/ERPGrafico/commit/170b31e72cb9c0fc918aa6c89bb1f98dd201d5a5)), closes [#545](https://github.com/Patricoaa/ERPGrafico/issues/545)
+
 ### [0.4.264](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.263...v0.4.264) (2026-12-15)
 
 
