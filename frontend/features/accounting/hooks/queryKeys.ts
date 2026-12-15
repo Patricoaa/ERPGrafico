@@ -15,6 +15,7 @@ export const RCV_KEYS = {
     document: (id: number) => [...RCV_KEYS.documents(), id] as const,
     imports: () => [...RCV_KEYS.all, 'imports'] as const,
     import: (id: number) => [...RCV_KEYS.imports(), id] as const,
+    importDocuments: (id: number) => [...RCV_KEYS.imports(), 'documents', id] as const,
     settings: () => [...RCV_KEYS.all, 'settings'] as const,
     apiKeys: () => [...RCV_KEYS.all, 'api-keys'] as const,
 }

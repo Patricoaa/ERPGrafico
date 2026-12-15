@@ -36,6 +36,7 @@ from .models import (
     POSTerminal,
     TerminalSale,
     TerminalSyncRun,
+    TerminalSyncRunSale,
     TreasuryAccount,
     TreasuryMovement,
 )
@@ -1705,6 +1706,16 @@ def terminal_sync_runs_queryset(filters: dict) -> QuerySet[TerminalSyncRun]:
         qs = qs.filter(status=filters["status"])
     if filters.get("trigger"):
         qs = qs.filter(trigger=filters["trigger"])
+    return qs
+
+
+def terminal_sync_run_sales_queryset(
+    run: TerminalSyncRun, filters: dict
+) -> QuerySet[TerminalSyncRunSale]:
+    """Ventas que trajo una importación, con su resultado; las más recientes primero."""
+    qs = run.run_sales.select_related("sale").order_by("-sale__transaction_at", "-sale_id")
+    if filters.get("outcome"):
+        qs = qs.filter(outcome=filters["outcome"])
     return qs
 
 

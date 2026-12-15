@@ -55,6 +55,45 @@ export const OPERACIONES_SUB_TABS: NavTabConfig[] = [
 // ============================================
 
 export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
+  // Grupo sin vista propia: lo que llega desde el proveedor del terminal (#545).
+  {
+    value: "sync",
+    label: "Sincronizaciones",
+    href: "/treasury/terminal-cobro/imports",
+    iconName: "refresh-cw",
+    headerTitle: "Sincronizaciones",
+    headerDescription: "Importaciones, ventas sincronizadas y lotes de liquidación.",
+    metadataTitle: "Sincronizaciones | ERPGrafico",
+    subTabs: [
+      {
+        value: "imports",
+        label: "Importaciones",
+        href: "/treasury/terminal-cobro/imports",
+        iconName: "download",
+        headerTitle: "Importaciones de ventas",
+        headerDescription: "Historial de sincronizaciones de ventas desde los proveedores TUU.",
+        metadataTitle: "Importaciones de ventas | ERPGrafico",
+      },
+      {
+        value: "sales",
+        label: "Ventas",
+        href: "/treasury/terminal-cobro/sales",
+        iconName: "receipt",
+        headerTitle: "Ventas del terminal de cobro",
+        headerDescription: "Ventas sincronizadas desde los proveedores TUU.",
+        metadataTitle: "Ventas del terminal de cobro | ERPGrafico",
+      },
+      {
+        value: "batches",
+        label: "Lotes",
+        href: "/treasury/terminal-cobro/batches",
+        iconName: getEntityIconName("treasury.terminalbatch") ?? "file-text",
+        headerTitle: "Lotes de terminal de cobro",
+        headerDescription: "Gestión de cierres diarios y liquidaciones de tarjetas.",
+        metadataTitle: "Lotes de terminal de cobro | ERPGrafico",
+      },
+    ],
+  },
   {
     value: "providers",
     label: "Proveedores",
@@ -72,33 +111,6 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
     headerTitle: "Terminales de cobro",
     headerDescription: "Gestione los terminales de cobro y su vinculación con proveedores.",
     metadataTitle: "Terminales de cobro | ERPGrafico",
-  },
-  {
-    value: "batches",
-    label: "Lotes",
-    href: "/treasury/terminal-cobro/batches",
-    iconName: getEntityIconName("treasury.terminalbatch") ?? "file-text",
-    headerTitle: "Lotes de terminal de cobro",
-    headerDescription: "Gestión de cierres diarios y liquidaciones de tarjetas.",
-    metadataTitle: "Lotes de terminal de cobro | ERPGrafico",
-  },
-  {
-    value: "sales",
-    label: "Ventas",
-    href: "/treasury/terminal-cobro/sales",
-    iconName: "receipt",
-    headerTitle: "Ventas del terminal de cobro",
-    headerDescription: "Ventas sincronizadas desde los proveedores TUU.",
-    metadataTitle: "Ventas del terminal de cobro | ERPGrafico",
-  },
-  {
-    value: "imports",
-    label: "Importaciones",
-    href: "/treasury/terminal-cobro/imports",
-    iconName: "download",
-    headerTitle: "Importaciones de ventas",
-    headerDescription: "Historial de sincronizaciones de ventas desde los proveedores TUU.",
-    metadataTitle: "Importaciones de ventas | ERPGrafico",
   },
 ]
 
@@ -272,10 +284,10 @@ export const TREASURY_TABS: NavTabConfig[] = [
   {
     value: "terminal-cobro",
     label: "Terminal de cobro",
-    href: "/treasury/terminal-cobro/providers",
+    href: "/treasury/terminal-cobro/imports",
     iconName: "credit-card",
     headerTitle: "Terminal de cobro",
-    headerDescription: "Proveedores, terminales de cobro, lotes de liquidación y ventas sincronizadas.",
+    headerDescription: "Sincronizaciones de ventas, proveedores y terminales de cobro.",
     metadataTitle: "Terminal de cobro | ERPGrafico",
     subTabs: TERMINAL_COBRO_SUB_TABS,
   },

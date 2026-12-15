@@ -2,11 +2,9 @@
 
 import { useState, type ReactNode } from "react"
 import { FileText } from "lucide-react"
-import { FormStack, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
+import { FormStack, Metric, MetricStrip, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
-import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
-import { Button } from "@/components/ui/button"
 import { useTerminalSale } from "../hooks/useTerminalSales"
 import type { TerminalSaleDetail } from "../types"
 import {
@@ -33,8 +31,9 @@ const SOURCE_LABELS: Record<string, string> = { BRANCH: "Reporte de sucursal", G
 
 /**
  * Ficha de solo lectura de una venta TUU sincronizada (`treasury.terminalsale`), cargada por id.
- * "Detalle": todos los campos, ítems, abonos y la copia cruda de los reportes ("Datos originales",
- * plegable). "Relacionados": relaciones documentales de la venta (`DocumentRelationsTab`).
+ * "Detalle": montos, estado (venta, cuadre y abono), datos de la venta, ítems, abonos y, plegados,
+ * los identificadores técnicos con la copia cruda de los reportes. "Relaciones": cuadre, cobro e
+ * importaciones (`DocumentRelationsTab`), único acceso a sus fichas.
  */
 export function TerminalSaleDrawer({ id, open, onOpenChange }: TerminalSaleDrawerProps) {
     const { sale, isLoading, isError } = useTerminalSale(id)
@@ -48,10 +47,11 @@ export function TerminalSaleDrawer({ id, open, onOpenChange }: TerminalSaleDrawe
             onOpenChange={onOpenChange}
             isLoading={isLoading || (!sale && !isError)}
             error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
-            // The sale is named by its TUU identifiers, not by the registry template.
+            // The subtitle places the sale: provider, device and moment.
             identityOptions={{
-                overrideTitle: sale ? `Venta ${sale.sale_id || sale.sequence_number || `#${sale.id}`}` : "Venta de terminal de cobro",
-                overrideSubtitle: sale ? `${sale.provider_name} · ${formatDate(sale.transaction_at, true)}` : undefined,
+                overrideSubtitle: sale
+                    ? `${sale.provider_name} · ${sale.device_name ?? sale.serial_number} · ${formatDate(sale.transaction_at, true)}`
+                    : undefined,
             }}
         >
             <EntityDrawer.Tabs
@@ -65,73 +65,56 @@ export function TerminalSaleDrawer({ id, open, onOpenChange }: TerminalSaleDrawe
 }
 
 function TerminalSaleDetailBody({ sale }: { sale: TerminalSaleDetail }) {
-    const [rawOpen, setRawOpen] = useState(false)
+    const [technicalOpen, setTechnicalOpen] = useState(false)
     const commission = sale.commission_amount === null ? null : -Math.abs(Number(sale.commission_amount))
     const paymentType = terminalSalePaymentType(sale.payment_type)
     const status = terminalSaleStatus(sale.status)
+    const match = terminalSaleMatchStatus(sale.fiscal_match)
+    const money = (amount: string | number | null) =>
+        amount === null ? null : <MoneyDisplay amount={amount} currency={sale.currency} />
 
     return (
         <FormStack level="sections">
-            <Section title="Venta">
-                <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
-                <Stat title="Fecha y hora" value={formatDate(sale.transaction_at, true)} plain />
-                <Stat title="ID venta" value={sale.sale_id} />
-                <Stat title="N° secuencia" value={sale.sequence_number} />
-                <Stat title="Proveedor" value={sale.provider_name} plain />
-                <Stat title="Terminal" value={sale.device_name ?? sale.serial_number} plain />
-                <Stat title="N° de serie" value={sale.serial_number} />
-                <Stat title="Sucursal" value={sale.location_id} />
-                <Stat title="Documento" value={formatDteType(sale.document_type, sale.document_type_label)} plain />
-                <Stat title="Tipo DTE (ERP)" value={sale.dte_type} />
-                <Stat title="Instancia" value={sale.instance} />
-                <Stat title="Estado original" value={sale.raw_status} />
-                <Stat title="Clave natural" value={sale.natural_key} />
-                <Stat title="Fuentes" value={sale.sources.map((s) => SOURCE_LABELS[s] ?? s).join(" · ")} plain />
+            <MetricStrip label="Montos de la venta" singleRow>
+                <Metric label="Total" value={money(sale.total_amount)} />
+                <Metric label="Comisión" value={money(commission)} />
+                <Metric label="Neto" value={money(sale.net_amount)} />
+            </MetricStrip>
+
+            <Section title="Estado">
+                <Stat title="Venta" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
+                <Stat title="Cuadre" value={<StatusBadge status={match.status} label={match.label} intent={match.intent} size="sm" />} />
+                <Stat title="Fecha de abono" value={terminalSaleSettlement(sale.settlement_date)} plain />
             </Section>
 
-            <TerminalSaleFiscalMatch sale={sale} />
-
-            <Section title="Pago">
+            <Section title="Venta">
+                <Stat title="Documento" value={formatDteType(sale.document_type, sale.document_type_label)} plain />
                 <Stat title="Tipo de pago" value={<StatusBadge status={paymentType.status} label={paymentType.label} intent={paymentType.intent} size="sm" />} />
                 <Stat title="Marca" value={sale.card_brand} plain />
                 <Stat title="Emisor" value={sale.card_issuer} plain />
-                <Stat title="BIN" value={sale.card_bin} />
-                <Stat title="Origen de la tarjeta" value={sale.card_origin} plain />
                 <Stat title="Tipo de cuotas" value={sale.installment_type} plain />
                 <Stat title="Cuotas" value={sale.installment_count} />
-                <Stat title="Adquirente" value={sale.acquirer_id} />
             </Section>
 
-            <Section title="Montos">
-                <Stat title="Venta" value={<MoneyDisplay amount={sale.sale_amount} currency={sale.currency} />} />
-                <Stat title="Propina" value={<MoneyDisplay amount={sale.tip_amount} currency={sale.currency} />} />
-                <Stat title="Vuelto (cashback)" value={<MoneyDisplay amount={sale.cashback_amount} currency={sale.currency} />} />
-                <Stat title="Total" strong value={<MoneyDisplay amount={sale.total_amount} currency={sale.currency} />} />
-                <Stat title="Comisión" value={commission === null ? null : <MoneyDisplay amount={commission} currency={sale.currency} />} />
-                <Stat title="Neto" strong value={sale.net_amount === null ? null : <MoneyDisplay amount={sale.net_amount} currency={sale.currency} />} />
-            </Section>
-
-            <Section title="Abono">
-                <Stat title="Fecha de abono" value={terminalSaleSettlement(sale.settlement_date)} plain />
+            <Section title="Montos y abono">
+                <Stat title="Venta" value={money(sale.sale_amount)} />
+                <Stat title="Propina" value={money(sale.tip_amount)} />
+                <Stat title="Vuelto (cashback)" value={money(sale.cashback_amount)} />
                 <Stat title="ID abono" value={sale.settlement_id} />
-                <Stat title="Monto abonado" value={sale.settlement_amount === null ? null : <MoneyDisplay amount={sale.settlement_amount} currency={sale.currency} />} />
+                <Stat title="Monto abonado" strong value={money(sale.settlement_amount)} />
             </Section>
 
             <TerminalSaleItems items={sale.items} />
             <TerminalSaleReconciliations reconciliations={sale.reconciliations} />
 
-            <Section title="Datos originales">
+            <Section title="Datos técnicos">
                 <Section.Row
-                    title="Copia cruda de los reportes TUU"
+                    title="Identificadores y copia cruda de TUU"
                     expand={{
-                        label: rawOpen ? "Ocultar" : "Mostrar",
-                        expanded: rawOpen,
-                        onToggle: () => setRawOpen((v) => !v),
-                        content: (
-                            <pre className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-2xs text-muted-foreground whitespace-pre">
-                                {JSON.stringify(sale.raw, null, 2)}
-                            </pre>
-                        ),
+                        label: technicalOpen ? "Ocultar" : "Mostrar",
+                        expanded: technicalOpen,
+                        onToggle: () => setTechnicalOpen((v) => !v),
+                        content: <TerminalSaleTechnicalData sale={sale} />,
                     }}
                 />
             </Section>
@@ -139,33 +122,34 @@ function TerminalSaleDetailBody({ sale }: { sale: TerminalSaleDetail }) {
     )
 }
 
+function TerminalSaleTechnicalData({ sale }: { sale: TerminalSaleDetail }) {
+    return (
+        <>
+            <ul className="divide-y divide-border">
+                <Stat title="ID venta" value={sale.sale_id} />
+                <Stat title="N° secuencia" value={sale.sequence_number} />
+                <Stat title="N° de serie" value={sale.serial_number} />
+                <Stat title="Sucursal" value={sale.location_id} />
+                <Stat title="BIN" value={sale.card_bin} />
+                <Stat title="Origen de la tarjeta" value={sale.card_origin} plain />
+                <Stat title="Adquirente" value={sale.acquirer_id} />
+                <Stat title="Tipo DTE (ERP)" value={sale.dte_type} />
+                <Stat title="Instancia" value={sale.instance} />
+                <Stat title="Estado original" value={sale.raw_status} />
+                <Stat title="Clave natural" value={sale.natural_key} />
+                <Stat title="Fuentes" value={sale.sources.map((s) => SOURCE_LABELS[s] ?? s).join(" · ")} plain />
+            </ul>
+            <pre className="mt-2 max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-2xs text-muted-foreground whitespace-pre">
+                {JSON.stringify(sale.raw, null, 2)}
+            </pre>
+        </>
+    )
+}
+
 /** Key–value row; empty values show a dash so every field of the sale stays visible. */
 function Stat({ title, value, plain, strong }: { title: string; value: ReactNode; plain?: boolean; strong?: boolean }) {
     const empty = value === null || value === undefined || value === ""
     return <Section.Row variant="stat" title={title} value={empty ? "—" : value} plain={plain} strong={strong} />
-}
-
-/** Cuadre de la venta: estado de su grupo y acceso a la ficha del grupo (ADR-0141). */
-function TerminalSaleFiscalMatch({ sale }: { sale: TerminalSaleDetail }) {
-    const { openEntity } = useGlobalModals()
-    const status = terminalSaleMatchStatus(sale.fiscal_match)
-    const groupId = sale.fiscal_match?.id
-
-    return (
-        <Section title="Cuadre">
-            <Section.Row
-                title="Cuadre"
-                value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />}
-                actions={
-                    groupId !== undefined ? (
-                        <Button type="button" size="sm" variant="outline" onClick={() => openEntity("tax.fiscalmatch", groupId)}>
-                            Ver cuadre
-                        </Button>
-                    ) : undefined
-                }
-            />
-        </Section>
-    )
 }
 
 function TerminalSaleItems({ items }: { items: Record<string, unknown>[] }) {

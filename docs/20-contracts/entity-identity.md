@@ -437,6 +437,8 @@ Todos los prefijos canónicos del sistema. **No usar prefijos que no estén en e
 | `treasury.bank` | — | — | Banco | `Landmark` |
 | `treasury.treasuryaccount` | — | — | Cuenta de Tesorería | `Landmark` |
 | `accounting.journalentry` | `AS` | `JOURNAL_ENTRY` | Asiento Contable | `Hash` |
+| `accounting.rcvdocument` | `RCV` | `RCV_DOCUMENT` | Documento RCV | `FileSpreadsheet` |
+| `accounting.rcvimport` | `IRCV` | `RCV_IMPORT` | Importación RCV | `Download` |
 | `accounting.fiscalyear` | `EJ` | `FISCAL_YEAR` | Ejercicio Contable | `Calendar` |
 | `accounting.budget` | `BUD` | `BUDGET` | Presupuesto | `PieChart` |
 | `accounting.account` | `{code}` | — | Cuenta Contable | `Book` |

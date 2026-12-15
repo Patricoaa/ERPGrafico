@@ -9,7 +9,7 @@ import { showApiError } from '@/lib/errors'
 import { useIdempotencyKey } from '@/hooks/useIdempotencyKey'
 import { treasuryApi } from '../api/treasuryApi'
 import { TERMINAL_SALES_KEYS, TERMINAL_SYNC_KEYS } from './queryKeys'
-import type { ManualSyncPayload, TerminalSyncRunFilters, TerminalSyncRunStatus, TerminalSyncSettingsPatch } from '../types'
+import type { ManualSyncPayload, TerminalSyncRunFilters, TerminalSyncRunSaleFilters, TerminalSyncRunStatus, TerminalSyncSettingsPatch } from '../types'
 import { staleTime } from '@/lib/query-config'
 
 /** Mientras una ejecución está en curso, se refresca cada 5 s. */
@@ -70,6 +70,25 @@ export function useTerminalSyncRun(id: number | null | undefined) {
     useRefreshOnFinish(observed)
 
     return { run: data, isLoading, isError, refetch }
+}
+
+/** Ventas que trajo una importación; se refrescan mientras la ejecución está en curso. */
+export function useTerminalSyncRunSales(id: number, filters: TerminalSyncRunSaleFilters, running: boolean) {
+    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+        queryKey: [...TERMINAL_SYNC_KEYS.runSales(id), filters],
+        queryFn: () => treasuryApi.getTerminalSyncRunSales(id, filters),
+        staleTime: staleTime.volatile,
+        refetchInterval: running ? POLL_INTERVAL_MS : false,
+    })
+
+    return {
+        page: data,
+        sales: data?.results ?? [],
+        isLoading,
+        isRefetching: isFetching && !isLoading,
+        isError,
+        refetch,
+    }
 }
 
 /**

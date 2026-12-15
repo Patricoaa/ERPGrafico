@@ -41,7 +41,7 @@ import { TerminalSalesClientView } from "../TerminalSalesClientView"
 const render = (ui: React.ReactElement) => rtlRender(<NuqsTestingAdapter searchParams={new URLSearchParams(m.filters)}>{ui}</NuqsTestingAdapter>)
 
 const sale: TerminalSale = {
-    id: 1, provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
+    id: 1, display_id: "TCV-13347", provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
     sale_id: "13347", sequence_number: "", location_id: "", transaction_at: "2026-11-12T10:00:00-03:00",
     status: "COMPLETED", raw_status: "Completed", payment_type: "CASH", document_type: 39, document_type_label: "Boleta Electrónica", dte_type: "BOLETA",
     instance: null, card_brand: "", card_issuer: "", installment_count: null, currency: "CLP",

@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { FileText } from "lucide-react"
-import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
+import { FileText, Receipt } from "lucide-react"
+import { Banner, FormStack, Metric, MetricStrip, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useRcvImport } from "../../hooks/useRcvImports"
@@ -17,6 +17,7 @@ import {
     rcvImportSummaryEntity,
     rcvImportSummaryViews,
 } from "../../entity-view/rcvImport.entity"
+import { RcvImportDocumentsView } from "./RcvImportDocumentsView"
 import type { RcvImportAttempt, RcvImportDetail, RcvImportSummary } from "../../types"
 
 export interface RcvImportDrawerProps {
@@ -41,42 +42,29 @@ export function RcvImportDrawer({ id, open, onOpenChange }: RcvImportDrawerProps
             onOpenChange={onOpenChange}
             isLoading={isLoading || (!rcvImport && !isError)}
             error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
-            // Named by its period and direction, not by the registry template.
+            // The subtitle places the import: direction and period.
             identityOptions={{
-                overrideTitle: rcvImport ? `Importación ${formatRcvPeriod(rcvImport.year, rcvImport.month)}` : "Importación RCV",
-                overrideSubtitle: rcvImport ? RCV_DIRECTION_LABELS[rcvImport.direction] : undefined,
+                overrideSubtitle: rcvImport
+                    ? `${RCV_DIRECTION_LABELS[rcvImport.direction]} · ${formatRcvPeriod(rcvImport.year, rcvImport.month)}`
+                    : undefined,
             }}
         >
             <EntityDrawer.Tabs
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: rcvImport ? <RcvImportDetailBody rcvImport={rcvImport} /> : null }]}
+                tabs={[
+                    { value: "resumen", label: "Resumen", icon: FileText, content: rcvImport ? <RcvImportSummaryBody rcvImport={rcvImport} /> : null },
+                    { value: "detalle", label: "Detalle", icon: Receipt, content: rcvImport ? <RcvImportDocumentsView rcvImport={rcvImport} /> : null },
+                ]}
             />
         </EntityDrawer>
     )
 }
 
-function RcvImportDetailBody({ rcvImport }: { rcvImport: RcvImportDetail }) {
-    const [rawOpen, setRawOpen] = useState(false)
-    // Solo se serializa al desplegar: la respuesta cruda puede ser grande.
-    const rawText = useMemo(
-        () => (rawOpen ? JSON.stringify(rcvImport.raw_response, null, 2) : ""),
-        [rawOpen, rcvImport.raw_response],
-    )
+function RcvImportSummaryBody({ rcvImport }: { rcvImport: RcvImportDetail }) {
+    const [technicalOpen, setTechnicalOpen] = useState(false)
     const status = rcvImportStatus(rcvImport)
 
     return (
         <FormStack level="sections">
-            <Section title="Importación">
-                <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
-                <Stat title="Período" value={formatRcvPeriod(rcvImport.year, rcvImport.month)} plain />
-                <Stat title="Dirección" value={RCV_DIRECTION_LABELS[rcvImport.direction]} plain />
-                <Stat title="Origen" value={RCV_TRIGGER_LABELS[rcvImport.trigger]} plain />
-                <Stat title="Usuario" value={rcvImport.triggered_by_name} plain />
-                <Stat title="Inicio" value={rcvImport.started_at ? formatDate(rcvImport.started_at, true) : null} plain />
-                <Stat title="Fin" value={rcvImport.finished_at ? formatDate(rcvImport.finished_at, true) : null} plain />
-                <Stat title="Duración" value={formatRcvDuration(rcvImport.started_at, rcvImport.finished_at)} />
-                <Stat title="API key" value={rcvImport.masked_key} />
-            </Section>
-
             {rcvImport.error_message && (
                 <Banner tone="destructive" live="alert" title="La importación falló">
                     {rcvImport.error_message}
@@ -92,34 +80,59 @@ function RcvImportDetailBody({ rcvImport }: { rcvImport: RcvImportDetail }) {
                 </Banner>
             )}
 
+            <MetricStrip label="Conteos de la importación" singleRow>
+                <Metric label="Recibidos" value={rcvImport.received_count} />
+                <Metric label="Nuevos" value={rcvImport.created_count} />
+                <Metric label="Actualizados" value={rcvImport.updated_count} />
+                <Metric label="Faltantes" value={rcvImport.missing_count} />
+            </MetricStrip>
+
             <RcvImportSummaries summaries={rcvImport.summaries} />
 
-            <Section title="Conteos">
-                <Stat title="Recibidos" value={rcvImport.received_count} />
-                <Stat title="Nuevos" value={rcvImport.created_count} />
-                <Stat title="Actualizados" value={rcvImport.updated_count} />
-                <Stat title="Faltantes" value={rcvImport.missing_count} />
+            <Section title="Importación">
+                <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
+                <Stat title="Origen" value={RCV_TRIGGER_LABELS[rcvImport.trigger]} plain />
+                <Stat title="Usuario" value={rcvImport.triggered_by_name} plain />
                 <Stat title="Contactos creados" value={rcvImport.contacts_created_count} />
             </Section>
 
-            <RcvImportAttempts attempts={rcvImport.attempts} />
+            <Section title="Consulta">
+                <Stat title="Período" value={formatRcvPeriod(rcvImport.year, rcvImport.month)} plain />
+                <Stat title="Dirección" value={RCV_DIRECTION_LABELS[rcvImport.direction]} plain />
+            </Section>
 
-            <Section title="Respuesta original">
+            <Section title="Datos técnicos">
                 <Section.Row
-                    title="Copia cruda de la respuesta del SII"
+                    title="Tiempos, intentos y respuesta del SII"
                     expand={{
-                        label: rawOpen ? "Ocultar" : "Mostrar",
-                        expanded: rawOpen,
-                        onToggle: () => setRawOpen((v) => !v),
-                        content: rawOpen && (
-                            <pre className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-2xs text-muted-foreground whitespace-pre">
-                                {rawText}
-                            </pre>
-                        ),
+                        label: technicalOpen ? "Ocultar" : "Mostrar",
+                        expanded: technicalOpen,
+                        onToggle: () => setTechnicalOpen((v) => !v),
+                        content: technicalOpen && <RcvImportTechnicalData rcvImport={rcvImport} />,
                     }}
                 />
             </Section>
         </FormStack>
+    )
+}
+
+/** Mounted only while open: the raw response can be large to serialize. */
+function RcvImportTechnicalData({ rcvImport }: { rcvImport: RcvImportDetail }) {
+    const rawText = useMemo(() => JSON.stringify(rcvImport.raw_response, null, 2), [rcvImport.raw_response])
+
+    return (
+        <div className="flex flex-col gap-3">
+            <ul className="divide-y divide-border">
+                <Stat title="Inicio" value={rcvImport.started_at ? formatDate(rcvImport.started_at, true) : null} plain />
+                <Stat title="Fin" value={rcvImport.finished_at ? formatDate(rcvImport.finished_at, true) : null} plain />
+                <Stat title="Duración" value={formatRcvDuration(rcvImport.started_at, rcvImport.finished_at)} />
+                <Stat title="API key" value={rcvImport.masked_key} />
+            </ul>
+            <RcvImportAttempts attempts={rcvImport.attempts} />
+            <pre className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-2xs text-muted-foreground whitespace-pre">
+                {rawText}
+            </pre>
+        </div>
     )
 }
 

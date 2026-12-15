@@ -26,6 +26,7 @@ export function rcvMissingStatus(doc: Pick<RcvDocument, "is_missing">): StatusVa
 export const rcvDocumentEntity = defineEntity<RcvDocument>()((f) => ({
     label: "accounting.rcvdocument",
     fields: {
+        code: f.code("display_id", { label: "Documento" }),
         issueDate: f.date("issue_date", { label: "Emisión" }),
         dteType: f.text((d) => formatRcvDteType(d.dte_type, d.dte_type_label), { label: "Tipo de documento" }),
         folio: f.code((d) => String(d.folio), { label: "Folio" }),
@@ -114,15 +115,15 @@ export const rcvSaleQueryEntity = {
 export const rcvPurchaseViews = rcvDocumentEntity.views({
     table: {
         columns: [
-            "issueDate", "dteType", "folio", "counterpartyRut", "supplierName",
+            "code", "issueDate", "dteType", "folio", "counterpartyRut", "supplierName",
             "net", "vatRecoverable", "total", "acknowledgement", "matchStatus", "receivedAt", "missing",
         ],
-        primary: "folio",
+        primary: "code",
     },
     card: {
         rail: { status: (r) => (r.is_missing ? "WARNING" : "SUCCESS") },
         title: "supplierName",
-        subtitle: ["issueDate", "folio"],
+        subtitle: ["code", "issueDate", "folio"],
         trailing: ["total"],
         meta: ["dteType", "counterpartyRut", "net", "vatRecoverable", "acknowledgement", "matchStatus", "missing"],
     },
@@ -131,15 +132,15 @@ export const rcvPurchaseViews = rcvDocumentEntity.views({
 export const rcvSaleViews = rcvDocumentEntity.views({
     table: {
         columns: [
-            "issueDate", "dteType", "folio", "counterpartyRut", "customerName",
+            "code", "issueDate", "dteType", "folio", "counterpartyRut", "customerName",
             "net", "vatAmount", "total", "matchStatus", "receivedAt", "missing",
         ],
-        primary: "folio",
+        primary: "code",
     },
     card: {
         rail: { status: (r) => (r.is_missing ? "WARNING" : "SUCCESS") },
         title: "customerName",
-        subtitle: ["issueDate", "folio"],
+        subtitle: ["code", "issueDate", "folio"],
         trailing: ["total"],
         meta: ["dteType", "counterpartyRut", "net", "vatAmount", "matchStatus", "missing"],
     },

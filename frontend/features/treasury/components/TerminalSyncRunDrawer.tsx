@@ -1,11 +1,12 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { FileText } from "lucide-react"
-import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
+import { FileText, Receipt } from "lucide-react"
+import { Banner, FormStack, Metric, MetricStrip, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useTerminalSyncRun } from "../hooks/useTerminalSync"
+import { TerminalSyncRunSalesView } from "./TerminalSyncRunSalesView"
 import {
     TERMINAL_SYNC_TRIGGER_LABELS,
     formatTerminalSyncDuration,
@@ -35,30 +36,43 @@ export function TerminalSyncRunDrawer({ id, open, onOpenChange }: TerminalSyncRu
             onOpenChange={onOpenChange}
             isLoading={isLoading || (!run && !isError)}
             error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
-            // Named by its source identifiers, not by the registry template.
+            // The subtitle places the import: provider and requested range.
             identityOptions={{
-        overrideTitle: run ? `Importación ${formatDate(run.start_date)} – ${formatDate(run.end_date)}` : "Importación de ventas",
-            overrideSubtitle: run?.provider_name,
+                overrideSubtitle: run
+                    ? `${run.provider_name} · ${formatDate(run.start_date)} – ${formatDate(run.end_date)}`
+                    : undefined,
             }}
         >
             <EntityDrawer.Tabs
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: run ? <TerminalSyncRunDetailBody run={run} /> : null }]}
+                tabs={[
+                    { value: "resumen", label: "Resumen", icon: FileText, content: run ? <TerminalSyncRunSummaryBody run={run} /> : null },
+                    { value: "detalle", label: "Detalle", icon: Receipt, content: run ? <TerminalSyncRunSalesView run={run} /> : null },
+                ]}
             />
         </EntityDrawer>
     )
 }
 
-function TerminalSyncRunDetailBody({ run }: { run: TerminalSyncRun }) {
+function TerminalSyncRunSummaryBody({ run }: { run: TerminalSyncRun }) {
     const status = terminalSyncRunStatus(run.status)
 
     return (
         <FormStack level="sections">
+            <MetricStrip label="Conteos de la importación" singleRow>
+                <Metric label="Traídas" value={run.fetched_count} />
+                <Metric label="Nuevas" value={run.created_count} />
+                <Metric label="Actualizadas" value={run.updated_count} />
+            </MetricStrip>
+
             <Section title="Importación">
                 <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
                 <Stat title="Proveedor" value={run.provider_name} plain />
                 <Stat title="Rango" value={`${formatDate(run.start_date)} – ${formatDate(run.end_date)}`} plain />
                 <Stat title="Origen" value={TERMINAL_SYNC_TRIGGER_LABELS[run.trigger]} plain />
                 <Stat title="Usuario" value={run.triggered_by_name} plain />
+            </Section>
+
+            <Section title="Ejecución">
                 <Stat title="Inicio" value={formatDate(run.started_at, true)} plain />
                 <Stat title="Fin" value={run.finished_at ? formatDate(run.finished_at, true) : null} plain />
                 <Stat title="Duración" value={formatTerminalSyncDuration(run.started_at, run.finished_at)} />
@@ -79,12 +93,6 @@ function TerminalSyncRunDetailBody({ run }: { run: TerminalSyncRun }) {
                     </ul>
                 </Banner>
             )}
-
-            <Section title="Conteos">
-                <Stat title="Traídas" value={run.fetched_count} />
-                <Stat title="Nuevas" value={run.created_count} />
-                <Stat title="Actualizadas" value={run.updated_count} />
-            </Section>
         </FormStack>
     )
 }

@@ -80,6 +80,7 @@ export function rcvImportMissing(imp: Pick<RcvImport, "missing_count">): StatusV
 export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
     label: "accounting.rcvimport",
     fields: {
+        code: f.code("display_id", { ...fixed, label: "Importación" }),
         createdAt: f.date("created_at", { ...fixed, label: "Creada", time: true, relative: true }),
         period: f.text((i) => formatRcvPeriod(i.year, i.month), { ...fixed, label: "Período" }),
         subject: f.stack((i) => ({ primary: formatRcvPeriod(i.year, i.month), secondary: RCV_DIRECTION_LABELS[i.direction], meta: RCV_TRIGGER_LABELS[i.trigger] }), { ...fixed, label: "Período" }),
@@ -123,13 +124,13 @@ export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
 
 export const rcvImportViews = rcvImportEntity.views({
     table: {
-        columns: ["subject", "createdAt", "result", "missingAlert", "status", "detail"],
-        primary: "subject",
+        columns: ["code", "subject", "createdAt", "result", "missingAlert", "status", "detail"],
+        primary: "code",
     },
     card: {
         rail: { status: (r) => rcvImportStatus(r).status },
         title: "period",
-        subtitle: ["direction", "createdAt"],
+        subtitle: ["code", "direction", "createdAt"],
         trailing: ["status"],
         meta: ["trigger", "received", "created", "updated", "missing", "duration", "detail"],
     },

@@ -17,6 +17,7 @@ from accounting.models import (
     RCVDocument,
     RCVImport,
     RCVImportAttempt,
+    RCVImportDocument,
     RCVImportSummary,
     RCVSettings,
 )
@@ -129,7 +130,7 @@ def test_reimport_updates_without_duplicates():
     assert second.status == RCVImport.Status.SUCCESS, second.error_message
     assert second.warnings == []
     assert RCVDocument.objects.count() == 4
-    assert second.updated_count == 4
+    assert second.updated_count == 1
     assert second.created_count == 0
     doc = RCVDocument.objects.get(folio=6446)
     assert doc.total_amount == Decimal("51000")
@@ -574,8 +575,7 @@ def test_select_api_key_prefers_least_used_without_internal_limit():
     # Sin límite interno: una key con muchos usos sigue elegible; solo la descarta
     # ``exhausted_until`` (lo que informa SimpleAPI).
     RCVImportAttempt.objects.bulk_create(
-        [RCVImportAttempt(rcv_import=imp, api_key=k, outcome=Outcome.OK) for k in (k2, k3, k4)]
-        * 50
+        [RCVImportAttempt(rcv_import=imp, api_key=k, outcome=Outcome.OK) for k in (k2, k3, k4)] * 50
     )
     # k1 (10) — antes excluida por el límite de 10 — es ahora la de menor uso.
     assert rcv_service.select_api_key(today) == k1
@@ -790,3 +790,27 @@ def test_apply_report_query_count_constant(django_assert_max_num_queries):
     imp, report = _import(), normalize_report(SALES, _synthetic_body(40))
     with django_assert_max_num_queries(max(large)):
         rcv_service.apply_report(imp, report)
+
+
+def _outcomes(rcv_import: RCVImport) -> dict[str, int]:
+    rows = rcv_import.import_documents
+    return {o: rows.filter(outcome=o).count() for o in RCVImportDocument.Outcome.values}
+
+
+@pytest.mark.django_db
+def test_import_records_what_it_did_with_each_document():
+    make_rcv_settings()
+    make_api_key()
+    first = _run(_ventas())
+    body = _drop_folio(_ventas(), 72013)
+    _summary(body, 39).update(totalDocumentos=1, montoTotal=9100)
+    second = _run(body)
+    third = _run(_ventas())
+
+    assert _outcomes(first) == {"CREATED": 4, "UPDATED": 0, "UNCHANGED": 0, "MISSING": 0}
+    assert _outcomes(second) == {"CREATED": 0, "UPDATED": 0, "UNCHANGED": 3, "MISSING": 1}
+    # Un documento que reaparece cuenta como actualizado.
+    assert _outcomes(third) == {"CREATED": 0, "UPDATED": 1, "UNCHANGED": 3, "MISSING": 0}
+    assert third.updated_count == 1
+    assert RCVDocument.objects.get(folio=72013).display_id.startswith("RCV-")
+    assert first.display_id == f"IRCV-{first.pk}"

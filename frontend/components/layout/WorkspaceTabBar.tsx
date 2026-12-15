@@ -149,7 +149,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                                 tabIndex={tab.active ? 0 : -1}
                                 title={tab.description}
                                 onClick={() => activateTab(tab.key)}
-                                className={cn(TAB_TRIGGER, "pr-1", !tab.active && "cursor-pointer")}
+                                className={cn(TAB_TRIGGER, "pr-2", !tab.active && "cursor-pointer")}
                             >
                                 {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                                 <span className="truncate">{tab.title}</span>
@@ -163,7 +163,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                                 title="Cerrar pestaña"
                                 onClick={() => closeTab(tab.key)}
                                 className={cn(
-                                    "relative z-10 mr-1 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring/30",
+                                    "relative z-10 mr-2 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring/30",
                                     tab.active ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/tab:opacity-100 sm:focus-visible:opacity-100",
                                 )}
                             >

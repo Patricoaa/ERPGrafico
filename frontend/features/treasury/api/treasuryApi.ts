@@ -43,7 +43,7 @@ import type {
     TerminalSalesSummary,
     TerminalSalesSummaryFilters,
     TerminalSyncRun,
-    TerminalSyncRunFilters,
+    TerminalSyncRunSale, TerminalSyncRunSaleFilters, TerminalSyncRunFilters,
     TerminalSyncSettings,
     TerminalSyncSettingsPatch,
     ManualSyncPayload,
@@ -182,6 +182,11 @@ export const treasuryApi = {
     getTerminalSyncRun: async (id: number): Promise<TerminalSyncRun> => {
         const { data } = await api.get<TerminalSyncRun>(`/treasury/terminal-sync-runs/${id}/`)
         return data
+    },
+
+    getTerminalSyncRunSales: async (id: number, params: TerminalSyncRunSaleFilters = {}): Promise<Page<TerminalSyncRunSale>> => {
+        const response = await api.get(`/treasury/terminal-sync-runs/${id}/sales/`, { params })
+        return toPage<TerminalSyncRunSale>(response.data, Number(params.page ?? 1), Number(params.page_size ?? 50))
     },
 
     startTerminalSync: async (payload: ManualSyncPayload, idempotencyKey: string): Promise<TerminalSyncRun[]> => {

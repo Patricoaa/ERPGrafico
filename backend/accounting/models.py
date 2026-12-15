@@ -2051,6 +2051,12 @@ class RCVImport(TimeStampedModel):
             ),
         ]
 
+    @property
+    def display_id(self) -> str:
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.RCV_IMPORT}-{self.id}"
+
     def __str__(self):
         return f"RCV {self.get_direction_display()} {self.period} [{self.status}]"
 
@@ -2211,3 +2217,50 @@ class RCVDocument(TimeStampedModel):
 
     def __str__(self):
         return f"{self.dte_type}-{self.folio} ({self.counterparty_rut})"
+
+    @property
+    def display_id(self) -> str:
+        """Código interno: el folio se repite entre emisores."""
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.RCV_DOCUMENT}-{self.id}"
+
+
+class RCVImportDocument(TimeStampedModel):
+    """Qué hizo una importación RCV con cada documento.
+
+    ``RCVDocument`` solo recuerda la primera y la última importación que lo trajo. Las
+    importaciones anteriores a esta tabla no tienen filas.
+    """
+
+    class Outcome(models.TextChoices):
+        CREATED = "CREATED", _("Nuevo")
+        UPDATED = "UPDATED", _("Actualizado")
+        UNCHANGED = "UNCHANGED", _("Sin cambios")
+        MISSING = "MISSING", _("Faltante")
+
+    rcv_import = models.ForeignKey(
+        RCVImport,
+        on_delete=models.CASCADE,
+        related_name="import_documents",
+        verbose_name=_("Importación"),
+    )
+    document = models.ForeignKey(
+        RCVDocument,
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("Documento"),
+    )
+    outcome = models.CharField(_("Resultado"), max_length=10, choices=Outcome.choices)
+
+    class Meta:
+        verbose_name = _("Documento de una Importación RCV")
+        verbose_name_plural = _("Documentos de una Importación RCV")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rcv_import", "document"], name="uniq_rcvimportdocument"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rcv_import_id}·{self.document_id} {self.outcome}"

@@ -22,6 +22,7 @@ from treasury.models import (
     TerminalSale,
     TerminalSyncPayload,
     TerminalSyncRun,
+    TerminalSyncRunSale,
     TerminalSyncSettings,
 )
 from treasury.terminal_sync_service import (
@@ -442,3 +443,29 @@ def test_unreadable_api_key_fails_run_instead_of_staying_running():
     assert run.status == TerminalSyncRun.Status.FAILED
     assert run.error_message == "No se pudo leer la API key del proveedor. Vuelva a ingresarla."
     assert run.finished_at is not None
+
+
+def _outcomes(run):
+    return {o: run.run_sales.filter(outcome=o).count() for o in TerminalSyncRunSale.Outcome.values}
+
+
+def test_run_records_what_it_did_with_each_sale():
+    provider = make_terminal_provider()
+    first = execute_run(_run(provider), client=FakeClient(_c("0")))
+    second = execute_run(_run(provider), client=FakeClient(_c("19720426")))
+
+    assert _outcomes(first) == {"CREATED": 47, "UPDATED": 0, "UNCHANGED": 0}
+    assert _outcomes(second)["CREATED"] == 0
+    assert _outcomes(second)["UPDATED"] == second.updated_count > 0
+    assert sum(_outcomes(second).values()) == 47
+
+
+def test_retry_keeps_the_outcome_of_the_first_attempt():
+    provider = make_terminal_provider()
+    run = _run(provider, date(2026, 10, 1), date(2026, 11, 5))
+    with pytest.raises(TuuTransientError):
+        execute_run(run, client=FakeClient(errors={1: TuuTransientError("t")}))
+    run = execute_run(run, client=FakeClient())
+
+    assert _outcomes(run) == {"CREATED": 47, "UPDATED": 0, "UNCHANGED": 0}
+    assert run.created_count == 47
