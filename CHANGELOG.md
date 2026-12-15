@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.267](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.266...v0.4.267) (2026-12-15)
+
+
+### ✨ Features
+
+* **profile:** perfil de socio con movimientos y distribuciones en secciones propias ([e913fe7](https://github.com/Patricoaa/ERPGrafico/commit/e913fe75c8d606a9f805745bb54250231eb90303))
+
 ### [0.4.266](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.265...v0.4.266) (2026-12-15)
 
 
