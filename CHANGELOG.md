@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.266](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.265...v0.4.266) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** la sincronización TUU corta no deja huecos; tablas de importaciones más claras ([2aeb40b](https://github.com/Patricoaa/ERPGrafico/commit/2aeb40b4eee53659c84bd3945d616841b6293181)), closes [#754](https://github.com/Patricoaa/ERPGrafico/issues/754)
+
 ### [0.4.265](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.264...v0.4.265) (2026-12-15)
 
 
