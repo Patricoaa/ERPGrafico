@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.272](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.271...v0.4.272) (2026-12-15)
+
+
+### ✨ Features
+
+* **treasury:** factura mensual de comisiones desde abonos (fase 4a de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([36150e6](https://github.com/Patricoaa/ERPGrafico/commit/36150e60fcbd3585f8e93fcfbc40b118a2e4c45f))
+
+
+### ⚙️ Refactors
+
+* **treasury:** retirar los lotes de terminal (fase 4b de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751), ADR-0225) ([e72272a](https://github.com/Patricoaa/ERPGrafico/commit/e72272ab2ae043e488fc777b87a1f2d14eea5921))
+
 ### [0.4.271](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.270...v0.4.271) (2026-12-15)
 
 
