@@ -4335,7 +4335,9 @@ class TerminalSettlement(TimeStampedModel):
 
     @property
     def display_id(self):
-        return f"ABO-{self.pk}"
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.TERMINAL_SETTLEMENT}-{self.pk}"
 
 
 class TerminalSalePayout(TimeStampedModel):

@@ -268,8 +268,20 @@ DocumentTypeRegistry.register(
 def terminal_sale_relations(sale):
     """Venta sincronizada desde el proveedor del terminal (copia de solo lectura).
 
-    El abono aún no es un documento (solo ``settlement_id`` como texto): su vínculo llega con #751.
+    Cada pago de la venta enlaza a su abono (ADR-0224); un pago tardío o sin agrupar no enlaza.
     """
+    for payout in sale.payouts.select_related("settlement").exclude(settlement=None):
+        settlement = payout.settlement
+        if settlement.status == settlement.Status.CANCELLED:
+            continue
+        yield Link(
+            "settlement",
+            "outgoing",
+            "terminal_settlement",
+            settlement,
+            amount=payout.amount,
+            detail=f"Cuota {payout.installment_number}" if payout.installment_number > 1 else None,
+        )
     if sale.fiscal_match_id:
         yield Link("reference", "outgoing", "fiscal_match", sale.fiscal_match, is_dependency=False)
     if sale.matched_movement_id:
@@ -295,6 +307,39 @@ def terminal_sale_relations(sale):
             is_dependency=False,
             detail="Última",
         )
+
+
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.terminalsettlement",
+        date_field="settlement_date",
+        amount_field="net_amount",
+        status_field="status",
+        detail=lambda s: join(
+            f"ID {s.external_id}" if s.external_id else display(s, "source"),
+            f"{s.sales_count} ventas",
+        ),
+    )
+)
+
+
+@relation_provider("treasury.terminalsettlement")
+def terminal_settlement_relations(settlement):
+    """Abono de terminal: sus ventas, el movimiento bancario y el asiento (ADR-0224)."""
+    for payout in settlement.payouts.select_related("sale"):
+        yield Link(
+            "settlement",
+            "incoming",
+            "terminal_sale",
+            payout.sale,
+            amount=payout.amount,
+            is_dependency=False,
+        )
+    if settlement.movement_id:
+        movement = settlement.movement
+        yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
+    if settlement.journal_entry_id:
+        yield Link("posting", "outgoing", "journal_entry", settlement.journal_entry)
 
 
 @relation_provider("treasury.terminalbatch")

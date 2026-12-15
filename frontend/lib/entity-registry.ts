@@ -876,6 +876,17 @@ const REGISTRY = {
     shortTemplate: 'TCV-{sale_id}',
     listUrl: '/treasury/terminal-cobro/sales',
   },
+  'treasury.terminalsettlement': {
+    label: 'treasury.terminalsettlement',
+    title: 'Abono de terminal de cobro',
+    titlePlural: 'Abonos de terminal de cobro',
+    icon: HandCoins,
+    iconName: 'HandCoins',
+    feminine: false,
+    description: 'Depósito del proveedor del terminal de cobro: agrupa los pagos de sus ventas (ADR-0224)',
+    shortTemplate: 'ABO-{id}',
+    listUrl: '/treasury/terminal-cobro/settlements',
+  },
   'treasury.transfer': {
     label: 'treasury.transfer',
     title: 'Traspaso',

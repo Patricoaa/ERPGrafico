@@ -84,6 +84,15 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
         metadataTitle: "Ventas del terminal de cobro | ERPGrafico",
       },
       {
+        value: "settlements",
+        label: "Abonos",
+        href: "/treasury/terminal-cobro/settlements",
+        iconName: getEntityIconName("treasury.terminalsettlement") ?? "hand-coins",
+        headerTitle: "Abonos del terminal de cobro",
+        headerDescription: "Depósitos de los proveedores armados desde las ventas importadas; se confirman contra el banco.",
+        metadataTitle: "Abonos del terminal de cobro | ERPGrafico",
+      },
+      {
         value: "batches",
         label: "Lotes",
         href: "/treasury/terminal-cobro/batches",

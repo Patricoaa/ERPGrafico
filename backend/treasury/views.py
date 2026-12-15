@@ -55,10 +55,12 @@ from .selectors import (
     terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
+    terminal_settlement_detail_queryset,
     terminal_settlements_queryset,
     terminal_sync_run_sales_queryset,
     terminal_sync_runs_queryset,
     treasury_accounts_for_read,
+    unsettled_terminal_sales_queryset,
 )
 from .serializers import (
     BankLoanSerializer,
@@ -89,7 +91,11 @@ from .serializers import (
     TerminalSaleFilterSerializer,
     TerminalSaleListSerializer,
     TerminalSaleSerializer,
+    TerminalSettlementCancelSerializer,
+    TerminalSettlementConfirmSerializer,
+    TerminalSettlementDetailSerializer,
     TerminalSettlementFilterSerializer,
+    TerminalSettlementManualSerializer,
     TerminalSettlementSerializer,
     TerminalSyncRunFilterSerializer,
     TerminalSyncRunSaleFilterSerializer,
@@ -100,8 +106,14 @@ from .serializers import (
     TreasuryMovementListSerializer,
     TreasuryMovementSerializer,
     TreasuryMovementWriteSerializer,
+    UnsettledTerminalSalesFilterSerializer,
 )
 from .services import BankStatementService, TerminalBatchService, TreasuryService
+from .terminal_settlement_service import (
+    cancel_settlement,
+    confirm_settlement,
+    create_manual_settlement,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -2089,13 +2101,73 @@ class TerminalSyncRunViewSet(
 
 
 class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
-    """Abonos de terminal agrupados por ID de abono (solo lectura, ADR-0224)."""
+    """Abonos de terminal agrupados por ID de abono (ADR-0224).
+
+    Se arman solos tras cada sincronización; aquí se confirman, anulan o registran a mano.
+    """
 
     pagination_class = StandardResultsSetPagination
     queryset = TerminalSettlement.objects.none()  # permisos por modelo; datos en get_queryset
-    serializer_class = TerminalSettlementSerializer
+    action_permissions = {
+        "confirm": "treasury.confirm_terminalsettlement",
+        "cancel": "treasury.cancel_terminalsettlement",
+        "manual": "treasury.add_terminalsettlement",
+        "unsettled_sales": ("treasury.view_terminalsettlement", "treasury.view_terminalsale"),
+    }
 
     def get_queryset(self):
-        filters = TerminalSettlementFilterSerializer(data=self.request.query_params)
+        if self.action == "list":
+            filters = TerminalSettlementFilterSerializer(data=self.request.query_params)
+            filters.is_valid(raise_exception=True)
+            return terminal_settlements_queryset(filters.validated_data)
+        return terminal_settlement_detail_queryset()
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return TerminalSettlementSerializer
+        return TerminalSettlementDetailSerializer
+
+    def _detail(self, settlement):
+        fresh = terminal_settlement_detail_queryset().get(pk=settlement.pk)
+        return Response(TerminalSettlementDetailSerializer(fresh).data)
+
+    @action(detail=True, methods=["post"])
+    def confirm(self, request, pk=None):
+        data = TerminalSettlementConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        settlement = confirm_settlement(
+            self.get_object(), request.user, data.validated_data.get("payment_method")
+        )
+        return self._detail(settlement)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        data = TerminalSettlementCancelSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        reason = data.validated_data.get("reason", "")
+        return self._detail(cancel_settlement(self.get_object(), request.user, reason))
+
+    @action(detail=False, methods=["post"])
+    def manual(self, request):
+        data = TerminalSettlementManualSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        settlement = create_manual_settlement(
+            v["provider"],
+            v["settlement_date"],
+            v["sales"],
+            request.user,
+            commission_amount=v.get("commission_amount"),
+            notes=v.get("notes", ""),
+        )
+        return Response(self._detail(settlement).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["get"], url_path="unsettled-sales")
+    def unsettled_sales(self, request):
+        """Ventas con tarjeta que no están en ningún abono vigente (para el registro manual)."""
+        filters = UnsettledTerminalSalesFilterSerializer(data=request.query_params)
         filters.is_valid(raise_exception=True)
-        return terminal_settlements_queryset(filters.validated_data)
+        f = filters.validated_data
+        qs = unsettled_terminal_sales_queryset(f["provider"], f.get("date_from"), f.get("date_to"))
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(TerminalSaleListSerializer(page, many=True).data)

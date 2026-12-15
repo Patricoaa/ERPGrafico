@@ -23,6 +23,8 @@ class TreasuryConfig(AppConfig):
                     ("pay_creditcardstatement", "Puede pagar tarjeta de crédito"),
                     ("cancel_creditcardstatement", "Puede cancelar cartola de tarjeta de crédito"),
                     ("reverse_creditcardstatement", "Puede reversar tarjeta de crédito"),
+                    ("confirm_terminalsettlement", "Puede confirmar abono de terminal"),
+                    ("cancel_terminalsettlement", "Puede anular abono de terminal"),
                 ],
             )
         except ImportError:

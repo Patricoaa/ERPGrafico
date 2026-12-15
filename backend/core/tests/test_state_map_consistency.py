@@ -31,6 +31,7 @@ STATE_MAP_ENTITIES = {
     "BankStatement": ("treasury", "bankstatement"),
     "POSSession": ("treasury", "possession"),
     "TerminalBatch": ("treasury", "terminalbatch"),
+    "TerminalSettlement": ("treasury", "terminalsettlement"),
     "Subscription": ("inventory", "subscription"),
     "Task": ("workflow", "task"),
     "TaxPeriod": ("tax", "taxperiod"),
