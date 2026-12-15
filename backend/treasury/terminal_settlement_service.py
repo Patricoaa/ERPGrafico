@@ -264,7 +264,8 @@ def resolve_deposit_method(provider: PaymentTerminalProvider, payment_method=Non
         ).first()
     if payment_method is None:
         raise ValidationError(
-            "Elija un método de depósito o configure la cuenta de depósito por defecto del proveedor."
+            "Elija un método de depósito o configure la cuenta de depósito "
+            "por defecto del proveedor."
         )
     if payment_method.method_type == PaymentMethod.Type.CARD_TERMINAL:
         raise ValidationError(
