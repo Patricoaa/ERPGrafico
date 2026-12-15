@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.262](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.261...v0.4.262) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** un PATCH parcial de producto ya no borra la unidad base ([9e25f8a](https://github.com/Patricoaa/ERPGrafico/commit/9e25f8aa34c435fa9b46855911cdf3f05590c6b5)), closes [#748](https://github.com/Patricoaa/ERPGrafico/issues/748)
+
 ### [0.4.261](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.260...v0.4.261) (2026-12-14)
 
 
