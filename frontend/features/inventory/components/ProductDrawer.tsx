@@ -17,7 +17,7 @@ import { useWarehouses } from "../hooks/useWarehouses"
 import { type ProductInitialData } from "@/types/forms"
 import {CalendarClock, Package, Truck, Layers, Factory, DollarSign, Info} from "lucide-react"
 import { isService } from "@/lib/product-traits"
-import { applyApiFieldErrors, showApiError } from "@/lib/errors"
+import { applyApiFieldErrors, getFieldErrorMessage, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
@@ -561,7 +561,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             const applied = applyApiFieldErrors(error, form.setError, { known: (path) => path.startsWith("pricing") || path === "barcodes" })
             if (applied.includes("barcodes")) {
                 setActiveTab("logistics")
-                showApiError(error, "No se pudo guardar el producto.")
+                // El mensaje general llega con el prefijo «barcodes:»; el del campo, no.
+                toast.error(getFieldErrorMessage(error, "barcodes") ?? "No se pudo guardar el producto.")
             } else if (applied.length > 0) {
                 setActiveTab("pricing")
                 toast.error("Revise los precios del producto.")

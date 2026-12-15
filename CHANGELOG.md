@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.264](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.263...v0.4.264) (2026-12-15)
+
+
+### 💅 Styling
+
+* **treasury:** líneas dentro de 100 caracteres ([4976bf5](https://github.com/Patricoaa/ERPGrafico/commit/4976bf5803010c0329f698bb418cb743d83ea4d5))
+
+
+### ✨ Features
+
+* **treasury:** códigos, relaciones y detalle de importaciones en terminal de cobro ([57c5fa9](https://github.com/Patricoaa/ERPGrafico/commit/57c5fa909783f4d7b87083b6f322075dbf6fa8dc)), closes [#545](https://github.com/Patricoaa/ERPGrafico/issues/545)
+* **treasury:** conteos arriba en el resumen de la importación TUU ([a04b892](https://github.com/Patricoaa/ERPGrafico/commit/a04b8929855316a9821e423e55b230b7c1887384)), closes [#545](https://github.com/Patricoaa/ERPGrafico/issues/545)
+
+### [0.4.263](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.262...v0.4.263) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **layout:** dar más aire a la X de las pestañas del workspace ([f31ebc3](https://github.com/Patricoaa/ERPGrafico/commit/f31ebc35f9765543ae40275c211f95d1fa53f24f))
+
+### [0.4.262](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.261...v0.4.262) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** un PATCH parcial de producto ya no borra la unidad base ([9e25f8a](https://github.com/Patricoaa/ERPGrafico/commit/9e25f8aa34c435fa9b46855911cdf3f05590c6b5)), closes [#748](https://github.com/Patricoaa/ERPGrafico/issues/748)
+
 ### [0.4.261](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.260...v0.4.261) (2026-12-14)
 
 
