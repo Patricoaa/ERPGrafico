@@ -1198,7 +1198,7 @@ El resumen mensual (`summary/`) y los pendientes de folio (`pending-issue/`) se 
 
 `fiscal_mismatches` (`{count, by_status}` con `DIFF`, `AMBIGUOUS`, `MISSING_ERP`, `MISSING_EXTERNAL` del `fiscal_period`) también viaja en `status_check` y en la respuesta de calculate del F29. Solo informa, no bloquea.
 
-`/api/treasury/terminal-sync-settings/` (`TerminalSyncSettings`, ADR-0140 D6): `interval_value` (entero) e `interval_unit` (`MINUTES` | `HOURS` | `DAYS`). `MINUTES` exige `interval_value` ≥ 5 (400 si no). `run_hour` solo aplica con `DAYS`. Los intervalos `MINUTES`/`HOURS` sincronizan solo [ayer, hoy]; `DAYS` usa `lookback_days`.
+`/api/treasury/terminal-sync-settings/` (`TerminalSyncSettings`, ADR-0140 D6): `interval_value` (entero) e `interval_unit` (`MINUTES` | `HOURS` | `DAYS`). `MINUTES` exige `interval_value` ≥ 5 (400 si no). `run_hour` solo aplica con `DAYS`. Los intervalos `MINUTES`/`HOURS` sincronizan [ayer, hoy] y retroceden, con tope en `lookback_days`, si hay ventas con tarjeta sin ID de abono o si la última sincronización programada completa quedó más atrás; `DAYS` usa `lookback_days`.
 
 `TerminalSale` (treasury) y `RCVDocument` (accounting) exponen solo `fiscal_match` (`{id, status, status_display}` o null); el filtro de lista es `fiscal_match_status`.
 

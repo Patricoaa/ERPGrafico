@@ -141,6 +141,15 @@ def test_scheduled_range_short_intervals_cover_yesterday_and_today():
     assert scheduled_range(s, date(2026, 11, 13)) == (date(2026, 11, 13), date(2026, 11, 13))
 
 
+def test_scheduled_range_short_interval_catches_up_after_failed_runs():
+    s = TerminalSyncSettings(lookback_days=7, interval_unit="HOURS", history_start_date=None)
+    today = date(2026, 11, 23)
+    assert scheduled_range(s, today, None, date(2026, 11, 19)) == (date(2026, 11, 19), today)
+    # Un corte más largo que la ventana queda topado en lookback_days.
+    assert scheduled_range(s, today, None, date(2026, 11, 1)) == (date(2026, 11, 16), today)
+    assert scheduled_range(s, today, None, today) == (date(2026, 11, 22), today)
+
+
 def test_scheduled_range_short_interval_extends_to_pending_settlement():
     s = TerminalSyncSettings(lookback_days=7, interval_unit="MINUTES", history_start_date=None)
     today = date(2026, 11, 23)

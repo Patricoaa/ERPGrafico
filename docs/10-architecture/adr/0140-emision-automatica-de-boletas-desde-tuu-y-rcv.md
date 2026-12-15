@@ -67,6 +67,7 @@ Una boleta 39/41 del RCV queda `MATCHED` solo cuando su venta TUU tiene document
 - el despachador corre cada minuto y lanza una sincronización cuando se cumple el intervalo desde la última programada;
 - el rango programado termina **hoy**, ya no ayer;
 - los intervalos intradía (`MINUTES`/`HOURS`) sincronizan solo [ayer, hoy]; `DAYS` mantiene `lookback_days`;
+- (enmienda, #754) el rango intradía retrocede, con tope en `lookback_days`, hasta la venta con tarjeta más antigua sin ID de abono o hasta el último día que trajo completo una sincronización programada, para que las corridas fallidas no dejen huecos;
 - el despachador omite un proveedor que ya tiene una ejecución `RUNNING`, y marca como `FAILED` («Sincronización interrumpida…») las `RUNNING` con más de `max(60, max_retries × retry_delay_minutes + 30)` minutos (el umbral crece con el presupuesto de reintentos).
 
 La pantalla de configuración de TUU edita esos campos, igual que la del RCV.

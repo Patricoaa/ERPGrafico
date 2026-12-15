@@ -1,4 +1,4 @@
-import { defineEntity, formatDate, type StatusValue } from "@/components/entity-view"
+import { defineEntity, type StatusValue } from "@/components/entity-view"
 import type { BadgeIntent } from "@/lib/badge-resolvers"
 import type { TerminalSyncRun, TerminalSyncRunStatus, TerminalSyncTrigger } from "../types"
 
@@ -50,12 +50,14 @@ export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
         code: f.code("display_id", { ...fixed, label: "Importación" }),
         startedAt: f.date("started_at", { ...fixed, label: "Inicio", time: true, relative: true }),
         provider: f.text("provider_name", { ...fixed, label: "Proveedor" }),
+        source: f.stack((r) => ({ primary: r.provider_name, secondary: TERMINAL_SYNC_TRIGGER_LABELS[r.trigger] }), { ...fixed, label: "Proveedor" }),
         trigger: f.text((r) => TERMINAL_SYNC_TRIGGER_LABELS[r.trigger], { ...fixed, label: "Origen" }),
-        range: f.text((r) => `${formatDate(r.start_date)} – ${formatDate(r.end_date)}`, { ...fixed, label: "Rango" }),
-        status: f.status((r) => terminalSyncRunStatus(r.status), { ...fixed, label: "Estado" }),
+        range: f.dateRange((r) => ({ from: r.start_date, to: r.end_date }), { ...fixed, label: "Rango" }),
+        status: f.status((r) => terminalSyncRunStatus(r.status), { ...fixed, label: "Estado", emphasis: "exception" }),
         fetched: f.number("fetched_count", { ...fixed, label: "Traídas" }),
         created: f.number("created_count", { ...fixed, label: "Nuevas" }),
         updated: f.number("updated_count", { ...fixed, label: "Actualizadas" }),
+        result: f.stack((r) => ({ primary: `${r.created_count} nuevas`, secondary: `${r.fetched_count} traídas`, meta: `${r.updated_count} actualizadas` }), { ...fixed, label: "Resultado" }),
         attempts: f.number("attempts", { ...fixed, label: "Intentos" }),
         duration: f.text((r) => formatTerminalSyncDuration(r.started_at, r.finished_at), { ...fixed, label: "Duración" }),
         error: f.text((r) => terminalSyncRunDetail(r), { ...fixed, label: "Detalle", truncate: true }),
@@ -78,7 +80,7 @@ export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
 
 export const terminalSyncRunViews = terminalSyncRunEntity.views({
     table: {
-        columns: ["code", "startedAt", "provider", "trigger", "range", "status", "fetched", "created", "updated", "duration", "error"],
+        columns: ["code", "startedAt", "source", "range", "result", "status", "error"],
         primary: "code",
     },
     card: {

@@ -65,13 +65,16 @@ describe("TerminalSyncRunsClientView", () => {
         m.useTerminalSyncRuns.mockClear()
     })
 
-    it("muestra proveedor, estado, conteos y duración de cada importación", () => {
+    it("muestra proveedor, rango, resultado y estado de cada importación", () => {
         m.rows = [row]
         render(<TerminalSyncRunsClientView />)
+        expect(screen.getByText("SYNC-").parentElement).toHaveTextContent("SYNC-1")
         expect(screen.getByText("TUU Imprenta")).toBeInTheDocument()
         expect(screen.getByText("Parcial")).toBeInTheDocument()
         expect(screen.getByText("Automática")).toBeInTheDocument()
-        expect(screen.getByText("1:05")).toBeInTheDocument()
+        expect(screen.getByText("10 – 16 nov 2026")).toBeInTheDocument()
+        expect(screen.getByText("30 nuevas")).toBeInTheDocument()
+        expect(screen.getByText("40 traídas · 10 actualizadas")).toBeInTheDocument()
         expect(screen.getByText("1 aviso(s): Tramo 2 sin respuesta")).toBeInTheDocument()
     })
 

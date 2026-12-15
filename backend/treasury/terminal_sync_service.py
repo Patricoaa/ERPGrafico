@@ -121,24 +121,44 @@ def eligible_providers() -> models.QuerySet[PaymentTerminalProvider]:
 
 
 def scheduled_range(
-    settings: TerminalSyncSettings, today: date, pending_since: date | None = None
+    settings: TerminalSyncSettings,
+    today: date,
+    pending_since: date | None = None,
+    covered_until: date | None = None,
 ) -> tuple[date, date] | None:
     """Rango programado hasta hoy.
 
     En días cubre la ventana completa. En intervalos cortos cubre ayer y hoy, y se
-    extiende hasta ``pending_since`` (la venta con tarjeta más antigua aún sin abono)
-    para recoger el ID que TUU asigna días después, con tope en ``lookback_days``.
+    extiende hacia atrás, con tope en ``lookback_days``, hasta la fecha más antigua entre
+    ``pending_since`` (venta con tarjeta aún sin ID de abono, que TUU asigna días después)
+    y ``covered_until`` (hasta dónde llegó la última programada completa, para no dejar
+    huecos tras corridas fallidas).
     """
     floor = today - timedelta(days=settings.lookback_days)
     if settings.interval_unit == TerminalSyncSettings.IntervalUnit.DAYS:
         start = floor
     else:
         start = today - timedelta(days=1)
-        if pending_since is not None:
-            start = min(start, max(pending_since, floor))
+        for since in (pending_since, covered_until):
+            if since is not None:
+                start = min(start, max(since, floor))
     if settings.history_start_date:
         start = max(settings.history_start_date, start)
     return None if start > today else (start, today)
+
+
+def last_covered_date(provider: PaymentTerminalProvider) -> date | None:
+    """Último día que una sincronización programada trajo completo.
+
+    Una ``PARTIAL`` solo cuenta si fue por avisos: con ``error_message`` falló algún tramo.
+    Las manuales no cuentan porque su rango puede no ser contiguo con lo ya traído.
+    """
+    complete = models.Q(status=TerminalSyncRun.Status.SUCCESS) | models.Q(
+        status=TerminalSyncRun.Status.PARTIAL, error_message=""
+    )
+    return TerminalSyncRun.objects.filter(
+        complete, provider=provider, trigger=TerminalSyncRun.Trigger.SCHEDULED
+    ).aggregate(covered=models.Max("end_date"))["covered"]
 
 
 def oldest_pending_settlement(

@@ -63,13 +63,21 @@ describe("RcvImportsClientView", () => {
         m.useRcvImports.mockClear()
     })
 
-    it("muestra período, estado, key enmascarada y duración", () => {
+    it("muestra período, origen, resultado y estado", () => {
         m.rows = [row]
         render(<RcvImportsClientView />)
+        expect(screen.getByText("IRCV-").parentElement).toHaveTextContent("IRCV-1")
         expect(screen.getByText("Octubre 2026")).toBeInTheDocument()
         expect(screen.getByText("Exitosa")).toBeInTheDocument()
-        expect(screen.getByText("••••4472")).toBeInTheDocument()
-        expect(screen.getByText("2:03")).toBeInTheDocument()
+        expect(screen.getByText("Compras · Automática")).toBeInTheDocument()
+        expect(screen.getByText("10 nuevos")).toBeInTheDocument()
+        expect(screen.getByText("12 recibidos · 2 actualizados · 3 contactos creados")).toBeInTheDocument()
+    })
+
+    it("avisa los faltantes solo cuando hay", () => {
+        m.rows = [{ ...row, missing_count: 1 }]
+        render(<RcvImportsClientView />)
+        expect(screen.getByText("1 faltante")).toBeInTheDocument()
     })
 
     it("con permiso muestra 'Sincronizar ahora'", () => {

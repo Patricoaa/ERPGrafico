@@ -18,6 +18,7 @@ from .terminal_sync_service import (
     enqueue_runs,
     execute_run,
     is_sync_due,
+    last_covered_date,
     oldest_pending_settlement,
     recover_stale_runs,
     scheduled_range,
@@ -976,7 +977,7 @@ def dispatch_terminal_sales_sync() -> int:
         if not is_sync_due(config, now, last):
             continue
         pending = oldest_pending_settlement(provider, config, today)
-        date_range = scheduled_range(config, today, pending)
+        date_range = scheduled_range(config, today, pending, last_covered_date(provider))
         if date_range is None:
             continue
         run = create_run(provider, *date_range, TerminalSyncRun.Trigger.SCHEDULED)
