@@ -37,7 +37,7 @@ describe("TerminalSyncRunDrawer sobre EntityDrawer record (ADR-0170)", () => {
     it("muestra la ficha, los avisos y los conteos, sin pie de guardado", () => {
         render(<TerminalSyncRunDrawer id={3} open onOpenChange={vi.fn()} />)
         expect(screen.getByText("Venta sin terminal")).toBeInTheDocument()
-        expect(screen.getByText("Conteos")).toBeInTheDocument()
+        expect(screen.getByRole("group", { name: "Conteos de la importación" })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: /Guardar/ })).toBeNull()
     })
 

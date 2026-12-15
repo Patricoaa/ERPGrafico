@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 import { FileText, Receipt } from "lucide-react"
-import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
+import { Banner, FormStack, Metric, MetricStrip, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useTerminalSyncRun } from "../hooks/useTerminalSync"
@@ -58,12 +58,21 @@ function TerminalSyncRunSummaryBody({ run }: { run: TerminalSyncRun }) {
 
     return (
         <FormStack level="sections">
+            <MetricStrip label="Conteos de la importación" singleRow>
+                <Metric label="Traídas" value={run.fetched_count} />
+                <Metric label="Nuevas" value={run.created_count} />
+                <Metric label="Actualizadas" value={run.updated_count} />
+            </MetricStrip>
+
             <Section title="Importación">
                 <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
                 <Stat title="Proveedor" value={run.provider_name} plain />
                 <Stat title="Rango" value={`${formatDate(run.start_date)} – ${formatDate(run.end_date)}`} plain />
                 <Stat title="Origen" value={TERMINAL_SYNC_TRIGGER_LABELS[run.trigger]} plain />
                 <Stat title="Usuario" value={run.triggered_by_name} plain />
+            </Section>
+
+            <Section title="Ejecución">
                 <Stat title="Inicio" value={formatDate(run.started_at, true)} plain />
                 <Stat title="Fin" value={run.finished_at ? formatDate(run.finished_at, true) : null} plain />
                 <Stat title="Duración" value={formatTerminalSyncDuration(run.started_at, run.finished_at)} />
@@ -84,12 +93,6 @@ function TerminalSyncRunSummaryBody({ run }: { run: TerminalSyncRun }) {
                     </ul>
                 </Banner>
             )}
-
-            <Section title="Conteos">
-                <Stat title="Traídas" value={run.fetched_count} />
-                <Stat title="Nuevas" value={run.created_count} />
-                <Stat title="Actualizadas" value={run.updated_count} />
-            </Section>
         </FormStack>
     )
 }
