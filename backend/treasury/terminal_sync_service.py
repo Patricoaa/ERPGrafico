@@ -437,7 +437,7 @@ def _execute(run: TerminalSyncRun, client: TuuClient) -> TerminalSyncRun:
             _upsert_chunk(run, sales, devices)
         run.fetched_count += len(sales)
         run.created_count = TerminalSale.objects.filter(first_seen_run=run).count()
-        # Del registro por venta, para que los conteos coincidan con la lista también tras reintentos.
+        # Del registro por venta: coincide con la lista también tras reintentos.
         run.updated_count = run.run_sales.filter(
             outcome=TerminalSyncRunSale.Outcome.UPDATED
         ).count()

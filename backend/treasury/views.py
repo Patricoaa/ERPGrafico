@@ -2057,7 +2057,7 @@ class TerminalSyncRunViewSet(
 
     @action(detail=True, methods=["get"])
     def sales(self, request, pk=None):
-        """Ventas que trajo esta importación, con su resultado (nueva, actualizada o sin cambios)."""
+        """Ventas que trajo esta importación: nuevas, actualizadas o sin cambios."""
         filters = TerminalSyncRunSaleFilterSerializer(data=request.query_params)
         filters.is_valid(raise_exception=True)
         rows = terminal_sync_run_sales_queryset(self.get_object(), filters.validated_data)
