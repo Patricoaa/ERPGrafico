@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
+import { MASTER_DATA_LIMIT } from '@/lib/bounded-list'
 import { toast } from 'sonner'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { type BOM, type ProductMinimal } from '../types'
@@ -48,18 +49,18 @@ export function useDeleteBomMutation() {
 
 export { useBOMs } from '@/features/inventory'
 
-export function useAllBOMs(filters?: FilterState, initialData?: BOM[]) {
+export function useAllBOMs(filters?: FilterState) {
     const query = useQuery({
         queryKey: [...ALL_BOMS_QUERY_KEY, filters],
         queryFn: async (): Promise<BOM[]> => {
             const params = new URLSearchParams()
             if (filters?.search) params.append('search', filters.search)
             if (filters?.active !== undefined) params.append('active', filters.active)
+            params.append('page_size', String(MASTER_DATA_LIMIT))
             const res = await api.get<{ results: BOM[] }>('/production/boms/', { params })
             return res.data.results
         },
         staleTime: staleTime.stable,
-        initialData,
         placeholderData: (prev) => prev,
     })
 

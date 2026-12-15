@@ -217,6 +217,8 @@ app/(dashboard)/[name]/
   # sin [id]/page.tsx: el enlace es ?open=label:id (ADR-0168)
 ```
 
+`page.tsx` arma la metadata y monta la vista: no pide datos al API, los carga el hook en el cliente. Adelantarlos desde el servidor es una excepción medida ([ADR-0223](../10-architecture/adr/0223-los-datos-se-cargan-en-el-cliente.md)).
+
 > **ADR-0152:** la fila abre el registro con `openEntity(label, id, fila)` (el comportamiento por defecto de `Collection.Root` si `entity.label` está en `ENTITY_DRAWERS`); registra el drawer en `lib/entity-drawers.tsx`: el enlace `?open=label:id` (ADR-0168) funciona sin código en la vista. La página solo monta `EntityPanelTab` para creación o paneles con `variant`.
 
 > **No crees `[id]/page.tsx` redirectoras** (ADR-0168): el enlace a un registro es `{listUrl}?open={label}:{id}` y lo resuelve `GlobalModalProvider`. Basta con `listUrl` en `ENTITY_REGISTRY` y el drawer en `ENTITY_DRAWERS`.

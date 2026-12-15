@@ -6,7 +6,7 @@ import { staleTime } from '@/lib/query-config'
 
 export const EMPLOYEES_QUERY_KEY = ['hr', 'employees'] as const
 
-export function useEmployees(filters?: FilterState, initialData?: Employee[]) {
+export function useEmployees(filters?: FilterState) {
     const query = useQuery({
         queryKey: [...EMPLOYEES_QUERY_KEY, filters],
         queryFn: (): Promise<Employee[]> => {
@@ -16,7 +16,6 @@ export function useEmployees(filters?: FilterState, initialData?: Employee[]) {
             return getEmployees(Object.keys(params).length ? params : undefined)
         },
         staleTime: staleTime.standard,
-        initialData,
         placeholderData: (prev) => prev,
     })
 

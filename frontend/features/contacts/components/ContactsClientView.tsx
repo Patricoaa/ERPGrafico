@@ -7,7 +7,6 @@ import { lazy, Suspense } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { contactActions } from "@/features/contacts/contactActions"
 import { useContacts } from "../hooks/useContacts"
-import { type Contact } from "../types"
 import { useRecordActions } from "@/features/_shared"
 import { useContactRecordActions } from "../hooks/useContactRecordActions"
 import type { ContactFilters } from "@/features/contacts/types"
@@ -21,15 +20,13 @@ const ContactDrawer = lazy(() => import("./ContactDrawer"))
 interface ContactsClientViewProps {
     isNewModalOpen?: boolean
     createAction?: React.ReactNode
-    initialContacts?: Contact[]
 }
 
-export function ContactsClientView({ isNewModalOpen = false, createAction, initialContacts }: ContactsClientViewProps) {
+export function ContactsClientView({ isNewModalOpen = false, createAction }: ContactsClientViewProps) {
     const query = useCollectionQuery(contactEntity, { sorting: "client" })
     const { search, groupBy } = query
     const { contacts, isLoading, isRefetching, isError, refetch } = useContacts({
         filters: query.params as ContactFilters,
-        initialData: initialContacts,
    })
     // Esta pestaña de página queda solo para crear: `resolved: false` ignora `?selected`.
     const panel = useCreatePanelRoute({ external: { open: isNewModalOpen } })

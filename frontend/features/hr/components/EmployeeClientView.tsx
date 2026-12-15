@@ -10,19 +10,14 @@ import { useEmployees } from "../hooks/useEmployees"
 import { useRecordActions } from "@/features/_shared"
 import { employeeActions } from "@/features/hr/employeeActions"
 import { useEmployeeRecordActions } from "../hooks/useEmployeeRecordActions"
-import type { Employee } from "@/types/hr"
 import { employeeEntity, employeeViews } from "../entity-view/employee.entity"
 
-interface EmployeeClientViewProps {
-    initialEmployees?: Employee[]
-}
 
-
-export function EmployeeClientView({ initialEmployees }: EmployeeClientViewProps) {
+export function EmployeeClientView() {
     const createAction = <ToolbarCreateButton label="Nuevo Empleado" href="/hr/employees?modal=new" />
     const query = useCollectionQuery(employeeEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { employees, isLoading: loading, isRefetching, refetch: fetchEmployees, error } = useEmployees(query.params, initialEmployees)
+    const { employees, isLoading: loading, isRefetching, refetch: fetchEmployees, error } = useEmployees(query.params)
     const { view, onViewChange } = useCollectionViewMode("hr.employee", "card")
     const collection = useEntityCollection(
         employeeEntity,

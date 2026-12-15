@@ -6,7 +6,7 @@ import { staleTime } from '@/lib/query-config'
 
 export const ABSENCES_QUERY_KEY = ['hr', 'absences'] as const
 
-export function useAbsences(filters?: FilterState, initialData?: Absence[]) {
+export function useAbsences(filters?: FilterState) {
     const query = useQuery({
         queryKey: [...ABSENCES_QUERY_KEY, filters],
         queryFn: (): Promise<Absence[]> => {
@@ -17,7 +17,6 @@ export function useAbsences(filters?: FilterState, initialData?: Absence[]) {
             return getAbsences(Object.keys(params).length ? params : undefined)
         },
         staleTime: staleTime.standard,
-        initialData,
         placeholderData: (prev) => prev,
     })
 

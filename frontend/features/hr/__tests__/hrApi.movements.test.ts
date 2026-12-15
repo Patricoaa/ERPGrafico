@@ -15,7 +15,7 @@ describe("employee movements api", () => {
     it("getEmployeeMovements calls the endpoint with the filters", async () => {
         getMock.mockResolvedValue({ data: { results: [{ id: 1 }] } })
         const rows = await getEmployeeMovements({ kind: "LOAN", employee: "5" })
-        expect(getMock).toHaveBeenCalledWith("/hr/employee-movements/", { params: { kind: "LOAN", employee: "5" } })
+        expect(getMock).toHaveBeenCalledWith("/hr/employee-movements/", { params: { kind: "LOAN", employee: "5", page_size: 200 } })
         expect(rows).toEqual([{ id: 1 }])
     })
 

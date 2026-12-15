@@ -11,20 +11,15 @@ import { useAbsences } from "../hooks/useAbsences"
 import { absenceActions } from "../absenceActions"
 import { useEmployees } from "../hooks/useEmployees"
 import { useAbsenceRecordActions } from "../hooks/useAbsenceRecordActions"
-import type { Absence } from "@/types/hr"
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { absenceEntity, absenceViews } from "../entity-view/absence.entity"
 
-interface AbsenceClientViewProps {
-    initialAbsences?: Absence[]
-}
 
-
-export function AbsenceClientView({ initialAbsences }: AbsenceClientViewProps) {
+export function AbsenceClientView() {
     const createAction = <ToolbarCreateButton label="Nueva Inasistencia" href="/hr/absences?modal=new" />
     const query = useCollectionQuery(absenceEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { absences, isLoading: loading, isRefetching, isError, refetch: fetchAbsences } = useAbsences(query.params, initialAbsences)
+    const { absences, isLoading: loading, isRefetching, isError, refetch: fetchAbsences } = useAbsences(query.params)
     const { filterFn } = search
     const rows = useMemo(() => filterFn(absences), [filterFn, absences])
     const { view, onViewChange } = useCollectionViewMode("hr.absence")

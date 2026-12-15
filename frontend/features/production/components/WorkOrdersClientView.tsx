@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation"
 import { ActionConfirmModal } from '@/components/shared'
 import { getDomainConceptTitle, getDomainConceptCode } from '@/lib/entity-registry'
 import { workOrderActions, type WorkOrderActionsCtx } from '../workOrderActions'
-import type { Page } from '@/lib/pagination'
 
 import { useViewMode } from "@/hooks/useViewMode"
 import { WorkOrderWizard } from "./WorkOrderWizard"
@@ -22,10 +21,6 @@ import { Collection, useCollectionQuery, useEntityCollection, useServerPage, typ
 import { workOrderEntity, workOrderViews } from "../entity-view/workOrder.entity"
 import type { WorkOrder, WizardMode } from "../types"
 
-interface WorkOrdersClientViewProps {
-    initialOrders?: WorkOrder[]
-}
-
 /** Surfaces the work orders page offers: table and cards from `Collection.View`, kanban rendered by the page itself. */
 const WORK_ORDER_VIEWS: readonly CollectionViewMode[] = ["table", "card", "kanban"]
 
@@ -37,7 +32,7 @@ function toCollectionView(v: string): CollectionViewMode {
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
 
-export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProps) {
+export function WorkOrdersClientView() {
     const { currentView, handleViewChange } = useViewMode("production.workorder", "card")
     const searchParams = useSearchParams()
     const router = useRouter()
@@ -52,7 +47,7 @@ export function WorkOrdersClientView({ initialOrders }: WorkOrdersClientViewProp
         ...params,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
-    }, initialOrders ? { results: initialOrders, count: initialOrders?.length ?? 0 } as Page<WorkOrder> : undefined, groupKey === null)
+    }, groupKey === null)
     const { page, orders } = list
     const isLoading = groupKey ? grouped.isLoading : list.isLoading
     const isRefetching = groupKey ? grouped.isRefetching : list.isRefetching

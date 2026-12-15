@@ -1,11 +1,7 @@
 "use client"
 
-import { BOMClientView, type BOM } from "@/features/production"
+import { BOMClientView } from "@/features/production"
 
-interface BOMsPageClientProps {
-    initialBoms?: BOM[]
-}
-
-export default function BOMsPageClient({ initialBoms }: BOMsPageClientProps) {
-    return <BOMClientView initialBoms={initialBoms} />
+export default function BOMsPageClient() {
+    return <BOMClientView />
 }

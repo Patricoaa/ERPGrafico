@@ -3,7 +3,7 @@ layer: 10-architecture
 doc: data-flow
 status: active
 owner: core-team
-last_review: 2026-05-21
+last_review: 2026-12-15
 ---
 
 # Data Flow
@@ -42,6 +42,8 @@ End-to-end lifecycle for read and write operations.
 │ PostgreSQL   │
 └──────────────┘
 ```
+
+Los datos se cargan en el cliente: `page.tsx` monta la vista y no consulta el API. Adelantarlos desde el servidor es una excepción medida ([ADR-0223](adr/0223-los-datos-se-cargan-en-el-cliente.md)).
 
 ## Write flow
 

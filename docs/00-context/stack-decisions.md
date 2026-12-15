@@ -14,7 +14,7 @@ Why each core dependency exists. Changing any requires ADR.
 
 | Choice | Rationale | ADR |
 |--------|-----------|-----|
-| Next.js 16 App Router | SSR + RSC for fast dashboards, file-based routing matches FSD | [ADR-0001](../10-architecture/adr/0001-nextjs-app-router.md) |
+| Next.js 16 App Router | RSC shell, client-side data (ADR-0223), file-based routing matches FSD | [ADR-0001](../10-architecture/adr/0001-nextjs-app-router.md) |
 | TypeScript strict | Zero-any policy, catches errors at compile time | [ADR-0002](../10-architecture/adr/0002-typescript-strict-zero-any.md) |
 | Tailwind 4 (`@theme` inline) | Single source of truth in `globals.css`, no config drift | [ADR-0003](../10-architecture/adr/0003-tailwind-v4-theme-inline.md) |
 | Shadcn UI | Copy-paste, owned components, no vendor lock | [ADR-0004](../10-architecture/adr/0004-shadcn-ui-base-components.md) |

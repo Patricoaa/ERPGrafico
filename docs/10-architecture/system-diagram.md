@@ -92,7 +92,7 @@ All components run as Docker containers on a single host. The actual scaling str
 
 | Unit | Contenedor | Estrategia de escalado (v1) | Si presión sostenida |
 |------|-----------|-----------------------------|----------------------|
-| Next.js | Sí | Single instance | Subir RAM del host; ya hace SSR cacheado |
+| Next.js | Sí | Single instance | Subir RAM del host; los datos los pide el navegador (ADR-0223) |
 | Django | Sí (Daphne, un solo proceso ASGI) | Separar la API en varios workers y dejar Daphne para WebSockets (pendiente de medir con carga) | Considerar Cloudflare en frente |
 | Celery worker | Sí | Single contenedor con concurrencia configurable | Separar queues (sales / billing / heavy) |
 | Celery beat | Sí | Singleton (no se replica por diseño) | — |

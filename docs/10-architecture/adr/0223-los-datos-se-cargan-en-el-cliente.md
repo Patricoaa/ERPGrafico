@@ -55,14 +55,14 @@ El ERP funciona tras inicio de sesión (no necesita indexación) y varios usuari
 
 **Lo que no resuelve**
 
-- `getPayrolls` pide `/hr/payrolls/` sin `page_size` y recibe solo 50 registros. Es un defecto del cliente y se corrige aparte.
+- Listas de materiales, inasistencias, movimientos y liquidaciones pedían desde el navegador sin `page_size` (50 filas). Al quitar el adelanto pasan a pedir 200, lo que antes mostraba la primera carga. Sobre 200 siguen truncando: falta paginarlas en el servidor (pagination-contract).
 - Las páginas con `"use client"` en `page.tsx` quedan fuera: son una limpieza distinta.
 
 ## Implementación
 
 1. Quitar `serverFetch` y las props `initial*` de las nueve rutas, sus vistas y sus hooks. En auditoría, `useAuditLogs` pasa a cargar siempre desde el cliente.
 2. Borrar `lib/server-fetch.ts` si no queda ningún uso; una excepción lo recupera del historial.
-3. Test que falle si un archivo fuera de la lista de excepciones usa `serverFetch`.
+3. `lib/__tests__/server-prefetch.contract.test.ts` falla si un archivo fuera de la lista de excepciones lee datos desde el servidor.
 4. Actualizar `docs/10-architecture/data-flow.md` y `docs/30-playbooks/add-feature.md`; revisar las menciones a SSR de `docs/00-context/` y `system-diagram.md`.
 5. Revisar en navegador cada listado: primera carga, filtro, cambio de página y recarga tras guardar.
 

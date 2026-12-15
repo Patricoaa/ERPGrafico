@@ -1,6 +1,6 @@
 import api from "@/lib/api"
 import { generateUuidV4 } from "@/lib/uuid"
-import { fetchBoundedList } from "@/lib/bounded-list"
+import { fetchBoundedList, MASTER_DATA_LIMIT } from "@/lib/bounded-list"
 import type { 
   Employee, 
   Payroll, 
@@ -96,7 +96,7 @@ export async function archiveEmployee(id: number, is_active: boolean, end_date?:
 
 // ---- Absences ----
 export async function getAbsences(params?: Record<string, string>): Promise<Absence[]> {
-  const res = await api.get<{ results: Absence[] }>('/hr/absences/', { params })
+  const res = await api.get<{ results: Absence[] }>('/hr/absences/', { params: { ...params, page_size: MASTER_DATA_LIMIT } })
   return res.data.results
 }
 
@@ -116,7 +116,7 @@ export async function deleteAbsence(id: number): Promise<void> {
 
 // ---- Payrolls ----
 export async function getPayrolls(params?: Record<string, string>): Promise<Payroll[]> {
-  const res = await api.get<{ results: Payroll[] }>('/hr/payrolls/', { params })
+  const res = await api.get<{ results: Payroll[] }>('/hr/payrolls/', { params: { ...params, page_size: MASTER_DATA_LIMIT } })
   return res.data.results
 }
 
@@ -203,7 +203,7 @@ export async function annulPayrollPayment(id: number, reason: string): Promise<P
 const MOVEMENTS_URL = '/hr/employee-movements/'
 
 export async function getEmployeeMovements(params?: Record<string, string>): Promise<EmployeeMovement[]> {
-  const res = await api.get<{ results: EmployeeMovement[] }>(MOVEMENTS_URL, { params })
+  const res = await api.get<{ results: EmployeeMovement[] }>(MOVEMENTS_URL, { params: { ...params, page_size: MASTER_DATA_LIMIT } })
   return res.data.results
 }
 
