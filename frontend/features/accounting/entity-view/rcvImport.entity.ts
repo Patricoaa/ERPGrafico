@@ -68,15 +68,33 @@ export function rcvImportDetail(imp: Pick<RcvImport, "error_message" | "warnings
 
 const fixed = { sortable: false } as const
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Documentos que estaban y ya no vienen del SII; `null` cuando no falta ninguno. */
+export function rcvImportMissing(imp: Pick<RcvImport, "missing_count">): StatusValue | null {
+    if (imp.missing_count === 0) return null
+    return { status: "missing", label: plural(imp.missing_count, "faltante", "faltantes"), intent: "warning" }
+}
+
 /** Historial de importaciones del RCV (spec 2026-11-14). Solo lectura. */
 export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
     label: "accounting.rcvimport",
     fields: {
-        createdAt: f.date("created_at", { ...fixed, label: "Creada", time: true }),
+        createdAt: f.date("created_at", { ...fixed, label: "Creada", time: true, relative: true }),
         period: f.text((i) => formatRcvPeriod(i.year, i.month), { ...fixed, label: "Período" }),
+        subject: f.stack((i) => ({ primary: formatRcvPeriod(i.year, i.month), secondary: RCV_DIRECTION_LABELS[i.direction], meta: RCV_TRIGGER_LABELS[i.trigger] }), { ...fixed, label: "Período" }),
         direction: f.text((i) => RCV_DIRECTION_LABELS[i.direction], { ...fixed, label: "Dirección" }),
         trigger: f.text((i) => RCV_TRIGGER_LABELS[i.trigger], { ...fixed, label: "Origen" }),
-        status: f.status((i) => rcvImportStatus(i), { ...fixed, label: "Estado" }),
+        status: f.status((i) => rcvImportStatus(i), { ...fixed, label: "Estado", emphasis: "exception" }),
+        result: f.stack((i) => ({
+            primary: plural(i.created_count, "nuevo", "nuevos"),
+            secondary: plural(i.received_count, "recibido", "recibidos"),
+            meta: [
+                plural(i.updated_count, "actualizado", "actualizados"),
+                i.contacts_created_count > 0 ? plural(i.contacts_created_count, "contacto creado", "contactos creados") : null,
+            ].filter(Boolean).join(" · "),
+        }), { ...fixed, label: "Resultado" }),
+        missingAlert: f.status((i) => rcvImportMissing(i), { ...fixed, label: "Faltantes" }),
         received: f.number("received_count", { ...fixed, label: "Recibidos" }),
         created: f.number("created_count", { ...fixed, label: "Nuevos" }),
         updated: f.number("updated_count", { ...fixed, label: "Actualizados" }),
@@ -105,11 +123,8 @@ export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
 
 export const rcvImportViews = rcvImportEntity.views({
     table: {
-        columns: [
-            "createdAt", "period", "direction", "trigger", "status",
-            "received", "created", "updated", "missing", "apiKey", "duration", "detail",
-        ],
-        primary: "createdAt",
+        columns: ["subject", "createdAt", "result", "missingAlert", "status", "detail"],
+        primary: "subject",
     },
     card: {
         rail: { status: (r) => rcvImportStatus(r).status },

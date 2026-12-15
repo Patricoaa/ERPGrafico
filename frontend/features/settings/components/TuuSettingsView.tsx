@@ -164,7 +164,9 @@ function TerminalSyncSettingsPanel({ settings, onNavigate }: { settings: Termina
                         render={({ field, fieldState }) => (
                             <Section.Row
                                 title="Días hacia atrás a revisar"
-                                description="Ventana de consulta histórica (1–60 días)."
+                                description={intervalUnit === "DAYS"
+                                    ? "Cada corrida revisa esta cantidad de días (1–60)."
+                                    : "En minutos u horas cada corrida revisa ayer y hoy; retrocede hasta este máximo (1–60 días) si faltan abonos o hubo corridas fallidas."}
                                 control={(
                                     <div className="w-28">
                                         <Input aria-label="Días hacia atrás a revisar" type="number" value={numberValue(field.value)} onChange={(event) => field.onChange(parseNumber(event.target.value))} min={1} max={60} step={1} className="h-control-md" aria-invalid={!!fieldState.error} />

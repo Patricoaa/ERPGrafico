@@ -357,3 +357,35 @@ def test_dispatcher_short_interval_reaches_back_to_pending_settlement(monkeypatc
     assert tasks.dispatch_terminal_sales_sync() == 1
     run = TerminalSyncRun.objects.get()
     assert (run.start_date, run.end_date) == (friday, today)
+
+
+@pytest.mark.parametrize(
+    ("status", "trigger", "error", "covers"),
+    [
+        (TerminalSyncRun.Status.SUCCESS, TerminalSyncRun.Trigger.SCHEDULED, "", True),
+        (TerminalSyncRun.Status.PARTIAL, TerminalSyncRun.Trigger.SCHEDULED, "", True),
+        (TerminalSyncRun.Status.PARTIAL, TerminalSyncRun.Trigger.SCHEDULED, "Tramo", False),
+        (TerminalSyncRun.Status.FAILED, TerminalSyncRun.Trigger.SCHEDULED, "Error", False),
+        (TerminalSyncRun.Status.SUCCESS, TerminalSyncRun.Trigger.MANUAL, "", False),
+    ],
+)
+def test_dispatcher_short_interval_catches_up_from_last_complete_run(
+    monkeypatch, enqueued, status, trigger, error, covers
+):
+    _configure(interval_value=5, interval_unit="MINUTES", lookback_days=7, history_start_date=None)
+    provider = _keyed_provider()
+    _freeze(monkeypatch, 10)
+    today = tasks._now().date()
+    covered = today - timedelta(days=4)
+    previous = TerminalSyncRun.objects.create(
+        provider=provider,
+        trigger=trigger,
+        status=status,
+        start_date=covered,
+        end_date=covered,
+        error_message=error,
+        started_at=timezone.now() - timedelta(days=4),
+    )
+    assert tasks.dispatch_terminal_sales_sync() == 1
+    run = TerminalSyncRun.objects.exclude(pk=previous.pk).get()
+    assert run.start_date == (covered if covers else today - timedelta(days=1))

@@ -275,7 +275,7 @@ function RcvSettingsPanel({ settings }: { settings: RcvSettings }) {
                                         render={({ field, fieldState }) => (
                                             <Section.Row
                                                 title="Frecuencia"
-                                                description="Intervalo entre consultas automáticas (1–60 días)."
+                                                description="Intervalo entre consultas automáticas (1–60 días). Cada una trae también el mes anterior si aún no se importó ya terminado; por eso la primera trae 2 meses."
                                                 control={(
                                                     <div className="w-28">
                                                         <Input
