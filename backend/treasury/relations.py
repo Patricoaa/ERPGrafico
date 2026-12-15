@@ -128,6 +128,19 @@ def treasury_movement_extra_relations(movement):
             movement.terminal_batch,
             is_dependency=False,
         )
+    # Abono de terminal y descuento de venta anulada (ADR-0224).
+    for settlement in movement.terminal_settlements.all():
+        yield Link(
+            "association", "incoming", "terminal_settlement", settlement, is_dependency=False
+        )
+    for adjustment in movement.terminal_settlement_adjustments.all():
+        yield Link(
+            "association",
+            "incoming",
+            "terminal_settlement_adjustment",
+            adjustment,
+            is_dependency=False,
+        )
     if movement.payroll_id:
         yield Link("settlement", "outgoing", "payroll", movement.payroll, amount=movement.amount)
 
@@ -340,6 +353,64 @@ def terminal_settlement_relations(settlement):
         yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
     if settlement.journal_entry_id:
         yield Link("posting", "outgoing", "journal_entry", settlement.journal_entry)
+    for adjustment in settlement.adjustments.all():
+        yield Link(
+            "correction",
+            "outgoing",
+            "terminal_settlement_adjustment",
+            adjustment,
+            amount=adjustment.amount,
+            is_dependency=False,
+        )
+    for adjustment in settlement.applied_adjustments.all():
+        yield Link(
+            "correction",
+            "incoming",
+            "terminal_settlement_adjustment",
+            adjustment,
+            amount=adjustment.applied_amount,
+            is_dependency=False,
+            detail="Descontado en este abono",
+        )
+
+
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.terminalsettlementadjustment",
+        date_field="created_at",
+        amount_field="amount",
+        status_field="status",
+        detail=lambda a: display(a, "kind"),
+    )
+)
+
+
+@relation_provider("treasury.terminalsettlementadjustment")
+def terminal_settlement_adjustment_relations(adjustment):
+    """Ajuste de abono: el abono afectado, la venta, el abono del descuento y su asiento."""
+    yield Link("reference", "outgoing", "terminal_settlement", adjustment.settlement)
+    yield Link(
+        "reference",
+        "outgoing",
+        "terminal_sale",
+        adjustment.payout.sale,
+        amount=adjustment.amount,
+        is_dependency=False,
+    )
+    if adjustment.applied_settlement_id:
+        yield Link(
+            "reference",
+            "outgoing",
+            "terminal_settlement",
+            adjustment.applied_settlement,
+            amount=adjustment.applied_amount,
+            detail="Descontado en",
+        )
+    if adjustment.movement_id:
+        movement = adjustment.movement
+        yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
+    if adjustment.journal_entry_id:
+        yield Link("posting", "outgoing", "journal_entry", adjustment.journal_entry)
 
 
 @relation_provider("treasury.terminalbatch")

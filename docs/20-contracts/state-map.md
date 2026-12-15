@@ -294,10 +294,24 @@ Abono de terminal de cobro (ADR-0224). Los automáticos (`source=AUTO`) se recal
 | Status | Intent | Transitions allowed to |
 |--------|--------|------------------------|
 | `DRAFT` | `info` | `CONFIRMED`, `CANCELLED` (solo manuales) |
-| `CONFIRMED` | `success` | `CANCELLED` |
+| `CONFIRMED` | `success` | `DRAFT` (reabrir), `CANCELLED` |
 | `CANCELLED` | `destructive` | — |
 
 **Confirmar** exige `is_complete` y crea asiento (banco + cuenta puente de comisión contra cuenta por cobrar del terminal) y movimiento de ingreso. **Anular** revierte ambos y suelta los pagos; un automático se vuelve a armar con el mismo ID. Su movimiento no se anula desde tesorería, solo desde el abono.
+
+**Reabrir** (fase 3) revierte asiento y movimiento y lo deja en borrador; un automático se recalcula en el acto. Exige que su ingreso no esté conciliado y que no tenga ajustes contabilizados.
+
+## TerminalSettlementAdjustment
+
+Incidencia de un abono confirmado en la mesa de ajustes (ADR-0224, fase 3). La abre el recálculo de abonos.
+
+| Status | Intent | Transitions allowed to |
+|--------|--------|------------------------|
+| `OPEN` | `warning` | `RESOLVED`, `DISMISSED` |
+| `RESOLVED` | `success` | `OPEN` (solo pago tardío sin asiento que vuelve a ocurrir) |
+| `DISMISSED` | `neutral` | — |
+
+`LATE_PAYOUT` se resuelve sola cuando el pago entra al abono reabierto. `REVERSED_SALE` se resuelve registrando el descuento (asiento CxC del terminal contra banco + egreso), o se descarta sola si la venta deja el abono.
 
 ## Check (Cheques Recibidos y Propios Girados)
 

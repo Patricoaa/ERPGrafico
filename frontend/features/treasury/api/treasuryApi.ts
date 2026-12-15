@@ -46,6 +46,9 @@ import type {
     TerminalSettlementDetail,
     TerminalSettlementFilters,
     TerminalSettlementManualPayload,
+    TerminalSettlementAdjustment,
+    TerminalSettlementAdjustmentFilters,
+    ResolveReversedSalePayload,
     UnsettledTerminalSalesFilters,
     TerminalSyncRun,
     TerminalSyncRunSale, TerminalSyncRunSaleFilters, TerminalSyncRunFilters,
@@ -193,6 +196,31 @@ export const treasuryApi = {
 
     cancelTerminalSettlement: async (id: number, reason: string): Promise<TerminalSettlementDetail> => {
         const { data } = await api.post<TerminalSettlementDetail>(`/treasury/terminal-settlements/${id}/cancel/`, { reason })
+        return data
+    },
+
+    reopenTerminalSettlement: async (id: number, reason: string): Promise<TerminalSettlementDetail> => {
+        const { data } = await api.post<TerminalSettlementDetail>(`/treasury/terminal-settlements/${id}/reopen/`, { reason })
+        return data
+    },
+
+    getTerminalSettlementAdjustments: async (params: TerminalSettlementAdjustmentFilters = {}, signal?: AbortSignal): Promise<Page<TerminalSettlementAdjustment>> => {
+        const response = await api.get('/treasury/terminal-settlement-adjustments/', { params, signal })
+        return toPage<TerminalSettlementAdjustment>(response.data, Number(params.page ?? 1), Number(params.page_size ?? 50))
+    },
+
+    getTerminalSettlementAdjustment: async (id: number): Promise<TerminalSettlementAdjustment> => {
+        const { data } = await api.get<TerminalSettlementAdjustment>(`/treasury/terminal-settlement-adjustments/${id}/`)
+        return data
+    },
+
+    resolveTerminalSettlementAdjustment: async (id: number, payload: ResolveReversedSalePayload): Promise<TerminalSettlementAdjustment> => {
+        const { data } = await api.post<TerminalSettlementAdjustment>(`/treasury/terminal-settlement-adjustments/${id}/resolve/`, payload)
+        return data
+    },
+
+    dismissTerminalSettlementAdjustment: async (id: number, notes: string): Promise<TerminalSettlementAdjustment> => {
+        const { data } = await api.post<TerminalSettlementAdjustment>(`/treasury/terminal-settlement-adjustments/${id}/dismiss/`, { notes })
         return data
     },
 

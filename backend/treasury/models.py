@@ -4396,3 +4396,113 @@ class TerminalSalePayout(TimeStampedModel):
 
     def __str__(self):
         return f"Pago {self.external_id} cuota {self.installment_number}"
+
+
+class TerminalSettlementAdjustment(TimeStampedModel):
+    """Incidencia de un abono ya confirmado, para la mesa de ajustes (ADR-0224, fase 3).
+
+    - ``LATE_PAYOUT``: TUU informó un pago con el ID de un abono confirmado. Se resuelve
+      reabriendo el abono, que se recalcula con el pago y se vuelve a confirmar.
+    - ``REVERSED_SALE``: una venta del abono se anuló después de confirmarlo. El dinero ya se
+      depositó y TUU lo descontará de un depósito posterior: se resuelve indicando en qué
+      abono lo descontó (asiento CxC del terminal contra banco y egreso del banco).
+    """
+
+    class Kind(models.TextChoices):
+        LATE_PAYOUT = "LATE_PAYOUT", _("Pago tardío")
+        REVERSED_SALE = "REVERSED_SALE", _("Venta anulada tras abonar")
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", _("Abierto")
+        RESOLVED = "RESOLVED", _("Resuelto")
+        DISMISSED = "DISMISSED", _("Descartado")
+
+    # ADR-0091: solo el servicio de ajustes lo escribe; resuelto (con asiento) solo cambian
+    # las notas.
+    edit_policy = EditPolicy(
+        editable_statuses=frozenset({"OPEN"}),
+        is_locked=lambda a: a.journal_entry_id is not None,
+        mutable_when_locked=frozenset({"notes"}),
+        locked_message="El ajuste ya está resuelto.",
+    )
+
+    provider = models.ForeignKey(
+        PaymentTerminalProvider,
+        on_delete=models.PROTECT,
+        related_name="settlement_adjustments",
+        verbose_name=_("Proveedor"),
+    )
+    settlement = models.ForeignKey(
+        TerminalSettlement,
+        on_delete=models.PROTECT,
+        related_name="adjustments",
+        verbose_name=_("Abono afectado"),
+    )
+    payout = models.ForeignKey(
+        TerminalSalePayout,
+        on_delete=models.CASCADE,
+        related_name="adjustments",
+        verbose_name=_("Pago de venta"),
+    )
+    kind = models.CharField(_("Tipo"), max_length=20, choices=Kind.choices)
+    status = models.CharField(_("Estado"), max_length=10, choices=Status.choices, default="OPEN")
+    amount = models.DecimalField(_("Monto bruto"), max_digits=14, decimal_places=0, default=0)
+    applied_settlement = models.ForeignKey(
+        TerminalSettlement,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="applied_adjustments",
+        verbose_name=_("Descontado en el abono"),
+    )
+    applied_amount = models.DecimalField(
+        _("Monto descontado"), max_digits=14, decimal_places=0, null=True, blank=True
+    )
+    journal_entry = models.ForeignKey(
+        "accounting.JournalEntry",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlement_adjustments",
+        verbose_name=_("Asiento"),
+    )
+    movement = models.ForeignKey(
+        "treasury.TreasuryMovement",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlement_adjustments",
+        verbose_name=_("Movimiento"),
+    )
+    notes = models.TextField(_("Notas"), blank=True)
+    resolved_at = models.DateTimeField(_("Resuelto el"), null=True, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Resuelto por"),
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = _("Ajuste de Abono de Terminal")
+        verbose_name_plural = _("Ajustes de Abonos de Terminal")
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["payout", "kind"], name="uniq_terminal_adjustment_payout_kind"
+            ),
+        ]
+        indexes = [models.Index(fields=["provider", "status"])]
+
+    def __str__(self):
+        return f"{self.display_id} {self.get_kind_display()}"
+
+    @property
+    def display_id(self):
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.TERMINAL_SETTLEMENT_ADJUSTMENT}-{self.pk}"

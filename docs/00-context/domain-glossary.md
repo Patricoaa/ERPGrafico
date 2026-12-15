@@ -45,6 +45,7 @@ Definitive vocabulary. When a term appears in code or docs, use this meaning —
 | **Proveedor de terminal de cobro** | Company operating the terminals; owns the bridge/settlement account and commissions | `treasury.PaymentTerminalProvider` |
 | **Lote de terminal de cobro** | Daily settlement batch typed by hand; being replaced by *abono* (ADR-0224) | `treasury.TerminalBatch` |
 | **Abono de terminal de cobro** | The provider's deposit to the bank, grouped by the provider's settlement ID from imported sales; confirmed by a person (ADR-0224) | `treasury.TerminalSettlement` |
+| **Ajuste de abono** | An incident on a confirmed terminal settlement: a payout TUU reported afterwards (resolved by reopening the settlement) or a sale reversed after being deposited (resolved by recording where TUU deducted it) (ADR-0224) | `treasury.TerminalSettlementAdjustment` |
 | **Pago de venta de terminal** | One provider reconciliation of a sale (settlement ID, installment, gross amount, commission share) | `treasury.TerminalSalePayout` |
 | **Venta de terminal de cobro** | One sale captured by a TUU terminal, synced read-only from the TUU report APIs (cash or card, DTE type, commission, settlement) | `treasury.TerminalSale` |
 | **Sincronización TUU** | One execution that downloads the TUU reports for a provider and date range, storing raw responses and upserting sales | `treasury.TerminalSyncRun` (+ `TerminalSyncPayload`, settings `TerminalSyncSettings`) |

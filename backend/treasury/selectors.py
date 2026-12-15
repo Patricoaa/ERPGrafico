@@ -1720,8 +1720,14 @@ def terminal_sync_run_sales_queryset(
     return qs
 
 
+def _with_open_adjustments(qs):
+    from django.db.models import Count, Q
+
+    return qs.annotate(open_adjustments=Count("adjustments", filter=Q(adjustments__status="OPEN")))
+
+
 def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]:
-    qs = TerminalSettlement.objects.select_related("provider")
+    qs = _with_open_adjustments(TerminalSettlement.objects.select_related("provider"))
     if filters.get("provider"):
         qs = qs.filter(provider_id=filters["provider"])
     if filters.get("status"):
@@ -1741,8 +1747,10 @@ def terminal_settlement_detail_queryset() -> QuerySet[TerminalSettlement]:
 
     from .models import TerminalSalePayout
 
-    return TerminalSettlement.objects.select_related(
-        "provider", "payment_method", "confirmed_by", "cancelled_by"
+    return _with_open_adjustments(
+        TerminalSettlement.objects.select_related(
+            "provider", "payment_method", "confirmed_by", "cancelled_by", "movement"
+        )
     ).prefetch_related(
         Prefetch(
             "payouts",
@@ -1751,6 +1759,22 @@ def terminal_settlement_detail_queryset() -> QuerySet[TerminalSettlement]:
             ),
         )
     )
+
+
+def terminal_settlement_adjustments_queryset(filters: dict):
+    """Mesa de ajustes de abonos: incidencias con su abono, venta y resolución."""
+    from .models import TerminalSettlementAdjustment
+
+    qs = TerminalSettlementAdjustment.objects.select_related(
+        "provider", "settlement", "payout__sale", "applied_settlement", "resolved_by"
+    )
+    for key in ("provider", "settlement"):
+        if filters.get(key):
+            qs = qs.filter(**{f"{key}_id": filters[key]})
+    for key in ("status", "kind"):
+        if filters.get(key):
+            qs = qs.filter(**{key: filters[key]})
+    return qs
 
 
 def unsettled_terminal_sales_queryset(provider_id: int, date_from=None, date_to=None):

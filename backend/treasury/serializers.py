@@ -23,6 +23,7 @@ from .models import (
     TerminalSale,
     TerminalSalePayout,
     TerminalSettlement,
+    TerminalSettlementAdjustment,
     TerminalSyncRun,
     TerminalSyncRunSale,
     TerminalSyncSettings,
@@ -2254,8 +2255,12 @@ class TerminalSettlementSerializer(serializers.ModelSerializer):
             "notes",
             "confirmed_at",
             "cancelled_at",
+            "open_adjustments",
         ]
         read_only_fields = fields
+
+    # Anotado por el selector (incidencias abiertas en la mesa de ajustes).
+    open_adjustments = serializers.IntegerField(read_only=True, default=0)
 
 
 class TerminalSalePayoutSerializer(serializers.ModelSerializer):
@@ -2292,10 +2297,12 @@ class TerminalSettlementDetailSerializer(TerminalSettlementSerializer):
     )
     confirmed_by_name = serializers.SerializerMethodField()
     cancelled_by_name = serializers.SerializerMethodField()
+    movement_reconciled = serializers.SerializerMethodField()
 
     class Meta(TerminalSettlementSerializer.Meta):
         fields = [
             *TerminalSettlementSerializer.Meta.fields,
+            "movement_reconciled",
             "payouts",
             "payment_method",
             "payment_method_name",
@@ -2316,6 +2323,10 @@ class TerminalSettlementDetailSerializer(TerminalSettlementSerializer):
     def get_cancelled_by_name(self, obj) -> str | None:
         return self._name(obj.cancelled_by)
 
+    def get_movement_reconciled(self, obj) -> bool:
+        m = obj.movement
+        return bool(m and (m.reconciliation_match_id or m.is_reconciled))
+
 
 class TerminalSettlementConfirmSerializer(serializers.Serializer):
     payment_method = serializers.PrimaryKeyRelatedField(
@@ -2325,6 +2336,10 @@ class TerminalSettlementConfirmSerializer(serializers.Serializer):
 
 class TerminalSettlementCancelSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, max_length=500)
+
+
+class TerminalSettlementReopenSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
 
 
 class TerminalSettlementManualSerializer(serializers.Serializer):
@@ -2341,3 +2356,82 @@ class UnsettledTerminalSalesFilterSerializer(serializers.Serializer):
     provider = serializers.IntegerField()
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
+
+
+# ── Mesa de ajustes de abonos (ADR-0224, fase 3) ─────────────────────────────
+
+
+class TerminalSettlementAdjustmentFilterSerializer(serializers.Serializer):
+    provider = serializers.IntegerField(required=False)
+    status = serializers.ChoiceField(
+        choices=TerminalSettlementAdjustment.Status.choices, required=False
+    )
+    kind = serializers.ChoiceField(
+        choices=TerminalSettlementAdjustment.Kind.choices, required=False
+    )
+    settlement = serializers.IntegerField(required=False)
+
+
+class TerminalSettlementAdjustmentSerializer(serializers.ModelSerializer):
+    provider_name = serializers.CharField(source="provider.name", read_only=True)
+    settlement_display_id = serializers.CharField(source="settlement.display_id", read_only=True)
+    settlement_external_id = serializers.CharField(source="settlement.external_id", read_only=True)
+    settlement_status = serializers.CharField(source="settlement.status", read_only=True)
+    sale = serializers.IntegerField(source="payout.sale_id", read_only=True)
+    sale_display_id = serializers.CharField(source="payout.sale.display_id", read_only=True)
+    transaction_at = serializers.DateTimeField(source="payout.sale.transaction_at", read_only=True)
+    installment_number = serializers.IntegerField(
+        source="payout.installment_number", read_only=True
+    )
+    applied_settlement_display_id = serializers.CharField(
+        source="applied_settlement.display_id", read_only=True, default=None
+    )
+    resolved_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TerminalSettlementAdjustment
+        fields = [
+            "id",
+            "display_id",
+            "kind",
+            "status",
+            "provider",
+            "provider_name",
+            "settlement",
+            "settlement_display_id",
+            "settlement_external_id",
+            "settlement_status",
+            "sale",
+            "sale_display_id",
+            "transaction_at",
+            "installment_number",
+            "amount",
+            "applied_settlement",
+            "applied_settlement_display_id",
+            "applied_amount",
+            "journal_entry",
+            "movement",
+            "notes",
+            "created_at",
+            "resolved_at",
+            "resolved_by_name",
+        ]
+        read_only_fields = fields
+
+    def get_resolved_by_name(self, obj) -> str | None:
+        user = obj.resolved_by
+        return (user.get_full_name() or user.username) if user else None
+
+
+class TerminalSettlementAdjustmentResolveSerializer(serializers.Serializer):
+    applied_settlement = serializers.PrimaryKeyRelatedField(
+        queryset=TerminalSettlement.objects.all()
+    )
+    amount = serializers.DecimalField(
+        max_digits=14, decimal_places=0, required=False, allow_null=True, min_value=1
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+
+class TerminalSettlementAdjustmentDismissSerializer(serializers.Serializer):
+    notes = serializers.CharField(max_length=2000)

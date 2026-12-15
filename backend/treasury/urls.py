@@ -18,6 +18,7 @@ from .views import (
     ReconciliationSettingsViewSet,
     TerminalBatchViewSet,
     TerminalSaleViewSet,
+    TerminalSettlementAdjustmentViewSet,
     TerminalSettlementViewSet,
     TerminalSyncRunViewSet,
     TerminalSyncSettingsViewSet,
@@ -38,6 +39,11 @@ router.register(r"terminal-providers", PaymentTerminalProviderViewSet, basename=
 router.register(r"terminal-devices", PaymentTerminalDeviceViewSet, basename="terminaldevice")
 router.register(r"terminal-sales", TerminalSaleViewSet, basename="terminalsale")
 router.register(r"terminal-settlements", TerminalSettlementViewSet, basename="terminalsettlement")
+router.register(
+    r"terminal-settlement-adjustments",
+    TerminalSettlementAdjustmentViewSet,
+    basename="terminalsettlementadjustment",
+)
 router.register(r"terminal-sync-runs", TerminalSyncRunViewSet, basename="terminalsyncrun")
 router.register(
     r"terminal-sync-settings", TerminalSyncSettingsViewSet, basename="terminalsyncsettings"

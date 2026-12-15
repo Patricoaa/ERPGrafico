@@ -93,6 +93,15 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
         metadataTitle: "Abonos del terminal de cobro | ERPGrafico",
       },
       {
+        value: "adjustments",
+        label: "Ajustes",
+        href: "/treasury/terminal-cobro/adjustments",
+        iconName: getEntityIconName("treasury.terminalsettlementadjustment") ?? "scale",
+        headerTitle: "Ajustes de abonos",
+        headerDescription: "Pagos que TUU informa después de confirmar un abono y ventas anuladas tras abonarse.",
+        metadataTitle: "Ajustes de abonos | ERPGrafico",
+      },
+      {
         value: "batches",
         label: "Lotes",
         href: "/treasury/terminal-cobro/batches",

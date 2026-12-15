@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import F, Prefetch, Q
 from django.utils import timezone
 
 from accounting.utils import get_default_vat_rate
@@ -25,6 +25,7 @@ from .models import (
     TerminalSale,
     TerminalSalePayout,
     TerminalSettlement,
+    TerminalSettlementAdjustment,
     TerminalSyncRunSale,
 )
 
@@ -216,9 +217,17 @@ def rebuild_settlements(provider: PaymentTerminalProvider, run_id: int | None = 
         items = groups.get(ext_id, [])
         if not items:
             if settlement is not None:
-                # Quedó sin pagos (ventas anuladas o ID cambiado): nunca se confirmó, se elimina.
+                # Quedó sin pagos (ventas anuladas o ID cambiado). Si nunca se confirmó, se
+                # elimina; si tiene historia (reabierto, con ajustes), se anula.
                 TerminalSalePayout.objects.filter(settlement=settlement).update(settlement=None)
-                TerminalSettlement.objects.filter(pk=settlement.pk, status=_DRAFT).delete()
+                if _has_history(settlement):
+                    TerminalSettlement.objects.filter(pk=settlement.pk, status=_DRAFT).update(
+                        status=_CANCELLED,
+                        cancelled_at=timezone.now(),
+                        updated_at=timezone.now(),
+                    )
+                else:
+                    TerminalSettlement.objects.filter(pk=settlement.pk, status=_DRAFT).delete()
                 touched += 1
             continue
         values = _totals(items, vat_rate)
@@ -242,7 +251,17 @@ def rebuild_settlements(provider: PaymentTerminalProvider, run_id: int | None = 
             settlement=None
         )
         touched += 1
+    detect_adjustments(provider)
     return touched
+
+
+def _has_history(settlement: TerminalSettlement) -> bool:
+    return (
+        settlement.history.filter(status=_CONFIRMED).exists()
+        or TerminalSettlementAdjustment.objects.filter(
+            Q(settlement=settlement) | Q(applied_settlement=settlement)
+        ).exists()
+    )
 
 
 # ── Confirmación, anulación y registro manual (fase 2) ───────────────────────
@@ -374,6 +393,8 @@ def confirm_settlement(settlement: TerminalSettlement, user, payment_method=None
         payment_method_new=method,
         contact=settlement.provider.supplier,
         reference=settlement.display_id,
+        # La conciliación compara este número con el ID y la referencia de la cartola.
+        transaction_number=settlement.external_id or None,
         notes=(
             f"Abono {settlement.external_id or 'manual'} {settlement.provider.name} "
             f"(bruto ${settlement.gross_amount}, comisión ${settlement.commission_amount})"
@@ -398,7 +419,6 @@ def cancel_settlement(settlement: TerminalSettlement, user, reason: str = ""):
     Un abono automático vuelve a armarse en borrador con el mismo ID en el próximo recálculo.
     Un borrador manual se descarta.
     """
-    from .services import TreasuryService
 
     settlement = _lock(settlement)
     if settlement.status == _CANCELLED:
@@ -410,23 +430,9 @@ def cancel_settlement(settlement: TerminalSettlement, user, reason: str = ""):
     if settlement.status == _CONFIRMED:
         if not reason.strip():
             raise ValidationError("Indique el motivo de la anulación.")
-        if settlement.movement_id:
-            TreasuryService.annul_movement(
-                settlement.movement,
-                user=user,
-                reason=f"Anulación de {settlement.display_id}: {reason}",
-                from_owner=True,
-            )
-        if settlement.journal_entry_id:
-            from accounting.services import JournalEntryService
-            from tax.services import validate_period_open
-
-            validate_period_open(timezone.localdate(), action="anular el abono")
-            JournalEntryService.reverse_entry(
-                settlement.journal_entry,
-                description=f"Anulación {settlement.display_id}",
-                allow_automatic=True,
-            )
+        _assert_no_resolved_adjustments(settlement)
+        _undo_posting(settlement, user, f"Anulación de {settlement.display_id}: {reason}")
+        _close_open_adjustments(settlement, user, "El abono se anuló.")
     manual = settlement.source == TerminalSettlement.Source.MANUAL
     payouts = TerminalSalePayout.objects.filter(settlement=settlement)
     if manual:
@@ -535,3 +541,273 @@ def create_manual_settlement(
         ]
     )
     return settlement
+
+
+# ── Mesa de ajustes (fase 3) ─────────────────────────────────────────────────
+
+_OPEN = TerminalSettlementAdjustment.Status.OPEN
+_RESOLVED = TerminalSettlementAdjustment.Status.RESOLVED
+_DISMISSED = TerminalSettlementAdjustment.Status.DISMISSED
+_LATE = TerminalSettlementAdjustment.Kind.LATE_PAYOUT
+_REVERSED = TerminalSettlementAdjustment.Kind.REVERSED_SALE
+
+
+def detect_adjustments(provider: PaymentTerminalProvider) -> None:
+    """Abre las incidencias de abonos confirmados y cierra las que ya no aplican.
+
+    - Pago tardío: pago con el ID de un abono confirmado que no está en él (``is_late``).
+      Se resuelve sola cuando el pago entra al abono (reabierto y recalculado).
+    - Venta anulada tras abonar: pago de un abono confirmado cuya venta ya no está
+      completada. Se descarta sola si el pago deja el abono (reabierto o anulado).
+    """
+    now = timezone.now()
+    confirmed = {
+        s.external_id: s
+        for s in TerminalSettlement.objects.filter(
+            provider=provider, status=_CONFIRMED, source=TerminalSettlement.Source.AUTO
+        ).exclude(external_id="")
+    }
+    late = TerminalSalePayout.objects.filter(
+        sale__provider=provider, is_late=True, external_id__in=list(confirmed)
+    )
+    for payout in late:
+        _open_adjustment(payout, _LATE, confirmed[payout.external_id])
+
+    reversed_payouts = (
+        TerminalSalePayout.objects.filter(sale__provider=provider, settlement__status=_CONFIRMED)
+        .exclude(sale__status=TerminalSale.Status.COMPLETED)
+        .select_related("settlement")
+    )
+    for payout in reversed_payouts:
+        _open_adjustment(payout, _REVERSED, payout.settlement)
+
+    open_adjustments = TerminalSettlementAdjustment.objects.filter(provider=provider, status=_OPEN)
+    open_adjustments.filter(kind=_LATE, payout__is_late=False).update(
+        status=_RESOLVED,
+        resolved_at=now,
+        notes="El pago entró al abono al reabrirlo y recalcularlo.",
+        updated_at=now,
+    )
+    stale_reversed = open_adjustments.filter(kind=_REVERSED).filter(
+        ~Q(payout__settlement=F("settlement"))
+        | ~Q(settlement__status=_CONFIRMED)
+        | Q(payout__sale__status=TerminalSale.Status.COMPLETED)
+    )
+    stale_reversed.update(
+        status=_DISMISSED,
+        resolved_at=now,
+        notes="La venta ya no está en el abono confirmado.",
+        updated_at=now,
+    )
+
+
+def _open_adjustment(payout: TerminalSalePayout, kind: str, settlement: TerminalSettlement):
+    adjustment, created = TerminalSettlementAdjustment.objects.get_or_create(
+        payout=payout,
+        kind=kind,
+        defaults={
+            "provider_id": settlement.provider_id,
+            "settlement": settlement,
+            "amount": payout.amount,
+        },
+    )
+    # Resuelta antes y vuelve a ocurrir (p. ej. el abono se reconfirmó sin el pago): se reabre.
+    # Una descartada a mano sigue descartada.
+    if not created and adjustment.status == _RESOLVED and adjustment.journal_entry_id is None:
+        adjustment.status = _OPEN
+        adjustment.settlement = settlement
+        adjustment.amount = payout.amount
+        adjustment.resolved_at = None
+        adjustment.resolved_by = None
+        adjustment.save()
+
+
+def _undo_posting(settlement: TerminalSettlement, user, reason: str) -> None:
+    """Anula el movimiento y revierte el asiento de un abono confirmado."""
+    from accounting.services import JournalEntryService
+    from tax.services import validate_period_open
+
+    from .services import TreasuryService
+
+    if settlement.movement_id:
+        TreasuryService.annul_movement(
+            settlement.movement, user=user, reason=reason, from_owner=True
+        )
+    if settlement.journal_entry_id:
+        validate_period_open(timezone.localdate(), action="revertir el asiento del abono")
+        JournalEntryService.reverse_entry(
+            settlement.journal_entry, description=reason, allow_automatic=True
+        )
+
+
+def _assert_no_resolved_adjustments(settlement: TerminalSettlement) -> None:
+    if (
+        TerminalSettlementAdjustment.objects.filter(
+            Q(settlement=settlement) | Q(applied_settlement=settlement), status=_RESOLVED
+        )
+        .exclude(journal_entry__isnull=True)
+        .exists()
+    ):
+        raise ValidationError(
+            "El abono tiene ajustes por ventas anuladas ya contabilizados: "
+            "no se puede reabrir ni anular."
+        )
+
+
+def _close_open_adjustments(settlement: TerminalSettlement, user, note: str) -> None:
+    now = timezone.now()
+    TerminalSettlementAdjustment.objects.filter(settlement=settlement, status=_OPEN).update(
+        status=_DISMISSED, resolved_at=now, resolved_by=user, notes=note, updated_at=now
+    )
+
+
+@transaction.atomic
+def reopen_settlement(settlement: TerminalSettlement, user, reason: str):
+    """Reabre un abono confirmado: revierte asiento y movimiento y lo deja en borrador.
+
+    Un automático se recalcula en el acto con lo que TUU informa (incorpora los pagos
+    tardíos y suelta las ventas anuladas). Luego se confirma de nuevo.
+    """
+    settlement = _lock(settlement)
+    if settlement.status != _CONFIRMED:
+        raise ValidationError("Solo se puede reabrir un abono confirmado.")
+    if not reason.strip():
+        raise ValidationError("Indique el motivo para reabrir el abono.")
+    movement = settlement.movement
+    if movement is not None and (movement.reconciliation_match_id or movement.is_reconciled):
+        raise ValidationError(
+            "El ingreso del abono está conciliado con la cartola: "
+            "deshaga esa conciliación antes de reabrirlo."
+        )
+    _assert_no_resolved_adjustments(settlement)
+    _undo_posting(settlement, user, f"Reapertura de {settlement.display_id}: {reason}")
+    settlement.status = _DRAFT
+    settlement.journal_entry = None
+    settlement.movement = None
+    settlement.payment_method = None
+    settlement.confirmed_at = None
+    settlement.confirmed_by = None
+    settlement.notes = "\n".join(filter(None, [settlement.notes, f"Reabierto: {reason}"]))
+    settlement.save()
+    if settlement.source == TerminalSettlement.Source.AUTO:
+        rebuild_settlements(settlement.provider)
+    else:
+        detect_adjustments(settlement.provider)
+    return TerminalSettlement.objects.filter(pk=settlement.pk).first() or settlement
+
+
+def _lock_adjustment(adjustment: TerminalSettlementAdjustment) -> TerminalSettlementAdjustment:
+    return (
+        TerminalSettlementAdjustment.objects.select_for_update()
+        .select_related("provider", "settlement", "payout")
+        .get(pk=adjustment.pk)
+    )
+
+
+@transaction.atomic
+def resolve_reversed_sale(
+    adjustment: TerminalSettlementAdjustment,
+    user,
+    applied_settlement: TerminalSettlement,
+    amount: Decimal | None = None,
+    notes: str = "",
+) -> TerminalSettlementAdjustment:
+    """TUU descontó una venta anulada de un depósito posterior: Debe CxC del terminal /
+    Haber banco por lo descontado, y un egreso del banco que se concilia junto al ingreso
+    de ese abono."""
+    from accounting.glosa_builder import GlosaBuilder, Roles
+    from accounting.models import JournalEntry, JournalItem
+    from accounting.services import JournalEntryService
+    from tax.services import validate_period_open
+
+    from .models import TreasuryMovement
+
+    adjustment = _lock_adjustment(adjustment)
+    if adjustment.status != _OPEN:
+        raise ValidationError("El ajuste ya está cerrado.")
+    if adjustment.kind != _REVERSED:
+        raise ValidationError("Un pago tardío se resuelve reabriendo el abono, no descontándolo.")
+    applied = _lock(applied_settlement)
+    if applied.provider_id != adjustment.provider_id:
+        raise ValidationError("El abono del descuento debe ser del mismo proveedor.")
+    if applied.status != _CONFIRMED or applied.payment_method is None:
+        raise ValidationError("El descuento se aplica sobre un abono confirmado.")
+    amount = adjustment.amount if amount is None else Decimal(amount)
+    if amount <= 0:
+        raise ValidationError("El monto descontado debe ser positivo.")
+    receivable = adjustment.provider.receivable_account
+    if receivable is None:
+        raise ValidationError(
+            "El proveedor no tiene configurada la cuenta por cobrar del terminal."
+        )
+    bank = applied.payment_method.treasury_account
+    validate_period_open(applied.settlement_date, action="registrar el descuento")
+
+    doc_ref = adjustment.display_id
+    entry = JournalEntry.objects.create(
+        date=applied.settlement_date,
+        description=(
+            f"Descuento de venta anulada {adjustment.payout.sale.display_id} "
+            f"en {applied.display_id} ({adjustment.provider.name})"
+        ),
+        reference=doc_ref,
+        status=JournalEntry.State.DRAFT,
+    )
+    JournalItem.objects.create(
+        entry=entry,
+        account=receivable,
+        debit=amount,
+        credit=0,
+        label=GlosaBuilder.item(Roles.CXC, "Venta anulada", doc_ref),
+    )
+    JournalItem.objects.create(
+        entry=entry,
+        account=bank.account,
+        debit=0,
+        credit=amount,
+        label=GlosaBuilder.item(Roles.BANCO, "Descuento TC", doc_ref),
+    )
+    JournalEntryService.post_entry(entry)
+    movement = TreasuryMovement.objects.create(
+        movement_type=TreasuryMovement.Type.OUTBOUND,
+        payment_method=TreasuryMovement.Method.TRANSFER,
+        amount=amount,
+        date=applied.settlement_date,
+        from_account=bank,
+        payment_method_new=applied.payment_method,
+        contact=adjustment.provider.supplier,
+        reference=doc_ref,
+        transaction_number=applied.external_id or None,
+        notes=f"Venta anulada descontada por {adjustment.provider.name} en {applied.display_id}",
+        created_by=user,
+        is_reconciled=False,
+    )
+    adjustment.status = _RESOLVED
+    adjustment.applied_settlement = applied
+    adjustment.applied_amount = amount
+    adjustment.journal_entry = entry
+    adjustment.movement = movement
+    adjustment.resolved_at = timezone.now()
+    adjustment.resolved_by = user
+    if notes:
+        adjustment.notes = notes
+    adjustment.save()
+    return adjustment
+
+
+@transaction.atomic
+def dismiss_adjustment(
+    adjustment: TerminalSettlementAdjustment, user, notes: str
+) -> TerminalSettlementAdjustment:
+    """Cierra una incidencia sin contabilidad, con el motivo."""
+    adjustment = _lock_adjustment(adjustment)
+    if adjustment.status != _OPEN:
+        raise ValidationError("El ajuste ya está cerrado.")
+    if not notes.strip():
+        raise ValidationError("Indique por qué se descarta el ajuste.")
+    adjustment.status = _DISMISSED
+    adjustment.notes = notes
+    adjustment.resolved_at = timezone.now()
+    adjustment.resolved_by = user
+    adjustment.save()
+    return adjustment

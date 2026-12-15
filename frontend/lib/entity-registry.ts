@@ -887,6 +887,17 @@ const REGISTRY = {
     shortTemplate: 'ABO-{id}',
     listUrl: '/treasury/terminal-cobro/settlements',
   },
+  'treasury.terminalsettlementadjustment': {
+    label: 'treasury.terminalsettlementadjustment',
+    title: 'Ajuste de abono',
+    titlePlural: 'Ajustes de abonos',
+    icon: Scale,
+    iconName: 'Scale',
+    feminine: false,
+    description: 'Incidencia de un abono de terminal ya confirmado: pago tardío o venta anulada tras abonar (ADR-0224)',
+    shortTemplate: 'AJA-{id}',
+    listUrl: '/treasury/terminal-cobro/adjustments',
+  },
   'treasury.transfer': {
     label: 'treasury.transfer',
     title: 'Traspaso',

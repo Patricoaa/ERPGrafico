@@ -100,6 +100,7 @@ export const RELATED_ROLE_LABELS: Record<string, string> = {
     import_run: "Importación",
     terminal_settlement: "Abono del terminal",
     terminal_sale: "Venta del terminal",
+    terminal_settlement_adjustment: "Ajuste de abono",
     missing_import: "Ausente desde",
     return: "Devolución",
     reverses: "Revierte a",

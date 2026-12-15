@@ -50,6 +50,12 @@ export const terminalSettlementEntity = defineEntity<TerminalSettlement>()((f) =
         commissionAmount: f.money((s) => negative(s.commission_amount), { label: "Comisión" }),
         netAmount: f.money("net_amount", { label: "Depósito" }),
         completeness: f.status((s) => terminalSettlementCompleteness(s), { label: "Datos" }),
+        openAdjustments: f.status(
+            (s): StatusValue => (s.open_adjustments > 0
+                ? { status: "adjustments", label: `${s.open_adjustments} ajuste${s.open_adjustments === 1 ? "" : "s"}`, intent: "warning" }
+                : { status: "clean", label: "—", intent: "neutral" }),
+            { label: "Ajustes" },
+        ),
         status: f.status((s) => terminalSettlementStatus(s.status), { label: "Estado" }),
     },
     query: {
@@ -80,7 +86,7 @@ export const terminalSettlementViews = terminalSettlementEntity.views({
     table: {
         columns: [
             "code", "settlementDate", "externalId", "provider", "source", "salesCount",
-            "grossAmount", "commissionAmount", "netAmount", "completeness", "status",
+            "grossAmount", "commissionAmount", "netAmount", "completeness", "openAdjustments", "status",
         ],
         primary: "code",
     },

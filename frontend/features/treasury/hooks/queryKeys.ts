@@ -107,6 +107,13 @@ export const TERMINAL_SETTLEMENTS_KEYS = {
     unsettledSales: () => [...TERMINAL_SETTLEMENTS_KEYS.all, 'unsettled-sales'] as const,
 }
 
+export const TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS = {
+    all: ['terminal-settlement-adjustments'] as const,
+    lists: () => [...TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS.all, 'list'] as const,
+    details: () => [...TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS.all, 'detail'] as const,
+    detail: (id: number) => [...TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS.details(), id] as const,
+}
+
 export const TERMINAL_SYNC_KEYS = {
     all: ['terminal-sync'] as const,
     runs: () => [...TERMINAL_SYNC_KEYS.all, 'runs'] as const,

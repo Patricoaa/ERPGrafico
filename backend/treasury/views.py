@@ -39,6 +39,7 @@ from .models import (
     TerminalBatch,
     TerminalSale,
     TerminalSettlement,
+    TerminalSettlementAdjustment,
     TerminalSyncRun,
     TerminalSyncSettings,
     TreasuryAccount,
@@ -55,6 +56,7 @@ from .selectors import (
     terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
+    terminal_settlement_adjustments_queryset,
     terminal_settlement_detail_queryset,
     terminal_settlements_queryset,
     terminal_sync_run_sales_queryset,
@@ -91,11 +93,16 @@ from .serializers import (
     TerminalSaleFilterSerializer,
     TerminalSaleListSerializer,
     TerminalSaleSerializer,
+    TerminalSettlementAdjustmentDismissSerializer,
+    TerminalSettlementAdjustmentFilterSerializer,
+    TerminalSettlementAdjustmentResolveSerializer,
+    TerminalSettlementAdjustmentSerializer,
     TerminalSettlementCancelSerializer,
     TerminalSettlementConfirmSerializer,
     TerminalSettlementDetailSerializer,
     TerminalSettlementFilterSerializer,
     TerminalSettlementManualSerializer,
+    TerminalSettlementReopenSerializer,
     TerminalSettlementSerializer,
     TerminalSyncRunFilterSerializer,
     TerminalSyncRunSaleFilterSerializer,
@@ -113,6 +120,9 @@ from .terminal_settlement_service import (
     cancel_settlement,
     confirm_settlement,
     create_manual_settlement,
+    dismiss_adjustment,
+    reopen_settlement,
+    resolve_reversed_sale,
 )
 
 logger = logging.getLogger(__name__)
@@ -2111,6 +2121,7 @@ class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
     action_permissions = {
         "confirm": "treasury.confirm_terminalsettlement",
         "cancel": "treasury.cancel_terminalsettlement",
+        "reopen": "treasury.reopen_terminalsettlement",
         "manual": "treasury.add_terminalsettlement",
         "unsettled_sales": ("treasury.view_terminalsettlement", "treasury.view_terminalsale"),
     }
@@ -2147,6 +2158,16 @@ class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
         reason = data.validated_data.get("reason", "")
         return self._detail(cancel_settlement(self.get_object(), request.user, reason))
 
+    @action(detail=True, methods=["post"])
+    def reopen(self, request, pk=None):
+        """Revierte la confirmación y recalcula el abono (pagos tardíos, ventas anuladas)."""
+        data = TerminalSettlementReopenSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        settlement = reopen_settlement(
+            self.get_object(), request.user, data.validated_data["reason"]
+        )
+        return self._detail(settlement)
+
     @action(detail=False, methods=["post"])
     def manual(self, request):
         data = TerminalSettlementManualSerializer(data=request.data)
@@ -2171,3 +2192,56 @@ class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
         qs = unsettled_terminal_sales_queryset(f["provider"], f.get("date_from"), f.get("date_to"))
         page = self.paginate_queryset(qs)
         return self.get_paginated_response(TerminalSaleListSerializer(page, many=True).data)
+
+
+class TerminalSettlementAdjustmentViewSet(viewsets.ReadOnlyModelViewSet):
+    """Mesa de ajustes de abonos (ADR-0224, fase 3): incidencias de abonos confirmados.
+
+    Las abre el recálculo de abonos; aquí se resuelven (venta anulada descontada por TUU)
+    o se descartan con motivo. Un pago tardío se resuelve reabriendo su abono.
+    """
+
+    pagination_class = StandardResultsSetPagination
+    queryset = TerminalSettlementAdjustment.objects.none()
+    action_permissions = {
+        "resolve": "treasury.resolve_terminalsettlementadjustment",
+        "dismiss": "treasury.resolve_terminalsettlementadjustment",
+    }
+
+    def get_queryset(self):
+        filters = TerminalSettlementAdjustmentFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        return terminal_settlement_adjustments_queryset(
+            filters.validated_data if self.action == "list" else {}
+        )
+
+    def get_serializer_class(self):
+        return TerminalSettlementAdjustmentSerializer
+
+    def _detail(self, adjustment):
+        fresh = terminal_settlement_adjustments_queryset({}).get(pk=adjustment.pk)
+        return Response(TerminalSettlementAdjustmentSerializer(fresh).data)
+
+    @action(detail=True, methods=["post"])
+    def resolve(self, request, pk=None):
+        """La venta anulada se descontó en un abono posterior: registra asiento y egreso."""
+        data = TerminalSettlementAdjustmentResolveSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        adjustment = resolve_reversed_sale(
+            self.get_object(),
+            request.user,
+            v["applied_settlement"],
+            amount=v.get("amount"),
+            notes=v.get("notes", ""),
+        )
+        return self._detail(adjustment)
+
+    @action(detail=True, methods=["post"])
+    def dismiss(self, request, pk=None):
+        data = TerminalSettlementAdjustmentDismissSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        adjustment = dismiss_adjustment(
+            self.get_object(), request.user, data.validated_data["notes"]
+        )
+        return self._detail(adjustment)
