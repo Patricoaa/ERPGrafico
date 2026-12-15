@@ -12,6 +12,7 @@ from accounting.models import Account, AccountingSettings, AccountType, JournalI
 from billing.models import Invoice
 from billing.services import BillingService
 from inventory.models import Location, Product, ProductCategory, UoM, UoMCategory, Warehouse
+from tax.models import FiscalMatch
 from treasury.models import TerminalSettlement
 from treasury.terminal_settlement_service import (
     cancel_settlement,
@@ -175,6 +176,51 @@ def test_annulling_invoice_restores_bridge_and_frees_settlements(
     assert TerminalSettlement.objects.get(pk=settlement.pk).supplier_invoice == again
 
 
+def _rcv_match(provider, *, dte_type=33, rut=None, exempt="0"):
+    """Documento de compra del RCV (neto 200, IVA 38) en su grupo de cuadre, sin factura del ERP."""
+    from accounting.models import RCVDocument, RCVImport
+    from tax.models import FiscalMatch
+
+    imp = RCVImport.objects.create(
+        direction=RCVImport.Direction.PURCHASES,
+        year=2026,
+        month=12,
+        trigger=RCVImport.Trigger.MANUAL,
+        status=RCVImport.Status.SUCCESS,
+    )
+    match = FiscalMatch.objects.create(direction=FiscalMatch.Direction.PURCHASE)
+    RCVDocument.objects.create(
+        direction=RCVImport.Direction.PURCHASES,
+        company_rut="11111111-1",
+        period="202612",
+        dte_type=dte_type,
+        folio=2803924,
+        counterparty_rut=rut or provider.supplier.tax_id,
+        counterparty_name=provider.supplier.name,
+        issue_date=DTE_DATE,
+        net_amount=Decimal("200"),
+        vat_amount=Decimal("38"),
+        exempt_amount=Decimal(exempt),
+        total_amount=Decimal("238"),
+        first_import=imp,
+        last_import=imp,
+        fiscal_match=match,
+    )
+    return match
+
+
+def test_rcv_document_must_be_an_affected_invoice_of_the_supplier(provider, settlement):
+    from treasury.terminal_settlement_service import commission_dte_from_rcv
+
+    ok = _rcv_match(provider)
+    assert commission_dte_from_rcv(provider, ok.pk)[1].folio == 2803924
+    for bad in (_rcv_match(provider, dte_type=34), _rcv_match(provider, rut="99999999-9")):
+        with pytest.raises(ValidationError):
+            commission_dte_from_rcv(provider, bad.pk)
+    with pytest.raises(ValidationError):
+        commission_dte_from_rcv(provider, 999999)
+
+
 def test_invoice_api_preview_and_create(provider, settlement, user):
     client = APIClient()
     client.force_authenticate(user)
@@ -184,19 +230,15 @@ def test_invoice_api_preview_and_create(provider, settlement, user):
     )
     assert preview.status_code == 200, preview.data
     assert preview.data["count"] == 1 and Decimal(preview.data["commission"]) == 200
+    match = _rcv_match(provider)
     resp = client.post(
         f"{base}invoice/",
-        {
-            "provider": provider.pk,
-            "year": 2026,
-            "month": 12,
-            "number": "2803924",
-            "date": "2026-12-31",
-            "total_net": "200",
-            "total_tax": "38",
-        },
+        {"provider": provider.pk, "year": 2026, "month": 12, "fiscal_match_id": match.pk},
     )
     assert resp.status_code == 201, resp.data
+    assert resp.data["number"] == "2803924"
+    linked = FiscalMatch.objects.get(invoice_id=resp.data["invoice_id"])
+    assert linked.rcv_documents.filter(folio=2803924).exists()
     assert resp.data["settlements"] == 1
     assert Decimal(resp.data["difference"]) == 38
     detail = client.get(f"{base}{settlement.pk}/")

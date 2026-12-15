@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { Ban, Check, FileText, RotateCcw } from "lucide-react"
+import { Ban, Check, FileText, Receipt, RotateCcw } from "lucide-react"
 import { ActionConfirmModal, FormStack, Metric, MetricStrip, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
@@ -24,8 +24,8 @@ export interface TerminalSettlementDrawerProps {
 }
 
 /**
- * Ficha de un abono de terminal (`treasury.terminalsettlement`, ADR-0224). "Detalle": montos, estado,
- * avisos y los pagos de venta que lo componen. "Relaciones": ventas, movimiento bancario y asiento.
+ * Ficha de un abono de terminal (`treasury.terminalsettlement`, ADR-0224). "Detalle": montos, estado
+ * y avisos. "Pagos": los pagos de venta que lo componen. "Relaciones": ventas, movimiento bancario y asiento.
  * Confirmar (borrador completo) es la acción principal; anular va en el menú (un automático en
  * borrador no se anula: se recalcula solo).
  */
@@ -101,6 +101,7 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
                 <EntityDrawer.Tabs
                     tabs={[
                         { value: "detail", label: "Detalle", icon: FileText, content: settlement ? <TerminalSettlementDetailBody settlement={settlement} /> : null },
+                        { value: "payouts", label: "Pagos", icon: Receipt, content: settlement ? <TerminalSettlementPayouts settlement={settlement} /> : null },
                         relationsTab("treasury.terminalsettlement", id),
                     ]}
                 />
@@ -213,8 +214,6 @@ function TerminalSettlementDetailBody({ settlement }: { settlement: TerminalSett
                     <Stat title="Notas" value={settlement.notes} plain />
                 </Section>
             )}
-
-            <TerminalSettlementPayouts settlement={settlement} />
         </FormStack>
     )
 }
@@ -227,12 +226,9 @@ function Stat({ title, value, plain, strong }: { title: string; value: ReactNode
 function TerminalSettlementPayouts({ settlement }: { settlement: TerminalSettlementDetail }) {
     const collection = useEntityCollection(terminalSalePayoutEntity, { rows: settlement.payouts }, { pagination: { mode: "none" } })
     return (
-        <Section.Scope>
-            <Section.Header title="Pagos de venta" />
-            <Collection.Root collection={collection} label="Pagos del abono">
-                <Collection.View table={terminalSalePayoutViews.table} emptyTitle="Sin pagos" emptyDescription="El abono no tiene pagos de venta." />
-            </Collection.Root>
-        </Section.Scope>
+        <Collection.Root collection={collection} label="Pagos del abono">
+            <Collection.View table={terminalSalePayoutViews.table} emptyTitle="Sin pagos" emptyDescription="El abono no tiene pagos de venta." />
+        </Collection.Root>
     )
 }
 

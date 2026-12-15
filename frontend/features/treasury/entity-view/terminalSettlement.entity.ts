@@ -114,15 +114,9 @@ export const terminalSalePayoutEntity = defineEntity<TerminalSalePayout>()((f) =
         installment: f.number("installment_number", { ...fixed, label: "Cuota" }),
         amount: f.money("amount", { ...fixed, label: "Bruto" }),
         commission: f.money((p) => negative(p.commission), { ...fixed, label: "Comisión" }),
-        late: f.status(
-            (p): StatusValue => (p.is_late
-                ? { status: "late", label: "Tardío", intent: "warning" }
-                : { status: "on_time", label: "—", intent: "neutral" }),
-            { ...fixed, label: "Llegada" },
-        ),
     },
 }))
 
 export const terminalSalePayoutViews = terminalSalePayoutEntity.views({
-    table: { columns: ["sale", "transactionAt", "paymentType", "installment", "amount", "commission", "late"], primary: "sale" },
+    table: { columns: ["sale", "transactionAt", "paymentType", "installment", "amount", "commission"], primary: "sale" },
 })

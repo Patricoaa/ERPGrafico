@@ -64,6 +64,7 @@ export function ConfirmTerminalSettlementModal({ settlement, open, onOpenChange 
             open={open}
             onOpenChange={onOpenChange}
             size="sm"
+            asDialog
             icon={Check}
             title={`Confirmar abono ${settlement.display_id}`}
             description="Registra el depósito en el banco y descuenta la comisión de la cuenta por cobrar del terminal."

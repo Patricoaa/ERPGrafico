@@ -85,3 +85,9 @@ Los lotes registrados hasta hoy son datos de prueba: no hay nada que migrar.
 - Migrar los lotes a abonos: son datos de prueba.
 - Bloquear la confirmación si el cuadre total no cierra: un descuadre ajeno al depósito frenaría el ingreso al banco.
 - Separar el IVA crédito al confirmar cada abono: duplica el IVA con la factura mensual o lo deja distinto del DTE.
+
+**Ajuste de interfaz (2026-12-15):**
+- El código de un abono es `ABO-<ID de abono de TUU>`; el abono manual no tiene ID de TUU y usa `ABOM-<n>` (n = id interno).
+- Los pagos de venta del abono van en su propia pestaña «Pagos» del drawer. Se quitó la columna «Llegada»: un pago tardío queda sin vincular al abono y pasa a la mesa de ajustes, así que ahí nunca aparecía.
+- Abonos y Ajustes son una sola vista con dos pestañas (`?vista=ajustes`); la ruta `/adjustments` redirige.
+- «Facturar mes» elige el DTE del RCV (selector del cuadre fiscal) en lugar de tipear folio, fecha, neto e IVA; el backend los lee del documento y vincula el cuadre a la factura.

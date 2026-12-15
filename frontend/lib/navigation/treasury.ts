@@ -62,7 +62,7 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
     href: "/treasury/terminal-cobro/imports",
     iconName: "refresh-cw",
     headerTitle: "Sincronizaciones",
-    headerDescription: "Importaciones, ventas sincronizadas y lotes de liquidación.",
+    headerDescription: "Importaciones, ventas sincronizadas y abonos de los proveedores.",
     metadataTitle: "Sincronizaciones | ERPGrafico",
     subTabs: [
       {
@@ -89,17 +89,8 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
         href: "/treasury/terminal-cobro/settlements",
         iconName: getEntityIconName("treasury.terminalsettlement") ?? "hand-coins",
         headerTitle: "Abonos del terminal de cobro",
-        headerDescription: "Depósitos de los proveedores armados desde las ventas importadas; se confirman contra el banco.",
+        headerDescription: "Depósitos de los proveedores armados desde las ventas importadas, y los ajustes cuando TUU informa algo después de confirmar.",
         metadataTitle: "Abonos del terminal de cobro | ERPGrafico",
-      },
-      {
-        value: "adjustments",
-        label: "Ajustes",
-        href: "/treasury/terminal-cobro/adjustments",
-        iconName: getEntityIconName("treasury.terminalsettlementadjustment") ?? "scale",
-        headerTitle: "Ajustes de abonos",
-        headerDescription: "Pagos que TUU informa después de confirmar un abono y ventas anuladas tras abonarse.",
-        metadataTitle: "Ajustes de abonos | ERPGrafico",
       },
     ],
   },

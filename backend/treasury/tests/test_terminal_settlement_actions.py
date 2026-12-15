@@ -130,6 +130,13 @@ def test_confirm_posts_entry_to_bridge_and_creates_bank_movement(provider, bank_
     assert movement.movement_type == TreasuryMovement.Type.INBOUND
 
 
+def test_display_id_uses_tuu_id_and_manual_prefix(provider):
+    auto = _auto_settlement(provider)
+    assert auto.display_id == "ABO-100"
+    auto.source = TerminalSettlement.Source.MANUAL
+    assert auto.display_id == f"ABOM-{auto.pk}"
+
+
 def test_confirm_requires_complete_draft(provider, user):
     _sale(provider, "a", 1600, None, [_rec("100", 1600)])
     rebuild_settlements(provider)
@@ -280,7 +287,7 @@ def test_api_confirm_cancel_manual_and_unsettled(
         format="json",
     )
     assert res.status_code == 201, res.content
-    assert res.json()["source"] == "MANUAL" and res.json()["display_id"].startswith("ABO-")
+    assert res.json()["source"] == "MANUAL" and res.json()["display_id"].startswith("ABOM-")
 
 
 def test_sale_relations_link_to_its_settlement(provider, user):

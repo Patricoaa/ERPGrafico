@@ -24,7 +24,7 @@ export interface FiscalMatchPickerPanelProps {
         amount?: number | null
     } | null
     selectedFiscalMatchId?: number | null
-    onAssign: (fiscalMatchId: number, folio: string) => void
+    onAssign: (fiscalMatchId: number, folio: string, item: FiscalMatchSearchItem) => void
     invoiceDisplayId?: string
     invoiceTotal?: string
     className?: string
@@ -67,7 +67,7 @@ export function FiscalMatchPickerPanel({
             setPendingItem(item)
         } else {
             const folio = item.carried_rcv?.[0]?.folio || item.label.split("N°")[1]?.trim() || ""
-            onAssign(item.fiscal_match_id, folio)
+            onAssign(item.fiscal_match_id, folio, item)
             toast.success(`Documento SII seleccionado: ${item.label}`)
         }
     }
@@ -80,7 +80,7 @@ export function FiscalMatchPickerPanel({
                 id: pendingItem.fiscal_match_id,
                 changes: [{ op: "link", part: "erp", id: invoiceId }],
             })
-            onAssign(pendingItem.fiscal_match_id, folio)
+            onAssign(pendingItem.fiscal_match_id, folio, pendingItem)
             toast.success("Documento asignado y vinculado con éxito")
             setPendingItem(null)
         } catch {

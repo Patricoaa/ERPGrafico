@@ -33,7 +33,7 @@ function toAdjustmentFilters(params: Record<string, string>): TerminalSettlement
 }
 
 /** Mesa de ajustes de abonos (ADR-0224, fase 3): incidencias que abre el recálculo de abonos. */
-export function TerminalSettlementAdjustmentsClientView() {
+export function TerminalSettlementAdjustmentsView() {
     const { providers } = useTerminalProviders()
     const providerOptions = useMemo(
         () => providers.map((p) => ({ label: p.name, value: String(p.id) })),
@@ -76,4 +76,4 @@ export function TerminalSettlementAdjustmentsClientView() {
     )
 }
 
-export default TerminalSettlementAdjustmentsClientView
+export default TerminalSettlementAdjustmentsView
