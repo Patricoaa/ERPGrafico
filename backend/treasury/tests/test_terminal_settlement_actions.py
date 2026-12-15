@@ -32,13 +32,11 @@ pytestmark = pytest.mark.django_db
 DAY = "2026-12-10"
 
 
-@pytest.fixture
-def user():
+def make_settlement_user():
     return get_user_model().objects.create_superuser("abonos", "a@b.cl", "x")
 
 
-@pytest.fixture
-def bank_method():
+def make_deposit_method():
     acc = Account.objects.create(
         code="1.1.02.951", name="Banco abonos", account_type=AccountType.ASSET
     )
@@ -54,12 +52,26 @@ def bank_method():
     )
 
 
-@pytest.fixture
-def provider(bank_method):
+def make_settlement_provider(deposit_method):
     p = make_terminal_provider()
-    p.default_deposit_account = bank_method.treasury_account
+    p.default_deposit_account = deposit_method.treasury_account
     p.save()
     return p
+
+
+@pytest.fixture
+def user():
+    return make_settlement_user()
+
+
+@pytest.fixture
+def bank_method():
+    return make_deposit_method()
+
+
+@pytest.fixture
+def provider(bank_method):
+    return make_settlement_provider(bank_method)
 
 
 def _sale(provider, key, amount, commission, recs=None, **kw):

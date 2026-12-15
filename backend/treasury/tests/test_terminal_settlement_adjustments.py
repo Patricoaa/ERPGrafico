@@ -23,18 +23,33 @@ from treasury.terminal_settlement_service import (
     reopen_settlement,
     resolve_reversed_sale,
 )
-from treasury.tests.test_terminal_settlement_actions import (  # noqa: F401 (fixtures)
+from treasury.tests.test_terminal_settlement_actions import (
     _auto_settlement,
     _rec,
     _sale,
-    bank_method,
-    provider,
-    user,
+    make_deposit_method,
+    make_settlement_provider,
+    make_settlement_user,
 )
 
 pytestmark = pytest.mark.django_db
 
 Adj = TerminalSettlementAdjustment
+
+
+@pytest.fixture
+def user():
+    return make_settlement_user()
+
+
+@pytest.fixture
+def bank_method():
+    return make_deposit_method()
+
+
+@pytest.fixture
+def provider(bank_method):
+    return make_settlement_provider(bank_method)
 
 
 def _confirmed(provider, user):
