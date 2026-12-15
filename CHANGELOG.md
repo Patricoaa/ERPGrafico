@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.269](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.268...v0.4.269) (2026-12-15)
+
+
+### ✨ Features
+
+* **treasury:** abonos de terminal agrupados por ID de abono (fase 1 de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([b2b50fc](https://github.com/Patricoaa/ERPGrafico/commit/b2b50fc6c0826b4b0ce2bca350bc40c8087cbfe6))
+
+
+### 🐛 Bug Fixes
+
+* **treasury:** declarar la política de edición del abono de terminal (ADR-0091) ([c4a29c8](https://github.com/Patricoaa/ERPGrafico/commit/c4a29c8f33f3601534b143e889af022a7910a290))
+
+
+### 💅 Styling
+
+* **core:** formatear con Ruff las pruebas de cobertura de listas tocadas en [#759](https://github.com/Patricoaa/ERPGrafico/issues/759) ([61da344](https://github.com/Patricoaa/ERPGrafico/commit/61da34419b0a8790160fd5860f11f82fbc913927))
+* **treasury:** partir comentario largo de la política del abono (E501) ([0f20819](https://github.com/Patricoaa/ERPGrafico/commit/0f208194babd12be52f2e91439910c274f1b6930))
+
 ### [0.4.268](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.267...v0.4.268) (2026-12-15)
 
 
