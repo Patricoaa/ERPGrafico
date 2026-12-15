@@ -4307,7 +4307,8 @@ class TerminalSettlement(TimeStampedModel):
         verbose_name=_("Anulado por"),
     )
 
-    # ADR-0091: solo el servicio de abonos lo escribe; una vez confirmado (con asiento) solo cambian las notas.
+    # ADR-0091: solo el servicio de abonos lo escribe; confirmado (con asiento)
+    # solo cambian las notas.
     edit_policy = EditPolicy(
         editable_statuses=frozenset({"DRAFT"}),
         is_locked=lambda s: s.journal_entry_id is not None,
