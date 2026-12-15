@@ -3,13 +3,8 @@
 import { ToolbarCreateButton } from "@/components/shared"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ContactsClientView } from "@/features/contacts"
-import type { Contact } from "@/features/contacts"
 
-interface ContactsPageClientProps {
-    initialContacts?: Contact[]
-}
-
-export default function ContactsPageClient({ initialContacts }: ContactsPageClientProps) {
+export default function ContactsPageClient() {
     const router = useRouter()
     const searchParams = useSearchParams()
     const isNewModalOpen = searchParams.get("modal") === "new"
@@ -28,6 +23,6 @@ export default function ContactsPageClient({ initialContacts }: ContactsPageClie
     )
 
     return (
-        <ContactsClientView isNewModalOpen={isNewModalOpen} createAction={createAction} initialContacts={initialContacts} />
+        <ContactsClientView isNewModalOpen={isNewModalOpen} createAction={createAction} />
     )
 }

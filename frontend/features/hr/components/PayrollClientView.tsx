@@ -18,17 +18,13 @@ import { payrollEntity, payrollViews } from "../entity-view/payroll.entity"
 import { buildPayrollAnalyticsScreen } from "./payrollAnalyticsScreen"
 
 
-interface PayrollClientViewProps {
-    initialPayrolls?: Payroll[]
-}
-
-export function PayrollClientView({ initialPayrolls }: PayrollClientViewProps) {
+export function PayrollClientView() {
 
     const createAction = <ToolbarCreateButton label="Generar Liquidaciones" href="/hr/payrolls?modal=new" />
 
     const query = useCollectionQuery(payrollEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { payrolls, isLoading: loading, isRefetching, isError, refetch: fetchPayrolls } = usePayrolls(query.params, initialPayrolls)
+    const { payrolls, isLoading: loading, isRefetching, isError, refetch: fetchPayrolls } = usePayrolls(query.params)
     const { view, onViewChange } = useCollectionViewMode("hr.payroll")
 
     const [granularity, setGranularity] = useState<Granularity>("month")

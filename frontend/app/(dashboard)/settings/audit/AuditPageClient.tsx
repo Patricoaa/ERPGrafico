@@ -4,12 +4,8 @@ import { useMemo } from "react";
 import { useAuditLogs, type GlobalAuditLog, auditLogEntity, auditLogViews, type AuditLog } from "@/features/settings";
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view";
 
-interface AuditPageClientProps {
-    initialLogs?: GlobalAuditLog[]
-}
-
-export default function AuditPageClient({ initialLogs }: AuditPageClientProps) {
-    const { logs, loading } = useAuditLogs(initialLogs);
+export default function AuditPageClient() {
+    const { logs, loading } = useAuditLogs();
 
     const entityLabelOptions = useMemo(() =>
         Array.from(new Set(logs.map(l => l.entity_label).filter(Boolean)))

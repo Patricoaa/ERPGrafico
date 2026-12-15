@@ -44,7 +44,7 @@ export async function fetchWorkOrders(filters: WorkOrderFilters, page: number, p
     return toPage<WorkOrder>(res.data, page, pageSize)
 }
 
-export function useWorkOrders(filters?: WorkOrderFilters, initialData?: Page<WorkOrder>, enabled = true) {
+export function useWorkOrders(filters?: WorkOrderFilters, enabled = true) {
     const queryClient = useQueryClient()
 
     const { page = 1, page_size = 50, my_tasks, ...restFilters } = filters || {}
@@ -55,7 +55,6 @@ export function useWorkOrders(filters?: WorkOrderFilters, initialData?: Page<Wor
         queryFn: () => fetchWorkOrders({ ...restFilters, my_tasks }, page, page_size),
         staleTime: staleTime.standard,
         enabled,
-        initialData,
         placeholderData: (prev) => prev,
     })
 

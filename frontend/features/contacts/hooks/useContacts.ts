@@ -2,7 +2,7 @@ import { showApiError } from "@/lib/errors"
 import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query'
 import { contactsApi } from '../api/contactsApi'
 import { toast } from 'sonner'
-import { type ContactFilters, type ContactPayload, type Contact } from '../types'
+import { type ContactFilters, type ContactPayload } from '../types'
 import { SALES_KEYS } from '@/features/sales'
 import { PURCHASING_KEYS } from '@/features/purchasing'
 import { useRealtime } from '@/features/realtime'
@@ -13,12 +13,11 @@ import { staleTime } from '@/lib/query-config'
 
 export { CONTACTS_KEYS }
 
-export function useContacts({ filters, initialData }: { filters?: ContactFilters, initialData?: Contact[] } = {}) {
+export function useContacts({ filters }: { filters?: ContactFilters } = {}) {
     const query = useQuery({
         queryKey: CONTACTS_KEYS.list(filters || {}),
         queryFn: () => contactsApi.getContacts(filters),
         staleTime: staleTime.stable, // 5 min
-        initialData,
         placeholderData: (prev) => prev,
     })
 

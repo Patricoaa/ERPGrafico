@@ -7,7 +7,6 @@ import type React from "react";
 import { useState, useMemo } from "react"
 import { ActionConfirmModal, AnalyticsPanelContent, type BulkAction } from '@/components/shared'
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
-import { toPage } from '@/lib/pagination'
 import { ProductDrawer } from "./ProductDrawer"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
@@ -19,7 +18,7 @@ import { buildProductAnalyticsScreen } from "./productAnalyticsScreen"
 import type { StockReportItem } from "@/features/inventory/entity-view/stockReport.entity"
 
 import { productEntity, productViews } from "../entity-view/product.entity"
-import { DEFAULT_PRODUCT_LIST_QUERY, useProducts } from "@/features/inventory/hooks/useProducts"
+import { useProducts } from "@/features/inventory/hooks/useProducts"
 import { useProductGroups } from "@/features/inventory/hooks/useInventoryGroups"
 import { useCategories } from "@/features/inventory/hooks/useCategories"
 import { useProductAnalytics } from "@/features/inventory/hooks/useProductAnalytics"
@@ -31,22 +30,12 @@ interface ProductClientViewProps {
     externalOpen?: boolean
     onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
-    /** Server-rendered first page of the default query (page 1, no filters, server order). */
-    initialPage?: InitialProductPage
 }
 
-/** DRF envelope of the server-rendered first page (pagination-contract §1.1). */
-export interface InitialProductPage {
-    results: Product[]
-    count: number
-    next: string | null
-    previous: string | null
-}
-
-const DEFAULT_PAGE: { pageIndex: number; pageSize: number } = { pageIndex: 0, pageSize: DEFAULT_PRODUCT_LIST_QUERY.page_size }
+const DEFAULT_PAGE: { pageIndex: number; pageSize: number } = { pageIndex: 0, pageSize: 50 }
 
 
-export function ProductClientView({ externalOpen, onExternalOpenChange, createAction, initialPage }: ProductClientViewProps) {
+export function ProductClientView({ externalOpen, onExternalOpenChange, createAction }: ProductClientViewProps) {
     const { categories: categoryOptions } = useCategories()
     const filterOptions = useMemo(() => ({
         category: (categoryOptions ?? []).map(c => ({ label: c.name, value: String(c.id) })),
@@ -109,11 +98,7 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
         filters: { ...filters, ordering: query.params.ordering },
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
-        // Only reused by the hook while the query is still the default one it was rendered for.
-        initial: initialPage
-            ? { page: toPage<Product>(initialPage, 1, DEFAULT_PRODUCT_LIST_QUERY.page_size), params: DEFAULT_PRODUCT_LIST_QUERY }
-            : undefined,
-   })
+    })
     const { page, products, updateProduct } = list
     const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
 

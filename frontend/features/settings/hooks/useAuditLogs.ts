@@ -19,12 +19,11 @@ export interface GlobalAuditLog {
     category: AuditCategory
 }
 
-export function useAuditLogs(initialLogs?: GlobalAuditLog[]) {
-    const [logs, setLogs] = useState<GlobalAuditLog[]>(initialLogs ?? [])
-    const [loading, setLoading] = useState(!initialLogs)
+export function useAuditLogs() {
+    const [logs, setLogs] = useState<GlobalAuditLog[]>([])
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        if (initialLogs) return
         let cancelled = false;
         (async () => {
             try {
@@ -37,7 +36,7 @@ export function useAuditLogs(initialLogs?: GlobalAuditLog[]) {
             }
         })()
         return () => { cancelled = true }
-    }, [initialLogs])
+    }, [])
 
     return { logs, loading }
 }

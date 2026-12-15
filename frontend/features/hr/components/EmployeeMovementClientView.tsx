@@ -17,15 +17,11 @@ import { useEmployeeMovementMutations } from "../hooks/useEmployeeMovementMutati
 import { useEmployees } from "../hooks/useEmployees"
 import { EmployeeMovementDrawer } from "./EmployeeMovementDrawer"
 
-interface EmployeeMovementClientViewProps {
-    initialMovements?: EmployeeMovement[]
-}
-
-export function EmployeeMovementClientView({ initialMovements }: EmployeeMovementClientViewProps) {
+export function EmployeeMovementClientView() {
     const createAction = <ToolbarCreateButton label="Nuevo movimiento" href="/hr/movements?modal=new" />
     const query = useCollectionQuery(employeeMovementEntity, { sorting: "client" })
     const { search } = query
-    const { movements, isLoading: loading, isRefetching, isError, refetch } = useEmployeeMovements(query.params, initialMovements)
+    const { movements, isLoading: loading, isRefetching, isError, refetch } = useEmployeeMovements(query.params)
     const { filterFn } = search
     const rows = useMemo(() => filterFn(movements), [filterFn, movements])
     const { view, onViewChange } = useCollectionViewMode("hr.employeemovement")

@@ -14,14 +14,9 @@ import { ToolbarCreateButton } from "@/components/shared"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { getDomainConceptTitle, getDomainConceptCode, getDomainConceptMessage } from "@/lib/entity-registry"
 
-import type { BOM } from "@/features/production/types"
 
 
-interface BOMClientViewProps {
-    initialBoms?: BOM[]
-}
-
-export function BOMClientView({ initialBoms }: BOMClientViewProps) {
+export function BOMClientView() {
 
 
     // La creación (`?modal=new`) es la pestaña de página; editar abre la pestaña de la BOM (ADR-0152).
@@ -33,7 +28,7 @@ export function BOMClientView({ initialBoms }: BOMClientViewProps) {
     const query = useCollectionQuery(bomEntity, { sorting: "client" })
     const { search, groupBy } = query
     const allFilters = { ...query.params }
-    const { boms, isLoading: loading, isRefetching, isError, refetch: refetchBoms } = useAllBOMs(allFilters, initialBoms)
+    const { boms, isLoading: loading, isRefetching, isError, refetch: refetchBoms } = useAllBOMs(allFilters)
     const { view, onViewChange } = useCollectionViewMode("production.bom", "card")
     const collection = useEntityCollection(
         bomEntity,
