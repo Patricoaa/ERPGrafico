@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.271](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.270...v0.4.271) (2026-12-15)
+
+
+### ✨ Features
+
+* **treasury:** mesa de ajustes y reapertura de abonos de terminal (fase 3 de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([eecaf04](https://github.com/Patricoaa/ERPGrafico/commit/eecaf045efae204493c3e8d397e8e4048fd7e442))
+
+
+### 🧪 Testing
+
+* **treasury:** fixtures de abonos como funciones para no redefinirlas al importar (F811) ([e18099f](https://github.com/Patricoaa/ERPGrafico/commit/e18099fe47d64a464aaa585a9201bac915971092))
+
 ### [0.4.270](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.269...v0.4.270) (2026-12-15)
 
 
