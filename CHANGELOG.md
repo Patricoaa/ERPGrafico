@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.270](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.269...v0.4.270) (2026-12-15)
+
+
+### ✨ Features
+
+* **treasury:** confirmar, anular y registrar abonos de terminal, con su interfaz (fase 2 de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([2def942](https://github.com/Patricoaa/ERPGrafico/commit/2def9424458156207e701a3226e9a9b0e54c53dc))
+* **treasury:** confirmar, anular y registrar abonos de terminal, con su interfaz (fase 2 de [#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([fd3f56d](https://github.com/Patricoaa/ERPGrafico/commit/fd3f56d28d13600b562a7eacfd13a3092acb2ea9))
+
+
+### 💅 Styling
+
+* **treasury:** partir mensaje largo del método de depósito (E501) ([ffa4ea1](https://github.com/Patricoaa/ERPGrafico/commit/ffa4ea1d336c046d1f4536a0d45d250557a0e11f))
+
+
+### 🧪 Testing
+
+* **hr:** calentar el caché de ContentType antes de contar consultas de la proforma ([42ba9b9](https://github.com/Patricoaa/ERPGrafico/commit/42ba9b90340072cf28aa234b553c1b5636866069))
+
 ### [0.4.269](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.268...v0.4.269) (2026-12-15)
 
 
