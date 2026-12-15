@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 
 from accounting.models import Account, AccountType
 from contacts.models import Contact
@@ -146,6 +147,10 @@ def test_proforma_regeneration_replaces_items(payroll_setup):
 
 def test_proforma_creates_new_payroll_when_no_draft(payroll_setup, django_assert_num_queries):
     employee = payroll_setup["employee"]
+    # El índice de búsqueda resuelve el ContentType de la liquidación, que Django guarda en
+    # caché por proceso: sin calentarlo, el conteo depende de qué test corrió antes en el
+    # mismo worker de xdist (45 con caché, 46 sin él en PostgreSQL).
+    ContentType.objects.get_for_model(Payroll)
 
     with django_assert_num_queries(45, exact=False):
         payroll = PayrollService.generate_proforma_payroll(
