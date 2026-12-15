@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.274](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.273...v0.4.274) (2026-12-15)
+
+
+### 📚 Documentation
+
+* **playbook:** correr la batería backend local como el CI ([#764](https://github.com/Patricoaa/ERPGrafico/issues/764)) ([9c4a03e](https://github.com/Patricoaa/ERPGrafico/commit/9c4a03e697bc0abdb48a2e4b50d8a16af1e575be))
+* **playbook:** medir y ordenar dónde correr la batería backend ([#764](https://github.com/Patricoaa/ERPGrafico/issues/764)) ([567db8e](https://github.com/Patricoaa/ERPGrafico/commit/567db8ea9c2cde0d65fc334b5d099911834431cf))
+
 ### [0.4.273](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.272...v0.4.273) (2026-12-15)
 
 ### [0.4.272](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.271...v0.4.272) (2026-12-15)
