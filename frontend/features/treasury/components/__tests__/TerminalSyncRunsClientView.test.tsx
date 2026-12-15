@@ -50,7 +50,7 @@ import { TerminalSyncRunsClientView } from "../TerminalSyncRunsClientView"
 const render = (ui: React.ReactElement) => rtlRender(<NuqsTestingAdapter searchParams={new URLSearchParams(m.filters)}>{ui}</NuqsTestingAdapter>)
 
 const row: TerminalSyncRun = {
-    id: 1, provider: 2, provider_name: "TUU Imprenta", trigger: "SCHEDULED", status: "PARTIAL",
+    id: 1, display_id: "SYNC-1", provider: 2, provider_name: "TUU Imprenta", trigger: "SCHEDULED", status: "PARTIAL",
     start_date: "2026-11-10", end_date: "2026-11-16", attempts: 1,
     started_at: "2026-11-17T10:00:00-03:00", finished_at: "2026-11-17T10:01:05-03:00",
     error_message: "", warnings: ["Tramo 2 sin respuesta"], fetched_count: 40, created_count: 30, updated_count: 10,

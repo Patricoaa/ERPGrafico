@@ -55,6 +55,7 @@ export function terminalSaleSettlement(settlementDate: string | null): string {
 export const terminalSaleEntity = defineEntity<TerminalSale>()((f) => ({
     label: "treasury.terminalsale",
     fields: {
+        code: f.code("display_id", { label: "Venta" }),
         transactionAt: f.date("transaction_at", { label: "Fecha", time: true }),
         saleId: f.code("sale_id", { label: "ID venta" }),
         sequenceNumber: f.code("sequence_number", { label: "N° secuencia" }),
@@ -120,14 +121,14 @@ export const terminalSaleEntity = defineEntity<TerminalSale>()((f) => ({
 export const terminalSaleViews = terminalSaleEntity.views({
     table: {
         columns: [
-            "transactionAt", "saleId", "paymentType", "documentType", "cardIssuer",
+            "code", "transactionAt", "paymentType", "documentType", "cardIssuer",
             "totalAmount", "commissionAmount", "netAmount", "settlementDate", "status", "matchStatus",
         ],
-        primary: "saleId",
+        primary: "code",
     },
     card: {
         rail: { status: (r) => r.status },
-        title: "saleId",
+        title: "code",
         subtitle: ["transactionAt"],
         trailing: ["totalAmount"],
         meta: ["paymentType", "documentType", "netAmount", "settlementDate", "status"],

@@ -860,6 +860,7 @@ const REGISTRY = {
     iconName: 'Download',
     feminine: true,
     description: 'Ejecución de sincronización de ventas desde el proveedor del terminal de cobro (solo lectura)',
+    shortTemplate: 'SYNC-{id}',
     listUrl: '/treasury/terminal-cobro/imports',
   },
   'treasury.terminalsale': {
@@ -870,6 +871,7 @@ const REGISTRY = {
     iconName: 'Receipt',
     feminine: true,
     description: 'Venta sincronizada desde el proveedor del terminal de cobro (solo lectura)',
+    shortTemplate: 'TCV-{sale_id}',
     listUrl: '/treasury/terminal-cobro/sales',
   },
   'treasury.transfer': {

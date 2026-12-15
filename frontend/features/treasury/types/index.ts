@@ -713,6 +713,8 @@ export type TerminalSyncRunStatus = 'RUNNING' | 'SUCCESS' | 'PARTIAL' | 'FAILED'
 
 export interface TerminalSale {
     id: number
+    /** Código visible del registro (p. ej. «TCV-13347»). */
+    display_id: string
     provider: number
     provider_name: string
     device: number | null
@@ -773,8 +775,28 @@ export interface TerminalSalesSummary {
     non_completed: { count: number; total: string }
 }
 
+export type TerminalSyncRunSaleOutcome = 'CREATED' | 'UPDATED' | 'UNCHANGED'
+
+/** Venta que trajo una importación; `id` es el de la venta, que es lo que se abre. */
+export interface TerminalSyncRunSale {
+    id: number
+    display_id: string
+    /** ISO datetime */
+    transaction_at: string
+    total_amount: string
+    outcome: TerminalSyncRunSaleOutcome
+}
+
+export interface TerminalSyncRunSaleFilters {
+    outcome?: TerminalSyncRunSaleOutcome
+    page?: number
+    page_size?: number
+}
+
 export interface TerminalSyncRun {
     id: number
+    /** Código visible del registro (p. ej. «TCV-13347»). */
+    display_id: string
     provider: number
     provider_name: string
     trigger: TerminalSyncTrigger

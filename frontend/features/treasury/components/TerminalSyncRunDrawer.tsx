@@ -1,11 +1,12 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { FileText } from "lucide-react"
+import { FileText, Receipt } from "lucide-react"
 import { Banner, FormStack, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { EntityDrawer } from "@/features/_shared"
 import { useTerminalSyncRun } from "../hooks/useTerminalSync"
+import { TerminalSyncRunSalesView } from "./TerminalSyncRunSalesView"
 import {
     TERMINAL_SYNC_TRIGGER_LABELS,
     formatTerminalSyncDuration,
@@ -35,20 +36,24 @@ export function TerminalSyncRunDrawer({ id, open, onOpenChange }: TerminalSyncRu
             onOpenChange={onOpenChange}
             isLoading={isLoading || (!run && !isError)}
             error={isError ? new Error("Revisa tu conexión e intenta nuevamente.") : undefined}
-            // Named by its source identifiers, not by the registry template.
+            // The subtitle places the import: provider and requested range.
             identityOptions={{
-        overrideTitle: run ? `Importación ${formatDate(run.start_date)} – ${formatDate(run.end_date)}` : "Importación de ventas",
-            overrideSubtitle: run?.provider_name,
+                overrideSubtitle: run
+                    ? `${run.provider_name} · ${formatDate(run.start_date)} – ${formatDate(run.end_date)}`
+                    : undefined,
             }}
         >
             <EntityDrawer.Tabs
-                tabs={[{ value: "detail", label: "Detalle", icon: FileText, content: run ? <TerminalSyncRunDetailBody run={run} /> : null }]}
+                tabs={[
+                    { value: "resumen", label: "Resumen", icon: FileText, content: run ? <TerminalSyncRunSummaryBody run={run} /> : null },
+                    { value: "detalle", label: "Detalle", icon: Receipt, content: run ? <TerminalSyncRunSalesView run={run} /> : null },
+                ]}
             />
         </EntityDrawer>
     )
 }
 
-function TerminalSyncRunDetailBody({ run }: { run: TerminalSyncRun }) {
+function TerminalSyncRunSummaryBody({ run }: { run: TerminalSyncRun }) {
     const status = terminalSyncRunStatus(run.status)
 
     return (

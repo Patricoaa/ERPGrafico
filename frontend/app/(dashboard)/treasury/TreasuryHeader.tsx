@@ -34,7 +34,7 @@ export function TreasuryHeader() {
 
   const subActiveValue = useMemo(() => {
     if (activeValue === "operaciones") return segments[2] || "movements"
-    if (activeValue === "terminal-cobro") return segments[2] || "providers"
+    if (activeValue === "terminal-cobro") return segments[2] || "imports"
     if (activeValue === "bank-center") {
       const bankIdSegment = segments[2]
       if (bankIdSegment && !isNaN(Number(bankIdSegment))) return `bank-${bankIdSegment}`

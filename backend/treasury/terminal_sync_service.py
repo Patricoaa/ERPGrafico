@@ -29,6 +29,7 @@ from treasury.models import (
     TerminalSale,
     TerminalSyncPayload,
     TerminalSyncRun,
+    TerminalSyncRunSale,
     TerminalSyncSettings,
 )
 
@@ -336,7 +337,34 @@ def _upsert_chunk(
         )
     if unchanged:
         TerminalSale.objects.filter(pk__in=unchanged).update(last_seen_run=run, updated_at=now)
+    _record_outcomes(run, [s.pk for s in to_create], [s.pk for s in to_update], unchanged)
     return len(to_create), len(to_update)
+
+
+def _record_outcomes(
+    run: TerminalSyncRun, created: list[int], updated: list[int], unchanged: list[int]
+) -> None:
+    """Guarda qué pasó con cada venta del tramo.
+
+    Un reintento vuelve a ver lo que ya escribió como «sin cambios»: se conserva el resultado
+    anterior, y solo «sin cambios» puede pasar a «actualizada».
+    """
+    Outcome = TerminalSyncRunSale.Outcome
+    TerminalSyncRunSale.objects.bulk_create(
+        [
+            TerminalSyncRunSale(run=run, sale_id=pk, outcome=outcome)
+            for outcome, ids in (
+                (Outcome.CREATED, created),
+                (Outcome.UPDATED, updated),
+                (Outcome.UNCHANGED, unchanged),
+            )
+            for pk in ids
+        ],
+        ignore_conflicts=True,
+    )
+    TerminalSyncRunSale.objects.filter(
+        run=run, sale_id__in=updated, outcome=Outcome.UNCHANGED
+    ).update(outcome=Outcome.UPDATED)
 
 
 def _warn(run: TerminalSyncRun, message: str) -> None:
@@ -406,10 +434,13 @@ def _execute(run: TerminalSyncRun, client: TuuClient) -> TerminalSyncRun:
         for warning in warnings:
             _warn(run, warning)
         with transaction.atomic():
-            _, updated = _upsert_chunk(run, sales, devices)
+            _upsert_chunk(run, sales, devices)
         run.fetched_count += len(sales)
         run.created_count = TerminalSale.objects.filter(first_seen_run=run).count()
-        run.updated_count += updated
+        # Del registro por venta, para que los conteos coincidan con la lista también tras reintentos.
+        run.updated_count = run.run_sales.filter(
+            outcome=TerminalSyncRunSale.Outcome.UPDATED
+        ).count()
         ok_chunks += 1
         run.save()
     if failures:
