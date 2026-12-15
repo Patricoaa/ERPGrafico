@@ -466,6 +466,7 @@ const REGISTRY = {
     iconName: 'FileSpreadsheet',
     feminine: false,
     description: 'Documento del Registro de Compras y Ventas del SII (solo lectura)',
+    shortTemplate: 'RCV-{id}',
     listUrl: '/accounting/rcv/purchases',
   },
   'accounting.rcvimport': {
@@ -476,6 +477,7 @@ const REGISTRY = {
     iconName: 'Download',
     feminine: true,
     description: 'Importación del Registro de Compras y Ventas desde el SII (solo lectura)',
+    shortTemplate: 'IRCV-{id}',
     listUrl: '/accounting/rcv/imports',
   },
   'accounting.account': {

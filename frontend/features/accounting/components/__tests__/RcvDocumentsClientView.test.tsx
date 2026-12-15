@@ -55,7 +55,7 @@ import { RcvDocumentsClientView } from "../rcv/RcvDocumentsClientView"
 const render = (ui: React.ReactElement) => rtlRender(<NuqsTestingAdapter searchParams={new URLSearchParams(m.filters)}>{ui}</NuqsTestingAdapter>)
 
 const doc: RcvDocument = {
-    id: 1, direction: "PURCHASES", company_rut: "11111111-1", period: "2026-10", dte_type: 33, dte_type_label: "Factura Electrónica",
+    id: 1, display_id: "RCV-1", direction: "PURCHASES", company_rut: "11111111-1", period: "2026-10", dte_type: 33, dte_type_label: "Factura Electrónica",
     folio: 4521, counterparty_rut: "76000000-0", counterparty_name: "Proveedor de Prueba", issue_date: "2026-10-05",
     received_at: "2026-10-06T10:00:00-03:00", acknowledged_at: null, operation_type: "", status: "Confirmada",
     acknowledgement: "Recibo otorgado por el receptor", service_indicator: null, exempt_amount: "0", net_amount: "10000",

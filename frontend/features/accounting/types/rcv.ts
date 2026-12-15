@@ -22,6 +22,8 @@ export interface RcvImportRef {
 
 export interface RcvDocument {
     id: number
+    /** Código visible (p. ej. «RCV-1204»). */
+    display_id: string
     direction: RcvDirection
     company_rut: string
     period: string
@@ -63,8 +65,30 @@ export interface RcvDocumentDetail extends RcvDocument {
     updated_at: string
 }
 
+export type RcvImportDocumentOutcome = 'CREATED' | 'UPDATED' | 'UNCHANGED' | 'MISSING'
+
+/** Documento de una importación; `id` es el del documento, que es lo que se abre. */
+export interface RcvImportDocument {
+    id: number
+    display_id: string
+    dte_type: number
+    dte_type_label: string
+    folio: number
+    counterparty_name: string
+    total_amount: string
+    outcome: RcvImportDocumentOutcome
+}
+
+export interface RcvImportDocumentFilters {
+    outcome?: RcvImportDocumentOutcome
+    page?: number
+    page_size?: number
+}
+
 export interface RcvImport {
     id: number
+    /** Código visible (p. ej. «IRCV-57»). */
+    display_id: string
     direction: RcvDirection
     year: number
     month: number

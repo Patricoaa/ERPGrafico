@@ -72,6 +72,7 @@ const fixed = { sortable: false } as const
 export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
     label: "accounting.rcvimport",
     fields: {
+        code: f.code("display_id", { ...fixed, label: "Importación" }),
         createdAt: f.date("created_at", { ...fixed, label: "Creada", time: true }),
         period: f.text((i) => formatRcvPeriod(i.year, i.month), { ...fixed, label: "Período" }),
         direction: f.text((i) => RCV_DIRECTION_LABELS[i.direction], { ...fixed, label: "Dirección" }),
@@ -106,15 +107,15 @@ export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
 export const rcvImportViews = rcvImportEntity.views({
     table: {
         columns: [
-            "createdAt", "period", "direction", "trigger", "status",
+            "code", "createdAt", "period", "direction", "trigger", "status",
             "received", "created", "updated", "missing", "apiKey", "duration", "detail",
         ],
-        primary: "createdAt",
+        primary: "code",
     },
     card: {
         rail: { status: (r) => rcvImportStatus(r).status },
         title: "period",
-        subtitle: ["direction", "createdAt"],
+        subtitle: ["code", "direction", "createdAt"],
         trailing: ["status"],
         meta: ["trigger", "received", "created", "updated", "missing", "duration", "detail"],
     },

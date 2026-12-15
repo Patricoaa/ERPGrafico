@@ -10,7 +10,7 @@ import { staleTime } from '@/lib/query-config'
 import { useRealtime } from '@/features/realtime'
 import { rcvApi } from '../api/rcvApi'
 import { RCV_KEYS } from './queryKeys'
-import type { RcvImportFilters, RcvImportStatus, StartRcvImportPayload } from '../types'
+import type { RcvImportDocumentFilters, RcvImportFilters, RcvImportStatus, StartRcvImportPayload } from '../types'
 
 /** Mientras una importación está en cola o corriendo, se refresca cada 5 s. */
 const POLL_INTERVAL_MS = 5000
@@ -53,6 +53,25 @@ export function useRcvImports(filters: RcvImportFilters = {}) {
         page: data,
         imports: data?.results ?? [],
         totalCount: data?.count ?? 0,
+        isLoading,
+        isRefetching: isFetching && !isLoading,
+        isError,
+        refetch,
+    }
+}
+
+/** Documentos de una importación; se refrescan mientras está en cola o corriendo. */
+export function useRcvImportDocuments(id: number, filters: RcvImportDocumentFilters, running: boolean) {
+    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+        queryKey: [...RCV_KEYS.importDocuments(id), filters],
+        queryFn: () => rcvApi.getImportDocuments(id, filters),
+        staleTime: staleTime.volatile,
+        refetchInterval: running ? POLL_INTERVAL_MS : false,
+    })
+
+    return {
+        page: data,
+        documents: data?.results ?? [],
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,

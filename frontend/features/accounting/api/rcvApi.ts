@@ -2,6 +2,8 @@ import api from '@/lib/api'
 import { fetchBoundedList } from '@/lib/bounded-list'
 import { toPage, type Page } from '@/lib/pagination'
 import type {
+    RcvImportDocument,
+    RcvImportDocumentFilters,
     RcvApiKey,
     RcvApiKeyPayload,
     RcvDocument,
@@ -34,6 +36,11 @@ export const rcvApi = {
     getImport: async (id: number): Promise<RcvImportDetail> => {
         const { data } = await api.get<RcvImportDetail>(`/accounting/rcv-imports/${id}/`)
         return data
+    },
+
+    getImportDocuments: async (id: number, filters: RcvImportDocumentFilters = {}): Promise<Page<RcvImportDocument>> => {
+        const response = await api.get(`/accounting/rcv-imports/${id}/documents/`, { params: filters })
+        return toPage<RcvImportDocument>(response.data, Number(filters.page ?? 1), Number(filters.page_size ?? 20))
     },
 
     /** Encola una importación por dirección (202). `Idempotency-Key` obligatoria. */
