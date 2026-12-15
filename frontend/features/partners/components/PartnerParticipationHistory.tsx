@@ -67,15 +67,20 @@ export function PartnerParticipationHistory({ partnerId }: { partnerId: number }
                     <LineChart
                         data={[{ id: "Participación", data: points }]}
                         colors={["var(--primary)"]}
+                        // La participación es constante entre cambios: escalones sobre un eje de tiempo proporcional.
+                        curve="stepAfter"
+                        enableArea={false}
+                        lineWidth={2}
+                        xScale={{ type: "time", format: "%Y-%m-%d", precision: "day", useUTC: false }}
                         margin={{ top: 12, right: 16, bottom: 32, left: 44 }}
                         yScale={{ type: "linear", min: 0, max: "auto", stacked: false, reverse: false }}
-                        axisBottom={{ tickSize: 0, tickPadding: 10, format: (v: string) => formatDateWith(v, axisFormat) }}
+                        axisBottom={{ tickSize: 0, tickPadding: 10, tickValues: 5, format: (v: Date) => formatDateWith(v, axisFormat) }}
                         axisLeft={{ tickSize: 0, tickPadding: 8, format: (v: number) => `${v}%` }}
                         enableGridX={false}
                         legends={[]}
                         renderTooltip={({ data }) => (
                             <div className="flex items-center gap-2">
-                                <span className="font-medium tabular-nums">{formatPlainDate(String(data.x))}</span>
+                                <span className="font-medium tabular-nums">{formatPlainDate(data.x as Date)}</span>
                                 <span className="text-sm font-normal tabular-nums">{Number(data.y).toFixed(1)}%</span>
                             </div>
                         )}

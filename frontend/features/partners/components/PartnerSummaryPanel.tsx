@@ -1,15 +1,12 @@
 "use client"
 
-import { AlertTriangle, Info, History } from "lucide-react"
+import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Banner, EmptyState, SkeletonShell, Section } from "@/components/shared"
-import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
+import { Banner, EmptyState, SkeletonShell } from "@/components/shared"
 import { formatCurrency } from "@/lib/money"
-import { formatPlainDate } from "@/lib/utils"
 import type { Partner, PartnerAlertCode } from "@/features/contacts"
 import { usePartnerOverview } from "../hooks"
-import { PartnerParticipationPanel } from "./PartnerParticipationPanel"
-import { PartnerParticipationHistory } from "./PartnerParticipationHistory"
+import { PartnerParticipationView } from "./PartnerParticipationView"
 
 const money = (v: string | number | null | undefined) => formatCurrency(Number(v) || 0)
 
@@ -32,10 +29,9 @@ interface PartnerSummaryPanelProps {
     onGoToTab: (tab: "capital") => void
 }
 
-/** Pestaña Resumen: alertas que llevan a Capital, datos del socio junto a su participación y su evolución histórica. */
+/** Pestaña Resumen: alertas que llevan a Capital y la participación del socio (la misma vista de su perfil). */
 export function PartnerSummaryPanel({ partner, onGoToTab }: PartnerSummaryPanelProps) {
     const { data: overview, isLoading, isError, refetch } = usePartnerOverview(partner.id)
-    const openEntity = useOptionalGlobalModalActions()?.openEntity
 
     if (isError) {
         return (
@@ -75,46 +71,7 @@ export function PartnerSummaryPanel({ partner, onGoToTab }: PartnerSummaryPanelP
                         </section>
                     )}
 
-                    <section aria-label="Datos del socio" className="space-y-4">
-                        <Section.Header spaced title="Datos del socio" icon={Info} />
-                        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.9fr)] lg:gap-10">
-                            <Section className="min-w-0">
-                                <Section.Row
-                                    variant="stat"
-                                    plain
-                                    title="Contacto"
-                                    value={openEntity
-                                        ? (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-auto p-0 text-sm font-normal text-foreground underline-offset-4 hover:bg-transparent hover:underline"
-                                                onClick={() => openEntity("contacts.contact", overview.info.contact_id)}
-                                            >
-                                                {partner.name}
-                                            </Button>
-                                        )
-                                        : partner.name}
-                                />
-                                <Section.Row
-                                    variant="stat"
-                                    plain
-                                    title="Socio desde"
-                                    value={overview.info.partner_since ? <span className="tabular-nums">{formatPlainDate(overview.info.partner_since)}</span> : "—"}
-                                />
-                                <Section.Row variant="stat" plain title="RUT" value={overview.info.tax_id || partner.tax_id || "—"} />
-                            </Section>
-                            <section aria-label="Distribución de capital" className="min-w-0">
-                                <PartnerParticipationPanel partner={partner} />
-                            </section>
-                        </div>
-                    </section>
-
-                    <section aria-label="Participación histórica" className="min-w-0 space-y-4">
-                        <Section.Header spaced title="Participación histórica" icon={History} />
-                        <PartnerParticipationHistory partnerId={partner.id} />
-                    </section>
+                    <PartnerParticipationView partnerId={partner.id} />
                 </div>
             )}
         </SkeletonShell>

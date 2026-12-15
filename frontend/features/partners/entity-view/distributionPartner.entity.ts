@@ -1,5 +1,5 @@
 import { defineEditable, defineEntity, formatMoneyValue, type EditableInput, type StatusValue } from "@/components/entity-view"
-import { docRef } from "@/features/documents"
+import { formatPlainDate } from "@/lib/utils"
 import type { ProfitDistribution, ProfitDistributionImpactPartner, ProfitDistributionLine } from "@/features/contacts"
 
 /** Resolución a la que pertenece la fila; solo se informa cuando la tabla mezcla varias (ficha del socio). */
@@ -8,6 +8,7 @@ export interface DistributionPartnerResolution {
     displayId: string
     fiscalYear: number
     status: string
+    resolutionDate: string
 }
 
 /**
@@ -46,6 +47,19 @@ export function participationEvolution(r: DistributionPartnerRow): string {
 
 type Destination = NonNullable<ProfitDistributionLine["destination"]>
 
+/** El destino principal del reparto arriba y el resto debajo; en una pérdida, lo absorbido. */
+export function destinationSummary(r: DistributionPartnerRow): { primary: string; secondary?: string; meta?: string } | null {
+    if (r.net < 0) return { primary: "Pérdida absorbida", secondary: formatMoneyValue(Math.abs(r.net)) }
+    const [main, ...rest] = [
+        { label: "Dividendos", short: "Div.", amount: r.dividend },
+        { label: "Reinversión", short: "Reinv.", amount: r.reinvest },
+        { label: "Retenido", short: "Ret.", amount: r.retained },
+    ].filter((d) => d.amount > 0).sort((a, b) => b.amount - a.amount)
+    if (!main) return null
+    const [second, third] = rest.map((d) => `${d.short} ${formatMoneyValue(d.amount)}`)
+    return { primary: `${main.label} ${formatMoneyValue(main.amount)}`, secondary: second, meta: third }
+}
+
 function destinationAmount(line: ProfitDistributionLine, destination: Destination): number {
     if (line.destinations && line.destinations.length > 0) {
         return n(line.destinations.find(d => d.destination === destination)?.amount)
@@ -59,7 +73,7 @@ export function distributionLineToRow(line: ProfitDistributionLine, resolution?:
         id: line.id,
         partnerId: line.partner,
         partnerName: line.partner_name,
-        resolution: resolution && { id: resolution.id, displayId: resolution.display_id, fiscalYear: resolution.fiscal_year, status: resolution.status },
+        resolution: resolution && { id: resolution.id, displayId: resolution.display_id, fiscalYear: resolution.fiscal_year, status: resolution.status, resolutionDate: resolution.resolution_date },
         percentageBefore: n(line.percentage_at_date),
         percentageAfter: line.percentage_after != null ? n(line.percentage_after) : undefined,
         gross: n(line.gross_amount),
@@ -95,19 +109,30 @@ export const distributionPartnerEntity = defineEntity<DistributionPartnerRow>()(
     rowId: (r) => r.id,
     fields: {
         partner: f.text((r) => r.partnerName, { ...fixed, label: "Socio" }),
-        resolution: docRef(
-            f,
-            (r) => r.resolution ? { label: "contacts.profitdistributionresolution", id: r.resolution.id, display: r.resolution.displayId } : null,
-            { ...fixed, label: "Resolución", fallback: (r) => r.resolution?.displayId },
-        ),
-        year: f.text((r) => (r.resolution ? String(r.resolution.fiscalYear) : ""), { ...fixed, label: "Ejercicio" }),
+        period: f.stack((r) => (r.resolution
+            ? { primary: `Ejercicio ${r.resolution.fiscalYear}`, secondary: r.resolution.displayId, meta: formatPlainDate(r.resolution.resolutionDate) }
+            : null), { ...fixed, label: "Ejercicio" }),
         status: f.status((r) => {
             const status = r.resolution?.status ?? ""
+            // Solo lo que pide atención va con relleno (pendiente o anulada); lo ejecutado queda discreto.
             return {
-                status: status === "CANCELLED" ? "DESTRUCTIVE" : status === "EXECUTED" ? "SUCCESS" : "NEUTRAL",
+                status,
                 label: STATUS_LABEL[status] ?? status,
+                intent: status === "CANCELLED" ? "destructive" : status === "EXECUTED" ? "success" : "warning",
             }
-        }, { ...fixed, label: "Estado" }),
+        }, { ...fixed, label: "Estado", emphasis: "exception" }),
+        share: f.stack((r) => (r.percentageBefore == null ? null : {
+            primary: `${r.percentageBefore}%`,
+            secondary: participationEvolution(r) ? `→ ${r.percentageAfter}%` : null,
+        }), { ...fixed, label: "Participación", align: "end" }),
+        netBreakdown: f.stack((r) => ({
+            primary: formatMoneyValue(r.net),
+            secondary: r.offset > 0 ? `${formatMoneyValue(r.gross)} − ${formatMoneyValue(r.offset)}` : null,
+        }), { ...fixed, label: "Neto (bruto − retiros)", align: "end" }),
+        destination: f.stack(destinationSummary, { ...fixed, label: "Destino", align: "end" }),
+        dividendPaid: f.progress((r) => (r.resolution?.status === "EXECUTED" && r.dividend > 0
+            ? { done: r.paid ?? 0, total: r.dividend }
+            : null), { ...fixed, label: "Pagado" }),
         evolution: f.text((r) => participationEvolution(r), { ...fixed, label: "Evolución de participación" }),
         participation: f.text((r) => (r.percentageBefore == null ? "" : `${r.percentageBefore}%`), { ...fixed, label: "Participación", align: "end" }),
         gross: f.money((r) => r.gross, { ...fixed, label: "Bruto" }),
@@ -119,7 +144,6 @@ export const distributionPartnerEntity = defineEntity<DistributionPartnerRow>()(
         retained: f.money((r) => r.retained, { ...fixed, label: "Ut. retenidas" }),
         loss: f.money((r) => r.loss, { ...fixed, label: "Pérdida absorbida" }),
         toAbsorb: f.money((r) => Math.abs(r.net), { ...fixed, label: "Monto a absorber" }),
-        paid: f.money((r) => r.paid ?? 0, { ...fixed, label: "Pagado" }),
     },
     // Command bar of the partner record's distributions tab (ADR-0158): it filters
     // `DistributionPartnerSearchRow`, which carries the resolution's status flat.
@@ -160,8 +184,10 @@ export const impactProfitViews = tableOf(["partner", "gross", "offset", "balance
 export const impactLossViews = tableOf(["partner", "gross", "net", "loss"])
 /** Detalle de socios en el drawer de la distribución. */
 export const documentPartnerViews = tableOf(["partner", "evolution", "gross", "offset", "net", "dividend", "reinvest", "retained"])
-/** Pestaña Utilidades de la ficha del socio: su reparto en cada resolución. */
-export const partnerProfitViews = tableOf(["resolution", "year", "status", "evolution", "gross", "offset", "net", "dividend", "reinvest", "retained", "paid"])
+/** Distribuciones de un socio (su perfil y su ficha): su reparto en cada resolución. */
+export const partnerProfitViews = distributionPartnerEntity.views({
+    table: { columns: ["period", "status", "share", "netBreakdown", "destination", "dividendPaid"], primary: "period" },
+})
 
 // ─── Allocation step of the wizard (ADR-0087 P1) ─────────────────────────────
 
