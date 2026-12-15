@@ -996,7 +996,26 @@ def _reconcile_after_sync(run: TerminalSyncRun) -> None:
         except Exception:
             logger.exception("No se pudo encolar el cuadre tras sincronizar el run %s", run.pk)
 
+    def enqueue_settlements() -> None:
+        try:
+            rebuild_terminal_settlements.delay(run.provider_id, run.pk)
+        except Exception:
+            logger.exception("No se pudo encolar el recálculo de abonos del run %s", run.pk)
+
     transaction.on_commit(enqueue)
+    transaction.on_commit(enqueue_settlements)
+
+
+@shared_task(name="treasury.tasks.rebuild_terminal_settlements")
+def rebuild_terminal_settlements(provider_id: int, run_id: int | None = None) -> int:
+    """Agrupa los pagos de venta del proveedor en abonos; se repite tras cada sincronización.
+
+    Con ``run_id`` solo relee las ventas que trajo esa sincronización."""
+    from .models import PaymentTerminalProvider
+    from .terminal_settlement_service import rebuild_settlements
+
+    provider = PaymentTerminalProvider.objects.get(pk=provider_id)
+    return rebuild_settlements(provider, run_id)
 
 
 @shared_task(bind=True, name="treasury.tasks.sync_terminal_run")

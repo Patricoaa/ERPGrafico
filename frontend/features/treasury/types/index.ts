@@ -727,7 +727,10 @@ export interface TerminalSale {
     transaction_at: string
     status: TerminalSaleStatus
     raw_status: string
+    /** Tipo con que el proveedor cobra comisión (reporte general de TUU). */
     payment_type: TerminalSalePaymentType
+    /** Tipo según la tarjeta (reporte de sucursal); vacío si no se informó. */
+    card_type: TerminalSalePaymentType | ''
     document_type: number | null
     document_type_label: string
     dte_type: string | null
@@ -740,7 +743,10 @@ export interface TerminalSale {
     tip_amount: string
     cashback_amount: string
     total_amount: string
+    /** Comisión informada por TUU, con IVA incluido. */
     commission_amount: string | null
+    commission_net: string | null
+    commission_vat: string | null
     net_amount: string | null
     /** ISO date */
     settlement_date: string | null

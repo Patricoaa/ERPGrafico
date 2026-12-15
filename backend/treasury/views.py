@@ -38,6 +38,7 @@ from .models import (
     ReconciliationSettings,
     TerminalBatch,
     TerminalSale,
+    TerminalSettlement,
     TerminalSyncRun,
     TerminalSyncSettings,
     TreasuryAccount,
@@ -54,6 +55,7 @@ from .selectors import (
     terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
+    terminal_settlements_queryset,
     terminal_sync_run_sales_queryset,
     terminal_sync_runs_queryset,
     treasury_accounts_for_read,
@@ -87,6 +89,8 @@ from .serializers import (
     TerminalSaleFilterSerializer,
     TerminalSaleListSerializer,
     TerminalSaleSerializer,
+    TerminalSettlementFilterSerializer,
+    TerminalSettlementSerializer,
     TerminalSyncRunFilterSerializer,
     TerminalSyncRunSaleFilterSerializer,
     TerminalSyncRunSaleSerializer,
@@ -2082,3 +2086,16 @@ class TerminalSyncRunViewSet(
             return Response({"detail": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         terminal_sync_service.enqueue_runs(runs, sync_terminal_run.delay)
         return Response(self.get_serializer(runs, many=True).data, status=status.HTTP_202_ACCEPTED)
+
+
+class TerminalSettlementViewSet(viewsets.ReadOnlyModelViewSet):
+    """Abonos de terminal agrupados por ID de abono (solo lectura, ADR-0224)."""
+
+    pagination_class = StandardResultsSetPagination
+    queryset = TerminalSettlement.objects.none()  # permisos por modelo; datos en get_queryset
+    serializer_class = TerminalSettlementSerializer
+
+    def get_queryset(self):
+        filters = TerminalSettlementFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        return terminal_settlements_queryset(filters.validated_data)

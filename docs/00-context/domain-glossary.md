@@ -43,7 +43,9 @@ Definitive vocabulary. When a term appears in code or docs, use this meaning —
 |---------|------------|----------------|
 | **Terminal de cobro** | Card-payment device (e.g. TUU) linked to a provider; captures card sales | `treasury.PaymentTerminalDevice` |
 | **Proveedor de terminal de cobro** | Company operating the terminals; owns the bridge/settlement account and commissions | `treasury.PaymentTerminalProvider` |
-| **Lote de terminal de cobro** | Daily settlement batch reported by the provider | `treasury.TerminalBatch` |
+| **Lote de terminal de cobro** | Daily settlement batch typed by hand; being replaced by *abono* (ADR-0224) | `treasury.TerminalBatch` |
+| **Abono de terminal de cobro** | The provider's deposit to the bank, grouped by the provider's settlement ID from imported sales; confirmed by a person (ADR-0224) | `treasury.TerminalSettlement` |
+| **Pago de venta de terminal** | One provider reconciliation of a sale (settlement ID, installment, gross amount, commission share) | `treasury.TerminalSalePayout` |
 | **Venta de terminal de cobro** | One sale captured by a TUU terminal, synced read-only from the TUU report APIs (cash or card, DTE type, commission, settlement) | `treasury.TerminalSale` |
 | **Sincronización TUU** | One execution that downloads the TUU reports for a provider and date range, storing raw responses and upserting sales | `treasury.TerminalSyncRun` (+ `TerminalSyncPayload`, settings `TerminalSyncSettings`) |
 | **Tarjeta (terminal de cobro)** | Payment method type for card sales through a terminal de cobro | `PaymentMethod.Type.CARD_TERMINAL` |

@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
+from accounting.utils import get_default_vat_rate
 from core.crypto import CryptoError
 from treasury.integrations.tuu_client import (
     TuuAuthError,
@@ -22,7 +24,7 @@ from treasury.integrations.tuu_client import (
     TuuPlanError,
     TuuTransientError,
 )
-from treasury.integrations.tuu_normalizer import NormalizedSale, build_sales_report
+from treasury.integrations.tuu_normalizer import NormalizedSale, build_sales_report, split_vat
 from treasury.models import (
     PaymentTerminalDevice,
     PaymentTerminalProvider,
@@ -57,6 +59,7 @@ _SALE_FIELDS = (
     "card_bin",
     "card_issuer",
     "card_origin",
+    "card_type",
     "installment_type",
     "installment_count",
     "acquirer_id",
@@ -293,8 +296,11 @@ def _coerce(field_name: str, value):
     return "" if value is None and not field.null else value
 
 
-def _sale_values(sale: NormalizedSale) -> dict:
-    return {name: _coerce(name, getattr(sale, name)) for name in _SALE_FIELDS}
+def _sale_values(sale: NormalizedSale, vat_rate: Decimal) -> dict:
+    values = {name: _coerce(name, getattr(sale, name)) for name in _SALE_FIELDS}
+    # TUU informa la comisión con IVA incluido; se guarda también desglosada.
+    values["commission_net"], values["commission_vat"] = split_vat(sale.commission_amount, vat_rate)
+    return values
 
 
 def _upsert_chunk(
@@ -312,8 +318,9 @@ def _upsert_chunk(
     to_update: list[TerminalSale] = []
     unchanged: list[int] = []
     now = timezone.now()
+    vat_rate = get_default_vat_rate()
     for sale in sales:
-        values = _sale_values(sale)
+        values = _sale_values(sale, vat_rate)
         current = existing.get(sale.natural_key)
         if current is None:
             to_create.append(
@@ -353,7 +360,15 @@ def _upsert_chunk(
     if to_update:
         TerminalSale.objects.bulk_update(
             to_update,
-            [*_SALE_FIELDS, "serial_number", "device", "last_seen_run", "updated_at"],
+            [
+                *_SALE_FIELDS,
+                "commission_net",
+                "commission_vat",
+                "serial_number",
+                "device",
+                "last_seen_run",
+                "updated_at",
+            ],
         )
     if unchanged:
         TerminalSale.objects.filter(pk__in=unchanged).update(last_seen_run=run, updated_at=now)

@@ -75,7 +75,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 
 > **Nota:** `pos-drafts/` expone `session_local_id` (N° temporal secuencial 1,2,3… por sesión POS) y `wizard_state.phaseId` (fase actual del checkout: `cart`|`customer`|`dte`|`manufacturing`|`delivery`|`payment`) en listado, detalle y endpoint `/sync/`. Único por sesión; se reinicia al cerrar.
 | `tax` | `/api/tax/` | `periods/`, `accounting-periods/`, `declarations/`, `payments/` |
-| `treasury` | `/api/treasury/` | `accounts/`, `movements/`, `payments/` (= movements), `statements/`, `statement-lines/`, `banks/`, `payment-methods/`, `checks/`, `loans/`, `loan-installments/`, `credit-lines/`, `card-statements/`, `pos-terminals/`, `terminal-batches/`, `terminal-providers/`, `terminal-devices/`, `pos-sessions/`, `dashboard/`, `reconciliation-settings/` |
+| `treasury` | `/api/treasury/` | `accounts/`, `movements/`, `payments/` (= movements), `statements/`, `statement-lines/`, `banks/`, `payment-methods/`, `checks/`, `loans/`, `loan-installments/`, `credit-lines/`, `card-statements/`, `pos-terminals/`, `terminal-batches/`, `terminal-settlements/`, `terminal-providers/`, `terminal-devices/`, `pos-sessions/`, `dashboard/`, `reconciliation-settings/` |
 | `workflow` | `/api/workflow/` | `tasks/`, `notifications/`, `assignment-rules/`, `notification-rules/`, `settings/` |
 
 > **Prefijos de ruta:** los routers registran el **sustantivo real** de cada app (`orders/`, `entries/`, `moves/`, `periods/`, `statements/`, `declarations/`), no nombres largos estilo `journal-entries/`. El frontend mapea a su propia URL de navegación (que puede diferir, p.ej. `/inventory/stock-moves` en el navegador vs `/api/inventory/moves/` en la API).
@@ -884,7 +884,8 @@ GET/POST/PATCH/DELETE   /api/treasury/payment-methods/          métodos de pago
 GET/POST/PATCH/DELETE   /api/treasury/checks/                   cheques (CheckService: receive/issue)
 GET/POST/PATCH/DELETE   /api/treasury/credit-lines/             líneas de crédito (ADR-0049/0050)
 GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
-GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal
+GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal (se retiran en la fase 4 de ADR-0224)
+GET                     /api/treasury/terminal-settlements/     abonos de terminal, solo lectura (ADR-0224); filtros `provider`, `status`
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal (lectura: `has_api_key`, `masked_key`, `used_this_month`, ADR-0199)
 DELETE                  /api/treasury/terminal-providers/{id}/api-key/   quita la API key (exige `change_paymentterminalprovider`; el tipo no cambia, ADR-0198)
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal
@@ -1199,6 +1200,10 @@ El resumen mensual (`summary/`) y los pendientes de folio (`pending-issue/`) se 
 `fiscal_mismatches` (`{count, by_status}` con `DIFF`, `AMBIGUOUS`, `MISSING_ERP`, `MISSING_EXTERNAL` del `fiscal_period`) también viaja en `status_check` y en la respuesta de calculate del F29. Solo informa, no bloquea.
 
 `/api/treasury/terminal-sync-settings/` (`TerminalSyncSettings`, ADR-0140 D6): `interval_value` (entero) e `interval_unit` (`MINUTES` | `HOURS` | `DAYS`). `MINUTES` exige `interval_value` ≥ 5 (400 si no). `run_hour` solo aplica con `DAYS`. Los intervalos `MINUTES`/`HOURS` sincronizan [ayer, hoy] y retroceden, con tope en `lookback_days`, si hay ventas con tarjeta sin ID de abono o si la última sincronización programada completa quedó más atrás; `DAYS` usa `lookback_days`.
+
+`TerminalSale`: `payment_type` es el tipo con que el proveedor cobra comisión (reporte general de TUU; una tarjeta internacional de crédito o prepago llega como `DEBIT`) y `card_type` el tipo según la tarjeta (reporte de sucursal). `commission_amount` incluye IVA; `commission_net` y `commission_vat` lo desglosan con `AccountingSettings.default_vat_rate` (ADR-0224).
+
+`TerminalSettlement` (`/api/treasury/terminal-settlements/`): `gross_amount` (suma de los montos de las conciliaciones de TUU, que son brutos), `commission_amount` (con IVA), `commission_net`, `commission_vat`, `net_amount` (bruto − comisión = lo depositado), `is_complete` (falso si a alguna venta le falta comisión), `has_installments`, `status` (`DRAFT` | `CONFIRMED` | `CANCELLED`), `source` (`AUTO` | `MANUAL`).
 
 `TerminalSale` (treasury) y `RCVDocument` (accounting) exponen solo `fiscal_match` (`{id, status, status_display}` o null); el filtro de lista es `fiscal_match_status`.
 

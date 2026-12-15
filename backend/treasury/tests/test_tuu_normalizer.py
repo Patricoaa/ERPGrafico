@@ -91,7 +91,9 @@ def test_build_sales_joins_all_three():
 
 def test_card_sale_fields():
     sale = _by_key(_fixture_sales())["card:900084836119"]
-    assert sale.payment_type == "PREPAID"
+    # El reporte general colapsa prepago en débito: es el tipo con que TUU cobra.
+    assert sale.payment_type == "DEBIT"
+    assert sale.card_type == "PREPAID"
     assert sale.document_type == 33
     assert sale.card_issuer == "MERCADO_PAGO"
     assert sale.total_amount == Decimal("20000")
@@ -207,3 +209,16 @@ def test_duplicate_key_in_one_report_last_wins():
     sales = build_sales([_a(totalAmount=100), _a(totalAmount=200)], [], [])
     assert len(sales) == 1
     assert sales[0].total_amount == Decimal("200")
+
+
+def test_payment_type_follows_general_report_and_card_type_keeps_branch():
+    """Tarjeta internacional: sucursal dice CREDIT, TUU la cobra como débito (reporte general)."""
+    (sale,) = build_sales([_a(transactionType="CREDIT")], [], [_c(typeTransaction="DEBIT")])
+    assert sale.payment_type == "DEBIT"
+    assert sale.card_type == "CREDIT"
+
+
+def test_payment_type_falls_back_to_branch_without_general():
+    (sale,) = build_sales([_a(transactionType="CREDIT")], [], [])
+    assert sale.payment_type == "CREDIT"
+    assert sale.card_type == "CREDIT"

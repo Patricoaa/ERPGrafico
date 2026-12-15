@@ -35,6 +35,7 @@ from .models import (
     POSSession,
     POSTerminal,
     TerminalSale,
+    TerminalSettlement,
     TerminalSyncRun,
     TerminalSyncRunSale,
     TreasuryAccount,
@@ -1716,6 +1717,15 @@ def terminal_sync_run_sales_queryset(
     qs = run.run_sales.select_related("sale").order_by("-sale__transaction_at", "-sale_id")
     if filters.get("outcome"):
         qs = qs.filter(outcome=filters["outcome"])
+    return qs
+
+
+def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]:
+    qs = TerminalSettlement.objects.select_related("provider")
+    if filters.get("provider"):
+        qs = qs.filter(provider_id=filters["provider"])
+    if filters.get("status"):
+        qs = qs.filter(status=filters["status"])
     return qs
 
 

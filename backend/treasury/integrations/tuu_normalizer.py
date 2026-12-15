@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -53,6 +53,7 @@ class NormalizedSale:
     items: list[dict] = field(default_factory=list)
     raw: dict = field(default_factory=dict)
     sources: list[str] = field(default_factory=list)
+    card_type: str = ""
 
 
 def _clean(value: Any) -> Any:
@@ -90,11 +91,32 @@ def _status(raw: str | None) -> str:
 
 
 def _payment_type(branch: dict | None, general: dict | None) -> str:
-    for row, key in ((branch, "transactionType"), (general, "typeTransaction")):
+    """Tipo con que el proveedor cobra comisión: el del reporte general, que es el del
+    portal y la factura. Una tarjeta internacional de crédito o prepago se cobra como
+    débito; el tipo de la tarjeta queda en ``card_type``."""
+    for row, key in ((general, "typeTransaction"), (branch, "transactionType")):
         value = (_text((row or {}).get(key)) or "").upper()
         if value in _PAYMENT_TYPES:
             return value
     return "UNKNOWN"
+
+
+def _card_type(branch: dict | None) -> str:
+    """Tipo según la tarjeta (reporte de sucursal): distingue crédito y prepago."""
+    value = (_text((branch or {}).get("transactionType")) or "").upper()
+    return value if value in _PAYMENT_TYPES else ""
+
+
+def split_vat(amount: Decimal | None, rate: Decimal) -> tuple[Decimal | None, Decimal | None]:
+    """Separa un monto con IVA incluido en (neto, IVA); ``rate`` en porcentaje (19 = 19 %).
+
+    El neto se redondea al peso y el IVA es el resto, así ambos suman el monto: con 19 %,
+    93 da 78 + 15, igual que el portal de TUU.
+    """
+    if amount is None:
+        return None, None
+    net = (amount * 100 / (100 + rate)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return net, amount - net
 
 
 def _timestamp(branch: dict | None, general: dict | None) -> str:
@@ -172,6 +194,7 @@ def _build(key: str, branch: dict | None, general: dict | None) -> NormalizedSal
         status=_status(raw_status),
         raw_status=raw_status,
         payment_type=_payment_type(branch, general),
+        card_type=_card_type(branch),
         document_type=_int(b.get("documentType")),
         instance=_int(b.get("instance")),
         card_brand=_text(b.get("cardBrand")) or "",
