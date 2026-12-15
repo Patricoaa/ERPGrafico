@@ -53,6 +53,8 @@ Los lotes registrados hasta hoy son datos de prueba: no hay nada que migrar.
 3. Mesa de ajustes (pagos `is_late`, ventas anuladas tras confirmar, diferencias con el banco) y conciliación bancaria sobre abonos (`matching_service`).
 4. Factura mensual de comisiones desde abonos confirmados, con cuadre contra el DTE, y retiro de `TerminalBatch` (con su propio ADR de retiro de API).
 
+**Fase 2, como quedó:** el movimiento de un abono vigente no se anula desde tesorería (`assert_not_owned`), solo anulando el abono. Prefijo `ABO-`. Los pagos de un abono manual llevan `external_id` vacío; si TUU informa después el mismo pago, el recálculo no lo duplica (la venta ya está cubierta). La venta muestra en Relacionados su abono (`terminal_settlement`) y el abono sus ventas, su movimiento y su asiento. La pestaña «Lotes» sigue hasta la fase 4 porque de ahí sale la factura mensual.
+
 **Transición:** hasta la fase 4 la factura mensual solo suma lotes. Los abonos confirmados antes de la fase 4 no se facturan solos; como los datos actuales son de prueba, la fase 2 no se usa en producción hasta tener la fase 4.
 
 ## Consecuencias

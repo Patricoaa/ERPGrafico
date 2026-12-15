@@ -68,6 +68,7 @@ class EntityPrefix(StrEnum):
     CARD_PENDING_CHARGE = "CHG"
     TERMINAL_BATCH = "LOT"
     TERMINAL_SALE = "TCV"
+    TERMINAL_SETTLEMENT = "ABO"
     TERMINAL_SYNC_RUN = "SYNC"
     TRANSFER = "TRF"
 

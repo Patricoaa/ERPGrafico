@@ -44,6 +44,7 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "production.bom": E("features/production/components/BOMDrawer.tsx"),
     "accounting.rcvdocument": E("features/accounting/components/rcv/RcvDocumentDrawer.tsx"),
     "treasury.terminalsale": E("features/treasury/components/TerminalSaleDrawer.tsx"),
+    "treasury.terminalsettlement": E("features/treasury/components/TerminalSettlementDrawer.tsx"),
     "treasury.terminalsyncrun": E("features/treasury/components/TerminalSyncRunDrawer.tsx"),
     "treasury.treasurymovement": E("features/treasury/components/CashMovementDrawer.tsx"),
     "treasury.terminalbatch": E("features/treasury/components/TerminalBatchDrawer.tsx"),
