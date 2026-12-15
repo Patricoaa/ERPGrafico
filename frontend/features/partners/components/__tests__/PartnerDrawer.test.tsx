@@ -64,7 +64,7 @@ describe("PartnerDrawer", () => {
     it("muestra las 5 pestañas en orden", () => {
         renderDrawer()
         const names = screen.getAllByRole("tab").map(t => t.textContent)
-        expect(names).toEqual(["Resumen", "Capital", "Movimientos de capital", "Utilidades", "Relaciones"])
+        expect(names).toEqual(["Resumen", "Capital", "Movimientos de capital", "Distribución de utilidades", "Relaciones"])
     })
 
     it("Relaciones muestra los relacionados del socio (contacts.partner)", async () => {

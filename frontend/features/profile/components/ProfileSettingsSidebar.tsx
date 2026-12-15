@@ -1,9 +1,11 @@
 "use client"
 
 import {
+    ArrowRightLeft,
     BadgeCheck,
     BriefcaseBusiness,
     FileText,
+    PieChart,
     ShieldCheck,
     SlidersHorizontal,
 } from "lucide-react"
@@ -35,7 +37,11 @@ const navigationSections: RailNavSection[] = [
 
 const partnerSection: RailNavSection = {
     label: "Sociedad",
-    items: [{ label: "Participación", value: "partner", icon: BriefcaseBusiness }],
+    items: [
+        { label: "Participación", value: "partner", icon: BriefcaseBusiness },
+        { label: "Movimientos de capital", value: "partner-movements", icon: ArrowRightLeft },
+        { label: "Distribución de utilidades", value: "partner-distributions", icon: PieChart },
+    ],
 }
 
 export function ProfileSettingsSidebar({ profile, activeSection, onSectionChange }: ProfileSettingsSidebarProps) {
