@@ -48,7 +48,6 @@ export const CLASSIFICATION: Record<string, Entry> = {
     "treasury.terminalsettlementadjustment": E("features/treasury/components/TerminalSettlementAdjustmentDrawer.tsx"),
     "treasury.terminalsyncrun": E("features/treasury/components/TerminalSyncRunDrawer.tsx"),
     "treasury.treasurymovement": E("features/treasury/components/CashMovementDrawer.tsx"),
-    "treasury.terminalbatch": E("features/treasury/components/TerminalBatchDrawer.tsx"),
     "inventory.stockmove": E("features/inventory/components/StockMoveDrawer.tsx"),
     "tax.fiscalmatch": E("features/tax/components/FiscalMatchDrawer.tsx"),
     // documents (DocumentSheet / DocumentDrawerShell)

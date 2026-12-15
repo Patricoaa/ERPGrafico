@@ -276,17 +276,6 @@ motivo en `TreasuryMovement.pos_external_reason`.
 
 **Edit policy (ADR-0091):** `POSSessionAudit` (arqueo) es inmutable una vez contabilizado; sin escritura por API.
 
-## TerminalBatch
-
-| Status | Intent | Transitions allowed to |
-|--------|--------|------------------------|
-| `PENDING` | `warning` | `SETTLED` |
-| `SETTLED` | `success` | `RECONCILED`, `INVOICED` |
-| `RECONCILED` | `success` | — |
-| `INVOICED` | `info` | — |
-
-**Edit restrictions:** Campos inmutables: `settlement_journal_entry`, `bank_statement_line`, `supplier_invoice`.
-
 ## TerminalSettlement
 
 Abono de terminal de cobro (ADR-0224). Los automáticos (`source=AUTO`) se recalculan solos en `DRAFT`.
@@ -437,8 +426,6 @@ Una fila por mes del calendario de amortización. Backend: `treasury.LoanInstall
 **Notificaciones:** Cuotas próximas a vencer (horizonte 5 días) generan
 `Notification` tipo `LOAN_INSTALLMENT_UPCOMING` a superusuarios activos.
 Dedup por día vía `Notification.data.target_date` (ISO).
-
-**Edit policy (ADR-0091):** `TerminalBatch` editable solo en `PENDING` sin asiento de liquidación; `status`, `settlement_*` y `reconciliation_match` read-only; no se elimina.
 
 ## CreditCardStatement (Estado de Cuenta Tarjeta de Crédito)
 

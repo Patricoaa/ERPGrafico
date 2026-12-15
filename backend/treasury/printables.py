@@ -27,8 +27,6 @@ from core.documents.output import (
     SignaturesBlock,
     TableBlock,
     TableSection,
-    TotalRow,
-    TotalsBlock,
     blocks,
     contact_party,
     notes_block,
@@ -41,7 +39,6 @@ from .models import (
     BankStatementLine,
     Check,
     POSSession,
-    TerminalBatch,
     TreasuryMovement,
 )
 
@@ -66,7 +63,9 @@ def _imputed_documents(item) -> TableBlock | None:
     )
     if not rows:
         return None
-    return TableBlock(title="Documentos imputados", columns=(Column("Documento"), Column("Tipo")), rows=rows)
+    return TableBlock(
+        title="Documentos imputados", columns=(Column("Documento"), Column("Tipo")), rows=rows
+    )
 
 
 # ── Movimiento de tesorería (pago / cobro / traspaso) ────────────────────────
@@ -80,8 +79,14 @@ MOVEMENT_TITLES = {
 
 def printable_movements() -> QuerySet[TreasuryMovement]:
     return TreasuryMovement.objects.select_related(
-        "contact", "from_account", "to_account", "payment_method_new", "invoice", "sale_order",
-        "purchase_order", "payroll__employee__contact",
+        "contact",
+        "from_account",
+        "to_account",
+        "payment_method_new",
+        "invoice",
+        "sale_order",
+        "purchase_order",
+        "payroll__employee__contact",
     )
 
 
@@ -112,7 +117,8 @@ def _movement_accounts(movement: TreasuryMovement) -> tuple[ContextField, ...]:
 
 def build_movement(movement: TreasuryMovement) -> PrintDocument:
     doc_type, party_title = MOVEMENT_TITLES.get(
-        movement.movement_type, (f"Comprobante · {movement.get_movement_type_display()}", "Contraparte")
+        movement.movement_type,
+        (f"Comprobante · {movement.get_movement_type_display()}", "Contraparte"),
     )
     party = _movement_party(movement, party_title)
     reference = movement.transaction_number or movement.reference or "—"
@@ -143,6 +149,7 @@ def build_movement(movement: TreasuryMovement) -> PrintDocument:
 
 # ── Cheque ───────────────────────────────────────────────────────────────────
 
+
 def printable_checks() -> QuerySet[Check]:
     return Check.objects.select_related("bank", "counterparty", "invoice", "sale_order")
 
@@ -152,7 +159,9 @@ def build_check(check: Check) -> PrintDocument:
     if check.counterparty_id:
         party = contact_party("Girador" if received else "Beneficiario", check.counterparty)
     else:
-        party = Party(title="Girador" if received else "Beneficiario", name=check.drawer_name or "—")
+        party = Party(
+            title="Girador" if received else "Beneficiario", name=check.drawer_name or "—"
+        )
     return PrintDocument(
         doc_type="Comprobante de cheque recibido" if received else "Comprobante de cheque girado",
         number=check.display_id,
@@ -180,70 +189,12 @@ def build_check(check: Check) -> PrintDocument:
 
 # ── Lote de terminal de cobro ────────────────────────────────────────────────
 
-def printable_terminal_batches() -> QuerySet[TerminalBatch]:
-    payments = TreasuryMovement.objects.select_related("sale_order", "invoice").order_by("date", "id")
-    return TerminalBatch.objects.select_related("provider", "payment_method").prefetch_related(
-        Prefetch("payments", queryset=payments)
-    )
-
-
-def _sales_period(batch: TerminalBatch) -> str:
-    from core.documents.output.formatting import format_date
-
-    if batch.sales_date_end and batch.sales_date_end != batch.sales_date:
-        return f"{format_date(batch.sales_date)} al {format_date(batch.sales_date_end)}"
-    return format_date(batch.sales_date)
-
-
-def build_terminal_batch(batch: TerminalBatch) -> PrintDocument:
-    rows = tuple(
-        (
-            Cell(payment.display_id, (payment.sale_order or payment.invoice).display_id if (payment.sale_order_id or payment.invoice_id) else ""),
-            payment.date,
-            payment.amount,
-        )
-        for payment in batch.payments.all()
-    )
-    return PrintDocument(
-        doc_type="Lote de terminal de cobro",
-        number=batch.display_id,
-        date=batch.settlement_date or batch.sales_date,
-        status=batch.get_status_display(),
-        filename=f"{batch.display_id}.pdf",
-        blocks=blocks(
-            PartiesBlock(parties=(Party(title="Proveedor", name=batch.provider.name if batch.provider else "—"),)),
-            AmountBlock(amount=batch.net_amount, label="Monto neto liquidado"),
-            ContextBlock(
-                fields=(
-                    ContextField("Ventas del", _sales_period(batch)),
-                    ContextField("Liquidación", batch.settlement_date, "date"),
-                    ContextField("Depósito", batch.deposit_date, "date"),
-                    ContextField("Referencia", batch.terminal_reference or "—"),
-                )
-            ),
-            TableBlock(
-                title="Cobros del lote",
-                columns=(Column("Cobro"), Column("Fecha", "date"), Column("Monto", "money")),
-                rows=rows,
-            ) if rows else None,
-            TotalsBlock(
-                rows=(
-                    TotalRow("Venta bruta", batch.gross_amount),
-                    TotalRow("Comisión neta", -(batch.commission_base or 0)),
-                    TotalRow("IVA comisión", -(batch.commission_tax or 0)),
-                    TotalRow("Neto liquidado", batch.net_amount, grand=True),
-                )
-            ),
-            notes_block(batch.notes),
-        ),
-    )
-
-
-# ── Cartola bancaria ─────────────────────────────────────────────────────────
 
 def printable_bank_statements() -> QuerySet[BankStatement]:
     lines = BankStatementLine.objects.order_by("line_number", "id")
-    return BankStatement.objects.select_related("treasury_account").prefetch_related(Prefetch("lines", queryset=lines))
+    return BankStatement.objects.select_related("treasury_account").prefetch_related(
+        Prefetch("lines", queryset=lines)
+    )
 
 
 def build_bank_statement(statement: BankStatement) -> PrintDocument:
@@ -304,8 +255,11 @@ def build_bank_statement(statement: BankStatement) -> PrintDocument:
 
 # ── Informe POS X/Z ──────────────────────────────────────────────────────────
 
+
 def printable_pos_sessions() -> QuerySet[POSSession]:
-    return POSSession.objects.select_related("terminal", "user", "closed_by", "treasury_account", "audit")
+    return POSSession.objects.select_related(
+        "terminal", "user", "closed_by", "treasury_account", "audit"
+    )
 
 
 PAYMENT_METHODS = (
@@ -321,7 +275,9 @@ PAYMENT_METHODS = (
 def _cash_rows(summary: dict) -> tuple[tuple, ...]:
     breakdown = summary.get("cash_breakdown") or {}
     rows: list[tuple] = [("Fondo inicial", summary.get("opening_balance", 0))]
-    rows.append(("(+) Efectivo de ventas", breakdown.get("cash_sales", summary.get("total_cash_sales", 0))))
+    rows.append(
+        ("(+) Efectivo de ventas", breakdown.get("cash_sales", summary.get("total_cash_sales", 0)))
+    )
     optional = (
         ("(−) Devoluciones en efectivo", -Decimal(str(breakdown.get("cash_refunds") or 0))),
         ("(+) Depósitos manuales", summary.get("total_manual_inflow") or 0),
@@ -336,7 +292,9 @@ def _cash_rows(summary: dict) -> tuple[tuple, ...]:
 
 def _sales_rows(summary: dict) -> tuple[tuple, ...]:
     values = dict(summary)
-    values["total_card_manual_sales"] = (summary.get("total_card_sales") or 0) - (summary.get("total_card_terminal_sales") or 0)
+    values["total_card_manual_sales"] = (summary.get("total_card_sales") or 0) - (
+        summary.get("total_card_terminal_sales") or 0
+    )
     return tuple((label, values.get(key)) for key, label in PAYMENT_METHODS if values.get(key))
 
 
@@ -344,9 +302,17 @@ def _movement_rows(summary: dict) -> tuple[tuple, ...]:
     rows = []
     for mov in summary.get("out_of_session_movements") or []:
         prefix = "Anulación " if mov.get("event") == "ANNULMENT" else ""
-        detail = " · ".join(part for part in (mov.get("document"), mov.get("created_by_name")) if part)
+        detail = " · ".join(
+            part for part in (mov.get("document"), mov.get("created_by_name")) if part
+        )
         sign = 1 if mov.get("direction") == "IN" else -1
-        rows.append((Cell(f"{prefix}{mov.get('display_id', '')}", detail), sign * Decimal(str(mov.get("amount") or 0)), mov.get("reason") or mov.get("notes") or ""))
+        rows.append(
+            (
+                Cell(f"{prefix}{mov.get('display_id', '')}", detail),
+                sign * Decimal(str(mov.get("amount") or 0)),
+                mov.get("reason") or mov.get("notes") or "",
+            )
+        )
     for mov in summary.get("manual_movements") or []:
         label = (mov.get("movement_type_display") or mov.get("movement_type") or "").capitalize()
         rows.append((label, mov.get("amount"), mov.get("notes") or ""))
@@ -362,7 +328,10 @@ def build_pos_session(session: POSSession) -> PrintDocument:
     cashier = (session.user.get_full_name() or session.user.username) if session.user else "—"
     number = f"{EntityPrefix.POS_SESSION}-{session.pk}"
     documents = [("Órdenes de venta", summary.get("sale_order_count") or 0)]
-    documents += [((item.get("dte_type") or "").capitalize(), item.get("count") or 0) for item in summary.get("dte_breakdown") or []]
+    documents += [
+        ((item.get("dte_type") or "").capitalize(), item.get("count") or 0)
+        for item in summary.get("dte_breakdown") or []
+    ]
     movement_rows = _movement_rows(summary)
     sales_rows = _sales_rows(summary)
     return PrintDocument(
@@ -377,7 +346,9 @@ def build_pos_session(session: POSSession) -> PrintDocument:
                     ContextField("Caja", session.terminal.name if session.terminal else "—"),
                     ContextField("Cajero", cashier),
                     ContextField("Apertura", session.opened_at, "datetime"),
-                    ContextField("Cierre", session.closed_at, "datetime") if session.closed_at else ContextField("Cierre", "Abierta"),
+                    ContextField("Cierre", session.closed_at, "datetime")
+                    if session.closed_at
+                    else ContextField("Cierre", "Abierta"),
                 )
             ),
             IndicatorsBlock(
@@ -391,25 +362,36 @@ def build_pos_session(session: POSSession) -> PrintDocument:
             TableBlock(
                 title="Control de caja",
                 columns=(Column("Concepto"), Column("Monto", "money")),
-                rows=_cash_rows(summary) + (("Efectivo esperado", summary.get("expected_cash") or 0),),
+                rows=_cash_rows(summary)
+                + (("Efectivo esperado", summary.get("expected_cash") or 0),),
             ),
             TableBlock(
                 title="Ventas",
                 columns=(Column("Concepto"), Column("Monto", "money")),
                 sections=(
-                    TableSection("Por medio de pago", rows=sales_rows, subtotal=("Total ventas", summary.get("total_sales") or 0)),
+                    TableSection(
+                        "Por medio de pago",
+                        rows=sales_rows,
+                        subtotal=("Total ventas", summary.get("total_sales") or 0),
+                    ),
                 ),
-            ) if sales_rows else None,
+            )
+            if sales_rows
+            else None,
             TableBlock(
                 title="Documentos emitidos",
                 columns=(Column("Documento"), Column("Cantidad", "quantity")),
                 rows=tuple(documents),
-            ) if summary.get("sale_order_count") else None,
+            )
+            if summary.get("sale_order_count")
+            else None,
             TableBlock(
                 title="Movimientos de caja",
                 columns=(Column("Movimiento"), Column("Monto", "money"), Column("Motivo")),
                 rows=movement_rows,
-            ) if movement_rows else None,
+            )
+            if movement_rows
+            else None,
             TableBlock(
                 title="Arqueo",
                 columns=(Column("Concepto"), Column("Monto", "money")),
@@ -418,15 +400,22 @@ def build_pos_session(session: POSSession) -> PrintDocument:
                     ("Monto contado", audit.actual_amount),
                     ("Diferencia", audit.difference),
                 ),
-            ) if audit else None,
+            )
+            if audit
+            else None,
             notes_block(session.notes),
             SignaturesBlock(roles=("Cajero", "Supervisor")) if closing else None,
         ),
     )
 
 
-PrintableRegistry.register("treasury.treasurymovement", queryset=printable_movements, build=build_movement)
+PrintableRegistry.register(
+    "treasury.treasurymovement", queryset=printable_movements, build=build_movement
+)
 PrintableRegistry.register("treasury.check", queryset=printable_checks, build=build_check)
-PrintableRegistry.register("treasury.terminalbatch", queryset=printable_terminal_batches, build=build_terminal_batch)
-PrintableRegistry.register("treasury.bankstatement", queryset=printable_bank_statements, build=build_bank_statement)
-PrintableRegistry.register("treasury.possession", queryset=printable_pos_sessions, build=build_pos_session)
+PrintableRegistry.register(
+    "treasury.bankstatement", queryset=printable_bank_statements, build=build_bank_statement
+)
+PrintableRegistry.register(
+    "treasury.possession", queryset=printable_pos_sessions, build=build_pos_session
+)

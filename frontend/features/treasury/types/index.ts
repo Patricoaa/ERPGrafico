@@ -176,29 +176,6 @@ export interface PaymentTerminalDevice {
     supported_payment_method_types?: string[]
 }
 
-// Terminal Batch Types
-export interface TerminalBatch {
-    id: number
-    display_id?: string
-    payment_method?: string
-    commission_tax?: string
-    notes?: string
-    provider: number
-    provider_name?: string
-    sales_date?: string
-    sales_date_end?: string
-    payment_method_name?: string
-    opened_at: string
-    closed_at?: string
-    status?: string
-    status_display?: string
-    gross_amount: number
-    commission_amount: number
-    commission_total?: string
-    net_amount: number
-    payment_count: number
-}
-
 export interface CardPurchaseGroup {
     id: number
     uuid: string
@@ -628,28 +605,6 @@ export interface MovementCreatePayload {
     notes?: string
     justify_reason?: string | null
     payment_method?: string
-}
-
-export interface TerminalBatchCreatePayload {
-    provider: string
-    payment_method: string
-    sales_date: string | null
-    sales_date_end: string | null
-    gross_amount: number
-    commission_base: number
-    commission_tax: number
-    net_amount: number
-    terminal_reference?: string
-    movement_ids: number[]
-}
-
-export interface MonthlyInvoicePayload {
-    supplier_id: string
-    month: string
-    year: string
-    number: string
-    date: string
-    document_attachment: File
 }
 
 export interface PaymentUpdatePayload {

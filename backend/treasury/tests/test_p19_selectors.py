@@ -16,9 +16,7 @@ from treasury.models import (
     Bank,
     BankStatement,
     BankStatementLine,
-    PaymentMethod,
     ReconciliationMatch,
-    TerminalBatch,
     TreasuryAccount,
     TreasuryMovement,
 )
@@ -37,7 +35,12 @@ def test_overview_bounded_queries_and_balances(django_assert_max_num_queries):
         name="Banco", code="1.1.02.999", account_type=AccountType.ASSET
     )
     ta1 = TreasuryAccount.objects.create(
-        name="Cuenta Corriente", account_type=TreasuryAccount.Type.CHECKING, currency="CLP", bank=bank, account=account, account_number="123456"
+        name="Cuenta Corriente",
+        account_type=TreasuryAccount.Type.CHECKING,
+        currency="CLP",
+        bank=bank,
+        account=account,
+        account_number="123456",
     )
     ta2 = TreasuryAccount.objects.create(
         name="Cuenta Corriente 2",
@@ -48,7 +51,9 @@ def test_overview_bounded_queries_and_balances(django_assert_max_num_queries):
         account_number="654321",
     )
 
-    capital = Account.objects.create(name="Capital", code="3.1.01.999", account_type=AccountType.EQUITY)
+    capital = Account.objects.create(
+        name="Capital", code="3.1.01.999", account_type=AccountType.EQUITY
+    )
     entry = JournalEntry.objects.create(date=TODAY, description="Apertura")
     JournalItem.objects.create(entry=entry, account=account, debit=Decimal("1000"))
     JournalItem.objects.create(entry=entry, account=account2, debit=Decimal("2500"))
@@ -69,7 +74,12 @@ def test_cash_flows_capped_and_ordered_in_db(django_assert_max_num_queries):
     bank = Bank.objects.create(name="Banco Test")
     account = Account.objects.create(name="Caja", code="1.1.01.999", account_type=AccountType.ASSET)
     ta = TreasuryAccount.objects.create(
-        name="Cuenta Corriente", account_type=TreasuryAccount.Type.CHECKING, currency="CLP", bank=bank, account=account, account_number="123456"
+        name="Cuenta Corriente",
+        account_type=TreasuryAccount.Type.CHECKING,
+        currency="CLP",
+        bank=bank,
+        account=account,
+        account_number="123456",
     )
     for i in range(55):
         TreasuryMovement.objects.create(
@@ -96,7 +106,12 @@ def test_get_group_data_prefetched_zero_queries(django_assert_num_queries):
     bank = Bank.objects.create(name="Banco Test")
     account = Account.objects.create(name="Caja", code="1.1.01.999", account_type=AccountType.ASSET)
     ta = TreasuryAccount.objects.create(
-        name="Cuenta Corriente", account_type=TreasuryAccount.Type.CHECKING, currency="CLP", bank=bank, account=account, account_number="123456"
+        name="Cuenta Corriente",
+        account_type=TreasuryAccount.Type.CHECKING,
+        currency="CLP",
+        bank=bank,
+        account=account,
+        account_number="123456",
     )
     stmt = BankStatement.objects.create(
         treasury_account=ta,
@@ -118,20 +133,6 @@ def test_get_group_data_prefetched_zero_queries(django_assert_num_queries):
     line.reconciliation_match = match
     line.save()
 
-    pm = PaymentMethod.objects.create(
-        name="Terminal", method_type=PaymentMethod.Type.CREDIT_CARD, treasury_account=ta
-    )
-    batch = TerminalBatch.objects.create(
-        payment_method=pm,
-        sales_date=TODAY,
-        settlement_date=TODAY,
-        gross_amount=Decimal("100"),
-        commission_base=Decimal("0"),
-        commission_tax=Decimal("0"),
-        commission_total=Decimal("0"),
-        net_amount=Decimal("100"),
-    )
-
     m1 = TreasuryMovement.objects.create(
         movement_type=TreasuryMovement.Type.INBOUND,
         payment_method=TreasuryMovement.Method.CARD,
@@ -139,13 +140,12 @@ def test_get_group_data_prefetched_zero_queries(django_assert_num_queries):
         date=TODAY,
         reconciliation_match=match,
     )
-    TreasuryMovement.objects.create(
+    m2 = TreasuryMovement.objects.create(
         movement_type=TreasuryMovement.Type.INBOUND,
         payment_method=TreasuryMovement.Method.CARD,
         amount=Decimal("50"),
         date=TODAY,
         reconciliation_match=match,
-        terminal_batch=batch,
         bank_statement_line=line,
     )
 
@@ -156,8 +156,7 @@ def test_get_group_data_prefetched_zero_queries(django_assert_num_queries):
 
     assert data["id"] == match.id
     assert data["difference_amount"] == float(fetched.reconciliation_match.difference_amount)
-    assert {m["id"] for m in data["movements"]} == {m1.id}
-    assert [b["id"] for b in data["batches"]] == [batch.id]
+    assert {m["id"] for m in data["movements"]} == {m1.id, m2.id}
 
 
 @pytest.mark.django_db
@@ -166,7 +165,12 @@ def test_get_group_data_without_prefetch_still_works(db):
     bank = Bank.objects.create(name="Banco Test")
     account = Account.objects.create(name="Caja", code="1.1.01.999", account_type=AccountType.ASSET)
     ta = TreasuryAccount.objects.create(
-        name="Cuenta Corriente", account_type=TreasuryAccount.Type.CHECKING, currency="CLP", bank=bank, account=account, account_number="123456"
+        name="Cuenta Corriente",
+        account_type=TreasuryAccount.Type.CHECKING,
+        currency="CLP",
+        bank=bank,
+        account=account,
+        account_number="123456",
     )
     stmt = BankStatement.objects.create(
         treasury_account=ta,

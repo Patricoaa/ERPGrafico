@@ -138,7 +138,6 @@ const PRESETS = presetsOf(REPORT_PERIOD_PRESETS)
 | checkout `Step1_CustomerDTE.tsx` | PeriodValidationDateInput | ✅ | — |
 | checkout `Step3_Delivery.tsx` | PeriodValidationDateInput | ✅ | — |
 | `JournalEntryForm.tsx` | Custom inline | ⚠️ | locale faltante (ya corregido), acción directa en vez de hook |
-| `TerminalBatchForm.tsx` | Custom inline | ⚠️ | `h-8`, locale inconsistente |
 | `TransferModal.tsx` | Custom inline (`<div>` no `<Button>`) | ⚠️ | `h-8`, locale faltante, div en vez de button |
 | `DateRangeSelector.tsx` (finance) | Range legacy | ⚠️ | Sin clear button, `w-[300px]` fijo |
 

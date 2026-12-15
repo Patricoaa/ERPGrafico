@@ -101,15 +101,6 @@ export const TERMINAL_COBRO_SUB_TABS: NavTabConfig[] = [
         headerDescription: "Pagos que TUU informa después de confirmar un abono y ventas anuladas tras abonarse.",
         metadataTitle: "Ajustes de abonos | ERPGrafico",
       },
-      {
-        value: "batches",
-        label: "Lotes",
-        href: "/treasury/terminal-cobro/batches",
-        iconName: getEntityIconName("treasury.terminalbatch") ?? "file-text",
-        headerTitle: "Lotes de terminal de cobro",
-        headerDescription: "Gestión de cierres diarios y liquidaciones de tarjetas.",
-        metadataTitle: "Lotes de terminal de cobro | ERPGrafico",
-      },
     ],
   },
   {

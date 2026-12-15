@@ -4,7 +4,6 @@ from decimal import Decimal
 
 import django_filters
 from django.core.exceptions import ValidationError
-from django.db.models import Count
 from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework import filters as drf_filters
@@ -36,7 +35,6 @@ from .models import (
     POSSession,
     POSTerminal,
     ReconciliationSettings,
-    TerminalBatch,
     TerminalSale,
     TerminalSettlement,
     TerminalSettlementAdjustment,
@@ -88,7 +86,6 @@ from .serializers import (
     POSTerminalSerializer,
     PrepayLoanActionSerializer,
     ReconciliationSettingsSerializer,
-    TerminalBatchSerializer,
     TerminalManualSyncSerializer,
     TerminalSaleFilterSerializer,
     TerminalSaleListSerializer,
@@ -118,7 +115,7 @@ from .serializers import (
     TreasuryMovementWriteSerializer,
     UnsettledTerminalSalesFilterSerializer,
 )
-from .services import BankStatementService, TerminalBatchService, TreasuryService
+from .services import BankStatementService, TreasuryService
 from .terminal_settlement_service import (
     cancel_settlement,
     confirm_settlement,
@@ -929,7 +926,6 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
             "reconciliation_match__difference_journal_entry",
         )
         .prefetch_related(
-            "reconciliation_match__movements__terminal_batch",
             "reconciliation_match__movements__contact",
             "reconciliation_match__movements__invoice__contact",
             "reconciliation_match__movements__invoice__sale_order__customer",
@@ -945,7 +941,6 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
             "reconciliation_match__movements__created_by",
             "reconciliation_match__movements__bank_statement_line__statement",
             "reconciliation_match__movements__card_purchase_group__partner",
-            "matched_movements__terminal_batch",
             "matched_movements__contact",
             "matched_movements__invoice__contact",
             "matched_movements__invoice__sale_order__customer",
@@ -1481,82 +1476,6 @@ class TreasuryDashboardViewSet(viewsets.ViewSet):
 
             movement = TreasuryService.register_internal_transfer_from_request(request)
             return Response({"message": "Traspaso registrado correctamente", "id": movement.id})
-        except Exception as e:
-            return Response({"error": str(e)}, status=400)
-
-
-class TerminalBatchViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
-    pagination_class = StandardResultsSetPagination
-    """
-    ViewSet for managing Terminal Batches (Settlements).
-    """
-    action_permissions = {
-        "generate_invoice": "billing.add_invoice",
-    }
-
-    queryset = (
-        TerminalBatch.objects.select_related(
-            "provider",
-            "settlement_journal_entry",
-            "bank_statement_line__statement",
-            "supplier_invoice",
-        )
-        .annotate(payment_count_agg=Count("payments"))
-        .order_by("-sales_date", "-created_at")
-    )
-    serializer_class = TerminalBatchSerializer
-    filterset_fields = ["status", "provider", "sales_date"]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-
-        from django.utils.dateparse import parse_date
-
-        if raw := self.request.query_params.get("date_from"):
-            if d := parse_date(raw):
-                qs = qs.filter(sales_date__gte=d)
-        if raw := self.request.query_params.get("date_to"):
-            if d := parse_date(raw):
-                qs = qs.filter(sales_date__lte=d)
-        if self.action in {"list", "retrieve"}:
-            # The settlement entry is serialized whole inside each batch.
-            qs = qs.prefetch_related(
-                "settlement_journal_entry__items__account",
-                "settlement_journal_entry__items__partner",
-                "settlement_journal_entry__reversal_of",
-                "settlement_journal_entry__source_content_type",
-                "settlement_journal_entry__source_document",
-            )
-        return qs
-
-    def create(self, request, *args, **kwargs):
-        """
-        Custom create to use TerminalBatchService.
-        """
-        try:
-            batch = TerminalBatchService.create_batch_from_request(request)
-            return Response(TerminalBatchSerializer(batch).data, status=status.HTTP_201_CREATED)
-
-        except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            import traceback
-
-            traceback.print_exc()
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @action(detail=False, methods=["post"])
-    def generate_invoice(self, request):
-        try:
-            from .services import TerminalBatchService
-
-            invoice = TerminalBatchService.generate_monthly_invoice_from_request(request)
-            if not invoice:
-                return Response({"message": "No hay lotes para facturar."}, status=404)
-            return Response(
-                {"message": "Factura generada", "invoice_id": invoice.id, "number": invoice.number},
-                status=201,
-            )
         except Exception as e:
             return Response({"error": str(e)}, status=400)
 

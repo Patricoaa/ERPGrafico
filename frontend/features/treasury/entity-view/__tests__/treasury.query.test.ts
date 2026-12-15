@@ -7,7 +7,6 @@ import { creditCardStatementEntity } from "../creditCardStatement.entity"
 import { creditLineEntity } from "../creditLine.entity"
 import { unbilledChargeEntity } from "../unbilledCharge.entity"
 import { paymentMethodEntity } from "../paymentMethod.entity"
-import { terminalBatchEntity } from "../terminalBatch.entity"
 import { terminalDeviceEntity } from "../terminalDevice.entity"
 import { terminalProviderEntity } from "../terminalProvider.entity"
 import { terminalSaleEntity } from "../terminalSale.entity"
@@ -19,7 +18,7 @@ import { treasuryMovementEntity } from "../treasuryMovement.entity"
 describe("treasury entity queries", () => {
     const server = { treasuryMovementEntity, terminalSaleEntity, terminalSyncRunEntity }
     const client = {
-        bankEntity, paymentMethodEntity, treasuryAccountEntity, terminalBatchEntity, terminalProviderEntity, terminalDeviceEntity,
+        bankEntity, paymentMethodEntity, treasuryAccountEntity, terminalProviderEntity, terminalDeviceEntity,
         creditLineEntity, checkEntity, bankLoanEntity, creditCardStatementEntity, unbilledChargeEntity,
     }
 
@@ -55,7 +54,6 @@ describe("treasury entity queries", () => {
 
     it("browser-filtered lists keep the row keys they match", () => {
         expect(compileQuery(bankEntity, { sorting: "client" }).search.searchFields[0]).toMatchObject({ serverParam: "name", clientKey: ["name", "code"] })
-        expect(compileQuery(terminalBatchEntity, { sorting: "client" }).search.searchFields.map((f) => f.serverParam)).toEqual(["display_id", "provider_name"])
     })
 
     it("loans and unbilled charges load on their first view (active loans, this month's charges)", () => {

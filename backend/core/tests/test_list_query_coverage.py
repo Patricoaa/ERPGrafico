@@ -167,10 +167,6 @@ COVERED: dict[str, tuple[str, str]] = {
         "core/tests/test_document_list_queries.py",
         "/api/treasury/card-statements/",
     ),
-    "treasury.views.TerminalBatchViewSet": (
-        "core/tests/test_document_list_queries.py",
-        "/api/treasury/terminal-batches/",
-    ),
     "inventory.views.InventoryCountViewSet": (
         "core/tests/test_document_list_queries.py",
         "/api/inventory/counts/",

@@ -63,7 +63,7 @@ export const workbenchItemEntity = defineEntity<WorkbenchItemRow>()((f) => ({
             (i) => ({
                 primary: i.contact_name,
                 secondary: i.display_id || i.code || "Pendiente",
-                meta: i.terminal_batch_id && i.terminal_batch_display ? `Lote ${i.terminal_batch_display}` : i.typeLabel,
+                meta: i.typeLabel,
             }),
             { label: "Entidad", leading: "avatar" },
         ),

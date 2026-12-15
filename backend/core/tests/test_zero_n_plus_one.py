@@ -289,60 +289,6 @@ class TestTreasuryNPlusOne:
             resp = api_client.get("/api/treasury/accounts/")
         assert resp.status_code == 200
 
-    def test_terminal_batch_list(self, api_client, treasury_account, django_assert_max_num_queries):
-        from accounting.models import Account, AccountType
-        from contacts.models import Contact
-        from treasury.models import (
-            PaymentMethod,
-            PaymentTerminalDevice,
-            PaymentTerminalProvider,
-            TerminalBatch,
-        )
-
-        supplier = Contact.objects.create(name="Transbank", tax_id="76.000.000-0")
-        recv_acc = Account.objects.create(
-            code="1.1.02.001", name="Cobro Terminal", account_type=AccountType.ASSET
-        )
-        comm_acc = Account.objects.create(
-            code="5.1.02.001", name="Comisión Terminal", account_type=AccountType.EXPENSE
-        )
-        iva_acc = Account.objects.create(
-            code="1.1.03.001", name="IVA Comisión", account_type=AccountType.ASSET
-        )
-        provider = PaymentTerminalProvider.objects.create(
-            name="Transbank",
-            supplier=supplier,
-            receivable_account=recv_acc,
-            commission_expense_account=comm_acc,
-            commission_iva_account=iva_acc,
-        )
-        device = PaymentTerminalDevice.objects.create(
-            name="Terminal 1",
-            serial_number="SN-001",
-            provider=provider,
-        )
-        pm = PaymentMethod.objects.create(
-            name="TC",
-            method_type="CARD_TERMINAL",
-            treasury_account=treasury_account,
-            linked_terminal_device=device,
-        )
-        for _i in range(N):
-            TerminalBatch.objects.create(
-                payment_method=pm,
-                sales_date=date.today(),
-                settlement_date=date.today(),
-                gross_amount=Decimal("50000"),
-                commission_base=Decimal("50000"),
-                commission_tax=Decimal("5000"),
-                commission_total=Decimal("5000"),
-                net_amount=Decimal("45000"),
-                status="PENDING",
-            )
-        with django_assert_max_num_queries(5):
-            resp = api_client.get("/api/treasury/terminal-batches/")
-        assert resp.status_code == 200
-
     def test_terminal_sales_list(self, api_client, django_assert_max_num_queries):
         from datetime import datetime
         from datetime import timezone as dt_tz

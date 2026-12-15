@@ -3,6 +3,7 @@ Test de arquitectura: verifica que todo modelo de negocio hereda de TimeStampedM
 
 Actualizar EXEMPT_MODELS al agregar excepciones documentadas via ADR.
 """
+
 import pytest
 from django.apps import apps
 
@@ -13,7 +14,9 @@ pytestmark = pytest.mark.ci_gate
 # Modelos explícitamente exentos con su justificación
 EXEMPT_MODELS = {
     # Sistema / infraestructura Django
-    "auth.Permission", "auth.Group", "auth.User",
+    "auth.Permission",
+    "auth.Group",
+    "auth.User",
     "contenttypes.ContentType",
     "sessions.Session",
     "admin.LogEntry",
@@ -129,7 +132,6 @@ TIMESTAMP_DEBT = {
     "treasury.POSSessionAudit",
     "treasury.POSTerminal",
     "treasury.ReconciliationMatch",
-    "treasury.TerminalBatch",
     "treasury.TreasuryAccount",
     "treasury.TreasuryMovement",
     "workflow.Comment",
@@ -141,10 +143,21 @@ TIMESTAMP_DEBT = {
 }
 
 PROJECT_APPS = {
-    "accounting", "billing", "contacts", "core",
-    "finances", "hr", "inventory", "production",
-    "purchasing", "sales", "tax", "treasury", "workflow",
+    "accounting",
+    "billing",
+    "contacts",
+    "core",
+    "finances",
+    "hr",
+    "inventory",
+    "production",
+    "purchasing",
+    "sales",
+    "tax",
+    "treasury",
+    "workflow",
 }
+
 
 def test_all_business_models_inherit_timestampedmodel():
     violations = []

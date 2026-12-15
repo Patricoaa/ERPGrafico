@@ -56,7 +56,6 @@ def treasury_movement_relations(movement):
 
 
 DocumentTypeRegistry.register(DocumentType(label="treasury.check"))
-DocumentTypeRegistry.register(DocumentType(label="treasury.terminalbatch"))
 
 DocumentTypeRegistry.register(
     DocumentType(
@@ -120,14 +119,6 @@ def treasury_movement_extra_relations(movement):
         check = related_or_none(movement, accessor)
         if check is not None:
             yield Link("association", "incoming", role, check, is_dependency=False)
-    if movement.terminal_batch_id:
-        yield Link(
-            "association",
-            "incoming",
-            "terminal_batch",
-            movement.terminal_batch,
-            is_dependency=False,
-        )
     # Abono de terminal y descuento de venta anulada (ADR-0224).
     for settlement in movement.terminal_settlements.all():
         yield Link(
@@ -420,31 +411,6 @@ def terminal_settlement_adjustment_relations(adjustment):
         yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
     if adjustment.journal_entry_id:
         yield Link("posting", "outgoing", "journal_entry", adjustment.journal_entry)
-
-
-@relation_provider("treasury.terminalbatch")
-def terminal_batch_relations(batch):
-    for payment in batch.payments.all():
-        yield Link(
-            "association",
-            "outgoing",
-            "payment",
-            payment,
-            amount=payment.amount,
-            is_dependency=False,
-        )
-    if batch.settlement_movement_id:
-        yield Link(
-            "settlement",
-            "outgoing",
-            "payment",
-            batch.settlement_movement,
-            amount=batch.settlement_movement.amount,
-        )
-    if batch.supplier_invoice_id:
-        yield Link("reference", "outgoing", "invoice", batch.supplier_invoice, is_dependency=False)
-    if batch.settlement_journal_entry_id:
-        yield Link("posting", "outgoing", "journal_entry", batch.settlement_journal_entry)
 
 
 DocumentTypeRegistry.register(

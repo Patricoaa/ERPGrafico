@@ -6,6 +6,7 @@ Verifica que cada acción de la primera tanda (documentos con efecto económico)
 2. Rechace a usuarios sin ese permiso (aunque tengan solo add_*/change_*).
 3. Permita a usuarios que sí tienen el permiso.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -82,7 +83,11 @@ WAVE_2 = [
     ("billing.note_views.NoteWorkflowViewSet", "complete", "billing.confirm_invoice"),
     # Compras
     ("purchasing.views.PurchaseOrderViewSet", "receive", "purchasing.receive_purchaseorder"),
-    ("purchasing.views.PurchaseOrderViewSet", "partial_receive", "purchasing.receive_purchaseorder"),
+    (
+        "purchasing.views.PurchaseOrderViewSet",
+        "partial_receive",
+        "purchasing.receive_purchaseorder",
+    ),
     ("purchasing.views.PurchaseOrderViewSet", "partial_return", "purchasing.add_purchasereturn"),
     ("purchasing.views.PurchaseOrderViewSet", "register_note", "billing.add_invoice"),
     # Inventario
@@ -100,16 +105,40 @@ WAVE_2 = [
     ("contacts.views.ContactViewSet", "demote_partner", "contacts.post_partnertransaction"),
     ("contacts.views.ContactViewSet", "equity_subscription", "contacts.post_partnertransaction"),
     ("contacts.views.ContactViewSet", "equity_transfer", "contacts.post_partnertransaction"),
-    ("contacts.views.ContactViewSet", "individual_dividend_payment", "contacts.post_partnertransaction"),
+    (
+        "contacts.views.ContactViewSet",
+        "individual_dividend_payment",
+        "contacts.post_partnertransaction",
+    ),
     ("contacts.views.ContactViewSet", "partner_transactions", "contacts.post_partnertransaction"),
-    ("contacts.views.ContactViewSet", "register_partner_transaction", "contacts.post_partnertransaction"),
-    ("contacts.views.ContactViewSet", "mass_mobilize_retained_earnings", "contacts.post_partnertransaction"),
+    (
+        "contacts.views.ContactViewSet",
+        "register_partner_transaction",
+        "contacts.post_partnertransaction",
+    ),
+    (
+        "contacts.views.ContactViewSet",
+        "mass_mobilize_retained_earnings",
+        "contacts.post_partnertransaction",
+    ),
     # Distribución de utilidades
-    ("contacts.profit_distribution_views.ProfitDistributionResolutionViewSet", "approve", "contacts.approve_profitdistributionresolution"),
-    ("contacts.profit_distribution_views.ProfitDistributionResolutionViewSet", "execute", "contacts.pay_profitdistributionresolution"),
-    ("contacts.profit_distribution_views.ProfitDistributionResolutionViewSet", "mass_payment", "contacts.pay_profitdistributionresolution"),
+    (
+        "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
+        "approve",
+        "contacts.approve_profitdistributionresolution",
+    ),
+    (
+        "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
+        "execute",
+        "contacts.pay_profitdistributionresolution",
+    ),
+    (
+        "contacts.profit_distribution_views.ProfitDistributionResolutionViewSet",
+        "mass_payment",
+        "contacts.pay_profitdistributionresolution",
+    ),
     # Tesorería
-    ("treasury.views.TerminalBatchViewSet", "generate_invoice", "billing.add_invoice"),
+    ("treasury.views.TerminalSettlementViewSet", "invoice", "billing.add_invoice"),
     ("treasury.views.BankStatementLineViewSet", "confirm", "treasury.confirm_bankstatement"),
     ("treasury.views.CheckViewSet", "bounce", "treasury.annul_check"),
     ("treasury.views.CheckViewSet", "void", "treasury.annul_check"),
@@ -118,7 +147,11 @@ WAVE_2 = [
     ("treasury.views.LoanInstallmentViewSet", "pay", "treasury.pay_loaninstallment"),
     ("treasury.views.CreditCardStatementViewSet", "pay", "treasury.pay_creditcardstatement"),
     ("treasury.views.CreditCardStatementViewSet", "cancel", "treasury.cancel_creditcardstatement"),
-    ("treasury.views.CreditCardStatementViewSet", "reverse", "treasury.reverse_creditcardstatement"),
+    (
+        "treasury.views.CreditCardStatementViewSet",
+        "reverse",
+        "treasury.reverse_creditcardstatement",
+    ),
     # Tributario
     ("tax.views.F29DeclarationViewSet", "register", "tax.post_f29declaration"),
     # Contabilidad
@@ -147,9 +180,7 @@ def _ensure_perm_in_db(perm_str: str) -> Permission:
     app_config = apps.get_app_config(app_label)
     model_list = list(app_config.get_models())
     ct = ContentType.objects.get_for_model(model_list[0])
-    return Permission.objects.create(
-        content_type=ct, codename=codename, name=f"Can {codename}"
-    )
+    return Permission.objects.create(content_type=ct, codename=codename, name=f"Can {codename}")
 
 
 def _view_allows(viewset_cls, action, user) -> bool:
@@ -200,8 +231,7 @@ def test_business_action_requires_permission(viewset_path, action, perm):
         f"Add action_permissions = {{'{action}': '{perm}', ...}} to the class body."
     )
     assert ap[action] == perm, (
-        f"{viewset_path}.action_permissions[{action!r}] = {ap[action]!r}; "
-        f"expected {perm!r}."
+        f"{viewset_path}.action_permissions[{action!r}] = {ap[action]!r}; expected {perm!r}."
     )
 
     # --- 2. Behavioral check: deny without perm, allow with perm ---

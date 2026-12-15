@@ -44,14 +44,7 @@ export function buildReconciledRows(groups: ReconciledGroup[]): ReconciledRow[] 
             direction,
             target: { type: "payment", id: m.id },
         }))
-        const batches = (group?.batches ?? []).map((b) => child({
-            key: `${key}-batch-${b.id}`,
-            party: { primary: b.display_id || `Lote #${b.id}`, secondary: b.terminal_name || "Terminal de cobro" },
-            amount: Math.abs(Number(b.net_amount)),
-            direction,
-            target: { type: "terminal_batch", id: b.id },
-        }))
-        const parts = [...movements, ...batches]
+        const parts = movements
         const head = parts[0]
 
         const extraLines = lines.length > 1

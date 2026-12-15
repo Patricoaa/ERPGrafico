@@ -16,7 +16,6 @@ const ENDPOINT_MAP: Record<string, string> = {
     sale_return: '/sales/returns',
     inventory_document: '/inventory/documents',
     check: '/treasury/checks',
-    terminal_batch: '/treasury/terminal-batches',
     profit_distribution: '/contacts/profit-distributions',
     user: '/core/users',
     company_settings: '/core/company',

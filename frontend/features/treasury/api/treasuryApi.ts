@@ -27,8 +27,6 @@ import type {
     PaymentMethodUpdatePayload,
     TransferPayload,
     MovementCreatePayload,
-    TerminalBatchCreatePayload,
-    TerminalBatch,
     PaymentUpdatePayload,
     ContactBrief,
     PartnerCapitalInfo,
@@ -161,13 +159,6 @@ export const treasuryApi = {
         await api.delete(`/treasury/terminal-devices/${id}/`)
     },
 
-    // ========== Terminal Batches ==========
-
-    getTerminalBatches: async (params?: Record<string, string>): Promise<TerminalBatch[]> => {
-        const response = await api.get<{ results: TerminalBatch[] }>('/treasury/terminal-batches/', { params })
-        return response.data.results
-    },
-
     // ========== Terminal sales sync (TUU) ==========
 
     getTerminalSales: async (params: TerminalSaleFilters = {}, signal?: AbortSignal): Promise<Page<TerminalSale>> => {
@@ -283,11 +274,6 @@ export const treasuryApi = {
 
     updateTerminalSyncSettings: async (patch: TerminalSyncSettingsPatch): Promise<TerminalSyncSettings> => {
         const { data } = await api.patch<TerminalSyncSettings>('/treasury/terminal-sync-settings/current/', patch)
-        return data
-    },
-
-    createTerminalBatch: async (payload: TerminalBatchCreatePayload): Promise<TerminalBatch> => {
-        const { data } = await api.post<TerminalBatch>('/treasury/terminal-batches/', payload)
         return data
     },
 
@@ -482,15 +468,6 @@ export const treasuryApi = {
     getPOSSessionActivity: async (id: number): Promise<POSSessionActivityEvent[]> => {
         const response = await api.get<POSSessionActivityEvent[]>(`/treasury/pos-sessions/${id}/activity/`)
         return response.data
-    },
-
-    // ========== Monthly Invoices ==========
-
-    generateInvoice: async (formData: FormData): Promise<Record<string, unknown>> => {
-        const { data } = await api.post<Record<string, unknown>>('/treasury/terminal-batches/generate_invoice/', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        })
-        return data
     },
 
     // ========== Contacts (cross-feature) ==========

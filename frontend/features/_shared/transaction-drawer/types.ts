@@ -21,7 +21,6 @@ export const TYPE_TO_REGISTRY: Record<string, string> = {
   payment: 'finance.payment',
   journal_entry: 'accounting.journalentry',
   cash_movement: 'treasury.treasurymovement',
-  terminal_batch: 'treasury.terminalbatch',
   profit_distribution: 'contacts.profitdistributionresolution',
   stock_move: 'inventory.stockmove',
   inventory: 'inventory.stockmove',

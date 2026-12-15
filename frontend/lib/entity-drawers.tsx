@@ -284,11 +284,6 @@ const CashMovementDrawer = dynamic(
     { ssr: false, loading: () => skeleton("movimiento de tesorería") }
 )
 
-const TerminalBatchDrawer = dynamic(
-    () => import("@/features/treasury/components/TerminalBatchDrawer").then((m) => m.TerminalBatchDrawer),
-    { ssr: false, loading: () => skeleton("lote de terminal de cobro") }
-)
-
 const RcvDocumentDrawer = dynamic(
     () => import("@/features/accounting").then((m) => m.RcvDocumentDrawer),
     { ssr: false, loading: () => skeleton("documento RCV") }
@@ -751,13 +746,6 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
     ),
     "treasury.treasurymovement": ({ id, open, onOpenChange }) => (
         <CashMovementDrawer
-            id={id}
-            open={open}
-            onOpenChange={onOpenChange}
-        />
-    ),
-    "treasury.terminalbatch": ({ id, open, onOpenChange }) => (
-        <TerminalBatchDrawer
             id={id}
             open={open}
             onOpenChange={onOpenChange}

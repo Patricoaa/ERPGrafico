@@ -16,7 +16,6 @@ from .views import (
     POSSessionViewSet,
     POSTerminalViewSet,
     ReconciliationSettingsViewSet,
-    TerminalBatchViewSet,
     TerminalSaleViewSet,
     TerminalSettlementAdjustmentViewSet,
     TerminalSettlementViewSet,
@@ -34,7 +33,6 @@ router.register(r"accounts", TreasuryAccountViewSet, basename="treasuryaccount")
 router.register(r"pos-terminals", POSTerminalViewSet, basename="posterminal")
 router.register(r"banks", BankViewSet, basename="bank")
 router.register(r"payment-methods", PaymentMethodViewSet, basename="paymentmethod")
-router.register(r"terminal-batches", TerminalBatchViewSet, basename="terminalbatch")
 router.register(r"terminal-providers", PaymentTerminalProviderViewSet, basename="terminalprovider")
 router.register(r"terminal-devices", PaymentTerminalDeviceViewSet, basename="terminaldevice")
 router.register(r"terminal-sales", TerminalSaleViewSet, basename="terminalsale")

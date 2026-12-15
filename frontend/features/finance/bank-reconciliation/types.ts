@@ -35,13 +35,6 @@ export interface ReconciliationMovement {
     amount: string
 }
 
-export interface ReconciliationBatch {
-    id: number
-    terminal_name?: string
-    display_id?: string
-    net_amount: string
-}
-
 export interface BankStatementLine {
     id: number
     line_number: number
@@ -58,7 +51,6 @@ export interface BankStatementLine {
     reconciliation_group_data?: {
         id: number
         movements: ReconciliationMovement[]
-        batches: ReconciliationBatch[]
         difference_amount: number
         difference_type: string
         difference_type_display: string
@@ -73,16 +65,12 @@ export interface ReconciliationSystemItem {
     contact_name: string
     display_id?: string
     code?: string
-    /** @deprecated Used only for legacy batch suggestions from matching service */
-    is_batch?: boolean
     identifier?: string
     name?: string
     movement_type?: 'INBOUND' | 'OUTBOUND' | 'TRANSFER' | 'ADJUSTMENT'
     from_account?: number
     to_account?: number
     is_pending_registration?: boolean
-    terminal_batch_id?: number | null
-    terminal_batch_display?: string | null
 }
 
 export interface MatchConfig {
@@ -159,9 +147,7 @@ export interface PaymentAllocationPayload {
 }
 
 export interface PaymentSuggestion {
-    is_batch?: boolean
     payment_data?: { id: number, contact_name: string }
-    batch_data?: { id: number, name: string, display_id?: string, net_amount?: string }
     difference: string
 }
 

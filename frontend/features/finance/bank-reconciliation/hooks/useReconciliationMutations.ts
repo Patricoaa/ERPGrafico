@@ -16,21 +16,12 @@ export function useMatchMutation(statementId: number, treasuryAccountId: number)
     const paymentsPrefix = [...reconciliationKeys.all, 'unreconciled-payments', treasuryAccountId] as const
 
     const matchMutation = useMutation({
-        mutationFn: async ({ lineId, paymentId, isBatch, confirmData }: { lineId: number; paymentId: number; isBatch?: boolean; confirmData?: Record<string, unknown> }) => {
-            if (isBatch) {
-                await financeApi.groupMatchLines({
-                    line_ids: [lineId],
-                    batch_ids: [paymentId],
-                    payment_ids: []
-                }, generateUuidV4())
-                await financeApi.confirmMatch(lineId, confirmData ?? {})
-            } else {
-                await financeApi.matchStatementLine(lineId, { payment_id: paymentId })
-                if (confirmData) {
-                    await financeApi.confirmMatch(lineId, confirmData)
-                }
+        mutationFn: async ({ lineId, paymentId, confirmData }: { lineId: number; paymentId: number; confirmData?: Record<string, unknown> }) => {
+            await financeApi.matchStatementLine(lineId, { payment_id: paymentId })
+            if (confirmData) {
+                await financeApi.confirmMatch(lineId, confirmData)
             }
-            return { lineId, paymentId, isBatch }
+            return { lineId, paymentId }
         },
         onMutate: async ({ lineId, paymentId }) => {
             const previousLinesEntries = queryClient.getQueriesData<{ results?: {id: number}[]; count?: number } | {id: number}[]>({ queryKey: linesPrefix })
@@ -84,7 +75,7 @@ export function useGroupMatchMutation(statementId: number, treasuryAccountId: nu
     const paymentsPrefix = [...reconciliationKeys.all, 'unreconciled-payments', treasuryAccountId] as const
 
     const groupMatchMutation = useMutation({
-        mutationFn: async ({ payload, confirmPayload, lineId }: { payload: { line_ids?: number[], payment_ids?: number[], batch_ids?: number[] }, confirmPayload?: Record<string, unknown>, lineId: number }) => {
+        mutationFn: async ({ payload, confirmPayload, lineId }: { payload: { line_ids?: number[], payment_ids?: number[] }, confirmPayload?: Record<string, unknown>, lineId: number }) => {
             await financeApi.groupMatchLines(payload, generateUuidV4())
             await financeApi.confirmMatch(lineId, confirmPayload ?? {})
             return payload
@@ -94,7 +85,7 @@ export function useGroupMatchMutation(statementId: number, treasuryAccountId: nu
             const previousPaymentsEntries = queryClient.getQueriesData<{ results?: {id: number}[]; count?: number } | {id: number}[]>({ queryKey: paymentsPrefix })
 
             const lineIds = payload.line_ids ?? []
-            const paymentIds = [...(payload.payment_ids ?? []), ...(payload.batch_ids ?? [])]
+            const paymentIds = payload.payment_ids ?? []
 
             queryClient.setQueriesData<{ results?: {id: number}[]; count?: number } | {id: number}[]>(
                 { queryKey: linesPrefix },

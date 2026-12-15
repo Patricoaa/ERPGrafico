@@ -43,7 +43,7 @@ Definitive vocabulary. When a term appears in code or docs, use this meaning —
 |---------|------------|----------------|
 | **Terminal de cobro** | Card-payment device (e.g. TUU) linked to a provider; captures card sales | `treasury.PaymentTerminalDevice` |
 | **Proveedor de terminal de cobro** | Company operating the terminals; owns the bridge/settlement account and commissions | `treasury.PaymentTerminalProvider` |
-| **Lote de terminal de cobro** | Daily settlement batch typed by hand; being replaced by *abono* (ADR-0224) | `treasury.TerminalBatch` |
+| **Lote de terminal de cobro** | Retired (ADR-0225): the hand-typed daily batch, replaced by *abono* | — |
 | **Abono de terminal de cobro** | The provider's deposit to the bank, grouped by the provider's settlement ID from imported sales; confirmed by a person (ADR-0224) | `treasury.TerminalSettlement` |
 | **Ajuste de abono** | An incident on a confirmed terminal settlement: a payout TUU reported afterwards (resolved by reopening the settlement) or a sale reversed after being deposited (resolved by recording where TUU deducted it) (ADR-0224) | `treasury.TerminalSettlementAdjustment` |
 | **Pago de venta de terminal** | One provider reconciliation of a sale (settlement ID, installment, gross amount, commission share) | `treasury.TerminalSalePayout` |
@@ -53,7 +53,7 @@ Definitive vocabulary. When a term appears in code or docs, use this meaning —
 | **Caja POS** | Point-of-sale register (cash drawer + allowed payment methods). NOT a terminal de cobro | `treasury.POSTerminal` |
 | **Sesión de POS** | Open/close period of a Caja POS (apertura, cierre, arqueo). Use "sesión de POS" in wizards, toasts and errors — never bare "Cerrar sesión" (reads as logout) nor "sesión de caja". Only the opener or a superuser can close it | `treasury.POSSession` |
 
-Inside the "Terminal de cobro" section, sub-tab labels may be shortened ("Proveedores", "Terminales", "Lotes") because the section header gives the context.
+Inside the "Terminal de cobro" section, sub-tab labels may be shortened ("Proveedores", "Terminales", "Abonos") because the section header gives the context.
 
 ## Cuadre (control fiscal)
 
@@ -105,6 +105,6 @@ Terms NOT to use (use canonical left column instead):
 | "Client" | Customer (business) or frontend (code) — disambiguate |
 | "Dispositivo (de pago / integrado)", "hardware", "maquinita", "datáfono", "terminal de pago" | Terminal de cobro |
 | "Proveedor de pago", "proveedor de terminal" | Proveedor de terminal de cobro |
-| "Lote de pago", "lote terminal" | Lote de terminal de cobro |
+| "Lote de pago", "lote terminal" | Abono de terminal |
 | "Terminal" (bare, for a POS register) | Caja POS |
 | "Cuadre fiscal", "estado de cuadre", "reconciliación" (fiscal) | Cuadre |

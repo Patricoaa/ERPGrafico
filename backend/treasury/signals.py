@@ -95,7 +95,7 @@ def sync_card_terminal_payment_method(sender, instance, **kwargs):
 
     # Usar la cuenta puente del proveedor ("Cuenta Destino Liquidación").
     # Los pagos con tarjeta no van a la caja de efectivo — van al bridge account
-    # del proveedor TUU, que se reconcilia con el TerminalBatch posterior.
+    # del proveedor TUU, que se descarga al confirmar el abono (ADR-0224).
     provider = device.provider if device.provider_id else None
     treasury_account = provider.bank_treasury_account if provider else None
     if not treasury_account:

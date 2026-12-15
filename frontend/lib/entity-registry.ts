@@ -844,16 +844,6 @@ const REGISTRY = {
     shortTemplate: 'DEV-{id}',
     listUrl: '/treasury/bank-center',
   },
-  'treasury.terminalbatch': {
-    label: 'treasury.terminalbatch',
-    title: 'Lote de terminal de cobro',
-    titlePlural: 'Lotes de terminal de cobro',
-    icon: ClipboardCheck,
-    iconName: 'ClipboardCheck',
-    description: 'Lote de liquidación de transacciones',
-    shortTemplate: 'LOT-{id}',
-    listUrl: '/treasury/terminal-cobro/batches',
-  },
   'treasury.terminalsyncrun': {
     label: 'treasury.terminalsyncrun',
     title: 'Importación de ventas TUU',

@@ -4,13 +4,13 @@ import type { FlowDirection } from "@/components/entity-view"
 
 /** A record the row links to, opened in its own drawer. */
 export interface ReconciledTarget {
-    type: "payment" | "terminal_batch" | "journal_entry"
+    type: "payment" | "journal_entry"
     id: number
 }
 
 /**
  * A reconciliation as a tree row (`lib/reconciledRows`): the root is the group, its children are the
- * statement lines, movements, batches and difference entry that make it up.
+ * statement lines, movements and difference entry that make it up.
  */
 export interface ReconciledRow {
     key: string

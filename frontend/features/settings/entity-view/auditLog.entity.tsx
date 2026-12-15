@@ -34,7 +34,7 @@ const ENTITY_TYPE_TO_DRAWER_KEY: Record<string, string> = {
     treasury_account: "treasury.treasuryaccount",
     bank_statement: "treasury.bankstatement",
     pos_session: "pos.session",
-    terminal_batch: "treasury.terminalbatch",
+    terminal_settlement: "treasury.terminalsettlement",
     check: "treasury.check",
     employee: "hr.employee",
     payroll: "hr.payroll",
