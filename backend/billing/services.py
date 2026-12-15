@@ -1854,6 +1854,13 @@ class BillingService:
                     "   2. Usar una Nota de Crédito para ajustar la factura"
                 )
 
+        # Factura de comisiones de terminal (ADR-0224): anula su recepción automática,
+        # revierte la cancelación de la cuenta puente y suelta sus abonos.
+        if is_purchase_doc:
+            from treasury.terminal_settlement_service import release_commission_invoice
+
+            release_commission_invoice(invoice, user=user, reason=reason)
+
         # VALIDATION 3: Recepciones confirmadas (para compras)
         if invoice.purchase_order:
             confirmed_receipts = invoice.purchase_order.receipts.filter(status="CONFIRMED").exists()
@@ -1903,8 +1910,11 @@ class BillingService:
             from tax.services import validate_period_open
 
             validate_period_open(timezone.localdate(), action="anular la factura")
+            # Es la anulación del documento origen: puede revertir su asiento automático.
             JournalEntryService.reverse_entry(
-                invoice.journal_entry, description=f"Anulación Factura {invoice.number}"
+                invoice.journal_entry,
+                description=f"Anulación Factura {invoice.number}",
+                allow_automatic=True,
             )
 
         # 2. Update Status

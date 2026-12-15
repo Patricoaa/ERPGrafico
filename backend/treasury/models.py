@@ -4307,6 +4307,26 @@ class TerminalSettlement(TimeStampedModel):
         verbose_name=_("Anulado por"),
     )
 
+    # Factura mensual de comisiones (fase 4): la que incluye este abono y el asiento que
+    # cancela la cuenta puente de comisión contra el proveedor. Comparten ambos los abonos
+    # de la misma factura; al anularla se revierte el asiento y quedan libres.
+    supplier_invoice = models.ForeignKey(
+        "billing.Invoice",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="terminal_settlements",
+        verbose_name=_("Factura de comisiones"),
+    )
+    invoice_entry = models.ForeignKey(
+        "accounting.JournalEntry",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoiced_terminal_settlements",
+        verbose_name=_("Asiento de cancelación de puente"),
+    )
+
     # ADR-0091: solo el servicio de abonos lo escribe; confirmado (con asiento)
     # solo cambian las notas.
     edit_policy = EditPolicy(

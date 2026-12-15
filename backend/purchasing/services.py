@@ -1151,8 +1151,11 @@ class PurchasingService:
             from tax.services import validate_period_open
 
             validate_period_open(timezone.localdate(), action="anular la recepción")
+            # Es la anulación del documento origen: puede revertir su asiento automático.
             JournalEntryService.reverse_entry(
-                receipt.journal_entry, description=f"Anulación Recepción {receipt.number}"
+                receipt.journal_entry,
+                description=f"Anulación Recepción {receipt.number}",
+                allow_automatic=True,
             )
 
         # 2. Reverse Stock Moves & Update Purchase Lines (ADR-0085)

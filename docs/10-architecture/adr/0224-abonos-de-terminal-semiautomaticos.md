@@ -63,7 +63,14 @@ Los lotes registrados hasta hoy son datos de prueba: no hay nada que migrar.
 - Un abono con ajustes ya contabilizados (como afectado o como abono del descuento) no se reabre ni se anula. Un abono reabierto que queda sin pagos se anula en vez de borrarse.
 - La mesa vive en la pestaña «Ajustes» de Terminal de cobro; prefijo `AJA-`.
 
-**Transición:** hasta la fase 4 la factura mensual solo suma lotes. Los abonos confirmados antes de la fase 4 no se facturan solos; como los datos actuales son de prueba, la fase 2 no se usa en producción hasta tener la fase 4.
+**Fase 4, como quedó (decisiones del usuario, 2026-12-15):**
+
+- *El DTE manda.* La factura mensual de comisiones se registra con el neto y el IVA que trae el documento del proveedor (orden de compra del producto de comisión, recibida en el acto para llevar el neto a su cuenta de gasto, y factura de compra: Debe gasto + IVA crédito / Haber proveedores). Un asiento propio cancela la cuenta puente por Σ comisiones con IVA que TUU descontó en los abonos: Debe proveedores (con el contacto del proveedor) / Haber puente. Si el total del DTE no calza con lo descontado, la diferencia queda como saldo con el proveedor y el modal la muestra antes de registrar. Así queda contabilizado el caso de noviembre (neto $54.742 = comisiones con IVA, más IVA $10.401): la puente se cancela y quedan $10.401 por pagar a Haulmer mientras se aclara si cobra IVA sobre IVA.
+- *Mes por fecha de abono.* Entran los abonos confirmados y sin factura cuyo depósito cae en el mes elegido; un abono nunca se parte entre dos facturas.
+- Un abono facturado no se reabre ni se anula. Anular la factura (anulación normal de facturas de compra) anula su recepción automática, revierte la cancelación de la puente y suelta los abonos para facturarlos de nuevo.
+- API: `GET terminal-settlements/invoice-preview/` y `POST terminal-settlements/invoice/` (exige `billing.add_invoice`). El abono lleva `supplier_invoice` y el asiento `invoice_entry`; en Relacionados enlaza a la factura y la factura a sus abonos.
+- Al implementarla apareció que `annul_invoice` y `annul_receipt` no podían revertir su propio asiento automático (`reverse_entry` sin `allow_automatic`): anular una factura de compra o una recepción con asiento fallaba siempre. Se corrigió en ambas, porque son la anulación del documento origen.
+- El retiro de `TerminalBatch` va en un PR aparte, con su ADR.
 
 ## Consecuencias
 

@@ -46,6 +46,9 @@ import type {
     TerminalSettlementDetail,
     TerminalSettlementFilters,
     TerminalSettlementManualPayload,
+    TerminalSettlementInvoicePeriod,
+    TerminalSettlementInvoicePreview,
+    TerminalSettlementInvoiceResult,
     TerminalSettlementAdjustment,
     TerminalSettlementAdjustmentFilters,
     ResolveReversedSalePayload,
@@ -221,6 +224,18 @@ export const treasuryApi = {
 
     dismissTerminalSettlementAdjustment: async (id: number, notes: string): Promise<TerminalSettlementAdjustment> => {
         const { data } = await api.post<TerminalSettlementAdjustment>(`/treasury/terminal-settlement-adjustments/${id}/dismiss/`, { notes })
+        return data
+    },
+
+    getTerminalSettlementInvoicePreview: async (params: TerminalSettlementInvoicePeriod, signal?: AbortSignal): Promise<TerminalSettlementInvoicePreview> => {
+        const { data } = await api.get<TerminalSettlementInvoicePreview>('/treasury/terminal-settlements/invoice-preview/', { params, signal })
+        return data
+    },
+
+    createTerminalSettlementInvoice: async (formData: FormData): Promise<TerminalSettlementInvoiceResult> => {
+        const { data } = await api.post<TerminalSettlementInvoiceResult>('/treasury/terminal-settlements/invoice/', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        })
         return data
     },
 

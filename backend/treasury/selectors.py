@@ -1727,7 +1727,9 @@ def _with_open_adjustments(qs):
 
 
 def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]:
-    qs = _with_open_adjustments(TerminalSettlement.objects.select_related("provider"))
+    qs = _with_open_adjustments(
+        TerminalSettlement.objects.select_related("provider", "supplier_invoice")
+    )
     if filters.get("provider"):
         qs = qs.filter(provider_id=filters["provider"])
     if filters.get("status"):
@@ -1749,7 +1751,12 @@ def terminal_settlement_detail_queryset() -> QuerySet[TerminalSettlement]:
 
     return _with_open_adjustments(
         TerminalSettlement.objects.select_related(
-            "provider", "payment_method", "confirmed_by", "cancelled_by", "movement"
+            "provider",
+            "payment_method",
+            "confirmed_by",
+            "cancelled_by",
+            "movement",
+            "supplier_invoice",
         )
     ).prefetch_related(
         Prefetch(

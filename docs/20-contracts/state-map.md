@@ -301,6 +301,8 @@ Abono de terminal de cobro (ADR-0224). Los automáticos (`source=AUTO`) se recal
 
 **Reabrir** (fase 3) revierte asiento y movimiento y lo deja en borrador; un automático se recalcula en el acto. Exige que su ingreso no esté conciliado y que no tenga ajustes contabilizados.
 
+**Facturado** (fase 4) no es un estado: un `CONFIRMED` con `supplier_invoice` está en la factura mensual de comisiones y no se reabre ni se anula hasta anular esa factura, que lo suelta.
+
 ## TerminalSettlementAdjustment
 
 Incidencia de un abono confirmado en la mesa de ajustes (ADR-0224, fase 3). La abre el recálculo de abonos.

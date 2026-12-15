@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { HandCoins } from "lucide-react"
+import { FileSpreadsheet, HandCoins } from "lucide-react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { Can } from "@/components/auth"
 import { ToolbarCreateButton } from "@/components/shared"
@@ -10,6 +10,7 @@ import { useTerminalSettlements } from "../hooks/useTerminalSettlements"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
 import { terminalSettlementEntity, terminalSettlementViews } from "../entity-view/terminalSettlement.entity"
 import type { TerminalSettlementFilters, TerminalSettlementSource, TerminalSettlementStatus } from "../types"
+import { CommissionInvoiceModal } from "./CommissionInvoiceModal"
 import { ManualTerminalSettlementModal } from "./ManualTerminalSettlementModal"
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
@@ -38,6 +39,7 @@ function toSettlementFilters(params: Record<string, string>): TerminalSettlement
 /** Abonos del terminal (ADR-0224): los arma el sistema tras cada importación; se confirman contra el banco. */
 export function TerminalSettlementsClientView() {
     const [manualOpen, setManualOpen] = useState(false)
+    const [invoiceOpen, setInvoiceOpen] = useState(false)
     const { openEntity } = useGlobalModalActions()
 
     const { providers } = useTerminalProviders()
@@ -71,11 +73,19 @@ export function TerminalSettlementsClientView() {
             <ToolbarCreateButton label="Abono manual" icon={HandCoins} onClick={() => setManualOpen(true)} />
         </Can>
     )
+    const toolbarActions = (
+        <div className="flex items-center gap-2">
+            <Can permission="billing.add_invoice">
+                <ToolbarCreateButton label="Facturar mes" icon={FileSpreadsheet} onClick={() => setInvoiceOpen(true)} />
+            </Can>
+            {manualAction}
+        </div>
+    )
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
             <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange}>
-                <Collection.Toolbar action={manualAction} />
+                <Collection.Toolbar action={toolbarActions} />
                 <Collection.View
                     table={terminalSettlementViews.table}
                     card={terminalSettlementViews.card}
@@ -91,6 +101,7 @@ export function TerminalSettlementsClientView() {
                 onOpenChange={setManualOpen}
                 onCreated={(id) => openEntity("treasury.terminalsettlement", id)}
             />
+            <CommissionInvoiceModal open={invoiceOpen} onOpenChange={setInvoiceOpen} />
         </div>
     )
 }

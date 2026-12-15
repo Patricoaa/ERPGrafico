@@ -430,6 +430,7 @@ def cancel_settlement(settlement: TerminalSettlement, user, reason: str = ""):
     if settlement.status == _CONFIRMED:
         if not reason.strip():
             raise ValidationError("Indique el motivo de la anulación.")
+        _assert_not_invoiced(settlement)
         _assert_no_resolved_adjustments(settlement)
         _undo_posting(settlement, user, f"Anulación de {settlement.display_id}: {reason}")
         _close_open_adjustments(settlement, user, "El abono se anuló.")
@@ -679,6 +680,7 @@ def reopen_settlement(settlement: TerminalSettlement, user, reason: str):
             "El ingreso del abono está conciliado con la cartola: "
             "deshaga esa conciliación antes de reabrirlo."
         )
+    _assert_not_invoiced(settlement)
     _assert_no_resolved_adjustments(settlement)
     _undo_posting(settlement, user, f"Reapertura de {settlement.display_id}: {reason}")
     settlement.status = _DRAFT
@@ -811,3 +813,246 @@ def dismiss_adjustment(
     adjustment.resolved_by = user
     adjustment.save()
     return adjustment
+
+
+# ── Factura mensual de comisiones (fase 4) ──────────────────────────────────
+
+
+def invoiceable_settlements(provider: PaymentTerminalProvider, year: int, month: int):
+    """Abonos confirmados y sin factura cuyo depósito cae en el mes (mes por fecha de abono)."""
+    return TerminalSettlement.objects.filter(
+        provider=provider,
+        status=_CONFIRMED,
+        supplier_invoice__isnull=True,
+        settlement_date__year=year,
+        settlement_date__month=month,
+    ).order_by("settlement_date", "id")
+
+
+def invoice_preview(provider: PaymentTerminalProvider, year: int, month: int) -> dict:
+    """Totales del mes para cuadrar contra el DTE de comisiones."""
+    from django.db.models import Count, Sum
+
+    totals = invoiceable_settlements(provider, year, month).aggregate(
+        count=Count("id"),
+        commission=Sum("commission_amount"),
+        commission_net=Sum("commission_net"),
+        commission_vat=Sum("commission_vat"),
+    )
+    return {
+        "count": totals["count"],
+        "commission": totals["commission"] or ZERO,
+        "commission_net": totals["commission_net"] or ZERO,
+        "commission_vat": totals["commission_vat"] or ZERO,
+    }
+
+
+def _invoice_accounts(provider: PaymentTerminalProvider):
+    from accounting.models import AccountingSettings
+
+    settings = AccountingSettings.get_solo()
+    payable = settings.default_payable_account if settings else None
+    if not provider.supplier_id:
+        raise ValidationError(f"El proveedor {provider.name} no tiene contacto proveedor.")
+    if not provider.commission_product_id:
+        raise ValidationError(
+            f"El proveedor {provider.name} no tiene un 'Producto de Comisión' configurado."
+        )
+    if not provider.commission_expense_account_id:
+        raise ValidationError(
+            f"El proveedor {provider.name} no tiene la cuenta puente de comisión configurada."
+        )
+    if payable is None:
+        raise ValidationError("Configure la cuenta por pagar por defecto en contabilidad.")
+    if provider.commission_product.get_expense_account is None:
+        raise ValidationError(
+            "El producto de comisión no tiene cuenta de gasto: configúrela en su categoría."
+        )
+    return provider.commission_expense_account, payable
+
+
+def _receive_commission(order, receipt_date) -> None:
+    """La comisión es un servicio: se recibe en el acto para llevar el neto a gasto."""
+    from inventory.models import Warehouse
+    from purchasing.services import PurchasingService
+
+    warehouse = order.warehouse or Warehouse.objects.order_by("id").first()
+    if warehouse is None:
+        raise ValidationError("No hay bodega para registrar la recepción de la comisión.")
+    PurchasingService.receive_order(order, warehouse, receipt_date=receipt_date)
+
+
+@transaction.atomic
+def create_commission_invoice(
+    provider: PaymentTerminalProvider,
+    year: int,
+    month: int,
+    *,
+    number: str,
+    invoice_date: date,
+    total_net: Decimal,
+    total_tax: Decimal,
+    user,
+    document_attachment=None,
+):
+    """Registra el DTE mensual de comisiones y cancela la cuenta puente de sus abonos.
+
+    El DTE manda: la factura lleva el neto y el IVA que trae el documento. La puente
+    tiene Σ comisiones con IVA que TUU descontó en los abonos del mes; se cancela contra
+    el proveedor por ese monto. Si el DTE no calza, la diferencia queda como saldo con
+    el proveedor (por pagar si el DTE es mayor). La orden de compra se recibe en el acto
+    para que el neto llegue a la cuenta de gasto del producto de comisión.
+    """
+    from accounting.glosa_builder import GlosaBuilder, Roles
+    from accounting.models import JournalEntry
+    from accounting.services import JournalEntryService
+    from billing.services import BillingService
+    from purchasing.models import PurchaseLine, PurchaseOrder
+    from purchasing.services import PurchaseOrderService
+
+    total_net, total_tax = _dec(total_net), _dec(total_tax)
+    if total_net <= ZERO or total_tax < ZERO:
+        raise ValidationError("Ingrese el neto y el IVA del DTE.")
+    bridge, payable = _invoice_accounts(provider)
+    settlements = list(invoiceable_settlements(provider, year, month).select_for_update())
+    if not settlements:
+        raise ValidationError("No hay abonos confirmados sin facturar en ese mes.")
+    commission = sum((s.commission_amount for s in settlements), ZERO)
+
+    supplier = provider.supplier
+    product = provider.commission_product
+    order = PurchaseOrder.objects.create(
+        supplier=supplier,
+        date=invoice_date,
+        notes=f"Comisiones {provider.name} {month:02d}/{year}",
+        payment_method=PurchaseOrder.PaymentMethod.CREDIT,
+    )
+    tax_rate = (total_tax * 100 / total_net).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    PurchaseLine.objects.create(
+        order=order,
+        product=product,
+        quantity=1,
+        unit_cost=total_net,
+        tax_rate=tax_rate,
+        uom=product.uom,
+    )
+    PurchaseOrderService().confirm(order, user=user)
+    order.refresh_from_db()
+    if order.total_tax != total_tax:
+        raise ValidationError(
+            f"El IVA del DTE (${total_tax}) no corresponde a una tasa sobre el neto "
+            f"(${order.total_tax} al {tax_rate} %). Revise los montos."
+        )
+    _receive_commission(order, invoice_date)
+    invoice = BillingService.create_purchase_bill(
+        order,
+        supplier_invoice_number=number,
+        date=invoice_date,
+        document_attachment=document_attachment,
+    )
+
+    doc_ref = invoice.display_id
+    entry = JournalEntryService.create_entry(
+        {
+            "date": invoice_date,
+            "description": GlosaBuilder.build(
+                GlosaBuilder.TRASPASO_CONCILIACION, doc_ref, provider.name, commission
+            ),
+            "reference": f"COM-TERM-{invoice.id}",
+            "status": JournalEntry.State.DRAFT,
+            "is_manual": False,
+            "source_content_type": invoice_content_type(),
+            "source_object_id": invoice.id,
+        },
+        [
+            {
+                "account": payable,
+                "debit": commission,
+                "credit": ZERO,
+                "partner": supplier,
+                "partner_name": supplier.name,
+                "label": GlosaBuilder.item(Roles.CXP, "Comisiones descontadas", doc_ref),
+            },
+            {
+                "account": bridge,
+                "debit": ZERO,
+                "credit": commission,
+                "label": GlosaBuilder.item(Roles.COMISION, "Puente", doc_ref),
+            },
+        ],
+    )
+    JournalEntryService.post_entry(entry)
+    TerminalSettlement.objects.filter(pk__in=[s.pk for s in settlements]).update(
+        supplier_invoice=invoice, invoice_entry=entry, updated_at=timezone.now()
+    )
+    return invoice
+
+
+def create_commission_invoice_from_request(data: dict, user) -> dict:
+    """Crea la factura desde los datos validados del DTE y resume el cuadre."""
+    invoice = create_commission_invoice(
+        data["provider"],
+        data["year"],
+        data["month"],
+        number=data["number"],
+        invoice_date=data["date"],
+        total_net=data["total_net"],
+        total_tax=data["total_tax"],
+        user=user,
+        document_attachment=data.get("document_attachment"),
+    )
+    settlements = TerminalSettlement.objects.filter(supplier_invoice=invoice)
+    commission = sum(settlements.values_list("commission_amount", flat=True), ZERO)
+    return {
+        "invoice_id": invoice.id,
+        "number": invoice.number,
+        "settlements": settlements.count(),
+        "commission": str(commission),
+        "difference": str(invoice.total - commission),
+    }
+
+
+def invoice_content_type():
+    from django.contrib.contenttypes.models import ContentType
+
+    from billing.models import Invoice
+
+    return ContentType.objects.get_for_model(Invoice)
+
+
+def release_commission_invoice(invoice, user=None, reason: str = "") -> None:
+    """Al anular la factura de comisiones: anula la recepción automática de su orden,
+    revierte la cancelación de la puente y suelta sus abonos, que vuelven a poder
+    facturarse. No hace nada con otras facturas."""
+    from accounting.models import JournalEntry
+    from accounting.services import JournalEntryService
+    from purchasing.models import PurchaseReceipt
+    from purchasing.services import PurchasingService
+
+    rows = list(
+        TerminalSettlement.objects.filter(supplier_invoice=invoice).values_list(
+            "pk", "invoice_entry"
+        )
+    )
+    if not rows:
+        return
+    if invoice.purchase_order_id:
+        receipts = invoice.purchase_order.receipts.filter(status=PurchaseReceipt.Status.CONFIRMED)
+        for receipt in receipts:
+            PurchasingService.annul_receipt(receipt, user=user, reason=reason)
+    for entry in JournalEntry.objects.filter(pk__in={e for _, e in rows if e}):
+        JournalEntryService.reverse_entry(
+            entry,
+            description=f"Anulación de la factura de comisiones {invoice.number}",
+            allow_automatic=True,
+        )
+    TerminalSettlement.objects.filter(pk__in=[pk for pk, _ in rows]).update(
+        supplier_invoice=None, invoice_entry=None, updated_at=timezone.now()
+    )
+
+
+def _assert_not_invoiced(settlement: TerminalSettlement) -> None:
+    if settlement.supplier_invoice_id:
+        raise ValidationError(
+            "El abono ya está en una factura de comisiones: anule esa factura antes."
+        )

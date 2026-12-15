@@ -56,6 +56,7 @@ export const terminalSettlementEntity = defineEntity<TerminalSettlement>()((f) =
                 : { status: "clean", label: "—", intent: "neutral" }),
             { label: "Ajustes" },
         ),
+        invoice: f.code((s) => s.supplier_invoice_number ?? "", { label: "Factura", sortable: false }),
         status: f.status((s) => terminalSettlementStatus(s.status), { label: "Estado" }),
     },
     query: {
@@ -86,7 +87,7 @@ export const terminalSettlementViews = terminalSettlementEntity.views({
     table: {
         columns: [
             "code", "settlementDate", "externalId", "provider", "source", "salesCount",
-            "grossAmount", "commissionAmount", "netAmount", "completeness", "openAdjustments", "status",
+            "grossAmount", "commissionAmount", "netAmount", "completeness", "openAdjustments", "invoice", "status",
         ],
         primary: "code",
     },
