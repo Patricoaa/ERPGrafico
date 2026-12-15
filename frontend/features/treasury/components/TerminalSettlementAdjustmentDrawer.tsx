@@ -1,17 +1,15 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
-import { Ban, FileText, RotateCcw, Undo2 } from "lucide-react"
-import { ActionConfirmModal, FormStack, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
+import type { ReactNode } from "react"
+import { FileText, RotateCcw, Undo2 } from "lucide-react"
+import { FormStack, toDrawerItems, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
-import { useAuth } from "@/contexts/AuthContext"
-import {
-    useTerminalSettlementAdjustment, useTerminalSettlementAdjustmentMutations, useTerminalSettlementMutations,
-} from "../hooks/useTerminalSettlements"
+import { useTerminalSettlementAdjustment } from "../hooks/useTerminalSettlements"
+import { useTerminalSettlementAdjustmentRecordActions } from "../hooks/useTerminalSettlementAdjustmentRecordActions"
+import { terminalSettlementAdjustmentActions } from "../terminalSettlementAdjustmentActions"
 import type { TerminalSettlementAdjustment } from "../types"
 import { TERMINAL_ADJUSTMENT_KIND_LABELS, terminalAdjustmentStatus } from "../entity-view/terminalSettlementAdjustment.entity"
-import { ResolveReversedSaleModal } from "./ResolveReversedSaleModal"
 
 export interface TerminalSettlementAdjustmentDrawerProps {
     id: number | null
@@ -33,45 +31,13 @@ const HOW_TO: Record<TerminalSettlementAdjustment["kind"], string> = {
  */
 export function TerminalSettlementAdjustmentDrawer({ id, open, onOpenChange }: TerminalSettlementAdjustmentDrawerProps) {
     const { adjustment, isLoading, isError } = useTerminalSettlementAdjustment(id)
-    const { dismissAdjustment, isDismissing } = useTerminalSettlementAdjustmentMutations()
-    const { reopenSettlement, isReopening } = useTerminalSettlementMutations()
-    const { can } = useAuth()
-    const [resolveOpen, setResolveOpen] = useState(false)
-    const [reopenOpen, setReopenOpen] = useState(false)
-    const [dismissOpen, setDismissOpen] = useState(false)
+    const { ctx, dialogs } = useTerminalSettlementAdjustmentRecordActions()
 
-    const isOpen = adjustment?.status === "OPEN"
-    const canResolve = can("treasury.resolve_terminalsettlementadjustment")
-    const canReopen = can("treasury.reopen_terminalsettlement")
-
-    const primaryAction = adjustment && isOpen
-        ? adjustment.kind === "LATE_PAYOUT"
-            ? {
-                id: "reopen",
-                label: "Reabrir abono",
-                icon: RotateCcw,
-                onClick: () => setReopenOpen(true),
-                disabled: !canReopen || isReopening || adjustment.settlement_status !== "CONFIRMED",
-                disabledReason: !canReopen ? "No tienes permiso para reabrir abonos" : "El abono ya no está confirmado",
-            }
-            : {
-                id: "resolve",
-                label: "Registrar descuento",
-                icon: Undo2,
-                onClick: () => setResolveOpen(true),
-                disabled: !canResolve,
-                disabledReason: "No tienes permiso para resolver ajustes",
-            }
-        : null
-    const actions = adjustment && isOpen ? [{
-        id: "dismiss",
-        label: "Descartar ajuste",
-        icon: Ban,
-        destructive: true,
-        onClick: () => setDismissOpen(true),
-        disabled: !canResolve || isDismissing,
-        disabledReason: "No tienes permiso para resolver ajustes",
-    }] : []
+    // Same definition as the row's menu (ADR-0171): the resolving action is primary, dismissing goes to the ⋮.
+    const items = adjustment ? toDrawerItems(terminalSettlementAdjustmentActions.structured(adjustment, ctx)) : []
+    const primary = items.find((i) => i.id === "reopen" || i.id === "post")
+    const primaryAction = primary ? { ...primary, icon: primary.id === "reopen" ? RotateCcw : Undo2 } : null
+    const actions = items.filter((i) => i !== primary)
 
     return (
         <>
@@ -100,47 +66,7 @@ export function TerminalSettlementAdjustmentDrawer({ id, open, onOpenChange }: T
                 />
             </EntityDrawer>
 
-            {adjustment && adjustment.kind === "REVERSED_SALE" && isOpen && (
-                <ResolveReversedSaleModal adjustment={adjustment} open={resolveOpen} onOpenChange={setResolveOpen} />
-            )}
-            {adjustment && (
-                <>
-                    <ActionConfirmModal
-                        open={reopenOpen}
-                        onOpenChange={setReopenOpen}
-                        title={`Reabrir abono ${adjustment.settlement_display_id}`}
-                        description="Se anula el ingreso al banco y se revierte el asiento; el abono vuelve a borrador, se recalcula con lo que informa TUU y hay que confirmarlo de nuevo."
-                        variant="warning"
-                        confirmText="Reabrir abono"
-                        requireReason
-                        onConfirm={async (reason) => {
-                            setReopenOpen(false)
-                            try {
-                                await reopenSettlement({ id: adjustment.settlement, reason: reason ?? "" })
-                            } catch {
-                                // The hook toasts the error.
-                            }
-                        }}
-                    />
-                    <ActionConfirmModal
-                        open={dismissOpen}
-                        onOpenChange={setDismissOpen}
-                        title={`Descartar ${adjustment.display_id}`}
-                        description="El ajuste se cierra sin contabilidad. Indique por qué."
-                        variant="destructive"
-                        confirmText="Descartar ajuste"
-                        requireReason
-                        onConfirm={async (reason) => {
-                            setDismissOpen(false)
-                            try {
-                                await dismissAdjustment({ id: adjustment.id, notes: reason ?? "" })
-                            } catch {
-                                // The hook toasts the error.
-                            }
-                        }}
-                    />
-                </>
-            )}
+            {dialogs}
         </>
     )
 }

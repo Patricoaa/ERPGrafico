@@ -924,6 +924,7 @@ export interface TerminalSettlementAdjustmentFilters {
     status?: TerminalSettlementAdjustmentStatus
     kind?: TerminalSettlementAdjustmentKind
     settlement?: number
+    ordering?: string
     page?: number
     page_size?: number
 }
@@ -940,6 +941,7 @@ export interface TerminalSettlementFilters {
     source?: TerminalSettlementSource
     date_from?: string
     date_to?: string
+    ordering?: string
     page?: number
     page_size?: number
 }

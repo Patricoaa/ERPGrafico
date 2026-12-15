@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { useTerminalSettlementAdjustments } from "../hooks/useTerminalSettlements"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
+import { useTerminalSettlementAdjustmentRecordActions } from "../hooks/useTerminalSettlementAdjustmentRecordActions"
+import { terminalSettlementAdjustmentActions } from "../terminalSettlementAdjustmentActions"
 import {
     terminalSettlementAdjustmentEntity, terminalSettlementAdjustmentViews,
 } from "../entity-view/terminalSettlementAdjustment.entity"
@@ -29,6 +31,7 @@ function toAdjustmentFilters(params: Record<string, string>): TerminalSettlement
         provider: toId(params.provider),
         status: isStatus(params.status) ? params.status : undefined,
         kind: isKind(params.kind) ? params.kind : undefined,
+        ordering: params.ordering || undefined,
     }
 }
 
@@ -43,6 +46,8 @@ export function TerminalSettlementAdjustmentsView() {
     const { search } = query
     const filters = useMemo(() => toAdjustmentFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsettlementadjustment")
+    const recordActions = useTerminalSettlementAdjustmentRecordActions()
+    const rowActions = useMemo(() => terminalSettlementAdjustmentActions.forCollection(recordActions.ctx), [recordActions.ctx])
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
     const { page, adjustments, isLoading, isRefetching, isError, refetch } = useTerminalSettlementAdjustments({
@@ -56,13 +61,14 @@ export function TerminalSettlementAdjustmentsView() {
         { rows: adjustments, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
         {
             pagination: { mode: "server", state: pageState, onChange: setPageState },
+            sorting: query.sorting,
             rowTone: (a) => (a.status === "OPEN" ? "attention" : a.status === "DISMISSED" ? "muted" : null),
         },
     )
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
-            <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange}>
+            <Collection.Root collection={collection} query={query} selection="bulk" view={view} onViewChange={onViewChange} actions={rowActions}>
                 <Collection.Toolbar />
                 <Collection.View
                     table={terminalSettlementAdjustmentViews.table}
@@ -71,7 +77,9 @@ export function TerminalSettlementAdjustmentsView() {
                     emptyDescription="Aquí aparecen los pagos que TUU informa después de confirmar un abono y las ventas anuladas tras abonarse."
                     onResetFilters={search.clearAll}
                 />
+                <Collection.BulkBar actions={recordActions.bulkActions} />
             </Collection.Root>
+            {recordActions.dialogs}
         </div>
     )
 }

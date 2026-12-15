@@ -40,24 +40,24 @@ const negative = (amount: string | null): number | null =>
 export const terminalSettlementEntity = defineEntity<TerminalSettlement>()((f) => ({
     label: "treasury.terminalsettlement",
     fields: {
-        code: f.code("display_id", { label: "Abono" }),
-        externalId: f.code("external_id", { label: "ID TUU" }),
-        settlementDate: f.date("settlement_date", { label: "Fecha" }),
-        provider: f.text("provider_name", { label: "Proveedor" }),
-        source: f.text((s) => TERMINAL_SETTLEMENT_SOURCE_LABELS[s.source], { label: "Origen" }),
-        salesCount: f.number("sales_count", { label: "Ventas" }),
-        grossAmount: f.money("gross_amount", { label: "Bruto" }),
-        commissionAmount: f.money((s) => negative(s.commission_amount), { label: "Comisión" }),
-        netAmount: f.money("net_amount", { label: "Depósito" }),
+        code: f.code("display_id", { label: "Abono", orderBy: "external_id" }),
+        externalId: f.code("external_id", { label: "ID TUU", orderBy: "external_id" }),
+        settlementDate: f.date("settlement_date", { label: "Fecha", orderBy: "settlement_date" }),
+        provider: f.text("provider_name", { label: "Proveedor", orderBy: "provider__name" }),
+        source: f.text((s) => TERMINAL_SETTLEMENT_SOURCE_LABELS[s.source], { label: "Origen", orderBy: "source" }),
+        salesCount: f.number("sales_count", { label: "Ventas", orderBy: "sales_count" }),
+        grossAmount: f.money("gross_amount", { label: "Bruto", orderBy: "gross_amount" }),
+        commissionAmount: f.money((s) => negative(s.commission_amount), { label: "Comisión", orderBy: "commission_amount" }),
+        netAmount: f.money("net_amount", { label: "Depósito", orderBy: "net_amount" }),
         completeness: f.status((s) => terminalSettlementCompleteness(s), { label: "Datos" }),
         openAdjustments: f.status(
             (s): StatusValue => (s.open_adjustments > 0
                 ? { status: "adjustments", label: `${s.open_adjustments} ajuste${s.open_adjustments === 1 ? "" : "s"}`, intent: "warning" }
                 : { status: "clean", label: "—", intent: "neutral" }),
-            { label: "Ajustes" },
+            { label: "Ajustes", orderBy: "open_adjustments" },
         ),
         invoice: f.code((s) => s.supplier_invoice_number ?? "", { label: "Factura", sortable: false }),
-        status: f.status((s) => terminalSettlementStatus(s.status), { label: "Estado" }),
+        status: f.status((s) => terminalSettlementStatus(s.status), { label: "Estado", orderBy: "status" }),
     },
     query: {
         search: false,
@@ -75,6 +75,7 @@ export const terminalSettlementEntity = defineEntity<TerminalSettlement>()((f) =
                 ],
             },
         },
+        sort: { fields: ["settlementDate", "provider", "source", "salesCount", "grossAmount", "commissionAmount", "netAmount", "openAdjustments", "status"] },
         views: [
             { id: "all", label: "Todos" },
             { id: "draft", label: "Por confirmar", filters: { status: "DRAFT" } },

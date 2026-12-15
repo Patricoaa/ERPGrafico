@@ -1711,6 +1711,44 @@ def _with_open_adjustments(qs):
     return qs.annotate(open_adjustments=Count("adjustments", filter=Q(adjustments__status="OPEN")))
 
 
+def _ordered(qs, ordering: str | None, allowed: set[str]):
+    """Aplica ``?ordering=a,-b`` solo con campos permitidos y desempata por id; sin orden válido
+    deja el del modelo (el cliente manda ``<clave>,id``, igual que el catálogo de productos)."""
+    keys = [k.strip() for k in (ordering or "").split(",") if k.strip()]
+    keys = [k for k in keys if k.lstrip("-") in allowed]
+    if not keys:
+        return qs
+    if not any(k.lstrip("-") == "id" for k in keys):
+        keys.append("id")
+    return qs.order_by(*keys)
+
+
+_SETTLEMENT_ORDERING = {
+    "id",
+    "external_id",
+    "settlement_date",
+    "provider__name",
+    "source",
+    "sales_count",
+    "gross_amount",
+    "commission_amount",
+    "net_amount",
+    "open_adjustments",
+    "status",
+}
+_ADJUSTMENT_ORDERING = {
+    "id",
+    "created_at",
+    "kind",
+    "provider__name",
+    "settlement__external_id",
+    "payout__sale__transaction_at",
+    "amount",
+    "applied_settlement__external_id",
+    "status",
+}
+
+
 def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]:
     qs = _with_open_adjustments(
         TerminalSettlement.objects.select_related("provider", "supplier_invoice")
@@ -1725,7 +1763,7 @@ def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]
         qs = qs.filter(settlement_date__gte=filters["date_from"])
     if filters.get("date_to"):
         qs = qs.filter(settlement_date__lte=filters["date_to"])
-    return qs
+    return _ordered(qs, filters.get("ordering"), _SETTLEMENT_ORDERING)
 
 
 def terminal_settlement_detail_queryset() -> QuerySet[TerminalSettlement]:
@@ -1766,7 +1804,7 @@ def terminal_settlement_adjustments_queryset(filters: dict):
     for key in ("status", "kind"):
         if filters.get(key):
             qs = qs.filter(**{key: filters[key]})
-    return qs
+    return _ordered(qs, filters.get("ordering"), _ADJUSTMENT_ORDERING)
 
 
 def unsettled_terminal_sales_queryset(provider_id: int, date_from=None, date_to=None):

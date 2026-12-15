@@ -255,6 +255,23 @@ def test_cancel_manual_draft_discards_its_payouts(provider, user):
 # ── API ──────────────────────────────────────────────────────────────────────
 
 
+def test_api_list_orders_by_whitelisted_columns(provider, user):
+    client = APIClient()
+    client.force_authenticate(user)
+    _sale(provider, "a", 1600, 93, [_rec("100", 1600)])
+    _sale(provider, "b", 3200, 107, [_rec("200", 3200)])
+    rebuild_settlements(provider)
+    url = "/api/treasury/terminal-settlements/"
+
+    def ids(ordering):
+        return [r["external_id"] for r in client.get(url, {"ordering": ordering}).json()["results"]]
+
+    assert ids("gross_amount,id") == ["100", "200"]
+    assert ids("-gross_amount,id") == ["200", "100"]
+    # Un campo fuera de la lista se ignora (no hay 500 ni filtración de columnas).
+    assert sorted(ids("notes")) == ["100", "200"]
+
+
 def test_api_confirm_cancel_manual_and_unsettled(
     provider, user, django_capture_on_commit_callbacks
 ):

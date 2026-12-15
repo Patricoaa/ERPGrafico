@@ -2127,6 +2127,7 @@ class TerminalSettlementFilterSerializer(serializers.Serializer):
     source = serializers.ChoiceField(choices=TerminalSettlement.Source.choices, required=False)
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
+    ordering = serializers.CharField(required=False, allow_blank=True, max_length=200)
 
 
 class TerminalSettlementSerializer(serializers.ModelSerializer):
@@ -2294,6 +2295,7 @@ class TerminalSettlementAdjustmentFilterSerializer(serializers.Serializer):
         choices=TerminalSettlementAdjustment.Kind.choices, required=False
     )
     settlement = serializers.IntegerField(required=False)
+    ordering = serializers.CharField(required=False, allow_blank=True, max_length=200)
 
 
 class TerminalSettlementAdjustmentSerializer(serializers.ModelSerializer):

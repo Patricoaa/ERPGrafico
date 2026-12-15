@@ -8,6 +8,8 @@ import { ToolbarCreateButton } from "@/components/shared"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useTerminalSettlements } from "../hooks/useTerminalSettlements"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
+import { useTerminalSettlementRecordActions } from "../hooks/useTerminalSettlementRecordActions"
+import { terminalSettlementActions } from "../terminalSettlementActions"
 import { terminalSettlementEntity, terminalSettlementViews } from "../entity-view/terminalSettlement.entity"
 import type { TerminalSettlementFilters, TerminalSettlementSource, TerminalSettlementStatus } from "../types"
 import { CommissionInvoiceModal } from "./CommissionInvoiceModal"
@@ -33,6 +35,7 @@ function toSettlementFilters(params: Record<string, string>): TerminalSettlement
         provider: toId(params.provider),
         status: isStatus(params.status) ? params.status : undefined,
         source: isSource(params.source) ? params.source : undefined,
+        ordering: params.ordering || undefined,
     }
 }
 
@@ -41,6 +44,8 @@ export function TerminalSettlementsView() {
     const [manualOpen, setManualOpen] = useState(false)
     const [invoiceOpen, setInvoiceOpen] = useState(false)
     const { openEntity } = useGlobalModalActions()
+    const recordActions = useTerminalSettlementRecordActions()
+    const rowActions = useMemo(() => terminalSettlementActions.forCollection(recordActions.ctx), [recordActions.ctx])
 
     const { providers } = useTerminalProviders()
     const providerOptions = useMemo(
@@ -64,6 +69,7 @@ export function TerminalSettlementsView() {
         { rows: settlements, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
         {
             pagination: { mode: "server", state: pageState, onChange: setPageState },
+            sorting: query.sorting,
             rowTone: (s) => (s.status === "CANCELLED" ? "muted" : s.status === "DRAFT" && s.is_complete ? "attention" : null),
         },
     )
@@ -84,7 +90,7 @@ export function TerminalSettlementsView() {
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
-            <Collection.Root collection={collection} query={query} view={view} onViewChange={onViewChange}>
+            <Collection.Root collection={collection} query={query} selection="bulk" view={view} onViewChange={onViewChange} actions={rowActions}>
                 <Collection.Toolbar action={toolbarActions} />
                 <Collection.View
                     table={terminalSettlementViews.table}
@@ -94,7 +100,9 @@ export function TerminalSettlementsView() {
                     emptyAction={manualAction}
                     onResetFilters={search.clearAll}
                 />
+                <Collection.BulkBar actions={recordActions.bulkActions} />
             </Collection.Root>
+            {recordActions.dialogs}
 
             <ManualTerminalSettlementModal
                 open={manualOpen}
