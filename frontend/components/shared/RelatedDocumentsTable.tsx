@@ -96,6 +96,8 @@ export const RELATED_ROLE_LABELS: Record<string, string> = {
     inventory_document: "Documento de inventario",
     journal_entry: "Asiento contable",
     source_document: "Documento origen",
+    fiscal_match: "Cuadre",
+    import_run: "Importación",
     return: "Devolución",
     reverses: "Revierte a",
     reversal: "Reversión",

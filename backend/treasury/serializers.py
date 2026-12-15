@@ -22,6 +22,7 @@ from .models import (
     ReconciliationSettings,
     TerminalSale,
     TerminalSyncRun,
+    TerminalSyncRunSale,
     TerminalSyncSettings,
     TreasuryAccount,
     TreasuryMovement,
@@ -2079,6 +2080,7 @@ class TerminalSyncRunSerializer(serializers.ModelSerializer):
         model = TerminalSyncRun
         fields = [
             "id",
+            "display_id",
             "provider",
             "provider_name",
             "trigger",
@@ -2103,6 +2105,26 @@ class TerminalSyncRunSerializer(serializers.ModelSerializer):
         return (user.get_full_name() or user.username) if user else None
 
 
+class TerminalSyncRunSaleSerializer(serializers.ModelSerializer):
+    """Fila de «Detalle» de una importación. ``id`` es el de la venta, que es lo que se abre."""
+
+    id = serializers.IntegerField(source="sale_id", read_only=True)
+    display_id = serializers.CharField(source="sale.display_id", read_only=True)
+    transaction_at = serializers.DateTimeField(source="sale.transaction_at", read_only=True)
+    total_amount = serializers.DecimalField(
+        source="sale.total_amount", max_digits=14, decimal_places=0, read_only=True
+    )
+
+    class Meta:
+        model = TerminalSyncRunSale
+        fields = ["id", "display_id", "transaction_at", "total_amount", "outcome"]
+        read_only_fields = fields
+
+
+class TerminalSyncRunSaleFilterSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=TerminalSyncRunSale.Outcome.choices, required=False)
+
+
 class TerminalSaleListSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.name", read_only=True)
     device_name = serializers.CharField(source="device.name", read_only=True, default=None)
@@ -2114,6 +2136,7 @@ class TerminalSaleListSerializer(serializers.ModelSerializer):
         model = TerminalSale
         fields = [
             "id",
+            "display_id",
             "provider",
             "provider_name",
             "device",

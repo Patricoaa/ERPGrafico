@@ -8,12 +8,6 @@ const m = vi.hoisted(() => ({
     sale: undefined as unknown,
     isError: false,
     requestedIds: [] as (number | null)[],
-    openEntity: vi.fn(),
-}))
-
-vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),
-    useGlobalModals: () => ({ openEntity: m.openEntity }),
 }))
 
 vi.mock("../../hooks/useTerminalSales", () => ({
@@ -39,7 +33,7 @@ import { TerminalSaleDrawer } from "../TerminalSaleDrawer"
 const render = (ui: React.ReactElement) => rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
 const sale: TerminalSaleDetail = {
-    id: 9, provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
+    id: 9, display_id: "TCV-13347", provider: 1, provider_name: "TUU Local", device: null, device_name: null, serial_number: "SN1",
     sale_id: "13347", sequence_number: "", location_id: "", transaction_at: "2026-11-12T10:00:00-03:00",
     status: "COMPLETED", raw_status: "Completed", payment_type: "CASH", document_type: 39, document_type_label: "Boleta Electrónica", dte_type: "BOLETA",
     instance: null, card_brand: "", card_issuer: "", installment_count: null, currency: "CLP",
@@ -55,7 +49,6 @@ beforeEach(() => {
     m.sale = sale
     m.isError = false
     m.requestedIds = []
-    m.openEntity.mockReset()
 })
 
 describe("TerminalSaleDrawer", () => {
@@ -63,19 +56,21 @@ describe("TerminalSaleDrawer", () => {
         render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
         expect(m.requestedIds).toContain(9)
         expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Detalle", "Relaciones"])
-        expect(screen.getByText("Venta 13347")).toBeInTheDocument()
+        expect(screen.getByText("TCV-13347")).toBeInTheDocument()
     })
 
-    it("Detalle muestra los campos, ítems, abonos y los datos originales plegados", async () => {
+    it("Detalle muestra montos, estado, ítems y abonos, con los datos técnicos plegados", async () => {
         render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
-        expect(screen.getByText("cash:13347")).toBeInTheDocument()
+        expect(screen.getByRole("group", { name: "Montos de la venta" })).toBeInTheDocument()
         expect(screen.getByText("39 · Boleta Electrónica")).toBeInTheDocument()
-        expect(screen.getByText("Tipo DTE (ERP)")).toBeInTheDocument()
-        expect(screen.getByText("BOLETA")).toBeInTheDocument()
         expect(screen.getByText("Ítems")).toBeInTheDocument()
         expect(screen.getByText("Abonos (conciliaciones)")).toBeInTheDocument()
+        expect(screen.queryByText("cash:13347")).not.toBeInTheDocument()
         expect(screen.queryByText(/"saleId": "13347"/)).not.toBeInTheDocument()
         await userEvent.click(screen.getByRole("button", { name: /Mostrar/ }))
+        expect(screen.getByText("cash:13347")).toBeInTheDocument()
+        expect(screen.getByText("Tipo DTE (ERP)")).toBeInTheDocument()
+        expect(screen.getByText("BOLETA")).toBeInTheDocument()
         expect(screen.getByText(/"saleId": "13347"/)).toBeInTheDocument()
     })
 
@@ -93,19 +88,16 @@ describe("TerminalSaleDrawer", () => {
     })
 
     describe("Cuadre", () => {
-        it("con grupo muestra su estado y «Ver cuadre» abre tax.fiscalmatch", async () => {
+        it("muestra el estado del grupo sin botón: la ficha del cuadre se abre desde Relaciones", () => {
             m.sale = { ...sale, fiscal_match: { id: 31, status: "MATCHED", status_display: "Cuadrado" } }
             render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
             expect(screen.getByText("Cuadrado")).toBeInTheDocument()
-            expect(screen.getByRole("button", { name: "Ver cuadre" })).toHaveAttribute("type", "button")
-            await userEvent.click(screen.getByRole("button", { name: "Ver cuadre" }))
-            expect(m.openEntity).toHaveBeenCalledWith("tax.fiscalmatch", 31)
+            expect(screen.queryByRole("button", { name: "Ver cuadre" })).not.toBeInTheDocument()
         })
 
-        it("sin grupo muestra «Sin evaluar» y no ofrece «Ver cuadre»", () => {
+        it("sin grupo muestra «Sin evaluar»", () => {
             render(<TerminalSaleDrawer id={9} open onOpenChange={vi.fn()} />)
             expect(screen.getByText("Sin evaluar")).toBeInTheDocument()
-            expect(screen.queryByRole("button", { name: "Ver cuadre" })).not.toBeInTheDocument()
         })
 
         it("ya no ofrece vincular a mano ni muestra candidatos (eso vive en la ficha del grupo)", () => {

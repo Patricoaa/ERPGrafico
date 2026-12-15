@@ -67,6 +67,8 @@ class EntityPrefix(StrEnum):
     CARD_PURCHASE_INSTALLMENT = "CPI"
     CARD_PENDING_CHARGE = "CHG"
     TERMINAL_BATCH = "LOT"
+    TERMINAL_SALE = "TCV"
+    TERMINAL_SYNC_RUN = "SYNC"
     TRANSFER = "TRF"
 
     # ── Accounting ─────────────────────────────────────────────────────
@@ -115,4 +117,4 @@ class EntityPrefix(StrEnum):
 def fmt_seq_num(n) -> str:
     """Strip leading zeros from a stored sequence number (e.g. '000042' → '42')."""
     s = str(n)
-    return s.lstrip('0') or '0'
+    return s.lstrip("0") or "0"

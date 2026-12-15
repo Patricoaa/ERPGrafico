@@ -3967,6 +3967,12 @@ class TerminalSyncRun(TimeStampedModel):
     def __str__(self):
         return f"Sync {self.provider_id} {self.start_date}..{self.end_date} [{self.status}]"
 
+    @property
+    def display_id(self) -> str:
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.TERMINAL_SYNC_RUN}-{self.id}"
+
 
 class TerminalSyncPayload(TimeStampedModel):
     """Respuesta cruda del proveedor, conservada para auditoría y reproceso."""
@@ -3997,6 +4003,43 @@ class TerminalSyncPayload(TimeStampedModel):
 
     def __str__(self):
         return f"Payload {self.report} {self.chunk_start}..{self.chunk_end} p{self.page}"
+
+
+class TerminalSyncRunSale(TimeStampedModel):
+    """Qué hizo una importación con cada venta que trajo.
+
+    ``TerminalSale`` solo recuerda la primera y la última ejecución que la vio. Las ejecuciones
+    anteriores a esta tabla no tienen filas.
+    """
+
+    class Outcome(models.TextChoices):
+        CREATED = "CREATED", _("Nueva")
+        UPDATED = "UPDATED", _("Actualizada")
+        UNCHANGED = "UNCHANGED", _("Sin cambios")
+
+    run = models.ForeignKey(
+        TerminalSyncRun,
+        on_delete=models.CASCADE,
+        related_name="run_sales",
+        verbose_name=_("Ejecución"),
+    )
+    sale = models.ForeignKey(
+        "treasury.TerminalSale",
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("Venta"),
+    )
+    outcome = models.CharField(_("Resultado"), max_length=10, choices=Outcome.choices)
+
+    class Meta:
+        verbose_name = _("Venta de una Ejecución")
+        verbose_name_plural = _("Ventas de una Ejecución")
+        constraints = [
+            models.UniqueConstraint(fields=["run", "sale"], name="uniq_terminalsyncrunsale"),
+        ]
+
+    def __str__(self):
+        return f"{self.run_id}·{self.sale_id} {self.outcome}"
 
 
 class TerminalSale(TimeStampedModel):
@@ -4127,6 +4170,17 @@ class TerminalSale(TimeStampedModel):
 
     def __str__(self):
         return f"Venta {self.sale_id} ({self.serial_number})"
+
+    @property
+    def display_id(self) -> str:
+        """Código con el ID de venta de TUU.
+
+        Una venta con tarjeta que solo viene en el reporte general no trae ``saleId``: se usa el
+        número de secuencia, mucho más largo, que no se confunde con un ID de venta.
+        """
+        from core.prefix_registry import EntityPrefix
+
+        return f"{EntityPrefix.TERMINAL_SALE}-{self.sale_id or self.sequence_number}"
 
     @property
     def document_type_label(self) -> str:

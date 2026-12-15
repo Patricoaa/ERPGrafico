@@ -54,6 +54,7 @@ from .selectors import (
     terminal_providers_with_usage,
     terminal_sales_queryset,
     terminal_sales_summary,
+    terminal_sync_run_sales_queryset,
     terminal_sync_runs_queryset,
     treasury_accounts_for_read,
 )
@@ -87,6 +88,8 @@ from .serializers import (
     TerminalSaleListSerializer,
     TerminalSaleSerializer,
     TerminalSyncRunFilterSerializer,
+    TerminalSyncRunSaleFilterSerializer,
+    TerminalSyncRunSaleSerializer,
     TerminalSyncRunSerializer,
     TerminalSyncSettingsSerializer,
     TreasuryAccountSerializer,
@@ -2040,7 +2043,10 @@ class TerminalSyncRunViewSet(
     pagination_class = StandardResultsSetPagination
     queryset = TerminalSyncRun.objects.none()
     serializer_class = TerminalSyncRunSerializer
-    action_permissions = {"sync": "treasury.add_terminalsyncrun"}
+    action_permissions = {
+        "sync": "treasury.add_terminalsyncrun",
+        "sales": ("treasury.view_terminalsyncrun", "treasury.view_terminalsale"),
+    }
 
     def get_queryset(self):
         if self.action != "list":
@@ -2048,6 +2054,15 @@ class TerminalSyncRunViewSet(
         filters = TerminalSyncRunFilterSerializer(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
         return terminal_sync_runs_queryset(filters.validated_data)
+
+    @action(detail=True, methods=["get"])
+    def sales(self, request, pk=None):
+        """Ventas que trajo esta importación: nuevas, actualizadas o sin cambios."""
+        filters = TerminalSyncRunSaleFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        rows = terminal_sync_run_sales_queryset(self.get_object(), filters.validated_data)
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(TerminalSyncRunSaleSerializer(page, many=True).data)
 
     @idempotent_endpoint(scope="treasury.terminal_sync.manual")
     @action(detail=False, methods=["post"])

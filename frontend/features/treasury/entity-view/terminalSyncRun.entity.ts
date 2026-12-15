@@ -47,6 +47,7 @@ const fixed = { sortable: false } as const
 export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
     label: "treasury.terminalsyncrun",
     fields: {
+        code: f.code("display_id", { ...fixed, label: "Importación" }),
         startedAt: f.date("started_at", { ...fixed, label: "Inicio", time: true, relative: true }),
         provider: f.text("provider_name", { ...fixed, label: "Proveedor" }),
         trigger: f.text((r) => TERMINAL_SYNC_TRIGGER_LABELS[r.trigger], { ...fixed, label: "Origen" }),
@@ -77,13 +78,13 @@ export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
 
 export const terminalSyncRunViews = terminalSyncRunEntity.views({
     table: {
-        columns: ["startedAt", "provider", "trigger", "range", "status", "fetched", "created", "updated", "duration", "error"],
-        primary: "startedAt",
+        columns: ["code", "startedAt", "provider", "trigger", "range", "status", "fetched", "created", "updated", "duration", "error"],
+        primary: "code",
     },
     card: {
         rail: { status: (r) => terminalSyncRunStatus(r.status).status },
-        title: "provider",
-        subtitle: ["range", "startedAt"],
+        title: "code",
+        subtitle: ["provider", "range", "startedAt"],
         trailing: ["status"],
         meta: ["trigger", "fetched", "created", "updated", "duration", "error"],
     },

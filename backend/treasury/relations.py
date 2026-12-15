@@ -12,24 +12,41 @@ def _line_detail(line):
 
 
 def _installment_detail(installment):
-    return join(f"Cuota {installment.number}/{installment.loan.term_months}", f"vence {installment.due_date.strftime('%d-%m-%Y')}")
+    return join(
+        f"Cuota {installment.number}/{installment.loan.term_months}",
+        f"vence {installment.due_date.strftime('%d-%m-%Y')}",
+    )
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.treasurymovement", amount_field="amount",
-    detail=lambda m: join(
-        display(m, "movement_type"), display(m, "payment_method"),
-        f"ref. {m.reference or m.transaction_number}" if (m.reference or m.transaction_number) else None,
-    ),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.treasurymovement",
+        amount_field="amount",
+        detail=lambda m: join(
+            display(m, "movement_type"),
+            display(m, "payment_method"),
+            f"ref. {m.reference or m.transaction_number}"
+            if (m.reference or m.transaction_number)
+            else None,
+        ),
+    )
+)
 
 
 @relation_provider("treasury.treasurymovement")
 def treasury_movement_relations(movement):
-    for field, role in (("invoice", "invoice"), ("sale_order", "sale_order"), ("purchase_order", "purchase_order")):
+    for field, role in (
+        ("invoice", "invoice"),
+        ("sale_order", "sale_order"),
+        ("purchase_order", "purchase_order"),
+    ):
         if getattr(movement, f"{field}_id"):
-            yield Link("settlement", "outgoing", role, getattr(movement, field), amount=movement.amount)
-    for allocation in movement.allocations.select_related("invoice", "sale_order", "purchase_order"):
+            yield Link(
+                "settlement", "outgoing", role, getattr(movement, field), amount=movement.amount
+            )
+    for allocation in movement.allocations.select_related(
+        "invoice", "sale_order", "purchase_order"
+    ):
         for field in ("invoice", "sale_order", "purchase_order"):
             target = getattr(allocation, field)
             if target is not None:
@@ -41,26 +58,30 @@ def treasury_movement_relations(movement):
 DocumentTypeRegistry.register(DocumentType(label="treasury.check"))
 DocumentTypeRegistry.register(DocumentType(label="treasury.terminalbatch"))
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.possession",
-    operator_permissions=(POS_OPERATE_PERMISSION,),
-    domain="origin",
-    status_field="status",
-    date_field="opened_at",
-    amount_field=None,
-    detail=lambda s: join(
-        getattr(getattr(s, "terminal", None), "name", None),
-        getattr(getattr(s, "user", None), "get_full_name", lambda: None)(),
-    ),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.possession",
+        operator_permissions=(POS_OPERATE_PERMISSION,),
+        domain="origin",
+        status_field="status",
+        date_field="opened_at",
+        amount_field=None,
+        detail=lambda s: join(
+            getattr(getattr(s, "terminal", None), "name", None),
+            getattr(getattr(s, "user", None), "get_full_name", lambda: None)(),
+        ),
+    )
+)
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.posterminal",
-    domain="origin",
-    status_field=None,
-    amount_field=None,
-    detail=lambda t: join(t.code, t.location if t.location else None),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.posterminal",
+        domain="origin",
+        status_field=None,
+        amount_field=None,
+        detail=lambda t: join(t.code, t.location if t.location else None),
+    )
+)
 
 
 @relation_provider("treasury.possession")
@@ -74,7 +95,14 @@ def pos_session_relations(session):
 
     for order, movements in _collected_elsewhere(session):
         amount = sum(m.amount for m in movements)
-        yield Link("settlement", "outgoing", "pos_collected_sale", order, amount=amount, is_dependency=False)
+        yield Link(
+            "settlement",
+            "outgoing",
+            "pos_collected_sale",
+            order,
+            amount=amount,
+            is_dependency=False,
+        )
 
 
 @relation_provider("treasury.posterminal")
@@ -93,7 +121,13 @@ def treasury_movement_extra_relations(movement):
         if check is not None:
             yield Link("association", "incoming", role, check, is_dependency=False)
     if movement.terminal_batch_id:
-        yield Link("association", "incoming", "terminal_batch", movement.terminal_batch, is_dependency=False)
+        yield Link(
+            "association",
+            "incoming",
+            "terminal_batch",
+            movement.terminal_batch,
+            is_dependency=False,
+        )
     if movement.payroll_id:
         yield Link("settlement", "outgoing", "payroll", movement.payroll, amount=movement.amount)
 
@@ -102,49 +136,102 @@ def treasury_movement_extra_relations(movement):
         yield Link("settlement", "incoming", "partner_transaction", ptx, amount=ptx.amount)
         if ptx.partner_id:
             yield Link("association", "incoming", "partner", ptx.partner, is_dependency=False)
-    for dist_pay in movement.profit_distribution_payments.select_related("resolution", "partner").all():
+    for dist_pay in movement.profit_distribution_payments.select_related(
+        "resolution", "partner"
+    ).all():
         if dist_pay.resolution_id:
-            yield Link("settlement", "incoming", "profit_distribution", dist_pay.resolution, amount=dist_pay.amount)
+            yield Link(
+                "settlement",
+                "incoming",
+                "profit_distribution",
+                dist_pay.resolution,
+                amount=dist_pay.amount,
+            )
         if dist_pay.partner_id:
             yield Link("association", "incoming", "partner", dist_pay.partner, is_dependency=False)
 
     # Préstamos bancarios: cuotas, desembolsos y prepagos.
     installment = related_or_none(movement, "installment_payment")
     if installment is not None:
-        yield Link("settlement", "incoming", "bank_loan", installment.loan, amount=movement.amount,
-                   detail=_installment_detail(installment))
+        yield Link(
+            "settlement",
+            "incoming",
+            "bank_loan",
+            installment.loan,
+            amount=movement.amount,
+            detail=_installment_detail(installment),
+        )
     loan_disb = related_or_none(movement, "loan_disbursement")
     if loan_disb is not None:
-        yield Link("association", "incoming", "bank_loan", loan_disb, is_dependency=False, detail="Desembolso")
+        yield Link(
+            "association",
+            "incoming",
+            "bank_loan",
+            loan_disb,
+            is_dependency=False,
+            detail="Desembolso",
+        )
     loan_prepay = related_or_none(movement, "loan_prepayment")
     if loan_prepay is not None:
-        yield Link("settlement", "incoming", "bank_loan", loan_prepay, amount=movement.amount, detail="Prepago total")
+        yield Link(
+            "settlement",
+            "incoming",
+            "bank_loan",
+            loan_prepay,
+            amount=movement.amount,
+            detail="Prepago total",
+        )
 
     # Tarjeta de crédito — compras en cuotas.
     if movement.card_purchase_group_id:
         semantic = "association" if movement.is_installment_interest else "settlement"
-        yield Link(semantic, "incoming", "card_purchase_group", movement.card_purchase_group, amount=movement.amount, is_dependency=False)
+        yield Link(
+            semantic,
+            "incoming",
+            "card_purchase_group",
+            movement.card_purchase_group,
+            amount=movement.amount,
+            is_dependency=False,
+        )
 
     # Tarjeta de crédito — pagos y cargos de estado de cuenta.
     if movement.from_card_statement_id:
-        yield Link("settlement", "outgoing", "card_statement", movement.from_card_statement, amount=movement.amount)
+        yield Link(
+            "settlement",
+            "outgoing",
+            "card_statement",
+            movement.from_card_statement,
+            amount=movement.amount,
+        )
     card_charges = related_or_none(movement, "card_statement_charges")
     if card_charges is not None:
         yield Link("posting", "incoming", "card_statement", card_charges, is_dependency=False)
 
     # Línea de crédito — disposiciones y pagos.
     if movement.credit_line_id:
-        yield Link("association", "incoming", "credit_line", movement.credit_line, is_dependency=False)
+        yield Link(
+            "association", "incoming", "credit_line", movement.credit_line, is_dependency=False
+        )
 
     # Conciliación bancaria — cartola y líneas asociadas (todas las del grupo si hay match).
     if movement.bank_statement_line_id:
         line = movement.bank_statement_line
-        lines = list(line.reconciliation_match.lines.all()) if line.reconciliation_match_id else [line]
+        lines = (
+            list(line.reconciliation_match.lines.all()) if line.reconciliation_match_id else [line]
+        )
         same_statement = sorted(
-            (item for item in lines if item.statement_id == line.statement_id), key=lambda item: item.line_number
+            (item for item in lines if item.statement_id == line.statement_id),
+            key=lambda item: item.line_number,
         )
         detail = "; ".join(_line_detail(item) for item in same_statement)
-        yield Link("association", "incoming", "bank_statement", line.statement, is_dependency=False, detail=detail)
+        yield Link(
+            "association",
+            "incoming",
+            "bank_statement",
+            line.statement,
+            is_dependency=False,
+            detail=detail,
+        )
 
 
 @relation_provider("treasury.check")
@@ -157,48 +244,100 @@ def check_relations(check):
             yield Link("association", "outgoing", role, getattr(check, field), is_dependency=False)
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.terminalsale",
-    date_field="transaction_at",
-    amount_field="total_amount",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.terminalsale",
+        date_field="transaction_at",
+        amount_field="total_amount",
+    )
+)
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.terminalsyncrun",
+        date_field="started_at",
+        amount_field=None,
+        detail=lambda r: join(
+            display(r, "trigger"),
+            f"{r.start_date.strftime('%d-%m-%Y')} a {r.end_date.strftime('%d-%m-%Y')}",
+        ),
+    )
+)
 
 
 @relation_provider("treasury.terminalsale")
 def terminal_sale_relations(sale):
     """Venta sincronizada desde el proveedor del terminal (copia de solo lectura).
 
-    Aún no tiene vínculos tipados con otros documentos, así que no genera relaciones. Se agregarán
-    cuando existan las FKs: la venta o nota de venta que respalda, el movimiento de tesorería
-    (transferencia/abono) que la liquida y el lote de liquidación del terminal que la incluye.
+    El abono aún no es un documento (solo ``settlement_id`` como texto): su vínculo llega con #751.
     """
-    return iter(())
+    if sale.fiscal_match_id:
+        yield Link("reference", "outgoing", "fiscal_match", sale.fiscal_match, is_dependency=False)
+    if sale.matched_movement_id:
+        movement = sale.matched_movement
+        yield Link("settlement", "outgoing", "payment", movement, amount=movement.amount)
+    first, last = sale.first_seen_run_id, sale.last_seen_run_id
+    if first:
+        detail = "Primera y última" if first == last else "Primera"
+        yield Link(
+            "reference",
+            "incoming",
+            "import_run",
+            sale.first_seen_run,
+            is_dependency=False,
+            detail=detail,
+        )
+    if last and last != first:
+        yield Link(
+            "reference",
+            "incoming",
+            "import_run",
+            sale.last_seen_run,
+            is_dependency=False,
+            detail="Última",
+        )
 
 
 @relation_provider("treasury.terminalbatch")
 def terminal_batch_relations(batch):
     for payment in batch.payments.all():
-        yield Link("association", "outgoing", "payment", payment, amount=payment.amount, is_dependency=False)
+        yield Link(
+            "association",
+            "outgoing",
+            "payment",
+            payment,
+            amount=payment.amount,
+            is_dependency=False,
+        )
     if batch.settlement_movement_id:
-        yield Link("settlement", "outgoing", "payment", batch.settlement_movement, amount=batch.settlement_movement.amount)
+        yield Link(
+            "settlement",
+            "outgoing",
+            "payment",
+            batch.settlement_movement,
+            amount=batch.settlement_movement.amount,
+        )
     if batch.supplier_invoice_id:
         yield Link("reference", "outgoing", "invoice", batch.supplier_invoice, is_dependency=False)
     if batch.settlement_journal_entry_id:
         yield Link("posting", "outgoing", "journal_entry", batch.settlement_journal_entry)
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.bankloan",
-    amount_field="principal",
-    status_field="status",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.bankloan",
+        amount_field="principal",
+        status_field="status",
+    )
+)
 
 
 @relation_provider("treasury.bankloan")
 def bank_loan_relations(loan):
     if loan.disbursement_movement_id:
         yield Link(
-            "association", "outgoing", "disbursement",
+            "association",
+            "outgoing",
+            "disbursement",
             loan.disbursement_movement,
             amount=loan.disbursement_movement.amount,
             is_dependency=False,
@@ -208,53 +347,71 @@ def bank_loan_relations(loan):
         payment_movement__isnull=False
     ):
         yield Link(
-            "settlement", "outgoing", "installment_payment",
+            "settlement",
+            "outgoing",
+            "installment_payment",
             installment.payment_movement,
             amount=installment.payment_movement.amount,
             detail=_installment_detail(installment),
         )
     if loan.prepay_movement_id:
         yield Link(
-            "settlement", "outgoing", "prepay",
+            "settlement",
+            "outgoing",
+            "prepay",
             loan.prepay_movement,
             amount=loan.prepay_movement.amount,
             detail="Prepago total",
         )
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.creditcardstatement",
-    amount_field="billed_amount",
-    status_field="status",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.creditcardstatement",
+        amount_field="billed_amount",
+        status_field="status",
+    )
+)
 
 
 @relation_provider("treasury.creditcardstatement")
 def card_statement_relations(stmt):
     if stmt.charges_movement_id:
-        yield Link("posting", "outgoing", "charges_movement", stmt.charges_movement, amount=stmt.charges_movement.amount)
+        yield Link(
+            "posting",
+            "outgoing",
+            "charges_movement",
+            stmt.charges_movement,
+            amount=stmt.charges_movement.amount,
+        )
     for m in stmt.payment_movements.all():
         yield Link("settlement", "outgoing", "payment", m, amount=m.amount)
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.cardpurchasegroup",
-    amount_field="total_amount",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.cardpurchasegroup",
+        amount_field="total_amount",
+    )
+)
 
 
 @relation_provider("treasury.cardpurchasegroup")
 def card_purchase_group_relations(group):
     for m in group.movements.all():
         semantic = "association" if m.is_installment_interest else "settlement"
-        yield Link(semantic, "outgoing", "installment_payment", m, amount=m.amount, is_dependency=False)
+        yield Link(
+            semantic, "outgoing", "installment_payment", m, amount=m.amount, is_dependency=False
+        )
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.creditline",
-    amount_field="credit_limit",
-    status_field="status",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.creditline",
+        amount_field="credit_limit",
+        status_field="status",
+    )
+)
 
 
 @relation_provider("treasury.creditline")
@@ -263,10 +420,12 @@ def credit_line_relations(line):
         yield Link("association", "outgoing", "movement", m, amount=m.amount, is_dependency=False)
 
 
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.bankstatement",
-    status_field="status",
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.bankstatement",
+        status_field="status",
+    )
+)
 
 
 @relation_provider("treasury.bankstatement")
@@ -274,14 +433,27 @@ def bank_statement_relations(statement):
     lines = statement.lines.prefetch_related("matched_movements").order_by("line_number")
     for line in lines:
         for movement in line.matched_movements.all():
-            yield Link("association", "outgoing", "reconciled_movement", movement,
-                       amount=movement.amount, is_dependency=False, detail=_line_detail(line))
+            yield Link(
+                "association",
+                "outgoing",
+                "reconciled_movement",
+                movement,
+                amount=movement.amount,
+                is_dependency=False,
+                detail=_line_detail(line),
+            )
+
 
 # Las cuotas abren el registro al que pertenecen (ADR-0168).
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.loaninstallment", open_as=lambda i: ("treasury.bankloan", i.loan_id),
-))
-DocumentTypeRegistry.register(DocumentType(
-    label="treasury.cardpurchaseinstallment",
-    open_as=lambda i: ("treasury.cardpurchasegroup", i.card_purchase_group_id),
-))
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.loaninstallment",
+        open_as=lambda i: ("treasury.bankloan", i.loan_id),
+    )
+)
+DocumentTypeRegistry.register(
+    DocumentType(
+        label="treasury.cardpurchaseinstallment",
+        open_as=lambda i: ("treasury.cardpurchasegroup", i.card_purchase_group_id),
+    )
+)
