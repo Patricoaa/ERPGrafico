@@ -885,7 +885,11 @@ GET/POST/PATCH/DELETE   /api/treasury/checks/                   cheques (CheckSe
 GET/POST/PATCH/DELETE   /api/treasury/credit-lines/             líneas de crédito (ADR-0049/0050)
 GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
 GET/POST/PATCH/DELETE   /api/treasury/terminal-batches/         lotes de terminal (se retiran en la fase 4 de ADR-0224)
-GET                     /api/treasury/terminal-settlements/     abonos de terminal, solo lectura (ADR-0224); filtros `provider`, `status`
+GET                     /api/treasury/terminal-settlements/     abonos de terminal (ADR-0224); filtros `provider`, `status`, `source`, `date_from`, `date_to`. El detalle agrega `payouts` (pagos de venta), `payment_method`, `journal_entry`, `movement` y quién confirmó/anuló
+POST                    /api/treasury/terminal-settlements/{id}/confirm/   {payment_method?}: borrador completo → asiento (banco + puente de comisión contra CxC del terminal) y movimiento de ingreso. Exige `treasury.confirm_terminalsettlement`; sin método usa la cuenta de depósito del proveedor
+POST                    /api/treasury/terminal-settlements/{id}/cancel/    {reason}: confirmado (motivo obligatorio) o manual en borrador. Anula movimiento y revierte asiento; suelta los pagos. Exige `treasury.cancel_terminalsettlement`
+POST                    /api/treasury/terminal-settlements/manual/         {provider, settlement_date, sales[], commission_amount?, notes?} → 201, borrador `MANUAL`. Exige `treasury.add_terminalsettlement`
+GET                     /api/treasury/terminal-settlements/unsettled-sales/   ventas con tarjeta completadas sin abono vigente; `provider` obligatorio, `date_from`, `date_to`; paginado como `terminal-sales/`
 GET/POST/PATCH/DELETE   /api/treasury/terminal-providers/       proveedores de terminal (lectura: `has_api_key`, `masked_key`, `used_this_month`, ADR-0199)
 DELETE                  /api/treasury/terminal-providers/{id}/api-key/   quita la API key (exige `change_paymentterminalprovider`; el tipo no cambia, ADR-0198)
 GET/POST/PATCH/DELETE   /api/treasury/terminal-devices/         dispositivos de terminal

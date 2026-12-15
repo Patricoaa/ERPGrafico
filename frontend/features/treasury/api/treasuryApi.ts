@@ -42,6 +42,11 @@ import type {
     TerminalSaleFilters,
     TerminalSalesSummary,
     TerminalSalesSummaryFilters,
+    TerminalSettlement,
+    TerminalSettlementDetail,
+    TerminalSettlementFilters,
+    TerminalSettlementManualPayload,
+    UnsettledTerminalSalesFilters,
     TerminalSyncRun,
     TerminalSyncRunSale, TerminalSyncRunSaleFilters, TerminalSyncRunFilters,
     TerminalSyncSettings,
@@ -167,6 +172,38 @@ export const treasuryApi = {
     getTerminalSale: async (id: number): Promise<TerminalSaleDetail> => {
         const { data } = await api.get<TerminalSaleDetail>(`/treasury/terminal-sales/${id}/`)
         return data
+    },
+
+    // ========== Terminal settlements (abonos, ADR-0224) ==========
+
+    getTerminalSettlements: async (params: TerminalSettlementFilters = {}, signal?: AbortSignal): Promise<Page<TerminalSettlement>> => {
+        const response = await api.get('/treasury/terminal-settlements/', { params, signal })
+        return toPage<TerminalSettlement>(response.data, Number(params.page ?? 1), Number(params.page_size ?? 50))
+    },
+
+    getTerminalSettlement: async (id: number): Promise<TerminalSettlementDetail> => {
+        const { data } = await api.get<TerminalSettlementDetail>(`/treasury/terminal-settlements/${id}/`)
+        return data
+    },
+
+    confirmTerminalSettlement: async (id: number, paymentMethod: number | null): Promise<TerminalSettlementDetail> => {
+        const { data } = await api.post<TerminalSettlementDetail>(`/treasury/terminal-settlements/${id}/confirm/`, { payment_method: paymentMethod })
+        return data
+    },
+
+    cancelTerminalSettlement: async (id: number, reason: string): Promise<TerminalSettlementDetail> => {
+        const { data } = await api.post<TerminalSettlementDetail>(`/treasury/terminal-settlements/${id}/cancel/`, { reason })
+        return data
+    },
+
+    createManualTerminalSettlement: async (payload: TerminalSettlementManualPayload): Promise<TerminalSettlementDetail> => {
+        const { data } = await api.post<TerminalSettlementDetail>('/treasury/terminal-settlements/manual/', payload)
+        return data
+    },
+
+    getUnsettledTerminalSales: async (params: UnsettledTerminalSalesFilters, signal?: AbortSignal): Promise<Page<TerminalSale>> => {
+        const response = await api.get('/treasury/terminal-settlements/unsettled-sales/', { params, signal })
+        return toPage<TerminalSale>(response.data, Number(params.page ?? 1), Number(params.page_size ?? 200))
     },
 
     getTerminalSalesSummary: async (params: TerminalSalesSummaryFilters = {}): Promise<TerminalSalesSummary> => {

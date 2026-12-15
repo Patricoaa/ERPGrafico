@@ -865,6 +865,91 @@ export interface TerminalSaleFilters {
     page_size?: number
 }
 
+// ─── Abonos de terminal (ADR-0224) ───────────────────────────────────────────
+
+export type TerminalSettlementStatus = 'DRAFT' | 'CONFIRMED' | 'CANCELLED'
+export type TerminalSettlementSource = 'AUTO' | 'MANUAL'
+
+export interface TerminalSettlement {
+    id: number
+    /** «ABO-<id>» */
+    display_id: string
+    provider: number
+    provider_name: string
+    /** ID de abono de TUU; vacío en abonos manuales. */
+    external_id: string
+    source: TerminalSettlementSource
+    status: TerminalSettlementStatus
+    /** ISO date */
+    settlement_date: string
+    /** Suma de los montos brutos de sus pagos. */
+    gross_amount: string
+    /** Comisión con IVA (lo que TUU descuenta). */
+    commission_amount: string
+    commission_net: string
+    commission_vat: string
+    /** Bruto − comisión: lo que llega al banco. */
+    net_amount: string
+    sales_count: number
+    /** Falso mientras a alguna venta le falte la comisión: no se puede confirmar. */
+    is_complete: boolean
+    has_installments: boolean
+    notes: string
+    confirmed_at: string | null
+    cancelled_at: string | null
+}
+
+export interface TerminalSalePayout {
+    id: number
+    sale: number
+    sale_display_id: string
+    transaction_at: string
+    payment_type: TerminalSalePaymentType
+    sale_total: string
+    external_id: string
+    installment_number: number
+    payment_date: string | null
+    amount: string
+    commission: string | null
+    is_late: boolean
+}
+
+export interface TerminalSettlementDetail extends TerminalSettlement {
+    payouts: TerminalSalePayout[]
+    payment_method: number | null
+    payment_method_name: string | null
+    journal_entry: number | null
+    movement: number | null
+    confirmed_by_name: string | null
+    cancelled_by_name: string | null
+}
+
+export interface TerminalSettlementFilters {
+    provider?: number
+    status?: TerminalSettlementStatus
+    source?: TerminalSettlementSource
+    date_from?: string
+    date_to?: string
+    page?: number
+    page_size?: number
+}
+
+export interface TerminalSettlementManualPayload {
+    provider: number
+    settlement_date: string
+    sales: number[]
+    commission_amount?: number | null
+    notes?: string
+}
+
+export interface UnsettledTerminalSalesFilters {
+    provider: number
+    date_from?: string
+    date_to?: string
+    page?: number
+    page_size?: number
+}
+
 /** Filters accepted by `/terminal-sales/summary/` (no pagination). */
 export type TerminalSalesSummaryFilters = Omit<TerminalSaleFilters, 'page' | 'page_size'>
 

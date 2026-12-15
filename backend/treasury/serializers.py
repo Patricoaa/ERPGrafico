@@ -21,6 +21,7 @@ from .models import (
     POSTerminal,
     ReconciliationSettings,
     TerminalSale,
+    TerminalSalePayout,
     TerminalSettlement,
     TerminalSyncRun,
     TerminalSyncRunSale,
@@ -2223,6 +2224,9 @@ class TerminalSyncRunFilterSerializer(serializers.Serializer):
 class TerminalSettlementFilterSerializer(serializers.Serializer):
     provider = serializers.IntegerField(required=False)
     status = serializers.ChoiceField(choices=TerminalSettlement.Status.choices, required=False)
+    source = serializers.ChoiceField(choices=TerminalSettlement.Source.choices, required=False)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
 
 
 class TerminalSettlementSerializer(serializers.ModelSerializer):
@@ -2252,3 +2256,88 @@ class TerminalSettlementSerializer(serializers.ModelSerializer):
             "cancelled_at",
         ]
         read_only_fields = fields
+
+
+class TerminalSalePayoutSerializer(serializers.ModelSerializer):
+    sale_display_id = serializers.CharField(source="sale.display_id", read_only=True)
+    transaction_at = serializers.DateTimeField(source="sale.transaction_at", read_only=True)
+    payment_type = serializers.CharField(source="sale.payment_type", read_only=True)
+    sale_total = serializers.DecimalField(
+        source="sale.total_amount", max_digits=14, decimal_places=0, read_only=True
+    )
+
+    class Meta:
+        model = TerminalSalePayout
+        fields = [
+            "id",
+            "sale",
+            "sale_display_id",
+            "transaction_at",
+            "payment_type",
+            "sale_total",
+            "external_id",
+            "installment_number",
+            "payment_date",
+            "amount",
+            "commission",
+            "is_late",
+        ]
+        read_only_fields = fields
+
+
+class TerminalSettlementDetailSerializer(TerminalSettlementSerializer):
+    payouts = TerminalSalePayoutSerializer(many=True, read_only=True)
+    payment_method_name = serializers.CharField(
+        source="payment_method.name", read_only=True, default=None
+    )
+    confirmed_by_name = serializers.SerializerMethodField()
+    cancelled_by_name = serializers.SerializerMethodField()
+
+    class Meta(TerminalSettlementSerializer.Meta):
+        fields = [
+            *TerminalSettlementSerializer.Meta.fields,
+            "payouts",
+            "payment_method",
+            "payment_method_name",
+            "journal_entry",
+            "movement",
+            "confirmed_by_name",
+            "cancelled_by_name",
+        ]
+        read_only_fields = fields
+
+    @staticmethod
+    def _name(user) -> str | None:
+        return (user.get_full_name() or user.username) if user else None
+
+    def get_confirmed_by_name(self, obj) -> str | None:
+        return self._name(obj.confirmed_by)
+
+    def get_cancelled_by_name(self, obj) -> str | None:
+        return self._name(obj.cancelled_by)
+
+
+class TerminalSettlementConfirmSerializer(serializers.Serializer):
+    payment_method = serializers.PrimaryKeyRelatedField(
+        queryset=PaymentMethod.objects.filter(is_active=True), required=False, allow_null=True
+    )
+
+
+class TerminalSettlementCancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500)
+
+
+class TerminalSettlementManualSerializer(serializers.Serializer):
+    provider = serializers.PrimaryKeyRelatedField(queryset=PaymentTerminalProvider.objects.all())
+    settlement_date = serializers.DateField()
+    sales = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1)
+    commission_amount = serializers.DecimalField(
+        max_digits=14, decimal_places=0, required=False, allow_null=True, min_value=0
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+
+class UnsettledTerminalSalesFilterSerializer(serializers.Serializer):
+    provider = serializers.IntegerField()
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)

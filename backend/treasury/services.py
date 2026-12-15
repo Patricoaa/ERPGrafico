@@ -1006,6 +1006,10 @@ class TreasuryService:
 
     @staticmethod
     def assert_not_owned(movement: TreasuryMovement):
+        if movement.terminal_settlements.exclude(status="CANCELLED").exists():
+            raise ValidationError(
+                "Este movimiento pertenece a un abono de terminal; anúlelo desde el abono."
+            )
         entry = movement.journal_entry
         if entry is None:
             return

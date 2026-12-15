@@ -17,6 +17,8 @@ export type {
   PaymentTerminalDeviceUpdatePayload,
   TerminalBatch, TerminalBatchCreatePayload,
   TerminalSale, TerminalSaleDetail, TerminalSalesSummary, TerminalSalesSummaryFilters,
+  TerminalSettlement, TerminalSettlementDetail, TerminalSettlementFilters, TerminalSettlementStatus,
+  TerminalSettlementSource, TerminalSalePayout, TerminalSettlementManualPayload, UnsettledTerminalSalesFilters,
   TerminalSaleFilters, TerminalSaleStatus, TerminalSalePaymentType, TerminalSaleSource,
   TerminalSyncRun, TerminalSyncRunFilters, TerminalSyncRunStatus, TerminalSyncTrigger,
   TerminalSyncLastRun, TerminalSyncSettings, TerminalSyncSettingsPatch, ManualSyncPayload,
@@ -39,6 +41,9 @@ export { useProvisionAccount, useTreasuryAccounts } from './hooks/useTreasuryAcc
 export type { TreasuryAccountFilters } from './hooks/useTreasuryAccounts'
 export { useTerminalBatches } from './hooks/useTerminalBatches'
 export { useTerminalSales, useTerminalSalesSummary, useTerminalSale } from './hooks/useTerminalSales'
+export {
+  useTerminalSettlements, useTerminalSettlement, useUnsettledTerminalSales, useTerminalSettlementMutations,
+} from './hooks/useTerminalSettlements'
 export {
   useTerminalSyncRuns, useTerminalSyncRun, useStartTerminalSync, useTerminalSyncSettings, useUpdateTerminalSyncSettings,
 } from './hooks/useTerminalSync'
@@ -77,6 +82,9 @@ export { BankStatementSheet } from './components/BankStatementSheet'
 export { TerminalBatchesClientView } from './components/TerminalBatchesClientView'
 export { TerminalSalesClientView } from './components/TerminalSalesClientView'
 export { TerminalSaleDrawer } from './components/TerminalSaleDrawer'
+export { TerminalSettlementsClientView } from './components/TerminalSettlementsClientView'
+export { TerminalSettlementDrawer } from './components/TerminalSettlementDrawer'
+export type { TerminalSettlementDrawerProps } from './components/TerminalSettlementDrawer'
 export type { TerminalSaleDrawerProps } from './components/TerminalSaleDrawer'
 export { TerminalSyncRunsClientView } from './components/TerminalSyncRunsClientView'
 export { TerminalSyncRunDrawer } from './components/TerminalSyncRunDrawer'

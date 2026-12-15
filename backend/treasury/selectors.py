@@ -1726,6 +1726,53 @@ def terminal_settlements_queryset(filters: dict) -> QuerySet[TerminalSettlement]
         qs = qs.filter(provider_id=filters["provider"])
     if filters.get("status"):
         qs = qs.filter(status=filters["status"])
+    if filters.get("source"):
+        qs = qs.filter(source=filters["source"])
+    if filters.get("date_from"):
+        qs = qs.filter(settlement_date__gte=filters["date_from"])
+    if filters.get("date_to"):
+        qs = qs.filter(settlement_date__lte=filters["date_to"])
+    return qs
+
+
+def terminal_settlement_detail_queryset() -> QuerySet[TerminalSettlement]:
+    """Detalle del abono: sus pagos con la venta, y los datos de la confirmación."""
+    from django.db.models import Prefetch
+
+    from .models import TerminalSalePayout
+
+    return TerminalSettlement.objects.select_related(
+        "provider", "payment_method", "confirmed_by", "cancelled_by"
+    ).prefetch_related(
+        Prefetch(
+            "payouts",
+            queryset=TerminalSalePayout.objects.select_related("sale").order_by(
+                "sale__transaction_at", "pk"
+            ),
+        )
+    )
+
+
+def unsettled_terminal_sales_queryset(provider_id: int, date_from=None, date_to=None):
+    """Ventas con tarjeta, completadas, que no están en ningún abono vigente: candidatas a un
+    abono manual."""
+    from django.db.models import Exists, OuterRef
+
+    from .models import TerminalSalePayout
+
+    active = TerminalSalePayout.objects.filter(
+        sale=OuterRef("pk"), settlement__isnull=False
+    ).exclude(settlement__status=TerminalSettlement.Status.CANCELLED)
+    qs = (
+        TerminalSale.objects.filter(provider_id=provider_id, status=TerminalSale.Status.COMPLETED)
+        .exclude(payment_type=TerminalSale.PaymentType.CASH)
+        .exclude(Exists(active))
+        .select_related("provider", "device", "fiscal_match")
+    )
+    if date_from:
+        qs = qs.filter(transaction_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(transaction_at__date__lte=date_to)
     return qs
 
 

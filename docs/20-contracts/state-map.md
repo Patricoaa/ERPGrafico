@@ -287,6 +287,18 @@ motivo en `TreasuryMovement.pos_external_reason`.
 
 **Edit restrictions:** Campos inmutables: `settlement_journal_entry`, `bank_statement_line`, `supplier_invoice`.
 
+## TerminalSettlement
+
+Abono de terminal de cobro (ADR-0224). Los automáticos (`source=AUTO`) se recalculan solos en `DRAFT`.
+
+| Status | Intent | Transitions allowed to |
+|--------|--------|------------------------|
+| `DRAFT` | `info` | `CONFIRMED`, `CANCELLED` (solo manuales) |
+| `CONFIRMED` | `success` | `CANCELLED` |
+| `CANCELLED` | `destructive` | — |
+
+**Confirmar** exige `is_complete` y crea asiento (banco + cuenta puente de comisión contra cuenta por cobrar del terminal) y movimiento de ingreso. **Anular** revierte ambos y suelta los pagos; un automático se vuelve a armar con el mismo ID. Su movimiento no se anula desde tesorería, solo desde el abono.
+
 ## Check (Cheques Recibidos y Propios Girados)
 
 Cheque de tercero (cliente u otro pagador) en cartera, o cheque propio girado a proveedor.
