@@ -5,6 +5,7 @@ export const nextcloudSettingsSchema = z
     .object({
         enabled: z.boolean(),
         base_url: z.string().trim().max(255, "Máximo 255 caracteres"),
+        public_url: z.string().trim().max(255, "Máximo 255 caracteres"),
         username: z.string().trim().max(150, "Máximo 150 caracteres"),
         root_path: z
             .string()
@@ -17,6 +18,10 @@ export const nextcloudSettingsSchema = z
     .refine((v) => v.base_url === "" || /^https?:\/\/\S+$/i.test(v.base_url), {
         message: "Debe empezar con http:// o https://",
         path: ["base_url"],
+    })
+    .refine((v) => v.public_url === "" || /^https?:\/\/\S+$/i.test(v.public_url), {
+        message: "Debe empezar con http:// o https://",
+        path: ["public_url"],
     })
 
 export type NextcloudSettingsFormValues = z.infer<typeof nextcloudSettingsSchema>

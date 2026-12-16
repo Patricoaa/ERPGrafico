@@ -34,6 +34,7 @@ function toFormValues(settings: NextcloudSettings): NextcloudSettingsFormValues 
     return {
         enabled: settings.enabled,
         base_url: settings.base_url,
+        public_url: settings.public_url,
         username: settings.username,
         root_path: settings.root_path,
         app_password: "",
@@ -52,7 +53,7 @@ export function NextcloudSettingsView() {
 
     const form = useForm<NextcloudSettingsFormValues>({
         resolver: zodResolver(nextcloudSettingsSchema),
-        defaultValues: { enabled: false, base_url: "", username: "", root_path: "", app_password: "" },
+        defaultValues: { enabled: false, base_url: "", public_url: "", username: "", root_path: "", app_password: "" },
     })
 
     useEffect(() => {
@@ -120,8 +121,19 @@ export function NextcloudSettingsView() {
                             render={({ field, fieldState }) => (
                                 <Section.Row
                                     title="Dirección del servidor"
-                                    description="Un nombre estable de la red privada, con HTTPS si es posible."
+                                    description="La que usa el ERP para hablar con Nextcloud. Un nombre estable de la red privada, con HTTPS si es posible."
                                     control={withError(<Input {...field} aria-label="Dirección del servidor" placeholder="https://nube.ejemplo.ts.net" className="h-control-md w-72" />, fieldState.error?.message)}
+                                />
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="public_url"
+                            render={({ field, fieldState }) => (
+                                <Section.Row
+                                    title="Dirección para abrir enlaces"
+                                    description="La que usan las personas y su cliente de escritorio. Vacío: la misma del servidor."
+                                    control={withError(<Input {...field} aria-label="Dirección para abrir enlaces" placeholder="http://192.168.1.135:30027" className="h-control-md w-72" />, fieldState.error?.message)}
                                 />
                             )}
                         />

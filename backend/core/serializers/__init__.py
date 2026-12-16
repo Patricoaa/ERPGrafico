@@ -313,6 +313,7 @@ class NextcloudSettingsSerializer(serializers.ModelSerializer):
         fields = [
             "enabled",
             "base_url",
+            "public_url",
             "username",
             "app_password",
             "has_app_password",

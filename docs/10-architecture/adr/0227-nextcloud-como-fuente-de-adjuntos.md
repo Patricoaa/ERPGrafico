@@ -21,7 +21,7 @@ El spike de #767 mostró que, desde el servidor del ERP, se puede listar carpeta
 3. **Referencia, no copia.** `Attachment.kind = NEXTCLOUD` guarda el `fileid` (`remote_file_id`) y la ruta del momento de adjuntar (`remote_path`). El `fileid` sobrevive a renombrar o mover. Al adjuntar, el servidor comprueba que el archivo existe y que el `fileid` coincide con la ruta; no se confía en lo que envía el navegador.
 4. **Carpeta raíz.** El explorador no sale de la carpeta raíz configurada. Las rutas se normalizan y se rechaza `..`.
 5. **Exploración abierta a cualquier usuario autenticado** (`status`, `browse`): quien adjunta no necesita ver la configuración. Configurar y probar exigen `core.change_nextcloudsettings`.
-6. **Abrir el archivo:** `<base_url>/f/<fileid>`. La persona ya conectada a su Nextcloud llega al archivo y puede usar «Abrir localmente». El `nc://` automático queda para una fase posterior con credenciales por usuario.
+6. **Abrir el archivo:** `<dirección para abrir enlaces>/f/<fileid>`. Esa dirección (`public_url`) es la que usan las personas y su cliente de escritorio; si está vacía se usa la del servidor (`base_url`), con la que el ERP habla con Nextcloud. Así el enlace coincide con la sesión del navegador y no cae en el login. La persona ya conectada a su Nextcloud llega al archivo y puede usar «Abrir localmente». El `nc://` automático queda para una fase posterior con credenciales por usuario.
 7. **Disponibilidad.** Nextcloud solo es alcanzable desde la red privada (Tailscale o LAN). Quien no esté en ella no puede abrir estos adjuntos; los archivos subidos y las referencias a entidades no se ven afectados.
 
 ## Requisitos de entorno
