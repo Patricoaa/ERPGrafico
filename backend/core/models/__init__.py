@@ -26,6 +26,7 @@ __all__ = [
     "CompanySettings",
     "DocumentSettings",
     "NextcloudSettings",
+    "UserNextcloudAccount",
     "ActionLog",
     "Attachment",
     "attachment_upload_path",
@@ -273,6 +274,37 @@ class NextcloudSettings(TimeStampedModel):
         from core.crypto import encrypt_secret
 
         self.app_password_encrypted = encrypt_secret(plain) if plain else ""
+
+    def get_app_password(self) -> str:
+        from core.crypto import decrypt_secret
+
+        return decrypt_secret(self.app_password_encrypted)
+
+
+class UserNextcloudAccount(TimeStampedModel):
+    """Conexión de una persona con su Nextcloud (ADR-0228): usuario y contraseña de aplicación.
+
+    Se crea una sola vez con el Login Flow v2 y no depende de la sesión del ERP. La contraseña va
+    cifrada y nunca sale por la API.
+    """
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="nextcloud_account")
+    login_name = models.CharField(_("Usuario de Nextcloud"), max_length=150)
+    app_password_encrypted = models.TextField(_("Contraseña de aplicación (cifrada)"))
+    last_used_at = models.DateTimeField(_("Último uso"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("Conexión de Nextcloud")
+        verbose_name_plural = _("Conexiones de Nextcloud")
+
+    def __str__(self):
+        return f"{self.user_id} → {self.login_name}"
+
+    def set_app_password(self, plain: str) -> None:
+        """Cifra la contraseña. Llamar save() aparte."""
+        from core.crypto import encrypt_secret
+
+        self.app_password_encrypted = encrypt_secret(plain)
 
     def get_app_password(self) -> str:
         from core.crypto import decrypt_secret

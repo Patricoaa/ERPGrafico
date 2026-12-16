@@ -225,6 +225,12 @@ class AttachmentSerializer(serializers.ModelSerializer):
         return f"{size:.1f} TB"
 
 
+class OpenLocalSerializer(serializers.Serializer):
+    """Archivo de Nextcloud que la persona quiere abrir; lo decide su propio acceso en Nextcloud."""
+
+    file_id = serializers.IntegerField(min_value=1)
+
+
 class AttachmentReferencesSerializer(serializers.Serializer):
     """Referencias a adjuntar sin subir archivos: entidades y archivos de Nextcloud (ADR-0227)."""
 

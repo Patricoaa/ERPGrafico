@@ -316,6 +316,9 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
     "`current` y `test` exigen permiso; `status` y `browse` son para autenticados (ADR-0227).": (
         "core.views.NextcloudSettingsViewSet",
     ),
+    "Mi conexión con Nextcloud: cada persona gestiona la suya (ADR-0228).": (
+        "core.views.NextcloudAccountViewSet",
+    ),
     "Cada acción exige un permiso explícito con require_perms.": (
         "treasury.views.TreasuryDashboardViewSet",
     ),

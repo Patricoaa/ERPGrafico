@@ -25,6 +25,7 @@ def test_all_list_viewsets_have_pagination():
         "TerminalSyncSettingsViewSet",
         "CompanySettingsViewSet",
         "DocumentSettingsViewSet",
+        "NextcloudAccountViewSet",
         "WorkflowSettingsViewSet",
         "GlobalHRSettingsViewSet",
         "ActionLogViewSet",
@@ -57,7 +58,7 @@ def test_all_list_viewsets_have_pagination():
 
     for app_config in apps.get_app_configs():
         # Only inspect local apps
-        if app_config.name.startswith('django') or app_config.name.startswith('rest_framework'):
+        if app_config.name.startswith("django") or app_config.name.startswith("rest_framework"):
             continue
 
         try:
@@ -76,12 +77,15 @@ def test_all_list_viewsets_have_pagination():
                         continue
 
                     # Check if pagination_class is set to StandardResultsSetPagination
-                    if not hasattr(obj, 'pagination_class') or obj.pagination_class is None:
+                    if not hasattr(obj, "pagination_class") or obj.pagination_class is None:
                         violating_viewsets.append(f"{name} (Sin paginación)")
                     elif obj.pagination_class != StandardResultsSetPagination:
                         # Sometimes it might be inherited or not strictly equal, but it should be exactly this class
-                        if obj.pagination_class.__name__ != 'StandardResultsSetPagination':
-                            violating_viewsets.append(f"{name} (Usa {obj.pagination_class.__name__})")
+                        if obj.pagination_class.__name__ != "StandardResultsSetPagination":
+                            violating_viewsets.append(
+                                f"{name} (Usa {obj.pagination_class.__name__})"
+                            )
 
-    assert not violating_viewsets, \
+    assert not violating_viewsets, (
         f"Los siguientes ViewSets omiten la paginación estándar: {', '.join(violating_viewsets)}"
+    )
