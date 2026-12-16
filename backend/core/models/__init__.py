@@ -283,7 +283,7 @@ class Attachment(models.Model):
         validators=[validate_file_size, validate_file_extension],
         blank=True,
     )
-    # Archivo: nombre original. Entidad: identificador al adjuntar (respaldo si la entidad desaparece).
+    # Archivo: nombre original. Entidad: identificador al adjuntar (respaldo si desaparece).
     original_filename = models.CharField(_("Nombre Original"), max_length=255)
 
     # Generic Relation

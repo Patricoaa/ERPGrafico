@@ -154,8 +154,9 @@ class CommentService:
             User.objects.filter(pk__in=user_ids, is_active=True).values_list("id", flat=True)
         )
         valid_groups = set(
-            Group.objects.filter(pk__in=group_ids, profile__kind=GroupProfile.TEAM)
-            .values_list("id", flat=True)
+            Group.objects.filter(pk__in=group_ids, profile__kind=GroupProfile.TEAM).values_list(
+                "id", flat=True
+            )
         )
         invalid = (user_ids - valid_users) | (group_ids - valid_groups)
         if invalid:

@@ -63,9 +63,7 @@ class CommentViewSet(
         comment = self.get_object()
         payload = CommentEditSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
-        CommentService.edit(
-            comment=comment, user=request.user, text=payload.validated_data["text"]
-        )
+        CommentService.edit(comment=comment, user=request.user, text=payload.validated_data["text"])
         return Response(self._detail(comment.pk))
 
     def destroy(self, request, pk=None):
@@ -91,10 +89,16 @@ class CommentViewSet(
         target = self._target(raw_target)
         users = list(selectors.mentionable_users(query))
         allowed = selectors.allowed_ids(target, users)
-        return Response({
-            "users": MentionableUserSerializer(users, many=True, context={"allowed_ids": allowed}).data,
-            "teams": MentionableTeamSerializer(selectors.mentionable_teams(query), many=True).data,
-        })
+        return Response(
+            {
+                "users": MentionableUserSerializer(
+                    users, many=True, context={"allowed_ids": allowed}
+                ).data,
+                "teams": MentionableTeamSerializer(
+                    selectors.mentionable_teams(query), many=True
+                ).data,
+            }
+        )
 
     # ------------------------------------------------------------------ helpers
 

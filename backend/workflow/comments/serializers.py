@@ -15,7 +15,11 @@ class CommentWriteSerializer(serializers.Serializer):
 
     target = serializers.CharField()
     text = serializers.CharField(
-        max_length=MAX_TEXT_LENGTH, trim_whitespace=True, required=False, allow_blank=True, default=""
+        max_length=MAX_TEXT_LENGTH,
+        trim_whitespace=True,
+        required=False,
+        allow_blank=True,
+        default="",
     )
     parent_id = serializers.IntegerField(required=False, allow_null=True)
     files = serializers.ListField(
@@ -48,8 +52,17 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = [
-            "id", "parent_id", "author", "text", "mentions", "attachments",
-            "created_at", "edited_at", "is_deleted", "can_edit", "can_delete",
+            "id",
+            "parent_id",
+            "author",
+            "text",
+            "mentions",
+            "attachments",
+            "created_at",
+            "edited_at",
+            "is_deleted",
+            "can_edit",
+            "can_delete",
         ]
         read_only_fields = fields
 
@@ -57,7 +70,11 @@ class CommentSerializer(serializers.ModelSerializer):
         if obj.user is None:
             return None
         # `username` is the avatar seed (same picture as profile and POS); `user` is already loaded by the selector.
-        return {"id": obj.user.pk, "name": display_name(obj.user), "username": obj.user.get_username()}
+        return {
+            "id": obj.user.pk,
+            "name": display_name(obj.user),
+            "username": obj.user.get_username(),
+        }
 
     def get_text(self, obj: Comment) -> str:
         return "" if obj.is_deleted else obj.text
@@ -96,7 +113,9 @@ class CommentSerializer(serializers.ModelSerializer):
         return not obj.is_deleted and self._is_author(obj)
 
     def get_can_delete(self, obj: Comment) -> bool:
-        return not obj.is_deleted and (self._is_author(obj) or bool(self.context.get("can_moderate")))
+        return not obj.is_deleted and (
+            self._is_author(obj) or bool(self.context.get("can_moderate"))
+        )
 
 
 class CommentThreadSerializer(CommentSerializer):
