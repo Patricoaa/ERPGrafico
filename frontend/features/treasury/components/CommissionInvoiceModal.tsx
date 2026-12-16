@@ -5,8 +5,8 @@ import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileSpreadsheet } from "lucide-react"
 import {
-    BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, FormGrid, FormStack, LabeledSelect,
-    MoneyDisplay, Section, SubmitButton,
+    AttachmentField, BaseModal, CancelButton, DTE_ATTACHMENT_ACCEPT, firstUploadedFile, FormFooter, FormGrid, FormStack, LabeledSelect,
+    MoneyDisplay, Section, SubmitButton, uploadValues,
 } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { getFieldErrorMessage } from "@/lib/errors"
@@ -239,7 +239,7 @@ export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: Commissi
                             name="document_attachment"
                             render={({ field, fieldState }) => (
                                 <div>
-                                    <DocumentAttachmentDropzone file={field.value} onFileChange={field.onChange} dteType="FACTURA" />
+                                    <AttachmentField value={uploadValues(field.value)} onChange={(value) => field.onChange(firstUploadedFile(value))} sources={["upload"]} accept={DTE_ATTACHMENT_ACCEPT} required />
                                     {fieldState.error?.message && (
                                         <p className="mt-1 text-xs text-destructive">{fieldState.error.message}</p>
                                     )}

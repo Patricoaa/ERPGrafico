@@ -1,6 +1,7 @@
 "use client"
 
-import { DocumentAttachmentDropzone } from "./DocumentAttachmentDropzone"
+import { AttachmentField } from "./AttachmentField"
+import { DTE_ATTACHMENT_ACCEPT, firstUploadedFile, isDteAttachmentRequired, uploadValues } from "./attachment-value"
 import { FormGrid } from "./FormGrid"
 import { FolioValidationInput } from "./FolioValidationInput"
 import { PeriodValidationDateInput } from "./PeriodValidationDateInput"
@@ -80,11 +81,12 @@ export function DteFolioFields({
             </FormGrid.Item>
 
             <FormGrid.Item span="full">
-                <DocumentAttachmentDropzone
-                    file={attachment}
-                    onFileChange={onAttachmentChange}
-                    dteType={dteClass}
-                    isPending={false}
+                <AttachmentField
+                    value={uploadValues(attachment)}
+                    onChange={(value) => onAttachmentChange(firstUploadedFile(value))}
+                    sources={["upload"]}
+                    accept={DTE_ATTACHMENT_ACCEPT}
+                    required={isDteAttachmentRequired(dteClass)}
                     disabled={disabled}
                     label={requiresAttachment ? "Adjunto (obligatorio)" : "Adjunto (opcional)"}
                 />

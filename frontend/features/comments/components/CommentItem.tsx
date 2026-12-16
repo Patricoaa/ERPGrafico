@@ -1,5 +1,6 @@
 "use client"
 
+import { AttachmentList } from "@/components/shared"
 import { format, formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 import { MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react"
@@ -14,7 +15,6 @@ import {
 import { cn } from "@/lib/utils"
 import { useCommentAttachmentDownload } from "../hooks/useCommentAttachmentDownload"
 import type { Comment, CommentTarget } from "../types"
-import { CommentAttachmentsView } from "./CommentAttachmentsView"
 import { CommentComposerForm } from "./CommentComposerForm"
 import { MentionTextView } from "./MentionTextView"
 
@@ -111,11 +111,15 @@ export function CommentItem({
                 ) : null}
 
                 {!comment.is_deleted && comment.attachments.length > 0 && (
-                    <CommentAttachmentsView
+                    <AttachmentList
                         className="mt-1"
-                        attachments={comment.attachments.map(a => ({ key: a.id, name: a.name, size: a.size }))}
-                        downloadingKey={downloadingId}
-                        onDownload={index => void download(comment.id, comment.attachments[index])}
+                        density="compact"
+                        attachments={comment.attachments.map(a => ({ id: a.id, name: a.name, size: a.size }))}
+                        openingId={downloadingId}
+                        onOpen={row => {
+                            const attachment = comment.attachments.find(a => a.id === row.id)
+                            if (attachment) void download(comment.id, attachment)
+                        }}
                     />
                 )}
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { AttachmentList } from "@/components/shared"
 import { useRef, useState, type KeyboardEvent } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -19,7 +20,6 @@ import {
     type ActiveMentionQuery,
 } from "../lib/mentions"
 import { COMMENT_FILE_EXTENSIONS, COMMENT_MAX_FILES, commentFormSchema } from "../schema"
-import { CommentAttachmentsView } from "./CommentAttachmentsView"
 import type { CommentFormValues, CommentMention, CommentTarget } from "../types"
 
 /** Mensaje de un error de react-hook-form (los de `files` llegan por ítem o en la raíz). */
@@ -291,9 +291,10 @@ export function CommentComposerForm({
                 </PopoverContent>
             </Popover>
             {files.length > 0 && (
-                <CommentAttachmentsView
-                    attachments={files.map((file, index) => ({ key: `${file.name}-${index}`, name: file.name, size: file.size }))}
-                    onRemove={index => setFiles(files.filter((_, i) => i !== index))}
+                <AttachmentList
+                    density="compact"
+                    attachments={files.map((file, index) => ({ id: index, name: file.name, size: file.size }))}
+                    onRemove={row => setFiles(files.filter((_, i) => i !== row.id))}
                 />
             )}
             {error && <p role="alert" className="text-3xs text-destructive">{error}</p>}

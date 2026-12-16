@@ -73,7 +73,8 @@ export * from './AutoSaveStatusBadge';
 
 export * from './DataManagement';
 export * from './AttachmentList';
-export * from './DocumentAttachmentDropzone';
+export * from './AttachmentField';
+export * from './attachment-value';
 export * from './DocumentCompletionModal';
 export * from './Badge';
 

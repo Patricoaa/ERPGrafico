@@ -1,17 +1,5 @@
 [
   {
-    "file": "components/shared/DocumentAttachmentDropzone.tsx",
-    "line": 50,
-    "rule": "R2",
-    "snippet": "relative group w-full min-h-[72px]"
-  },
-  {
-    "file": "components/shared/DocumentAttachmentDropzone.tsx",
-    "line": 59,
-    "rule": "R2",
-    "snippet": "min-h-[72px] w-full flex flex-col items-center justify-center gap-1 group-hover:text-primary transition-colors"
-  },
-  {
     "file": "components/shared/LabeledCheckbox.tsx",
     "line": 45,
     "rule": "R2",

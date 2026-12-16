@@ -5,9 +5,9 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { ExternalLink, FileText, Hash, Layers, Lock, Package, Pencil, Sparkles, X, type LucideIcon } from 'lucide-react'
+import { ExternalLink, FileText, Hash, Layers, Lock, Package, Pencil, Sparkles, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FormStack, LabeledInput, LabeledSwitch, DocumentAttachmentDropzone, StepHeader } from '@/components/shared'
+import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, StepHeader, uploadValues, uploadedFiles } from '@/components/shared'
 import { cn, formatBytes } from '@/lib/utils'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -189,52 +189,24 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
               {currentOtFiles.length > 0 && (
                 <section className="space-y-2">
                   <h4 className="text-xs font-medium text-muted-foreground">Adjuntos de la OT</h4>
-                  <div className="space-y-1">
-                    {currentOtFiles.map((att) => (
-                      <div key={att.id} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-                        <span className="flex-1 truncate">{att.original_filename}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDeletedIds((prev) => [...prev, att.id])}
-                          className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
-                          aria-label="Eliminar adjunto"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
+                  <AttachmentList
+                    attachments={currentOtFiles.map((att) => ({ id: att.id, name: att.original_filename }))}
+                    density="compact"
+                    label="Adjuntos de la OT"
+                    onRemove={(row) => setDeletedIds((prev) => [...prev, Number(row.id)])}
+                  />
                 </section>
               )}
 
               {/* New file uploads */}
-              <section className="space-y-2">
-                {newFiles.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 surface-item px-3 py-2 text-xs">
-                    <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span className="flex-1 truncate">{f.name}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setNewFiles((prev) => prev.filter((_, j) => j !== i))}
-                      className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
-                      aria-label="Quitar archivo"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                ))}
-                <DocumentAttachmentDropzone
-                  label="Agregar archivo"
-                  file={null}
-                  onFileChange={(f) => { if (f) setNewFiles((prev) => [...prev, f]) }}
-                  accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
-                />
-              </section>
+              <AttachmentField
+                label="Agregar archivo"
+                multiple
+                sources={["upload"]}
+                accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
+                value={uploadValues(newFiles)}
+                onChange={(value) => setNewFiles(uploadedFiles(value))}
+              />
             </FormStack>
           </form>
         </FormStack>

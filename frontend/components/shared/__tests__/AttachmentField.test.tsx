@@ -1,0 +1,131 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { AttachmentField } from "../AttachmentField"
+import { AttachmentList } from "../AttachmentList"
+import {
+    firstUploadedFile,
+    isDteAttachmentRequired,
+    uploadValues,
+    uploadedFiles,
+    type AttachmentValue,
+} from "../attachment-value"
+
+const pdf = (name = "a.pdf", size = 10) => new File([new Uint8Array(size)], name, { type: "application/pdf" })
+
+function renderField(props: Partial<React.ComponentProps<typeof AttachmentField>> = {}) {
+    const onChange = vi.fn()
+    const utils = render(
+        <TooltipProvider>
+            <AttachmentField value={[]} onChange={onChange} label="Adjunto" {...props} />
+        </TooltipProvider>,
+    )
+    return { onChange, ...utils }
+}
+
+const input = () => screen.getByLabelText("Adjunto") as HTMLInputElement
+
+describe("attachment-value", () => {
+    it("uploadValues y uploadedFiles son inversos y descartan null", () => {
+        const a = pdf("a.pdf")
+        const b = pdf("b.pdf")
+        expect(uploadValues(null)).toEqual([])
+        expect(uploadedFiles(uploadValues([a, b]))).toEqual([a, b])
+        expect(firstUploadedFile(uploadValues(a))).toBe(a)
+        expect(firstUploadedFile([])).toBeNull()
+    })
+
+    it("uploadedFiles ignora las referencias", () => {
+        const value: AttachmentValue[] = [
+            { kind: "entity", label: "sales.saleorder", id: 3 },
+            { kind: "upload", file: pdf() },
+        ]
+        expect(uploadedFiles(value)).toHaveLength(1)
+    })
+
+    it("isDteAttachmentRequired: boleta, sin tipo o pendiente no lo exigen", () => {
+        expect(isDteAttachmentRequired("FACTURA")).toBe(true)
+        expect(isDteAttachmentRequired("BOLETA")).toBe(false)
+        expect(isDteAttachmentRequired("NONE")).toBe(false)
+        expect(isDteAttachmentRequired(undefined)).toBe(false)
+        expect(isDteAttachmentRequired("FACTURA", true)).toBe(false)
+    })
+})
+
+describe("AttachmentField", () => {
+    it("un solo archivo: elegir uno lo entrega como valor upload", () => {
+        const { onChange } = renderField()
+        const file = pdf()
+        fireEvent.change(input(), { target: { files: [file] } })
+        expect(onChange).toHaveBeenCalledWith([{ kind: "upload", file }])
+    })
+
+    it("un solo archivo: con valor oculta el selector y permite quitarlo", () => {
+        const file = pdf("factura.pdf")
+        const { onChange } = renderField({ value: uploadValues(file) })
+        expect(screen.queryByLabelText("Adjunto", { selector: "input" })).toBeNull()
+        expect(screen.getByText("factura.pdf")).toBeTruthy()
+        fireEvent.click(screen.getByLabelText("Quitar factura.pdf"))
+        expect(onChange).toHaveBeenCalledWith([])
+    })
+
+    it("varios: agrega a los existentes", () => {
+        const first = pdf("a.pdf")
+        const second = pdf("b.pdf")
+        const { onChange } = renderField({ multiple: true, value: uploadValues(first) })
+        fireEvent.change(input(), { target: { files: [second] } })
+        expect(onChange).toHaveBeenCalledWith(uploadValues([first, second]))
+    })
+
+    it("varios: respeta el máximo de archivos y avisa", () => {
+        const { onChange } = renderField({ multiple: true, maxFiles: 2, value: uploadValues(pdf("a.pdf")) })
+        fireEvent.change(input(), { target: { files: [pdf("b.pdf"), pdf("c.pdf")] } })
+        expect(onChange).toHaveBeenCalledTimes(1)
+        expect(onChange.mock.calls[0][0]).toHaveLength(2)
+        expect(screen.getByText(/Máximo 2 archivos/)).toBeTruthy()
+    })
+
+    it("rechaza los archivos que superan el tamaño máximo", () => {
+        const { onChange } = renderField({ maxSizeMb: 1 })
+        fireEvent.change(input(), { target: { files: [pdf("grande.pdf", 2 * 1024 * 1024)] } })
+        expect(onChange).not.toHaveBeenCalled()
+        expect(screen.getByText(/superan 1 MB/)).toBeTruthy()
+    })
+
+    it("deshabilitado: sin selector ni botón de quitar", () => {
+        renderField({ disabled: true, value: uploadValues(pdf("a.pdf")) })
+        expect(screen.queryByLabelText("Quitar a.pdf")).toBeNull()
+        expect(document.querySelector("input[type=file]")).toBeNull()
+    })
+
+    it("muestra el error externo", () => {
+        renderField({ error: "Adjunto obligatorio" })
+        expect(screen.getByText("Adjunto obligatorio")).toBeTruthy()
+    })
+})
+
+describe("AttachmentList", () => {
+    const rows = [{ id: 1, name: "diseño.pdf", size: 2048, href: "https://x.test/a.pdf" }, { id: 2, name: "nota.txt", size: "1.0 KB" }]
+
+    it("sin filas muestra el estado vacío, o nada con hideWhenEmpty", () => {
+        const { rerender, container } = render(<TooltipProvider><AttachmentList attachments={[]} /></TooltipProvider>)
+        expect(screen.getByText("No hay archivos adjuntos")).toBeTruthy()
+        rerender(<TooltipProvider><AttachmentList attachments={[]} hideWhenEmpty /></TooltipProvider>)
+        expect(container.querySelector("ul")).toBeNull()
+    })
+
+    it("fila con href abre por enlace; sin href usa onOpen", () => {
+        const onOpen = vi.fn()
+        render(<TooltipProvider><AttachmentList attachments={rows} onOpen={onOpen} /></TooltipProvider>)
+        expect(screen.getByLabelText("Abrir diseño.pdf").getAttribute("href")).toBe("https://x.test/a.pdf")
+        fireEvent.click(screen.getByLabelText("Descargar nota.txt"))
+        expect(onOpen).toHaveBeenCalledWith(rows[1])
+    })
+
+    it("onRemove entrega la fila", () => {
+        const onRemove = vi.fn()
+        render(<TooltipProvider><AttachmentList attachments={rows} onRemove={onRemove} density="compact" /></TooltipProvider>)
+        fireEvent.click(screen.getByLabelText("Quitar nota.txt"))
+        expect(onRemove).toHaveBeenCalledWith(rows[1])
+    })
+})

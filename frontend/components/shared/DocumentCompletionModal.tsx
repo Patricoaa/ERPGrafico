@@ -5,9 +5,9 @@ import { useServerDate } from "@/hooks/useServerDate"
 import { BaseModal } from './BaseModal'
 import { FormFooter } from './FormFooter'
 import { CancelButton, SubmitButton } from './ActionButtons'
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {FileEdit, CheckCircle2} from "lucide-react"
+import { AttachmentField } from "./AttachmentField"
+import { firstUploadedFile, uploadValues } from "./attachment-value"
+import { FileEdit } from "lucide-react"
 import { toast } from "sonner"
 import { FolioValidationInput } from "./FolioValidationInput"
 import { usePeriodValidation } from "@/hooks/usePeriodValidation"
@@ -151,23 +151,13 @@ export function DocumentCompletionModal({
                         validationType="both"
                     />
 
-                    <div className="space-y-2">
-                        <Label>
-                            Adjuntar Documento {invoiceType === 'FACTURA' ? <span className="text-destructive">*</span> : "(Opcional)"}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                            <Input
-                                type="file"
-                                onChange={(e) => setAttachment(e.target.files?.[0] || null)}
-                                className="cursor-pointer"
-                            />
-                        </div>
-                        {attachment && (
-                            <div className="text-xs text-success-text font-medium flex items-center gap-1 mt-1">
-                                <CheckCircle2 className="h-3 w-3" /> {attachment.name}
-                            </div>
-                        )}
-                    </div>
+                    <AttachmentField
+                        label={invoiceType === 'FACTURA' ? "Adjuntar Documento" : "Adjuntar Documento (opcional)"}
+                        required={invoiceType === 'FACTURA'}
+                        sources={["upload"]}
+                        value={uploadValues(attachment)}
+                        onChange={(value) => setAttachment(firstUploadedFile(value))}
+                    />
                 </FormStack>
             </div>
         </BaseModal>

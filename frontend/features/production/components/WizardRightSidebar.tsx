@@ -6,15 +6,17 @@ import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 
 import {
+    AttachmentField,
     CollapsibleSection,
-    DocumentAttachmentDropzone,
     DrawerResizableRail,
     EmptyState,
+    firstUploadedFile,
     FormStack,
     LabeledCheckbox,
     LabeledInput,
     ManufacturingSpecsPanel,
     StatusBadge,
+    uploadValues,
     type ManufacturingSpecsView,
 } from "@/components/shared"
 import { cn } from "@/lib/utils"
@@ -154,11 +156,12 @@ function ApprovalContent({
                                     value={taskNotes[task.id] ?? ""}
                                     onChange={(e) => onNoteChange(task.id, e.target.value)}
                                 />
-                                <DocumentAttachmentDropzone
+                                <AttachmentField
                                     label={task.requirements?.evidence ? "Evidencia" : "Evidencia (opcional)"}
-                                    requiredOverride={!!task.requirements?.evidence}
-                                    file={taskFiles[task.id] ?? null}
-                                    onFileChange={(file) => onFileChange(task.id, file)}
+                                    required={!!task.requirements?.evidence}
+                                    sources={["upload"]}
+                                    value={uploadValues(taskFiles[task.id] ?? null)}
+                                    onChange={(value) => onFileChange(task.id, firstUploadedFile(value))}
                                     accept=".pdf,image/*"
                                 />
                             </>

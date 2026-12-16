@@ -116,8 +116,7 @@ graph TD
     A["¿Qué tipo de Input?"]
     A -->|Texto, número, email, password simple| B(LabeledInput)
     A -->|Textarea / multiline| B
-    A -->|Subir/Arrastrar Archivo| C(DocumentAttachmentDropzone)
-    A -->|"Adjuntar con varias fuentes (archivo, Nextcloud, entidad) — propuesto, ADR-0226"| C2(AttachmentField)
+    A -->|Subir/Arrastrar Archivo, adjuntos| C(AttachmentField)
     A -->|Seleccionar Fecha simple| D(DatePicker)
     A -->|Fecha con validación de Cierre| E(PeriodValidationDateInput)
     A -->|Folio de DTE| F(FolioValidationInput)

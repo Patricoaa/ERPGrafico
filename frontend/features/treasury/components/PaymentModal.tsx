@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, LabeledInput, LabeledSelect, LoadingFallback, PeriodValidationDateInput, FormStack } from '@/components/shared'
+import { BaseModal, AttachmentField, CancelButton, DTE_ATTACHMENT_ACCEPT, firstUploadedFile, FormFooter, LabeledInput, LabeledSelect, LoadingFallback, PeriodValidationDateInput, FormStack, isDteAttachmentRequired, uploadValues } from '@/components/shared'
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -250,11 +250,12 @@ export function PaymentModal({
 
                                 <div className={cn(isDocumentPending && "opacity-50")}>
                                     {!existingInvoice ? (
-                                        <DocumentAttachmentDropzone
-                                            file={documentAttachment}
-                                            onFileChange={setDocumentAttachment}
-                                            dteType={dteType}
-                                            isPending={isDocumentPending}
+                                        <AttachmentField
+                                            value={uploadValues(documentAttachment)}
+                                            onChange={(value) => setDocumentAttachment(firstUploadedFile(value))}
+                                            sources={["upload"]}
+                                            accept={DTE_ATTACHMENT_ACCEPT}
+                                            required={isDteAttachmentRequired(dteType, isDocumentPending)}
                                             disabled={isDocumentPending}
                                         />
                                     ) : (

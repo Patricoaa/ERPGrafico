@@ -281,19 +281,9 @@ Toolbar group: export CSV, download template, import CSV.
 
 Props: `onExport` (✅), `onImport` (✅), `templateData` (✅), `onImportSuccess` (✅), `exportFilename?`.
 
-### DocumentAttachmentDropzone 🟢
+### DocumentAttachmentDropzone ⛔ (eliminado)
 
-> **Será reemplazado** por `AttachmentField` ([contrato](./component-attachment-field.md), ADR-0226, #768). No lo uses en consumidores nuevos de adjuntos de trabajo.
-
-Drag-and-drop file input con lógica DTE-aware de campo requerido.
-
-| prop | type | required | default |
-|------|------|----------|---------|
-| `file` | `File \| null` | ✅ | — |
-| `onFileChange` | `(file: File \| null) => void` | ✅ | — |
-| `dteType` | `string` | ❌ | — |
-| `isPending` | `boolean` | ❌ | `false` |
-| `accept` | `string` | ❌ | `'.pdf,.xml,image/*'` |
+Reemplazado por `AttachmentField` (ADR-0226, #768). Ver [component-attachment-field.md](./component-attachment-field.md).
 
 ### DocumentCompletionModal 🟢
 
@@ -437,13 +427,7 @@ Reemplazado por `CommentsPanel` / `EntitySidebar` de `@/features/comments` (hilo
 
 ### AttachmentList 🟢
 
-> **Hoy no tiene consumidores.** Se amplía con filas por tipo de adjunto (archivo, Nextcloud, entidad): ver [component-attachment-field.md](./component-attachment-field.md) y ADR-0226.
-
-Grid de adjuntos con descarga y delete opcional.
-
-Props: `attachments: Attachment[]` (✅), `onDelete?: (id: number) => void`, `isDeleting?: number | null`.
-
-`Attachment`: `{ id, file, original_filename, file_size_formatted, uploaded_at, user_name?, mime_type? }`.
+Lista única de adjuntos (grid o compacta), con abrir y quitar. Contrato en [component-attachment-field.md](./component-attachment-field.md) y ADR-0226.
 
 ### SheetCloseButton 🟢
 

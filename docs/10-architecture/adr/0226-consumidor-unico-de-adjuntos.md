@@ -52,7 +52,8 @@ Se quiere sumar dos fuentes (#767): un explorador de Nextcloud y una referencia 
 ## Consecuencias
 
 - La fase 1 reduce código y homogeneiza la interfaz sin riesgo de infraestructura, aunque #767 no llegue a hacerse.
-- `DocumentAttachmentDropzone` y `DesignFilesField` se retiran al terminar la fase 1; sus contratos quedan marcados como reemplazados.
+- Fase 1 hecha (#768): `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` se eliminaron; sus contratos quedan marcados como reemplazados. El clip del compositor de comentarios conserva su `<input hidden>` hasta la fase 2.
+- `StatementImportModal` (tipo C) usa `AttachmentField` con solo `upload`, para conservar el aspecto; no es obligatorio para ese tipo.
 - Las reglas de cada consumidor (por ejemplo los 10 MB y la cantidad máxima de archivos de los comentarios) siguen viniendo del consumidor, no del componente.
 - Una referencia puede quedar rota (entidad borrada, archivo movido en Nextcloud): la fila se muestra como «no disponible» y se puede quitar.
 - Quien ve un adjunto de entidad puede no tener permiso sobre ella; ve la fila sin datos del documento.

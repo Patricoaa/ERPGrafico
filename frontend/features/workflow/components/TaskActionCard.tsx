@@ -2,18 +2,19 @@
 
 import { type Task, type TaskAttachment } from '@/features/workflow/api/workflowApi'
 
-import { Input } from "@/components/ui/input"
 import {CheckCircle2, Circle, User, Paperclip, MessageSquare, Download, AlertCircle, ChevronDown, ChevronUp} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { FormGrid, FormStack, LabeledInput, LabeledContainer, Chip, fadeInClass } from "@/components/shared"
+import { AttachmentField, FormGrid, FormStack, LabeledInput, Chip, fadeInClass, firstUploadedFile, uploadValues } from "@/components/shared"
 
 interface TaskActionCardProps {
     task: Task
     canComplete?: boolean
     onNotesChange?: (val: string) => void
     onFileChange?: (file: File | null) => void
+    /** Evidencia elegida (controlada por el padre). */
+    file?: File | null
     notesValue?: string
 }
 
@@ -22,6 +23,7 @@ export function TaskActionCard({
     canComplete = false,
     onNotesChange,
     onFileChange,
+    file = null,
     notesValue = ""
 }: TaskActionCardProps) {
     const isPending = task.status === 'PENDING' || task.status === 'IN_PROGRESS'
@@ -126,13 +128,12 @@ export function TaskActionCard({
                                 </FormGrid.Item>
                                 <FormGrid.Item span={2}>
                                     <FormStack>
-                                        <LabeledContainer label="Adjuntar Evidencia">
-                                            <Input
-                                                type="file"
-                                                className="border-0 shadow-none focus-visible:ring-0 text-xs h-control-sm"
-                                                onChange={(e) => onFileChange?.(e.target.files ? e.target.files[0] : null)}
-                                            />
-                                        </LabeledContainer>
+                                        <AttachmentField
+                                            label="Adjuntar Evidencia"
+                                            sources={["upload"]}
+                                            value={uploadValues(file)}
+                                            onChange={(value) => onFileChange?.(firstUploadedFile(value))}
+                                        />
                                         <p className="text-3xs text-warning-text/80 italic leading-tight">
                                             * Al avanzar a la siguiente etapa, esta validación se marcará como completada automáticamente.
                                         </p>
