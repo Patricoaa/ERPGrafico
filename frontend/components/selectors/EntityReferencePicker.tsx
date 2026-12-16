@@ -23,6 +23,8 @@ interface EntityReferencePickerProps {
     /** Solo estos tipos (`app.model`). Sin él, todos los que el usuario puede ver. */
     allowedLabels?: readonly string[]
     placeholder?: string
+    /** Clases del contenido; por defecto mide lo que el disparador (poco útil con un ancla de 24px). */
+    className?: string
 }
 
 /**
@@ -36,6 +38,7 @@ export function EntityReferencePicker({
     onOpenChange,
     allowedLabels,
     placeholder = "Buscar factura, OT, contacto…",
+    className,
 }: EntityReferencePickerProps) {
     const [internalOpen, setInternalOpen] = useState(false)
     const [term, setTerm] = useState("")
@@ -67,6 +70,7 @@ export function EntityReferencePicker({
             isLoading={isLoading}
             getId={(result) => `${result.label}-${result.id}`}
             onSelect={handleSelect}
+            className={className}
             emptyTitle={term ? "Sin resultados" : "Escriba para buscar"}
             renderItem={(result) => (
                 <SelectorItem
