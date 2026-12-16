@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.280](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.279...v0.4.280) (2026-12-16)
+
+
+### ⚙️ Refactors
+
+* **attachments:** los adjuntos de OT y tareas pasan por attach_file ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([42962e1](https://github.com/Patricoaa/ERPGrafico/commit/42962e12b77ccdb60aeb73ade8936c9f48ca35f4))
+
+
+### ✨ Features
+
+* **attachments:** Nextcloud como fuente de adjuntos, frontend ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), [#767](https://github.com/Patricoaa/ERPGrafico/issues/767)) ([40136f2](https://github.com/Patricoaa/ERPGrafico/commit/40136f2b7aefe39ed967eadd76fcca033e2af180))
+* **production:** la pre-impresión adjunta archivos de Nextcloud y entidades por referencia ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([a7b5c2b](https://github.com/Patricoaa/ERPGrafico/commit/a7b5c2bdbaf3fc9df09b2ebd09a75854ccca0635))
+
 ### [0.4.279](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.278...v0.4.279) (2026-12-16)
 
 
