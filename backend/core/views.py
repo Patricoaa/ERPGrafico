@@ -22,8 +22,16 @@ from core.cache import load_singleton
 from core.documents.output import render_preview_pdf
 from core.integrations.nextcloud_client import NextcloudClient, NextcloudError, normalize_path
 from core.mixins import AuditHistoryMixin
+from core.services import nextcloud_account
 
-from .models import ActionLog, CompanySettings, DocumentSettings, NextcloudSettings, User
+from .models import (
+    ActionLog,
+    CompanySettings,
+    DocumentSettings,
+    NextcloudSettings,
+    User,
+    UserNextcloudAccount,
+)
 from .serializers import (
     ActionLogSerializer,
     CompanySettingsSerializer,
@@ -33,6 +41,7 @@ from .serializers import (
     GroupSerializer,
     MeSerializer,
     NextcloudSettingsSerializer,
+    OpenLocalSerializer,
     PublicCompanyBrandingSerializer,
     UserSerializer,
 )
@@ -554,6 +563,58 @@ class NextcloudSettingsViewSet(viewsets.GenericViewSet):
         except NextcloudError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"path": path, "entries": [asdict(e) for e in entries]})
+
+
+class NextcloudAccountViewSet(viewsets.GenericViewSet):
+    """Mi conexión con Nextcloud (ADR-0228): cada persona gestiona solo la suya."""
+
+    queryset = UserNextcloudAccount.objects.none()
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+    # Todas son de la propia persona: IsAuthenticated, sin permiso de modelo (ADR-0228).
+    action_permissions = {
+        "current": None,
+        "connect": None,
+        "poll": None,
+        "disconnect": None,
+        "open_local": None,
+    }
+
+    @action(detail=False, methods=["get"])
+    def current(self, request):
+        account = UserNextcloudAccount.objects.filter(user=request.user).first()
+        return Response(
+            {
+                "connected": account is not None,
+                "login_name": account.login_name if account else "",
+                "connected_at": account.created_at if account else None,
+                "last_used_at": account.last_used_at if account else None,
+            }
+        )
+
+    @action(detail=False, methods=["post"])
+    def connect(self, request):
+        """Inicia el Login Flow v2; la persona concede el acceso en la URL devuelta."""
+        return Response({"login_url": nextcloud_account.start_connect(request.user)})
+
+    @action(detail=False, methods=["post"])
+    def poll(self, request):
+        return Response({"status": nextcloud_account.poll_connect(request.user)})
+
+    @action(detail=False, methods=["post"])
+    def disconnect(self, request):
+        nextcloud_account.disconnect(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=["post"], url_path="open-local")
+    def open_local(self, request):
+        """Enlaces para abrir un archivo de Nextcloud: web siempre, ``nc://`` si es posible."""
+        payload = OpenLocalSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        links = nextcloud_account.open_links(request.user, payload.validated_data["file_id"])
+        return Response(
+            {"web_url": links.web_url, "local_url": links.local_url, "reason": links.reason}
+        )
 
 
 class ActionLogViewSet(viewsets.ReadOnlyModelViewSet):
