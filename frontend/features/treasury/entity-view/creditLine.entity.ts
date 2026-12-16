@@ -1,3 +1,4 @@
+import { CreditCard } from "lucide-react"
 import { defineEntity, toNumber } from "@/components/entity-view"
 import type { CreditLine } from "../credit-lines/types"
 
@@ -43,9 +44,10 @@ export const creditLineEntity = defineEntity<CreditLine>()((f) => ({
 export const creditLineViews = creditLineEntity.views({
     table: { columns: ["code", "accountName", "status", "creditLimit", "usedAmount", "availableAmount", "utilizationRate"] },
     card: {
+        rail: { status: (c) => c.status },
         title: "accountName",
         subtitle: ["code"],
-        trailing: ["status"],
         body: { kind: "metrics", fields: ["creditLimit", "usedAmount", "availableAmount", "utilizationRate"] },
+        media: { placement: "top", icon: CreditCard, tone: "muted" },
     },
 })

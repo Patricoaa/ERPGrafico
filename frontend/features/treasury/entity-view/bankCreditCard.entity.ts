@@ -21,6 +21,7 @@ export const bankCreditCardEntity = defineEntity<BankAccount>()((f) => ({
         name: f.text("name", { label: "Tarjeta" }),
         number: f.code((c) => maskedCardNumber(c.card_number || c.account_number || c.code), { label: "Número" }),
         limit: f.money((c) => toNumber(c.credit_limit) ?? 0, { label: "Cupo" }),
+        used: f.money((c) => used(c), { label: "Utilizado" }),
         available: f.money(available, { label: "Disponible" }),
     },
 }))
@@ -29,8 +30,8 @@ export const bankCreditCardViews = bankCreditCardEntity.views({
     card: {
         code: "number",
         title: "name",
-        meta: ["limit"],
+        meta: ["limit", "used"],
         footer: { value: "available" },
-        media: { placement: "top", icon: CreditCard },
+        media: { placement: "top", icon: CreditCard, tone: "warning" },
     },
 })

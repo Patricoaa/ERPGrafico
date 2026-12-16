@@ -1,6 +1,7 @@
 "use client"
 
-import { defineEntity } from "@/components/entity-view"
+import { Package } from "lucide-react"
+import { defineEntity, toNumber } from "@/components/entity-view"
 
 export interface StockReportItem {
     id: number | string
@@ -66,7 +67,9 @@ export const stockReportViews = stockReportEntity.views({
     },
     card: {
         title: "name",
-        meta: ["stockQty", "qtyAvailable"],
-        trailing: ["totalValue"],
+        meta: ["stockQty", "qtyReserved", "qtyAvailable"],
+        footer: { value: "totalValue" },
+        media: { placement: "top", icon: Package },
+        muted: (item) => (toNumber(item.qty_available) ?? 0) <= 0 && (toNumber(item.stock_qty) ?? 0) <= 0,
     },
 })
