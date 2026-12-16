@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.278](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.277...v0.4.278) (2026-12-16)
+
+
+### ✨ Features
+
+* **attachments:** referencias a entidades del ERP en comentarios ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), fase 2) ([49b8bb2](https://github.com/Patricoaa/ERPGrafico/commit/49b8bb2948207f227750c5087367621e7520290a))
+* **core:** Attachment.kind, referencias a entidades y servicio attach ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), fase 2) ([bc4e23d](https://github.com/Patricoaa/ERPGrafico/commit/bc4e23dfac4cabe2b99f9a230f01c90ec551d1c9))
+
+
+### 💅 Styling
+
+* **core:** formato y línea larga para el gate de Ruff ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([86f0fcf](https://github.com/Patricoaa/ERPGrafico/commit/86f0fcfc653629a07a60eecac49e8b65fccbd030))
+
 ### [0.4.277](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.276...v0.4.277) (2026-12-16)
 
 
