@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from core.api.pagination import StandardResultsSetPagination
 from core.api.permissions import StandardizedModelPermissions
+from core.services.attachments import parse_nextcloud_ref
 
 from .models import ApprovalPolicy, NotificationRule, TaskAssignmentRule, WorkflowSettings
 from .selectors import NotificationSelector
@@ -42,6 +43,7 @@ class TaskViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         from .selectors import TaskSelectorExt
+
         return TaskSelectorExt.get_queryset_for_user(self.request.user)
 
     def get_permissions(self):
@@ -57,24 +59,24 @@ class TaskViewSet(viewsets.ModelViewSet):
         raise MethodNotAllowed("POST", detail="Las tareas se crean desde los flujos de negocio.")
 
     def destroy(self, request, *args, **kwargs):
-        raise MethodNotAllowed("DELETE", detail="Las tareas y su historial de aprobación no se pueden eliminar.")
+        raise MethodNotAllowed(
+            "DELETE", detail="Las tareas y su historial de aprobación no se pueden eliminar."
+        )
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         task = self.get_object()
         try:
             completed = WorkflowService.complete_task(
-                task=task,
-                user=request.user,
-                notes=request.data.get("notes"),
-                files=request.FILES.getlist("attachments"),
-                confirmations=_parse_confirmations(request.data.get("confirmations")),
+                task=task, user=request.user, **_decision_payload(request)
             )
-            return Response({
-                "status": completed.status.lower(),
-                "approvals_received": completed.approvals_received,
-                "approvals_required": completed.approvals_required,
-            })
+            return Response(
+                {
+                    "status": completed.status.lower(),
+                    "approvals_received": completed.approvals_received,
+                    "approvals_required": completed.approvals_required,
+                }
+            )
         except PermissionDenied as e:
             return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
@@ -84,12 +86,36 @@ class TaskViewSet(viewsets.ModelViewSet):
     def reject(self, request, pk=None):
         task = self.get_object()
         try:
-            WorkflowService.reject_task(task=task, user=request.user, notes=request.data.get("notes"))
-            return Response({"status": "rejected", "approvals_received": 0, "approvals_required": 1})
+            WorkflowService.reject_task(
+                task=task, user=request.user, notes=request.data.get("notes")
+            )
+            return Response(
+                {"status": "rejected", "approvals_received": 0, "approvals_required": 1}
+            )
         except PermissionDenied as e:
             return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _list_field(data, key: str) -> list:
+    """Valores repetidos de un campo: multipart (QueryDict) o JSON (dict)."""
+    if hasattr(data, "getlist"):
+        return data.getlist(key)
+    value = data.get(key) or []
+    return value if isinstance(value, list) else [value]
+
+
+def _decision_payload(request) -> dict:
+    """Notas, evidencia (archivos y referencias de Nextcloud) y confirmaciones de una aprobación."""
+    return {
+        "notes": request.data.get("notes"),
+        "files": request.FILES.getlist("attachments"),
+        "confirmations": _parse_confirmations(request.data.get("confirmations")),
+        "nextcloud_refs": [
+            parse_nextcloud_ref(raw) for raw in _list_field(request.data, "nextcloud_refs")
+        ],
+    }
 
 
 def _parse_confirmations(raw):
@@ -115,7 +141,9 @@ class NotificationViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]  # Personal inbox: row-level filtering in selector (ADR-0104)
+    permission_classes = [
+        IsAuthenticated
+    ]  # Personal inbox: row-level filtering in selector (ADR-0104)
     action_permissions = {
         # Personal actions → None (row-level filtering in selector)
         "mark_read": None,
@@ -168,6 +196,7 @@ class WorkflowSettingsViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "current":
             from core.api.permissions import require_perms
+
             verb = "view" if self.request.method in ("GET", "HEAD", "OPTIONS") else "change"
             return [require_perms(f"workflow.{verb}_workflowsettings")()]
         return super().get_permissions()

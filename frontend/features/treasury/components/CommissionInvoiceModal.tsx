@@ -5,8 +5,8 @@ import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileSpreadsheet } from "lucide-react"
 import {
-    AttachmentField, BaseModal, CancelButton, DTE_ATTACHMENT_ACCEPT, firstUploadedFile, FormFooter, FormGrid, FormStack, LabeledSelect,
-    MoneyDisplay, Section, SubmitButton, uploadValues,
+    BaseModal, CancelButton, FormFooter, FormGrid, FormStack, LabeledSelect,
+    MoneyDisplay, Section, SubmitButton,
 } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { getFieldErrorMessage } from "@/lib/errors"
@@ -29,7 +29,7 @@ const MONTHS = [
     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ].map((label, i) => ({ value: String(i + 1), label }))
 
-const FIELDS = ["provider", "year", "month", "fiscal_match_id", "document_attachment"] as const
+const FIELDS = ["provider", "year", "month", "fiscal_match_id"] as const
 
 /** Mes anterior al de hoy: la factura de comisiones llega a comienzos del mes siguiente. */
 function previousMonth(year: number | null, month: number | null) {
@@ -61,7 +61,6 @@ export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: Commissi
             provider: providers.length === 1 ? String(providers[0].id) : "",
             ...previousMonth(serverYear, serverMonth),
             fiscal_match_id: 0,
-            document_attachment: null,
         }),
         [providers, serverYear, serverMonth],
     )
@@ -205,6 +204,7 @@ export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: Commissi
                                                 sii_code: 33,
                                                 counterparty_rut: supplierTaxId,
                                             }}
+                                            scrollable
                                             selectedFiscalMatchId={form.getValues("fiscal_match_id") || null}
                                             onAssign={(id, folio, item) => {
                                                 form.setValue("fiscal_match_id", id, { shouldValidate: true })
@@ -234,18 +234,6 @@ export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: Commissi
                             )}
                         </Section>
 
-                        <FormField
-                            control={form.control}
-                            name="document_attachment"
-                            render={({ field, fieldState }) => (
-                                <div>
-                                    <AttachmentField value={uploadValues(field.value)} onChange={(value) => field.onChange(firstUploadedFile(value))} sources={["upload"]} accept={DTE_ATTACHMENT_ACCEPT} required />
-                                    {fieldState.error?.message && (
-                                        <p className="mt-1 text-xs text-destructive">{fieldState.error.message}</p>
-                                    )}
-                                </div>
-                            )}
-                        />
                     </FormStack>
                 </form>
             </Form>

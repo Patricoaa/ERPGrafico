@@ -2,19 +2,20 @@
 
 import { type Task, type TaskAttachment } from '@/features/workflow/api/workflowApi'
 
-import {CheckCircle2, Circle, User, Paperclip, MessageSquare, Download, AlertCircle, ChevronDown, ChevronUp} from "lucide-react"
+import {Cloud, CheckCircle2, Circle, User, Paperclip, MessageSquare, Download, AlertCircle, ChevronDown, ChevronUp} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { AttachmentField, FormGrid, FormStack, LabeledInput, Chip, fadeInClass, firstUploadedFile, uploadValues } from "@/components/shared"
+import { FormGrid, FormStack, Chip, NextcloudFileLink, fadeInClass, type AttachmentValue } from "@/components/shared"
+import { TaskEvidenceControl } from "./TaskEvidenceControl"
 
 interface TaskActionCardProps {
     task: Task
     canComplete?: boolean
     onNotesChange?: (val: string) => void
-    onFileChange?: (file: File | null) => void
-    /** Evidencia elegida (controlada por el padre). */
-    file?: File | null
+    onAttachmentsChange?: (value: AttachmentValue[]) => void
+    /** Evidencia elegida (controlada por el padre): archivos del equipo y referencias de Nextcloud. */
+    attachments?: readonly AttachmentValue[]
     notesValue?: string
 }
 
@@ -22,8 +23,8 @@ export function TaskActionCard({
     task,
     canComplete = false,
     onNotesChange,
-    onFileChange,
-    file = null,
+    onAttachmentsChange,
+    attachments = [],
     notesValue = ""
 }: TaskActionCardProps) {
     const isPending = task.status === 'PENDING' || task.status === 'IN_PROGRESS'
@@ -92,7 +93,12 @@ export function TaskActionCard({
                     )}
                     {task.attachments_data && task.attachments_data.length > 0 && (
                         <div className="flex flex-wrap gap-2">
-                            {task.attachments_data.map((att: TaskAttachment) => (
+                            {task.attachments_data.map((att: TaskAttachment) => att.kind === 'NEXTCLOUD' && att.target && 'file_id' in att.target ? (
+                                <span key={att.id} className="flex items-center gap-1.5 px-2 py-1 bg-background border border-success/20 rounded text-3xs">
+                                    <Cloud className="h-3 w-3 text-success" />
+                                    <NextcloudFileLink fileId={att.target.file_id} name={att.original_filename} />
+                                </span>
+                            ) : (
                                 <a
                                     key={att.id}
                                     href={att.file}
@@ -117,22 +123,15 @@ export function TaskActionCard({
                         <div className={cn("bg-background p-3 rounded border border-warning/20", fadeInClass({ from: "top", distance: 1 }))}>
                             <FormGrid>
                                 <FormGrid.Item span={2}>
-                                    <LabeledInput
-                                        label="Comentarios"
-                                        as="textarea"
-                                        rows={3}
-                                        placeholder="Agregar notas u observaciones técnicas..."
-                                        value={notesValue}
-                                        onChange={(e) => onNotesChange?.(e.target.value)}
-                                    />
-                                </FormGrid.Item>
-                                <FormGrid.Item span={2}>
                                     <FormStack>
-                                        <AttachmentField
-                                            label="Adjuntar Evidencia"
-                                            sources={["upload"]}
-                                            value={uploadValues(file)}
-                                            onChange={(value) => onFileChange?.(firstUploadedFile(value))}
+                                        <TaskEvidenceControl
+                                            label="Comentario y evidencia"
+                                            placeholder="Agregar notas u observaciones técnicas..."
+                                            rows={3}
+                                            note={notesValue}
+                                            onNoteChange={(note) => onNotesChange?.(note)}
+                                            value={attachments}
+                                            onChange={(value) => onAttachmentsChange?.(value)}
                                         />
                                         <p className="text-3xs text-warning-text/80 italic leading-tight">
                                             * Al avanzar a la siguiente etapa, esta validación se marcará como completada automáticamente.

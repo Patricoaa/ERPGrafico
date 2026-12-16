@@ -1,4 +1,5 @@
 import api from "@/lib/api"
+import type { AttachmentValue } from "@/components/shared"
 import type { NotificationRule, WorkflowRule } from "@/types/entities"
 
 /**
@@ -35,6 +36,9 @@ export interface TaskUserData {
 /** File attachment returned by the API */
 export interface TaskAttachment {
     id: number
+    /** `FILE` (por defecto) o una referencia: sin `file` descargable. */
+    kind?: 'FILE' | 'ENTITY' | 'NEXTCLOUD'
+    target?: { label: string; id: number } | { file_id: number; path: string } | null
     file: string
     original_filename: string
 }
@@ -185,12 +189,13 @@ export const getTask = async <T = Task>(taskId: number | string): Promise<T> => 
     return response.data
 }
 
-export const completeTask = async (id: number, notes?: string, attachments?: File[], confirmations?: Record<string, boolean>): Promise<TaskDecisionResult> => {
+export const completeTask = async (id: number, notes?: string, attachments?: readonly AttachmentValue[], confirmations?: Record<string, boolean>): Promise<TaskDecisionResult> => {
     const formData = new FormData()
     if (notes) formData.append('notes', notes)
     if (confirmations && Object.keys(confirmations).length > 0) formData.append('confirmations', JSON.stringify(confirmations))
-    if (attachments) {
-        attachments.forEach(file => formData.append('attachments', file))
+    for (const item of attachments ?? []) {
+        if (item.kind === 'upload') formData.append('attachments', item.file)
+        else if (item.kind === 'nextcloud') formData.append('nextcloud_refs', `${item.fileId}:${item.path}`)
     }
     const response = await api.post<TaskDecisionResult>(`workflow/tasks/${id}/complete/`, formData)
     return response.data

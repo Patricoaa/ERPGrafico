@@ -142,7 +142,8 @@ export function AttachmentList({
                                     </a>
                                 </Button>
                             ) : (
-                                onOpen && (
+                                // Con `nameSlot` la fila es una referencia (Nextcloud, entidad): no hay archivo que descargar.
+                                onOpen && !row.nameSlot && (
                                     <Button
                                         type="button"
                                         variant="ghost"

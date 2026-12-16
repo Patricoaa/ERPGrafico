@@ -6,19 +6,17 @@ import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 
 import {
-    AttachmentField,
+    type AttachmentValue,
     CollapsibleSection,
     DrawerResizableRail,
     EmptyState,
-    firstUploadedFile,
     FormStack,
     LabeledCheckbox,
-    LabeledInput,
     ManufacturingSpecsPanel,
     StatusBadge,
-    uploadValues,
     type ManufacturingSpecsView,
 } from "@/components/shared"
+import { TaskEvidenceControl } from "@/features/workflow"
 import { cn } from "@/lib/utils"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 
@@ -115,18 +113,18 @@ interface ApprovalContentProps {
     actionable: boolean
     canComplete: (task: WorkOrderTask) => boolean
     taskNotes: Record<string | number, string>
-    taskFiles: Record<string | number, File | null>
+    taskAttachments: Record<string | number, AttachmentValue[]>
     taskConfirmations: Record<string | number, Record<string, boolean>>
     onNoteChange: (taskId: string | number, note: string) => void
-    onFileChange: (taskId: string | number, file: File | null) => void
+    onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
     onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
 }
 
 function ApprovalContent({
     pending,
     actionable, canComplete,
-    taskNotes, taskFiles, taskConfirmations,
-    onNoteChange, onFileChange, onConfirmationChange,
+    taskNotes, taskAttachments, taskConfirmations,
+    onNoteChange, onAttachmentsChange, onConfirmationChange,
 }: ApprovalContentProps) {
     return (
         <div className="overflow-y-auto px-4 py-3 flex-1">
@@ -148,20 +146,13 @@ function ApprovalContent({
                                         onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
                                     />
                                 ))}
-                                <LabeledInput
-                                    label="Comentarios (opcional)"
-                                    as="textarea"
-                                    rows={1}
-                                    placeholder="Notas u observaciones técnicas…"
-                                    value={taskNotes[task.id] ?? ""}
-                                    onChange={(e) => onNoteChange(task.id, e.target.value)}
-                                />
-                                <AttachmentField
-                                    label={task.requirements?.evidence ? "Evidencia" : "Evidencia (opcional)"}
+                                <TaskEvidenceControl
+                                    label={task.requirements?.evidence ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
                                     required={!!task.requirements?.evidence}
-                                    sources={["upload"]}
-                                    value={uploadValues(taskFiles[task.id] ?? null)}
-                                    onChange={(value) => onFileChange(task.id, firstUploadedFile(value))}
+                                    note={taskNotes[task.id] ?? ""}
+                                    onNoteChange={(note) => onNoteChange(task.id, note)}
+                                    value={taskAttachments[task.id] ?? []}
+                                    onChange={(value) => onAttachmentsChange(task.id, value)}
                                     accept=".pdf,image/*"
                                 />
                             </>
@@ -341,10 +332,10 @@ interface WizardRightSidebarProps {
     canComplete: (task: WorkOrderTask) => boolean
     actionable: boolean
     taskNotes: Record<string | number, string>
-    taskFiles: Record<string | number, File | null>
+    taskAttachments: Record<string | number, AttachmentValue[]>
     taskConfirmations: Record<string | number, Record<string, boolean>>
     onNoteChange: (taskId: string | number, note: string) => void
-    onFileChange: (taskId: string | number, file: File | null) => void
+    onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
     onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
     // Collapse
     collapsed?: boolean
@@ -355,8 +346,8 @@ export function WizardRightSidebar({
     order, productName, stageData,
     currentStageId, tasks, allTasks, stageEntries,
     canComplete, actionable,
-    taskNotes, taskFiles, taskConfirmations,
-    onNoteChange, onFileChange, onConfirmationChange,
+    taskNotes, taskAttachments, taskConfirmations,
+    onNoteChange, onAttachmentsChange, onConfirmationChange,
     collapsed = false,
     onToggleCollapse,
 }: WizardRightSidebarProps) {
@@ -470,10 +461,10 @@ export function WizardRightSidebar({
                             actionable={actionable}
                             canComplete={canComplete}
                             taskNotes={taskNotes}
-                            taskFiles={taskFiles}
+                            taskAttachments={taskAttachments}
                             taskConfirmations={taskConfirmations}
                             onNoteChange={onNoteChange}
-                            onFileChange={onFileChange}
+                            onAttachmentsChange={onAttachmentsChange}
                             onConfirmationChange={onConfirmationChange}
                         />
                     </CollapsibleSection>

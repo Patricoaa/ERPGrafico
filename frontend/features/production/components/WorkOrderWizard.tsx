@@ -209,14 +209,14 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
   // ── store ──────────────────────────────────────────────────────────────────
   const {
     order, loading, viewingStepIndex, stepMode,
-    taskNotes, taskFiles, taskConfirmations,
+    taskNotes, taskAttachments, taskConfirmations,
     isAnnulModalOpen, isBackwardModalOpen, pendingPrevStage,
     showPOPreview, outsourcedPending,
     rectificationAdjustments, rectificationProducedQty, rectificationOutsourcedAdjustments,
     // Creation flow state
     chosenOtType, mfgConfig, selectedProduct,
     setOrder, setLoading, setViewingStepIndex, navigateToStep,
-    setTaskNote, setTaskFile,
+    setTaskNote, setTaskAttachments,
     setIsAnnulModalOpen, setIsBackwardModalOpen, setPendingPrevStage,
     setShowPOPreview, setOutsourcedPending,
     setRectificationAdjustments, setRectificationProducedQty, setRectificationOutsourcedAdjustments,
@@ -340,9 +340,9 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
   const approvalBlockedReason = useMemo(() => {
     if (!isViewingCurrentStage) return undefined
     return pendingTasks
-      .flatMap((t) => unmetRequirements(t, taskFiles, taskConfirmations).map((key) => t.requirements?.[key]))
+      .flatMap((t) => unmetRequirements(t, taskAttachments, taskConfirmations).map((key) => t.requirements?.[key]))
       .find(Boolean) as string | undefined
-  }, [isViewingCurrentStage, pendingTasks, taskFiles, taskConfirmations])
+  }, [isViewingCurrentStage, pendingTasks, taskAttachments, taskConfirmations])
 
   // Actions rendered inside each step's StepHeader.rightContent — view/edit toggle and reopen.
   const stageHeaderActions = useMemo((): ReactNode => {
@@ -481,11 +481,11 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     if (toApprove.length === 0) return true
 
     // Read fresh state to avoid stale closure capturing the values at mount time.
-    const { taskFiles: freshFiles, taskConfirmations: freshConfs, taskNotes: freshNotes } = useWizardStore.getState()
+    const { taskAttachments: freshAttachments, taskConfirmations: freshConfs, taskNotes: freshNotes } = useWizardStore.getState()
 
     // Pre-flight: reject immediately if any mandatory field is still empty.
     for (const t of toApprove) {
-      const unmet = unmetRequirements(t, freshFiles, freshConfs)
+      const unmet = unmetRequirements(t, freshAttachments, freshConfs)
       if (unmet.length > 0) {
         toast.error(t.requirements?.[unmet[0]] ?? 'Complete todos los campos requeridos de aprobación.')
         return false
@@ -495,11 +495,11 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     setApproving(true)
     try {
       const results = await Promise.all(toApprove.map((t) => {
-        const file = freshFiles[t.id]
+        const attachments = freshAttachments[t.id]
         return completeTask(
           t.id as number,
           freshNotes[t.id],
-          file ? [file] : undefined,
+          attachments,
           freshConfs[t.id],
         )
       }))
@@ -919,9 +919,9 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
                       onRefresh={fetchOrder}
                       canComplete={canUserCompleteTask}
                       taskNotes={taskNotes}
-                      taskFiles={taskFiles}
+                      taskAttachments={taskAttachments}
                       onNoteChange={setTaskNote}
-                      onFileChange={setTaskFile}
+                      onAttachmentsChange={setTaskAttachments}
                     />
                   )}
                   {currentStageId === 'PRESS' && (
@@ -992,10 +992,10 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
                 canComplete={canUserCompleteTask}
                 actionable={isViewingCurrentStage && !isTerminalOrder}
                 taskNotes={taskNotes}
-                taskFiles={taskFiles}
+                taskAttachments={taskAttachments}
                 taskConfirmations={taskConfirmations}
                 onNoteChange={setTaskNote}
-                onFileChange={setTaskFile}
+                onAttachmentsChange={setTaskAttachments}
                 onConfirmationChange={setTaskConfirmation}
                 collapsed={rightRailCollapsed}
                 onToggleCollapse={toggleRightRail}

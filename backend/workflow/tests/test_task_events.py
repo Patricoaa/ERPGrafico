@@ -21,8 +21,11 @@ def test_reopening_keeps_the_previous_approval_in_the_history(env):
     owner = env["user"]  # any model instance works as the task's object
     ct = ContentType.objects.get_for_model(owner)
     task = Task.objects.create(
-        title="Aprobar impresión", task_type="OT_PRESS_APPROVAL", category=Task.Category.APPROVAL,
-        content_type=ct, object_id=owner.pk,
+        title="Aprobar impresión",
+        task_type="OT_PRESS_APPROVAL",
+        category=Task.Category.APPROVAL,
+        content_type=ct,
+        object_id=owner.pk,
         assigned_to=owner,
     )
     WorkflowService.complete_task(task, owner, notes="OK primera vez")
@@ -48,7 +51,9 @@ def test_reopening_partial_multi_approval_starts_a_fresh_cycle(env):
     from workflow.models import ApprovalPolicy
 
     first_approver = env["user"]
-    second_approver = type(first_approver).objects.create_user(username="second-cycle-approver", password="x")
+    second_approver = type(first_approver).objects.create_user(
+        username="second-cycle-approver", password="x"
+    )
     group = Group.objects.create(name="Stage approvers")
     first_approver.groups.add(group)
     second_approver.groups.add(group)
@@ -103,12 +108,17 @@ def test_design_approval_requires_confirmation_and_evidence(env):
     from production.models import WorkOrder
 
     wo = WorkOrder.objects.create(
-        description="OT diseño", status=WorkOrder.Status.IN_PROGRESS, current_stage=WorkOrder.Stage.PREPRESS,
+        description="OT diseño",
+        status=WorkOrder.Status.IN_PROGRESS,
+        current_stage=WorkOrder.Stage.PREPRESS,
         stage_data={"design_needed": True},
     )
     task = Task.objects.create(
-        title="Aprobar pre-impresión", task_type="OT_PREPRESS_APPROVAL", category=Task.Category.APPROVAL,
-        content_type=ContentType.objects.get_for_model(wo), object_id=wo.pk,
+        title="Aprobar pre-impresión",
+        task_type="OT_PREPRESS_APPROVAL",
+        category=Task.Category.APPROVAL,
+        content_type=ContentType.objects.get_for_model(wo),
+        object_id=wo.pk,
         assigned_to=env["user"],
     )
 
@@ -118,7 +128,10 @@ def test_design_approval_requires_confirmation_and_evidence(env):
         WorkflowService.complete_task(task, env["user"], confirmations={"design_approved": True})
 
     WorkflowService.complete_task(
-        task, env["user"], confirmations={"design_approved": True}, files=[SimpleUploadedFile("ok.pdf", b"x")],
+        task,
+        env["user"],
+        confirmations={"design_approved": True},
+        files=[SimpleUploadedFile("ok.pdf", b"x")],
     )
     event = TaskEvent.objects.get(task=task)
     assert event.confirmations == {"design_approved": True}
@@ -129,12 +142,45 @@ def test_design_approval_requires_confirmation_and_evidence(env):
 def test_prepress_without_design_needs_nothing_extra(env):
     from production.models import WorkOrder
 
-    wo = WorkOrder.objects.create(description="OT", status=WorkOrder.Status.IN_PROGRESS, current_stage=WorkOrder.Stage.PREPRESS)
+    wo = WorkOrder.objects.create(
+        description="OT",
+        status=WorkOrder.Status.IN_PROGRESS,
+        current_stage=WorkOrder.Stage.PREPRESS,
+    )
     task = Task.objects.create(
-        title="Aprobar pre-impresión", task_type="OT_PREPRESS_APPROVAL", category=Task.Category.APPROVAL,
-        content_type=ContentType.objects.get_for_model(wo), object_id=wo.pk,
+        title="Aprobar pre-impresión",
+        task_type="OT_PREPRESS_APPROVAL",
+        category=Task.Category.APPROVAL,
+        content_type=ContentType.objects.get_for_model(wo),
+        object_id=wo.pk,
         assigned_to=env["user"],
     )
     WorkflowService.complete_task(task, env["user"])
     task.refresh_from_db()
     assert task.status == Task.Status.COMPLETED
+
+
+@pytest.mark.django_db
+def test_complete_task_attaches_a_nextcloud_reference_as_evidence(env, task):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock, patch
+
+    from core.models import Attachment
+    from core.services.attachments import NextcloudRef
+
+    remote = SimpleNamespace(
+        is_dir=False, file_id=77, name="prueba.pdf", size=10, mime_type="application/pdf"
+    )
+    client = MagicMock()
+    client.stat.return_value = remote
+    with patch("core.services.attachments.NextcloudClient.from_settings", return_value=client):
+        WorkflowService.complete_task(
+            task,
+            env["user"],
+            notes="Con prueba",
+            nextcloud_refs=[NextcloudRef(file_id=77, path="/prueba.pdf")],
+        )
+
+    attachment = Attachment.objects.get(object_id=task.pk, kind=Attachment.Kind.NEXTCLOUD)
+    assert attachment.remote_file_id == 77
+    assert TaskEvent.objects.get(task=task).attachment_ids == [attachment.id]

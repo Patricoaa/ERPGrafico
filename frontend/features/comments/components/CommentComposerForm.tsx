@@ -265,7 +265,8 @@ export function CommentComposerForm({
                                             <Paperclip className="size-3.5" />
                                         </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
+                                    {/* Sin devolver el foco al botón: abriría el selector de documentos y lo cerraría al instante. */}
+                                    <DropdownMenuContent align="end" onCloseAutoFocus={e => e.preventDefault()}>
                                         <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
                                             <Paperclip className="size-3.5" /> Desde este equipo
                                         </DropdownMenuItem>
@@ -288,6 +289,7 @@ export function CommentComposerForm({
                                         open
                                         onOpenChange={setPickerOpen}
                                         onPick={pickEntity}
+                                        className="w-72"
                                         trigger={<span aria-hidden className="pointer-events-none absolute bottom-1.5 right-9 size-control-xs" />}
                                     />
                                 )}
