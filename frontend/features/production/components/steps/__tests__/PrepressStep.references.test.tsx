@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { PrepressStep } from "../PrepressStep"
+import { createWizardStore, WizardStoreContext } from "../../WorkOrderWizardStore"
 import type { WorkOrder } from "../../../types"
 
 vi.mock("@/hooks/useNextcloud", () => ({
@@ -21,7 +22,11 @@ const attachments = [
 
 function renderStep() {
     const order = { id: 9, attachments, checkout_files: [], workflow_tasks: [], stage_data: {} } as unknown as WorkOrder
-    return render(<PrepressStep order={order} stageData={order.stage_data} />)
+    return render(
+        <WizardStoreContext.Provider value={createWizardStore()}>
+            <PrepressStep order={order} stageData={order.stage_data} />
+        </WizardStoreContext.Provider>,
+    )
 }
 
 describe("PrepressStep · adjuntos por referencia", () => {

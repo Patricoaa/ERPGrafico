@@ -11,6 +11,7 @@ import { FormStack, LabeledInput, StepHeader } from '@/components/shared'
 import { StageInstructionsPanel } from './StageInstructionsPanel'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
+import { StageEditActions } from '../StageEditActions'
 import { toast } from 'sonner'
 import type { WorkOrder } from '../../types'
 
@@ -76,7 +77,7 @@ export function PostpressStep({ order, actionable, onRefresh, headerActions }: P
           title="Post-Impresión"
           description="Indicaciones técnicas para el operador de terminación."
           icon={Layers}
-          rightContent={!editing ? headerRight : undefined}
+          rightContent={editing ? <StageEditActions saving={saving} onCancel={() => setStepMode('view')} /> : headerRight}
         />
         {editing ? (
           <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>

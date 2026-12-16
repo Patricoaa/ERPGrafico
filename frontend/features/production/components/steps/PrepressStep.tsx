@@ -14,6 +14,7 @@ import { DocumentRefLink } from '@/features/documents'
 import { cn, formatBytes } from '@/lib/utils'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
+import { StageEditActions } from '../StageEditActions'
 import { toast } from 'sonner'
 import type { WorkOrder, ProductionAttachment, WorkOrderTask } from '../../types'
 import { ApprovalTaskListPanel } from './ApprovalTaskListPanel'
@@ -181,6 +182,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
             title="Pre-Impresión"
             description="Diseño, folios y archivos para esta orden."
             icon={FileText}
+            rightContent={<StageEditActions saving={saving} onCancel={() => setStepMode('view')} />}
           />
 
           <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>

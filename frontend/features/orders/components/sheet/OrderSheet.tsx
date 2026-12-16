@@ -100,7 +100,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
     })
 
     // "Volver a OV-000183" en los documentos que se abran encima (pila de openEntity)
-    const { setEntityDisplay } = useGlobalModals()
+    const { setEntityDisplay, openEntity } = useGlobalModals()
     useEffect(() => {
         if (order?.id && displayId) setEntityDisplay(label, order.id, String(displayId))
     }, [label, order?.id, displayId, setEntityDisplay])
@@ -287,6 +287,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                         setCreatingWorkOrderLine(null)
                         handleSuccess()
                     }}
+                    onCreated={(id) => openEntity("production.workorder", id)}
                 />
             )}
         </>

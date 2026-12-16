@@ -311,6 +311,7 @@ export function useOrderActionEngine({ order, posSessionId = null, onActionSucce
                             },
                         }}
                         onSuccess={done}
+                        onCreated={(id) => modals?.openEntity("production.workorder", id)}
                     />
                 )}
             </Suspense>
