@@ -1,12 +1,13 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
-import { Ban, Check, FileText, RotateCcw } from "lucide-react"
-import { ActionConfirmModal, FormStack, Metric, MetricStrip, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
+import type { ReactNode } from "react"
+import { Check, FileText, Receipt } from "lucide-react"
+import { FormStack, toDrawerItems, Metric, MetricStrip, MoneyDisplay, Section, StatusBadge } from "@/components/shared"
 import { Collection, formatDate, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, relationsTab } from "@/features/_shared"
-import { useAuth } from "@/contexts/AuthContext"
-import { useTerminalSettlement, useTerminalSettlementMutations } from "../hooks/useTerminalSettlements"
+import { useTerminalSettlement } from "../hooks/useTerminalSettlements"
+import { useTerminalSettlementRecordActions } from "../hooks/useTerminalSettlementRecordActions"
+import { terminalSettlementActions } from "../terminalSettlementActions"
 import type { TerminalSettlementDetail } from "../types"
 import {
     TERMINAL_SETTLEMENT_SOURCE_LABELS,
@@ -15,7 +16,6 @@ import {
     terminalSettlementCompleteness,
     terminalSettlementStatus,
 } from "../entity-view/terminalSettlement.entity"
-import { ConfirmTerminalSettlementModal } from "./ConfirmTerminalSettlementModal"
 
 export interface TerminalSettlementDrawerProps {
     id: number | null
@@ -24,60 +24,26 @@ export interface TerminalSettlementDrawerProps {
 }
 
 /**
- * Ficha de un abono de terminal (`treasury.terminalsettlement`, ADR-0224). "Detalle": montos, estado,
- * avisos y los pagos de venta que lo componen. "Relaciones": ventas, movimiento bancario y asiento.
+ * Ficha de un abono de terminal (`treasury.terminalsettlement`, ADR-0224). "Detalle": montos, estado
+ * y avisos. "Pagos": los pagos de venta que lo componen. "Relaciones": ventas, movimiento bancario y asiento.
  * Confirmar (borrador completo) es la acción principal; anular va en el menú (un automático en
  * borrador no se anula: se recalcula solo).
  */
-const INVOICED_REASON = "El abono ya está en una factura de comisiones: anule esa factura antes"
-
 export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSettlementDrawerProps) {
     const { settlement, isLoading, isError } = useTerminalSettlement(id)
-    const { cancelSettlement, isCancelling, reopenSettlement, isReopening } = useTerminalSettlementMutations()
-    const { can } = useAuth()
-    const [confirmOpen, setConfirmOpen] = useState(false)
-    const [cancelOpen, setCancelOpen] = useState(false)
-    const [reopenOpen, setReopenOpen] = useState(false)
+    const { ctx, dialogs } = useTerminalSettlementRecordActions()
 
-    const canConfirm = can("treasury.confirm_terminalsettlement")
-    const canCancel = can("treasury.cancel_terminalsettlement")
-    const canReopen = can("treasury.reopen_terminalsettlement")
-    const isDraft = settlement?.status === "DRAFT"
-    const cancellable = settlement?.status === "CONFIRMED" || (isDraft && settlement?.source === "MANUAL")
-    const invoiced = Boolean(settlement?.supplier_invoice)
-
-    const primaryAction = settlement && isDraft ? {
-        id: "confirm",
-        label: "Confirmar abono",
-        icon: Check,
-        onClick: () => setConfirmOpen(true),
-        disabled: !canConfirm || !settlement.is_complete,
-        disabledReason: !canConfirm
-            ? "No tienes permiso para confirmar abonos"
-            : "Faltan comisiones de algunas ventas: espere la próxima importación",
-    } : null
-    const reopenAction = settlement?.status === "CONFIRMED" ? [{
-        id: "reopen",
-        label: "Reabrir abono",
-        icon: RotateCcw,
-        onClick: () => setReopenOpen(true),
-        disabled: !canReopen || isReopening || settlement.movement_reconciled || invoiced,
-        disabledReason: !canReopen
-            ? "No tienes permiso para reabrir abonos"
-            : invoiced
-                ? INVOICED_REASON
-                : "El ingreso está conciliado con la cartola: deshaga la conciliación primero",
-    }] : []
-    const cancelAction = settlement && cancellable ? [{
-        id: "cancel",
-        label: "Anular abono",
-        icon: Ban,
-        destructive: true,
-        onClick: () => setCancelOpen(true),
-        disabled: !canCancel || isCancelling || invoiced,
-        disabledReason: invoiced ? INVOICED_REASON : "No tienes permiso para anular abonos",
-    }] : []
-    const actions = [...reopenAction, ...cancelAction]
+    // Same definition as the row's menu (ADR-0171); confirm is the primary action, the rest go to the ⋮.
+    const items = settlement ? toDrawerItems(terminalSettlementActions.structured(settlement, ctx)) : []
+    const primary = items.find((i) => i.id === "post")
+    const primaryAction = primary ? { ...primary, id: "confirm", icon: Check } : null
+    const actions = items.filter((i) => i.id !== "post")
+    // The bank movement is reconciled: only the detail knows it, so it dims the reopen the list row allows.
+    const reopen = actions.find((i) => i.id === "reopen")
+    if (reopen && settlement?.movement_reconciled && !reopen.disabled) {
+        reopen.disabled = true
+        reopen.disabledReason = "El ingreso está conciliado con la cartola: deshaga la conciliación primero"
+    }
 
     return (
         <>
@@ -101,54 +67,13 @@ export function TerminalSettlementDrawer({ id, open, onOpenChange }: TerminalSet
                 <EntityDrawer.Tabs
                     tabs={[
                         { value: "detail", label: "Detalle", icon: FileText, content: settlement ? <TerminalSettlementDetailBody settlement={settlement} /> : null },
+                        { value: "payouts", label: "Pagos", icon: Receipt, content: settlement ? <TerminalSettlementPayouts settlement={settlement} /> : null },
                         relationsTab("treasury.terminalsettlement", id),
                     ]}
                 />
             </EntityDrawer>
 
-            {settlement && isDraft && (
-                <ConfirmTerminalSettlementModal settlement={settlement} open={confirmOpen} onOpenChange={setConfirmOpen} />
-            )}
-            {settlement && (
-                <ActionConfirmModal
-                    open={reopenOpen}
-                    onOpenChange={setReopenOpen}
-                    title={`Reabrir abono ${settlement.display_id}`}
-                    description="Se anula el ingreso al banco y se revierte el asiento. El abono vuelve a borrador, se recalcula con lo que informa TUU (pagos tardíos, ventas anuladas) y hay que confirmarlo de nuevo."
-                    variant="warning"
-                    confirmText="Reabrir abono"
-                    requireReason
-                    onConfirm={async (reason) => {
-                        setReopenOpen(false)
-                        try {
-                            await reopenSettlement({ id: settlement.id, reason: reason ?? "" })
-                        } catch {
-                            // The hook toasts the error.
-                        }
-                    }}
-                />
-            )}
-            {settlement && (
-                <ActionConfirmModal
-                    open={cancelOpen}
-                    onOpenChange={setCancelOpen}
-                    title={`Anular abono ${settlement.display_id}`}
-                    description={settlement.status === "CONFIRMED"
-                        ? "Se anulará el ingreso al banco y se revertirá el asiento. Las ventas quedan libres: si es automático, se vuelve a armar con la próxima importación."
-                        : "Se descartará el abono manual y sus ventas quedarán libres."}
-                    variant="destructive"
-                    confirmText="Anular abono"
-                    requireReason={settlement.status === "CONFIRMED"}
-                    onConfirm={async (reason) => {
-                        setCancelOpen(false)
-                        try {
-                            await cancelSettlement({ id: settlement.id, reason: reason ?? "" })
-                        } catch {
-                            // The hook toasts the error.
-                        }
-                    }}
-                />
-            )}
+            {dialogs}
         </>
     )
 }
@@ -213,8 +138,6 @@ function TerminalSettlementDetailBody({ settlement }: { settlement: TerminalSett
                     <Stat title="Notas" value={settlement.notes} plain />
                 </Section>
             )}
-
-            <TerminalSettlementPayouts settlement={settlement} />
         </FormStack>
     )
 }
@@ -227,12 +150,9 @@ function Stat({ title, value, plain, strong }: { title: string; value: ReactNode
 function TerminalSettlementPayouts({ settlement }: { settlement: TerminalSettlementDetail }) {
     const collection = useEntityCollection(terminalSalePayoutEntity, { rows: settlement.payouts }, { pagination: { mode: "none" } })
     return (
-        <Section.Scope>
-            <Section.Header title="Pagos de venta" />
-            <Collection.Root collection={collection} label="Pagos del abono">
-                <Collection.View table={terminalSalePayoutViews.table} emptyTitle="Sin pagos" emptyDescription="El abono no tiene pagos de venta." />
-            </Collection.Root>
-        </Section.Scope>
+        <Collection.Root collection={collection} label="Pagos del abono">
+            <Collection.View table={terminalSalePayoutViews.table} emptyTitle="Sin pagos" emptyDescription="El abono no tiene pagos de venta." />
+        </Collection.Root>
     )
 }
 

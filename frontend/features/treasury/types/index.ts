@@ -137,6 +137,7 @@ export interface PaymentTerminalProvider {
     provider_type: 'TUU' | 'TRANSBANK' | 'MERCADOPAGO' | 'FINTOC' | 'FLOW' | 'MANUAL'
     supplier: number
     supplier_name?: string
+    supplier_tax_id?: string
     commission_expense_account: number
     commission_expense_account_name?: string
     commission_iva_account: number
@@ -827,7 +828,7 @@ export type TerminalSettlementSource = 'AUTO' | 'MANUAL'
 
 export interface TerminalSettlement {
     id: number
-    /** «ABO-<id>» */
+    /** «ABO-<ID de TUU>»; «ABOM-<n>» en abonos manuales */
     display_id: string
     provider: number
     provider_name: string
@@ -871,7 +872,6 @@ export interface TerminalSalePayout {
     payment_date: string | null
     amount: string
     commission: string | null
-    is_late: boolean
 }
 
 export interface TerminalSettlementDetail extends TerminalSettlement {
@@ -924,6 +924,7 @@ export interface TerminalSettlementAdjustmentFilters {
     status?: TerminalSettlementAdjustmentStatus
     kind?: TerminalSettlementAdjustmentKind
     settlement?: number
+    ordering?: string
     page?: number
     page_size?: number
 }
@@ -940,6 +941,7 @@ export interface TerminalSettlementFilters {
     source?: TerminalSettlementSource
     date_from?: string
     date_to?: string
+    ordering?: string
     page?: number
     page_size?: number
 }

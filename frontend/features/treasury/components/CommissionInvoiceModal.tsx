@@ -1,17 +1,16 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { parseISO } from "date-fns"
 import { FileSpreadsheet } from "lucide-react"
 import {
-    BaseModal, CancelButton, DatePicker, DocumentAttachmentDropzone, FormFooter, FormGrid, FormStack, LabeledContainer,
-    LabeledInput, LabeledSelect, MoneyDisplay, Section, SubmitButton,
+    BaseModal, CancelButton, DocumentAttachmentDropzone, FormFooter, FormGrid, FormStack, LabeledSelect,
+    MoneyDisplay, Section, SubmitButton,
 } from "@/components/shared"
 import { Form, FormField } from "@/components/ui/form"
 import { getFieldErrorMessage } from "@/lib/errors"
-import { toDateOnlyISO } from "@/lib/utils"
+import { FiscalMatchPickerPanel } from "@/features/tax"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useServerDate } from "@/hooks/useServerDate"
 import { useTerminalProviders } from "../hooks/useTerminalProviders"
@@ -30,7 +29,7 @@ const MONTHS = [
     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ].map((label, i) => ({ value: String(i + 1), label }))
 
-const FIELDS = ["provider", "year", "month", "number", "date", "total_net", "total_tax", "document_attachment"] as const
+const FIELDS = ["provider", "year", "month", "fiscal_match_id", "document_attachment"] as const
 
 /** Mes anterior al de hoy: la factura de comisiones llega a comienzos del mes siguiente. */
 function previousMonth(year: number | null, month: number | null) {
@@ -43,10 +42,14 @@ function previousMonth(year: number | null, month: number | null) {
  * depósito cae en el mes, y registra el DTE con su neto e IVA (el DTE manda). Cancela la cuenta puente
  * por lo que TUU descontó; si el DTE no calza, la diferencia queda como saldo con el proveedor.
  */
-export function CommissionInvoiceModal({ open, onOpenChange }: CommissionInvoiceModalProps) {
+export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: CommissionInvoiceModalProps) {
+    const onOpenChange = (next: boolean) => {
+        if (!next) setPicked(null)
+        setOpen(next)
+    }
     const { createInvoice, isCreatingInvoice } = useTerminalSettlementMutations()
     const { providers } = useTerminalProviders()
-    const { year: serverYear, month: serverMonth, dateString } = useServerDate()
+    const { year: serverYear, month: serverMonth } = useServerDate()
     const providerOptions = useMemo(() => providers.map((p) => ({ value: String(p.id), label: p.name })), [providers])
     const yearOptions = useMemo(() => {
         const current = serverYear ?? new Date().getFullYear()
@@ -57,13 +60,10 @@ export function CommissionInvoiceModal({ open, onOpenChange }: CommissionInvoice
         () => ({
             provider: providers.length === 1 ? String(providers[0].id) : "",
             ...previousMonth(serverYear, serverMonth),
-            number: "",
-            date: dateString,
-            total_net: "",
-            total_tax: "",
+            fiscal_match_id: 0,
             document_attachment: null,
         }),
-        [providers, serverYear, serverMonth, dateString],
+        [providers, serverYear, serverMonth],
     )
     const form = useForm<CommissionInvoiceFormValues>({
         resolver: zodResolver(commissionInvoiceSchema),
@@ -71,17 +71,17 @@ export function CommissionInvoiceModal({ open, onOpenChange }: CommissionInvoice
     })
     useInitializeDrawerForm({ form, open, initialData: null, defaultValues: defaults })
 
-    const [provider, year, month, net, tax] = useWatch({
-        control: form.control,
-        name: ["provider", "year", "month", "total_net", "total_tax"],
-    })
+    const [provider, year, month] = useWatch({ control: form.control, name: ["provider", "year", "month"] })
+    // Folio y total del documento elegido: solo para mostrar y calcular la diferencia.
+    const [picked, setPicked] = useState<{ folio: string; total: number } | null>(null)
     const period = provider && year && month ? { provider: Number(provider), year: Number(year), month: Number(month) } : null
     const { preview, isLoading } = useTerminalSettlementInvoicePreview(period)
-    const providerName = providers.find((p) => String(p.id) === provider)?.name ?? "el proveedor"
+    const selectedProvider = providers.find((p) => String(p.id) === provider)
+    const providerName = selectedProvider?.name ?? "el proveedor"
+    const supplierTaxId = selectedProvider?.supplier_tax_id
 
-    const dteTotal = (Number(net) || 0) + (Number(tax) || 0)
     const discounted = Number(preview?.commission ?? 0)
-    const difference = dteTotal - discounted
+    const difference = (picked?.total ?? 0) - discounted
     const hasSettlements = (preview?.count ?? 0) > 0
 
     const onSubmit = async (values: CommissionInvoiceFormValues) => {
@@ -100,10 +100,10 @@ export function CommissionInvoiceModal({ open, onOpenChange }: CommissionInvoice
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
-            size="md"
+            size="lg"
             icon={FileSpreadsheet}
             title="Facturar comisiones del mes"
-            description="Registre el DTE mensual del proveedor. Entran los abonos confirmados cuyo depósito cae en el mes."
+            description="Elija el DTE mensual del proveedor en el RCV. Entran los abonos confirmados cuyo depósito cae en el mes."
             footer={
                 <FormFooter
                     actions={
@@ -190,54 +190,40 @@ export function CommissionInvoiceModal({ open, onOpenChange }: CommissionInvoice
                             )}
                         </Section>
 
-                        <Section title="Datos del DTE">
-                            <FormGrid>
-                                <FormGrid.Item span={2}>
-                                    <FormField
-                                        control={form.control}
-                                        name="number"
-                                        render={({ field, fieldState }) => (
-                                            <LabeledInput label="Folio" required placeholder="Ej: 2803924" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
+                        <Section title="DTE del proveedor">
+                            <FormField
+                                control={form.control}
+                                name="fiscal_match_id"
+                                render={({ fieldState }) => (
+                                    <div className="space-y-2">
+                                        <p className="text-xs text-muted-foreground">
+                                            Elija la factura del RCV: de ahí salen el folio, la fecha, el neto y el IVA.
+                                        </p>
+                                        <FiscalMatchPickerPanel
+                                            preInvoiceContext={{
+                                                direction: "purchase",
+                                                sii_code: 33,
+                                                counterparty_rut: supplierTaxId,
+                                            }}
+                                            selectedFiscalMatchId={form.getValues("fiscal_match_id") || null}
+                                            onAssign={(id, folio, item) => {
+                                                form.setValue("fiscal_match_id", id, { shouldValidate: true })
+                                                setPicked({ folio, total: Number(item.amount) || 0 })
+                                            }}
+                                        />
+                                        {fieldState.error?.message && (
+                                            <p className="text-xs text-destructive">{fieldState.error.message}</p>
                                         )}
-                                    />
-                                </FormGrid.Item>
-                                <FormGrid.Item span={2}>
-                                    <FormField
-                                        control={form.control}
-                                        name="date"
-                                        render={({ field, fieldState }) => (
-                                            <LabeledContainer label="Fecha de emisión" required error={fieldState.error?.message}>
-                                                <DatePicker
-                                                    date={field.value ? parseISO(field.value) : undefined}
-                                                    onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
-                                                    placeholder="Elija la fecha"
-                                                    className="w-full border-none bg-transparent hover:bg-transparent shadow-none"
-                                                />
-                                            </LabeledContainer>
-                                        )}
-                                    />
-                                </FormGrid.Item>
-                                <FormGrid.Item span={2}>
-                                    <FormField
-                                        control={form.control}
-                                        name="total_net"
-                                        render={({ field, fieldState }) => (
-                                            <LabeledInput label="Neto del DTE" required inputMode="numeric" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
-                                        )}
-                                    />
-                                </FormGrid.Item>
-                                <FormGrid.Item span={2}>
-                                    <FormField
-                                        control={form.control}
-                                        name="total_tax"
-                                        render={({ field, fieldState }) => (
-                                            <LabeledInput label="IVA del DTE" required inputMode="numeric" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
-                                        )}
-                                    />
-                                </FormGrid.Item>
-                            </FormGrid>
-                            <Section.Row variant="stat" title="Total del DTE" strong value={<MoneyDisplay amount={dteTotal} />} />
-                            {hasSettlements && dteTotal > 0 && (
+                                    </div>
+                                )}
+                            />
+                            {picked && (
+                                <>
+                                    <Section.Row variant="stat" title="Folio elegido" plain value={picked.folio} />
+                                    <Section.Row variant="stat" title="Total del DTE" strong value={<MoneyDisplay amount={picked.total} />} />
+                                </>
+                            )}
+                            {hasSettlements && picked && (
                                 <Section.Note>
                                     {difference === 0
                                         ? "El DTE cuadra con lo que TUU descontó en los abonos."

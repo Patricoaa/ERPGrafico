@@ -1014,6 +1014,7 @@ class ReconciliationSettingsSerializer(serializers.ModelSerializer):
 
 class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSerializer):
     supplier_name = serializers.CharField(source="supplier.name", read_only=True)
+    supplier_tax_id = serializers.CharField(source="supplier.tax_id", read_only=True)
     receivable_account_name = serializers.CharField(
         source="receivable_account.name", read_only=True
     )
@@ -1060,6 +1061,7 @@ class PaymentTerminalProviderSerializer(EditLockDetailMixin, serializers.ModelSe
             "created_at",
             "updated_at",
             "supplier_name",
+            "supplier_tax_id",
             "receivable_account_name",
             "commission_expense_account_name",
             "commission_iva_account_name",
@@ -2125,6 +2127,7 @@ class TerminalSettlementFilterSerializer(serializers.Serializer):
     source = serializers.ChoiceField(choices=TerminalSettlement.Source.choices, required=False)
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
+    ordering = serializers.CharField(required=False, allow_blank=True, max_length=200)
 
 
 class TerminalSettlementSerializer(serializers.ModelSerializer):
@@ -2258,12 +2261,9 @@ class TerminalSettlementInvoicePreviewSerializer(serializers.Serializer):
 
 
 class TerminalSettlementInvoiceSerializer(TerminalSettlementInvoicePeriodSerializer):
-    """DTE mensual de comisiones: el neto y el IVA se copian del documento."""
+    """DTE mensual de comisiones: folio, fecha, neto e IVA se copian del documento del RCV."""
 
-    number = serializers.CharField(max_length=50)
-    date = serializers.DateField()
-    total_net = serializers.DecimalField(max_digits=14, decimal_places=0, min_value=1)
-    total_tax = serializers.DecimalField(max_digits=14, decimal_places=0, min_value=0)
+    fiscal_match_id = serializers.IntegerField(min_value=1)
     document_attachment = serializers.FileField(required=False, allow_null=True)
 
 
@@ -2295,6 +2295,7 @@ class TerminalSettlementAdjustmentFilterSerializer(serializers.Serializer):
         choices=TerminalSettlementAdjustment.Kind.choices, required=False
     )
     settlement = serializers.IntegerField(required=False)
+    ordering = serializers.CharField(required=False, allow_blank=True, max_length=200)
 
 
 class TerminalSettlementAdjustmentSerializer(serializers.ModelSerializer):

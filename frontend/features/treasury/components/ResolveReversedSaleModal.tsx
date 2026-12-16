@@ -69,6 +69,7 @@ export function ResolveReversedSaleModal({ adjustment, open, onOpenChange }: Res
             open={open}
             onOpenChange={onOpenChange}
             size="sm"
+            asDialog
             icon={Undo2}
             title={`Registrar descuento de ${adjustment.sale_display_id}`}
             description="Indique en qué abono descontó TUU la venta anulada. Se registra el asiento y un egreso del banco."

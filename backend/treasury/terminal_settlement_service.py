@@ -30,6 +30,7 @@ from .models import (
 )
 
 ZERO = Decimal("0")
+_AFFECTED_INVOICE_DTE = 33  # Factura electrónica afecta (código SII)
 _DRAFT = TerminalSettlement.Status.DRAFT
 _CONFIRMED = TerminalSettlement.Status.CONFIRMED
 _CANCELLED = TerminalSettlement.Status.CANCELLED
@@ -988,19 +989,58 @@ def create_commission_invoice(
     return invoice
 
 
+def commission_dte_from_rcv(provider: PaymentTerminalProvider, fiscal_match_id: int):
+    """Documento del RCV elegido para la factura de comisiones: (grupo de cuadre, documento).
+
+    Debe ser una factura afecta de compra, sin factura del ERP asignada, del proveedor del
+    terminal. Folio, fecha, neto e IVA se toman de él: no se tipean.
+    """
+    from accounting.integrations.rcv_normalizer import normalize_rut
+    from accounting.models import RCVImport
+    from tax.models import FiscalMatch
+
+    match = FiscalMatch.objects.filter(pk=fiscal_match_id, invoice__isnull=True).first()
+    doc = (
+        match.rcv_documents.filter(direction=RCVImport.Direction.PURCHASES).order_by("id").first()
+        if match
+        else None
+    )
+    if doc is None:
+        raise ValidationError("Seleccione un documento de compra del RCV que aún no esté asignado.")
+    if doc.dte_type != _AFFECTED_INVOICE_DTE:
+        raise ValidationError("El documento del RCV debe ser una factura afecta (tipo 33).")
+    supplier_rut = normalize_rut(provider.supplier.tax_id or "")
+    if supplier_rut and normalize_rut(doc.counterparty_rut) != supplier_rut:
+        raise ValidationError(
+            f"El documento del RCV es de {doc.counterparty_name or doc.counterparty_rut}, "
+            f"no de {provider.supplier.name}."
+        )
+    if doc.exempt_amount:
+        raise ValidationError(
+            "El documento del RCV tiene monto exento: no es una factura de comisiones."
+        )
+    return match, doc
+
+
+@transaction.atomic
 def create_commission_invoice_from_request(data: dict, user) -> dict:
-    """Crea la factura desde los datos validados del DTE y resume el cuadre."""
+    """Crea la factura con el documento del RCV elegido, lo vincula y resume el cuadre."""
+    from tax.fiscal_match import services as match_services
+
+    provider = data["provider"]
+    match, doc = commission_dte_from_rcv(provider, data["fiscal_match_id"])
     invoice = create_commission_invoice(
-        data["provider"],
+        provider,
         data["year"],
         data["month"],
-        number=data["number"],
-        invoice_date=data["date"],
-        total_net=data["total_net"],
-        total_tax=data["total_tax"],
+        number=str(doc.folio),
+        invoice_date=doc.issue_date,
+        total_net=doc.net_amount,
+        total_tax=doc.vat_amount,
         user=user,
         document_attachment=data.get("document_attachment"),
     )
+    match_services.apply_changes(match, [{"op": "link", "part": "erp", "id": invoice.id}])
     settlements = TerminalSettlement.objects.filter(supplier_invoice=invoice)
     commission = sum(settlements.values_list("commission_amount", flat=True), ZERO)
     return {

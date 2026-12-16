@@ -4137,7 +4137,11 @@ class TerminalSettlement(TimeStampedModel):
     def display_id(self):
         from core.prefix_registry import EntityPrefix
 
-        return f"{EntityPrefix.TERMINAL_SETTLEMENT}-{self.pk}"
+        # Automático: el ID de abono de TUU (es el que se ve en el portal y en la cartola).
+        # Manual: no tiene ID de TUU, usa el interno con su propio prefijo.
+        if self.source == self.Source.MANUAL or not self.external_id:
+            return f"{EntityPrefix.TERMINAL_SETTLEMENT_MANUAL}-{self.pk}"
+        return f"{EntityPrefix.TERMINAL_SETTLEMENT}-{self.external_id}"
 
 
 class TerminalSalePayout(TimeStampedModel):

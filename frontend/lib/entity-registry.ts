@@ -874,7 +874,7 @@ const REGISTRY = {
     iconName: 'HandCoins',
     feminine: false,
     description: 'Depósito del proveedor del terminal de cobro: agrupa los pagos de sus ventas (ADR-0224)',
-    shortTemplate: 'ABO-{id}',
+    shortTemplate: 'ABO-{external_id}',
     listUrl: '/treasury/terminal-cobro/settlements',
   },
   'treasury.terminalsettlementadjustment': {
@@ -886,7 +886,7 @@ const REGISTRY = {
     feminine: false,
     description: 'Incidencia de un abono de terminal ya confirmado: pago tardío o venta anulada tras abonar (ADR-0224)',
     shortTemplate: 'AJA-{id}',
-    listUrl: '/treasury/terminal-cobro/adjustments',
+    listUrl: '/treasury/terminal-cobro/settlements?vista=ajustes',
   },
   'treasury.transfer': {
     label: 'treasury.transfer',

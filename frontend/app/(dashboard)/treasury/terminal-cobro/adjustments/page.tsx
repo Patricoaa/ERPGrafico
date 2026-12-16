@@ -1,11 +1,6 @@
-import type { Metadata } from "next"
-import { TerminalSettlementAdjustmentsClientView } from "@/features/treasury"
-import { getTerminalCobroSubTab } from "@/features/treasury/navigation"
-import { buildMetadataFromTab } from "@/lib/navigation-helpers"
+import { redirect } from "next/navigation"
 
-const tabConfig = getTerminalCobroSubTab("adjustments")
-export const metadata: Metadata = tabConfig ? buildMetadataFromTab(tabConfig) : { title: "Ajustes de abonos | ERPGrafico" }
-
-export default async function TerminalCobroAdjustmentsPage() {
-  return <TerminalSettlementAdjustmentsClientView />
+/** Los ajustes ahora son una pestaña de Abonos; se conserva la URL por los enlaces guardados. */
+export default function TerminalCobroAdjustmentsPage() {
+  redirect("/treasury/terminal-cobro/settlements?vista=ajustes")
 }
