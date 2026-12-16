@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.282](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.281...v0.4.282) (2026-12-16)
+
+
+### ✨ Features
+
+* **core:** dirección para abrir enlaces de Nextcloud ([#775](https://github.com/Patricoaa/ERPGrafico/issues/775)) ([0e92e6f](https://github.com/Patricoaa/ERPGrafico/commit/0e92e6f63b43ea0e4560acec38d34e8d602d1c49))
+
 ### [0.4.281](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.280...v0.4.281) (2026-12-16)
 
 
