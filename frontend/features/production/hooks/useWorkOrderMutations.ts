@@ -180,6 +180,20 @@ export function useWorkOrderMutations(
     onError: (err) => showApiError(err, 'Error al eliminar material'),
   })
 
+  // ── restart a rejected / cancelled stage approval ──────────────────────────
+  const restartApprovalMutation = useMutation({
+    mutationFn: async (reason: string) => {
+      const res = await api.post<WorkOrder>(`/production/orders/${orderId}/restart_approval/`, { reason })
+      return res.data
+    },
+    onSuccess: () => {
+      markLocalMutation()
+      toast.success('Aprobación reiniciada')
+      invalidate()
+    },
+    onError: (err) => showApiError(err, 'No se pudo reiniciar la aprobación'),
+  })
+
   // ── annul ──────────────────────────────────────────────────────────────────
   const annulMutation = useMutation({
     mutationFn: async (notes: string = '') => {
@@ -236,6 +250,7 @@ export function useWorkOrderMutations(
     updateMaterial: updateMaterialMutation.mutateAsync,
     removeMaterial: removeMaterialMutation.mutateAsync,
     annul: annulMutation.mutateAsync,
+    restartApproval: restartApprovalMutation.mutateAsync,
     duplicateOrder: duplicateOrderMutation.mutateAsync,
 
     uploadFinalPhoto: uploadFinalPhotoMutation.mutateAsync,

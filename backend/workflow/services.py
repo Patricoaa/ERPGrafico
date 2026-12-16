@@ -309,6 +309,8 @@ class WorkflowService:
         for key, message in requirements.items():
             if key == "evidence":
                 satisfied = bool(files) or bool(nextcloud_refs) or task.attachments.exists()
+            elif key == "comment":
+                satisfied = bool((notes or "").strip())
             else:
                 satisfied = confirmations.get(key, False)
             if not satisfied:

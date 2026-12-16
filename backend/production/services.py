@@ -10,7 +10,7 @@ from core.prefix_registry import EntityPrefix
 from core.services.attachments import attach, attach_file
 from inventory.models import Product, UoM, Warehouse
 from purchasing.models import PurchaseLine, PurchaseOrder
-from workflow.models import Task
+from workflow.models import Task, TaskEvent
 from workflow.services import WorkflowService
 
 from .models import (
@@ -700,12 +700,57 @@ class WorkOrderService:
                 content_object=work_order,
                 **kwargs,
             )
-        if existing.status == Task.Status.COMPLETED:
-            existing.status = Task.Status.PENDING
-            existing.completed_at = None
-            existing.completed_by = None
-            existing.save(update_fields=["status", "completed_at", "completed_by"])
+        # Entering the stage starts a new cycle: nothing decided before still counts.
+        WorkOrderService._reopen_approval_task(existing, user=kwargs.get("created_by"))
         return existing
+
+    @staticmethod
+    def _reopen_approval_task(task, user=None, notes=""):
+        """Back to PENDING, logging REOPENED so earlier approvals stop counting (ADR-0229)."""
+        last_decision = (
+            task.events.filter(
+                action__in=[
+                    TaskEvent.Action.COMPLETED,
+                    TaskEvent.Action.REJECTED,
+                    TaskEvent.Action.REOPENED,
+                ]
+            )
+            .order_by("-id")
+            .values_list("action", flat=True)
+            .first()
+        )
+        is_open = task.status in [Task.Status.PENDING, Task.Status.IN_PROGRESS]
+        if is_open and last_decision in [None, TaskEvent.Action.REOPENED]:
+            return
+        task.status = Task.Status.PENDING
+        task.completed_at = None
+        task.completed_by = None
+        task.save(update_fields=["status", "completed_at", "completed_by"])
+        TaskEvent.objects.create(
+            task=task, action=TaskEvent.Action.REOPENED, user=user, notes=notes
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def restart_stage_approval(work_order, user, reason):
+        """Start over a rejected or cancelled approval of the stage the OT is in."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValidationError("Indique el motivo para reiniciar la aprobación.")
+        task = (
+            Task.objects.select_for_update()
+            .filter(
+                content_type=ContentType.objects.get_for_model(work_order),
+                object_id=work_order.pk,
+                task_type=WorkflowService.stage_task_type(work_order.current_stage),
+                category=Task.Category.APPROVAL,
+                status__in=[Task.Status.REJECTED, Task.Status.CANCELLED],
+            )
+            .first()
+        )
+        if task is None:
+            raise ValidationError("La aprobación de esta etapa no está rechazada ni cancelada.")
+        WorkOrderService._reopen_approval_task(task, user=user, notes=reason)
 
     @staticmethod
     @transaction.atomic
@@ -773,7 +818,12 @@ class WorkOrderService:
                 object_id=work_order.pk,
                 task_type=WorkflowService.stage_task_type(old_stage),
                 category=Task.Category.APPROVAL,
-                status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS, Task.Status.REJECTED],
+                status__in=[
+                    Task.Status.PENDING,
+                    Task.Status.IN_PROGRESS,
+                    Task.Status.REJECTED,
+                    Task.Status.CANCELLED,
+                ],
             )
             if pending_tasks.exists():
                 raise ValidationError(
@@ -2172,6 +2222,17 @@ class WorkOrderService:
             raise ValidationError("La etapa de Impresión ya ha sido completada.")
         if section == "postpress" and current_idx > stage_index(WorkOrder.Stage.POSTPRESS):
             raise ValidationError("La etapa de Post-Impresión ya ha sido completada.")
+
+        # The design approval requirement can't be switched off (or on) mid-approval
+        if (
+            "design_needed" in payload
+            and current_idx >= stage_index(WorkOrder.Stage.PREPRESS)
+            and bool(payload["design_needed"])
+            != bool((work_order.stage_data or {}).get("design_needed"))
+        ):
+            raise ValidationError(
+                "El diseño requerido no se puede cambiar una vez iniciada la Pre-Impresión."
+            )
 
         # Only allow known keys for the section to avoid accidental overwrites
         allowed_keys = SECTION_KEYS[section]

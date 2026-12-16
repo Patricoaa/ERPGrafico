@@ -203,6 +203,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "comments": "production.view_workorder",
         # Edit via POST → change_*
         "update_section": "production.change_workorder",
+        "restart_approval": "production.change_workorder",
         "add_material": "production.change_workorder",
         "update_material": "production.change_workorder",
         "remove_material": "production.change_workorder",
@@ -366,6 +367,18 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
             return Response(WorkOrderSerializer(work_order).data)
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["post"], url_path="restart_approval")
+    def restart_approval(self, request, pk=None):
+        """Start over the rejected or cancelled approval of the current stage."""
+        work_order = self.get_object()
+        try:
+            WorkOrderService.restart_stage_approval(
+                work_order, user=request.user, reason=request.data.get("reason")
+            )
+        except ValidationError as e:
+            return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(WorkOrderSerializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"], url_path="restart")
     def restart(self, request, pk=None):

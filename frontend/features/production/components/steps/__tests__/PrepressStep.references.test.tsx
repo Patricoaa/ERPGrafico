@@ -12,7 +12,6 @@ vi.mock("@/hooks/useNextcloud", () => ({
 vi.mock("@/features/documents", () => ({
     DocumentRefLink: ({ display }: { display: string }) => <span>{display}</span>,
 }))
-vi.mock("../ApprovalTaskListPanel", () => ({ ApprovalTaskListPanel: () => null }))
 
 const attachments = [
     { id: 1, kind: "FILE", original_filename: "arte.pdf", file: "http://files/arte.pdf", file_size: 10, uploaded_at: "" },

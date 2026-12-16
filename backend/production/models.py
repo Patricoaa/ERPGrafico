@@ -198,12 +198,12 @@ class WorkOrder(models.Model):
     def approval_requirements(self, task_type: str) -> dict:
         """What completing one of this OT's approval tasks demands, as {key: message}.
 
-        ``evidence`` asks for at least one attachment; any other key is a confirmation the
-        approver must tick. Read by WorkflowService.complete_task (and exposed to the wizard).
+        ``comment`` asks for a note, ``evidence`` for at least one attachment; any other key is
+        a confirmation the approver must tick. Read by WorkflowService.complete_task (and exposed to the wizard).
         """
         if task_type == "OT_PREPRESS_APPROVAL" and self.canonical_stage_data.get("design_needed"):
             return {
-                "design_approved": "Confirme que el cliente aprobó el diseño.",
+                "comment": "Escriba un comentario sobre la aprobación del diseño.",
                 "evidence": "Adjunte la evidencia de la aprobación del diseño.",
             }
         return {}

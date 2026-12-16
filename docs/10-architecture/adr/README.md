@@ -287,5 +287,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0226](0226-consumidor-unico-de-adjuntos.md) | Un solo consumidor de adjuntos con tres fuentes (archivo, Nextcloud, entidad del ERP) (#768) | Proposed |
 | [0228](0228-abrir-nextcloud-en-el-cliente-local.md) | Abrir archivos de Nextcloud en el cliente de sync (nc://) con conexión única por persona (#775) | Proposed |
 | [0227](0227-nextcloud-como-fuente-de-adjuntos.md) | Nextcloud como fuente de adjuntos por referencia, con cuenta de servicio (#767, #768) | Proposed |
+| [0229](0229-ciclo-de-aprobaciones-de-etapa-ot.md) | Requisitos y ciclo de vida de las aprobaciones de etapa de la OT | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

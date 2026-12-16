@@ -207,20 +207,26 @@ export function useWizardStore(): WizardState {
 
 /** Pending approval of the stage the order is in (what "Aprobar y siguiente" completes).
  *  Other open tasks of the OT (operational ones, other stages) don't gate the transition. */
-/** Requirement keys of an approval task still unmet by what the user entered (evidence, confirmations). */
+/** Requirement keys of an approval task still unmet by what the user entered (comment, evidence, confirmations). */
 export const unmetRequirements = (
   task: WorkOrderTask,
+  notes: Record<string | number, string>,
   attachments: Record<string | number, AttachmentValue[]>,
   confirmations: Record<string | number, Record<string, boolean>>,
 ): string[] =>
-  Object.keys(task.requirements ?? {}).filter((key) =>
-    key === 'evidence' ? !attachments[task.id]?.length && !(task.attachments_data?.length) : !confirmations[task.id]?.[key],
-  )
+  Object.keys(task.requirements ?? {}).filter((key) => {
+    if (key === 'comment') return !notes[task.id]?.trim()
+    if (key === 'evidence') return !attachments[task.id]?.length && !(task.attachments_data?.length)
+    return !confirmations[task.id]?.[key]
+  })
+
+/** An approval that needs a new cycle before anybody can decide on it. */
+export const isBlockedApproval = (task: WorkOrderTask) => task.status === 'REJECTED' || task.status === 'CANCELLED'
 
 export const selectPendingTasks = (order: WorkOrder | null): WorkOrderTask[] => {
   if (!order?.current_stage) return []
   const type = stageTaskType(order.current_stage)
   return order.workflow_tasks?.filter(
-    (t: WorkOrderTask) => t.task_type === type && ['PENDING', 'IN_PROGRESS', 'REJECTED'].includes(t.status)
+    (t: WorkOrderTask) => t.task_type === type && ['PENDING', 'IN_PROGRESS', 'REJECTED', 'CANCELLED'].includes(t.status)
   ) ?? []
 }

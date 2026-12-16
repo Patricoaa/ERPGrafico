@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { AlertCircle, CheckCircle2, ClipboardCheck, History, MessageSquare, Paperclip, Settings2, User } from "lucide-react"
+import { AlertCircle, RotateCcw, CheckCircle2, ClipboardCheck, History, MessageSquare, Paperclip, Settings2, User } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 
@@ -22,7 +22,7 @@ import { formatEntityDisplay } from "@/lib/entity-registry"
 
 import type { WorkOrder, WorkOrderHistoryEntry, WorkOrderTask } from "../types"
 import { useUoMs } from "../hooks"
-import { useWizardStore } from "./WorkOrderWizardStore"
+import { useWizardStore, isBlockedApproval } from "./WorkOrderWizardStore"
 import {
     assignee,
     buildHistory,
@@ -118,13 +118,15 @@ interface ApprovalContentProps {
     onNoteChange: (taskId: string | number, note: string) => void
     onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
     onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
+    /** Start a new cycle of a rejected or cancelled approval. */
+    onRestart: () => void
 }
 
-function ApprovalContent({
+export function ApprovalContent({
     pending,
     actionable, canComplete,
     taskNotes, taskAttachments, taskConfirmations,
-    onNoteChange, onAttachmentsChange, onConfirmationChange,
+    onNoteChange, onAttachmentsChange, onConfirmationChange, onRestart,
 }: ApprovalContentProps) {
     return (
         <div className="overflow-y-auto px-4 py-3 flex-1">
@@ -135,9 +137,19 @@ function ApprovalContent({
                             <p className="text-xs text-muted-foreground">
                                 La aprobación se registra cuando la orden está en esta etapa.
                             </p>
+                        ) : isBlockedApproval(task) ? (
+                            <>
+                                <p className="flex items-center gap-1.5 text-xs text-destructive">
+                                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                    {task.status === "REJECTED" ? "La aprobación fue rechazada." : "La aprobación quedó cancelada."}
+                                </p>
+                                <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={onRestart}>
+                                    <RotateCcw className="h-3.5 w-3.5" />Reiniciar aprobación
+                                </Button>
+                            </>
                         ) : canComplete(task) ? (
                             <>
-                                {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence").map((key) => (
+                                {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence" && key !== "comment").map((key) => (
                                     <LabeledCheckbox
                                         key={key}
                                         label={CONFIRMATION_LABELS[key]?.label ?? key}
@@ -147,8 +159,8 @@ function ApprovalContent({
                                     />
                                 ))}
                                 <TaskEvidenceControl
-                                    label={task.requirements?.evidence ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
-                                    required={!!task.requirements?.evidence}
+                                    label={task.requirements?.evidence || task.requirements?.comment ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
+                                    required={!!(task.requirements?.evidence || task.requirements?.comment)}
                                     note={taskNotes[task.id] ?? ""}
                                     onNoteChange={(note) => onNoteChange(task.id, note)}
                                     value={taskAttachments[task.id] ?? []}
@@ -340,6 +352,7 @@ interface WizardRightSidebarProps {
     // Collapse
     collapsed?: boolean
     onToggleCollapse?: () => void
+    onRestart: () => void
 }
 
 export function WizardRightSidebar({
@@ -347,7 +360,7 @@ export function WizardRightSidebar({
     currentStageId, tasks, allTasks, stageEntries,
     canComplete, actionable,
     taskNotes, taskAttachments, taskConfirmations,
-    onNoteChange, onAttachmentsChange, onConfirmationChange,
+    onNoteChange, onAttachmentsChange, onConfirmationChange, onRestart,
     collapsed = false,
     onToggleCollapse,
 }: WizardRightSidebarProps) {
@@ -356,14 +369,17 @@ export function WizardRightSidebar({
     const tasksForHistory = allTasks ?? tasks
     const history = useMemo(() => buildHistory(tasksForHistory, stageEntries), [tasksForHistory, stageEntries])
 
-    const pending = tasks.filter(t => t.status === "PENDING" || t.status === "IN_PROGRESS")
+    const pending = tasks.filter(t => t.status === "PENDING" || t.status === "IN_PROGRESS" || isBlockedApproval(t))
+    const isBlocked = pending.some(isBlockedApproval)
     const requiresApproval = tasks.length > 0
     const isPending = pending.length > 0
-    const hasMandatoryFields = pending.some(t => Object.keys(t.requirements ?? {}).length > 0)
     const who = requiresApproval ? assignee(tasks[0]) : null
 
     const [specsOpen, setSpecsOpen] = useState(true)
-    const [approvalOpen, setApprovalOpen] = useState(actionable && isPending && hasMandatoryFields)
+    // Open while the stage waits for this approval, unless the user folded it. Derived, so
+    // it follows the order even when the tasks arrive after the stage is already shown.
+    const [approvalOverride, setApprovalOpen] = useState<boolean | null>(null)
+    const approvalOpen = approvalOverride ?? (actionable && isPending)
     const [historyOpen, setHistoryOpen] = useState(false)
     const [userFilter, setUserFilter] = useState<string | null>(null)
     const [prevStageId, setPrevStageId] = useState(currentStageId)
@@ -372,7 +388,7 @@ export function WizardRightSidebar({
         setPrevStageId(currentStageId)
         setUserFilter(null)
         setSpecsOpen(true)
-        setApprovalOpen(actionable && isPending && hasMandatoryFields)
+        setApprovalOpen(null)
         setHistoryOpen(false)
     }
     const stageFilter = userFilter ?? currentStageId ?? "ALL"
@@ -446,8 +462,8 @@ export function WizardRightSidebar({
                         badge={
                             <div className="flex items-center gap-1.5">
                                 <StatusBadge
-                                    status="PENDING"
-                                    label="Pendiente"
+                                    status={isBlocked ? "REJECTED" : "PENDING"}
+                                    label={isBlocked ? "Detenida" : "Pendiente"}
                                     size="sm"
                                 />
                                 {who && (
@@ -466,6 +482,7 @@ export function WizardRightSidebar({
                             onNoteChange={onNoteChange}
                             onAttachmentsChange={onAttachmentsChange}
                             onConfirmationChange={onConfirmationChange}
+                            onRestart={onRestart}
                         />
                     </CollapsibleSection>
                 )}
