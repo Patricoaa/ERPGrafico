@@ -25,6 +25,7 @@ __all__ = [
     "User",
     "CompanySettings",
     "DocumentSettings",
+    "NextcloudSettings",
     "ActionLog",
     "Attachment",
     "attachment_upload_path",
@@ -214,6 +215,58 @@ class DocumentSettings(models.Model):
         return cached_singleton(cls, CACHE_KEY_DOCUMENT_SETTINGS)
 
 
+class NextcloudSettings(TimeStampedModel):
+    """Conexión con el Nextcloud de la empresa (ADR-0227). Singleton de configuración (ADR-0116).
+
+    La contraseña de aplicación se guarda cifrada y nunca sale por la API.
+    """
+
+    enabled = models.BooleanField(_("Activo"), default=False)
+    base_url = models.URLField(_("URL de Nextcloud"), max_length=255, blank=True)
+    username = models.CharField(_("Usuario de servicio"), max_length=150, blank=True)
+    app_password_encrypted = models.TextField(_("Contraseña de aplicación (cifrada)"), blank=True)
+    root_path = models.CharField(
+        _("Carpeta raíz"),
+        max_length=500,
+        blank=True,
+        help_text=_("El explorador no sale de esta carpeta. Vacío = toda la cuenta de servicio."),
+    )
+
+    class Meta:
+        verbose_name = _("Configuración de Nextcloud")
+        verbose_name_plural = _("Configuración de Nextcloud")
+
+    def __str__(self):
+        return str(_("Configuración de Nextcloud"))
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from core.cache import CACHE_KEY_NEXTCLOUD_SETTINGS, invalidate_singleton
+
+        invalidate_singleton(CACHE_KEY_NEXTCLOUD_SETTINGS)
+
+    @classmethod
+    def get_solo(cls):
+        from core.cache import CACHE_KEY_NEXTCLOUD_SETTINGS, cached_singleton
+
+        return cached_singleton(cls, CACHE_KEY_NEXTCLOUD_SETTINGS)
+
+    @property
+    def has_app_password(self) -> bool:
+        return bool(self.app_password_encrypted)
+
+    def set_app_password(self, plain: str) -> None:
+        """Cifra la contraseña. Llamar save() aparte."""
+        from core.crypto import encrypt_secret
+
+        self.app_password_encrypted = encrypt_secret(plain) if plain else ""
+
+    def get_app_password(self) -> str:
+        from core.crypto import decrypt_secret
+
+        return decrypt_secret(self.app_password_encrypted)
+
+
 class ActionLog(models.Model):
     class Type(models.TextChoices):
         # Negocio
@@ -274,6 +327,7 @@ class Attachment(models.Model):
     class Kind(models.TextChoices):
         FILE = "FILE", _("Archivo")
         ENTITY = "ENTITY", _("Entidad del ERP")
+        NEXTCLOUD = "NEXTCLOUD", _("Archivo de Nextcloud")
 
     kind = models.CharField(_("Tipo"), max_length=10, choices=Kind.choices, default=Kind.FILE)
     file = models.FileField(
@@ -294,6 +348,10 @@ class Attachment(models.Model):
     # Referencia viva (kind=ENTITY): mismo par `label` + `id` que `DocumentRef` (ADR-0080).
     target_label = models.CharField(_("Etiqueta de la entidad"), max_length=100, blank=True)
     target_id = models.PositiveIntegerField(_("Id de la entidad"), null=True, blank=True)
+
+    # Archivo de Nextcloud (kind=NEXTCLOUD): `fileid` estable del servidor y ruta al adjuntar (ADR-0227).
+    remote_file_id = models.PositiveBigIntegerField(_("Id en Nextcloud"), null=True, blank=True)
+    remote_path = models.CharField(_("Ruta en Nextcloud"), max_length=1000, blank=True)
 
     uploaded_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
@@ -316,11 +374,22 @@ class Attachment(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    models.Q(kind="FILE", target_label="", target_id__isnull=True)
+                    models.Q(
+                        kind="FILE", target_label="", target_id__isnull=True, remote_file_id__isnull=True
+                    )
                     & ~models.Q(file="")
                 )
-                | models.Q(kind="ENTITY", file="", target_id__isnull=False)
-                & ~models.Q(target_label=""),
+                | (
+                    models.Q(kind="ENTITY", file="", target_id__isnull=False, remote_file_id__isnull=True)
+                    & ~models.Q(target_label="")
+                )
+                | models.Q(
+                    kind="NEXTCLOUD",
+                    file="",
+                    target_label="",
+                    target_id__isnull=True,
+                    remote_file_id__isnull=False,
+                ),
                 name="attachment_kind_fields_consistent",
             ),
         ]

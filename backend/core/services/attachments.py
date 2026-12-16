@@ -18,7 +18,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from core.documents import DocumentTypeRegistry, build_ref
 from core.documents.refs import get_document
-from core.models import Attachment, User
+from core.integrations.nextcloud_client import NextcloudClient, NextcloudError, normalize_path
+from core.models import Attachment, NextcloudSettings, User
 from core.validators import validate_file_extension, validate_file_size
 
 _NAME_LIMIT = 255
@@ -38,6 +39,25 @@ def parse_entity_ref(raw: str) -> EntityRef:
     if not sep or "." not in label or not pk.isdigit():
         raise ValidationError({"entity_refs": f"'{raw}': formato esperado 'app.model:id'."})
     return EntityRef(label=label.lower(), id=int(pk))
+
+
+@dataclass(frozen=True)
+class NextcloudRef:
+    """Archivo de Nextcloud elegido en el explorador: ``fileid`` estable + ruta al adjuntar."""
+
+    file_id: int
+    path: str
+
+
+def parse_nextcloud_ref(raw: str) -> NextcloudRef:
+    """Separa ``"2150820:/Carpeta/archivo.pdf"`` en una referencia."""
+    file_id, sep, path = (raw or "").partition(":")
+    if not sep or not file_id.isdigit() or not path.startswith("/"):
+        raise ValidationError({"nextcloud_refs": f"'{raw}': formato esperado 'fileid:/ruta'."})
+    try:
+        return NextcloudRef(file_id=int(file_id), path=normalize_path(path))
+    except NextcloudError as exc:
+        raise ValidationError({"nextcloud_refs": str(exc)}) from exc
 
 
 def validate_files(files: Sequence[UploadedFile]) -> None:
@@ -93,15 +113,57 @@ def attach_entity(owner: models.Model, ref: EntityRef, user: User) -> Attachment
     )
 
 
+def attach_nextcloud(
+    owner: models.Model, ref: NextcloudRef, user: User, client: NextcloudClient
+) -> Attachment:
+    """Adjunta un archivo de Nextcloud por referencia: se comprueba que existe y que el id coincide.
+
+    No se copia nada. El ``fileid`` sobrevive a renombrar o mover el archivo; la ruta guardada es la
+    del momento de adjuntar y solo sirve de respaldo y de etiqueta.
+    """
+    try:
+        remote = client.stat(ref.path)
+    except NextcloudError as exc:
+        raise ValidationError({"nextcloud_refs": str(exc)}) from exc
+    if remote.is_dir or remote.file_id != ref.file_id:
+        raise ValidationError({"nextcloud_refs": f"{ref.path}: no es el archivo elegido."})
+    owner_type = ContentType.objects.get_for_model(owner.__class__)
+    if Attachment.objects.filter(
+        content_type=owner_type,
+        object_id=owner.pk,
+        kind=Attachment.Kind.NEXTCLOUD,
+        remote_file_id=ref.file_id,
+    ).exists():
+        raise ValidationError({"nextcloud_refs": f"{remote.name} ya está adjunto."})
+    return Attachment.objects.create(
+        kind=Attachment.Kind.NEXTCLOUD,
+        content_object=owner,
+        original_filename=remote.name[:_NAME_LIMIT],
+        remote_file_id=ref.file_id,
+        remote_path=ref.path[:1000],
+        file_size=remote.size,
+        mime_type=(remote.mime_type or "")[:100] or None,
+        user=user,
+    )
+
+
 def attach(
     owner: models.Model,
     user: User,
     *,
     files: Sequence[UploadedFile] = (),
     entity_refs: Iterable[EntityRef] = (),
+    nextcloud_refs: Sequence[NextcloudRef] = (),
 ) -> list[Attachment]:
-    """Valida y crea los adjuntos de ``owner``: primero los archivos, luego las referencias."""
+    """Valida y crea los adjuntos de ``owner``: archivos, referencias a entidades y a Nextcloud."""
     validate_files(files)
+    client = None
+    if nextcloud_refs:
+        try:
+            client = NextcloudClient.from_settings(NextcloudSettings.get_solo())
+        except NextcloudError as exc:
+            raise ValidationError({"nextcloud_refs": str(exc)}) from exc
     created = [attach_file(owner, f, user) for f in files]
     created += [attach_entity(owner, ref, user) for ref in entity_refs]
+    created += [attach_nextcloud(owner, ref, user, client) for ref in nextcloud_refs]
     return created

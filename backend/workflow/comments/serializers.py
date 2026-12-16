@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from core.services.attachments import EntityRef, parse_entity_ref
+from core.services.attachments import (
+    EntityRef,
+    NextcloudRef,
+    parse_entity_ref,
+    parse_nextcloud_ref,
+)
 from workflow.models import Comment
 
 from .services import MAX_ATTACHMENTS, MAX_TEXT_LENGTH, display_name
@@ -32,6 +37,14 @@ class CommentWriteSerializer(serializers.Serializer):
 
     def validate_entity_refs(self, value: list[str]) -> list[EntityRef]:
         return [parse_entity_ref(raw) for raw in value]
+
+    # Archivos de Nextcloud, "fileid:/ruta" (ADR-0227).
+    nextcloud_refs = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list, max_length=MAX_ATTACHMENTS
+    )
+
+    def validate_nextcloud_refs(self, value: list[str]) -> list[NextcloudRef]:
+        return [parse_nextcloud_ref(raw) for raw in value]
 
 
 class CommentEditSerializer(serializers.Serializer):
@@ -100,7 +113,13 @@ class CommentSerializer(serializers.ModelSerializer):
                 "name": a.original_filename,
                 "size": a.file_size or 0,
                 "mime_type": a.mime_type,
-                "target": {"label": a.target_label, "id": a.target_id} if a.target_id else None,
+                "target": (
+                    {"label": a.target_label, "id": a.target_id}
+                    if a.kind == "ENTITY"
+                    else {"file_id": a.remote_file_id, "path": a.remote_path}
+                    if a.kind == "NEXTCLOUD"
+                    else None
+                ),
             }
             for a in obj.attachments.all()
         ]

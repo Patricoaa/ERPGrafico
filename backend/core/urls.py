@@ -15,6 +15,7 @@ from .views import (
     GroupViewSet,
     MyProfilePayrollPreviewView,
     MyProfileView,
+    NextcloudSettingsViewSet,
     UserPreferenceView,
     UserViewSet,
     entity_config,
@@ -28,6 +29,7 @@ router.register(r"users", UserViewSet, basename="user")
 router.register(r"groups", GroupViewSet, basename="group")
 router.register(r"company", CompanySettingsViewSet, basename="companysettings")
 router.register(r"document-settings", DocumentSettingsViewSet, basename="documentsettings")
+router.register(r"nextcloud-settings", NextcloudSettingsViewSet, basename="nextcloudsettings")
 router.register(r"action-logs", ActionLogViewSet, basename="actionlog")
 
 urlpatterns = [

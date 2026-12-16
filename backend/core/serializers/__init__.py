@@ -8,6 +8,7 @@ from core.models import (
     Attachment,
     CompanySettings,
     DocumentSettings,
+    NextcloudSettings,
     User,
     UserPreference,
 )
@@ -207,9 +208,11 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
     def get_target(self, obj):
         """Referencia viva `{label, id}` de un adjunto de entidad; sin consultas (ADR-0226)."""
-        if obj.kind != Attachment.Kind.ENTITY:
-            return None
-        return {"label": obj.target_label, "id": obj.target_id}
+        if obj.kind == Attachment.Kind.ENTITY:
+            return {"label": obj.target_label, "id": obj.target_id}
+        if obj.kind == Attachment.Kind.NEXTCLOUD:
+            return {"file_id": obj.remote_file_id, "path": obj.remote_path}
+        return None
 
     def get_file_size_formatted(self, obj):
         if not obj.file_size:
@@ -271,6 +274,58 @@ class DocumentSettingsSerializer(serializers.ModelSerializer):
             "purchase_order_terms",
             "work_order_terms",
         ]
+
+
+class NextcloudSettingsSerializer(serializers.ModelSerializer):
+    """La contraseña es de solo escritura: nunca se devuelve, solo ``has_app_password``."""
+
+    app_password = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, trim_whitespace=True
+    )
+    has_app_password = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = NextcloudSettings
+        fields = [
+            "enabled",
+            "base_url",
+            "username",
+            "app_password",
+            "has_app_password",
+            "root_path",
+        ]
+
+    def validate_root_path(self, value: str) -> str:
+        from core.integrations.nextcloud_client import NextcloudError, normalize_path
+
+        try:
+            path = normalize_path(value)
+        except NextcloudError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+        return "" if path == "/" else path
+
+    def validate(self, attrs):
+        merged = {
+            "enabled": self.instance.enabled,
+            "base_url": self.instance.base_url,
+            "username": self.instance.username,
+            **attrs,
+        }
+        has_password = bool(attrs.get("app_password")) or self.instance.has_app_password
+        if merged["enabled"] and not (merged["base_url"] and merged["username"] and has_password):
+            raise serializers.ValidationError(
+                "Para activar la integración indica la URL, el usuario y la contraseña de aplicación."
+            )
+        return attrs
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("app_password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_app_password(password)
+        instance.save()
+        return instance
 
 
 class DocumentPreviewSerializer(DocumentSettingsSerializer):
