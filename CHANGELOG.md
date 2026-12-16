@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.279](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.278...v0.4.279) (2026-12-16)
+
+
+### ✨ Features
+
+* **core:** Nextcloud como fuente de adjuntos, backend ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), [#767](https://github.com/Patricoaa/ERPGrafico/issues/767)) ([da5aac1](https://github.com/Patricoaa/ERPGrafico/commit/da5aac1cff18371d37dfb3a5e36c0fbb5c3ecf7e))
+
+
+### 💅 Styling
+
+* **core:** formato y líneas largas para el gate de Ruff ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([e205884](https://github.com/Patricoaa/ERPGrafico/commit/e2058842c5ef3c53d7561bb12d48affb26bbefc4))
+
 ### [0.4.278](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.277...v0.4.278) (2026-12-16)
 
 
