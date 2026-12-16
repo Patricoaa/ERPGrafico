@@ -98,6 +98,14 @@ class TaskViewSet(viewsets.ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _list_field(data, key: str) -> list:
+    """Valores repetidos de un campo: multipart (QueryDict) o JSON (dict)."""
+    if hasattr(data, "getlist"):
+        return data.getlist(key)
+    value = data.get(key) or []
+    return value if isinstance(value, list) else [value]
+
+
 def _decision_payload(request) -> dict:
     """Notas, evidencia (archivos y referencias de Nextcloud) y confirmaciones de una aprobación."""
     return {
@@ -105,7 +113,7 @@ def _decision_payload(request) -> dict:
         "files": request.FILES.getlist("attachments"),
         "confirmations": _parse_confirmations(request.data.get("confirmations")),
         "nextcloud_refs": [
-            parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")
+            parse_nextcloud_ref(raw) for raw in _list_field(request.data, "nextcloud_refs")
         ],
     }
 
