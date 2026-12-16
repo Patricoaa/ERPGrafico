@@ -1,15 +1,26 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import userEvent from "@testing-library/user-event"
 import { CommentComposerForm } from "../CommentComposerForm"
+import type { CommentEntityRef } from "../../types"
 
 vi.mock("../../hooks/useMentionables", () => ({
     useMentionables: () => ({ mentionables: { users: [], teams: [] }, loading: false }),
 }))
 
+// La búsqueda universal necesita QueryClient y backend: el selector se sustituye por un botón que elige un documento fijo.
+vi.mock("@/components/selectors", () => ({
+    EntityReferencePicker: ({ onPick }: { onPick: (ref: { label: string; id: number; display: string }) => void }) => (
+        <button type="button" onClick={() => onPick({ label: "sales.saleorder", id: 7, display: "OV-000007" })}>
+            elegir documento
+        </button>
+    ),
+}))
+
 const target = { label: "contacts.contact", id: 1 }
 
 /** El composer vive dentro del <form> de algunos drawers (ADR-0111). */
-function renderInsideParentForm(onSubmit: (text: string, files: File[]) => Promise<unknown>) {
+function renderInsideParentForm(onSubmit: (text: string, files: File[], entityRefs: CommentEntityRef[]) => Promise<unknown>) {
     const parentSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
     const { container } = render(
         <form onSubmit={parentSubmit}>
@@ -31,7 +42,7 @@ describe("CommentComposerForm", () => {
         const textarea = screen.getByLabelText("Comentario")
         fireEvent.change(textarea, { target: { value: "hola" } })
         fireEvent.keyDown(textarea, { key: "Enter" })
-        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("hola", []))
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("hola", [], []))
         expect(parentSubmit).not.toHaveBeenCalled()
     })
 
@@ -40,7 +51,7 @@ describe("CommentComposerForm", () => {
         const { parentSubmit } = renderInsideParentForm(onSubmit)
         fireEvent.change(screen.getByLabelText("Comentario"), { target: { value: "desde botón" } })
         fireEvent.click(screen.getByRole("button", { name: "Comentar" }))
-        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("desde botón", []))
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("desde botón", [], []))
         expect(parentSubmit).not.toHaveBeenCalled()
     })
 
@@ -61,7 +72,7 @@ describe("CommentComposerForm", () => {
         fireEvent.change(input, { target: { files: [plano, extra] } })
         fireEvent.click(await screen.findByRole("button", { name: "Quitar extra.pdf" }))
         fireEvent.click(screen.getByRole("button", { name: "Comentar" }))
-        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("", [plano]))
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("", [plano], []))
     })
 
     it("rejects disallowed file types", async () => {
@@ -72,6 +83,33 @@ describe("CommentComposerForm", () => {
         })
         fireEvent.click(screen.getByRole("button", { name: "Comentar" }))
         expect(await screen.findByRole("alert")).toHaveTextContent("Tipo de archivo no permitido")
+        expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it("adjunta un documento del ERP como referencia y lo envía sin texto", async () => {
+        const user = userEvent.setup()
+        const onSubmit = vi.fn(async () => {})
+        renderInsideParentForm(onSubmit)
+        await user.click(screen.getByRole("button", { name: "Adjuntar" }))
+        await user.click(await screen.findByRole("menuitem", { name: /Documento del ERP/ }))
+        await user.click(await screen.findByRole("button", { name: "elegir documento" }))
+        expect(await screen.findByText("OV-000007")).toBeTruthy()
+        await user.click(screen.getByRole("button", { name: "Comentar" }))
+        await waitFor(() =>
+            expect(onSubmit).toHaveBeenCalledWith("", [], [{ label: "sales.saleorder", id: 7, display: "OV-000007" }]),
+        )
+    })
+
+    it("permite quitar el documento antes de enviar", async () => {
+        const user = userEvent.setup()
+        const onSubmit = vi.fn(async () => {})
+        renderInsideParentForm(onSubmit)
+        await user.click(screen.getByRole("button", { name: "Adjuntar" }))
+        await user.click(await screen.findByRole("menuitem", { name: /Documento del ERP/ }))
+        await user.click(await screen.findByRole("button", { name: "elegir documento" }))
+        await user.click(await screen.findByRole("button", { name: "Quitar OV-000007" }))
+        await user.click(screen.getByRole("button", { name: "Comentar" }))
+        expect(await screen.findByRole("alert")).toHaveTextContent("Escribe un comentario")
         expect(onSubmit).not.toHaveBeenCalled()
     })
 })

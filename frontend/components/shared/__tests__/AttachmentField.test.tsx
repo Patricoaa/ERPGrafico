@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AttachmentField } from "../AttachmentField"
 import { AttachmentList } from "../AttachmentList"
@@ -101,6 +102,52 @@ describe("AttachmentField", () => {
     it("muestra el error externo", () => {
         renderField({ error: "Adjunto obligatorio" })
         expect(screen.getByText("Adjunto obligatorio")).toBeTruthy()
+    })
+})
+
+describe("AttachmentField · fuente entity", () => {
+    const picker: React.ComponentProps<typeof AttachmentField>["renderEntityPicker"] = ({ onPick, trigger }) => (
+        <div>
+            {trigger}
+            <Button type="button" onClick={() => onPick({ label: "sales.saleorder", id: 7, display: "OV-000007" })}>
+                elegir OV
+            </Button>
+        </div>
+    )
+
+    it("sin renderEntityPicker la fuente entity no se ofrece", () => {
+        renderField({ sources: ["upload", "entity"] })
+        expect(screen.queryByText("Documento del ERP")).toBeNull()
+    })
+
+    it("la fuente nextcloud se ignora hasta la fase 3", () => {
+        renderField({ sources: ["nextcloud"], renderEntityPicker: picker })
+        expect(document.querySelector("input[type=file]")).toBeNull()
+        expect(screen.queryByText("Documento del ERP")).toBeNull()
+    })
+
+    it("elegir una entidad entrega un valor entity", () => {
+        const { onChange } = renderField({ sources: ["entity"], renderEntityPicker: picker })
+        fireEvent.click(screen.getByText("elegir OV"))
+        expect(onChange).toHaveBeenCalledWith([{ kind: "entity", label: "sales.saleorder", id: 7, display: "OV-000007" }])
+    })
+
+    it("no repite una entidad ya adjunta y avisa", () => {
+        const value: AttachmentValue[] = [{ kind: "entity", label: "sales.saleorder", id: 7, display: "OV-000007" }]
+        const { onChange } = renderField({ sources: ["entity"], multiple: true, value, renderEntityPicker: picker })
+        fireEvent.click(screen.getByText("elegir OV"))
+        expect(onChange).not.toHaveBeenCalled()
+        expect(screen.getByText("OV-000007 ya está adjunto")).toBeTruthy()
+    })
+
+    it("con varias fuentes, archivo y entidad conviven en la lista", () => {
+        const value: AttachmentValue[] = [
+            { kind: "upload", file: pdf("plano.pdf") },
+            { kind: "entity", label: "sales.saleorder", id: 7, display: "OV-000007" },
+        ]
+        renderField({ sources: ["upload", "entity"], multiple: true, value, renderEntityPicker: picker })
+        expect(screen.getByText("plano.pdf")).toBeTruthy()
+        expect(screen.getByText("OV-000007")).toBeTruthy()
     })
 })
 

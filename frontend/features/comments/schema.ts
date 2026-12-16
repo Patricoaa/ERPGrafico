@@ -19,9 +19,12 @@ export const commentAuthorSchema = z.object({
 
 export const commentAttachmentSchema = z.object({
     id: z.number(),
+    /** `FILE`: archivo subido. `ENTITY`: referencia viva a otra entidad (ADR-0226). */
+    kind: z.enum(["FILE", "ENTITY"]),
     name: z.string(),
     size: z.number(),
     mime_type: z.string().nullable(),
+    target: z.object({ label: z.string(), id: z.number() }).nullable(),
 })
 
 export const commentSchema = z.object({
@@ -77,13 +80,22 @@ const fileSchema = z
         "Tipo de archivo no permitido",
     )
 
+const entityRefSchema = z.object({ label: z.string(), id: z.number(), display: z.string() })
+
 export const commentFormSchema = z
     .object({
         text: z.string().trim().max(COMMENT_MAX_LENGTH, `Máximo ${COMMENT_MAX_LENGTH} caracteres`),
         files: z.array(fileSchema).max(COMMENT_MAX_FILES, `Máximo ${COMMENT_MAX_FILES} archivos`),
+        /** Documentos del ERP adjuntos como referencia viva (ADR-0226). */
+        entityRefs: z.array(entityRefSchema),
     })
     // Un comentario solo con adjuntos es válido (ADR-0111).
-    .refine(values => values.text.length > 0 || values.files.length > 0, {
-        message: "Escribe un comentario o adjunta un archivo",
+    .refine(values => values.text.length > 0 || values.files.length > 0 || values.entityRefs.length > 0, {
+        message: "Escribe un comentario o adjunta un archivo o documento",
         path: ["text"],
+    })
+    // Archivos y documentos comparten el mismo tope (MAX_ATTACHMENTS del backend).
+    .refine(values => values.files.length + values.entityRefs.length <= COMMENT_MAX_FILES, {
+        message: `Máximo ${COMMENT_MAX_FILES} adjuntos`,
+        path: ["entityRefs"],
     })

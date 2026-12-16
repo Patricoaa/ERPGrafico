@@ -35,10 +35,10 @@ Se quiere sumar dos fuentes (#767): un explorador de Nextcloud y una referencia 
    - Una fuente no habilitada, o no configurada en el entorno, no aparece en el menú. Sin Nextcloud el botón se reduce a «archivo».
 3. **Entidad del ERP = referencia viva.** Se guarda tipo (`label`) e id; no se copia el documento. Se resuelve con `DocumentRef` (ADR-0080): `accessible` y `exists` cubren «sin permiso» y «entidad borrada» sin exponer datos. La instantánea en PDF queda fuera de esta decisión.
 4. **Los respaldos fiscales (tipo A) no admiten Nextcloud ni entidad.** Un enlace externo no garantiza la conservación que exige la normativa; esos archivos permanecen en R2.
-5. **Modelo.** `Attachment` gana `kind` (`FILE | NEXTCLOUD | ENTITY`), `file` pasa a ser opcional y el destino externo se guarda en el mismo registro. Un solo modelo mantiene un único `AttachmentSerializer` y una lista unificada. Un `CheckConstraint` exige `file` si `kind=FILE` y lo prohíbe en los otros.
-6. **Servicio único.** `core.services.attach(owner, items)` reemplaza los sitios de creación actuales. Corre dentro de la transacción del servicio que lo llama (I14: sin consultas en el serializer; el listado precarga `content_type` y usuario).
+5. **Modelo.** `Attachment` gana `kind`, `file` pasa a ser opcional y el destino externo se guarda en el mismo registro (`target_label` + `target_id`, el par de `DocumentRef`). Un solo modelo mantiene un único `AttachmentSerializer` y una lista unificada. Un `CheckConstraint` (`attachment_kind_fields_consistent`) exige `file` y prohíbe el destino si `kind=FILE`, y al revés si `kind=ENTITY`. La fase 2 define `FILE` y `ENTITY`; `NEXTCLOUD` se agrega en la fase 3 junto con sus campos.
+6. **Servicio único.** `core.services.attachments.attach(owner, user, files=, entity_refs=)` es el punto de entrada para adjuntos nuevos. Corre dentro de la transacción del servicio que lo llama. Valida los archivos (tamaño y extensión) y, para cada referencia, que la etiqueta exista en el registro documental, que la entidad exista, que el usuario pueda verla y que no esté ya adjunta. En la fase 2 lo usan los comentarios; los demás sitios que crean archivos (`production/services.py`, `workflow/services.py`) siguen con `Attachment.objects.create` y `kind=FILE` por defecto, y se mueven al servicio en un cambio aparte.
 7. **Envío.** Los archivos van en multipart y las referencias en un manifiesto JSON dentro de la misma petición, para que subir y referenciar sean atómicos con el documento que se guarda.
-8. **Respuesta.** `AttachmentSerializer` expone `kind` y un campo `target` (`{label, id}` para entidad; `{path, name}` para Nextcloud). Las filas de entidad se resuelven con `DocumentRef` en lote, no una consulta por fila.
+8. **Respuesta.** `AttachmentSerializer` y el serializer de comentarios exponen `kind` y `target` (`{label, id}` para entidad, `null` para archivo), sin consultas. La fila de una entidad muestra el identificador guardado al adjuntar (`original_filename`, p. ej. «OV-000007») y se abre con `DocumentRefLink`; el estado actual de la entidad, su permiso y si fue borrada se resuelven al abrirla, no en la lista. Una referencia no revela más que ese identificador a quien ve el comentario.
 
 ## Fases
 
@@ -46,13 +46,14 @@ Se quiere sumar dos fuentes (#767): un explorador de Nextcloud y una referencia 
 |---|---|---|
 | 0 | Este ADR y el contrato del componente | Sí (documentación) |
 | 1 | `AttachmentField` y `AttachmentList` unificados con solo «archivo»; migrar consumidores A y B. Sin cambios en el servidor. | Sí |
-| 2 | `Attachment.kind`, servicio `attach` y fuente `ENTITY` | Sí (modelo y API) |
+| 2 | `Attachment.kind`, servicio `attach` y fuente `ENTITY` (comentarios) | Sí (modelo y API) |
 | 3 | Fuente `NEXTCLOUD` (depende de #767) | Sí |
 
 ## Consecuencias
 
 - La fase 1 reduce código y homogeneiza la interfaz sin riesgo de infraestructura, aunque #767 no llegue a hacerse.
-- Fase 1 hecha (#768): `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` se eliminaron; sus contratos quedan marcados como reemplazados. El clip del compositor de comentarios conserva su `<input hidden>` hasta la fase 2.
+- Fase 1 hecha (#768): `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` se eliminaron; sus contratos quedan marcados como reemplazados. El clip del compositor de comentarios conservó su `<input hidden>` en esa fase.
+- Fase 2 hecha (#768): `Attachment.kind` y el servicio `attach`; los comentarios pueden adjuntar referencias vivas a entidades. El clip del compositor pasó a ser un menú «Desde este equipo» / «Documento del ERP».
 - `StatementImportModal` (tipo C) usa `AttachmentField` con solo `upload`, para conservar el aspecto; no es obligatorio para ese tipo.
 - Las reglas de cada consumidor (por ejemplo los 10 MB y la cantidad máxima de archivos de los comentarios) siguen viniendo del consumidor, no del componente.
 - Una referencia puede quedar rota (entidad borrada, archivo movido en Nextcloud): la fila se muestra como «no disponible» y se puede quitar.

@@ -13,3 +13,4 @@ export * from './WarehouseSelector'
 export * from './ProductTypeSelector'
 
 export * from './SourceDocumentSelector';
+export * from './EntityReferencePicker';
