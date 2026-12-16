@@ -68,14 +68,7 @@ class TaskViewSet(viewsets.ModelViewSet):
         task = self.get_object()
         try:
             completed = WorkflowService.complete_task(
-                task=task,
-                user=request.user,
-                notes=request.data.get("notes"),
-                files=request.FILES.getlist("attachments"),
-                confirmations=_parse_confirmations(request.data.get("confirmations")),
-                nextcloud_refs=[
-                    parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")
-                ],
+                task=task, user=request.user, **_decision_payload(request)
             )
             return Response(
                 {
@@ -103,6 +96,18 @@ class TaskViewSet(viewsets.ModelViewSet):
             return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _decision_payload(request) -> dict:
+    """Notas, evidencia (archivos y referencias de Nextcloud) y confirmaciones de una aprobación."""
+    return {
+        "notes": request.data.get("notes"),
+        "files": request.FILES.getlist("attachments"),
+        "confirmations": _parse_confirmations(request.data.get("confirmations")),
+        "nextcloud_refs": [
+            parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")
+        ],
+    }
 
 
 def _parse_confirmations(raw):

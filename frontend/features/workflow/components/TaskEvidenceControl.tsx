@@ -122,7 +122,7 @@ export function TaskEvidenceControl({
                                         size="icon"
                                         onClick={() => remove(item)}
                                         aria-label={`Quitar ${name}`}
-                                        className="!h-5 !min-h-0 !w-5 shrink-0 text-muted-foreground hover:text-destructive"
+                                        className="!h-5 !min-h-0 !w-5 shrink-0 text-muted-foreground/60 hover:text-destructive"
                                     >
                                         <X className="size-3" />
                                     </Button>
@@ -176,7 +176,7 @@ function AttachTrigger({ disabled, ...props }: { disabled: boolean } & Component
             size="sm"
             disabled={disabled}
             {...props}
-            className={cn("!w-auto gap-1 text-2xs text-muted-foreground hover:text-primary")}
+            className={cn("!w-auto gap-1 text-2xs text-muted-foreground/60 hover:text-primary")}
         >
             <Paperclip aria-hidden className="size-3" /> Adjuntar
         </Button>
