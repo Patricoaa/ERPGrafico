@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.284](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.283...v0.4.284) (2026-12-16)
+
+
+### ✨ Features
+
+* **workflow:** comentario y evidencia con Nextcloud en las aprobaciones; sin adjunto sobrante en factura de comisiones ([cef3025](https://github.com/Patricoaa/ERPGrafico/commit/cef302582623d97e22ab7dea39f7b50812ad6600))
+
+
+### 💅 Styling
+
+* **workflow:** ruff format de test_task_events ([537ba49](https://github.com/Patricoaa/ERPGrafico/commit/537ba49fe740dd1d5d39015979f3336ea2b34c0f))
+
+
+### 🐛 Bug Fixes
+
+* **attachments:** sin descarga en referencias y selector de documentos que no se cierra ([5f4e9de](https://github.com/Patricoaa/ERPGrafico/commit/5f4e9decda74f5b7d005155b2c147e19de59ffa8))
+* **workflow:** complete acepta cuerpo JSON sin nextcloud_refs ([fa3d896](https://github.com/Patricoaa/ERPGrafico/commit/fa3d8962b6d20d8bac36547071620de6bad7f6ff))
+* **workflow:** vista complete bajo 20 líneas y botones con text-muted-foreground/60 en el campo con etiqueta ([59c4a8d](https://github.com/Patricoaa/ERPGrafico/commit/59c4a8d8fc635aee44be08132c3c31e98eb68643))
+
 ### [0.4.283](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.282...v0.4.283) (2026-12-16)
 
 
