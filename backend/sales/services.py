@@ -1454,6 +1454,11 @@ class SaleOrderService(DocumentService):
                         description=(
                             f"No se pudo generar la Orden de Trabajo automáticamente: {exc}. "
                             "Créela desde la Orden de Venta."
+                            + (
+                                " Los archivos de diseño no quedaron en la OT: adjúntelos de nuevo."
+                                if (line.manufacturing_data or {}).get("design_filenames")
+                                else ""
+                            )
                         ),
                         content_object=order,
                         category=Task.Category.TASK,

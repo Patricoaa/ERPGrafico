@@ -45,7 +45,8 @@ interface SaleOrderProductStepProps {
     uomId: string,
     productDescription: string,
     saleOrderId?: string,
-    saleLineId?: string
+    saleLineId?: string,
+    manufacturingData?: unknown
   ) => void;
   initialOtType?: "LINKED" | "NONE" | null;
   /** Opened from a sale order ("Crear OT"): preselect it and, with a line, go on with it. */
@@ -139,7 +140,8 @@ export function SaleOrderProductStep({
       line.uom?.toString() ?? "",
       line.product_name || line.description || "",
       selectedOrderId ?? "",
-      line.id?.toString() ?? ""
+      line.id?.toString() ?? "",
+      line.manufacturing_data
     );
   };
 

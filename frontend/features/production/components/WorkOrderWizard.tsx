@@ -54,6 +54,7 @@ import {
 } from './WorkOrderWizardStore'
 import type { WorkOrder, WorkOrderMaterial, WorkOrderStage, WorkOrderTask, WizardMode } from '../types'
 import type { WorkOrderInitialData } from '@/types/forms'
+import type { Contact } from '@/features/contacts'
 import { STAGES_ORDERED } from '../constants/stages'
 import { getStepCapabilities } from '../lib/stepGovernance'
 import { stageTaskType } from '../lib/stageTask'
@@ -62,6 +63,7 @@ import { OriginSelectionStep } from './steps/OriginSelectionStep'
 import { SaleOrderProductStep } from './steps/SaleOrderProductStep'
 import { ProductSelectionStep } from './steps/ProductSelectionStep'
 import { ManufacturingConfigStep } from './steps/ManufacturingConfigStep'
+import { configFromSaleLine } from '../lib/saleLineConfig'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -233,7 +235,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
     showPOPreview, outsourcedPending,
     rectificationAdjustments, rectificationProducedQty, rectificationOutsourcedAdjustments,
     // Creation flow state
-    chosenOtType, mfgConfig, selectedProduct,
+    chosenOtType, mfgConfig, selectedProduct, selectedSaleOrder, selectedSaleLine,
     setOrder, setLoading, setViewingStepIndex, navigateToStep,
     setTaskNote, setTaskAttachments,
     setIsAnnulModalOpen, setIsBackwardModalOpen, setPendingPrevStage,
@@ -241,7 +243,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
     setRectificationAdjustments, setRectificationProducedQty, setRectificationOutsourcedAdjustments,
     // Creation flow actions
     setChosenOtType, setSelectedSaleOrder, setSelectedSaleLine, setSelectedProduct, setProductDescription, setMfgConfig,
-    setSelectedContact, setQuantity, setUomId, setStartDate, setDueDate, setInternalNotes,
+    setSelectedContact, setQuantity, setUomId, setStartDate, setDueDate, setInternalNotes, setMfgDefaultsFor,
     setTaskConfirmation,
   } = useWizardStore()
 
@@ -847,7 +849,14 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                   {currentStageId === 'SALE_ORDER_PRODUCT' && chosenOtType === "LINKED" && (
                     <SaleOrderProductStep
                       headerActions={stageHeaderActions}
-                      onChooseProduct={(otType, productId, quantity, uomId, productDescription, saleOrderId, saleLineId) => {
+                      onChooseProduct={(otType, productId, quantity, uomId, productDescription, saleOrderId, saleLineId, manufacturingData) => {
+                        // Another line starts from its own configuration; the same one keeps the draft.
+                        if ((saleLineId ?? null) !== selectedSaleLine) {
+                          const saved = configFromSaleLine(manufacturingData)
+                          setMfgConfig(saved?.mfgData ?? null)
+                          setMfgDefaultsFor(saved ? productId : null)
+                          setSelectedContact(saved?.contact ? (saved.contact as unknown as Contact) : null)
+                        }
                         setChosenOtType(otType)
                         setSelectedSaleOrder(saleOrderId ?? null)
                         setSelectedSaleLine(saleLineId ?? null)
@@ -859,8 +868,9 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                         setViewingStepIndex(idx >= 0 ? idx : 1)
                       }}
                       initialOtType={chosenOtType}
-                      initialSaleOrderId={mode.kind === 'create' ? refId(mode.initialData?.sale_order) : (order?.sale_order ? String(typeof order.sale_order === 'object' ? order.sale_order?.id : order.sale_order) : undefined)}
-                      initialSaleLineId={mode.kind === 'create' ? refId(mode.initialData?.sale_line) : (order?.sale_line ? String(order.sale_line.id) : undefined)}
+                      initialSaleOrderId={mode.kind === 'create' ? (selectedSaleOrder ?? refId(mode.initialData?.sale_order)) : (order?.sale_order ? String(typeof order.sale_order === 'object' ? order.sale_order?.id : order.sale_order) : undefined)}
+                      // Preselected lines advance once: coming back to this step must stay here
+                      initialSaleLineId={mode.kind === 'create' ? (selectedSaleLine ? undefined : refId(mode.initialData?.sale_line)) : (order?.sale_line ? String(order.sale_line.id) : undefined)}
                       readOnly={!isCreating}
                       readOnlyOrderInfo={!isCreating && order ? {
                         number: order.sale_order_number ?? (typeof order.sale_order === 'object' ? order.sale_order?.number : undefined),

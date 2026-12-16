@@ -89,7 +89,7 @@ export function ManufacturingConfigStep({
 
   // Fetch product details (UoM, mfg flags) when product is selected
   const { product: selectedProduct } = useProduct(
-    otType === "NONE" && selectedProductId ? Number(selectedProductId) : null
+    selectedProductId ? Number(selectedProductId) : null
   );
 
   const productForUoM = useMemo(() => {
@@ -262,8 +262,8 @@ export function ManufacturingConfigStep({
         formData.append('sale_order', data.sale_order);
         formData.append('sale_line', data.sale_line);
         formData.append('stage_data', JSON.stringify({
-          product_description: data.product_description,
-          internal_notes: data.internal_notes,
+          product_description: mfgData.product_description || data.product_description,
+          internal_notes: mfgData.internal_notes,
           contact_id: selectedContact?.id,
           contact_name: selectedContact?.name,
           contact_tax_id: selectedContact?.tax_id,
