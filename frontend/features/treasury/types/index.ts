@@ -819,6 +819,8 @@ export interface TerminalSaleFilters {
     fiscal_match_status?: FiscalMatchStatus
     page?: number
     page_size?: number
+    /** DRF ordering, e.g. `-transaction_at,-id`. */
+    ordering?: string
 }
 
 // ─── Abonos de terminal (ADR-0224) ───────────────────────────────────────────
@@ -963,7 +965,7 @@ export interface UnsettledTerminalSalesFilters {
 }
 
 /** Filters accepted by `/terminal-sales/summary/` (no pagination). */
-export type TerminalSalesSummaryFilters = Omit<TerminalSaleFilters, 'page' | 'page_size'>
+export type TerminalSalesSummaryFilters = Omit<TerminalSaleFilters, 'page' | 'page_size' | 'ordering'>
 
 export interface TerminalSyncRunFilters {
     provider?: number

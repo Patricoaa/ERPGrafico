@@ -1968,6 +1968,16 @@ class TerminalSaleViewSet(viewsets.ReadOnlyModelViewSet):
     """Ventas de terminal sincronizadas (solo lectura)."""
 
     pagination_class = StandardResultsSetPagination
+    filter_backends = [drf_filters.OrderingFilter]
+    ordering_fields = [
+        "id",
+        "transaction_at",
+        "payment_type",
+        "document_type",
+        "total_amount",
+        "net_amount",
+        "settlement_date",
+    ]
     queryset = TerminalSale.objects.none()  # permisos por modelo; datos en get_queryset
 
     def get_queryset(self):

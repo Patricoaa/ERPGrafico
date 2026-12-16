@@ -55,27 +55,34 @@ export function terminalSaleSettlement(settlementDate: string | null): string {
 export const terminalSaleEntity = defineEntity<TerminalSale>()((f) => ({
     label: "treasury.terminalsale",
     fields: {
+        payment: f.stack(
+            (s) => ({
+                primary: TERMINAL_SALE_PAYMENT_TYPE_LABELS[s.payment_type],
+                secondary: [s.card_brand, s.card_issuer].filter(Boolean).join(" · "),
+            }),
+            { label: "Pago", orderBy: "payment_type" },
+        ),
         code: f.code("display_id", { label: "Venta" }),
-        transactionAt: f.date("transaction_at", { label: "Fecha", time: true }),
+        transactionAt: f.date("transaction_at", { label: "Fecha", time: true, relative: true, orderBy: "transaction_at" }),
         saleId: f.code("sale_id", { label: "ID venta" }),
         sequenceNumber: f.code("sequence_number", { label: "N° secuencia" }),
         provider: f.text("provider_name", { label: "Proveedor" }),
         device: f.text((s) => s.device_name ?? s.serial_number, { label: "Terminal" }),
         paymentType: f.status((s) => terminalSalePaymentType(s.payment_type), { label: "Tipo de pago" }),
-        documentType: f.text((s) => formatDteType(s.document_type, s.document_type_label), { label: "Documento" }),
+        documentType: f.text((s) => formatDteType(s.document_type, s.document_type_label), { label: "Documento", orderBy: "document_type" }),
         cardBrand: f.text("card_brand", { label: "Marca" }),
         cardIssuer: f.text("card_issuer", { label: "Emisor" }),
-        totalAmount: f.money("total_amount", { label: "Total" }),
+        totalAmount: f.money("total_amount", { label: "Total", orderBy: "total_amount", emphasis: "total" }),
         commissionAmount: f.money(
             (s) => (s.commission_amount === null ? null : -Math.abs(toNumber(s.commission_amount) ?? 0)),
             { label: "Comisión" },
         ),
-        netAmount: f.money("net_amount", { label: "Neto" }),
-        settlementDate: f.text((s) => terminalSaleSettlement(s.settlement_date), { label: "Abono" }),
-        status: f.status((s) => terminalSaleStatus(s.status), { label: "Estado" }),
-        matchStatus: f.status((s) => terminalSaleMatchStatus(s.fiscal_match), { label: "Cuadre" }),
+        netAmount: f.money("net_amount", { label: "Neto", orderBy: "net_amount" }),
+        settlementDate: f.text((s) => terminalSaleSettlement(s.settlement_date), { label: "Abono", orderBy: "settlement_date", tone: "secondary" }),
+        status: f.status((s) => terminalSaleStatus(s.status), { label: "Estado", emphasis: "exception" }),
+        matchStatus: f.status((s) => terminalSaleMatchStatus(s.fiscal_match), { label: "Cuadre", emphasis: "exception" }),
     },
-    // ADR-0158 §3. No `sort`: the sales endpoint has no server ordering. `provider` options come from the screen.
+    // ADR-0158 §3. `provider` options come from the screen.
     query: {
         // The endpoint has no text search.
         search: false,
@@ -110,6 +117,7 @@ export const terminalSaleEntity = defineEntity<TerminalSale>()((f) => ({
             // Fiscal match group status of the sale (ADR-0141).
             fiscal_match_status: { field: "matchStatus", control: "single", options: FISCAL_MATCH_STATUS_OPTIONS },
         },
+        sort: { fields: ["transactionAt", "payment", "documentType", "totalAmount", "netAmount", "settlementDate"], default: "-transactionAt" },
         views: [
             { id: "all", label: "Todas" },
             { id: "completed", label: "Completadas", filters: { status: "COMPLETED" } },
@@ -121,7 +129,7 @@ export const terminalSaleEntity = defineEntity<TerminalSale>()((f) => ({
 export const terminalSaleViews = terminalSaleEntity.views({
     table: {
         columns: [
-            "code", "transactionAt", "paymentType", "documentType", "cardIssuer",
+            "code", "transactionAt", "payment", "documentType",
             "totalAmount", "commissionAmount", "netAmount", "settlementDate", "status", "matchStatus",
         ],
         primary: "code",
