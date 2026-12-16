@@ -14,3 +14,4 @@ export * from './ProductTypeSelector'
 
 export * from './SourceDocumentSelector';
 export * from './EntityReferencePicker';
+export * from './NextcloudFilePickerModal';

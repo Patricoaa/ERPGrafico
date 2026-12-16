@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { Link2, Upload } from "lucide-react"
+import { Cloud, Link2, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -16,12 +16,20 @@ export interface PickedEntity {
     display: string
 }
 
+/** Archivo de Nextcloud elegido por el explorador inyectado en `renderNextcloudPicker`. */
+export interface PickedNextcloudFile {
+    fileId: number
+    path: string
+    name: string
+    size: number | null
+}
+
 interface AttachmentFieldProps {
     value: readonly AttachmentValue[]
     onChange: (value: AttachmentValue[]) => void
     /**
      * Fuentes permitidas. Una fuente no disponible no se ofrece: `entity` exige `renderEntityPicker`
-     * y `nextcloud` aún no existe (ADR-0226, fase 3).
+     * y `nextcloud` exige `renderNextcloudPicker` y `nextcloudEnabled` (ADR-0226, ADR-0227).
      */
     sources?: readonly AttachmentSource[]
     /**
@@ -29,6 +37,17 @@ interface AttachmentFieldProps {
      * `components/selectors`: p. ej. `({ onPick, trigger }) => <EntityReferencePicker onPick={onPick} trigger={trigger} />`.
      */
     renderEntityPicker?: (args: { onPick: (entity: PickedEntity) => void; trigger: ReactNode }) => ReactNode
+    /**
+     * Explorador de Nextcloud (fuente `nextcloud`). Se monta solo con `open`. Se inyecta por la misma
+     * razón que `renderEntityPicker`: p. ej. `(args) => <NextcloudFilePickerModal {...args} />`.
+     */
+    renderNextcloudPicker?: (args: {
+        open: boolean
+        onOpenChange: (open: boolean) => void
+        onPick: (file: PickedNextcloudFile) => void
+    }) => ReactNode
+    /** La integración con Nextcloud está activa en este servidor (`useNextcloudStatus`). */
+    nextcloudEnabled?: boolean
     /** Varios adjuntos. Sin él, un archivo nuevo reemplaza al anterior. */
     multiple?: boolean
     /** Atributo `accept` del selector nativo. Solo aplica a la fuente `upload`. */
@@ -48,7 +67,7 @@ function rowFor(item: AttachmentValue, index: number): AttachmentRow {
         case "upload":
             return { id: index, name: item.file.name, size: item.file.size }
         case "nextcloud":
-            return { id: index, name: item.name }
+            return { id: index, name: item.name, size: item.size ?? undefined, icon: Cloud }
         case "entity":
             return { id: index, name: item.display ?? `${item.label} #${item.id}`, icon: Link2 }
     }
@@ -65,6 +84,8 @@ export function AttachmentField({
     onChange,
     sources = ["upload"],
     renderEntityPicker,
+    renderNextcloudPicker,
+    nextcloudEnabled = false,
     multiple = false,
     accept,
     maxFiles,
@@ -76,6 +97,7 @@ export function AttachmentField({
     className,
 }: AttachmentFieldProps) {
     const [rejection, setRejection] = useState<string | null>(null)
+    const [nextcloudOpen, setNextcloudOpen] = useState(false)
     const canUpload = sources.includes("upload")
     const canPickEntity = sources.includes("entity") && renderEntityPicker !== undefined
     const limit = multiple ? maxFiles : 1
@@ -83,6 +105,18 @@ export function AttachmentField({
     const hasRoom = multiple ? !full : value.length === 0
     const showDropzone = canUpload && !disabled && hasRoom
     const showEntityPicker = canPickEntity && !disabled && hasRoom
+    const showNextcloud =
+        sources.includes("nextcloud") && nextcloudEnabled && renderNextcloudPicker !== undefined && !disabled && hasRoom
+
+    const handlePickNextcloud = (file: PickedNextcloudFile) => {
+        if (value.some((item) => item.kind === "nextcloud" && item.fileId === file.fileId)) {
+            setRejection(`${file.name} ya está adjunto`)
+            return
+        }
+        setRejection(null)
+        const added: AttachmentValue = { kind: "nextcloud", fileId: file.fileId, path: file.path, name: file.name, size: file.size }
+        onChange(multiple ? [...value, added] : [added])
+    }
 
     const handlePickEntity = (entity: PickedEntity) => {
         const duplicate = value.some((item) => item.kind === "entity" && item.label === entity.label && item.id === entity.id)
@@ -161,6 +195,14 @@ export function AttachmentField({
                         </div>
                     </div>
                 )}
+                {showNextcloud && (
+                    <Button type="button" variant="ghost" size="sm" className="w-full gap-1.5" onClick={() => setNextcloudOpen(true)}>
+                        <Cloud aria-hidden className="size-3.5" />
+                        Desde Nextcloud
+                    </Button>
+                )}
+                {nextcloudOpen &&
+                    renderNextcloudPicker?.({ open: true, onOpenChange: setNextcloudOpen, onPick: handlePickNextcloud })}
                 {showEntityPicker &&
                     renderEntityPicker?.({
                         onPick: handlePickEntity,

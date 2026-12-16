@@ -1,0 +1,56 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { NextcloudFilePickerModal } from "../NextcloudFilePickerModal"
+
+const browse = vi.fn<(path: string, enabled: boolean) => unknown>()
+
+vi.mock("@/hooks/useNextcloud", () => ({
+    useNextcloudBrowse: (path: string, enabled: boolean): unknown => browse(path, enabled),
+}))
+
+const folder = { name: "Trabajos", path: "/Trabajos", is_dir: true, file_id: 10, size: null, modified: null, mime_type: null }
+const file = { name: "arte.pdf", path: "/Trabajos/arte.pdf", is_dir: false, file_id: 12, size: 2048, modified: null, mime_type: "application/pdf" }
+
+beforeEach(() => {
+    browse.mockReset()
+    browse.mockImplementation((path: string) => ({
+        entries: path === "/" ? [folder] : [file],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+    }))
+})
+
+describe("NextcloudFilePickerModal", () => {
+    it("entra a una carpeta y vuelve por las migas de pan", () => {
+        render(<NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />)
+        fireEvent.click(screen.getByRole("button", { name: /Trabajos/ }))
+        expect(browse).toHaveBeenLastCalledWith("/Trabajos", true)
+        fireEvent.click(screen.getByRole("button", { name: "Inicio" }))
+        expect(browse).toHaveBeenLastCalledWith("/", true)
+    })
+
+    it("devuelve el archivo elegido con su fileid y cierra", () => {
+        const onPick = vi.fn()
+        const onOpenChange = vi.fn()
+        render(<NextcloudFilePickerModal open onOpenChange={onOpenChange} onPick={onPick} />)
+        fireEvent.click(screen.getByRole("button", { name: /Trabajos/ }))
+        fireEvent.click(screen.getByRole("button", { name: /arte\.pdf/ }))
+        expect(onPick).toHaveBeenCalledWith({ fileId: 12, path: "/Trabajos/arte.pdf", name: "arte.pdf", size: 2048 })
+        expect(onOpenChange).toHaveBeenCalledWith(false)
+    })
+
+    it("muestra el error y permite reintentar", () => {
+        const refetch = vi.fn()
+        browse.mockReturnValue({ entries: [], isLoading: false, error: new Error("sin conexión"), refetch })
+        render(<NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />)
+        fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }))
+        expect(refetch).toHaveBeenCalled()
+    })
+
+    it("muestra la carpeta vacía", () => {
+        browse.mockReturnValue({ entries: [], isLoading: false, error: null, refetch: vi.fn() })
+        render(<NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />)
+        expect(screen.getByText("Carpeta vacía")).toBeTruthy()
+    })
+})

@@ -6,7 +6,7 @@ import { z } from "zod"
  */
 export const attachmentValueSchema = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("upload"), file: z.instanceof(File) }),
-    z.object({ kind: z.literal("nextcloud"), fileId: z.string(), path: z.string(), name: z.string() }),
+    z.object({ kind: z.literal("nextcloud"), fileId: z.number(), path: z.string(), name: z.string(), size: z.number().nullable().optional() }),
     z.object({ kind: z.literal("entity"), label: z.string(), id: z.number(), display: z.string().optional() }),
 ])
 

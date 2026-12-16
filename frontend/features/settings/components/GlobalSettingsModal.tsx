@@ -8,6 +8,7 @@ import { DocumentSettingsView } from "./DocumentSettingsView"
 import { UnifiedAccountsView } from "./UnifiedAccountsView"
 import { WorkflowSettings } from "@/features/workflow"
 import { GlobalSettingsSidebar } from "./GlobalSettingsSidebar"
+import { NextcloudSettingsView } from "./NextcloudSettingsView"
 import { RcvSettingsView } from "./RcvSettingsView"
 import { TuuSettingsView } from "./TuuSettingsView"
 
@@ -69,6 +70,7 @@ export function GlobalSettingsModal({
                                 />
                             )}
                             {activeSection === "integrations_simpleapi" && <RcvSettingsView />}
+                            {activeSection === "integrations_nextcloud" && <NextcloudSettingsView />}
                             {activeSection === "integrations_tuu" && (
                                 <TuuSettingsView onNavigate={() => onOpenChange(false)} />
                             )}

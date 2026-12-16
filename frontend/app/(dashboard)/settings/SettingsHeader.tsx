@@ -65,6 +65,7 @@ export const SETTINGS_TABS = [
         subTabs: [
             { value: "simpleapi", label: "SimpleAPI", iconName: "plug", href: "/settings/integrations/simpleapi" },
             { value: "tuu", label: "TUU", iconName: "credit-card", href: "/settings/integrations/tuu" },
+            { value: "nextcloud", label: "Nextcloud", iconName: "cloud", href: "/settings/integrations/nextcloud" },
         ]
     },
 ]
