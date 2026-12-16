@@ -7,10 +7,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { Cloud, ExternalLink, FileText, Hash, Layers, Link2, Lock, Package, Pencil, Sparkles, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, StepHeader, uploadedFiles, type AttachmentValue } from '@/components/shared'
+import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, NextcloudFileLink, StepHeader, uploadedFiles, type AttachmentValue } from '@/components/shared'
 import { EntityReferencePicker, NextcloudFilePickerModal } from '@/components/selectors'
 import { useNextcloudStatus } from '@/hooks/useNextcloud'
-import { nextcloudFileUrl } from '@/hooks/nextcloudApi'
 import { DocumentRefLink } from '@/features/documents'
 import { cn, formatBytes } from '@/lib/utils'
 import { productionApi } from '../../api/productionApi'
@@ -35,16 +34,16 @@ interface PrepressStepProps {
 }
 
 /** Fila de una referencia (entidad del ERP o archivo de Nextcloud): se abre por su destino, no por `file`. */
-function ReferenceRow({ att, nextcloudBaseUrl }: { att: ProductionAttachment; nextcloudBaseUrl: string }) {
+function ReferenceRow({ att }: { att: ProductionAttachment }) {
   const target = att.target
   const rowClass = 'flex items-center gap-2 surface-item px-3 py-2 text-xs'
   if (att.kind === 'NEXTCLOUD' && target && 'file_id' in target) {
-    const url = nextcloudFileUrl(nextcloudBaseUrl, target.file_id)
-    const name = <span className="flex-1 truncate font-medium" title={att.original_filename}>{att.original_filename}</span>
-    const body = (<><Cloud className="h-3.5 w-3.5 shrink-0 text-primary" />{name}{url && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}</>)
-    return url
-      ? <a href={url} target="_blank" rel="noopener noreferrer" className={cn(rowClass, 'pointer-events-auto transition-colors hover:border-primary/40')}>{body}</a>
-      : <div className={rowClass}>{body}</div>
+    return (
+      <div className={rowClass}>
+        <Cloud className="h-3.5 w-3.5 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1 truncate"><NextcloudFileLink fileId={target.file_id} name={att.original_filename} /></span>
+      </div>
+    )
   }
   if (att.kind === 'ENTITY' && target && 'label' in target) {
     return (
@@ -58,7 +57,6 @@ function ReferenceRow({ att, nextcloudBaseUrl }: { att: ProductionAttachment; ne
 }
 
 function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: string; files: ProductionAttachment[] }) {
-  const { baseUrl } = useNextcloudStatus()
   if (files.length === 0) return null
   return (
     <section className="space-y-2">
@@ -69,7 +67,7 @@ function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: stri
       </h4>
       <div className="grid grid-cols-1 sm:grid-cols-1 gap-2">
         {files.map((att) => att.kind === 'NEXTCLOUD' || att.kind === 'ENTITY' ? (
-          <ReferenceRow key={att.id} att={att} nextcloudBaseUrl={baseUrl} />
+          <ReferenceRow key={att.id} att={att} />
         ) : (
           <a
             key={att.id}

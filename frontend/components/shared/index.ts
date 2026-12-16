@@ -190,3 +190,4 @@ export * from './manufacturing'
 export * from './PersistentPanelContext';
 export * from './DebugClockBanner';
 export * from './SettingsSaveStatus';
+export * from './NextcloudFileLink';

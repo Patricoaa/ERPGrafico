@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { EmptyState, FormGrid, FormStack, LabeledInput, StatusBadge } from "@/components/shared"
 import { EmployeePayrollModal } from "./EmployeePayrollModal"
+import { NextcloudConnectionSection } from "./NextcloudConnectionSection"
 import { PartnerProfileTab, type PartnerProfileSection } from "./PartnerProfileTab"
 import { profilePayrollActions, type ProfilePayrollActionsCtx } from './profilePayrollActions'
 import { PayrollPaymentsModal } from './PayrollPaymentsModal'
@@ -96,6 +97,12 @@ function AccountTab({ activeSubTab }: { activeSubTab?: string }) {
             {activeSubTab === "preferences" && (
                 <FadeIn delay={0.15} yOffset={10}>
                     <DensitySelectionSection />
+                </FadeIn>
+            )}
+
+            {activeSubTab === "preferences" && (
+                <FadeIn delay={0.2} yOffset={10}>
+                    <NextcloudConnectionSection />
                 </FadeIn>
             )}
 
