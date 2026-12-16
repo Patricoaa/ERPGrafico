@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.285](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.284...v0.4.285) (2026-12-16)
+
+
+### 💅 Styling
+
+* **inventory:** formatear selectores y tests con ruff ([402e00b](https://github.com/Patricoaa/ERPGrafico/commit/402e00b13c694fdb669b5fa2791061308b0031bb))
+
+
+### ✨ Features
+
+* **treasury:** ordenar y reorganizar la tabla de ventas del terminal ([329c7e2](https://github.com/Patricoaa/ERPGrafico/commit/329c7e24cd263294999e709de51291a24785b17d))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** acortar líneas nuevas detectadas por el gate E501 ([101c129](https://github.com/Patricoaa/ERPGrafico/commit/101c1291e944ed1ecb37e6abb85023709befcdd1))
+* **inventory:** análisis de producto como modal, consumo por OT contra su plan y materiales del costo real ([f2bb79b](https://github.com/Patricoaa/ERPGrafico/commit/f2bb79b6ae976a2fcbf8d72593d8810538b806b9))
+
 ### [0.4.284](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.283...v0.4.284) (2026-12-16)
 
 
