@@ -16,7 +16,7 @@ import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
 import { StageEditActions } from '../StageEditActions'
 import { toast } from 'sonner'
-import type { WorkOrder, ProductionAttachment, WorkOrderTask } from '../../types'
+import type { WorkOrder, ProductionAttachment } from '../../types'
 
 const schema = z.object({})
 

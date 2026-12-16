@@ -181,6 +181,7 @@ class WorkOrder(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(self.number)}"
 
     @property
@@ -199,7 +200,8 @@ class WorkOrder(models.Model):
         """What completing one of this OT's approval tasks demands, as {key: message}.
 
         ``comment`` asks for a note, ``evidence`` for at least one attachment; any other key is
-        a confirmation the approver must tick. Read by WorkflowService.complete_task (and exposed to the wizard).
+        a confirmation the approver must tick. Read by WorkflowService.complete_task (and exposed
+        to the wizard).
         """
         if task_type == "OT_PREPRESS_APPROVAL" and self.canonical_stage_data.get("design_needed"):
             return {
@@ -257,7 +259,10 @@ class WorkOrder(models.Model):
     @property
     def has_outsourced_materials(self) -> bool:
         """True when the OT has at least one outsourced material line."""
-        if hasattr(self, "_prefetched_objects_cache") and "materials" in self._prefetched_objects_cache:
+        if (
+            hasattr(self, "_prefetched_objects_cache")
+            and "materials" in self._prefetched_objects_cache
+        ):
             return any(m.is_outsourced for m in self.materials.all())
         return self.materials.filter(is_outsourced=True).exists()
 
@@ -358,6 +363,7 @@ class ProductionConsumption(models.Model):
 
     def __str__(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{self.product.name} x {self.quantity} ({EntityPrefix.WORK_ORDER}-{self.work_order.number})"
 
 
