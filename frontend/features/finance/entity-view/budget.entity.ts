@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import { thisYear } from "@/lib/date-presets"
 import type { Budget } from "../hooks/useBudgets"
@@ -41,6 +42,7 @@ export const budgetViews = budgetEntity.views({
     card: {
         title: "name",
         subtitle: ["description"],
-        trailing: ["period"],
+        footer: { value: "period" },
+        media: { placement: "top", icon: Wallet },
     },
 })

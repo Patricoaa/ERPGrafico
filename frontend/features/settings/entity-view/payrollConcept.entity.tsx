@@ -74,6 +74,6 @@ export const payrollConceptViews = payrollConceptEntity.views({
         title: "name",
         subtitle: ["category"],
         meta: ["formulaType", "accountCode"],
-        rail: { status: () => null, icon: ClipboardList },
+        media: { placement: "top", icon: ClipboardList },
     },
 })

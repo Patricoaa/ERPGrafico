@@ -124,9 +124,9 @@ export const rcvPurchaseViews = rcvDocumentEntity.views({
     card: {
         rail: { status: (r) => (r.is_missing ? "WARNING" : "SUCCESS") },
         title: "supplierName",
-        subtitle: ["code", "issueDate", "folio"],
-        trailing: ["total"],
-        meta: ["dteType", "counterpartyRut", "net", "vatRecoverable", "acknowledgement", "matchStatus", "missing"],
+        subtitle: ["code", "issueDate"],
+        meta: ["dteType", "matchStatus"],
+        footer: { value: "total", align: "end" },
     },
 })
 
@@ -141,8 +141,8 @@ export const rcvSaleViews = rcvDocumentEntity.views({
     card: {
         rail: { status: (r) => (r.is_missing ? "WARNING" : "SUCCESS") },
         title: "customerName",
-        subtitle: ["code", "issueDate", "folio"],
-        trailing: ["total"],
-        meta: ["dteType", "counterpartyRut", "net", "vatAmount", "matchStatus", "missing"],
+        subtitle: ["code", "issueDate"],
+        meta: ["dteType", "matchStatus"],
+        footer: { value: "total", align: "end" },
     },
 })

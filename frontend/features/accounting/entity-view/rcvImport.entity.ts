@@ -132,8 +132,8 @@ export const rcvImportViews = rcvImportEntity.views({
         rail: { status: (r) => rcvImportStatus(r).status },
         title: "period",
         subtitle: ["code", "direction", "createdAt"],
-        trailing: ["status"],
-        meta: ["trigger", "received", "created", "updated", "missing", "duration", "detail"],
+        meta: ["trigger", "duration"],
+        trailing: ["missingAlert"],
     },
 })
 

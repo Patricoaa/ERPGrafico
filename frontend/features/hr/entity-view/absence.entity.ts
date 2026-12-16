@@ -1,3 +1,4 @@
+import { CalendarOff } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import type { Absence } from "@/types/hr"
 
@@ -43,5 +44,11 @@ export const absenceEntity = defineEntity<Absence>()((f) => ({
 
 export const absenceViews = absenceEntity.views({
     table: { columns: ["employeeName", "absenceType", "startDate", "endDate", "days"], defaultSort: "-startDate" },
-    card: { title: "employeeName", subtitle: ["startDate", "endDate"], meta: ["days"], trailing: ["absenceType"] },
+    card: {
+        title: "employeeName",
+        subtitle: ["startDate", "endDate"],
+        meta: ["absenceType"],
+        trailing: ["days"],
+        media: { placement: "top", icon: CalendarOff, tone: "warning" },
+    },
 })
