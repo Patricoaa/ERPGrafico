@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.289](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.288...v0.4.289) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **production:** las aprobaciones de etapa se pueden completar y no se saltan ([0fafba5](https://github.com/Patricoaa/ERPGrafico/commit/0fafba571b8cf0e249a38a1bb2f2b34045846c7c))
+
+
+### 💅 Styling
+
+* formato de Ruff e import sin usar ([ed1f234](https://github.com/Patricoaa/ERPGrafico/commit/ed1f234cc6926ff0e11cc244341e46a03a63d8ae))
+
 ### [0.4.288](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.287...v0.4.288) (2026-12-16)
 
 
