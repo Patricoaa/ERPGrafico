@@ -80,9 +80,7 @@ class CommentService:
             text=text,
             parent=parent,
         )
-        attach(
-            comment, user, files=files, entity_refs=entity_refs, nextcloud_refs=nextcloud_refs
-        )
+        attach(comment, user, files=files, entity_refs=entity_refs, nextcloud_refs=nextcloud_refs)
         new_users, new_groups = CommentService._sync_mentions(comment)
         transaction.on_commit(
             lambda: CommentService._notify(comment, target, new_users, new_groups)

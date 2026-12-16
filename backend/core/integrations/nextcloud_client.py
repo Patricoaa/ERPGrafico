@@ -1,6 +1,6 @@
 """Cliente WebDAV mínimo de Nextcloud (ADR-0227): lista carpetas y comprueba archivos.
 
-Solo lectura. Usa la cuenta de servicio configurada en ``NextcloudSettings``. Ningún mensaje de error
+Solo lectura. Usa la cuenta de servicio de ``NextcloudSettings``. Ningún mensaje de error
 incluye la contraseña ni la cabecera de autenticación.
 """
 
@@ -96,7 +96,7 @@ class NextcloudClient:
         if resp.status_code != 207:
             raise NextcloudError(f"Nextcloud respondió con un error ({resp.status_code}).")
         try:
-            # Servidor de confianza configurado por un administrador; expat ya no resuelve entidades externas.
+            # Servidor de confianza fijado por un administrador; sin entidades externas.
             return ET.fromstring(resp.content).findall("d:response", _NS)  # noqa: S314
         except ET.ParseError as exc:
             raise NextcloudError("Respuesta inesperada de Nextcloud.") from exc

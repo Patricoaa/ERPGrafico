@@ -497,7 +497,7 @@ class DocumentSettingsViewSet(viewsets.GenericViewSet):
 
 
 class NextcloudSettingsViewSet(viewsets.GenericViewSet):
-    """Integraciones → Nextcloud (ADR-0227): conexión, prueba y explorador de la carpeta raíz."""
+    """Integraciones → Nextcloud (ADR-0227): conexión, prueba y explorador."""
 
     queryset = NextcloudSettings.objects.all()
     serializer_class = NextcloudSettingsSerializer

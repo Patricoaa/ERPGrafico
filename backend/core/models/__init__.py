@@ -349,7 +349,7 @@ class Attachment(models.Model):
     target_label = models.CharField(_("Etiqueta de la entidad"), max_length=100, blank=True)
     target_id = models.PositiveIntegerField(_("Id de la entidad"), null=True, blank=True)
 
-    # Archivo de Nextcloud (kind=NEXTCLOUD): `fileid` estable del servidor y ruta al adjuntar (ADR-0227).
+    # Archivo de Nextcloud (kind=NEXTCLOUD): `fileid` estable y ruta al adjuntar (ADR-0227).
     remote_file_id = models.PositiveBigIntegerField(_("Id en Nextcloud"), null=True, blank=True)
     remote_path = models.CharField(_("Ruta en Nextcloud"), max_length=1000, blank=True)
 
@@ -375,12 +375,17 @@ class Attachment(models.Model):
             models.CheckConstraint(
                 condition=(
                     models.Q(
-                        kind="FILE", target_label="", target_id__isnull=True, remote_file_id__isnull=True
+                        kind="FILE",
+                        target_label="",
+                        target_id__isnull=True,
+                        remote_file_id__isnull=True,
                     )
                     & ~models.Q(file="")
                 )
                 | (
-                    models.Q(kind="ENTITY", file="", target_id__isnull=False, remote_file_id__isnull=True)
+                    models.Q(
+                        kind="ENTITY", file="", target_id__isnull=False, remote_file_id__isnull=True
+                    )
                     & ~models.Q(target_label="")
                 )
                 | models.Q(

@@ -314,7 +314,7 @@ class NextcloudSettingsSerializer(serializers.ModelSerializer):
         has_password = bool(attrs.get("app_password")) or self.instance.has_app_password
         if merged["enabled"] and not (merged["base_url"] and merged["username"] and has_password):
             raise serializers.ValidationError(
-                "Para activar la integración indica la URL, el usuario y la contraseña de aplicación."
+                "Para activar indica la URL, el usuario y la contraseña de aplicación."
             )
         return attrs
 

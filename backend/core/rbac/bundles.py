@@ -59,109 +59,127 @@ _MODULE_APPS: list[str] = [
 # strings are silently dropped by expand() via catalog filtering.
 # ---------------------------------------------------------------------------
 _SENSITIVE_PERM_SETS: dict[str, frozenset[str]] = {
-    "hr.payroll": frozenset({
-        "hr.view_payroll",
-        "hr.add_payroll",
-        "hr.change_payroll",
-        "hr.delete_payroll",
-        "hr.post_payroll",
-        "hr.pay_payroll",
-        "hr.annul_payrollpayment",
-        # hr.pay_payrollpayment doesn't exist in current schema; omitted
-    }),
-    "hr.employee_movements": frozenset({
-        "hr.view_employeemovement",
-        "hr.add_employeemovement",
-        "hr.change_employeemovement",
-        "hr.delete_employeemovement",
-        "hr.annul_employeemovement",
-    }),
-    "treasury.payments": frozenset({
-        "treasury.view_treasurymovement",
-        "treasury.add_treasurymovement",
-        "treasury.change_treasurymovement",
-        "treasury.annul_treasurymovement",
-        "treasury.cancel_treasurymovement",
-        "treasury.confirm_bankstatement",
-    }),
-    "treasury.credit_cards": frozenset({
-        # creditcardstatement model (add/change/delete/view)
-        "treasury.view_creditcardstatement",
-        "treasury.add_creditcardstatement",
-        "treasury.change_creditcardstatement",
-        "treasury.delete_creditcardstatement",
-        # registered business verbs
-        "treasury.pay_creditcardstatement",
-        "treasury.cancel_creditcardstatement",
-        "treasury.reverse_creditcardstatement",
-    }),
-    "treasury.bank_loans": frozenset({
-        # bankloan model
-        "treasury.view_bankloan",
-        "treasury.add_bankloan",
-        "treasury.change_bankloan",
-        # registered business verbs
-        "treasury.post_bankloan",
-        "treasury.pay_loaninstallment",
-    }),
-    "contacts.profit_distribution": frozenset({
-        # profitdistribution* models (resolution, line, linedestination, payment)
-        "contacts.view_profitdistributionresolution",
-        "contacts.view_profitdistributionline",
-        "contacts.view_profitdistributionlinedestination",
-        "contacts.view_profitdistributionpayment",
-        "contacts.add_profitdistributionresolution",
-        "contacts.add_profitdistributionline",
-        "contacts.add_profitdistributionlinedestination",
-        "contacts.add_profitdistributionpayment",
-        "contacts.change_profitdistributionresolution",
-        "contacts.change_profitdistributionline",
-        "contacts.change_profitdistributionlinedestination",
-        "contacts.change_profitdistributionpayment",
-        # business verbs
-        "contacts.approve_profitdistributionresolution",
-        "contacts.pay_profitdistributionresolution",
-    }),
-    "core.security": frozenset({
-        # user management
-        "core.view_user",
-        "core.add_user",
-        "core.change_user",
-        "core.delete_user",
-        # group management (from auth app)
-        "auth.view_group",
-        "auth.add_group",
-        "auth.change_group",
-        "auth.delete_group",
-        # permission management (from auth app)
-        "auth.view_permission",
-        "auth.add_permission",
-        "auth.change_permission",
-        "auth.delete_permission",
-        # audit log
-        "core.view_actionlog",
-    }),
-    "tax.declarations": frozenset({
-        # f29declaration model
-        "tax.view_f29declaration",
-        "tax.add_f29declaration",
-        "tax.change_f29declaration",
-        "tax.delete_f29declaration",
-        # f29payment model
-        "tax.view_f29payment",
-        "tax.add_f29payment",
-        "tax.change_f29payment",
-        "tax.delete_f29payment",
-        # registered business verbs
-        "tax.post_f29declaration",
-        "tax.annul_f29payment",
-    }),
-    "accounting.fiscal_year": frozenset({
-        "accounting.view_fiscalyear",
-        "accounting.change_fiscalyear",
-        "accounting.close_fiscalyear",
-        "accounting.reopen_fiscalyear",
-    }),
+    "hr.payroll": frozenset(
+        {
+            "hr.view_payroll",
+            "hr.add_payroll",
+            "hr.change_payroll",
+            "hr.delete_payroll",
+            "hr.post_payroll",
+            "hr.pay_payroll",
+            "hr.annul_payrollpayment",
+            # hr.pay_payrollpayment doesn't exist in current schema; omitted
+        }
+    ),
+    "hr.employee_movements": frozenset(
+        {
+            "hr.view_employeemovement",
+            "hr.add_employeemovement",
+            "hr.change_employeemovement",
+            "hr.delete_employeemovement",
+            "hr.annul_employeemovement",
+        }
+    ),
+    "treasury.payments": frozenset(
+        {
+            "treasury.view_treasurymovement",
+            "treasury.add_treasurymovement",
+            "treasury.change_treasurymovement",
+            "treasury.annul_treasurymovement",
+            "treasury.cancel_treasurymovement",
+            "treasury.confirm_bankstatement",
+        }
+    ),
+    "treasury.credit_cards": frozenset(
+        {
+            # creditcardstatement model (add/change/delete/view)
+            "treasury.view_creditcardstatement",
+            "treasury.add_creditcardstatement",
+            "treasury.change_creditcardstatement",
+            "treasury.delete_creditcardstatement",
+            # registered business verbs
+            "treasury.pay_creditcardstatement",
+            "treasury.cancel_creditcardstatement",
+            "treasury.reverse_creditcardstatement",
+        }
+    ),
+    "treasury.bank_loans": frozenset(
+        {
+            # bankloan model
+            "treasury.view_bankloan",
+            "treasury.add_bankloan",
+            "treasury.change_bankloan",
+            # registered business verbs
+            "treasury.post_bankloan",
+            "treasury.pay_loaninstallment",
+        }
+    ),
+    "contacts.profit_distribution": frozenset(
+        {
+            # profitdistribution* models (resolution, line, linedestination, payment)
+            "contacts.view_profitdistributionresolution",
+            "contacts.view_profitdistributionline",
+            "contacts.view_profitdistributionlinedestination",
+            "contacts.view_profitdistributionpayment",
+            "contacts.add_profitdistributionresolution",
+            "contacts.add_profitdistributionline",
+            "contacts.add_profitdistributionlinedestination",
+            "contacts.add_profitdistributionpayment",
+            "contacts.change_profitdistributionresolution",
+            "contacts.change_profitdistributionline",
+            "contacts.change_profitdistributionlinedestination",
+            "contacts.change_profitdistributionpayment",
+            # business verbs
+            "contacts.approve_profitdistributionresolution",
+            "contacts.pay_profitdistributionresolution",
+        }
+    ),
+    "core.security": frozenset(
+        {
+            # user management
+            "core.view_user",
+            "core.add_user",
+            "core.change_user",
+            "core.delete_user",
+            # group management (from auth app)
+            "auth.view_group",
+            "auth.add_group",
+            "auth.change_group",
+            "auth.delete_group",
+            # permission management (from auth app)
+            "auth.view_permission",
+            "auth.add_permission",
+            "auth.change_permission",
+            "auth.delete_permission",
+            # audit log
+            "core.view_actionlog",
+        }
+    ),
+    "tax.declarations": frozenset(
+        {
+            # f29declaration model
+            "tax.view_f29declaration",
+            "tax.add_f29declaration",
+            "tax.change_f29declaration",
+            "tax.delete_f29declaration",
+            # f29payment model
+            "tax.view_f29payment",
+            "tax.add_f29payment",
+            "tax.change_f29payment",
+            "tax.delete_f29payment",
+            # registered business verbs
+            "tax.post_f29declaration",
+            "tax.annul_f29payment",
+        }
+    ),
+    "accounting.fiscal_year": frozenset(
+        {
+            "accounting.view_fiscalyear",
+            "accounting.change_fiscalyear",
+            "accounting.close_fiscalyear",
+            "accounting.reopen_fiscalyear",
+        }
+    ),
 }
 
 # Union of all sensitive permissions across all sensitive bundles
@@ -176,84 +194,79 @@ OVERRIDES: dict[str, list[str]] = {
     # view_actionlog is sensitive; we want it listed only under core.security,
     # not also under core.read (which the systematic view_* rule would include).
     "core.view_actionlog": ["core.security"],
-
     # ---------------------------------------------------------------------------
     # Settings singletons (ADR-0116, Clase A) — write requires {app}.manage
     # GET uses view_* which stays in {app}.read by the base rule.
     # ---------------------------------------------------------------------------
-    "sales.add_salessettings":                  ["sales.manage"],
-    "sales.change_salessettings":               ["sales.manage"],
-    "accounting.add_accountingsettings":        ["accounting.manage"],
-    "accounting.change_accountingsettings":     ["accounting.manage"],
-    "hr.add_globalhrsettings":                  ["hr.manage"],
-    "hr.change_globalhrsettings":               ["hr.manage"],
-    "workflow.add_workflowsettings":            ["workflow.manage"],
-    "workflow.change_workflowsettings":         ["workflow.manage"],
-    "treasury.add_reconciliationsettings":      ["treasury.manage"],
-    "treasury.change_reconciliationsettings":   ["treasury.manage"],
-    "core.add_companysettings":                 ["core.manage"],
-    "core.change_companysettings":              ["core.manage"],
-    "core.add_documentsettings":                ["core.manage"],
-    "core.change_documentsettings":             ["core.manage"],
-    "core.add_nextcloudsettings":               ["core.manage"],
-    "core.change_nextcloudsettings":            ["core.manage"],
-
+    "sales.add_salessettings": ["sales.manage"],
+    "sales.change_salessettings": ["sales.manage"],
+    "accounting.add_accountingsettings": ["accounting.manage"],
+    "accounting.change_accountingsettings": ["accounting.manage"],
+    "hr.add_globalhrsettings": ["hr.manage"],
+    "hr.change_globalhrsettings": ["hr.manage"],
+    "workflow.add_workflowsettings": ["workflow.manage"],
+    "workflow.change_workflowsettings": ["workflow.manage"],
+    "treasury.add_reconciliationsettings": ["treasury.manage"],
+    "treasury.change_reconciliationsettings": ["treasury.manage"],
+    "core.add_companysettings": ["core.manage"],
+    "core.change_companysettings": ["core.manage"],
+    "core.add_documentsettings": ["core.manage"],
+    "core.change_documentsettings": ["core.manage"],
+    "core.add_nextcloudsettings": ["core.manage"],
+    "core.change_nextcloudsettings": ["core.manage"],
     # ---------------------------------------------------------------------------
     # Datos maestros (ADR-0116, Clase B) — write requires {app}.manage
     # view_* stays in {app}.read by the base rule.
     # ---------------------------------------------------------------------------
-
     # Inventario
-    "inventory.add_productcategory":        ["inventory.manage"],
-    "inventory.change_productcategory":     ["inventory.manage"],
-    "inventory.add_uomcategory":            ["inventory.manage"],
-    "inventory.change_uomcategory":         ["inventory.manage"],
-    "inventory.add_uom":                    ["inventory.manage"],
-    "inventory.change_uom":                 ["inventory.manage"],
-    "inventory.add_warehouse":              ["inventory.manage"],
-    "inventory.change_warehouse":           ["inventory.manage"],
-    "inventory.add_pricingrule":            ["inventory.manage"],
-    "inventory.change_pricingrule":         ["inventory.manage"],
-    "inventory.add_productuomprice":        ["inventory.manage"],
-    "inventory.change_productuomprice":     ["inventory.manage"],
-
+    "inventory.add_productcategory": ["inventory.manage"],
+    "inventory.change_productcategory": ["inventory.manage"],
+    "inventory.add_uomcategory": ["inventory.manage"],
+    "inventory.change_uomcategory": ["inventory.manage"],
+    "inventory.add_uom": ["inventory.manage"],
+    "inventory.change_uom": ["inventory.manage"],
+    "inventory.add_warehouse": ["inventory.manage"],
+    "inventory.change_warehouse": ["inventory.manage"],
+    "inventory.add_pricingrule": ["inventory.manage"],
+    "inventory.change_pricingrule": ["inventory.manage"],
+    "inventory.add_productuomprice": ["inventory.manage"],
+    "inventory.change_productuomprice": ["inventory.manage"],
     # Tesorería
-    "treasury.add_bank":                        ["treasury.manage"],
-    "treasury.change_bank":                     ["treasury.manage"],
-    "treasury.add_paymentmethod":               ["treasury.manage"],
-    "treasury.change_paymentmethod":            ["treasury.manage"],
-    "treasury.add_paymentterminalprovider":     ["treasury.manage"],
-    "treasury.change_paymentterminalprovider":  ["treasury.manage"],
-    "treasury.add_paymentterminaldevice":       ["treasury.manage"],
-    "treasury.change_paymentterminaldevice":    ["treasury.manage"],
-    "treasury.add_terminalsyncsettings":        ["treasury.manage"],
-    "treasury.change_terminalsyncsettings":     ["treasury.manage"],
-    "treasury.add_terminalsyncrun":             ["treasury.manage"],
-    "accounting.add_rcvsettings":               ["accounting.manage"],
-    "accounting.change_rcvsettings":            ["accounting.manage"],
-    "accounting.add_rcvapikey":                 ["accounting.manage"],
-    "accounting.change_rcvapikey":              ["accounting.manage"],
-    "accounting.delete_rcvapikey":              ["accounting.manage"],
-    "accounting.add_rcvimport":                 ["accounting.manage"],
-    "treasury.add_posterminal":                 ["treasury.manage"],
-    "treasury.change_posterminal":              ["treasury.manage"],
-
+    "treasury.add_bank": ["treasury.manage"],
+    "treasury.change_bank": ["treasury.manage"],
+    "treasury.add_paymentmethod": ["treasury.manage"],
+    "treasury.change_paymentmethod": ["treasury.manage"],
+    "treasury.add_paymentterminalprovider": ["treasury.manage"],
+    "treasury.change_paymentterminalprovider": ["treasury.manage"],
+    "treasury.add_paymentterminaldevice": ["treasury.manage"],
+    "treasury.change_paymentterminaldevice": ["treasury.manage"],
+    "treasury.add_terminalsyncsettings": ["treasury.manage"],
+    "treasury.change_terminalsyncsettings": ["treasury.manage"],
+    "treasury.add_terminalsyncrun": ["treasury.manage"],
+    "accounting.add_rcvsettings": ["accounting.manage"],
+    "accounting.change_rcvsettings": ["accounting.manage"],
+    "accounting.add_rcvapikey": ["accounting.manage"],
+    "accounting.change_rcvapikey": ["accounting.manage"],
+    "accounting.delete_rcvapikey": ["accounting.manage"],
+    "accounting.add_rcvimport": ["accounting.manage"],
+    "treasury.add_posterminal": ["treasury.manage"],
+    "treasury.change_posterminal": ["treasury.manage"],
     # RRHH
-    "hr.add_afp":               ["hr.manage"],
-    "hr.change_afp":            ["hr.manage"],
-    "hr.add_payrollconcept":    ["hr.manage"],
+    "hr.add_afp": ["hr.manage"],
+    "hr.change_afp": ["hr.manage"],
+    "hr.add_payrollconcept": ["hr.manage"],
     "hr.change_payrollconcept": ["hr.manage"],
-
     # Producción
-    "production.add_billofmaterials":        ["production.manage"],
-    "production.change_billofmaterials":     ["production.manage"],
-    "production.add_billofmaterialsline":    ["production.manage"],
+    "production.add_billofmaterials": ["production.manage"],
+    "production.change_billofmaterials": ["production.manage"],
+    "production.add_billofmaterialsline": ["production.manage"],
     "production.change_billofmaterialsline": ["production.manage"],
 }
 
 # ---------------------------------------------------------------------------
 # BUNDLES dict — static metadata only (no Django access at import time)
 # ---------------------------------------------------------------------------
+
 
 def _make_module_bundles() -> dict[str, Bundle]:
     result: dict[str, Bundle] = {}
@@ -427,7 +440,8 @@ def _expand_one(bundle_key: str, catalog: set[str]) -> set[str]:
         # All view_* for the app, minus sensitive perms and minus any perm
         # that OVERRIDES reassigns to a different bundle.
         return {
-            p for p in app_perms
+            p
+            for p in app_perms
             if _codename(p).startswith("view_")
             and p not in _ALL_SENSITIVE
             and not _is_overridden_away(p, bundle_key)
@@ -451,9 +465,9 @@ def _expand_one(bundle_key: str, catalog: set[str]) -> set[str]:
         # All perms for the app minus sensitive, minus any perm that OVERRIDES
         # restricts to a bundle other than manage (e.g. core.security-only perms).
         return {
-            p for p in app_perms
-            if p not in _ALL_SENSITIVE
-            and not _is_overridden_away(p, bundle_key)
+            p
+            for p in app_perms
+            if p not in _ALL_SENSITIVE and not _is_overridden_away(p, bundle_key)
         }
 
     return set()

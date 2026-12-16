@@ -54,7 +54,9 @@ urlpatterns = [
     path("permissions/bundles/", bundles_view, name="permissions-bundles"),
     # ADR-0080: DocumentRef y relaciones (label = app.model)
     path("documents/<str:label>/<int:pk>/", document_ref, name="document-ref"),
-    path("documents/<str:label>/<int:pk>/relations/", document_relations, name="document-relations"),
+    path(
+        "documents/<str:label>/<int:pk>/relations/", document_relations, name="document-relations"
+    ),
     # ADR-0169: PDF del documento (salida documental única)
     path("documents/<str:label>/<int:pk>/pdf/", document_pdf, name="document-pdf"),
 ]

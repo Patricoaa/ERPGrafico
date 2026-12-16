@@ -313,7 +313,7 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "treasury.views.TerminalSyncSettingsViewSet",
         "workflow.views.WorkflowSettingsViewSet",
     ),
-    "`current` y `test` exigen permisos del modelo de ajustes; `status` y `browse` están abiertos a cualquier autenticado: adjuntar un archivo no exige ver la configuración (ADR-0227).": (
+    "`current` y `test` exigen permiso; `status` y `browse` son para autenticados (ADR-0227).": (
         "core.views.NextcloudSettingsViewSet",
     ),
     "Cada acción exige un permiso explícito con require_perms.": (
