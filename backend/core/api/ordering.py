@@ -1,7 +1,8 @@
 """
 ``?ordering=`` de las listas (ADR-0158 §6), con claves calculadas.
 
-Una vista declara ``ordering_fields`` y, para las claves que no son columnas, ``ordering_expressions``
+Una vista declara ``ordering_fields`` y, para las claves que no son columnas,
+``ordering_expressions``
 (``{clave: expresión}``). La expresión se anota solo cuando se pide esa clave.
 """
 

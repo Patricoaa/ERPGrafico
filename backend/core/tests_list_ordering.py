@@ -1,4 +1,4 @@
-"""``?ordering=`` de las listas: cada clave declarada se puede pedir en los dos sentidos (ADR-0158 §6)."""
+"""``?ordering=`` de las listas: cada clave declarada se puede pedir en ambos sentidos."""
 
 from datetime import date
 
