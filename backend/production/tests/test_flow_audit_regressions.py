@@ -1131,3 +1131,54 @@ def test_failed_replenishment_ot_leaves_a_task(
         "Sin LdM"
         in Task.objects.get(task_type="OT_CREATION_FAILED", object_id=order.pk).description
     )
+
+
+@pytest.fixture
+def short_run(sale_order_factory, sale_line_factory, manufacturable_product, warehouse, accounts):
+    """A workshop line of 100 whose OT is rectified to 95 produced."""
+    from sales.models import SaleOrder
+    from sales.services import SalesService
+
+    order = sale_order_factory(status=SaleOrder.Status.DRAFT)
+    line = sale_line_factory(order=order, fulfillment_mode="WORKSHOP")
+    SalesService.confirm_sale(order)
+    wo = line.work_orders.get()
+    wo.warehouse = warehouse
+    # A linked OT may carry no quantity of its own: the sale line is the figure.
+    wo.stage_data = {**(wo.stage_data or {}), "quantity": ""}
+    wo.save()
+    WorkOrderService.transition_to(wo, "RECTIFICATION")
+    WorkOrderService.rectify_production(wo, produced_quantity=95)
+    _approve_pending(wo)
+    WorkOrderService.transition_to(wo, "FINISHED")
+    return order, line, wo
+
+
+@pytest.mark.django_db
+def test_a_short_run_receives_and_dispatches_only_what_was_produced(short_run, warehouse):
+    from production.serializers import WorkOrderSerializer
+    from sales.services import SalesService
+
+    order, line, wo = short_run
+    product = line.product
+    assert product.qty_on_hand == Decimal("95")
+    assert WorkOrderSerializer(wo).data["production_outcome"]["quantity"] == 95
+
+    delivery = SalesService.dispatch_order(order, warehouse)
+
+    assert delivery.lines.get().quantity == Decimal("95")
+    line.refresh_from_db()
+    assert line.quantity_delivered == Decimal("95")
+    assert product.qty_on_hand == Decimal("0")
+    with pytest.raises(ValidationError, match="produjo"):
+        SalesService.dispatch_order(order, warehouse)
+
+
+@pytest.mark.django_db
+def test_a_partial_dispatch_cannot_exceed_what_was_produced(short_run, warehouse):
+    from sales.services import SalesService
+
+    order, line, _ = short_run
+
+    with pytest.raises(ValidationError, match="produjo"):
+        SalesService.partial_dispatch(order, warehouse, [{"line_id": line.pk, "quantity": 96}])

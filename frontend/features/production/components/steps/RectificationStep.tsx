@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 
@@ -17,6 +17,7 @@ import {
 import { Banner, Chip, FormGrid, FormStack, QuantityDisplay, LabeledInput, StepHeader } from "@/components/shared"
 import { EditableCollection, initialEditableValues, type EditableRowValue } from "@/components/entity-view"
 import { stockMatEditable, outsourcedMatEditable } from '../../entity-view/workOrderMaterial.entity'
+import { useWizardStore } from "../WorkOrderWizardStore"
 
 import type { WorkOrder, WorkOrderMaterial } from "../../types"
 
@@ -47,11 +48,11 @@ interface CostImpactPanelProps {
     outsourcedValues: EditableRowValue[]
     actualProducedQty: string
     plannedProducedQty: string
-    isManualWithInventory: boolean
+    reportsProduced: boolean
 }
 
 function CostImpactPanel({
-    materials, stockValues, outsourcedValues, actualProducedQty, plannedProducedQty, isManualWithInventory
+    materials, stockValues, outsourcedValues, actualProducedQty, plannedProducedQty, reportsProduced
 }: CostImpactPanelProps) {
     const stockByKey = useMemo(() => new Map(stockValues.map(v => [v.key, v.values])), [stockValues])
     const outsourcedByKey = useMemo(() => new Map(outsourcedValues.map(v => [v.key, v.values])), [outsourcedValues])
@@ -108,7 +109,7 @@ function CostImpactPanel({
                     </p>
                 </div>
             </div>
-            {isManualWithInventory && (
+            {reportsProduced && (
                 <div className="border-t border-primary/10 pt-3 grid grid-cols-2 gap-3 text-center">
                     <div className="space-y-0.5">
                         <p className="text-3xs text-muted-foreground uppercase font-bold">Costo unit. planif.</p>
@@ -127,29 +128,42 @@ function CostImpactPanel({
     )
 }
 
+/** Lays the values declared earlier over the planned ones, row by row. */
+function restore(initial: EditableRowValue[], declared: { key: string; values: Record<string, number> }[]) {
+    const byKey = new Map(declared.map(d => [d.key, d.values]))
+    return initial.map(row => ({ ...row, values: { ...row.values, ...byKey.get(row.key) } }))
+}
+
 export function RectificationStep({ order, headerActions, onChange }: RectificationStepProps) {
     const materials = order?.materials || []
     const stockMaterials = materials.filter((m: WorkOrderMaterial) => !m.is_outsourced)
     const outsourcedMaterials = materials.filter((m: WorkOrderMaterial) => m.is_outsourced)
 
+    // What was already declared in this session is what the screen shows again.
+    const {
+        rectificationAdjustments, rectificationOutsourcedAdjustments, rectificationProducedQty,
+    } = useWizardStore()
+
     const [stockValues, setStockValues] = useState<EditableRowValue[]>(() =>
-        initialEditableValues(stockMatEditable, stockMaterials)
+        restore(initialEditableValues(stockMatEditable, stockMaterials), rectificationAdjustments.map(a => (
+            { key: String(a.material_id), values: { actualQty: a.actual_quantity } }
+        )))
     )
     const [outsourcedValues, setOutsourcedValues] = useState<EditableRowValue[]>(() =>
-        initialEditableValues(outsourcedMatEditable, outsourcedMaterials)
+        restore(initialEditableValues(outsourcedMatEditable, outsourcedMaterials), rectificationOutsourcedAdjustments.map(a => (
+            { key: String(a.material_id), values: { actualQty: a.actual_quantity ?? 0, actualPrice: a.actual_unit_price ?? 0 } }
+        )))
     )
 
-    const plannedProducedQty = order?.stage_data?.quantity ? String(order.stage_data.quantity) : ""
-    const isManualWithInventory = order?.is_manual && order?.product?.track_inventory
-    const [actualProducedQty, setActualProducedQty] = useState<string>(plannedProducedQty)
+    // A linked OT takes its quantity from the sale line, a manual one from its own data.
+    const plannedProducedQty = order?.quantity != null ? String(order.quantity) : ""
+    const reportsProduced = !!(order?.sale_line || order?.product_tracks_inventory)
+    const [actualProducedQty, setActualProducedQty] = useState<string>(
+        () => String(rectificationProducedQty ?? order?.actual_quantity_produced ?? plannedProducedQty)
+    )
 
-    const isFirstMountRef = useRef(true)
-
+    // What is on screen is what gets sent, also before anything is touched.
     useEffect(() => {
-        if (isFirstMountRef.current) {
-            isFirstMountRef.current = false
-            return
-        }
         const adjustments: MaterialAdjustment[] = stockValues.map(v => ({
             material_id: Number(v.key),
             actual_quantity: v.values.actualQty ?? 0,
@@ -159,7 +173,7 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
             actual_quantity: v.values.actualQty ?? 0,
             actual_unit_price: v.values.actualPrice ?? 0,
         }))
-        const producedQty = isManualWithInventory && actualProducedQty
+        const producedQty = reportsProduced && actualProducedQty
             ? parseFloat(actualProducedQty) || null
             : null
         onChange(adjustments, producedQty, outsourcedAdj)
@@ -178,15 +192,15 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
             return (v.values.actualQty ?? row.quantity_planned) !== row.quantity_planned
                 || (v.values.actualPrice ?? plannedPrice) !== plannedPrice
         })
-        const producedChanged = !!isManualWithInventory
+        const producedChanged = !!reportsProduced
             && parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty)
         return stockChanged || outsourcedChanged || producedChanged
-    }, [stockValues, outsourcedValues, stockMaterials, outsourcedMaterials, isManualWithInventory, actualProducedQty, plannedProducedQty])
+    }, [stockValues, outsourcedValues, stockMaterials, outsourcedMaterials, reportsProduced, actualProducedQty, plannedProducedQty])
 
     const resetAll = () => {
         setStockValues(initialEditableValues(stockMatEditable, stockMaterials))
         setOutsourcedValues(initialEditableValues(outsourcedMatEditable, outsourcedMaterials))
-        if (isManualWithInventory) setActualProducedQty(plannedProducedQty)
+        if (reportsProduced) setActualProducedQty(plannedProducedQty)
     }
 
     return (
@@ -221,7 +235,7 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
                     outsourcedValues={outsourcedValues}
                     actualProducedQty={actualProducedQty}
                     plannedProducedQty={plannedProducedQty}
-                    isManualWithInventory={!!isManualWithInventory}
+                    reportsProduced={!!reportsProduced}
                 />
             )}
 
@@ -266,13 +280,12 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
             )}
 
             {/* Produced Quantity (only for manual OTs with inventory tracking) */}
-            {isManualWithInventory && (
+            {reportsProduced && (
                 <div className="surface-panel p-4">
                     <FormStack>
                         <div className="flex items-center gap-2">
                             <Scale className="h-4 w-4 text-primary" />
                             <span className="text-sm font-semibold text-foreground">Cantidad Real Producida</span>
-                            <Chip size="xs">Solo OT de Stock</Chip>
                         </div>
 
                         <FormGrid>
@@ -280,7 +293,7 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
                                 <p className="text-xs text-muted-foreground mb-1.5">Cantidad planificada</p>
                                 <div className="text-lg font-semibold text-foreground flex items-center">
                                     <QuantityDisplay value={plannedProducedQty} decimals={4} inline />
-                                    <span className="text-sm text-muted-foreground ml-1.5">{order?.product?.uom?.name || "un."}</span>
+                                    <span className="text-sm text-muted-foreground ml-1.5">{order?.uom_name || "un."}</span>
                                 </div>
                             </FormGrid.Item>
                             <FormGrid.Item span={2}>
@@ -301,9 +314,14 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
                             </FormGrid.Item>
                         </FormGrid>
 
-                        {parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty) && actualProducedQty !== "" && (
+                        {order?.product_tracks_inventory && parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty) && actualProducedQty !== "" && (
                             <Banner tone="warning">
                                 El cambio en la cantidad producida recalculará el <strong>Costo Promedio Ponderado (WAC)</strong> del producto terminado en inventario.
+                            </Banner>
+                        )}
+                        {order?.sale_line && parseFloat(actualProducedQty) < parseFloat(plannedProducedQty) && (
+                            <Banner tone="warning">
+                                Al cliente solo se le podrá despachar lo producido; la diferencia quedará pendiente en la venta.
                             </Banner>
                         )}
                     </FormStack>

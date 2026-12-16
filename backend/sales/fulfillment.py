@@ -110,6 +110,16 @@ def is_stock(sale_line: SaleLine) -> bool:
     return fulfillment_mode_of(sale_line) == SaleLine.FulfillmentMode.STOCK
 
 
+def produced_pending_limit(sale_line: SaleLine):
+    """What is left to dispatch (line UoM) of a workshop line that was produced short, or None
+    when production covers the whole line. Its finished OT says what was actually made."""
+    ot = sale_line.work_orders.exclude(status="CANCELLED").first()
+    produced = ot.actual_quantity_produced if ot else None
+    if produced is None or produced >= sale_line.quantity:
+        return None
+    return max(produced - sale_line.quantity_delivered, 0)
+
+
 def freeze_fulfillment_modes(lines) -> None:
     """Resolve and store the mode of every manufacturable line that has none (at confirmation)."""
     for line in lines:

@@ -1524,7 +1524,11 @@ class WorkOrderService:
             if produced_qty <= Decimal("0"):
                 raise ValidationError("La cantidad real producida debe ser mayor a 0.")
 
-            planned_qty = Decimal(str(work_order.canonical_stage_data.get("quantity", 0)))
+            planned_qty = (
+                work_order.sale_line.quantity
+                if work_order.sale_line
+                else Decimal(str(work_order.canonical_stage_data.get("quantity") or 0))
+            )
             if planned_qty != produced_qty:
                 changes_summary.append(f"Cantidad producida: {planned_qty} → {produced_qty}")
 
