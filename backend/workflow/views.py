@@ -43,6 +43,7 @@ class TaskViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         from .selectors import TaskSelectorExt
+
         return TaskSelectorExt.get_queryset_for_user(self.request.user)
 
     def get_permissions(self):
@@ -58,7 +59,9 @@ class TaskViewSet(viewsets.ModelViewSet):
         raise MethodNotAllowed("POST", detail="Las tareas se crean desde los flujos de negocio.")
 
     def destroy(self, request, *args, **kwargs):
-        raise MethodNotAllowed("DELETE", detail="Las tareas y su historial de aprobación no se pueden eliminar.")
+        raise MethodNotAllowed(
+            "DELETE", detail="Las tareas y su historial de aprobación no se pueden eliminar."
+        )
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
@@ -70,13 +73,17 @@ class TaskViewSet(viewsets.ModelViewSet):
                 notes=request.data.get("notes"),
                 files=request.FILES.getlist("attachments"),
                 confirmations=_parse_confirmations(request.data.get("confirmations")),
-                nextcloud_refs=[parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")],
+                nextcloud_refs=[
+                    parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")
+                ],
             )
-            return Response({
-                "status": completed.status.lower(),
-                "approvals_received": completed.approvals_received,
-                "approvals_required": completed.approvals_required,
-            })
+            return Response(
+                {
+                    "status": completed.status.lower(),
+                    "approvals_received": completed.approvals_received,
+                    "approvals_required": completed.approvals_required,
+                }
+            )
         except PermissionDenied as e:
             return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
@@ -86,8 +93,12 @@ class TaskViewSet(viewsets.ModelViewSet):
     def reject(self, request, pk=None):
         task = self.get_object()
         try:
-            WorkflowService.reject_task(task=task, user=request.user, notes=request.data.get("notes"))
-            return Response({"status": "rejected", "approvals_received": 0, "approvals_required": 1})
+            WorkflowService.reject_task(
+                task=task, user=request.user, notes=request.data.get("notes")
+            )
+            return Response(
+                {"status": "rejected", "approvals_received": 0, "approvals_required": 1}
+            )
         except PermissionDenied as e:
             return Response({"error": str(e)}, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
@@ -117,7 +128,9 @@ class NotificationViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]  # Personal inbox: row-level filtering in selector (ADR-0104)
+    permission_classes = [
+        IsAuthenticated
+    ]  # Personal inbox: row-level filtering in selector (ADR-0104)
     action_permissions = {
         # Personal actions → None (row-level filtering in selector)
         "mark_read": None,
@@ -170,6 +183,7 @@ class WorkflowSettingsViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "current":
             from core.api.permissions import require_perms
+
             verb = "view" if self.request.method in ("GET", "HEAD", "OPTIONS") else "change"
             return [require_perms(f"workflow.{verb}_workflowsettings")()]
         return super().get_permissions()
