@@ -5,6 +5,8 @@ import type { WorkOrder } from "../../../types"
 
 vi.mock("@/hooks/useNextcloud", () => ({
     useNextcloudStatus: () => ({ enabled: true, baseUrl: "http://nube.test", isLoading: false }),
+    useNextcloudAccount: () => ({ account: { connected: false } }),
+    useOpenNextcloudFile: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock("@/features/documents", () => ({
     DocumentRefLink: ({ display }: { display: string }) => <span>{display}</span>,

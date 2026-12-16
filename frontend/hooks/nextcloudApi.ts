@@ -43,6 +43,23 @@ export interface NextcloudTestResult {
     entries?: number
 }
 
+/** Mi conexión con Nextcloud (ADR-0228). La contraseña de aplicación nunca llega al navegador. */
+export interface NextcloudAccount {
+    connected: boolean
+    login_name: string
+    connected_at: string | null
+    last_used_at: string | null
+}
+
+export type NextcloudOpenReason = 'not_connected' | 'no_access' | 'revoked' | 'error'
+
+export interface NextcloudOpenLinks {
+    web_url: string
+    /** `nc://…` listo para el cliente de sync; `null` si no se pudo armar (ver `reason`). */
+    local_url: string | null
+    reason: NextcloudOpenReason | null
+}
+
 export const nextcloudApi = {
     getSettings: async (): Promise<NextcloudSettings> => {
         const { data } = await api.get<NextcloudSettings>('/core/nextcloud-settings/current/')
@@ -61,6 +78,31 @@ export const nextcloudApi = {
 
     getStatus: async (): Promise<NextcloudStatus> => {
         const { data } = await api.get<NextcloudStatus>('/core/nextcloud-settings/status/')
+        return data
+    },
+
+    getAccount: async (): Promise<NextcloudAccount> => {
+        const { data } = await api.get<NextcloudAccount>('/core/nextcloud-account/current/')
+        return data
+    },
+
+    /** Inicia el Login Flow v2; la persona concede el acceso en `login_url`. */
+    startConnect: async (): Promise<{ login_url: string }> => {
+        const { data } = await api.post<{ login_url: string }>('/core/nextcloud-account/connect/')
+        return data
+    },
+
+    pollConnect: async (): Promise<{ status: 'pending' | 'connected' }> => {
+        const { data } = await api.post<{ status: 'pending' | 'connected' }>('/core/nextcloud-account/poll/')
+        return data
+    },
+
+    disconnect: async (): Promise<void> => {
+        await api.post('/core/nextcloud-account/disconnect/')
+    },
+
+    openLocal: async (fileId: number): Promise<NextcloudOpenLinks> => {
+        const { data } = await api.post<NextcloudOpenLinks>('/core/nextcloud-account/open-local/', { file_id: fileId })
         return data
     },
 
