@@ -352,16 +352,13 @@ describe("Catalog card pilot (ADR-0097)", () => {
         expect(archived.firstElementChild).toHaveClass("opacity-70")
     })
 
-    it("Group uses the compact document variant with the identity icon on the leading rail", () => {
+    it("Group uses top media identity and shows member count in the footer", () => {
         render(<GroupHarness />)
         const [group] = cards("Grupos")
         expect(group).toHaveTextContent("Ventas")
         expect(group).toHaveTextContent("Miembros")
         expect(group).toHaveTextContent("5")
-        expect(group.querySelector(".h-20")).toBeNull()
-        const rail = group.querySelector('[aria-hidden="true"].w-14')
-        expect(rail).toHaveClass("border-r")
-        expect(rail).not.toHaveClass("order-last")
-        expect(rail).not.toHaveClass("border-l")
+        expect(group.querySelector(".h-20")).not.toBeNull()
+        expect(group.querySelector('[aria-hidden="true"].w-14')).toBeNull()
     })
 })
