@@ -890,9 +890,12 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                       headerActions={stageHeaderActions}
                       onChooseProduct={(otType, productId, quantity, uomId, productDescription) => {
                         setChosenOtType(otType)
-                        setSelectedProduct(productId)
-                        setQuantity(quantity)
-                        setUomId(uomId)
+                        // Picking the same product again keeps the volume already typed.
+                        if (productId !== selectedProduct) {
+                          setSelectedProduct(productId)
+                          setQuantity(quantity)
+                          setUomId(uomId)
+                        }
                         setProductDescription(productDescription)
                         const idx = getCreateStages("NONE").findIndex(s => s.id === 'MFG_CONFIG')
                         setViewingStepIndex(idx >= 0 ? idx : 1)

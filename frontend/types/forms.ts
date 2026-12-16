@@ -27,7 +27,8 @@ const workOrderNoneSchema = z.object({
     otType: z.literal("NONE"),
     description: z.string().optional().default(""),
     product_id: z.string().min(1, "El producto es requerido"),
-    quantity: z.string().min(1, "La cantidad es requerida"),
+    product_description: z.string().optional().default(""),
+    quantity: z.string().refine((value) => Number(value) > 0, "La cantidad debe ser mayor que cero"),
     uom_id: z.string().min(1, "La unidad de medida es requerida"),
     ...workOrderBaseFields,
 })
@@ -36,6 +37,17 @@ export const workOrderSchema = z.discriminatedUnion("otType", [
     workOrderLinkedSchema,
     workOrderNoneSchema,
 ])
+
+/** A product without bill of materials needs the job described to be manufactured by hand. */
+export const makeWorkOrderSchema = ({ descriptionRequired }: { descriptionRequired: boolean }) =>
+    descriptionRequired
+        ? z.discriminatedUnion("otType", [
+            workOrderLinkedSchema,
+            workOrderNoneSchema.extend({
+                product_description: z.string().trim().min(1, "La descripción es obligatoria para productos sin lista de materiales"),
+            }),
+        ])
+        : workOrderSchema
 
 export type WorkOrderLinkedValues = z.infer<typeof workOrderLinkedSchema>
 export type WorkOrderNoneValues = z.infer<typeof workOrderNoneSchema>

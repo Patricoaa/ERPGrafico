@@ -156,6 +156,7 @@ export interface ProductFilters {
     page_size?: number
     fields?: string
     track_inventory?: boolean
+    allows_immediate_delivery?: boolean
     /** DRF ordering (`orderingParam` of the product entity, ADR-0087 lote 2). */
     ordering?: string
 }

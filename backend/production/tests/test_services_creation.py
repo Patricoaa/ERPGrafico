@@ -117,6 +117,7 @@ def test_create_from_request_payload_with_initial_materials(
         "uom_id": uom.id,
         "warehouse_id": wh.id,
         "description": "Manual with materials",
+        "stage_data": {"product_description": "Trabajo"},
         "initial_materials": [
             {
                 "component_id": component_product.id,
@@ -154,6 +155,7 @@ def test_create_from_request_payload_rolls_back_on_invalid_material(
         "uom_id": uom.id,
         "warehouse_id": wh.id,
         "description": "Manual fail rollback",
+        "stage_data": {"product_description": "Trabajo"},
         "initial_materials": [
             {
                 "component_id": component_product.id,

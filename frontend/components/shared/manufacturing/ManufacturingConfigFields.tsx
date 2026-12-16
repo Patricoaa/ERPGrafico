@@ -26,9 +26,11 @@ interface ManufacturingConfigFieldsProps {
   lockedPhases?: ManufacturingSpecsEditorProps["lockedPhases"]
   /** Openable URL per existing design file name. */
   existingFileUrls?: Record<string, string>
+  descriptionRequired?: boolean
+  descriptionError?: string
 }
 
-export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, existingFileUrls }: ManufacturingConfigFieldsProps) {
+export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, existingFileUrls, descriptionRequired, descriptionError }: ManufacturingConfigFieldsProps) {
   return (
     <div className="space-y-6">
       <ManufacturingContactField value={contact} onChange={onContactChange} disabled={disabled} />
@@ -36,6 +38,8 @@ export function ManufacturingConfigFields({ data, onDataChange, contact, onConta
         value={data}
         onChange={onDataChange}
         showProductDescription
+        descriptionRequired={descriptionRequired}
+        descriptionError={descriptionError}
         showInternalNotes={false}
         variant="inline"
         disabled={disabled || specsDisabled}

@@ -10,7 +10,7 @@ import { WorkOrderWizard } from "../WorkOrderWizard"
 // The wizard must survive what its hosts do to it: close it on create, switch tabs,
 // re-render with a new `mode` literal, or mount a second one next to it.
 
-const product = { id: 5, name: "Producto X", code: "PX", uom: 1, category_id: 1, product_type: "MANUFACTURABLE", manufacturable_quantity: null }
+const product = { id: 5, name: "Producto X", code: "PX", uom: 1, category_id: 1, product_type: "MANUFACTURABLE", manufacturable_quantity: null, has_bom: true }
 const order = {
     id: 7, number: "7", display_id: "OT-7", status: "IN_PROGRESS", current_stage: "PRESS",
     stage_data: {}, materials: [], workflow_tasks: [], requires_prepress: false, requires_press: true,

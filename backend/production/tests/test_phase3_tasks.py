@@ -145,6 +145,7 @@ def test_task202_manual_branch_creates_work_order(manufacturable_product, uom, w
         "uom_id": str(uom.pk),
         "warehouse_id": str(wh.pk),
         "description": "OT Manual Test",
+        "stage_data": {"product_description": "Trabajo"},
         "sale_line": "",
     }
 

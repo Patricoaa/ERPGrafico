@@ -18,6 +18,7 @@ class ProductFilter(filters.FilterSet):
             "parent_template": ["exact", "isnull"],
             "has_variants": ["exact"],
             "track_inventory": ["exact"],
+            "allows_immediate_delivery": ["exact"],
         }
 
 
