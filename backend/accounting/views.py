@@ -7,6 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import OptionalPaginationMixin, StandardResultsSetPagination
 from core.edit_policy import annotate_edit_usage
 from core.idempotency import idempotent_endpoint
@@ -199,7 +200,8 @@ class JournalEntryViewSet(EditPolicyMixin, GroupedListMixin, viewsets.ModelViewS
         )
 
     serializer_class = JournalEntrySerializer
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, AnnotatedOrderingFilter]
+    ordering_fields = ["id", "status", "date", "description"]
     filterset_class = JournalEntryFilterSet
     search_fields = ["description", "number", "items__partner__name", "items__partner__tax_id"]
     # ADR-0158 §7: groups/ by status, date and origin (manual / automatic / reversal, derived in SQL).

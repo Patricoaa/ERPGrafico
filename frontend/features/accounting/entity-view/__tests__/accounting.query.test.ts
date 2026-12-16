@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { compileQuery } from "@/components/entity-view"
+import { compileQuery, orderingFor } from "@/components/entity-view"
 import { accountEntity } from "../account.entity"
 import { journalEntryEntity } from "../journalEntry.entity"
 import { rcvDocumentEntity, rcvSaleQueryEntity } from "../rcvDocument.entity"
@@ -8,10 +8,10 @@ import { rcvImportEntity } from "../rcvImport.entity"
 /** ADR-0158 wave 3d-6: the accounting queries keep the params of the former unifiedSearchDef. */
 describe("accounting entity queries", () => {
     it.each(Object.entries({ journalEntryEntity, rcvDocumentEntity, rcvSaleQueryEntity, rcvImportEntity }))(
-        "%s compiles in server mode, without sort (no endpoint orders) and with known view filters",
+        "%s compiles in server mode with a default order and known view filters",
         (_, entity) => {
             const compiled = compileQuery(entity)
-            expect(compiled.sortFields).toEqual([])
+            expect(orderingFor(compiled, compiled.defaultSort)).toMatch(/^-/)
             for (const view of compiled.views) {
                 for (const key of Object.keys(view.filters ?? {})) expect(compiled.filterParams).toHaveProperty(key)
             }

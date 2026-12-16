@@ -6,6 +6,7 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import OptionalPaginationMixin, StandardResultsSetPagination
 from core.api.permissions import require_perms
 from core.idempotency import idempotent_endpoint
@@ -38,6 +39,20 @@ from .selectors import (
 class RCVDocumentViewSet(viewsets.ReadOnlyModelViewSet):
     """Documentos del RCV importados (solo lectura)."""
 
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = [
+        "id",
+        "issue_date",
+        "dte_type",
+        "folio",
+        "counterparty_rut",
+        "counterparty_name",
+        "net_amount",
+        "vat_recoverable",
+        "vat_amount",
+        "total_amount",
+        "received_at",
+    ]
     pagination_class = StandardResultsSetPagination
     queryset = RCVDocument.objects.none()  # permisos por modelo; datos en get_queryset
 
@@ -55,6 +70,8 @@ class RCVDocumentViewSet(viewsets.ReadOnlyModelViewSet):
 class RCVImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Historial de importaciones RCV y disparo manual."""
 
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = ["id", "created_at", "status"]
     pagination_class = StandardResultsSetPagination
     queryset = RCVImport.objects.none()
     action_permissions = {

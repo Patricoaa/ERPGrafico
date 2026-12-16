@@ -85,6 +85,7 @@ export function useUnreconciledLinesQuery(statementId: number, params: QueryPagi
                 amount_min: params.amount_min,
                 amount_max: params.amount_max,
                 direction: params.type,
+                ordering: params.ordering,
             })
             return data as PaginatedResponse<BankStatementLine>
         },

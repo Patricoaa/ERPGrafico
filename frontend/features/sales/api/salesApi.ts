@@ -80,7 +80,7 @@ function listParams(filters: Record<string, unknown> | undefined, keys: readonly
     return params
 }
 
-const SALE_NOTE_FILTERS = ['page', 'page_size', 'date_from', 'date_to', 'partner_name', 'contact', 'search', 'payment_status', 'total_min', 'total_max', 'number', 'status', 'status__in'] as const
+const SALE_NOTE_FILTERS = ['page', 'page_size', 'date_from', 'date_to', 'partner_name', 'contact', 'search', 'payment_status', 'total_min', 'total_max', 'number', 'status', 'status__in', 'ordering'] as const
 
 /** Sale credit / debit notes: invoices of a sale order with a note DTE type. */
 function saleNoteParams(filters?: SaleNoteFilters): URLSearchParams {

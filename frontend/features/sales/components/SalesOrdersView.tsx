@@ -207,7 +207,7 @@ function SaleNoteCollectionBody({ selection, withActions, view, onViewChange }: 
         { rows: notes, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: query.search.isFiltered },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
-            // No `sorting`: with server pagination the core disables sorting (invoices have no server ordering yet).
+            sorting: query.sorting,
             groupBy,
             serverGroups: grouped.groups,
         },

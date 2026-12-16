@@ -13,7 +13,7 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
     label: "core.user",
     fields: {
         // One identity: the name leads, the email qualifies (the username stays searchable and sortable).
-        identity: f.stack((u) => ({ primary: fullName(u) || u.username, secondary: u.email || u.username, avatarKey: u.username }), { label: "Usuario", sortable: false, leading: "avatar" }),
+        identity: f.stack((u) => ({ primary: fullName(u) || u.username, secondary: u.email || u.username, avatarKey: u.username }), { label: "Usuario", orderBy: "display_name", leading: "avatar" }),
         username: f.text("username", { label: "Usuario" }),
         email: f.text("email", { label: "Email" }),
         fullName: f.text((u) => fullName(u) || null, { label: "Nombre" }),
@@ -29,11 +29,11 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
             const all = groupNames(u)
             return all.length > 1 ? all.slice(1) : []
         }, { label: "Grupos", sortable: false }),
-        isActive: f.status((u) => (u.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Inactivo" }), { label: "Estado" }),
+        isActive: f.status((u) => (u.is_active ? { status: "active", label: "Activo" } : { status: "inactive", label: "Inactivo" }), { label: "Estado", orderBy: "is_active" }),
         contact: f.contact((u) => (u.contact ? { id: u.contact, name: fullName(u) || u.username } : null), { label: "Contacto", sortable: false, avatar: false }),
     },
-    // ADR-0158 §3. Sin `sort`: el endpoint de usuarios no ordena.
     query: {
+        sort: { fields: ["identity", "isActive"] },
         search: { placeholder: "Buscar usuario por nombre, email o username…" },
         views: [{ id: "all", label: "Todos" }],
     },

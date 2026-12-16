@@ -332,6 +332,8 @@ export interface TreasuryMovementFilters {
     partner_name?: string
     page?: number
     page_size?: number
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 export type PaymentMethodType =
@@ -973,6 +975,8 @@ export interface TerminalSyncRunFilters {
     trigger?: TerminalSyncTrigger
     page?: number
     page_size?: number
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 /** Both dates optional (ISO); backend rejects with `{detail}` when invalid. */

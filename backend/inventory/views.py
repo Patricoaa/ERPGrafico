@@ -7,6 +7,7 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import StandardResultsSetPagination
 from core.edit_policy import annotate_edit_usage
 from core.mixins import AuditHistoryMixin as AuditHistory
@@ -670,7 +671,8 @@ class InventoryDocumentViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHis
     )
     serializer_class = InventoryDocumentSerializer
     pagination_class = StandardResultsSetPagination
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [DjangoFilterBackend, AnnotatedOrderingFilter]
+    ordering_fields = ["id", "date", "document_type", "status"]
     # The list's date filter sends date_from / date_to (they were ignored with filterset_fields).
     filterset_class = InventoryDocumentFilter
     # ADR-0158 §7: groups/ (newest day first).
@@ -738,7 +740,8 @@ class InventoryCountViewSet(viewsets.ModelViewSet):
     )
     serializer_class = InventoryCountSerializer
     pagination_class = StandardResultsSetPagination
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [DjangoFilterBackend, AnnotatedOrderingFilter]
+    ordering_fields = ["id", "warehouse__name", "status"]
     filterset_fields = ["status", "warehouse"]
 
     def create(self, request):

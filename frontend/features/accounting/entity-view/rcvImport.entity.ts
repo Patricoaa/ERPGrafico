@@ -80,13 +80,13 @@ export function rcvImportMissing(imp: Pick<RcvImport, "missing_count">): StatusV
 export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
     label: "accounting.rcvimport",
     fields: {
-        code: f.code("display_id", { ...fixed, label: "Importación" }),
-        createdAt: f.date("created_at", { ...fixed, label: "Creada", time: true, relative: true }),
+        code: f.code("display_id", { label: "Importación", orderBy: "id" }),
+        createdAt: f.date("created_at", { label: "Creada", orderBy: "created_at", time: true, relative: true }),
         period: f.text((i) => formatRcvPeriod(i.year, i.month), { ...fixed, label: "Período" }),
         subject: f.stack((i) => ({ primary: formatRcvPeriod(i.year, i.month), secondary: RCV_DIRECTION_LABELS[i.direction], meta: RCV_TRIGGER_LABELS[i.trigger] }), { ...fixed, label: "Período" }),
         direction: f.text((i) => RCV_DIRECTION_LABELS[i.direction], { ...fixed, label: "Dirección" }),
         trigger: f.text((i) => RCV_TRIGGER_LABELS[i.trigger], { ...fixed, label: "Origen" }),
-        status: f.status((i) => rcvImportStatus(i), { ...fixed, label: "Estado", emphasis: "exception" }),
+        status: f.status((i) => rcvImportStatus(i), { label: "Estado", orderBy: "status", emphasis: "exception" }),
         result: f.stack((i) => ({
             primary: plural(i.created_count, "nuevo", "nuevos"),
             secondary: plural(i.received_count, "recibido", "recibidos"),
@@ -105,8 +105,9 @@ export const rcvImportEntity = defineEntity<RcvImport>()((f) => ({
         duration: f.text((i) => formatRcvDuration(i.started_at, i.finished_at), { ...fixed, label: "Duración" }),
         detail: f.text((i) => rcvImportDetail(i), { ...fixed, label: "Detalle", truncate: true }),
     },
-    // ADR-0158 §3. No text search nor `sort`: the imports endpoint has neither.
+    // ADR-0158 §3. The imports endpoint has no text search.
     query: {
+        sort: { fields: ["code", "createdAt", "status"], default: "-createdAt" },
         search: false,
         filters: {
             direction: { field: "direction", control: "single", options: [{ value: "PURCHASES", label: "Compras" }, { value: "SALES", label: "Ventas" }] },

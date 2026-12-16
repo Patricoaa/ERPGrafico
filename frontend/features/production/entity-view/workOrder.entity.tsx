@@ -73,13 +73,13 @@ function jobTitle(w: WorkOrder): string {
 export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
     label: "production.workorder",
     fields: {
-        number: f.code((w) => w.display_id || w.number || "", { label: "Folio" }),
+        number: f.code((w) => w.display_id || w.number || "", { label: "Folio", orderBy: "number_sort" }),
         saleOrderNumber: f.value(
             "workOrderSaleRef",
             (w) => ({ documentRef: w.sale_order_document ?? null }),
             { label: "OV Asociada" },
         ),
-        startDate: f.date("start_date", { label: "Fecha Inicio" }),
+        startDate: f.date("start_date", { label: "Fecha Inicio", orderBy: "start_date" }),
         // stage_data.product_description is only set by the manufacturing dialog; `description` is the work order's own title.
         productDescription: f.text(jobTitle, { label: "Descripción del Trabajo" }),
         // One identity per row: the title (without the `- OV-xx` suffix the sale order column already shows),
@@ -90,24 +90,24 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
                 secondary: w.sale_customer_name,
                 meta: quantityLabel(w) || null,
             }),
-            { label: "Trabajo" },
+            { label: "Trabajo", orderBy: "job_sort" },
         ),
         status: f.value(
             "workOrderStatus",
             (w) => ({ status: w.status, label: null, isOverdue: isWorkOrderOverdue(w) }),
-            { label: "Estado", groupKey: "status" },
+            { label: "Estado", orderBy: "status", groupKey: "status" },
         ),
         currentStage: f.text(
             (w) => translateProductionStage(w.current_stage),
-            { label: "Etapa", groupKey: "current_stage" },
+            { label: "Etapa", orderBy: "current_stage", groupKey: "current_stage" },
         ),
         // Grouped on the server by the same precedence as `sale_customer_name` (`work_order_customer_name`).
         customer: f.text((w) => w.sale_customer_name ?? "", { label: "Cliente", groupKey: "customer" }),
         quantityLabel: f.text(quantityLabel, { label: "Cantidad" }),
-        dueDate: f.date("due_date", { label: "Fecha Entrega" }),
+        dueDate: f.date("due_date", { label: "Fecha Entrega", orderBy: "estimated_completion_date" }),
     },
-    // ADR-0158 §3. No `sort`: the work orders endpoint has no server ordering.
     query: {
+        sort: { fields: ["number", "startDate", "job", "status", "currentStage", "dueDate"] },
         search: { placeholder: "Buscar por descripción o folio…" },
         filters: {
             status: {

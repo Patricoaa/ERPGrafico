@@ -39,8 +39,7 @@ export function UsersSettingsClientView({ activeTab }: UsersSettingsClientViewPr
     const collection = useEntityCollection(
         userEntity,
         { rows: users, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered },
-        // No `sorting`: with server pagination the core disables sorting (the users endpoint has no ordering yet).
-        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 
     const usersCreateAction = useMemo(() => (

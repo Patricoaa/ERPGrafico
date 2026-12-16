@@ -4,6 +4,8 @@ from decimal import Decimal
 
 import django_filters
 from django.core.exceptions import ValidationError
+from django.db.models import F
+from django.db.models.functions import Abs
 from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework import filters as drf_filters
@@ -14,6 +16,7 @@ from rest_framework.exceptions import APIException, NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import OptionalPaginationMixin, StandardResultsSetPagination
 from core.api.permissions import require_perms
 from core.edit_policy import annotate_edit_usage
@@ -537,7 +540,8 @@ class TreasuryMovementViewSet(
     }
     group_ordering = ["-date"]
     pagination_class = StandardResultsSetPagination
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [DjangoFilterBackend, AnnotatedOrderingFilter]
+    ordering_fields = ["id", "movement_type", "date", "payment_method", "amount"]
     action_permissions = {
         "cancel": "treasury.cancel_treasurymovement",
         "annul": "treasury.annul_treasurymovement",
@@ -917,6 +921,9 @@ class BankStatementLineViewSet(EditPolicyMixin, viewsets.ModelViewSet):
         "bulk_restore": "treasury.change_bankstatementline",
     }
 
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = ["id", "transaction_date", "description", "amount_sort"]
+    ordering_expressions = {"amount_sort": Abs(F("credit") - F("debit"))}
     queryset = (
         BankStatementLine.objects.all()
         .select_related(
@@ -2000,6 +2007,15 @@ class TerminalSyncRunViewSet(
 ):
     """Historial de ejecuciones de sincronización y disparo manual."""
 
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = [
+        "id",
+        "started_at",
+        "provider__name",
+        "start_date",
+        "created_count",
+        "status",
+    ]
     pagination_class = StandardResultsSetPagination
     queryset = TerminalSyncRun.objects.none()
     serializer_class = TerminalSyncRunSerializer

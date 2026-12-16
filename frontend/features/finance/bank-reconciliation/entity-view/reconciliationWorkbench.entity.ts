@@ -22,19 +22,20 @@ export const workbenchLineEntity = defineEntity<WorkbenchLineRow>()((f) => ({
     title: "Cartola bancaria",
     rowId: (l) => l.id,
     fields: {
-        date: f.date("transaction_date", { label: "Fecha" }),
+        date: f.date("transaction_date", { label: "Fecha", orderBy: "transaction_date" }),
         description: f.stack(
             (l) => ({
                 primary: l.description,
                 secondary: l.reconciliation_status === "EXCLUDED" ? "Excluida" : l.suggested ? "Sugerida" : null,
                 meta: l.reference || "Sin referencia",
             }),
-            { label: "Descripción" },
+            { label: "Descripción", orderBy: "description" },
         ),
-        amount: f.flow((l) => Math.abs(Number(l.credit) - Number(l.debit)), { label: "Monto", direction: (l) => (isCredit(l) ? "inflow" : "outflow"), showIcon: false }),
+        amount: f.flow((l) => Math.abs(Number(l.credit) - Number(l.debit)), { label: "Monto", orderBy: "amount_sort", direction: (l) => (isCredit(l) ? "inflow" : "outflow"), showIcon: false }),
     },
     // One search and date range for both lists and the reconciled view (server params).
     query: {
+        sort: { fields: ["date", "description", "amount"] },
         search: { placeholder: "Buscar por descripción, referencia o monto…" },
         filters: {
             type: {

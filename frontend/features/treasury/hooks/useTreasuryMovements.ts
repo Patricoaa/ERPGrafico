@@ -32,6 +32,7 @@ export function movementListParams(rest: Omit<TreasuryMovementFilters, 'page' | 
     if (rest.search)              params.search              = rest.search
     if (rest.display_id)          params.display_id          = rest.display_id
     if (rest.partner_name)        params.partner_name        = rest.partner_name
+    if (rest.ordering)            params.ordering            = rest.ordering
     return params
 }
 

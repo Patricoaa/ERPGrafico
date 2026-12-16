@@ -123,7 +123,7 @@ function listParams(filters: Record<string, unknown> | undefined, keys: readonly
     return params
 }
 
-const PURCHASE_NOTE_FILTERS = ['search', 'number', 'status', 'payment_status', 'total_min', 'total_max', 'date_from', 'date_to', 'partner_name'] as const
+const PURCHASE_NOTE_FILTERS = ['search', 'number', 'status', 'payment_status', 'total_min', 'total_max', 'date_from', 'date_to', 'partner_name', 'ordering'] as const
 
 /** Purchase credit / debit notes: invoices of a purchase order with a note DTE type. */
 function purchaseNoteParams(filters?: Record<string, string>): URLSearchParams {

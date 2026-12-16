@@ -16,6 +16,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from core.api.ordering import AnnotatedOrderingFilter, person_name
 from core.api.pagination import StandardResultsSetPagination
 from core.api.permissions import require_perms
 from core.cache import load_singleton
@@ -246,6 +247,9 @@ class UserPreferenceView(APIView):
 
 
 class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = ["id", "display_name", "is_active"]
+    ordering_expressions = {"display_name": person_name()}
     pagination_class = StandardResultsSetPagination
     queryset = User.objects.all()  # Base queryset includes archived for detail/update
     serializer_class = UserSerializer

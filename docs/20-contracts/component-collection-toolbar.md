@@ -165,6 +165,8 @@ export const saleOrderEntity = defineEntity<SaleOrder>()((f) => ({
 - **`fields`:** los campos ordenables. El backend los acepta en `ordering_fields`.
 - **`default`:** en formato DRF (`"-date"`).
 - **Claves:** hasta **3**, cada una con dirección.
+- **Obligatorio** (ADR-0158, Enmienda 2): toda entidad con `query` declara `sort` y su pantalla pasa `query.sorting` a `useEntityCollection`. Las excepciones, con su motivo, van en `collection-sorting.guard.test.ts`.
+- **Columnas calculadas:** la vista usa `AnnotatedOrderingFilter` y declara `ordering_expressions` (`{clave: expresión}`), además de la clave en `ordering_fields`.
 
 ### 3.3 Agrupación
 

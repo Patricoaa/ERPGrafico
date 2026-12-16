@@ -6,6 +6,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import StandardResultsSetPagination
 from core.idempotency import idempotent_endpoint
 from tax.fiscal_match import feeding, services
@@ -62,7 +63,8 @@ class SearchPagination(StandardResultsSetPagination):
 
 class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = StandardResultsSetPagination
-    filter_backends: list = []
+    filter_backends = [AnnotatedOrderingFilter]
+    ordering_fields = ["id", "issue_date", "status"]
     action_permissions = {
         **dict.fromkeys(
             (
@@ -77,7 +79,8 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
             _VIEW,
         ),
         **dict.fromkeys(
-            ("apply", "release", "retry_issue", "confirm_draft", "create_draft", "create_sale"), _CHANGE
+            ("apply", "release", "retry_issue", "confirm_draft", "create_draft", "create_sale"),
+            _CHANGE,
         ),
     }
 
@@ -169,8 +172,6 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"], url_path="create-sale")
     def create_sale(self, request, pk=None):
         body = _valid(CreateSaleSerializer, request.data) if request.data else {}
-        response = _detail(
-            feeding.create_sale_from_rcv(self._group(pk), body.get("contact_id"))
-        )
+        response = _detail(feeding.create_sale_from_rcv(self._group(pk), body.get("contact_id")))
         response.status_code = 201
         return response

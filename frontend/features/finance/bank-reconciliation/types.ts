@@ -117,6 +117,8 @@ export interface QueryPaginationParams {
     amount_min?: number
     amount_max?: number
     type?: string
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 // S5.1: Payment Allocation

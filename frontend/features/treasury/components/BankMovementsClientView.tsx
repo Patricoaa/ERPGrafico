@@ -59,7 +59,7 @@ export function BankMovementsClientView({ bankId }: BankMovementsClientViewProps
     const collection = useEntityCollection(
         treasuryMovementEntity,
         { rows: movements, rowCount: totalCount, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, groupBy, serverGroups: grouped.groups },
+        { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 
     return (

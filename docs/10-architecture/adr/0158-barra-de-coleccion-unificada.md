@@ -248,3 +248,11 @@ El botón de analítica deja la fila superior de la colección y pasa a las herr
 - El modal, `?analytics=` y el alcance (§11) no cambian.
 - Límite conocido: una colección con analítica dentro de un drawer o modal registraría un botón que queda detrás de la superposición. Hoy no hay ninguna.
 
+
+## Enmienda 2 (2026-12-16): toda lista declara su orden
+
+`query.sort` deja de ser opcional en la práctica: ordenar es parte de toda lista, y la que no lo ofrece lo justifica.
+
+- Cada entidad con `query` declara `query.sort`, y cada pantalla entrega `query.sorting` a `useEntityCollection`.
+- En listas paginadas, el orden lo resuelve el servidor: la vista usa `core.api.ordering.AnnotatedOrderingFilter` (o `OrderingFilter`) con `ordering_fields`. Ordenar en el navegador una sola página está prohibido.
+- Las excepciones se anotan con su motivo en `frontend/components/entity-view/__tests__/collection-sorting.guard.test.ts`, que falla si falta una declaración o si una excepción ya no hace falta.

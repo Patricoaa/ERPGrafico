@@ -8,9 +8,9 @@ import type { InventoryCount } from "../types"
 export const inventoryCountEntity = defineEntity<InventoryCount>()((f) => ({
     label: "inventory.inventorycount",
     fields: {
-        folio: f.code((c) => `#${c.id}`, { label: "Folio" }),
-        warehouse: f.text("warehouse_name", { label: "Almacén" }),
-        status: f.status((c) => ({ status: c.status }), { label: "Estado" }),
+        folio: f.code((c) => `#${c.id}`, { label: "Folio", orderBy: "id" }),
+        warehouse: f.text("warehouse_name", { label: "Almacén", orderBy: "warehouse__name" }),
+        status: f.status((c) => ({ status: c.status }), { label: "Estado", orderBy: "status" }),
         createdBy: f.text("created_by_name", { label: "Creado por", tone: "secondary" }),
         progress: f.progress((c) => ({ done: c.counted_products, total: c.total_products }), { label: "Progreso", format: "ratio" }),
         differences: f.status((c) => (c.products_with_difference > 0
@@ -18,8 +18,8 @@ export const inventoryCountEntity = defineEntity<InventoryCount>()((f) => ({
             : null
         ), { label: "Diferencias" }),
     },
-    // ADR-0158 §3. No `sort`: the counts endpoint has no server ordering.
     query: {
+        sort: { fields: ["folio", "warehouse", "status"], default: "-folio" },
         search: { placeholder: "Buscar por almacén o notas…" },
         filters: {
             status: { field: "status", control: "single", options: [{ value: "DRAFT", label: "Borrador" }, { value: "IN_PROGRESS", label: "En progreso" }, { value: "APPLIED", label: "Aplicado" }, { value: "CANCELLED", label: "Cancelado" }] },

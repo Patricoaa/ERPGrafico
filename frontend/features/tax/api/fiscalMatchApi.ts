@@ -41,8 +41,9 @@ function filterParams(filters: FiscalMatchFilters): URLSearchParams {
 
 /** Cliente de `/api/tax/fiscal-matches/` (cuadre por grupo). Todo POST exige `Idempotency-Key`; 409 = motor ocupado. */
 export const fiscalMatchApi = {
-    list: async (filters: FiscalMatchFilters, page = 1, signal?: AbortSignal): Promise<Page<FiscalMatchListItem>> => {
+    list: async (filters: FiscalMatchFilters, page = 1, signal?: AbortSignal, ordering?: string): Promise<Page<FiscalMatchListItem>> => {
         const params = filterParams(filters)
+        if (ordering) params.set('ordering', ordering)
         params.set('page', String(page))
         params.set('page_size', String(FISCAL_MATCH_PAGE_SIZE))
         const response = await api.get(`${BASE}/`, { params, signal })

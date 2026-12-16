@@ -46,9 +46,10 @@ export function TerminalSyncRunsClientView() {
     const filters = useMemo(() => toRunFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsyncrun")
 
-    const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
+    const [pageState, setPageState] = useServerPage([filters, query.ordering], DEFAULT_PAGE)
     const { page, runs, isLoading, isRefetching, isError, refetch } = useTerminalSyncRuns({
         ...filters,
+        ordering: query.ordering,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
     })
@@ -56,7 +57,7 @@ export function TerminalSyncRunsClientView() {
     const collection = useEntityCollection(
         terminalSyncRunEntity,
         { rows: runs, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 
 

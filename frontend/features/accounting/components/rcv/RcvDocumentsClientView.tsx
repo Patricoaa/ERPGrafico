@@ -48,9 +48,10 @@ export function RcvDocumentsClientView({ direction }: { direction: RcvDirection 
     const filters = useMemo(() => toRcvFilters(direction, query.params), [direction, query.params])
     const { view, onViewChange } = useCollectionViewMode("accounting.rcvdocument")
 
-    const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
+    const [pageState, setPageState] = useServerPage([filters, query.ordering], DEFAULT_PAGE)
     const { page, documents, isLoading, isRefetching, isError, refetch } = useRcvDocuments({
         ...filters,
+        ordering: query.ordering,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
     })
@@ -58,7 +59,7 @@ export function RcvDocumentsClientView({ direction }: { direction: RcvDirection 
     const collection = useEntityCollection(
         rcvDocumentEntity,
         { rows: documents, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 
 

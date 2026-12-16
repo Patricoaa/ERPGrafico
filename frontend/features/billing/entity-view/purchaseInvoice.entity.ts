@@ -44,9 +44,9 @@ export const purchaseInvoiceEntity = defineEntity<Invoice>()((f) => ({
             // number may be zero-padded (e.g. "000005" from SequenceService); normalise.
             const raw = stripLeadingZeros(inv.number)
             return `${getDtePrefix(inv.dte_type)}-${raw}`
-        }, { label: "Folio" }),
-        date: f.date("date", { label: "Fecha Emisión", groupKey: "date" }),
-        supplier: f.contact((inv) => (inv.partner_name ? { id: inv.partner_id ?? 0, name: inv.partner_name } : null), { label: "Proveedor" }),
+        }, { label: "Folio", orderBy: "number_sort" }),
+        date: f.date("date", { label: "Fecha Emisión", orderBy: "date", groupKey: "date" }),
+        supplier: f.contact((inv) => (inv.partner_name ? { id: inv.partner_id ?? 0, name: inv.partner_name } : null), { label: "Proveedor", orderBy: "partner_sort" }),
         dteType: f.status((inv) => ({
             status: inv.dte_type,
             label: inv.dte_type_display,
@@ -64,11 +64,11 @@ export const purchaseInvoiceEntity = defineEntity<Invoice>()((f) => ({
             })(),
         }), { label: "Tipo DTE" }),
         hub: f.hubStatus((inv) => inv, { label: "Estado", groupKey: "status", entity: "billing.invoice", next: "purchases", caption: (inv) => ({ status: inv.status, label: inv.status_display }) }),
-        total: f.money("total", { label: "Total", emphasis: "total" }),
+        total: f.money("total", { label: "Total", orderBy: "total", emphasis: "total" }),
     },
-    // ADR-0158 §3. Free text goes to `search` (contact name / RUT). No `sort`: the invoices endpoint has no
-    // server ordering.
+    // ADR-0158 §3. Free text goes to `search` (contact name / RUT). 
     query: {
+        sort: { fields: ["folio", "date", "supplier", "total"], default: "-date" },
         search: { placeholder: "Buscar por proveedor o RUT…", scopes: [{ field: "folio", param: "number" }] },
         filters: {
             date: { field: "date", control: "date", paramFrom: "date_from", paramTo: "date_to" },

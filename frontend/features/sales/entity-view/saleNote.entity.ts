@@ -7,26 +7,24 @@ const signed = (n: SaleNote): number => (n.dte_type === "NOTA_CREDITO" ? -Math.a
 
 /**
  * Sales notes / invoices — the "notes" mode of the sales orders screen (ADR-0087 lote 2b).
- * No `orderBy`: the invoices endpoint has no server ordering yet, so a paginated list is not
- * reordered page by page (Pd-backend).
  */
 export const saleNoteEntity = defineEntity<SaleNote>()((f) => ({
     label: "billing.invoice",
     fields: {
-        dteType: f.text("dte_type_display", { label: "Documento" }),
-        folio: f.code((n) => n.display_id ?? n.number ?? null, { label: "Número" }),
-        date: f.date("date", { label: "Fecha", groupKey: "date" }),
+        dteType: f.text("dte_type_display", { label: "Documento", orderBy: "dte_type" }),
+        folio: f.code((n) => n.display_id ?? n.number ?? null, { label: "Número", orderBy: "number_sort" }),
+        date: f.date("date", { label: "Fecha", orderBy: "date", groupKey: "date" }),
         // The serializer sends `partner_id` + `partner_name` (sale order customer, or the note's contact).
         // Without an id the name is still shown (as plain text), as the former list did.
         customer: f.contact((n) => {
             const name = n.partner_name || n.customer_name
             return name ? { id: n.partner_id ?? 0, name } : null
-        }, { label: "Cliente", groupKey: "contact" }),
+        }, { label: "Cliente", orderBy: "partner_sort", groupKey: "contact" }),
         hub: f.hubStatus((n) => n, { label: "Estado", groupKey: "status", entity: "billing.invoice", caption: (n) => ({ status: n.status, label: n.status_display }) }),
-        total: f.money(signed, { label: "Total" }),
+        total: f.money(signed, { label: "Total", orderBy: "total" }),
     },
-    // ADR-0158 §3. No `sort`: the invoices endpoint has no server ordering yet.
     query: {
+        sort: { fields: ["dteType", "folio", "date", "customer", "total"], default: "-date" },
         search: {
             placeholder: "Buscar notas…",
             scopes: [
