@@ -284,5 +284,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0223](0223-los-datos-se-cargan-en-el-cliente.md) | Los datos se cargan en el cliente; el adelanto desde el servidor es una excepción medida (#547) | Proposed |
 | [0224](0224-abonos-de-terminal-semiautomaticos.md) | Abonos de terminal semiautomáticos, agrupados por ID de abono (#751) | Proposed |
 | [0225](0225-retiro-de-los-lotes-de-terminal.md) | Se retiran los lotes de terminal (`TerminalBatch`); los abonos los reemplazan (#751) | Proposed |
+| [0226](0226-consumidor-unico-de-adjuntos.md) | Un solo consumidor de adjuntos con tres fuentes (archivo, Nextcloud, entidad del ERP) (#768) | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
