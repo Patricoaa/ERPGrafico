@@ -16,7 +16,7 @@ import { treasuryMovementEntity } from "../treasuryMovement.entity"
 
 /** ADR-0158 wave 3d-4: the treasury queries keep the params of the former unifiedSearchDef. */
 describe("treasury entity queries", () => {
-    const server = { treasuryMovementEntity, terminalSaleEntity, terminalSyncRunEntity }
+    const server = { treasuryMovementEntity, terminalSyncRunEntity }
     const client = {
         bankEntity, paymentMethodEntity, treasuryAccountEntity, terminalProviderEntity, terminalDeviceEntity,
         creditLineEntity, checkEntity, bankLoanEntity, creditCardStatementEntity, unbilledChargeEntity,
@@ -25,6 +25,14 @@ describe("treasury entity queries", () => {
     it.each(Object.entries(server))("%s compiles in server mode with known view filters and no sort", (_, entity) => {
         const compiled = compileQuery(entity)
         expect(compiled.sortFields).toEqual([])
+        for (const view of compiled.views) {
+            for (const key of Object.keys(view.filters ?? {})) expect(compiled.filterParams).toHaveProperty(key)
+        }
+    })
+
+    it("terminal sales sort on the server, newest first", () => {
+        const compiled = compileQuery(terminalSaleEntity)
+        expect(compiled.sortFields.map((f) => f.id)).toEqual(["transactionAt", "payment", "documentType", "totalAmount", "netAmount", "settlementDate"])
         for (const view of compiled.views) {
             for (const key of Object.keys(view.filters ?? {})) expect(compiled.filterParams).toHaveProperty(key)
         }

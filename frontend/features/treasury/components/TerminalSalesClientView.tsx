@@ -51,9 +51,10 @@ export function TerminalSalesClientView() {
     const filters = useMemo(() => toSalesFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsale")
 
-    const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
+    const [pageState, setPageState] = useServerPage([filters, query.ordering], DEFAULT_PAGE)
     const { page, sales, isLoading, isRefetching, isError, refetch } = useTerminalSales({
         ...filters,
+        ordering: query.ordering,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
     })
@@ -61,7 +62,11 @@ export function TerminalSalesClientView() {
     const collection = useEntityCollection(
         terminalSaleEntity,
         { rows: sales, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        {
+            pagination: { mode: "server", state: pageState, onChange: setPageState },
+            sorting: query.sorting,
+            rowTone: (s) => (s.status === "REVERSED" ? "muted" : null),
+        },
     )
 
 

@@ -90,6 +90,14 @@ describe("TerminalSalesClientView", () => {
         expect(screen.getByText("Falta en el ERP")).toBeInTheDocument()
     })
 
+    it("pide al servidor las más recientes primero y deja ordenar desde el encabezado", () => {
+        m.sales = [sale]
+        render(<TerminalSalesClientView />)
+        expect(m.useTerminalSales).toHaveBeenCalledWith(expect.objectContaining({ ordering: "-transaction_at,-id" }))
+        fireEvent.click(screen.getByRole("button", { name: /^Total/ }))
+        expect(m.useTerminalSales).toHaveBeenLastCalledWith(expect.objectContaining({ ordering: "-total_amount,-id", page: 1 }))
+    })
+
     it("no muestra tarjetas de resumen", () => {
         m.sales = [sale]
         render(<TerminalSalesClientView />)

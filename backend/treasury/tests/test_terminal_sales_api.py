@@ -449,3 +449,23 @@ def test_run_sales_needs_permission_to_see_sales(db, provider):
     r = _client(user).get(f"/api/treasury/terminal-sync-runs/{run.id}/sales/")
 
     assert r.status_code == 403
+
+
+@pytest.mark.django_db
+def test_sales_list_ordering(admin_client, provider):
+    big = make_sale(
+        provider,
+        total_amount=Decimal("20000"),
+        transaction_at=datetime(2026, 11, 1, 15, 0, tzinfo=dt_tz.utc),
+    )
+    small = make_sale(provider, total_amount=Decimal("5000"))
+
+    def ids(**params):
+        r = admin_client.get("/api/treasury/terminal-sales/", params)
+        assert r.status_code == 200
+        return [row["id"] for row in r.json()["results"]]
+
+    assert ids() == [small.id, big.id]
+    assert ids(ordering="transaction_at,id") == [big.id, small.id]
+    assert ids(ordering="-total_amount,-id") == [big.id, small.id]
+    assert ids(ordering="total_amount,id") == [small.id, big.id]
