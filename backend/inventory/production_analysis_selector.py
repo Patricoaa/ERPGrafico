@@ -1,4 +1,5 @@
 """ProductionAnalysisSelector: rol fabricado (OT, unidades, rectificación, insumos) y rol insumo (consumo, uso en BOM)."""
+
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -32,23 +33,36 @@ def _previous_window(date_from: date | None, date_to: date) -> tuple[date, date,
     return prev_to - span, prev_to, span + timedelta(days=1)
 
 
-def _buckets(rows: list[dict], granularity: str, fields: tuple[str, ...], shift: timedelta = timedelta(0)) -> list[dict]:
+def _buckets(
+    rows: list[dict], granularity: str, fields: tuple[str, ...], shift: timedelta = timedelta(0)
+) -> list[dict]:
     acc: dict[date, dict] = {}
     for r in rows:
-        bucket = acc.setdefault(_period_start(r["day"] + shift, granularity), {f: 0.0 for f in fields})
+        bucket = acc.setdefault(
+            _period_start(r["day"] + shift, granularity), {f: 0.0 for f in fields}
+        )
         for f in fields:
             bucket[f] += r[f]
     return [{"period": _period_label(start, granularity), **acc[start]} for start in sorted(acc)]
 
 
-def _finished_orders(product: Product, start: date | None, end: date) -> tuple[list[dict], list[dict]]:
+def _finished_orders(
+    product: Product, start: date | None, end: date
+) -> tuple[list[dict], list[dict]]:
     """Órdenes terminadas (con fecha) y materiales del rango, del mismo cálculo que ``production-performance``."""
     perf = ProductionPerformanceSelector.get_performance(product, start or HISTORY_START, end)
     orders = [
-        {"id": o["id"], "number": f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(o['number'])}",
-         "day": date.fromisoformat(o["date"]), "units": o["qty"], "orders": 1.0, "rectified": o["rectified"],
-         "materials": o["materials"]}
-        for o in perf["orders"] if o["date"]
+        {
+            "id": o["id"],
+            "number": f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(o['number'])}",
+            "day": date.fromisoformat(o["date"]),
+            "units": o["qty"],
+            "orders": 1.0,
+            "rectified": o["rectified"],
+            "materials": o["materials"],
+        }
+        for o in perf["orders"]
+        if o["date"]
     ]
     return orders, perf["materials"]
 
@@ -57,7 +71,10 @@ def _material_row(m: dict) -> dict:
     """Consumo de una orden contra su plan; la diferencia sale de las dos cantidades."""
     planned, consumed = m["planned_qty"], m["consumed_qty"]
     return {
-        "component_id": m["component_id"], "name": m["name"], "planned_qty": planned, "consumed_qty": consumed,
+        "component_id": m["component_id"],
+        "name": m["name"],
+        "planned_qty": planned,
+        "consumed_qty": consumed,
         "deviation_qty": consumed - planned,
         "deviation_pct": (consumed - planned) / planned * 100 if planned else None,
     }
@@ -88,14 +105,21 @@ def _made(product: Product, params: ProductionAnalysisParams, date_to: date) -> 
         },
         "series": {
             "points": [
-                {**p, "orders": int(p["orders"])} for p in _buckets(orders, params.granularity, ("orders", "units"))
+                {**p, "orders": int(p["orders"])}
+                for p in _buckets(orders, params.granularity, ("orders", "units"))
             ],
             "previous_points": [{**p, "orders": int(p["orders"])} for p in previous_points],
         },
         "materials": rows,
         "orders": [
-            {"id": o["id"], "number": o["number"], "date": o["day"].isoformat(), "units": o["units"], "rectified": o["rectified"],
-             "materials": [_material_row(m) for m in o["materials"]]}
+            {
+                "id": o["id"],
+                "number": o["number"],
+                "date": o["day"].isoformat(),
+                "units": o["units"],
+                "rectified": o["rectified"],
+                "materials": [_material_row(m) for m in o["materials"]],
+            }
             for o in sorted(orders, key=lambda o: (o["day"], o["id"]))
         ],
     }
@@ -120,13 +144,20 @@ def _consumption_rows(product_ids: list[int], start: date | None, end: date) -> 
         .annotate(qty=Sum("quantity"))
     )
     return [
-        {"day": r["date"], "order": r["work_order_id"], "made_id": r["made_id"], "made_name": r["made_name"],
-         "consumed": float(r["qty"] or 0)}
+        {
+            "day": r["date"],
+            "order": r["work_order_id"],
+            "made_id": r["made_id"],
+            "made_name": r["made_name"],
+            "consumed": float(r["qty"] or 0),
+        }
         for r in rows
     ]
 
 
-def _input(product: Product, product_ids: list[int], params: ProductionAnalysisParams, date_to: date) -> dict:
+def _input(
+    product: Product, product_ids: list[int], params: ProductionAnalysisParams, date_to: date
+) -> dict:
     from .costs_selector import _to_base_factory
     from .sourcing_selector import SourcingSelector
 
@@ -135,21 +166,39 @@ def _input(product: Product, product_ids: list[int], params: ProductionAnalysisP
     window = _previous_window(params.date_from, date_to)
     if window:
         prev_rows = _consumption_rows(product_ids, window[0], window[1])
-        previous = {"consumed": sum(r["consumed"] for r in prev_rows), "orders": len({r["order"] for r in prev_rows})}
+        previous = {
+            "consumed": sum(r["consumed"] for r in prev_rows),
+            "orders": len({r["order"] for r in prev_rows}),
+        }
         previous_points = _buckets(prev_rows, params.granularity, ("consumed",), window[2])
 
     total = sum(r["consumed"] for r in rows)
     by_product: dict[int | None, dict] = {}
     for r in rows:
-        entry = by_product.setdefault(r["made_id"], {
-            "product_id": r["made_id"], "name": r["made_name"] or "Sin producto", "qty": 0.0,
-        })
+        entry = by_product.setdefault(
+            r["made_id"],
+            {
+                "product_id": r["made_id"],
+                "name": r["made_name"] or "Sin producto",
+                "qty": 0.0,
+            },
+        )
         entry["qty"] += r["consumed"]
     return {
-        "kpis": {"consumed": total, "orders": len({r["order"] for r in rows}), "previous": previous},
-        "series": {"points": _buckets(rows, params.granularity, ("consumed",)), "previous_points": previous_points},
+        "kpis": {
+            "consumed": total,
+            "orders": len({r["order"] for r in rows}),
+            "previous": previous,
+        },
+        "series": {
+            "points": _buckets(rows, params.granularity, ("consumed",)),
+            "previous_points": previous_points,
+        },
         "by_product": sorted(
-            ({**e, "share_pct": e["qty"] / total * 100 if total else 0.0} for e in by_product.values()),
+            (
+                {**e, "share_pct": e["qty"] / total * 100 if total else 0.0}
+                for e in by_product.values()
+            ),
             key=lambda e: -e["qty"],
         ),
         "used_in": SourcingSelector._used_in(product_ids, params.increase_pct, _to_base_factory()),
@@ -166,5 +215,7 @@ class ProductionAnalysisSelector:
             product_ids += list(product.variants.values_list("id", flat=True))
         return {
             "made": _made(product, params, date_to) if caps["manufactures"] else None,
-            "input": _input(product, product_ids, params, date_to) if caps["used_in_production"] else None,
+            "input": _input(product, product_ids, params, date_to)
+            if caps["used_in_production"]
+            else None,
         }

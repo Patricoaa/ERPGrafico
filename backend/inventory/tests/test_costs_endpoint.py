@@ -1,5 +1,6 @@
 # ruff: noqa: F811  (the env fixture is imported from test_sales_impact_selector)
 """GET /api/inventory/products/{id}/costs/"""
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -24,7 +25,16 @@ def test_returns_expected_keys(env, client):
     _sale(env)
     response = client.get(_url(env), {"date_from": "2026-01-01", "date_to": "2026-12-31"})
     assert response.status_code == 200
-    assert set(response.json()) == {"mode", "today", "kpis", "series", "purchases", "bom", "work_orders", "real_materials"}
+    assert set(response.json()) == {
+        "mode",
+        "today",
+        "kpis",
+        "series",
+        "purchases",
+        "bom",
+        "work_orders",
+        "real_materials",
+    }
 
 
 def test_rejects_unknown_granularity(env, client):
@@ -32,7 +42,10 @@ def test_rejects_unknown_granularity(env, client):
 
 
 def test_rejects_inverted_range(env, client):
-    assert client.get(_url(env), {"date_from": "2026-05-01", "date_to": "2026-01-01"}).status_code == 400
+    assert (
+        client.get(_url(env), {"date_from": "2026-05-01", "date_to": "2026-01-01"}).status_code
+        == 400
+    )
 
 
 def test_unknown_product_is_404(env, client):
