@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.281](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.280...v0.4.281) (2026-12-16)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0228 abrir archivos de Nextcloud en el cliente local ([#775](https://github.com/Patricoaa/ERPGrafico/issues/775)) ([97a8948](https://github.com/Patricoaa/ERPGrafico/commit/97a8948ecc7cf4fd8287e5637455e4d3658942e1))
+
 ### [0.4.280](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.279...v0.4.280) (2026-12-16)
 
 
