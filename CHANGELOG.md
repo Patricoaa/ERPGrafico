@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.277](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.276...v0.4.277) (2026-12-16)
+
+
+### ✨ Features
+
+* **shared:** AttachmentField y AttachmentList unificados ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), fase 1) ([8b764e0](https://github.com/Patricoaa/ERPGrafico/commit/8b764e0c56ab9a3fe9dae2ce1548b874e6789cdb))
+* **shared:** consumidor único de adjuntos, fase 1 ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([85d162e](https://github.com/Patricoaa/ERPGrafico/commit/85d162e2026026454a926ea0bbc6a4fb040da8cc))
+
 ### [0.4.276](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.275...v0.4.276) (2026-12-16)
 
 
