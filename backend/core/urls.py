@@ -15,6 +15,7 @@ from .views import (
     GroupViewSet,
     MyProfilePayrollPreviewView,
     MyProfileView,
+    NextcloudSettingsViewSet,
     UserPreferenceView,
     UserViewSet,
     entity_config,
@@ -28,6 +29,7 @@ router.register(r"users", UserViewSet, basename="user")
 router.register(r"groups", GroupViewSet, basename="group")
 router.register(r"company", CompanySettingsViewSet, basename="companysettings")
 router.register(r"document-settings", DocumentSettingsViewSet, basename="documentsettings")
+router.register(r"nextcloud-settings", NextcloudSettingsViewSet, basename="nextcloudsettings")
 router.register(r"action-logs", ActionLogViewSet, basename="actionlog")
 
 urlpatterns = [
@@ -52,7 +54,9 @@ urlpatterns = [
     path("permissions/bundles/", bundles_view, name="permissions-bundles"),
     # ADR-0080: DocumentRef y relaciones (label = app.model)
     path("documents/<str:label>/<int:pk>/", document_ref, name="document-ref"),
-    path("documents/<str:label>/<int:pk>/relations/", document_relations, name="document-relations"),
+    path(
+        "documents/<str:label>/<int:pk>/relations/", document_relations, name="document-relations"
+    ),
     # ADR-0169: PDF del documento (salida documental única)
     path("documents/<str:label>/<int:pk>/pdf/", document_pdf, name="document-pdf"),
 ]

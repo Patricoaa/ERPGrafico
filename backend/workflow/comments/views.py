@@ -56,6 +56,7 @@ class CommentViewSet(
             parent=parent,
             files=payload.validated_data["files"],
             entity_refs=payload.validated_data["entity_refs"],
+            nextcloud_refs=payload.validated_data["nextcloud_refs"],
         )
         return Response(self._detail(comment.pk), status=status.HTTP_201_CREATED)
 

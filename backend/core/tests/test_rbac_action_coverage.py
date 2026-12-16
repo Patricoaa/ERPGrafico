@@ -58,10 +58,7 @@ def _is_modelless(cls) -> bool:
 
 def _uses_require_perms(cls) -> bool:
     """Return True if the class statically declares a require_perms()-based class."""
-    return any(
-        hasattr(pc, "required_perms")
-        for pc in getattr(cls, "permission_classes", [])
-    )
+    return any(hasattr(pc, "required_perms") for pc in getattr(cls, "permission_classes", []))
 
 
 def _overrides_get_permissions(cls) -> bool:
@@ -106,9 +103,8 @@ def test_action_permissions_reference_existing_permissions():
             for perm in perms:
                 if perm not in catalog:
                     bad.append(f"{qname}.{action_name} → '{perm}'")
-    assert not bad, (
-        "action_permissions hace referencia a permisos inexistentes:\n  "
-        + "\n  ".join(sorted(bad))
+    assert not bad, "action_permissions hace referencia a permisos inexistentes:\n  " + "\n  ".join(
+        sorted(bad)
     )
 
 
@@ -152,8 +148,7 @@ def test_modelless_views_declare_permissions():
             missing_keys = [
                 a.__name__
                 for a in cls.get_extra_actions()
-                if set(a.mapping) & {"post", "put", "patch", "delete"}
-                and a.__name__ not in ap
+                if set(a.mapping) & {"post", "put", "patch", "delete"} and a.__name__ not in ap
             ]
             if not missing_keys:
                 # All write extra-actions are covered (or there are none)
@@ -318,6 +313,9 @@ _EXCEPTION_GROUPS: dict[str, tuple[str, ...]] = {
         "treasury.views.TerminalSyncSettingsViewSet",
         "workflow.views.WorkflowSettingsViewSet",
     ),
+    "`current` y `test` exigen permiso; `status` y `browse` son para autenticados (ADR-0227).": (
+        "core.views.NextcloudSettingsViewSet",
+    ),
     "Cada acción exige un permiso explícito con require_perms.": (
         "treasury.views.TreasuryDashboardViewSet",
     ),
@@ -466,5 +464,7 @@ def test_permission_departures_are_declared():
 
 def test_permission_exceptions_are_not_stale_and_have_a_reason():
     stale = PERMISSION_EXCEPTIONS.keys() - _departures()
-    assert not stale, "Quita estas entradas, ya no son excepciones:\n  " + "\n  ".join(sorted(stale))
+    assert not stale, "Quita estas entradas, ya no son excepciones:\n  " + "\n  ".join(
+        sorted(stale)
+    )
     assert all(reason.strip() for reason in PERMISSION_EXCEPTIONS.values())

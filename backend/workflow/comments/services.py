@@ -14,7 +14,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from core.documents.refs import display_id_for
 from core.entity_bus import broadcast_comments_changed
 from core.models import GroupProfile, User
-from core.services.attachments import EntityRef, attach
+from core.services.attachments import EntityRef, NextcloudRef, attach
 from workflow.models import Comment, CommentMention, Notification
 
 from . import selectors
@@ -65,9 +65,12 @@ class CommentService:
         parent: Comment | None = None,
         files: Sequence[UploadedFile] = (),
         entity_refs: Sequence[EntityRef] = (),
+        nextcloud_refs: Sequence[NextcloudRef] = (),
     ) -> Comment:
-        CommentService._validate_count(files, entity_refs)
-        text = CommentService._clean_text(text, allow_empty=bool(files or entity_refs))
+        CommentService._validate_count(files, entity_refs, nextcloud_refs)
+        text = CommentService._clean_text(
+            text, allow_empty=bool(files or entity_refs or nextcloud_refs)
+        )
         if parent is not None:
             parent = CommentService._thread_root(parent, target)
         comment = Comment.objects.create(
@@ -77,7 +80,7 @@ class CommentService:
             text=text,
             parent=parent,
         )
-        attach(comment, user, files=files, entity_refs=entity_refs)
+        attach(comment, user, files=files, entity_refs=entity_refs, nextcloud_refs=nextcloud_refs)
         new_users, new_groups = CommentService._sync_mentions(comment)
         transaction.on_commit(
             lambda: CommentService._notify(comment, target, new_users, new_groups)
@@ -134,8 +137,12 @@ class CommentService:
         return text
 
     @staticmethod
-    def _validate_count(files: Sequence[UploadedFile], entity_refs: Sequence[EntityRef]) -> None:
-        if len(files) + len(entity_refs) > MAX_ATTACHMENTS:
+    def _validate_count(
+        files: Sequence[UploadedFile],
+        entity_refs: Sequence[EntityRef],
+        nextcloud_refs: Sequence[NextcloudRef] = (),
+    ) -> None:
+        if len(files) + len(entity_refs) + len(nextcloud_refs) > MAX_ATTACHMENTS:
             raise ValidationError({"files": f"Máximo {MAX_ATTACHMENTS} adjuntos por comentario."})
 
     @staticmethod

@@ -1,4 +1,5 @@
 import logging
+from dataclasses import asdict
 
 from django.conf import settings
 from django.contrib.auth.models import Group
@@ -19,9 +20,10 @@ from core.api.pagination import StandardResultsSetPagination
 from core.api.permissions import require_perms
 from core.cache import load_singleton
 from core.documents.output import render_preview_pdf
+from core.integrations.nextcloud_client import NextcloudClient, NextcloudError, normalize_path
 from core.mixins import AuditHistoryMixin
 
-from .models import ActionLog, CompanySettings, DocumentSettings, User
+from .models import ActionLog, CompanySettings, DocumentSettings, NextcloudSettings, User
 from .serializers import (
     ActionLogSerializer,
     CompanySettingsSerializer,
@@ -30,6 +32,7 @@ from .serializers import (
     DocumentSettingsSerializer,
     GroupSerializer,
     MeSerializer,
+    NextcloudSettingsSerializer,
     PublicCompanyBrandingSerializer,
     UserSerializer,
 )
@@ -491,6 +494,66 @@ class DocumentSettingsViewSet(viewsets.GenericViewSet):
         response = HttpResponse(content, content_type="application/pdf")
         response["Content-Disposition"] = 'inline; filename="vista-previa.pdf"'
         return response
+
+
+class NextcloudSettingsViewSet(viewsets.GenericViewSet):
+    """Integraciones → Nextcloud (ADR-0227): conexión, prueba y explorador."""
+
+    queryset = NextcloudSettings.objects.all()
+    serializer_class = NextcloudSettingsSerializer
+    action_permissions = {
+        "current": None,  # GET → view_*, PATCH → change_*
+        "test": "core.change_nextcloudsettings",
+        "status": None,
+        "browse": None,
+    }
+
+    def get_permissions(self):
+        if self.action == "current":
+            verb = "view" if self.request.method in ("GET", "HEAD", "OPTIONS") else "change"
+            return [require_perms(f"core.{verb}_nextcloudsettings")()]
+        if self.action in ("status", "browse"):
+            return [IsAuthenticated()]  # quien adjunta necesita explorar, sin ver la configuración
+        return super().get_permissions()
+
+    @action(detail=False, methods=["get", "patch"])
+    def current(self, request):
+        obj = load_singleton(NextcloudSettings)
+        if request.method == "GET":
+            return Response(self.get_serializer(obj).data)
+        serializer = self.get_serializer(obj, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["get"])
+    def status(self, request):
+        """Si hay integración activa y a qué servidor apuntan los enlaces (sin credenciales)."""
+        obj = NextcloudSettings.get_solo()
+        active = obj.enabled and bool(obj.base_url)
+        return Response({"enabled": active, "base_url": obj.base_url.rstrip("/") if active else ""})
+
+    @action(detail=False, methods=["post"])
+    def test(self, request):
+        """Prueba la conexión guardada: lista la raíz y dice cuántos elementos ve la cuenta."""
+        obj = load_singleton(NextcloudSettings)
+        try:
+            count = NextcloudClient(
+                obj.base_url, obj.username, obj.get_app_password(), obj.root_path
+            ).test_connection()
+        except NextcloudError as exc:
+            return Response({"ok": False, "detail": str(exc)})
+        return Response({"ok": True, "entries": count})
+
+    @action(detail=False, methods=["get"])
+    def browse(self, request):
+        """Contenido de una carpeta dentro de la raíz configurada. Solo lectura."""
+        try:
+            path = normalize_path(request.query_params.get("path", "/"))
+            entries = NextcloudClient.from_settings(NextcloudSettings.get_solo()).list(path)
+        except NextcloudError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"path": path, "entries": [asdict(e) for e in entries]})
 
 
 class ActionLogViewSet(viewsets.ReadOnlyModelViewSet):
