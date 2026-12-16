@@ -224,7 +224,10 @@ HISTORY_START = date(1900, 1, 1)
 
 
 def _real_materials(orders: list[dict]) -> list[dict]:
-    """Aporte de cada material al costo real unitario promedio: costo y cantidad de todas las órdenes ÷ sus unidades."""
+    """Aporte de cada material al costo real unitario promedio.
+
+    Costo y cantidad de todas las órdenes ÷ sus unidades.
+    """
     units = sum(o["qty"] for o in orders)
     acc: dict[int, dict] = {}
     for o in orders:
@@ -264,7 +267,10 @@ def _real_materials(orders: list[dict]) -> list[dict]:
 def _work_orders(
     product: Product, date_from: date | None, date_to: date
 ) -> tuple[list[dict], list[dict]]:
-    """Órdenes terminadas con costo real y aporte de cada material, desde el mismo cálculo que ``production-performance``."""
+    """Órdenes terminadas con costo real y aporte de cada material.
+
+    Usa el mismo cálculo que ``production-performance``.
+    """
     from .production_performance_selector import ProductionPerformanceSelector
 
     perf = ProductionPerformanceSelector.get_performance(

@@ -116,7 +116,8 @@ class ProductionPerformanceSelector:
             )
         }
 
-        # Real consumption of each stock component in each order (the per-order detail of the figures above).
+        # Real consumption of each stock component in each order
+        # (the per-order detail of the figures above).
         consumed_by_order_component = {
             (row["work_order_id"], row["product_id"]): row
             for row in ProductionConsumption.objects.filter(work_order_id__in=ids)
@@ -129,7 +130,8 @@ class ProductionPerformanceSelector:
                 ),
             )
         }
-        # Rectification overwrites the planned quantities; the first rectification keeps the originals here.
+        # Rectification overwrites the planned quantities;
+        # the first rectification keeps the originals here.
         plan_snapshots = {
             o["id"]: ((o["stage_data"] or {}).get("rectification_snapshot") or {}).get("materials")
             or {}
@@ -184,7 +186,8 @@ class ProductionPerformanceSelector:
                 m["work_order_id"],
             )
             is_service = m["component__product_type"] == Product.Type.SERVICE
-            # Services have no stock move: finalize books them at the PO price (outsourced) or the component cost.
+            # Services have no stock move: finalize books them at the PO price
+            # (outsourced) or the component cost.
             plan_price = Decimal(saved.get("unit_price", m["unit_price"]))
             unit = (
                 plan_price
@@ -294,7 +297,8 @@ class ProductionPerformanceSelector:
         unit_real = (
             sum(r["real_cost"] for r in costed) / sum(r["qty"] for r in costed) if costed else 0.0
         )
-        # get_bom_cost() reads the active BOM line by line: prefetch it so the cost does not query each component.
+        # get_bom_cost() reads the active BOM line by line: prefetch it
+        # so the cost does not query each component.
         bom_product = Product.objects.prefetch_related(
             "boms__lines__component__uom", "boms__lines__uom"
         ).get(pk=product.pk)
@@ -357,7 +361,10 @@ class ProductionPerformanceSelector:
 
     @staticmethod
     def _stages(history_model, order_ids: list[int]) -> list[dict]:
-        """Average days spent in each stage: gap between a stage entry and the next entry of the same order."""
+        """Average days spent in each stage.
+
+        Gap between a stage entry and the next entry of the same order.
+        """
         events = (
             history_model.objects.filter(
                 work_order_id__in=order_ids, event__in=("ENTERED", "REOPENED")
