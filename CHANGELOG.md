@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.290](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.289...v0.4.290) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **production:** integridad de stock y materiales de la OT ([95d12e4](https://github.com/Patricoaa/ERPGrafico/commit/95d12e4af8e774ac49c379587cfb62271094ab8f))
+
 ### [0.4.289](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.288...v0.4.289) (2026-12-16)
 
 
