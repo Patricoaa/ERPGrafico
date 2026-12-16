@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.286](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.285...v0.4.286) (2026-12-16)
+
+
+### ✨ Features
+
+* orden en todas las listas y prueba que lo exige ([3755fae](https://github.com/Patricoaa/ERPGrafico/commit/3755fae684a6382ebd735de6f09957aaaa15dfa6))
+
+
+### 💅 Styling
+
+* **core:** acortar dos líneas detectadas por el gate E501 ([6cf5985](https://github.com/Patricoaa/ERPGrafico/commit/6cf598572fb972d250660ca54fe88c396bfc01a1))
+
 ### [0.4.285](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.284...v0.4.285) (2026-12-16)
 
 
