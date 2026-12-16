@@ -7,7 +7,7 @@ function made(over: Partial<ProductionMade> = {}, kpis: Partial<ProductionMade["
         kpis: { orders: 4, units: 40, rectified: 0, rectification_rate: 0, previous: null, ...kpis },
         series: { points: [{ period: "2026-03", orders: 4, units: 40 }], previous_points: [] },
         materials: [{ component_id: 1, name: "Papel", planned_qty: 100, consumed_qty: 105, deviation_qty: 5, deviation_pct: 5 }],
-        orders: [{ id: 1, number: "OT-1", date: "2026-03-10", units: 10, rectified: false }],
+        orders: [{ id: 1, number: "OT-1", date: "2026-03-10", units: 10, rectified: false, materials: [] }],
         ...over,
     }
 }

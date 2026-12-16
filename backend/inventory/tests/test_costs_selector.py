@@ -1,5 +1,6 @@
 # ruff: noqa: F811  (fixtures/helpers are imported from sibling test modules)
 """CostsSelector: costo por modo (comprado, fabricable con/sin stock, sin BOM, solo stock)."""
+
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -29,7 +30,9 @@ def _cost_history(product, *changes, created=date(2025, 12, 1)):
     for day, cost in changes:
         product.cost_price = Decimal(cost)
         product.save()
-        product.history.filter(pk=product.history.latest("history_id").pk).update(history_date=_at(day))
+        product.history.filter(pk=product.history.latest("history_id").pk).update(
+            history_date=_at(day)
+        )
     product.refresh_from_db()
 
 
@@ -47,12 +50,18 @@ def _as(env, product_type, track_inventory=None, purchasable=None):
 
 def _component(env, name="Papel", cost="50"):
     return Product.objects.create(
-        name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", cost_price=Decimal(cost),
+        name=name,
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        cost_price=Decimal(cost),
     )
 
 
 # ── Modo ─────────────────────────────────────────────────────────────────────
+
 
 def test_mode_purchased(env):
     assert _costs(env)["mode"] == "purchased"
@@ -82,13 +91,18 @@ def test_mode_manufactured_no_bom(env):
 
 # ── Hoy y KPIs ───────────────────────────────────────────────────────────────
 
+
 def test_today_purchased(env):
     _cost_history(env["product"], (date(2026, 2, 1), "120"))
     _receipt(env, "10", "100", on=date(2026, 2, 1))
     _receipt(env, "5", "150", on=date(2026, 6, 1))
     today = _costs(env)["today"]
     assert today["weighted_cost"] == pytest.approx(120.0)
-    assert today["last_purchase"] == {"date": "2026-06-01", "unit_cost": 150.0, "supplier": env["customer"].name}
+    assert today["last_purchase"] == {
+        "date": "2026-06-01",
+        "unit_cost": 150.0,
+        "supplier": env["customer"].name,
+    }
     assert today["bom_cost"] is None
     assert today["stock_qty"] == pytest.approx(0.0)
     assert today["stock_value"] == pytest.approx(0.0)
@@ -102,7 +116,12 @@ def test_today_without_stock_has_no_stock_value(env):
 
 
 def test_weighted_series_uses_last_value_per_period(env):
-    _cost_history(env["product"], (date(2026, 3, 5), "100"), (date(2026, 3, 20), "110"), (date(2026, 6, 1), "130"))
+    _cost_history(
+        env["product"],
+        (date(2026, 3, 5), "100"),
+        (date(2026, 3, 20), "110"),
+        (date(2026, 6, 1), "130"),
+    )
     series = {p["period"]: p for p in _costs(env)["series"]}
     assert series["2026-01"]["weighted_cost"] == pytest.approx(0.0)
     assert series["2026-03"]["weighted_cost"] == pytest.approx(110.0)
@@ -118,7 +137,12 @@ def test_purchases_avg_min_max_and_period_avg(env):
     _receipt(env, "10", "999", on=date(2025, 5, 1))
     result = _costs(env)
     purchases = result["purchases"]
-    assert (purchases["min"], purchases["max"], purchases["avg"], purchases["count"]) == (100.0, 200.0, pytest.approx(8200 / 50), 3)
+    assert (purchases["min"], purchases["max"], purchases["avg"], purchases["count"]) == (
+        100.0,
+        200.0,
+        pytest.approx(8200 / 50),
+        3,
+    )
     assert len(purchases["items"]) == 3 and purchases["items"][0]["number"].startswith("REC-")
     series = {p["period"]: p for p in result["series"]}
     assert series["2026-02"]["purchase_avg"] == pytest.approx(7000 / 40)
@@ -159,16 +183,23 @@ def test_query_count_constant_with_more_rows(env):
 
 # ── BOM ──────────────────────────────────────────────────────────────────────
 
+
 def _bom_with(env, rows, yield_quantity="1", track_inventory=False):
     """BOM activa del producto (fabricable). ``rows``: ``(component, qty, uom, outsourced_price | None)``."""
     from production.models import BillOfMaterials, BillOfMaterialsLine
 
     product = _as(env, "MANUFACTURABLE", track_inventory=track_inventory)
-    bom = BillOfMaterials.objects.create(product=product, name="BOM", active=True, yield_quantity=Decimal(yield_quantity))
+    bom = BillOfMaterials.objects.create(
+        product=product, name="BOM", active=True, yield_quantity=Decimal(yield_quantity)
+    )
     for component, qty, uom, outsourced in rows:
         BillOfMaterialsLine.objects.create(
-            bom=bom, component=component, quantity=Decimal(qty), uom=uom,
-            is_outsourced=outsourced is not None, unit_price=Decimal(outsourced or "0"),
+            bom=bom,
+            component=component,
+            quantity=Decimal(qty),
+            uom=uom,
+            is_outsourced=outsourced is not None,
+            unit_price=Decimal(outsourced or "0"),
         )
     return bom
 
@@ -177,12 +208,18 @@ def test_bom_today_matches_bom_screen(env):
     from inventory.models import UoM
     from production.selectors import ProductionSelectorExt
 
-    box = UoM.objects.create(name="Caja", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("10"))
-    bom = _bom_with(env, [
-        (_component(env, "Papel", "50"), "4", env["uom"], None),
-        (_component(env, "Tinta", "5"), "1", box, None),
-        (_component(env, "Corte", "0"), "1", env["uom"], "100"),
-    ], yield_quantity="2")
+    box = UoM.objects.create(
+        name="Caja", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("10")
+    )
+    bom = _bom_with(
+        env,
+        [
+            (_component(env, "Papel", "50"), "4", env["uom"], None),
+            (_component(env, "Tinta", "5"), "1", box, None),
+            (_component(env, "Corte", "0"), "1", env["uom"], "100"),
+        ],
+        yield_quantity="2",
+    )
     result = _costs(env)
     assert result["today"]["bom_cost"] == pytest.approx(ProductionSelectorExt.get_total_cost(bom))
     assert result["today"]["bom_cost"] == pytest.approx(175.0)
@@ -226,9 +263,19 @@ def test_drivers_rank_component_increase(env):
     _cost_history(ink, (date(2026, 7, 1), "11"))
     flat = _component(env, "Barniz", "5")
     _cost_history(flat)
-    _bom_with(env, [(paper, "2", env["uom"], None), (ink, "1", env["uom"], None), (flat, "1", env["uom"], None)])
+    _bom_with(
+        env,
+        [
+            (paper, "2", env["uom"], None),
+            (ink, "1", env["uom"], None),
+            (flat, "1", env["uom"], None),
+        ],
+    )
     drivers = _costs(env)["bom"]["drivers"]
-    assert [(d["name"], d["delta"]) for d in drivers] == [("Papel", pytest.approx(20.0)), ("Tinta", pytest.approx(1.0))]
+    assert [(d["name"], d["delta"]) for d in drivers] == [
+        ("Papel", pytest.approx(20.0)),
+        ("Tinta", pytest.approx(1.0)),
+    ]
 
 
 def test_on_demand_cost_change_uses_bom(env):
@@ -262,7 +309,9 @@ def test_bom_query_count_constant_with_more_components(env):
         component = _component(env, f"C{i}", str(10 + i))
         component.cost_price = Decimal(20 + i)
         component.save()
-        BillOfMaterialsLine.objects.create(bom=bom, component=component, quantity=Decimal("1"), uom=env["uom"])
+        BillOfMaterialsLine.objects.create(
+            bom=bom, component=component, quantity=Decimal("1"), uom=env["uom"]
+        )
     with CaptureQueriesContext(connection) as many:
         _costs(env)
     assert len(many) == len(few)
@@ -270,7 +319,10 @@ def test_bom_query_count_constant_with_more_components(env):
 
 # ── Costo real por orden ─────────────────────────────────────────────────────
 
-def _finished_ot(env, units, real_unit, planned_unit=None, on=datetime(2026, 3, 10, 12, tzinfo=timezone.utc)):
+
+def _finished_ot(
+    env, units, real_unit, planned_unit=None, on=datetime(2026, 3, 10, 12, tzinfo=timezone.utc)
+):
     from inventory.tests.test_production_performance_selector import _consume, _material, _ot
 
     wo = _ot(env, qty=units, finished_on=on)
@@ -336,3 +388,26 @@ def test_last_weighted_point_is_todays_cost(env):
     _cost_history(env["product"], (date(2026, 3, 1), "120"))
     last = _costs(env, date_to=date(2026, 3, 1))["series"][-1]
     assert last["weighted_cost"] == pytest.approx(120.0)
+
+
+def test_real_materials_average_contribution_across_orders(env):
+    _bom_with(env, [(_component(env), "1", env["uom"], None)])
+    from inventory.tests.test_production_performance_selector import _consume, _ot
+
+    paper = _component(env, "Papel", "10")
+    ink = _component(env, "Tinta", "40")
+    for units, paper_qty, ink_qty in (("10", "10", "5"), ("10", "30", "5")):
+        wo = _ot(env, qty=units, finished_on=datetime(2026, 3, 10, 12, tzinfo=timezone.utc))
+        _consume(env, wo, paper, paper_qty, cost="10")
+        _consume(env, wo, ink, ink_qty, cost="40")
+    rows = {m["name"]: m for m in _costs(env)["real_materials"]}
+    # 20 units made: paper 40 × 10 = 400 → 20 per unit; ink 10 × 40 = 400 → 20 per unit.
+    assert rows["Papel"]["cost"] == pytest.approx(20.0)
+    assert rows["Papel"]["qty_per_unit"] == pytest.approx(2.0)
+    assert rows["Papel"]["unit_cost"] == pytest.approx(10.0)
+    assert rows["Tinta"]["share_pct"] == pytest.approx(50.0)
+    assert rows["Papel"]["orders"] == 2
+
+
+def test_real_materials_empty_for_purchased(env):
+    assert _costs(env)["real_materials"] == []

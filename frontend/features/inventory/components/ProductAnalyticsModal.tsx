@@ -146,6 +146,8 @@ export function ProductAnalyticsModal({
 }: ProductAnalyticsModalProps) {
     return (
         <BaseModal
+            // Read-only view over the record: stays an overlay even inside a workspace tab (ADR-0101).
+            asDialog
             open={open}
             onOpenChange={onOpenChange}
             icon={BarChart3}
@@ -169,6 +171,3 @@ export function ProductAnalyticsModal({
         </BaseModal>
     )
 }
-
-// Compatibilidad temporal con importaciones existentes
-export const ProductInsightsDrawer = ProductAnalyticsModal

@@ -25,10 +25,13 @@ function costs(over: Partial<ProductCosts> = {}): ProductCosts {
         },
         bom: null,
         work_orders: [],
+        real_materials: [],
         ...over,
     }
 }
 const ids = (d: ProductCosts) => composeCosts(d).findings.map((f) => f.id)
+
+const material = { component_id: 1, name: "Papel", uom: "Pliego", qty_per_unit: 2, unit_cost: 10, cost: 20, share_pct: 100, orders: 3 }
 
 describe("composeCosts hero", () => {
     it("uses the weighted cost for purchased, stock-only and stocked manufactured products", () => {
@@ -112,6 +115,11 @@ describe("composeCosts sections", () => {
     it("lists chart, bom and work orders for manufactured products with data", () => {
         const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [] }, work_orders: [order(5)], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
         expect(composeCosts(data).sections).toEqual(["chart", "bom", "work_orders"])
+    })
+
+    it("swaps the recipe for the real materials once finished orders consumed something", () => {
+        const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [] }, work_orders: [order(5)], real_materials: [material], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
+        expect(composeCosts(data).sections).toEqual(["chart", "real_materials", "work_orders"])
     })
 
     it("omits the chart when no point has a value", () => {

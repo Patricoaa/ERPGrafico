@@ -56,6 +56,21 @@ export interface CostsBomLine {
     is_outsourced: boolean
 }
 
+/** What a material contributes to the average real unit cost, across every finished order of the range. */
+export interface CostsRealMaterial {
+    component_id: number
+    name: string
+    /** Stock unit of the component, in which `qty_per_unit` is expressed. */
+    uom: string
+    qty_per_unit: number
+    unit_cost: number
+    /** Cost per produced unit. */
+    cost: number
+    share_pct: number
+    /** Orders that used it. */
+    orders: number
+}
+
 export interface CostsPurchaseItem {
     date: string
     /** Receipt number with its prefix (e.g. `REC-0012`). */
@@ -84,4 +99,5 @@ export interface ProductCosts {
     purchases: { min: number | null; max: number | null; avg: number | null; count: number; items: CostsPurchaseItem[] }
     bom: { lines: CostsBomLine[]; drivers: Array<{ component_id: number; name: string; delta: number }> } | null
     work_orders: CostsWorkOrder[]
+    real_materials: CostsRealMaterial[]
 }

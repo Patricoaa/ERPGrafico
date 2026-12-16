@@ -1,4 +1,5 @@
 """CostsSelector: costo de un producto según cómo entra (comprado, fabricado con/sin stock, sin BOM, solo stock)."""
+
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -82,22 +83,40 @@ def _receipts(product_ids: list[int], to_base) -> list[dict]:
     from purchasing.models import PurchaseReceiptLine
 
     rows = []
-    for line in PurchaseReceiptLine.objects.filter(product_id__in=product_ids, receipt__status="CONFIRMED").values(
-        "id", "quantity_received", "uom_id", "unit_cost", "product__uom_id", "receipt__receipt_date",
-        "receipt__purchase_order__supplier__name", "receipt__purchase_order_id", "receipt__purchase_order__supplier_id",
-        "receipt__number",
-    ).order_by("receipt__receipt_date", "id"):
-        base_qty = float(to_base(Decimal(line["quantity_received"]), line["uom_id"], line["product__uom_id"]))
+    for line in (
+        PurchaseReceiptLine.objects.filter(product_id__in=product_ids, receipt__status="CONFIRMED")
+        .values(
+            "id",
+            "quantity_received",
+            "uom_id",
+            "unit_cost",
+            "product__uom_id",
+            "receipt__receipt_date",
+            "receipt__purchase_order__supplier__name",
+            "receipt__purchase_order_id",
+            "receipt__purchase_order__supplier_id",
+            "receipt__number",
+        )
+        .order_by("receipt__receipt_date", "id")
+    ):
+        base_qty = float(
+            to_base(Decimal(line["quantity_received"]), line["uom_id"], line["product__uom_id"])
+        )
         if base_qty <= 0:
             continue
         cost = float(Decimal(line["quantity_received"]) * Decimal(line["unit_cost"]))
-        rows.append({
-            "date": line["receipt__receipt_date"], "qty": base_qty, "cost": cost, "unit_cost": cost / base_qty,
-            "supplier": line["receipt__purchase_order__supplier__name"],
-            "supplier_id": line["receipt__purchase_order__supplier_id"],
-            "order_id": line["receipt__purchase_order_id"],
-            "number": f"{EntityPrefix.PURCHASE_RECEIPT}-{fmt_seq_num(line['receipt__number'])}",
-        })
+        rows.append(
+            {
+                "date": line["receipt__receipt_date"],
+                "qty": base_qty,
+                "cost": cost,
+                "unit_cost": cost / base_qty,
+                "supplier": line["receipt__purchase_order__supplier__name"],
+                "supplier_id": line["receipt__purchase_order__supplier_id"],
+                "order_id": line["receipt__purchase_order_id"],
+                "number": f"{EntityPrefix.PURCHASE_RECEIPT}-{fmt_seq_num(line['receipt__number'])}",
+            }
+        )
     return rows
 
 
@@ -106,11 +125,22 @@ def _bom(product: Product, to_base) -> dict | None:
     from production.models import BillOfMaterialsLine
 
     rows = list(
-        BillOfMaterialsLine.objects.filter(bom__product=product, bom__active=True).values(
-            "component_id", "component__name", "component__cost_price", "component__uom_id", "quantity", "uom_id",
-            "is_outsourced", "unit_price", "bom__yield_quantity",
-            "uom__name", "uom__name_singular", "uom__name_plural",
-        ).order_by("sequence", "id")
+        BillOfMaterialsLine.objects.filter(bom__product=product, bom__active=True)
+        .values(
+            "component_id",
+            "component__name",
+            "component__cost_price",
+            "component__uom_id",
+            "quantity",
+            "uom_id",
+            "is_outsourced",
+            "unit_price",
+            "bom__yield_quantity",
+            "uom__name",
+            "uom__name_singular",
+            "uom__name_plural",
+        )
+        .order_by("sequence", "id")
     )
     if not rows:
         return None
@@ -130,17 +160,21 @@ def _bom(product: Product, to_base) -> dict | None:
         shown = qty  # as written in the LdM: the line's own quantity and unit
         if not r["is_outsourced"]:
             qty = to_base(qty, r["uom_id"], r["component__uom_id"])
-        lines.append({
-            "component_id": r["component_id"],
-            "name": r["component__name"],
-            "qty_per_unit": float(qty / batch),
-            "qty_display": float(shown / batch),
-            "uom_singular": r["uom__name_singular"] or r["uom__name"],
-            "uom_plural": r["uom__name_plural"] or r["uom__name"],
-            "fixed_price": float(r["unit_price"]) if r["is_outsourced"] else None,
-            "current": float(r["unit_price"]) if r["is_outsourced"] else float(r["component__cost_price"] or 0),
-            "history": histories.get(r["component_id"], []),
-        })
+        lines.append(
+            {
+                "component_id": r["component_id"],
+                "name": r["component__name"],
+                "qty_per_unit": float(qty / batch),
+                "qty_display": float(shown / batch),
+                "uom_singular": r["uom__name_singular"] or r["uom__name"],
+                "uom_plural": r["uom__name_plural"] or r["uom__name"],
+                "fixed_price": float(r["unit_price"]) if r["is_outsourced"] else None,
+                "current": float(r["unit_price"])
+                if r["is_outsourced"]
+                else float(r["component__cost_price"] or 0),
+                "history": histories.get(r["component_id"], []),
+            }
+        )
     return {"lines": lines}
 
 
@@ -162,22 +196,26 @@ def _bom_payload(bom: dict, start: date | None) -> dict:
         cost = line["qty_per_unit"] * line["current"]
         first = line["history"][0][1] if line["history"] else line["current"]
         before = _unit_cost_at(line, start) if start else first
-        lines.append({
-            "component_id": line["component_id"],
-            "name": line["name"],
-            "qty_per_unit": line["qty_per_unit"],
-            "qty_display": line["qty_display"],
-            "uom_singular": line["uom_singular"],
-            "uom_plural": line["uom_plural"],
-            "unit_cost": line["current"],
-            "cost": cost,
-            "share_pct": cost / total * 100 if total else 0.0,
-            "change_pct": _pct_change(line["current"], before) if before else None,
-            "is_outsourced": line["fixed_price"] is not None,
-        })
+        lines.append(
+            {
+                "component_id": line["component_id"],
+                "name": line["name"],
+                "qty_per_unit": line["qty_per_unit"],
+                "qty_display": line["qty_display"],
+                "uom_singular": line["uom_singular"],
+                "uom_plural": line["uom_plural"],
+                "unit_cost": line["current"],
+                "cost": cost,
+                "share_pct": cost / total * 100 if total else 0.0,
+                "change_pct": _pct_change(line["current"], before) if before else None,
+                "is_outsourced": line["fixed_price"] is not None,
+            }
+        )
         delta = line["qty_per_unit"] * (line["current"] - before)
         if delta > 0:
-            drivers.append({"component_id": line["component_id"], "name": line["name"], "delta": delta})
+            drivers.append(
+                {"component_id": line["component_id"], "name": line["name"], "delta": delta}
+            )
     drivers.sort(key=lambda d: -d["delta"])
     return {"lines": lines, "drivers": drivers}
 
@@ -185,27 +223,76 @@ def _bom_payload(bom: dict, start: date | None) -> dict:
 HISTORY_START = date(1900, 1, 1)
 
 
-def _work_orders(product: Product, date_from: date | None, date_to: date) -> list[dict]:
-    """Órdenes terminadas con costo real, desde el mismo cálculo que ``production-performance``."""
+def _real_materials(orders: list[dict]) -> list[dict]:
+    """Aporte de cada material al costo real unitario promedio.
+
+    Costo y cantidad de todas las órdenes ÷ sus unidades.
+    """
+    units = sum(o["qty"] for o in orders)
+    acc: dict[int, dict] = {}
+    for o in orders:
+        for m in o["materials"]:
+            entry = acc.setdefault(
+                m["component_id"],
+                {
+                    "component_id": m["component_id"],
+                    "name": m["name"],
+                    "uom": m["uom"],
+                    "qty": 0.0,
+                    "cost": 0.0,
+                    "orders": 0,
+                },
+            )
+            entry["qty"] += m["consumed_qty"]
+            entry["cost"] += m["real_cost"]
+            entry["orders"] += 1
+    total = sum(e["cost"] for e in acc.values())
+    rows = [
+        {
+            "component_id": e["component_id"],
+            "name": e["name"],
+            "uom": e["uom"],
+            "orders": e["orders"],
+            "qty_per_unit": e["qty"] / units,
+            "unit_cost": e["cost"] / e["qty"] if e["qty"] else 0.0,
+            "cost": e["cost"] / units,
+            "share_pct": e["cost"] / total * 100 if total else 0.0,
+        }
+        for e in acc.values()
+        if units
+    ]
+    return sorted(rows, key=lambda r: -r["cost"])
+
+
+def _work_orders(
+    product: Product, date_from: date | None, date_to: date
+) -> tuple[list[dict], list[dict]]:
+    """Órdenes terminadas con costo real y aporte de cada material.
+
+    Usa el mismo cálculo que ``production-performance``.
+    """
     from .production_performance_selector import ProductionPerformanceSelector
 
-    perf = ProductionPerformanceSelector.get_performance(product, date_from or HISTORY_START, date_to)
+    perf = ProductionPerformanceSelector.get_performance(
+        product, date_from or HISTORY_START, date_to
+    )
     rows = []
-    for o in perf["orders"]:
-        if o["real_cost"] is None or not o["qty"] or not o["date"]:
-            continue
+    costed = [o for o in perf["orders"] if o["real_cost"] is not None and o["qty"] and o["date"]]
+    for o in costed:
         unit_real = o["real_cost"] / o["qty"]
         unit_bom = o["planned_cost"] / o["qty"] if o["planned_cost"] else None
-        rows.append({
-            "id": o["id"],
-            "number": f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(o['number'])}",
-            "date": o["date"],
-            "units": o["qty"],
-            "unit_real_cost": unit_real,
-            "unit_bom_cost": unit_bom,
-            "deviation_pct": _pct_change(unit_real, unit_bom),
-        })
-    return sorted(rows, key=lambda r: (r["date"], r["id"]))
+        rows.append(
+            {
+                "id": o["id"],
+                "number": f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(o['number'])}",
+                "date": o["date"],
+                "units": o["qty"],
+                "unit_real_cost": unit_real,
+                "unit_bom_cost": unit_bom,
+                "deviation_pct": _pct_change(unit_real, unit_bom),
+            }
+        )
+    return sorted(rows, key=lambda r: (r["date"], r["id"])), _real_materials(costed)
 
 
 class CostsSelector:
@@ -220,24 +307,36 @@ class CostsSelector:
 
         history = [
             (moment.date(), float(cost))
-            for moment, cost in product.history.order_by("history_date", "history_id").values_list("history_date", "cost_price")
+            for moment, cost in product.history.order_by("history_date", "history_id").values_list(
+                "history_date", "cost_price"
+            )
         ]
         to_base = _to_base_factory()
         receipts = _receipts(product_ids, to_base)
         manufactured = mode.startswith("manufactured")
         bom = _bom(product, to_base) if manufactured else None
-        work_orders = _work_orders(product, params.date_from, date_to) if manufactured else []
-        in_range = [r for r in receipts if (not params.date_from or r["date"] >= params.date_from) and r["date"] <= date_to]
+        work_orders, real_materials = (
+            _work_orders(product, params.date_from, date_to) if manufactured else ([], [])
+        )
+        in_range = [
+            r
+            for r in receipts
+            if (not params.date_from or r["date"] >= params.date_from) and r["date"] <= date_to
+        ]
 
         range_from = params.date_from or (history[0][0] if history else date_to)
         starts = {_period_start(date_to, granularity), _period_start(range_from, granularity)}
-        starts |= {_period_start(day, granularity) for day, _ in history if range_from <= day <= date_to}
+        starts |= {
+            _period_start(day, granularity) for day, _ in history if range_from <= day <= date_to
+        }
         starts |= {_period_start(r["date"], granularity) for r in in_range}
         starts |= {_period_start(date.fromisoformat(o["date"]), granularity) for o in work_orders}
         if bom:
             starts |= {
                 _period_start(day, granularity)
-                for line in bom["lines"] for day, _ in line["history"] if range_from <= day <= date_to
+                for line in bom["lines"]
+                for day, _ in line["history"]
+                if range_from <= day <= date_to
             }
 
         series = []
@@ -245,15 +344,25 @@ class CostsSelector:
             close = min(_next_start(start, granularity) - timedelta(days=1), date_to)
             bucket = [r for r in in_range if _period_start(r["date"], granularity) == start]
             qty = sum(r["qty"] for r in bucket)
-            made = [o for o in work_orders if _period_start(date.fromisoformat(o["date"]), granularity) == start]
+            made = [
+                o
+                for o in work_orders
+                if _period_start(date.fromisoformat(o["date"]), granularity) == start
+            ]
             made_units = sum(o["units"] for o in made)
-            series.append({
-                "period": _period_label(start, granularity),
-                "weighted_cost": float(product.cost_price or 0) if close >= date_to else _value_at(history, close),
-                "bom_cost": _bom_cost_at(bom, close) if bom else None,
-                "purchase_avg": sum(r["cost"] for r in bucket) / qty if qty else None,
-                "real_avg": sum(o["unit_real_cost"] * o["units"] for o in made) / made_units if made_units else None,
-            })
+            series.append(
+                {
+                    "period": _period_label(start, granularity),
+                    "weighted_cost": float(product.cost_price or 0)
+                    if close >= date_to
+                    else _value_at(history, close),
+                    "bom_cost": _bom_cost_at(bom, close) if bom else None,
+                    "purchase_avg": sum(r["cost"] for r in bucket) / qty if qty else None,
+                    "real_avg": sum(o["unit_real_cost"] * o["units"] for o in made) / made_units
+                    if made_units
+                    else None,
+                }
+            )
 
         weighted = float(product.cost_price or 0)
         last = receipts[-1] if receipts else None
@@ -279,8 +388,13 @@ class CostsSelector:
                 "weighted_cost": weighted,
                 "bom_cost": bom_today,
                 "last_purchase": (
-                    {"date": last["date"].isoformat(), "unit_cost": last["unit_cost"], "supplier": last["supplier"]}
-                    if last else None
+                    {
+                        "date": last["date"].isoformat(),
+                        "unit_cost": last["unit_cost"],
+                        "supplier": last["supplier"],
+                    }
+                    if last
+                    else None
                 ),
                 "stock_qty": stock_qty,
                 "stock_value": stock_qty * weighted if stock_qty is not None else None,
@@ -297,12 +411,17 @@ class CostsSelector:
                 "count": len(in_range),
                 "items": [
                     {
-                        "date": r["date"].isoformat(), "number": r["number"], "supplier": r["supplier"],
-                        "qty": r["qty"], "unit_cost": r["unit_cost"], "total": r["cost"],
+                        "date": r["date"].isoformat(),
+                        "number": r["number"],
+                        "supplier": r["supplier"],
+                        "qty": r["qty"],
+                        "unit_cost": r["unit_cost"],
+                        "total": r["cost"],
                     }
                     for r in reversed(in_range[-PURCHASE_ITEMS_LIMIT:])
                 ],
             },
             "bom": _bom_payload(bom, params.date_from) if bom else None,
             "work_orders": work_orders,
+            "real_materials": real_materials,
         }

@@ -51,6 +51,7 @@ function costs(mode: CostsMode, over: Partial<ProductCosts> = {}): ProductCosts 
             drivers: [{ component_id: 1, name: "Papel couché", delta: 20 }],
         },
         work_orders: [{ id: 5, number: "OT-0005", date: "2026-03-10", units: 10, unit_real_cost: 120, unit_bom_cost: 110, deviation_pct: 9.1 }],
+        real_materials: [],
         ...over,
     }
 }
@@ -68,6 +69,17 @@ beforeEach(() => {
 })
 
 describe("CostsBlock", () => {
+    it("shows what each material contributed to the average real cost next to the real cost per order", () => {
+        state.data = costs("manufactured_stock", {
+            real_materials: [{ component_id: 1, name: "Papel couché", uom: "Pliego", qty_per_unit: 2.5, unit_cost: 40, cost: 100, share_pct: 80, orders: 4 }],
+        })
+        render(<CostsBlock productId={7} period="12m" />)
+        expect(screen.getByText("Materiales del costo real")).toBeInTheDocument()
+        expect(screen.getByText(/× 2,50 Pliego/)).toBeInTheDocument()
+        expect(screen.queryByText("Composición de la LdM")).not.toBeInTheDocument()
+        expect(screen.getByRole("region", { name: "Órdenes de trabajo" })).toBeInTheDocument()
+    })
+
     it("shows the weighted cost, last purchase and a purchases table for a purchased product", () => {
         render(<CostsBlock productId={7} period="12m" />)
         expect(screen.getByText("Costo ponderado")).toBeInTheDocument()

@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react"
 import { ChartSection, LineChart, Metric, MetricStrip, type MetricDelta } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { formatMoney } from "@/lib/money"
-import { LdmComposition } from "./LdmComposition"
+import { LdmComposition, RealMaterialsComposition } from "./LdmComposition"
 import { AnalyticsBlockFrame } from "./AnalyticsBlockFrame"
 import { composeCosts, type CostsComposition } from "./composeCosts"
 import type { CostsMode, CostsParams, CostsPoint, ProductCosts } from "./costs.types"
@@ -93,6 +93,7 @@ function CostsBody({ data }: { data: ProductCosts }) {
     const lines = useMemo(() => chartLines(data.series, data.mode), [data.series, data.mode])
 
     const hasLdm = composition.sections.includes("bom")
+    const hasRealMaterials = composition.sections.includes("real_materials")
     const hasOrders = composition.sections.includes("work_orders")
     const section = (id: string, title: string, body: ReactNode, note?: string) => (
         <section key={id} aria-label={id} className="flex flex-col gap-2">
@@ -147,8 +148,9 @@ function CostsBody({ data }: { data: ProductCosts }) {
                         ))
                 }
             })}
-            {(hasLdm || hasOrders) && (
+            {(hasLdm || hasRealMaterials || hasOrders) && (
                 <div className="grid items-start gap-4 @[34rem]:grid-cols-2">
+                    {hasRealMaterials && <RealMaterialsComposition materials={data.real_materials} />}
                     {hasLdm && <LdmComposition lines={data.bom?.lines ?? []} />}
                     {hasOrders && section("Órdenes de trabajo", "Costo real por orden", (
                         <Collection.Root collection={ordersCollection}>

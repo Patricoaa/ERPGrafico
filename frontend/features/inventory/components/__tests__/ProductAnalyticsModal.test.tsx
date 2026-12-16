@@ -40,6 +40,7 @@ vi.mock("../../analytics/PricingBlock", async () => {
     }
 })
 
+import { PersistentPanelContext } from "@/components/shared"
 import { ProductAnalyticsModal } from "../ProductAnalyticsModal"
 
 const caps = (overrides: Record<string, unknown> = {}) => ({
@@ -61,6 +62,15 @@ const open = (productId = 1) =>
 describe("ProductAnalyticsModal", () => {
     beforeEach(() => {
         state.capsById = { 1: fullCaps, 2: inputCaps }
+    })
+
+    it("stays a modal when opened from a record inside a workspace tab", () => {
+        render(
+            <PersistentPanelContext.Provider value={true}>
+                <ProductAnalyticsModal productId={1} productName="Tinta" open onOpenChange={() => {}} />
+            </PersistentPanelContext.Provider>,
+        )
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-slot", "dialog-content")
     })
 
     it("does not render the product name as modal description", () => {
