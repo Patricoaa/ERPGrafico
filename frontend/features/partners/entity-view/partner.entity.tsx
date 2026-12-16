@@ -100,7 +100,8 @@ export const partnerViews = partnerEntity.views({
     },
     card: {
         title: "name",
-        meta: ["equityPercentage", "totalContributions"],
+        subtitle: ["totalContributions"],
+        meta: ["equityPercentage", "pendingCapital"],
         footer: { value: "netEquity" },
         media: { placement: "top", icon: Handshake },
     },

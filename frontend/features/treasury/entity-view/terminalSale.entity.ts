@@ -137,9 +137,9 @@ export const terminalSaleViews = terminalSaleEntity.views({
     card: {
         rail: { status: (r) => r.status },
         title: "code",
-        subtitle: ["transactionAt"],
+        subtitle: ["transactionAt", "paymentType"],
+        meta: ["documentType", "settlementDate"],
         trailing: ["totalAmount"],
-        meta: ["paymentType", "documentType", "netAmount", "settlementDate", "status"],
     },
 })
 

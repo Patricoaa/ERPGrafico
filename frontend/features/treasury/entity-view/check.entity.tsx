@@ -84,7 +84,7 @@ export const checkViews = checkEntity.views({
         rail: { status: (r) => r.status },
         title: "checkNumber",
         subtitle: ["folio", "dueDate"],
+        meta: ["saleOrder"],
         trailing: ["amount"],
-        meta: ["status", "saleOrder"],
     },
 })
