@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from core.services.attachments import EntityRef, parse_entity_ref
 from workflow.models import Comment
 
 from .services import MAX_ATTACHMENTS, MAX_TEXT_LENGTH, display_name
@@ -20,6 +21,13 @@ class CommentWriteSerializer(serializers.Serializer):
     files = serializers.ListField(
         child=serializers.FileField(), required=False, default=list, max_length=MAX_ATTACHMENTS
     )
+    # Referencias vivas a otras entidades, "app.model:id" (ADR-0226). Se repite en multipart.
+    entity_refs = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list, max_length=MAX_ATTACHMENTS
+    )
+
+    def validate_entity_refs(self, value: list[str]) -> list[EntityRef]:
+        return [parse_entity_ref(raw) for raw in value]
 
 
 class CommentEditSerializer(serializers.Serializer):
@@ -69,7 +77,14 @@ class CommentSerializer(serializers.ModelSerializer):
         if obj.is_deleted:
             return []
         return [
-            {"id": a.pk, "name": a.original_filename, "size": a.file_size or 0, "mime_type": a.mime_type}
+            {
+                "id": a.pk,
+                "kind": a.kind,
+                "name": a.original_filename,
+                "size": a.file_size or 0,
+                "mime_type": a.mime_type,
+                "target": {"label": a.target_label, "id": a.target_id} if a.target_id else None,
+            }
             for a in obj.attachments.all()
         ]
 

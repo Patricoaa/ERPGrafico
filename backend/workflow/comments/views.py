@@ -6,6 +6,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
+from core.models import Attachment
+
 from . import selectors
 from .permissions import CommentTargetPermission, require_target_access
 from .serializers import (
@@ -53,6 +55,7 @@ class CommentViewSet(
             text=payload.validated_data["text"],
             parent=parent,
             files=payload.validated_data["files"],
+            entity_refs=payload.validated_data["entity_refs"],
         )
         return Response(self._detail(comment.pk), status=status.HTTP_201_CREATED)
 
@@ -73,7 +76,7 @@ class CommentViewSet(
     def download_attachment(self, request, pk=None, attachment_id=None):
         """Descarga con el permiso de la entidad comentada (get_object → has_object_permission)."""
         attachment = selectors.comment_attachment(self.get_object(), int(attachment_id))
-        if attachment is None:
+        if attachment is None or attachment.kind != Attachment.Kind.FILE:
             raise NotFound("El adjunto no existe.")
         return FileResponse(
             attachment.file.open("rb"), as_attachment=True, filename=attachment.original_filename
