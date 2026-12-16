@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.292](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.291...v0.4.292) (2026-12-16)
+
+
+### ✨ Features
+
+* **entity-view:** improve P1 card layouts for config and overloaded entities ([9e2ce70](https://github.com/Patricoaa/ERPGrafico/commit/9e2ce70381e4e4e69e017bb4a4cc26a70d4ca856))
+
+
+### 🧪 Testing
+
+* **entity-view:** update group card test for top-media layout ([2677733](https://github.com/Patricoaa/ERPGrafico/commit/2677733aa8c854bcd782051a2a222584339f11d8))
+
 ### [0.4.291](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.290...v0.4.291) (2026-12-16)
 
 
