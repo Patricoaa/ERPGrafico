@@ -48,6 +48,12 @@ export const productionApi = {
             headers: { 'Content-Type': 'multipart/form-data' }
         }).then(r => r.data)
     },
+    /** Adjunta entidades del ERP y archivos de Nextcloud por referencia (ADR-0226/0227). */
+    addReferences: (id: number, refs: { entityRefs?: { label: string; id: number }[]; nextcloudRefs?: { fileId: number; path: string }[] }) =>
+        api.post<WorkOrder>(`/production/orders/${id}/add_references/`, {
+            entity_refs: (refs.entityRefs ?? []).map((r) => `${r.label}:${r.id}`),
+            nextcloud_refs: (refs.nextcloudRefs ?? []).map((r) => `${r.fileId}:${r.path}`),
+        }).then(r => r.data),
     removeAttachment: (orderId: number, attachmentId: number) =>
         api.post<WorkOrder>(`/production/orders/${orderId}/remove_attachment/`, { attachment_id: attachmentId }).then(r => r.data),
 

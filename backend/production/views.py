@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from core.api.pagination import StandardResultsSetPagination
 from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, GroupedListMixin
+from core.serializers import AttachmentReferencesSerializer
 from core.services.grouping import GroupField
 
 from .models import (
@@ -185,6 +186,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "update_material": "production.change_workorder",
         "remove_material": "production.change_workorder",
         "remove_attachment": "production.change_workorder",
+        "add_references": "production.change_workorder",
         "transition": "production.change_workorder",
         "bulk_transition": "production.change_workorder",
         # Creation → None (add_* by method is correct)
@@ -297,6 +299,20 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         except Exception as e:
             logger.exception("Error duplicating WorkOrder")
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["post"], url_path="add_references")
+    def add_references(self, request, pk=None):
+        """Adjunta entidades del ERP y archivos de Nextcloud (por referencia) a la OT."""
+        work_order = self.get_object()
+        payload = AttachmentReferencesSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        WorkOrderService.attach_references(
+            work_order,
+            request.user,
+            entity_refs=payload.validated_data["entity_refs"],
+            nextcloud_refs=payload.validated_data["nextcloud_refs"],
+        )
+        return Response(WorkOrderSerializer(self.get_object()).data)
 
     @action(detail=True, methods=["post"], url_path="remove_attachment")
     def remove_attachment(self, request, pk=None):
