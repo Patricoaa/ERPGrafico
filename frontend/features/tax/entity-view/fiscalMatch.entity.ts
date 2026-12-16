@@ -85,5 +85,10 @@ export const fiscalMatchEntity = defineEntity<FiscalMatchListItem>()((f) => ({
 /** Vista única: en compras, TUU muestra «No aplica» desde el estado de la parte. */
 export const fiscalMatchViews = fiscalMatchEntity.views({
     table: { columns: ["erp", "direction", "tuu", "rcv", "issueDate", "status"], primary: "erp" },
-    card: { title: "erp", subtitle: ["direction", "issueDate"], meta: ["tuu", "rcv"], trailing: ["status"] },
+    card: {
+        rail: { status: (r) => r.status },
+        title: "erp",
+        subtitle: ["direction", "issueDate"],
+        meta: ["tuu", "rcv"],
+    },
 })

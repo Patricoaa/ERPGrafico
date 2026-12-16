@@ -19,11 +19,9 @@ export const groupEntity = defineEntity<Group>()((f) => ({
 
 export const groupViews = groupEntity.views({
     table: { columns: ["name", "userCount"], defaultSort: "name" },
-    // Compact document/rail variant: no catalog media band. Groups have no state of their own,
-    // so the leading rail only carries a decorative identity icon, not a status.
     card: {
         title: "name",
-        meta: ["userCount"],
-        rail: { status: () => null, icon: Users },
+        footer: { value: "userCount" },
+        media: { placement: "top", icon: Users },
     },
 })

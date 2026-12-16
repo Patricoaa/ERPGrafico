@@ -1,3 +1,4 @@
+import { User } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import type { AppUser } from "@/types/entities"
 
@@ -41,5 +42,11 @@ export const userEntity = defineEntity<AppUser>()((f) => ({
 
 export const userViews = userEntity.views({
     table: { columns: ["identity", "role", "groups"] },
-    card: { title: "username", subtitle: ["fullName", "email"], meta: ["role", "groups"], trailing: ["isActive"] },
+    card: {
+        title: "username",
+        subtitle: ["fullName", "email"],
+        meta: ["role", "groups"],
+        muted: (u) => !u.is_active,
+        media: { placement: "top", icon: User, badge: (u) => (u.is_active ? undefined : "Inactivo") },
+    },
 })

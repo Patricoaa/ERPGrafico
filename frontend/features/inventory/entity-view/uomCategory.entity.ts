@@ -1,3 +1,4 @@
+import { Scale } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import type { UoMCategory } from "../hooks/useUoMs"
 
@@ -24,5 +25,10 @@ export const uomCategoryEntity = defineEntity<UoMCategory>()((f) => ({
 
 export const uomCategoryViews = uomCategoryEntity.views({
     table: { columns: ["code", "name"], primary: "name" },
-    card: { title: "name", trailing: ["code", "isActive"] },
+    card: {
+        title: "name",
+        subtitle: ["code"],
+        muted: (c) => !c.is_active,
+        media: { placement: "top", icon: Scale, badge: (c) => (c.is_active ? undefined : "Archivado") },
+    },
 })

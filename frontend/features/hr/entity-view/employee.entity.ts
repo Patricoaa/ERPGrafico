@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import type { Employee } from "@/types/hr"
 
@@ -39,5 +40,13 @@ export const employeeEntity = defineEntity<Employee>()((f) => ({
 
 export const employeeViews = employeeEntity.views({
     table: { columns: ["displayId", "identity", "coverage", "baseSalary"] },
-    card: { title: "name", subtitle: ["displayId", "position"], meta: ["department", "baseSalary"], trailing: ["isActive"], muted: (e) => !e.is_active },
+    card: {
+        code: "displayId",
+        title: "name",
+        subtitle: ["position", "department"],
+        meta: ["coverage"],
+        footer: { value: "baseSalary" },
+        muted: (e) => !e.is_active,
+        media: { placement: "top", icon: UserRound, badge: (e) => (e.is_active ? undefined : "Archivado") },
+    },
 })
