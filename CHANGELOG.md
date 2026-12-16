@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.276](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.275...v0.4.276) (2026-12-16)
+
+
+### 📚 Documentation
+
+* **adjuntos:** ADR-0226 y contrato de AttachmentField ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768), fase 0) ([8edf12c](https://github.com/Patricoaa/ERPGrafico/commit/8edf12c905a4a1f7243dce76ab859f5faae18b1f))
+* **adjuntos:** AttachmentList no tiene consumidores y no usa entity-view ([#768](https://github.com/Patricoaa/ERPGrafico/issues/768)) ([5650606](https://github.com/Patricoaa/ERPGrafico/commit/56506060f71c99fda2187b1bfd11fc99c5f0ce3c))
+
 ### [0.4.275](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.274...v0.4.275) (2026-12-16)
 
 
