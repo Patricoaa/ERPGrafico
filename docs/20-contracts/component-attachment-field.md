@@ -12,9 +12,9 @@ stability: contract-changes-require-ADR
 Decisión: [ADR-0226](../10-architecture/adr/0226-consumidor-unico-de-adjuntos.md) (Proposed). Issue #768.
 Import: `@/components/shared` (solo por barrel, I6).
 
-> **Estado:** contrato propuesto. Los componentes no existen todavía; hoy se usan `DocumentAttachmentDropzone`,
-> `DesignFilesField` y `AttachmentList` (ver [component-contracts.md](./component-contracts.md)). Este documento pasa
-> a `active` cuando se mergee la fase 1.
+> **Estado:** contrato propuesto. `AttachmentField` no existe todavía; hoy se usan `DocumentAttachmentDropzone` y
+> `DesignFilesField`. `AttachmentList` existe pero no tiene consumidores (ver
+> [component-contracts.md](./component-contracts.md)). Este documento pasa a `active` cuando se mergee la fase 1.
 
 ## Cuándo usarlo
 
@@ -62,13 +62,14 @@ Reglas:
 
 ## `AttachmentList`
 
-Único renderizador de adjuntos ya guardados. Sustituye a las listas propias de `TaskActionCard` y `DesignFilesField`.
+Único renderizador de adjuntos ya guardados. Sustituye a las listas propias de `PrepressStep`, `TaskActionCard`, `DesignFilesField` y `CommentAttachmentsView`. No usa `entity-view` (ADR-0226, Consecuencias).
 
 | prop | tipo | requerido |
 |---|---|---|
 | `attachments` | `Attachment[]` | ✅ |
 | `onDelete` | `(id: number) => void` | ❌ |
 | `isDeleting` | `number \| null` | ❌ |
+| `density` | `"grid" \| "compact"` | ❌ (`grid`; `compact` para rails estrechos como el de comentarios) |
 
 Una fila por `kind`:
 

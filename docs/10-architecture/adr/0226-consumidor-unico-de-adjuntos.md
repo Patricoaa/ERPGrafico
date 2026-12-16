@@ -15,7 +15,7 @@ author: fullstack-team
 Adjuntar un archivo tiene hoy cuatro implementaciones de interfaz y ningún punto de entrada común en el servidor:
 
 - `DocumentAttachmentDropzone` (un archivo; 7 consumidores), `DesignFilesField` (varios archivos, interno de manufactura), `<Input type="file">` sin envoltorio (`DocumentCompletionModal`, `TaskActionCard`) y un `<input hidden>` con clip (`CommentComposerForm`).
-- `AttachmentList` es el único que muestra, abre y borra, y solo lo usan los comentarios. `TaskActionCard` y `DesignFilesField` dibujan sus propios enlaces.
+- `AttachmentList` está exportado por el barrel pero **no tiene ningún consumidor**. Cada superficie dibuja su propia lista: `PrepressStep` (filas `surface-item`), `DesignFilesField`, los enlaces de `TaskActionCard` y `CommentAttachmentsView` (lista compacta para el rail de 288 px de los comentarios, ADR-0111).
 - Cada consumidor arma su `FormData` con nombres distintos (`document_attachment`, `file`…).
 - `Attachment.objects.create` se llama desde unos ocho sitios (`production/services.py`, `workflow/services.py`, entre otros).
 - `Attachment.file` es obligatorio: el modelo solo representa archivos subidos.
@@ -30,7 +30,7 @@ Se quiere sumar dos fuentes (#767): un explorador de Nextcloud y una referencia 
    - **Tipo C, entrada de datos que se lee y se descarta** (`StatementImportModal`, `DataManagement`, logo de la empresa, imagen de producto): **fuera de alcance**; siguen con su control propio.
 2. **Componentes** (en `@/components/shared`, contrato en [component-attachment-field.md](../../20-contracts/component-attachment-field.md)):
    - `AttachmentField`: un botón «Adjuntar» con menú de fuentes más la zona de arrastrar y soltar. Cada consumidor declara `sources` y sus reglas (`accept`, `multiple`, tamaño, máximo de archivos).
-   - `AttachmentList`: único renderizador, una fila por tipo de adjunto, con abrir y borrar.
+   - `AttachmentList`: único renderizador, una fila por tipo de adjunto, con abrir y borrar. Tiene dos densidades (`grid` y `compact`; esta última reemplaza a `CommentAttachmentsView`).
    - El valor es una unión discriminada validada con Zod: `upload | nextcloud | entity`.
    - Una fuente no habilitada, o no configurada en el entorno, no aparece en el menú. Sin Nextcloud el botón se reduce a «archivo».
 3. **Entidad del ERP = referencia viva.** Se guarda tipo (`label`) e id; no se copia el documento. Se resuelve con `DocumentRef` (ADR-0080): `accessible` y `exists` cubren «sin permiso» y «entidad borrada» sin exponer datos. La instantánea en PDF queda fuera de esta decisión.
@@ -56,7 +56,7 @@ Se quiere sumar dos fuentes (#767): un explorador de Nextcloud y una referencia 
 - Las reglas de cada consumidor (por ejemplo los 10 MB y la cantidad máxima de archivos de los comentarios) siguen viniendo del consumidor, no del componente.
 - Una referencia puede quedar rota (entidad borrada, archivo movido en Nextcloud): la fila se muestra como «no disponible» y se puede quitar.
 - Quien ve un adjunto de entidad puede no tener permiso sobre ella; ve la fila sin datos del documento.
-- Falta decidir, antes de la fase 1, si `AttachmentList` se declara con `entity-view` (I13: una lista de tarjetas embebida) o queda como excepción registrada en la lista de excepciones.
+- **`AttachmentList` no usa `entity-view` (I13).** Una lista de adjuntos son pocas filas heterogéneas con acciones; no tiene columnas, orden, filtros, paginación ni modos tabla/tarjeta. `Attachment` tampoco es una entidad registrada (`core/apps.py`, T-101). Además, `components/shared` no puede importar `@/components/entity-view`, porque este ya importa `@/components/shared` y se crearía un ciclo (el test `import-cycles.contract` exige cero). Las guardas de I13 solo se activan en archivos de `entity-view` o que lo importen, y su ratchet solo cuenta `<table>`: no hace falta registrar ninguna excepción. Si algún día hay una pantalla de adjuntos con tabla, esa entidad se declarará con `defineEntity` en su feature.
 
 ## Alternativas consideradas
 

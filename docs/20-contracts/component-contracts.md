@@ -437,7 +437,7 @@ Reemplazado por `CommentsPanel` / `EntitySidebar` de `@/features/comments` (hilo
 
 ### AttachmentList 🟢
 
-> **Se amplía** con filas por tipo de adjunto (archivo, Nextcloud, entidad): ver [component-attachment-field.md](./component-attachment-field.md) y ADR-0226.
+> **Hoy no tiene consumidores.** Se amplía con filas por tipo de adjunto (archivo, Nextcloud, entidad): ver [component-attachment-field.md](./component-attachment-field.md) y ADR-0226.
 
 Grid de adjuntos con descarga y delete opcional.
 
