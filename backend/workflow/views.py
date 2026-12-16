@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from core.api.pagination import StandardResultsSetPagination
 from core.api.permissions import StandardizedModelPermissions
+from core.services.attachments import parse_nextcloud_ref
 
 from .models import ApprovalPolicy, NotificationRule, TaskAssignmentRule, WorkflowSettings
 from .selectors import NotificationSelector
@@ -69,6 +70,7 @@ class TaskViewSet(viewsets.ModelViewSet):
                 notes=request.data.get("notes"),
                 files=request.FILES.getlist("attachments"),
                 confirmations=_parse_confirmations(request.data.get("confirmations")),
+                nextcloud_refs=[parse_nextcloud_ref(raw) for raw in request.data.getlist("nextcloud_refs")],
             )
             return Response({
                 "status": completed.status.lower(),

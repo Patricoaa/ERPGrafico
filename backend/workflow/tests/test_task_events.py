@@ -138,3 +138,24 @@ def test_prepress_without_design_needs_nothing_extra(env):
     WorkflowService.complete_task(task, env["user"])
     task.refresh_from_db()
     assert task.status == Task.Status.COMPLETED
+
+
+@pytest.mark.django_db
+def test_complete_task_attaches_a_nextcloud_reference_as_evidence(env, task):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock, patch
+
+    from core.models import Attachment
+    from core.services.attachments import NextcloudRef
+
+    remote = SimpleNamespace(is_dir=False, file_id=77, name="prueba.pdf", size=10, mime_type="application/pdf")
+    client = MagicMock()
+    client.stat.return_value = remote
+    with patch("core.services.attachments.NextcloudClient.from_settings", return_value=client):
+        WorkflowService.complete_task(
+            task, env["user"], notes="Con prueba", nextcloud_refs=[NextcloudRef(file_id=77, path="/prueba.pdf")]
+        )
+
+    attachment = Attachment.objects.get(object_id=task.pk, kind=Attachment.Kind.NEXTCLOUD)
+    assert attachment.remote_file_id == 77
+    assert TaskEvent.objects.get(task=task).attachment_ids == [attachment.id]

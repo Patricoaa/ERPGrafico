@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { stageTaskType } from '../lib/stageTask'
 import type { WorkOrder, WorkOrderMaterial, WorkOrderTask, WizardStepMode } from '../types'
-import type { ManufacturingData } from '@/components/shared'
+import type { AttachmentValue, ManufacturingData } from '@/components/shared'
 import type { Contact } from '@/features/contacts'
 
 interface WizardState {
@@ -29,7 +29,7 @@ interface WizardState {
 
   // ── implicit task approvals (shared across all approval tabs) ─────────
   taskNotes: Record<string | number, string>
-  taskFiles: Record<string | number, File | null>
+  taskAttachments: Record<string | number, AttachmentValue[]>
   /** Confirmations ticked per approval task, e.g. { design_approved: true }. */
   taskConfirmations: Record<string | number, Record<string, boolean>>
 
@@ -54,7 +54,7 @@ interface WizardState {
   navigateToStep: (index: number, mode?: WizardStepMode) => void
 
   setTaskNote: (taskId: string | number, note: string) => void
-  setTaskFile: (taskId: string | number, file: File | null) => void
+  setTaskAttachments: (taskId: string | number, value: AttachmentValue[]) => void
   setTaskConfirmation: (taskId: string | number, key: string, value: boolean) => void
 
   setIsAnnulModalOpen: (open: boolean) => void
@@ -91,7 +91,7 @@ interface WizardState {
 
 type WizardStateData = Omit<WizardState,
   | 'setOrder' | 'setLoading' | 'setViewingStepIndex' | 'setStepMode' | 'navigateToStep'
-  | 'setTaskNote' | 'setTaskFile' | 'setTaskConfirmation'
+  | 'setTaskNote' | 'setTaskAttachments' | 'setTaskConfirmation'
   | 'setIsAnnulModalOpen' | 'setIsBackwardModalOpen'
   | 'setPendingPrevStage' | 'setShowPOPreview' | 'setOutsourcedPending'
   | 'setRectificationAdjustments' | 'setRectificationOutsourcedAdjustments' | 'setRectificationProducedQty'
@@ -121,7 +121,7 @@ const INITIAL: WizardStateData = {
   internalNotes: "",
   // Other state
   taskNotes: {},
-  taskFiles: {},
+  taskAttachments: {},
   taskConfirmations: {},
   isAnnulModalOpen: false,
   isBackwardModalOpen: false,
@@ -150,8 +150,8 @@ export const useWizardStore = create<WizardState>((set) => ({
 
   setTaskNote: (taskId, note) =>
     set((s) => ({ taskNotes: { ...s.taskNotes, [taskId]: note } })),
-  setTaskFile: (taskId, file) =>
-    set((s) => ({ taskFiles: { ...s.taskFiles, [taskId]: file } })),
+  setTaskAttachments: (taskId, value) =>
+    set((s) => ({ taskAttachments: { ...s.taskAttachments, [taskId]: value } })),
   setTaskConfirmation: (taskId, key, value) =>
     set((s) => ({ taskConfirmations: { ...s.taskConfirmations, [taskId]: { ...s.taskConfirmations[taskId], [key]: value } } })),
 
@@ -189,11 +189,11 @@ export const useWizardStore = create<WizardState>((set) => ({
 /** Requirement keys of an approval task still unmet by what the user entered (evidence, confirmations). */
 export const unmetRequirements = (
   task: WorkOrderTask,
-  files: Record<string | number, File | null>,
+  attachments: Record<string | number, AttachmentValue[]>,
   confirmations: Record<string | number, Record<string, boolean>>,
 ): string[] =>
   Object.keys(task.requirements ?? {}).filter((key) =>
-    key === 'evidence' ? !files[task.id] && !(task.attachments_data?.length) : !confirmations[task.id]?.[key],
+    key === 'evidence' ? !attachments[task.id]?.length && !(task.attachments_data?.length) : !confirmations[task.id]?.[key],
   )
 
 export const selectPendingTasks = (order: WorkOrder | null): WorkOrderTask[] => {

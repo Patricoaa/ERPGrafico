@@ -222,7 +222,7 @@ class WorkflowService:
 
     @staticmethod
     @transaction.atomic
-    def complete_task(task, user, notes=None, files=None, confirmations=None):
+    def complete_task(task, user, notes=None, files=None, confirmations=None, nextcloud_refs=None):
         from rest_framework.exceptions import PermissionDenied
 
         task = (
@@ -308,7 +308,7 @@ class WorkflowService:
         requirements = requirements_of(task.task_type) if callable(requirements_of) else {}
         for key, message in requirements.items():
             if key == "evidence":
-                satisfied = bool(files) or task.attachments.exists()
+                satisfied = bool(files) or bool(nextcloud_refs) or task.attachments.exists()
             else:
                 satisfied = confirmations.get(key, False)
             if not satisfied:
@@ -326,12 +326,11 @@ class WorkflowService:
         task.save()
 
         attachment_ids = []
-        if files:
-            from core.services.attachments import attach_file
+        if files or nextcloud_refs:
+            from core.services.attachments import attach
 
-            for f in files:
-                attachment = attach_file(task, f, user)
-                attachment_ids.append(attachment.id)
+            created = attach(task, user, files=files or (), nextcloud_refs=nextcloud_refs or ())
+            attachment_ids = [attachment.id for attachment in created]
 
         TaskEvent.objects.create(
             task=task,

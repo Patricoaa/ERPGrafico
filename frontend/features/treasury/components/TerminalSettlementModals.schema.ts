@@ -64,10 +64,6 @@ export const commissionInvoiceSchema = z.object({
     month: z.string().min(1, "Elija el mes"),
     // 0 = aún sin elegir.
     fiscal_match_id: z.number().int().min(1, "Elija el DTE del RCV"),
-    document_attachment: z.custom<File | null>(
-        (v) => typeof File !== "undefined" && v instanceof File,
-        "Adjunte el DTE",
-    ),
 })
 
 export type CommissionInvoiceFormValues = z.infer<typeof commissionInvoiceSchema>
@@ -78,6 +74,5 @@ export function toCommissionInvoiceFormData(values: CommissionInvoiceFormValues)
     data.append("year", values.year)
     data.append("month", values.month)
     data.append("fiscal_match_id", String(values.fiscal_match_id))
-    if (values.document_attachment) data.append("document_attachment", values.document_attachment)
     return data
 }

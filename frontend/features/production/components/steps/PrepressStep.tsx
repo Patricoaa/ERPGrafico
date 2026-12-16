@@ -28,9 +28,9 @@ interface PrepressStepProps {
   headerActions?: ReactNode
   canComplete?: (task: WorkOrderTask) => boolean
   taskNotes?: Record<string | number, string>
-  taskFiles?: Record<string | number, File | null>
+  taskAttachments?: Record<string | number, AttachmentValue[]>
   onNoteChange?: (taskId: string | number, note: string) => void
-  onFileChange?: (taskId: string | number, file: File | null) => void
+  onAttachmentsChange?: (taskId: string | number, value: AttachmentValue[]) => void
 }
 
 /** Fila de una referencia (entidad del ERP o archivo de Nextcloud): se abre por su destino, no por `file`. */
@@ -88,7 +88,7 @@ function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: stri
 }
 
 /** The approval lives in the step's bottom panel; the body shows the design files and instructions. */
-export function PrepressStep({ order, stageData, actionable, onRefresh, headerActions, canComplete, taskNotes, taskFiles, onNoteChange, onFileChange }: PrepressStepProps) {
+export function PrepressStep({ order, stageData, actionable, onRefresh, headerActions, canComplete, taskNotes, taskAttachments, onNoteChange, onAttachmentsChange }: PrepressStepProps) {
   const { stepMode, setStepMode } = useWizardStore()
   const editing = stepMode === 'edit-in-place'
   const form = useForm({ resolver: zodResolver(schema) })
@@ -292,9 +292,9 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
         taskType="OT_PREPRESS_APPROVAL"
         canComplete={canComplete ?? (() => false)}
         taskNotes={taskNotes ?? {}}
-        taskFiles={taskFiles ?? {}}
+        taskAttachments={taskAttachments ?? {}}
         onNoteChange={onNoteChange ?? (() => {})}
-        onFileChange={onFileChange ?? (() => {})}
+        onAttachmentsChange={onAttachmentsChange ?? (() => {})}
       />
     </div>
   )

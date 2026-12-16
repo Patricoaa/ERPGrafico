@@ -9,6 +9,7 @@ import {
 } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 import { useApplyFiscalMatch } from "../hooks/useFiscalMatches"
 import { useInvoiceFiscalMatchCandidates } from "../hooks/useInvoiceFiscalMatchCandidates"
 import { FiscalMatchCandidateCard } from "./FiscalMatchCandidateCard"
@@ -28,6 +29,8 @@ export interface FiscalMatchPickerPanelProps {
     invoiceDisplayId?: string
     invoiceTotal?: string
     className?: string
+    /** Los candidatos hacen scroll dentro del panel (la barra de búsqueda queda fija). Para paneles dentro de un modal. */
+    scrollable?: boolean
     onSwitchToManual?: () => void
 }
 
@@ -39,6 +42,7 @@ export function FiscalMatchPickerPanel({
     invoiceDisplayId,
     invoiceTotal,
     className,
+    scrollable = false,
     onSwitchToManual,
 }: FiscalMatchPickerPanelProps) {
     const [q, setQ] = useState("")
@@ -126,7 +130,7 @@ export function FiscalMatchPickerPanel({
                         }
                     />
                 ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className={cn("grid gap-3 sm:grid-cols-2", scrollable && "max-h-72 overflow-y-auto pr-1")}>
                         {items.map((item) => {
                             const isSelected = selectedFiscalMatchId === item.fiscal_match_id
                             const blockingWarning = item.warnings?.find((w) => w.blocking)
