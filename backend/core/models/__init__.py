@@ -223,6 +223,14 @@ class NextcloudSettings(TimeStampedModel):
 
     enabled = models.BooleanField(_("Activo"), default=False)
     base_url = models.URLField(_("URL de Nextcloud"), max_length=255, blank=True)
+    public_url = models.URLField(
+        _("Dirección para abrir enlaces"),
+        max_length=255,
+        blank=True,
+        help_text=_(
+            "La que usan las personas y su cliente de escritorio. Vacío = la URL de Nextcloud."
+        ),
+    )
     username = models.CharField(_("Usuario de servicio"), max_length=150, blank=True)
     app_password_encrypted = models.TextField(_("Contraseña de aplicación (cifrada)"), blank=True)
     root_path = models.CharField(
@@ -250,6 +258,11 @@ class NextcloudSettings(TimeStampedModel):
         from core.cache import CACHE_KEY_NEXTCLOUD_SETTINGS, cached_singleton
 
         return cached_singleton(cls, CACHE_KEY_NEXTCLOUD_SETTINGS)
+
+    @property
+    def links_base_url(self) -> str:
+        """Servidor de los enlaces que abren las personas (el ERP habla con ``base_url``)."""
+        return (self.public_url or self.base_url).rstrip("/")
 
     @property
     def has_app_password(self) -> bool:

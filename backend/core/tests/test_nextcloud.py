@@ -148,6 +148,15 @@ class TestSettingsApi:
         res = _api(admin).patch(self.URL, {"enabled": True}, format="json")
         assert res.status_code == 400
 
+    def test_public_url_is_saved_and_must_be_a_url(self, user):
+        admin = _grant(user, "view_nextcloudsettings", "change_nextcloudsettings")
+        ok = _api(admin).patch(
+            self.URL, {"public_url": "http://192.168.1.135:30027"}, format="json"
+        )
+        assert ok.status_code == 200 and ok.data["public_url"] == "http://192.168.1.135:30027"
+        bad = _api(admin).patch(self.URL, {"public_url": "no es una url"}, format="json")
+        assert bad.status_code == 400
+
     def test_root_path_rejects_traversal(self, user):
         admin = _grant(user, "view_nextcloudsettings", "change_nextcloudsettings")
         res = _api(admin).patch(self.URL, {"root_path": "/a/../b"}, format="json")
@@ -185,6 +194,19 @@ class TestBrowseApi:
     def test_status_exposes_no_credentials(self, user, settings_row):
         res = _api(user).get("/api/core/nextcloud-settings/status/")
         assert res.data == {"enabled": True, "base_url": "http://nc.test:8080"}
+
+    def test_links_use_the_public_address_when_set(self, user, settings_row):
+        settings_row.public_url = "http://192.168.1.135:30027/"
+        settings_row.save()
+        res = _api(user).get("/api/core/nextcloud-settings/status/")
+        assert res.data == {"enabled": True, "base_url": "http://192.168.1.135:30027"}
+
+    def test_the_server_keeps_using_the_server_address(self, user, settings_row):
+        settings_row.public_url = "http://192.168.1.135:30027"
+        settings_row.save()
+        with patch("requests.request", return_value=_response(content=LISTING)) as req:
+            _api(user).get("/api/core/nextcloud-settings/browse/", {"path": "/"})
+        assert req.call_args.args[1].startswith("http://nc.test:8080/")
 
     def test_requires_authentication(self):
         assert APIClient().get("/api/core/nextcloud-settings/browse/").status_code in (401, 403)

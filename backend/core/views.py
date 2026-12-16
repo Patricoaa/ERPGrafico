@@ -528,10 +528,10 @@ class NextcloudSettingsViewSet(viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"])
     def status(self, request):
-        """Si hay integración activa y a qué servidor apuntan los enlaces (sin credenciales)."""
+        """Si hay integración activa y a qué servidor abren los enlaces (sin credenciales)."""
         obj = NextcloudSettings.get_solo()
         active = obj.enabled and bool(obj.base_url)
-        return Response({"enabled": active, "base_url": obj.base_url.rstrip("/") if active else ""})
+        return Response({"enabled": active, "base_url": obj.links_base_url if active else ""})
 
     @action(detail=False, methods=["post"])
     def test(self, request):

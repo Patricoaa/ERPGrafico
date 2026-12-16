@@ -4,6 +4,8 @@ import api from '@/lib/api'
 export interface NextcloudSettings {
     enabled: boolean
     base_url: string
+    /** Dirección que abren las personas y su cliente; vacío = `base_url`. */
+    public_url: string
     username: string
     has_app_password: boolean
     root_path: string

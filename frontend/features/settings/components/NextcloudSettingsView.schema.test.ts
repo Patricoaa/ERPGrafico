@@ -4,6 +4,7 @@ import { missingForActivation, nextcloudSettingsSchema, type NextcloudSettingsFo
 const base: NextcloudSettingsFormValues = {
     enabled: false,
     base_url: "http://nube.test:8080",
+    public_url: "",
     username: "erp",
     root_path: "/Trabajos",
     app_password: "",
@@ -18,6 +19,11 @@ describe("nextcloudSettingsSchema", () => {
     it("exige http:// o https:// en la dirección", () => {
         expect(nextcloudSettingsSchema.safeParse({ ...base, base_url: "nube.test" }).success).toBe(false)
         expect(nextcloudSettingsSchema.safeParse({ ...base, base_url: "file:///etc" }).success).toBe(false)
+    })
+
+    it("valida la dirección para abrir enlaces solo si se indica", () => {
+        expect(nextcloudSettingsSchema.safeParse({ ...base, public_url: "http://192.168.1.135:30027" }).success).toBe(true)
+        expect(nextcloudSettingsSchema.safeParse({ ...base, public_url: "192.168.1.135" }).success).toBe(false)
     })
 
     it("rechaza «..» en la carpeta raíz", () => {
