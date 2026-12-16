@@ -511,7 +511,11 @@ class WorkOrderSerializer(serializers.ModelSerializer):
         tasks = list(obj.tasks.all())
         # Sort in Python to avoid hitting the DB (since tasks are prefetched)
         tasks.sort(key=lambda t: t.created_at)
-        return TaskSerializer(tasks, many=True).data
+        data = TaskSerializer(tasks, many=True).data
+        # Only here: the OT is already loaded, the inbox would need a query per task.
+        for task, item in zip(tasks, data, strict=True):
+            item["requirements"] = obj.approval_requirements(task.task_type)
+        return data
 
     class Meta:
         model = WorkOrder

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
-import { Eye, Factory, FileText, Plus, Keyboard, Printer, Link2 } from 'lucide-react'
+import { ClipboardCheck, Eye, Factory, FileText, Plus, Keyboard, Printer, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 import {
@@ -36,7 +36,7 @@ import { WizardProcessSidebar } from './WizardProcessSidebar'
 import { WizardStageActions } from './WizardStageActions'
 import { MobileStageDrawer } from './MobileStageDrawer'
 import { WizardStickyFooter } from './WizardStickyFooter'
-import { WizardRightSidebar, WizardDraftSidebar } from './WizardRightSidebar'
+import { WizardRightSidebar, WizardDraftSidebar, ApprovalContent } from './WizardRightSidebar'
 import {
   MaterialAssignmentStep,
   MaterialApprovalStep,
@@ -50,7 +50,7 @@ import {
 } from './steps'
 import {
   useWizardStore, useWizardStoreApi, createWizardStore, WizardStoreContext,
-  selectPendingTasks, unmetRequirements,
+  selectPendingTasks, unmetRequirements, isBlockedApproval,
 } from './WorkOrderWizardStore'
 import type { WorkOrder, WorkOrderMaterial, WorkOrderStage, WorkOrderTask, WizardMode } from '../types'
 import type { WorkOrderInitialData } from '@/types/forms'
@@ -324,7 +324,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
 
   const canUserCompleteTask = (task: WorkOrderTask): boolean => {
     if (!user) return false
-    if (task.status === 'REJECTED') return false
+    if (isBlockedApproval(task)) return false
     const latestReopenId = (task.events_data ?? [])
       .filter((event) => event.action === 'REOPENED')
       .reduce((latest, event) => Math.max(latest, event.id), 0)
@@ -358,9 +358,16 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
   const approvalBlockedReason = useMemo(() => {
     if (!isViewingCurrentStage) return undefined
     return pendingTasks
-      .flatMap((t) => unmetRequirements(t, taskAttachments, taskConfirmations).map((key) => t.requirements?.[key]))
+      .flatMap((t) => unmetRequirements(t, taskNotes, taskAttachments, taskConfirmations).map((key) => t.requirements?.[key]))
       .find(Boolean) as string | undefined
-  }, [isViewingCurrentStage, pendingTasks, taskAttachments, taskConfirmations])
+  }, [isViewingCurrentStage, pendingTasks, taskNotes, taskAttachments, taskConfirmations])
+
+  // The current stage is waiting for an approval: the panel shows up on its own.
+  const needsApproval = isViewingCurrentStage && !isTerminalOrder && pendingTasks.length > 0
+  const [approvalRailDismissedStage, setApprovalRailDismissedStage] = useState<string | null>(null)
+  const forceRailOpen = needsApproval && approvalRailDismissedStage !== currentStageId
+  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false)
+  const [isRestartApprovalOpen, setIsRestartApprovalOpen] = useState(false)
 
   // Actions rendered inside each step's StepHeader.rightContent — view/edit toggle and reopen.
   const stageHeaderActions = useMemo((): ReactNode => {
@@ -491,7 +498,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
 
     // Pre-flight: reject immediately if any mandatory field is still empty.
     for (const t of toApprove) {
-      const unmet = unmetRequirements(t, freshAttachments, freshConfs)
+      const unmet = unmetRequirements(t, freshNotes, freshAttachments, freshConfs)
       if (unmet.length > 0) {
         toast.error(t.requirements?.[unmet[0]] ?? 'Complete todos los campos requeridos de aprobación.')
         return false
@@ -772,6 +779,15 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                 />
               </div>
 
+              {/* Below lg there is no right rail: the approval opens from here */}
+              {needsApproval && (
+                <div className="flex justify-end pt-1 lg:hidden">
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setIsApprovalModalOpen(true)}>
+                    <ClipboardCheck className="h-3.5 w-3.5" />Aprobación pendiente
+                  </Button>
+                </div>
+              )}
+
               {/* Header actions for workflow stages — rendered OUTSIDE the masked zone so
                   pointer-events-none on the content div never blocks these buttons. */}
               {stageHeaderActions
@@ -921,11 +937,6 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                           stageData={stageData}
                           actionable={isViewingCurrentStage && !isTerminalOrder}
                           onRefresh={fetchOrder}
-                          canComplete={canUserCompleteTask}
-                          taskNotes={taskNotes}
-                          taskAttachments={taskAttachments}
-                          onNoteChange={setTaskNote}
-                          onAttachmentsChange={setTaskAttachments}
                         />
                       )}
                       {currentStageId === 'PRESS' && (
@@ -1003,8 +1014,13 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                 onNoteChange={setTaskNote}
                 onAttachmentsChange={setTaskAttachments}
                 onConfirmationChange={setTaskConfirmation}
-                collapsed={rightRailCollapsed}
-                onToggleCollapse={toggleRightRail}
+                collapsed={rightRailCollapsed && !forceRailOpen}
+                onToggleCollapse={() => {
+                  if (!forceRailOpen) { toggleRightRail(); return }
+                  setApprovalRailDismissedStage(currentStageId as string)
+                  if (!rightRailCollapsed) toggleRightRail()
+                }}
+                onRestart={() => setIsRestartApprovalOpen(true)}
               />
             ) : currentStageId === 'MFG_CONFIG' ? (
               <WizardDraftSidebar />
@@ -1013,6 +1029,42 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
           rightRailRaw
         />
       </Drawer>
+
+      <BaseModal
+        asDialog
+        open={isApprovalModalOpen && needsApproval}
+        onOpenChange={setIsApprovalModalOpen}
+        icon={ClipboardCheck}
+        title="Aprobación"
+        description="Completa lo que pide la etapa y avanza con «Siguiente»."
+        size="sm"
+      >
+        <ApprovalContent
+          pending={pendingTasks}
+          actionable
+          canComplete={canUserCompleteTask}
+          taskNotes={taskNotes}
+          taskAttachments={taskAttachments}
+          taskConfirmations={taskConfirmations}
+          onNoteChange={setTaskNote}
+          onAttachmentsChange={setTaskAttachments}
+          onConfirmationChange={setTaskConfirmation}
+          onRestart={() => { setIsApprovalModalOpen(false); setIsRestartApprovalOpen(true) }}
+        />
+      </BaseModal>
+
+      <ActionConfirmModal
+        open={isRestartApprovalOpen}
+        onOpenChange={setIsRestartApprovalOpen}
+        title="Reiniciar aprobación"
+        variant="warning"
+        requireReason
+        reasonLabel="Motivo"
+        reasonPlaceholder="Ej.: se corrigió lo observado"
+        confirmText="Reiniciar"
+        description="La aprobación de esta etapa vuelve a quedar pendiente. El rechazo anterior se conserva en el historial."
+        onConfirm={async (reason) => { await mutations.restartApproval(reason ?? '') }}
+      />
 
       {/* PO Preview */}
       <BaseModal

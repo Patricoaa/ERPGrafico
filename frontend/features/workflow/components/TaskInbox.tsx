@@ -56,6 +56,9 @@ const TASK_TYPE_LABELS: Record<string, string> = {
 // Rectification requires entering actual production quantities inside the OT wizard
 const REQUIRES_DOC_OPEN = new Set(['OT_RECTIFICATION_APPROVAL'])
 
+// Approving an OT stage may demand a comment and evidence, which only the wizard collects
+const isWorkOrderApproval = (task: Task) => /^OT_.*_APPROVAL$/.test(task.task_type)
+
 function requiresDocumentOpen(task: Task): boolean {
     return REQUIRES_DOC_OPEN.has(task.task_type)
 }
@@ -540,14 +543,18 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                                     >
                                         Rechazar
                                     </Button>
-                                    <Button
-                                        size="sm"
-                                        className="flex-1 text-3xs h-control-xs px-2 bg-success/90 hover:bg-success text-success-foreground font-semibold rounded-sm uppercase tracking-wide"
-                                        onClick={(e) => handleApprovalAction(e, task, 'APPROVE')}
-                                        disabled={actioningTask === task.id}
-                                    >
-                                        Aprobar
-                                    </Button>
+                                    {isWorkOrderApproval(task) ? (
+                                        <p className="text-2xs text-muted-foreground/55 flex-1 italic">Abre la OT para aprobar.</p>
+                                    ) : (
+                                        <Button
+                                            size="sm"
+                                            className="flex-1 text-3xs h-control-xs px-2 bg-success/90 hover:bg-success text-success-foreground font-semibold rounded-sm uppercase tracking-wide"
+                                            onClick={(e) => handleApprovalAction(e, task, 'APPROVE')}
+                                            disabled={actioningTask === task.id}
+                                        >
+                                            Aprobar
+                                        </Button>
+                                    )}
                                 </>
                             )}
                             {forceOpenDoc && isActive && (

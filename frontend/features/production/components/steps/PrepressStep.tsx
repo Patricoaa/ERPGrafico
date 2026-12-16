@@ -16,8 +16,7 @@ import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
 import { StageEditActions } from '../StageEditActions'
 import { toast } from 'sonner'
-import type { WorkOrder, ProductionAttachment, WorkOrderTask } from '../../types'
-import { ApprovalTaskListPanel } from './ApprovalTaskListPanel'
+import type { WorkOrder, ProductionAttachment } from '../../types'
 
 const schema = z.object({})
 
@@ -27,11 +26,6 @@ interface PrepressStepProps {
   actionable?: boolean
   onRefresh?: () => void
   headerActions?: ReactNode
-  canComplete?: (task: WorkOrderTask) => boolean
-  taskNotes?: Record<string | number, string>
-  taskAttachments?: Record<string | number, AttachmentValue[]>
-  onNoteChange?: (taskId: string | number, note: string) => void
-  onAttachmentsChange?: (taskId: string | number, value: AttachmentValue[]) => void
 }
 
 /** Fila de una referencia (entidad del ERP o archivo de Nextcloud): se abre por su destino, no por `file`. */
@@ -88,10 +82,12 @@ function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: stri
   )
 }
 
-/** The approval lives in the step's bottom panel; the body shows the design files and instructions. */
-export function PrepressStep({ order, stageData, actionable, onRefresh, headerActions, canComplete, taskNotes, taskAttachments, onNoteChange, onAttachmentsChange }: PrepressStepProps) {
+/** The approval lives in the side panel; the body shows the design files and instructions. */
+export function PrepressStep({ order, stageData, actionable, onRefresh, headerActions }: PrepressStepProps) {
   const { stepMode, setStepMode } = useWizardStore()
   const editing = stepMode === 'edit-in-place'
+  // The server freezes the design requirement once Pre-Press starts.
+  const designLocked = !['MATERIAL_ASSIGNMENT', 'MATERIAL_APPROVAL', 'OUTSOURCING_ASSIGNMENT'].includes(order.current_stage ?? '')
   const form = useForm({ resolver: zodResolver(schema) })
   const [saving, setSaving] = useState(false)
 
@@ -189,7 +185,10 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
             <FormStack>
               <LabeledSwitch
                 label="Diseño requerido"
-                description="El cliente debe aprobar el diseño antes de avanzar."
+                description={designLocked
+                  ? "Se define antes de iniciar la Pre-Impresión."
+                  : "Exige comentario y adjunto para aprobar la Pre-Impresión."}
+                disabled={designLocked}
                 checked={designNeeded}
                 onCheckedChange={setDesignNeeded}
                 color="info"
@@ -268,7 +267,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
           <div>
             <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Diseño</dt>
             <dd className={cn('mt-0.5', stageData?.design_needed && 'font-medium text-warning-text')}>
-              {stageData?.design_needed ? 'Requerido · el cliente debe aprobarlo' : 'No requerido'}
+              {stageData?.design_needed ? 'Requerido · se aprueba con comentario y adjunto' : 'No requerido'}
             </dd>
           </div>
           <div>
@@ -288,16 +287,6 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
 
       <FileGroup icon={Package} title="Archivos del checkout (compra)" files={checkoutFiles} />
       <FileGroup icon={Layers} title="Archivos de diseño y adjuntos de la OT" files={(order.attachments ?? [])} />
-
-      <ApprovalTaskListPanel
-        tasks={order.workflow_tasks ?? []}
-        taskType="OT_PREPRESS_APPROVAL"
-        canComplete={canComplete ?? (() => false)}
-        taskNotes={taskNotes ?? {}}
-        taskAttachments={taskAttachments ?? {}}
-        onNoteChange={onNoteChange ?? (() => {})}
-        onAttachmentsChange={onAttachmentsChange ?? (() => {})}
-      />
     </div>
   )
 }

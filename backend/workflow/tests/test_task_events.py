@@ -122,19 +122,19 @@ def test_design_approval_requires_confirmation_and_evidence(env):
         assigned_to=env["user"],
     )
 
-    with pytest.raises(ValueError, match="cliente aprobó el diseño"):
+    with pytest.raises(ValueError, match="comentario"):
         WorkflowService.complete_task(task, env["user"], files=[SimpleUploadedFile("ok.pdf", b"x")])
     with pytest.raises(ValueError, match="evidencia"):
-        WorkflowService.complete_task(task, env["user"], confirmations={"design_approved": True})
+        WorkflowService.complete_task(task, env["user"], notes="Aprobado por correo")
 
     WorkflowService.complete_task(
         task,
         env["user"],
-        confirmations={"design_approved": True},
+        notes="Aprobado por correo",
         files=[SimpleUploadedFile("ok.pdf", b"x")],
     )
     event = TaskEvent.objects.get(task=task)
-    assert event.confirmations == {"design_approved": True}
+    assert event.notes == "Aprobado por correo"
     assert len(event.attachment_ids) == 1
 
 
