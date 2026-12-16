@@ -6,8 +6,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from core.models import Attachment
 from core.prefix_registry import EntityPrefix
+from core.services.attachments import attach_file
 from inventory.models import Product, UoM, Warehouse
 from purchasing.models import PurchaseLine, PurchaseOrder
 from workflow.models import Task
@@ -403,24 +403,11 @@ class WorkOrderService:
 
     @staticmethod
     def _attach_creation_files(work_order, parsed_files, user=None):
-        content_type = ContentType.objects.get_for_model(work_order)
         for design_file in parsed_files.get("design", []):
-            Attachment.objects.create(
-                file=design_file,
-                original_filename=design_file.name,
-                content_type=content_type,
-                object_id=work_order.id,
-                user=user,
-            )
+            attach_file(work_order, design_file, user)
         approval_file = parsed_files.get("approval")
         if approval_file:
-            Attachment.objects.create(
-                file=approval_file,
-                original_filename=approval_file.name,
-                content_type=content_type,
-                object_id=work_order.id,
-                user=user,
-            )
+            attach_file(work_order, approval_file, user)
             work_order.stage_data = {
                 **(work_order.stage_data or {}),
                 "approval_attachment": approval_file.name,
@@ -806,8 +793,6 @@ class WorkOrderService:
         if files:
             from core.validators import validate_file_extension, validate_file_size
 
-            content_type = ContentType.objects.get_for_model(work_order)
-
             for field_name, file_obj in files.items():
                 # Validate file before creating attachment
                 try:
@@ -817,13 +802,7 @@ class WorkOrderService:
                     raise ValidationError(f"Archivo '{file_obj.name}': {str(err)}") from err
 
                 # Create attachment after validation
-                Attachment.objects.create(
-                    file=file_obj,
-                    original_filename=file_obj.name,
-                    content_type=content_type,
-                    object_id=work_order.id,
-                    user=user,
-                )
+                attach_file(work_order, file_obj, user)
 
                 # Fix: Update stage_data if it's the approval file (or design)
                 # We assume 'approval_attachment' key from frontend form data maps here
@@ -2221,29 +2200,15 @@ class WorkOrderService:
         if not files:
             return
 
-        content_type = ContentType.objects.get_for_model(work_order)
-
         # 1. Design Files (design_file_0, design_file_1, etc.)
         for key, file_obj in files.items():
             if key.startswith("design_file_"):
-                Attachment.objects.create(
-                    file=file_obj,
-                    original_filename=file_obj.name,
-                    content_type=content_type,
-                    object_id=work_order.id,
-                    user=user,
-                )
+                attach_file(work_order, file_obj, user)
 
         # 2. Approval File
         approval_file = files.get("approval_file")
         if approval_file:
-            Attachment.objects.create(
-                file=approval_file,
-                original_filename=approval_file.name,
-                content_type=content_type,
-                object_id=work_order.id,
-                user=user,
-            )
+            attach_file(work_order, approval_file, user)
             if not work_order.stage_data:
                 work_order.stage_data = {}
             work_order.stage_data["approval_attachment"] = approval_file.name
@@ -2252,13 +2217,7 @@ class WorkOrderService:
         # 3. Final Photo
         final_photo = files.get("final_photo")
         if final_photo:
-            Attachment.objects.create(
-                file=final_photo,
-                original_filename=f"[final_photo] {final_photo.name}",
-                content_type=content_type,
-                object_id=work_order.id,
-                user=user,
-            )
+            attach_file(work_order, final_photo, user, filename=f"[final_photo] {final_photo.name}")
             if not work_order.stage_data:
                 work_order.stage_data = {}
             work_order.stage_data["final_photo"] = final_photo.name

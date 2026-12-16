@@ -70,12 +70,15 @@ def validate_files(files: Sequence[UploadedFile]) -> None:
             raise ValidationError({"files": f"{f.name}: {' '.join(exc.messages)}"}) from exc
 
 
-def attach_file(owner: models.Model, file: UploadedFile, user: User | None) -> Attachment:
+def attach_file(
+    owner: models.Model, file: UploadedFile, user: User | None, *, filename: str | None = None
+) -> Attachment:
+    """Archivo subido. ``filename`` reemplaza el nombre mostrado (p. ej. con una etiqueta)."""
     return Attachment.objects.create(
         kind=Attachment.Kind.FILE,
         content_object=owner,
         file=file,
-        original_filename=file.name[:_NAME_LIMIT],
+        original_filename=(filename or file.name)[:_NAME_LIMIT],
         user=user,
         file_size=file.size,
         mime_type=(file.content_type or "")[:100] or None,

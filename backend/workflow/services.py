@@ -327,19 +327,10 @@ class WorkflowService:
 
         attachment_ids = []
         if files:
-            from django.contrib.contenttypes.models import ContentType
+            from core.services.attachments import attach_file
 
-            from core.models import Attachment
-
-            task_ct = ContentType.objects.get_for_model(Task)
             for f in files:
-                attachment = Attachment.objects.create(
-                    file=f,
-                    original_filename=f.name,
-                    content_type=task_ct,
-                    object_id=task.id,
-                    user=user,
-                )
+                attachment = attach_file(task, f, user)
                 attachment_ids.append(attachment.id)
 
         TaskEvent.objects.create(
