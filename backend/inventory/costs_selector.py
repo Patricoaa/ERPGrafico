@@ -185,15 +185,38 @@ def _bom_payload(bom: dict, start: date | None) -> dict:
 HISTORY_START = date(1900, 1, 1)
 
 
-def _work_orders(product: Product, date_from: date | None, date_to: date) -> list[dict]:
-    """Órdenes terminadas con costo real, desde el mismo cálculo que ``production-performance``."""
+def _real_materials(orders: list[dict]) -> list[dict]:
+    """Aporte de cada material al costo real unitario promedio: costo y cantidad de todas las órdenes ÷ sus unidades."""
+    units = sum(o["qty"] for o in orders)
+    acc: dict[int, dict] = {}
+    for o in orders:
+        for m in o["materials"]:
+            entry = acc.setdefault(m["component_id"], {
+                "component_id": m["component_id"], "name": m["name"], "uom": m["uom"], "qty": 0.0, "cost": 0.0, "orders": 0,
+            })
+            entry["qty"] += m["consumed_qty"]
+            entry["cost"] += m["real_cost"]
+            entry["orders"] += 1
+    total = sum(e["cost"] for e in acc.values())
+    rows = [
+        {
+            "component_id": e["component_id"], "name": e["name"], "uom": e["uom"], "orders": e["orders"],
+            "qty_per_unit": e["qty"] / units, "unit_cost": e["cost"] / e["qty"] if e["qty"] else 0.0,
+            "cost": e["cost"] / units, "share_pct": e["cost"] / total * 100 if total else 0.0,
+        }
+        for e in acc.values() if units
+    ]
+    return sorted(rows, key=lambda r: -r["cost"])
+
+
+def _work_orders(product: Product, date_from: date | None, date_to: date) -> tuple[list[dict], list[dict]]:
+    """Órdenes terminadas con costo real y aporte de cada material, desde el mismo cálculo que ``production-performance``."""
     from .production_performance_selector import ProductionPerformanceSelector
 
     perf = ProductionPerformanceSelector.get_performance(product, date_from or HISTORY_START, date_to)
     rows = []
-    for o in perf["orders"]:
-        if o["real_cost"] is None or not o["qty"] or not o["date"]:
-            continue
+    costed = [o for o in perf["orders"] if o["real_cost"] is not None and o["qty"] and o["date"]]
+    for o in costed:
         unit_real = o["real_cost"] / o["qty"]
         unit_bom = o["planned_cost"] / o["qty"] if o["planned_cost"] else None
         rows.append({
@@ -205,7 +228,7 @@ def _work_orders(product: Product, date_from: date | None, date_to: date) -> lis
             "unit_bom_cost": unit_bom,
             "deviation_pct": _pct_change(unit_real, unit_bom),
         })
-    return sorted(rows, key=lambda r: (r["date"], r["id"]))
+    return sorted(rows, key=lambda r: (r["date"], r["id"])), _real_materials(costed)
 
 
 class CostsSelector:
@@ -226,7 +249,7 @@ class CostsSelector:
         receipts = _receipts(product_ids, to_base)
         manufactured = mode.startswith("manufactured")
         bom = _bom(product, to_base) if manufactured else None
-        work_orders = _work_orders(product, params.date_from, date_to) if manufactured else []
+        work_orders, real_materials = _work_orders(product, params.date_from, date_to) if manufactured else ([], [])
         in_range = [r for r in receipts if (not params.date_from or r["date"] >= params.date_from) and r["date"] <= date_to]
 
         range_from = params.date_from or (history[0][0] if history else date_to)
@@ -305,4 +328,5 @@ class CostsSelector:
             },
             "bom": _bom_payload(bom, params.date_from) if bom else None,
             "work_orders": work_orders,
+            "real_materials": real_materials,
         }

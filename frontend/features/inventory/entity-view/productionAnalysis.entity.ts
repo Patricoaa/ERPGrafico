@@ -16,26 +16,39 @@ export const madeMaterialsViews = madeMaterialsEntity.views({
     table: { columns: ["name", "planned", "consumed", "deviation", "deviationPct"], primary: "name" },
 })
 
-/** Finished order row; `status` says «Rectificada» when the order was reworked. */
+/**
+ * Finished order as a tree row: the root is the order, its children are each material's real
+ * consumption against the order's plan. `status` says «Rectificada» when the order was reworked.
+ */
 export interface MadeOrderRow {
-    number: string
-    date: string
-    units: number
+    key: string
+    label: string
+    date: string | null
+    units: number | null
     status: string
+    planned: number | null
+    consumed: number | null
+    deviation: number | null
+    children: MadeOrderRow[]
 }
 
 export const madeOrdersEntity = defineEntity<MadeOrderRow>()((f) => ({
     title: "Órdenes terminadas",
+    rowId: (r) => r.key,
+    tree: { children: (r) => r.children, defaultExpanded: false },
     fields: {
-        number: f.text("number", { label: "Orden" }),
+        label: f.text("label", { label: "Orden" }),
         date: f.date("date", { label: "Terminada" }),
         units: f.number("units", { label: "Unidades", decimals: 0 }),
+        planned: f.number("planned", { label: "Planificado", decimals: 2 }),
+        consumed: f.number("consumed", { label: "Consumido", decimals: 2 }),
+        deviation: f.number("deviation", { label: "Diferencia", decimals: 2 }),
         status: f.text("status", { label: "Estado", tone: "secondary" }),
     },
 }))
 
 export const madeOrdersViews = madeOrdersEntity.views({
-    table: { columns: ["number", "date", "units", "status"], primary: "number" },
+    table: { columns: ["label", "date", "units", "planned", "consumed", "deviation", "status"], primary: "label" },
 })
 
 export const inputByProductEntity = defineEntity<InputByProduct>()((f) => ({

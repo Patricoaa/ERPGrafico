@@ -336,3 +336,26 @@ def test_last_weighted_point_is_todays_cost(env):
     _cost_history(env["product"], (date(2026, 3, 1), "120"))
     last = _costs(env, date_to=date(2026, 3, 1))["series"][-1]
     assert last["weighted_cost"] == pytest.approx(120.0)
+
+
+def test_real_materials_average_contribution_across_orders(env):
+    _bom_with(env, [(_component(env), "1", env["uom"], None)])
+    from inventory.tests.test_production_performance_selector import _consume, _ot
+
+    paper = _component(env, "Papel", "10")
+    ink = _component(env, "Tinta", "40")
+    for units, paper_qty, ink_qty in (("10", "10", "5"), ("10", "30", "5")):
+        wo = _ot(env, qty=units, finished_on=datetime(2026, 3, 10, 12, tzinfo=timezone.utc))
+        _consume(env, wo, paper, paper_qty, cost="10")
+        _consume(env, wo, ink, ink_qty, cost="40")
+    rows = {m["name"]: m for m in _costs(env)["real_materials"]}
+    # 20 units made: paper 40 × 10 = 400 → 20 per unit; ink 10 × 40 = 400 → 20 per unit.
+    assert rows["Papel"]["cost"] == pytest.approx(20.0)
+    assert rows["Papel"]["qty_per_unit"] == pytest.approx(2.0)
+    assert rows["Papel"]["unit_cost"] == pytest.approx(10.0)
+    assert rows["Tinta"]["share_pct"] == pytest.approx(50.0)
+    assert rows["Papel"]["orders"] == 2
+
+
+def test_real_materials_empty_for_purchased(env):
+    assert _costs(env)["real_materials"] == []

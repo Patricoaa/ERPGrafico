@@ -4,6 +4,8 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
+from core.prefix_registry import EntityPrefix, fmt_seq_num
+
 from .models import Product
 from .pricing_selector import _period_start
 from .production_performance_selector import ProductionPerformanceSelector
@@ -43,11 +45,22 @@ def _finished_orders(product: Product, start: date | None, end: date) -> tuple[l
     """Órdenes terminadas (con fecha) y materiales del rango, del mismo cálculo que ``production-performance``."""
     perf = ProductionPerformanceSelector.get_performance(product, start or HISTORY_START, end)
     orders = [
-        {"id": o["id"], "number": o["number"], "day": date.fromisoformat(o["date"]), "units": o["qty"],
-         "orders": 1.0, "rectified": o["rectified"]}
+        {"id": o["id"], "number": f"{EntityPrefix.WORK_ORDER}-{fmt_seq_num(o['number'])}",
+         "day": date.fromisoformat(o["date"]), "units": o["qty"], "orders": 1.0, "rectified": o["rectified"],
+         "materials": o["materials"]}
         for o in perf["orders"] if o["date"]
     ]
     return orders, perf["materials"]
+
+
+def _material_row(m: dict) -> dict:
+    """Consumo de una orden contra su plan; la diferencia sale de las dos cantidades."""
+    planned, consumed = m["planned_qty"], m["consumed_qty"]
+    return {
+        "component_id": m["component_id"], "name": m["name"], "planned_qty": planned, "consumed_qty": consumed,
+        "deviation_qty": consumed - planned,
+        "deviation_pct": (consumed - planned) / planned * 100 if planned else None,
+    }
 
 
 def _made(product: Product, params: ProductionAnalysisParams, date_to: date) -> dict:
@@ -63,12 +76,7 @@ def _made(product: Product, params: ProductionAnalysisParams, date_to: date) -> 
     rectified = sum(1 for o in orders if o["rectified"])
     rows = []
     for m in materials:
-        planned, consumed = m["planned_qty"], m["consumed_qty"]
-        rows.append({
-            "component_id": m["component_id"], "name": m["name"], "planned_qty": planned, "consumed_qty": consumed,
-            "deviation_qty": consumed - planned,
-            "deviation_pct": (consumed - planned) / planned * 100 if planned else None,
-        })
+        rows.append(_material_row(m))
     rows.sort(key=lambda r: -abs(r["deviation_qty"]))
     return {
         "kpis": {
@@ -86,7 +94,8 @@ def _made(product: Product, params: ProductionAnalysisParams, date_to: date) -> 
         },
         "materials": rows,
         "orders": [
-            {"id": o["id"], "number": o["number"], "date": o["day"].isoformat(), "units": o["units"], "rectified": o["rectified"]}
+            {"id": o["id"], "number": o["number"], "date": o["day"].isoformat(), "units": o["units"], "rectified": o["rectified"],
+             "materials": [_material_row(m) for m in o["materials"]]}
             for o in sorted(orders, key=lambda o: (o["day"], o["id"]))
         ],
     }

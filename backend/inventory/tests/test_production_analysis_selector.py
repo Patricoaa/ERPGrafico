@@ -104,12 +104,30 @@ def test_made_materials_quantity_deviation(env):
     assert "real_cost" not in material
 
 
+def test_made_order_materials_plan_survives_rectification(env):
+    """Rectification overwrites the planned quantity; the order keeps showing the original plan."""
+    _manufactured(env)
+    wo = _finished(env, "10", rectified=True)
+    paper = _component(env, "Papel", "50")
+    material = _material(wo, paper, "12", "50", env["uom"])
+    wo.stage_data = {**wo.stage_data, "rectification_snapshot": {
+        "materials": {str(material.pk): {"quantity_planned": "10.0000", "unit_price": "0"}},
+    }}
+    wo.save(update_fields=["stage_data"])
+    _consume(env, wo, paper, "12", cost="50")
+    detail = _analysis(env)["made"]["orders"][0]["materials"]
+    assert [(m["name"], m["planned_qty"], m["consumed_qty"], m["deviation_qty"]) for m in detail] == [
+        ("Papel", 10.0, 12.0, 2.0)
+    ]
+    assert detail[0]["deviation_pct"] == pytest.approx(20.0)
+
+
 def test_made_orders_list_with_rectified(env):
     _manufactured(env)
     wo = _finished(env, "4", rectified=True)
     orders = _analysis(env)["made"]["orders"]
     assert orders == [
-        {"id": wo.id, "number": wo.number, "date": "2026-03-10", "units": 4.0, "rectified": True}
+        {"id": wo.id, "number": wo.display_id, "date": "2026-03-10", "units": 4.0, "rectified": True, "materials": []}
     ]
 
 

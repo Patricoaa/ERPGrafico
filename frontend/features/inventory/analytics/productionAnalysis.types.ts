@@ -57,10 +57,13 @@ export interface MadeMaterial {
 
 export interface MadeOrder {
     id: number
+    /** Work order number with its prefix (e.g. `OT-0012`). */
     number: string
     date: string
     units: number
     rectified: boolean
+    /** Real consumption against the order's original plan (before any rectification). */
+    materials: MadeMaterial[]
 }
 
 export interface ProductionMade {

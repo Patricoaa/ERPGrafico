@@ -19,6 +19,7 @@ const EMPTY: ProductCosts = {
     purchases: { min: null, max: null, avg: null, count: 0, items: [] },
     bom: null,
     work_orders: [],
+    real_materials: [],
 }
 const PARAMS: CostsParams = { granularity: "month", date_from: "2026-01-01" }
 

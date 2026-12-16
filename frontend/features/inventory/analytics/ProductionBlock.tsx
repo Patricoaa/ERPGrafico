@@ -53,7 +53,14 @@ function ProductionBody({ data }: { data: ProductProductionAnalysis }) {
     const { made, input } = data
     const pagination = { pagination: { mode: "none" as const } }
     const orderRows = useMemo<MadeOrderRow[]>(
-        () => (made?.orders ?? []).map((o) => ({ number: o.number, date: o.date, units: o.units, status: o.rectified ? "Rectificada" : "" })),
+        () => (made?.orders ?? []).map((o) => ({
+            key: `order-${o.id}`, label: o.number, date: o.date, units: o.units, status: o.rectified ? "Rectificada" : "",
+            planned: null, consumed: null, deviation: null,
+            children: o.materials.map((m) => ({
+                key: `order-${o.id}-${m.component_id}`, label: m.name, date: null, units: null, status: "",
+                planned: m.planned_qty, consumed: m.consumed_qty, deviation: m.deviation_qty, children: [],
+            })),
+        })),
         [made],
     )
     const materialsCollection = useEntityCollection(madeMaterialsEntity, { rows: made?.materials ?? [] }, pagination)
@@ -116,7 +123,7 @@ function ProductionBody({ data }: { data: ProductProductionAnalysis }) {
                     <Collection.Root collection={ordersCollection}>
                         <Collection.View frame="card" table={madeOrdersViews.table} emptyTitle="Sin órdenes" emptyDescription="No hay órdenes terminadas en el periodo." />
                     </Collection.Root>
-                ))
+                ), "Despliega una orden para ver el consumo real de cada insumo contra su plan original.")
             case "input_chart":
                 return <ChartSection key="input_chart" title="Consumo como insumo por periodo" label="Consumo por periodo">{chart(inputLines, "Consumo como insumo por periodo, con el período anterior superpuesto")}</ChartSection>
             case "by_product":

@@ -17,7 +17,7 @@ export interface CostsComposition {
     hero: { label: string; value: number | null }
     secondary: Array<"bom_today" | "last_purchase">
     findings: CostsFinding[]
-    sections: Array<"chart" | "bom" | "work_orders" | "purchases">
+    sections: Array<"chart" | "bom" | "real_materials" | "work_orders" | "purchases">
 }
 
 function hero(data: ProductCosts): CostsComposition["hero"] {
@@ -75,7 +75,9 @@ export function composeCosts(data: ProductCosts): CostsComposition {
     const hasPoint = data.series.some((p) =>
         [p.weighted_cost, p.bom_cost, p.purchase_avg, p.real_avg].some((v) => v !== null))
     if (hasPoint) sections.push("chart")
-    if (data.bom && data.bom.lines.length > 0) sections.push("bom")
+    // The recipe-by-order detail lives in Production: with finished orders, show what the orders really used.
+    if (data.real_materials.length > 0) sections.push("real_materials")
+    else if (data.bom && data.bom.lines.length > 0) sections.push("bom")
     if (data.work_orders.length > 0) sections.push("work_orders")
     if (data.mode === "purchased" && data.purchases.items.length > 0) sections.push("purchases")
     return { hero: hero(data), secondary: secondary(data), findings: findings(data), sections }

@@ -92,6 +92,22 @@ class ProductionPerformanceSelector:
             )
         }
 
+        # Real consumption of each stock component in each order (the per-order detail of the figures above).
+        consumed_by_order_component = {
+            (row["work_order_id"], row["product_id"]): row
+            for row in ProductionConsumption.objects.filter(work_order_id__in=ids)
+            .values("work_order_id", "product_id", "product__name", "product__uom__name")
+            .annotate(
+                qty=Sum(_f("quantity")),
+                real=Sum(_f("quantity") * Coalesce(_f("stock_move__unit_cost"), _f("product__cost_price"))),
+            )
+        }
+        # Rectification overwrites the planned quantities; the first rectification keeps the originals here.
+        plan_snapshots = {
+            o["id"]: ((o["stage_data"] or {}).get("rectification_snapshot") or {}).get("materials") or {}
+            for o in orders
+        }
+
         uoms = {u.id: u for u in UoM.objects.all()}
         failed_conversion: set[int] = set()
 
@@ -108,26 +124,54 @@ class ProductionPerformanceSelector:
         service_real_by_order: dict[int, float] = defaultdict(float)
         planned_by_component: dict[int, dict] = defaultdict(lambda: {"qty": 0.0, "cost": 0.0, "name": ""})
         service_real_by_component: dict[int, dict] = defaultdict(lambda: {"qty": 0.0, "cost": 0.0})
+        order_materials: dict[int, dict[int, dict]] = defaultdict(dict)
         for m in WorkOrderMaterial.objects.filter(work_order_id__in=ids).values(
-            "work_order_id", "component_id", "component__name", "component__uom_id", "component__product_type",
+            "id", "work_order_id", "component_id", "component__name", "component__uom_id", "component__uom__name", "component__product_type",
             "component__cost_price", "uom_id", "quantity_planned", "unit_cost_snapshot", "is_outsourced", "unit_price",
         ):
-            qty = convert(Decimal(m["quantity_planned"]), m["uom_id"], m["component__uom_id"], m["work_order_id"])
+            saved = plan_snapshots[m["work_order_id"]].get(str(m["id"])) or {}
+            actual_qty = convert(Decimal(m["quantity_planned"]), m["uom_id"], m["component__uom_id"], m["work_order_id"])
+            qty = convert(
+                Decimal(saved.get("quantity_planned", m["quantity_planned"])),
+                m["uom_id"], m["component__uom_id"], m["work_order_id"],
+            )
             is_service = m["component__product_type"] == Product.Type.SERVICE
             # Services have no stock move: finalize books them at the PO price (outsourced) or the component cost.
-            unit = Decimal(m["unit_price"]) if is_service and m["is_outsourced"] else Decimal(m["unit_cost_snapshot"])
+            plan_price = Decimal(saved.get("unit_price", m["unit_price"]))
+            unit = plan_price if is_service and m["is_outsourced"] else Decimal(m["unit_cost_snapshot"])
             cost = float(qty * unit)
             planned_by_order[m["work_order_id"]] += cost
             entry = planned_by_component[m["component_id"]]
             entry["qty"] += float(qty)
             entry["cost"] += cost
             entry["name"] = m["component__name"]
+            detail = order_materials[m["work_order_id"]].setdefault(
+                m["component_id"],
+                {
+                    "component_id": m["component_id"], "name": m["component__name"], "uom": m["component__uom__name"],
+                    "planned_qty": 0.0, "consumed_qty": 0.0, "real_cost": 0.0,
+                },
+            )
+            detail["planned_qty"] += float(qty)
             if is_service:
                 real_unit = Decimal(m["unit_price"]) if m["is_outsourced"] else Decimal(m["component__cost_price"])
-                real = float(qty * real_unit)
+                real = float(actual_qty * real_unit)
                 service_real_by_order[m["work_order_id"]] += real
-                service_real_by_component[m["component_id"]]["qty"] += float(qty)
+                service_real_by_component[m["component_id"]]["qty"] += float(actual_qty)
                 service_real_by_component[m["component_id"]]["cost"] += real
+                detail["consumed_qty"] += float(actual_qty)
+                detail["real_cost"] += real
+
+        for (order_id, component_id), row in consumed_by_order_component.items():
+            detail = order_materials[order_id].setdefault(
+                component_id,
+                {
+                    "component_id": component_id, "name": row["product__name"], "uom": row["product__uom__name"],
+                    "planned_qty": 0.0, "consumed_qty": 0.0, "real_cost": 0.0,
+                },
+            )
+            detail["consumed_qty"] += float(row["qty"] or 0)
+            detail["real_cost"] += float(row["real"] or 0)
 
         rows = []
         for o in orders:
@@ -152,6 +196,7 @@ class ProductionPerformanceSelector:
                 "estimated": ((consumption.get(o["id"]) or {}).get("estimated") or 0) > 0
                 or o["id"] in failed_conversion,
                 "_costed": has_cost and qty > 0,
+                "materials": sorted(order_materials.get(o["id"], {}).values(), key=lambda d: -d["real_cost"]),
             })
 
         costed = [r for r in rows if r["_costed"]]

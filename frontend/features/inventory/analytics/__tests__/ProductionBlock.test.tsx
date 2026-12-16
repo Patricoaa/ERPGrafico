@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ProductionInput, ProductionMade, ProductProductionAnalysis } from "../productionAnalysis.types"
 
@@ -35,7 +35,10 @@ const MADE: ProductionMade = {
         previous_points: [{ period: "2026-10", orders: 2, units: 15 }],
     },
     materials: [{ component_id: 1, name: "Papel couché", planned_qty: 100, consumed_qty: 115, deviation_qty: 15, deviation_pct: 15 }],
-    orders: [{ id: 3, number: "OT-0003", date: "2026-11-05", units: 10, rectified: true }],
+    orders: [{
+        id: 3, number: "OT-0003", date: "2026-11-05", units: 10, rectified: true,
+        materials: [{ component_id: 1, name: "Papel couché", planned_qty: 100, consumed_qty: 115, deviation_qty: 15, deviation_pct: 15 }],
+    }],
 }
 const INPUT: ProductionInput = {
     kpis: { consumed: 80, orders: 4, previous: { consumed: 100, orders: 5 } },
@@ -77,6 +80,15 @@ describe("ProductionBlock", () => {
         expect(screen.getByText("Papel couché")).toBeInTheDocument()
         expect(screen.getByRole("region", { name: "Órdenes terminadas" })).toBeInTheDocument()
         expect(screen.getByText("Rectificada")).toBeInTheDocument()
+    })
+
+    it("prefixes finished orders and unfolds each one's real consumption against its plan", () => {
+        render(<ProductionBlock productId={7} period="12m" />)
+        const orders = screen.getByRole("region", { name: "Órdenes terminadas" })
+        expect(within(orders).getByText("OT-0003")).toBeInTheDocument()
+        expect(within(orders).queryByText("Papel couché")).not.toBeInTheDocument()
+        fireEvent.click(within(orders).getByRole("button", { name: /Expandir OT-0003/ }))
+        expect(within(orders).getByText("Papel couché")).toBeInTheDocument()
     })
 
     it("shows the input role: consumption, by product and products that use it", () => {
