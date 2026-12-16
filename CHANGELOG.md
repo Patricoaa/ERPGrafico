@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.283](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.282...v0.4.283) (2026-12-16)
+
+
+### ✨ Features
+
+* **attachments:** abrir archivos de Nextcloud en el cliente local y conectar mi cuenta ([#775](https://github.com/Patricoaa/ERPGrafico/issues/775)) ([ed55d43](https://github.com/Patricoaa/ERPGrafico/commit/ed55d437e81e227381fbaf4f00d2d767a263ad9d))
+* **core:** conexión de cada persona con su Nextcloud, backend ([#775](https://github.com/Patricoaa/ERPGrafico/issues/775)) ([4b07c70](https://github.com/Patricoaa/ERPGrafico/commit/4b07c70666cf5f300e378f79d11c8083cd33bbac))
+
 ### [0.4.282](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.281...v0.4.282) (2026-12-16)
 
 
