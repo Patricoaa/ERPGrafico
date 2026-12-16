@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.293](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.292...v0.4.293) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **production:** creación manual de OT con obligatorios y planificación ([9b58b19](https://github.com/Patricoaa/ERPGrafico/commit/9b58b194741700113bea2ca86ffe0baac3b01ccc))
+
+
+### 💅 Styling
+
+* formato de Ruff en la fase 5 ([71b8763](https://github.com/Patricoaa/ERPGrafico/commit/71b876368098c6ee20c2aedd5773c277968404ba))
+
 ### [0.4.292](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.291...v0.4.292) (2026-12-16)
 
 
