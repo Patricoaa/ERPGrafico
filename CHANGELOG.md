@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.291](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.290...v0.4.291) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **production:** conservar la configuración de la venta al crear la OT desde una OV ([2571cb6](https://github.com/Patricoaa/ERPGrafico/commit/2571cb6ff9026ce5b62c67eab94981d5fcabbd32))
+
 ### [0.4.290](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.289...v0.4.290) (2026-12-16)
 
 
