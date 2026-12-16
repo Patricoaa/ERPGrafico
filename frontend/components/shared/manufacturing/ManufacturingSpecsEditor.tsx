@@ -21,7 +21,9 @@ import { FormGrid } from "../FormGrid"
 import { FormStack } from "../FormStack"
 import { LabeledInput } from "../LabeledInput"
 import { Section } from "../Section"
-import { DesignFilesField } from "./DesignFilesField"
+import { AttachmentField } from "../AttachmentField"
+import { AttachmentList } from "../AttachmentList"
+import { uploadValues, uploadedFiles } from "../attachment-value"
 import { fadeInClass } from "../fade-in-class"
 
 // ── Canonical shape ───────────────────────────────────────────────────────────
@@ -131,9 +133,6 @@ export function ManufacturingSpecsEditor({
   const setSpec = (phase: keyof ManufacturingData['specifications'], v: string) =>
     set({ specifications: { ...value.specifications, [phase]: v } })
 
-  const removeNewFile = (index: number) =>
-    set({ design_files: value.design_files.filter((_, i) => i !== index) })
-
   const removeExistingFile = (index: number) =>
     set({ existing_design_files: value.existing_design_files.filter((_, i) => i !== index) })
 
@@ -206,15 +205,23 @@ export function ManufacturingSpecsEditor({
                   </div>
 
                   {(value.design_needed || value.existing_design_files.length > 0 || value.design_files.length > 0) && (
-                    <DesignFilesField
-                      existing={value.existing_design_files}
-                      existingUrls={existingFileUrls}
-                      files={value.design_files}
-                      onAdd={(files) => set({ design_files: [...value.design_files, ...files] })}
-                      onRemoveNew={removeNewFile}
-                      onRemoveExisting={removeExistingFile}
-                      disabled={phaseDisabled('prepress')}
-                    />
+                    <div className="space-y-2">
+                      <AttachmentList
+                        attachments={value.existing_design_files.map((name, index) => ({ id: index, name, href: existingFileUrls?.[name] }))}
+                        density="compact"
+                        hideWhenEmpty
+                        label="Archivos de diseño guardados"
+                        onRemove={phaseDisabled('prepress') ? undefined : (row) => removeExistingFile(Number(row.id))}
+                      />
+                      <AttachmentField
+                        label="Archivos de diseño"
+                        multiple
+                        sources={["upload"]}
+                        value={uploadValues(value.design_files)}
+                        onChange={(next) => set({ design_files: uploadedFiles(next) })}
+                        disabled={phaseDisabled('prepress')}
+                      />
+                    </div>
                   )}
 
                   <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">

@@ -75,7 +75,6 @@ export * from './DataManagement';
 export * from './AttachmentList';
 export * from './AttachmentField';
 export * from './attachment-value';
-export * from './DocumentAttachmentDropzone';
 export * from './DocumentCompletionModal';
 export * from './Badge';
 

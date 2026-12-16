@@ -108,8 +108,7 @@ export function AttachmentField({
                     label={`${label}: seleccionados`}
                 />
                 {showDropzone && (
-                    // typography-allow: meta - dropzone min-height
-                    <div className={cn("group relative w-full", value.length === 0 ? "min-h-[72px]" : "min-h-9")}>
+                    <div className={cn("group relative w-full", value.length === 0 ? "min-h-18" : "min-h-9")}>
                         <Input
                             type="file"
                             multiple={multiple}
@@ -124,7 +123,7 @@ export function AttachmentField({
                         <div
                             className={cn(
                                 "flex w-full flex-col items-center justify-center gap-1 transition-colors group-hover:text-primary",
-                                value.length === 0 ? "min-h-[72px]" : "min-h-9",
+                                value.length === 0 ? "min-h-18" : "min-h-9",
                             )}
                         >
                             <Upload className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />

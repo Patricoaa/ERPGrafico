@@ -16,7 +16,7 @@ interface ApprovalTaskListPanelProps {
 
 /** Renders the approval TaskActionCards for a given task_type filter. */
 export function ApprovalTaskListPanel({
-  tasks, taskType, canComplete, taskNotes, onNoteChange, onFileChange,
+  tasks, taskType, canComplete, taskNotes, taskFiles, onNoteChange, onFileChange,
 }: ApprovalTaskListPanelProps) {
   const filtered = tasks.filter((t) => t.task_type === taskType)
   if (!filtered.length) return null
@@ -29,6 +29,7 @@ export function ApprovalTaskListPanel({
           task={task as unknown as Task}
           canComplete={canComplete(task)}
           notesValue={taskNotes[task.id] ?? ''}
+          file={taskFiles[task.id] ?? null}
           onNotesChange={(val) => onNoteChange(task.id, val)}
           onFileChange={(file) => onFileChange(task.id, file)}
         />

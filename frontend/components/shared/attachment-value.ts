@@ -30,6 +30,9 @@ export function firstUploadedFile(value: readonly AttachmentValue[]): File | nul
     return uploadedFiles(value)[0] ?? null
 }
 
+/** Extensiones por defecto de los respaldos de documentos tributarios. */
+export const DTE_ATTACHMENT_ACCEPT = ".pdf,.xml,image/*"
+
 /** Un adjunto de DTE es obligatorio salvo en boletas, sin tipo o con el documento pendiente. */
 export function isDteAttachmentRequired(dteType: string | undefined, isPending = false): boolean {
     return !!dteType && dteType !== "BOLETA" && dteType !== "NONE" && !isPending

@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { getErrorMessage } from "@/lib/errors"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Banner, LabeledSelect, BaseModal, FormFooter, DrawerLayout, DrawerResizableRail, FadeIn, DocumentAttachmentDropzone, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section, FormStack, FormGrid } from "@/components/shared"
+import { Banner, LabeledSelect, BaseModal, FormFooter, DrawerLayout, DrawerResizableRail, FadeIn, AttachmentField, firstUploadedFile, uploadValues, LabeledInput, WizardStepsSidebar, type WizardSidebarStep, Section, FormStack, FormGrid } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
 import { FileUp, Columns, Table as TableIcon, CheckCircle2, FileSearch, Landmark, SlidersHorizontal, Calendar } from "lucide-react"
@@ -387,9 +387,10 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
                         </FormStack>
                         <FormStack>
                             <Section.Header title="Archivo de Cartola" icon={FileUp} />
-                            <DocumentAttachmentDropzone
-                                file={file as File | null}
-                                onFileChange={handleFileChange}
+                            <AttachmentField
+                                value={uploadValues(file as File | null)}
+                                onChange={(value) => handleFileChange(firstUploadedFile(value))}
+                                sources={["upload"]}
                                 accept=".csv,.xls,.xlsx"
                                 label="Documento de Cartola"
                             />

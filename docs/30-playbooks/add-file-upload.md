@@ -170,20 +170,21 @@ export function useUploadDocument(id: number) {
 
 ### 7. Frontend — component
 
-Use `DocumentAttachmentDropzone` from shared components (see [component-contracts.md](../20-contracts/component-contracts.md)):
+Use `AttachmentField` from shared components (contract: [component-attachment-field.md](../20-contracts/component-attachment-field.md)):
 
 ```tsx
-import { DocumentAttachmentDropzone } from '@/components/shared'
+import { AttachmentField, firstUploadedFile, uploadValues, isDteAttachmentRequired } from '@/components/shared'
 
 function MyForm() {
   const [file, setFile] = useState<File | null>(null)
   const { mutate: upload } = useUploadDocument(id)
 
   return (
-    <DocumentAttachmentDropzone
-      file={file}
-      onFileChange={setFile}
-      dteType={dteType}   // omit if not a DTE document
+    <AttachmentField
+      value={uploadValues(file)}
+      onChange={(value) => setFile(firstUploadedFile(value))}
+      sources={["upload"]}
+      required={isDteAttachmentRequired(dteType)}   // omit if not a DTE document
     />
   )
 }
@@ -259,15 +260,17 @@ class MyModelSerializer(serializers.ModelSerializer):
 
 ### 4. Frontend — component
 
-Use `AttachmentList` for display and `DocumentAttachmentDropzone` for upload (see component-contracts.md):
+Use `AttachmentList` for display and `AttachmentField` for upload (contract: [component-attachment-field.md](../20-contracts/component-attachment-field.md)):
 
 ```tsx
 import { AttachmentList } from '@/components/shared'
 
 <AttachmentList
-  attachments={entity.attachments}
-  onDelete={handleDelete}
-  isDeleting={deletingId}
+  attachments={entity.attachments.map((a) => ({
+    id: a.id, name: a.original_filename, size: a.file_size_formatted, uploadedAt: a.uploaded_at, userName: a.user_name, href: a.file,
+  }))}
+  onRemove={(row) => handleDelete(Number(row.id))}
+  removingId={deletingId}
 />
 ```
 
@@ -294,6 +297,6 @@ Manual: upload a file, verify it appears in MinIO bucket (dev: http://localhost:
 - [ ] Upload path uses `generic_upload_path()` — never a raw string.
 - [ ] Migration reviewed, no destructive SQL.
 - [ ] Serializer returns URL string for FileField (not raw path).
-- [ ] Frontend uses `DocumentAttachmentDropzone` (new upload) and/or `AttachmentList` (display).
+- [ ] Frontend uses `AttachmentField` (new upload) and/or `AttachmentList` (display).
 - [ ] Tests cover: upload success, file too large, invalid extension, delete.
 - [ ] No direct `MEDIA_ROOT` path string in code (breaks when `USE_S3=True`).

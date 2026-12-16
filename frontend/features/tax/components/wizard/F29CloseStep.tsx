@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Eye, FileText, RefreshCw, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { DocumentAttachmentDropzone, Section } from "@/components/shared"
+import { AttachmentField, firstUploadedFile, Section, uploadValues } from "@/components/shared"
 import type { F29CloseController } from "../../hooks/useF29Close"
 import type { TaxDeclaration } from "../../types"
 
@@ -48,7 +48,7 @@ export function F29CloseStep({ declaration, close }: F29CloseStepProps) {
                 )}
             />
             {showDropzone
-                ? <DocumentAttachmentDropzone file={close.file} onFileChange={close.setFile} accept="application/pdf,.pdf" />
+                ? <AttachmentField value={uploadValues(close.file)} onChange={(value) => close.setFile(firstUploadedFile(value))} sources={["upload"]} accept="application/pdf,.pdf" />
                 : <p className="text-xs text-muted-foreground">Ya hay un comprobante adjunto; el período se cerrará con él.</p>}
         </div>
     )
