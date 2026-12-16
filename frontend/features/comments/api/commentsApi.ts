@@ -15,12 +15,17 @@ export function targetParam(target: CommentTarget): string {
     return `${target.label}:${target.id}`
 }
 
+function refParams(payload: CreateCommentPayload): string[] {
+    return (payload.entityRefs ?? []).map(ref => `${ref.label}:${ref.id}`)
+}
+
 function toFormData(target: CommentTarget, payload: CreateCommentPayload, files: File[]): FormData {
     const data = new FormData()
     data.append("target", targetParam(target))
     data.append("text", payload.text)
     if (payload.parentId != null) data.append("parent_id", String(payload.parentId))
     for (const file of files) data.append("files", file)
+    for (const ref of refParams(payload)) data.append("entity_refs", ref)
     return data
 }
 
@@ -40,6 +45,7 @@ export const commentsApi = {
                 target: targetParam(target),
                 text: payload.text,
                 parent_id: payload.parentId ?? null,
+                entity_refs: refParams(payload),
             })
         return commentSchema.parse(res.data)
     },

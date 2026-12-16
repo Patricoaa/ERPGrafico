@@ -1,7 +1,7 @@
 "use client"
 
-import React from "react"
-import { Paperclip, FileText, ExternalLink, Download, Trash2, X, Loader2 } from "lucide-react"
+import type React from "react"
+import { Paperclip, FileText, ExternalLink, Download, Trash2, X, Loader2, type LucideIcon } from "lucide-react"
 import { EmptyState } from "./EmptyState"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -18,6 +18,10 @@ export interface AttachmentRow {
     userName?: string | null
     /** Enlace directo (URL firmada). Sin él, la fila solo ofrece `onOpen`. */
     href?: string | null
+    /** Icono de la fila (por defecto, un archivo). */
+    icon?: LucideIcon
+    /** Reemplaza al nombre (p. ej. el enlace a la ficha de una entidad). Sin descarga ni enlace de archivo. */
+    nameSlot?: React.ReactNode
 }
 
 interface AttachmentListProps {
@@ -79,6 +83,7 @@ export function AttachmentList({
                 const opening = openingId === row.id
                 const removing = removingId === row.id
                 const OpenIcon = row.href ? ExternalLink : Download
+                const RowIcon = row.icon ?? FileText
                 return (
                     <li
                         key={row.id}
@@ -90,22 +95,26 @@ export function AttachmentList({
                         )}
                     >
                         {compact ? (
-                            <FileText aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+                            <RowIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
                         ) : (
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                                <FileText aria-hidden className="h-5 w-5 text-primary" />
+                                <RowIcon aria-hidden className="h-5 w-5 text-primary" />
                             </div>
                         )}
 
                         <div className="min-w-0 flex-1">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <p className={cn("truncate text-foreground", compact ? "text-2xs" : "pr-2 text-sm font-bold")}>
-                                        {row.name}
-                                    </p>
-                                </TooltipTrigger>
-                                <TooltipContent side="top">{row.name}</TooltipContent>
-                            </Tooltip>
+                            {row.nameSlot ? (
+                                <div className={cn("truncate", compact ? "text-2xs" : "pr-2 text-sm")}>{row.nameSlot}</div>
+                            ) : (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <p className={cn("truncate text-foreground", compact ? "text-2xs" : "pr-2 text-sm font-bold")}>
+                                            {row.name}
+                                        </p>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top">{row.name}</TooltipContent>
+                                </Tooltip>
+                            )}
                             {!compact && (size || row.uploadedAt || row.userName) && (
                                 <div className="mt-0.5 flex items-center gap-2 text-3xs font-medium text-muted-foreground">
                                     {size && <span>{size}</span>}

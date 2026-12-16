@@ -6,7 +6,6 @@ import re
 from collections.abc import Sequence
 
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.utils import timezone
@@ -14,8 +13,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from core.documents.refs import display_id_for
 from core.entity_bus import broadcast_comments_changed
-from core.models import Attachment, GroupProfile, User
-from core.validators import validate_file_extension, validate_file_size
+from core.models import GroupProfile, User
+from core.services.attachments import EntityRef, attach
 from workflow.models import Comment, CommentMention, Notification
 
 from . import selectors
@@ -65,9 +64,10 @@ class CommentService:
         text: str,
         parent: Comment | None = None,
         files: Sequence[UploadedFile] = (),
+        entity_refs: Sequence[EntityRef] = (),
     ) -> Comment:
-        CommentService._validate_files(files)
-        text = CommentService._clean_text(text, allow_empty=bool(files))
+        CommentService._validate_count(files, entity_refs)
+        text = CommentService._clean_text(text, allow_empty=bool(files or entity_refs))
         if parent is not None:
             parent = CommentService._thread_root(parent, target)
         comment = Comment.objects.create(
@@ -77,7 +77,7 @@ class CommentService:
             text=text,
             parent=parent,
         )
-        CommentService._attach(comment, user, files)
+        attach(comment, user, files=files, entity_refs=entity_refs)
         new_users, new_groups = CommentService._sync_mentions(comment)
         transaction.on_commit(
             lambda: CommentService._notify(comment, target, new_users, new_groups)
@@ -134,28 +134,9 @@ class CommentService:
         return text
 
     @staticmethod
-    def _validate_files(files: Sequence[UploadedFile]) -> None:
-        # Attachment.objects.create no ejecuta los validators del FileField: se aplican aquí.
-        if len(files) > MAX_ATTACHMENTS:
-            raise ValidationError({"files": f"Máximo {MAX_ATTACHMENTS} archivos por comentario."})
-        for f in files:
-            try:
-                validate_file_size(f)
-                validate_file_extension(f)
-            except DjangoValidationError as exc:
-                raise ValidationError({"files": f"{f.name}: {' '.join(exc.messages)}"}) from exc
-
-    @staticmethod
-    def _attach(comment: Comment, user: User, files: Sequence[UploadedFile]) -> None:
-        for f in files:
-            Attachment.objects.create(
-                content_object=comment,
-                file=f,
-                original_filename=f.name[:255],
-                user=user,
-                file_size=f.size,
-                mime_type=(f.content_type or "")[:100] or None,
-            )
+    def _validate_count(files: Sequence[UploadedFile], entity_refs: Sequence[EntityRef]) -> None:
+        if len(files) + len(entity_refs) > MAX_ATTACHMENTS:
+            raise ValidationError({"files": f"Máximo {MAX_ATTACHMENTS} adjuntos por comentario."})
 
     @staticmethod
     def _thread_root(parent: Comment, target: CommentTarget) -> Comment:
@@ -173,8 +154,9 @@ class CommentService:
             User.objects.filter(pk__in=user_ids, is_active=True).values_list("id", flat=True)
         )
         valid_groups = set(
-            Group.objects.filter(pk__in=group_ids, profile__kind=GroupProfile.TEAM)
-            .values_list("id", flat=True)
+            Group.objects.filter(pk__in=group_ids, profile__kind=GroupProfile.TEAM).values_list(
+                "id", flat=True
+            )
         )
         invalid = (user_ids - valid_users) | (group_ids - valid_groups)
         if invalid:

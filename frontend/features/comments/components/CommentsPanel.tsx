@@ -90,8 +90,8 @@ export function CommentsPanel({ target, title = "Comentarios", defaultOpen = tru
                                                         submitLabel="Responder"
                                                         autoFocus
                                                         onCancel={() => setReplyingTo(null)}
-                                                        onSubmit={async (text, files) => {
-                                                            await createComment({ text, files, parentId: thread.id })
+                                                        onSubmit={async (text, files, entityRefs) => {
+                                                            await createComment({ text, files, entityRefs, parentId: thread.id })
                                                             setReplyingTo(null)
                                                         }}
                                                     />
@@ -107,7 +107,7 @@ export function CommentsPanel({ target, title = "Comentarios", defaultOpen = tru
             </SkeletonShell>
 
             <div className="shrink-0 border-t border-border/60 px-4 py-3">
-                <CommentComposerForm target={target} onSubmit={(text, files) => createComment({ text, files })} />
+                <CommentComposerForm target={target} onSubmit={(text, files, entityRefs) => createComment({ text, files, entityRefs })} />
             </div>
 
             <ActionConfirmModal

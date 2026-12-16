@@ -184,11 +184,14 @@ class AttachmentSerializer(serializers.ModelSerializer):
     uploaded_at = serializers.DateTimeField(read_only=True)
     file_size_formatted = serializers.SerializerMethodField()
     user_name = serializers.ReadOnlyField(source="user.username")
+    target = serializers.SerializerMethodField()
 
     class Meta:
         model = Attachment
         fields = [
             "id",
+            "kind",
+            "target",
             "file",
             "original_filename",
             "content_type",
@@ -200,7 +203,13 @@ class AttachmentSerializer(serializers.ModelSerializer):
             "file_size_formatted",
             "mime_type",
         ]
-        read_only_fields = ["id", "uploaded_at", "file_size", "mime_type"]
+        read_only_fields = ["id", "kind", "uploaded_at", "file_size", "mime_type"]
+
+    def get_target(self, obj):
+        """Referencia viva `{label, id}` de un adjunto de entidad; sin consultas (ADR-0226)."""
+        if obj.kind != Attachment.Kind.ENTITY:
+            return None
+        return {"label": obj.target_label, "id": obj.target_id}
 
     def get_file_size_formatted(self, obj):
         if not obj.file_size:

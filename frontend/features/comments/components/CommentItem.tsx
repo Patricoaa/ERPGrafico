@@ -1,9 +1,10 @@
 "use client"
 
 import { AttachmentList } from "@/components/shared"
+import { EntityAttachmentLink } from "./EntityAttachmentLink"
 import { format, formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
-import { MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react"
+import { Link2, MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react"
 import { Blobatar } from "@/components/ui/blobatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -114,7 +115,16 @@ export function CommentItem({
                     <AttachmentList
                         className="mt-1"
                         density="compact"
-                        attachments={comment.attachments.map(a => ({ id: a.id, name: a.name, size: a.size }))}
+                        attachments={comment.attachments.map(a =>
+                            a.kind === "ENTITY" && a.target
+                                ? {
+                                    id: a.id,
+                                    name: a.name,
+                                    icon: Link2,
+                                    nameSlot: <EntityAttachmentLink label={a.target.label} id={a.target.id} display={a.name} />,
+                                }
+                                : { id: a.id, name: a.name, size: a.size },
+                        )}
                         openingId={downloadingId}
                         onOpen={row => {
                             const attachment = comment.attachments.find(a => a.id === row.id)

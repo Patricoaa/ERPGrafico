@@ -1,21 +1,34 @@
 "use client"
 
-import { useState } from "react"
-import { Upload } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Link2, Upload } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { LabeledContainer } from "./LabeledContainer"
 import { AttachmentList, type AttachmentRow } from "./AttachmentList"
 import type { AttachmentSource, AttachmentValue } from "./attachment-value"
 
-/** Fuentes que el componente sabe ofrecer hoy. Las demás de `sources` se ignoran (ADR-0226, fases 2 y 3). */
-const AVAILABLE_SOURCES: ReadonlySet<AttachmentSource> = new Set(["upload"])
+/** Entidad elegida por el selector inyectado en `renderEntityPicker`. */
+export interface PickedEntity {
+    label: string
+    id: number
+    display: string
+}
 
 interface AttachmentFieldProps {
     value: readonly AttachmentValue[]
     onChange: (value: AttachmentValue[]) => void
-    /** Fuentes permitidas. Una fuente no disponible en este entorno no se ofrece. */
+    /**
+     * Fuentes permitidas. Una fuente no disponible no se ofrece: `entity` exige `renderEntityPicker`
+     * y `nextcloud` aún no existe (ADR-0226, fase 3).
+     */
     sources?: readonly AttachmentSource[]
+    /**
+     * Selector de entidad (fuente `entity`). Se inyecta porque `components/shared` no puede importar
+     * `components/selectors`: p. ej. `({ onPick, trigger }) => <EntityReferencePicker onPick={onPick} trigger={trigger} />`.
+     */
+    renderEntityPicker?: (args: { onPick: (entity: PickedEntity) => void; trigger: ReactNode }) => ReactNode
     /** Varios adjuntos. Sin él, un archivo nuevo reemplaza al anterior. */
     multiple?: boolean
     /** Atributo `accept` del selector nativo. Solo aplica a la fuente `upload`. */
@@ -37,7 +50,7 @@ function rowFor(item: AttachmentValue, index: number): AttachmentRow {
         case "nextcloud":
             return { id: index, name: item.name }
         case "entity":
-            return { id: index, name: `${item.label} #${item.id}` }
+            return { id: index, name: item.display ?? `${item.label} #${item.id}`, icon: Link2 }
     }
 }
 
@@ -51,6 +64,7 @@ export function AttachmentField({
     value,
     onChange,
     sources = ["upload"],
+    renderEntityPicker,
     multiple = false,
     accept,
     maxFiles,
@@ -62,10 +76,24 @@ export function AttachmentField({
     className,
 }: AttachmentFieldProps) {
     const [rejection, setRejection] = useState<string | null>(null)
-    const canUpload = sources.some((source) => AVAILABLE_SOURCES.has(source))
+    const canUpload = sources.includes("upload")
+    const canPickEntity = sources.includes("entity") && renderEntityPicker !== undefined
     const limit = multiple ? maxFiles : 1
     const full = limit !== undefined && value.length >= limit
-    const showDropzone = canUpload && !disabled && (multiple ? !full : value.length === 0)
+    const hasRoom = multiple ? !full : value.length === 0
+    const showDropzone = canUpload && !disabled && hasRoom
+    const showEntityPicker = canPickEntity && !disabled && hasRoom
+
+    const handlePickEntity = (entity: PickedEntity) => {
+        const duplicate = value.some((item) => item.kind === "entity" && item.label === entity.label && item.id === entity.id)
+        if (duplicate) {
+            setRejection(`${entity.display} ya está adjunto`)
+            return
+        }
+        setRejection(null)
+        const added: AttachmentValue = { kind: "entity", label: entity.label, id: entity.id, display: entity.display }
+        onChange(multiple ? [...value, added] : [added])
+    }
 
     const handlePick = (picked: File[]) => {
         if (picked.length === 0) return
@@ -133,6 +161,16 @@ export function AttachmentField({
                         </div>
                     </div>
                 )}
+                {showEntityPicker &&
+                    renderEntityPicker?.({
+                        onPick: handlePickEntity,
+                        trigger: (
+                            <Button type="button" variant="ghost" size="sm" className="w-full gap-1.5">
+                                <Link2 aria-hidden className="size-3.5" />
+                                Documento del ERP
+                            </Button>
+                        ),
+                    })}
             </div>
         </LabeledContainer>
     )

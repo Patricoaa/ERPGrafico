@@ -12,9 +12,9 @@ stability: contract-changes-require-ADR
 Decisión: [ADR-0226](../10-architecture/adr/0226-consumidor-unico-de-adjuntos.md) (Proposed). Issue #768.
 Import: `@/components/shared` (solo por barrel, I6).
 
-> **Estado:** fase 1 implementada (#768). `AttachmentField` y `AttachmentList` existen y solo ofrecen la fuente
-> `upload`; `nextcloud` y `entity` están en el tipo `AttachmentValue` pero el componente las ignora hasta las
-> fases 2 y 3. `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` ya se eliminaron.
+> **Estado:** fases 1 y 2 implementadas (#768). `AttachmentField` ofrece `upload` y, si el consumidor inyecta
+> `renderEntityPicker`, `entity`; `nextcloud` está en el tipo `AttachmentValue` pero el componente la ignora hasta la
+> fase 3. La fuente `entity` solo la usan hoy los comentarios (`CommentComposerForm`). `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` ya se eliminaron.
 
 ## Cuándo usarlo
 
@@ -51,7 +51,7 @@ Un botón «Adjuntar» con menú de fuentes y una zona de arrastrar y soltar (qu
 | `multiple` | `boolean` | ❌ | Por defecto `false`: un nuevo valor reemplaza al anterior. |
 | `accept` | `string` | ❌ | Solo aplica a `upload`. |
 | `maxFiles` / `maxSizeMb` | `number` | ❌ | Reglas del consumidor, no del componente. |
-| `entityTypes` | `string[]` | ❌ | `label` de los tipos que puede elegir la fuente `entity`. Sin él, los tipos con permiso de lectura. |
+| `renderEntityPicker` | `({ onPick, trigger }) => ReactNode` | ❌ | Selector de la fuente `entity`, inyectado porque `components/shared` no puede importar `components/selectors` (ciclo). Se pasa `<EntityReferencePicker onPick trigger />`. Sin él, `entity` no se ofrece. |
 | `label` / `required` / `disabled` | | ❌ | Se muestra con `LabeledContainer`, como el resto de los campos. |
 | `error` | `string` | ❌ | Error externo (react-hook-form). Los rechazos por tamaño o cantidad se muestran en el mismo lugar. |
 
@@ -59,7 +59,7 @@ Reglas:
 
 - Una fuente deshabilitada o no configurada en el entorno **no aparece** en el menú. Sin Nextcloud configurado, `["upload","nextcloud"]` se comporta como `["upload"]`.
 - Las filas elegidas se dibujan con `AttachmentList density="compact"`. Con `multiple` falso, elegir otro archivo reemplaza al anterior y la zona de arrastrar se oculta mientras haya uno.
-- La fuente `entity` usa los selectores de `components/selectors/` y el `DocumentTypeRegistry`; no lleva su propio buscador.
+- La fuente `entity` usa `EntityReferencePicker` (`components/selectors/`), que busca con la búsqueda universal y respeta el permiso de lectura de cada tipo; no hay buscador propio. Una entidad ya adjunta no se repite.
 - La fuente `nextcloud` abre el explorador incrustado de #767 en un modal (ADR-0198 para la configuración).
 - Las reglas de validación (tamaño, extensiones, cantidad) las declara el consumidor; el componente solo las aplica y muestra el error en línea.
 - Estados: `loading` (esqueleto), `empty` (zona vacía) y `error` (toast) según I8.
@@ -68,7 +68,7 @@ Reglas:
 
 Único renderizador de adjuntos ya guardados. Sustituye a las listas propias de `PrepressStep`, `TaskActionCard`, `DesignFilesField` y `CommentAttachmentsView`. No usa `entity-view` (ADR-0226, Consecuencias).
 
-`AttachmentRow`: `{ id, name, size?, uploadedAt?, userName?, href? }`. `size` admite bytes o un texto ya formateado (`file_size_formatted` de la API).
+`AttachmentRow`: `{ id, name, size?, uploadedAt?, userName?, href?, icon?, nameSlot? }`. `nameSlot` reemplaza al nombre (p. ej. un `DocumentRefLink` a la ficha de una entidad). `size` admite bytes o un texto ya formateado (`file_size_formatted` de la API).
 
 | prop | tipo | requerido |
 |---|---|---|
@@ -93,8 +93,8 @@ Una fila por `kind`:
 
 ## Servidor
 
-Ver ADR-0226 §5–8: `Attachment.kind`, `core.services.attach(owner, items)` y `AttachmentSerializer` con `kind` y `target`. La lista precarga `content_type` y usuario y resuelve los `DocumentRef` en lote (I14).
+Ver ADR-0226 §5–8: `Attachment.kind` (`FILE | ENTITY`), `core.services.attachments.attach(owner, user, files=, entity_refs=)` y `kind` + `target` en `AttachmentSerializer` y en los adjuntos de comentarios. La API de comentarios acepta `entity_refs` (lista de `"app.model:id"`) junto a `files`; ambos comparten el tope de 5 adjuntos. La fila de una entidad muestra el identificador guardado al adjuntar; no se consulta la entidad al listar (I14).
 
 ## Fuera de este contrato
 
-`DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` se eliminaron en la fase 1. El clip del compositor de comentarios (`CommentComposerForm`) sigue siendo un `<input hidden>` propio hasta que exista el menú de fuentes (fase 2): entonces pasará a ser el disparador del menú.
+`DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` se eliminaron en la fase 1. El clip del compositor de comentarios (`CommentComposerForm`) es el disparador de un menú «Desde este equipo» / «Documento del ERP», con su propio `<input hidden>` y su lista compacta: es una superficie de rail, no un campo de formulario, y usa los mismos `AttachmentValue`, `AttachmentList` y `EntityReferencePicker`.

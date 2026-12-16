@@ -269,18 +269,31 @@ def attachment_upload_path(instance, filename):
 
 
 class Attachment(models.Model):
+    """Adjunto de una entidad: un archivo subido o una referencia viva a otra entidad (ADR-0226)."""
+
+    class Kind(models.TextChoices):
+        FILE = "FILE", _("Archivo")
+        ENTITY = "ENTITY", _("Entidad del ERP")
+
+    kind = models.CharField(_("Tipo"), max_length=10, choices=Kind.choices, default=Kind.FILE)
     file = models.FileField(
         _("Archivo"),
         upload_to=attachment_upload_path,
         storage=PrivateMediaStorage(),
         validators=[validate_file_size, validate_file_extension],
+        blank=True,
     )
+    # Archivo: nombre original. Entidad: identificador al adjuntar (respaldo si desaparece).
     original_filename = models.CharField(_("Nombre Original"), max_length=255)
 
     # Generic Relation
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
+
+    # Referencia viva (kind=ENTITY): mismo par `label` + `id` que `DocumentRef` (ADR-0080).
+    target_label = models.CharField(_("Etiqueta de la entidad"), max_length=100, blank=True)
+    target_id = models.PositiveIntegerField(_("Id de la entidad"), null=True, blank=True)
 
     uploaded_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
@@ -300,6 +313,17 @@ class Attachment(models.Model):
         verbose_name = _("Adjunto")
         verbose_name_plural = _("Adjuntos")
         ordering = ["-uploaded_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind="FILE", target_label="", target_id__isnull=True)
+                    & ~models.Q(file="")
+                )
+                | models.Q(kind="ENTITY", file="", target_id__isnull=False)
+                & ~models.Q(target_label=""),
+                name="attachment_kind_fields_consistent",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.original_filename} ({self.content_type.model} #{self.object_id})"

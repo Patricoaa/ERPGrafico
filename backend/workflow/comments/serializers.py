@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from core.services.attachments import EntityRef, parse_entity_ref
 from workflow.models import Comment
 
 from .services import MAX_ATTACHMENTS, MAX_TEXT_LENGTH, display_name
@@ -14,12 +15,23 @@ class CommentWriteSerializer(serializers.Serializer):
 
     target = serializers.CharField()
     text = serializers.CharField(
-        max_length=MAX_TEXT_LENGTH, trim_whitespace=True, required=False, allow_blank=True, default=""
+        max_length=MAX_TEXT_LENGTH,
+        trim_whitespace=True,
+        required=False,
+        allow_blank=True,
+        default="",
     )
     parent_id = serializers.IntegerField(required=False, allow_null=True)
     files = serializers.ListField(
         child=serializers.FileField(), required=False, default=list, max_length=MAX_ATTACHMENTS
     )
+    # Referencias vivas a otras entidades, "app.model:id" (ADR-0226). Se repite en multipart.
+    entity_refs = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list, max_length=MAX_ATTACHMENTS
+    )
+
+    def validate_entity_refs(self, value: list[str]) -> list[EntityRef]:
+        return [parse_entity_ref(raw) for raw in value]
 
 
 class CommentEditSerializer(serializers.Serializer):
@@ -40,8 +52,17 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = [
-            "id", "parent_id", "author", "text", "mentions", "attachments",
-            "created_at", "edited_at", "is_deleted", "can_edit", "can_delete",
+            "id",
+            "parent_id",
+            "author",
+            "text",
+            "mentions",
+            "attachments",
+            "created_at",
+            "edited_at",
+            "is_deleted",
+            "can_edit",
+            "can_delete",
         ]
         read_only_fields = fields
 
@@ -49,7 +70,11 @@ class CommentSerializer(serializers.ModelSerializer):
         if obj.user is None:
             return None
         # `username` is the avatar seed (same picture as profile and POS); `user` is already loaded by the selector.
-        return {"id": obj.user.pk, "name": display_name(obj.user), "username": obj.user.get_username()}
+        return {
+            "id": obj.user.pk,
+            "name": display_name(obj.user),
+            "username": obj.user.get_username(),
+        }
 
     def get_text(self, obj: Comment) -> str:
         return "" if obj.is_deleted else obj.text
@@ -69,7 +94,14 @@ class CommentSerializer(serializers.ModelSerializer):
         if obj.is_deleted:
             return []
         return [
-            {"id": a.pk, "name": a.original_filename, "size": a.file_size or 0, "mime_type": a.mime_type}
+            {
+                "id": a.pk,
+                "kind": a.kind,
+                "name": a.original_filename,
+                "size": a.file_size or 0,
+                "mime_type": a.mime_type,
+                "target": {"label": a.target_label, "id": a.target_id} if a.target_id else None,
+            }
             for a in obj.attachments.all()
         ]
 
@@ -81,7 +113,9 @@ class CommentSerializer(serializers.ModelSerializer):
         return not obj.is_deleted and self._is_author(obj)
 
     def get_can_delete(self, obj: Comment) -> bool:
-        return not obj.is_deleted and (self._is_author(obj) or bool(self.context.get("can_moderate")))
+        return not obj.is_deleted and (
+            self._is_author(obj) or bool(self.context.get("can_moderate"))
+        )
 
 
 class CommentThreadSerializer(CommentSerializer):

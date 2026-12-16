@@ -1,12 +1,14 @@
 "use client"
 
-import { AttachmentList } from "@/components/shared"
+import { AttachmentList, type AttachmentRow } from "@/components/shared"
+import { EntityReferencePicker } from "@/components/selectors"
 import { useRef, useState, type KeyboardEvent } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Paperclip, Send, ShieldAlert, Users } from "lucide-react"
+import { Link2, Paperclip, Send, ShieldAlert, Users } from "lucide-react"
 import { Blobatar } from "@/components/ui/blobatar"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -20,7 +22,7 @@ import {
     type ActiveMentionQuery,
 } from "../lib/mentions"
 import { COMMENT_FILE_EXTENSIONS, COMMENT_MAX_FILES, commentFormSchema } from "../schema"
-import type { CommentFormValues, CommentMention, CommentTarget } from "../types"
+import type { CommentEntityRef, CommentFormValues, CommentMention, CommentTarget } from "../types"
 
 /** Mensaje de un error de react-hook-form (los de `files` llegan por ítem o en la raíz). */
 function errorMessage(value: unknown): string | undefined {
@@ -39,9 +41,9 @@ interface MentionOption extends CommentMention {
 
 interface CommentComposerFormProps {
     target: CommentTarget
-    /** Recibe el texto con tokens `@[u:id]` y los adjuntos; resuelve cuando quedó guardado. */
-    onSubmit: (text: string, files: File[]) => Promise<unknown>
-    /** Botón de adjuntar archivos (no se ofrece al editar). */
+    /** Recibe el texto con tokens `@[u:id]`, los archivos y los documentos referenciados; resuelve cuando quedó guardado. */
+    onSubmit: (text: string, files: File[], entityRefs: CommentEntityRef[]) => Promise<unknown>
+    /** Botón de adjuntar archivos y documentos del ERP (no se ofrece al editar). */
     allowAttachments?: boolean
     onCancel?: () => void
     initialText?: string
@@ -69,14 +71,32 @@ export function CommentComposerForm({
     const [picked, setPicked] = useState<CommentMention[]>(initialMentions)
     const [active, setActive] = useState<ActiveMentionQuery | null>(null)
     const [highlight, setHighlight] = useState(0)
+    const [pickerOpen, setPickerOpen] = useState(false)
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(commentFormSchema),
-        defaultValues: { text: decodeMentions(initialText, initialMentions), files: [] },
+        defaultValues: { text: decodeMentions(initialText, initialMentions), files: [], entityRefs: [] },
     })
     const files = form.watch("files")
+    const entityRefs = form.watch("entityRefs")
     const setFiles = (next: File[]) =>
         form.setValue("files", next, { shouldValidate: true })
+    const setEntityRefs = (next: CommentEntityRef[]) =>
+        form.setValue("entityRefs", next, { shouldValidate: true })
+    const attachmentCount = files.length + entityRefs.length
+    const pendingRows: AttachmentRow[] = [
+        ...files.map((file, index) => ({ id: `f-${index}`, name: file.name, size: file.size })),
+        ...entityRefs.map((ref, index) => ({ id: `e-${index}`, name: ref.display, icon: Link2 })),
+    ]
+    const removePending = (row: AttachmentRow) => {
+        const index = Number(String(row.id).slice(2))
+        if (String(row.id).startsWith("f-")) setFiles(files.filter((_, i) => i !== index))
+        else setEntityRefs(entityRefs.filter((_, i) => i !== index))
+    }
+    const pickEntity = (ref: CommentEntityRef) => {
+        if (entityRefs.some(item => item.label === ref.label && item.id === ref.id)) return
+        setEntityRefs([...entityRefs, ref])
+    }
     const { mentionables, loading } = useMentionables(active?.query ?? null, target)
 
     const options: MentionOption[] = [
@@ -124,11 +144,11 @@ export function CommentComposerForm({
 
     const submit = form.handleSubmit(async values => {
         try {
-            await onSubmit(encodeMentions(values.text, presentMentions(values.text, picked)), values.files)
+            await onSubmit(encodeMentions(values.text, presentMentions(values.text, picked)), values.files, values.entityRefs)
         } catch {
             return // El hook de mutación ya mostró el error; se conserva el borrador.
         }
-        form.reset({ text: "", files: [] })
+        form.reset({ text: "", files: [], entityRefs: [] })
         setPicked([])
     })
 
@@ -169,6 +189,7 @@ export function CommentComposerForm({
     const error =
         form.formState.errors.text?.message
         ?? errorMessage(fileErrors)
+        ?? form.formState.errors.entityRefs?.message
         ?? (Array.isArray(fileErrors) ? fileErrors.map(errorMessage).find(Boolean) : undefined)
     const submitting = form.formState.isSubmitting
 
@@ -213,18 +234,38 @@ export function CommentComposerForm({
                                         e.target.value = ""
                                     }}
                                 />
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    disabled={submitting || files.length >= COMMENT_MAX_FILES}
-                                    onClick={() => fileInputRef.current?.click()}
-                                    aria-label="Adjuntar archivos"
-                                    title={`Adjuntar archivos (máx. ${COMMENT_MAX_FILES}, 10 MB c/u)`}
-                                    className="absolute bottom-1.5 right-9 size-control-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                >
-                                    <Paperclip className="size-3.5" />
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            size="icon"
+                                            variant="ghost"
+                                            disabled={submitting || attachmentCount >= COMMENT_MAX_FILES}
+                                            aria-label="Adjuntar"
+                                            title={`Adjuntar (máx. ${COMMENT_MAX_FILES}; archivos de 10 MB c/u)`}
+                                            className="absolute bottom-1.5 right-9 size-control-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                        >
+                                            <Paperclip className="size-3.5" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                                            <Paperclip className="size-3.5" /> Desde este equipo
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => requestAnimationFrame(() => setPickerOpen(true))}>
+                                            <Link2 className="size-3.5" /> Documento del ERP
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                {pickerOpen && (
+                                    // Se monta solo al abrirlo: la búsqueda universal no corre mientras tanto.
+                                    <EntityReferencePicker
+                                        open
+                                        onOpenChange={setPickerOpen}
+                                        onPick={pickEntity}
+                                        trigger={<span aria-hidden className="pointer-events-none absolute bottom-1.5 right-9 size-control-xs" />}
+                                    />
+                                )}
                             </>
                         )}
                         <Button
@@ -290,12 +331,8 @@ export function CommentComposerForm({
                     </ul>
                 </PopoverContent>
             </Popover>
-            {files.length > 0 && (
-                <AttachmentList
-                    density="compact"
-                    attachments={files.map((file, index) => ({ id: index, name: file.name, size: file.size }))}
-                    onRemove={row => setFiles(files.filter((_, i) => i !== row.id))}
-                />
+            {pendingRows.length > 0 && (
+                <AttachmentList density="compact" attachments={pendingRows} onRemove={removePending} />
             )}
             {error && <p role="alert" className="text-3xs text-destructive">{error}</p>}
             {onCancel && (
