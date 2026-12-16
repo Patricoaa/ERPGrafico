@@ -9,31 +9,31 @@ import type { TreasuryMovement } from "../types"
 export const treasuryMovementEntity = defineEntity<TreasuryMovement>()((f) => ({
     label: "treasury.treasurymovement",
     fields: {
-        folio: f.code("display_id", { label: "Folio" }),
+        folio: f.code("display_id", { label: "Folio", orderBy: "id" }),
         movementType: f.status((m) => {
             if (m.payment_method === "WRITE_OFF") return { status: "voided", label: "Castigo", intent: "neutral" }
             if (m.movement_type === "INBOUND") return { status: "received", label: "Depósito", intent: "success" }
             if (m.movement_type === "OUTBOUND") return { status: "sent", label: "Retiro", intent: "destructive" }
             if (m.movement_type === "TRANSFER") return { status: "in_progress", label: "Traspaso", intent: "primary" }
             return { status: "in_progress", label: "Ajuste", intent: "warning" }
-        }, { label: "Tipo", groupKey: "movement_type" }),
-        date: f.date("date", { label: "Fecha", groupKey: "date" }),
+        }, { label: "Tipo", orderBy: "movement_type", groupKey: "movement_type" }),
+        date: f.date("date", { label: "Fecha", orderBy: "date", groupKey: "date" }),
         createdAt: f.date("created_at", { label: "Fecha y hora", time: true }),
         createdBy: f.text((m) => m.created_by_name ?? "", { label: "Responsable" }),
         reason: f.text((m) => [m.justify_reason_display, m.notes].filter(Boolean).join(" · "), { label: "Concepto / destino", tone: "secondary" }),
-        paymentMethod: f.text((m) => m.payment_method_display ?? m.payment_method ?? "", { label: "Método", tone: "secondary", groupKey: "payment_method" }),
+        paymentMethod: f.text((m) => m.payment_method_display ?? m.payment_method ?? "", { label: "Método", orderBy: "payment_method", tone: "secondary", groupKey: "payment_method" }),
         accounts: f.value("movementPath", (m) => movementEndpoints(m), { label: "Cuentas" }),
         // No icon in the flow badge: the card rail already carries the entry/exit arrow, and the
         // shared CurrencyFlow glyph (↗/↙ trend) points the opposite way. Sign + color keep the meaning.
         amount: f.flow("amount", {
-            label: "Monto",
+            label: "Monto", orderBy: "amount",
             direction: (m) => (m.movement_type === "OUTBOUND" ? "outflow" : "inflow"),
             showIcon: false,
         }),
     },
-    // ADR-0158 §3. No `sort`: the movements endpoint has no server ordering.
-    // `treasury_account` / `bank` take their options from the screen (`filterOptions`).
+    // ADR-0158 §3. `treasury_account` / `bank` take their options from the screen (`filterOptions`).
     query: {
+        sort: { fields: ["folio", "movementType", "date", "paymentMethod", "amount"], default: "-date" },
         search: { placeholder: "Buscar por contacto o referencia…", scopes: [{ field: "folio", param: "display_id" }] },
         filters: {
             date: { field: "date", control: "date", paramFrom: "date_from", paramTo: "date_to" },

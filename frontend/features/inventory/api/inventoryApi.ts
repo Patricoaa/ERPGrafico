@@ -87,6 +87,7 @@ function inventoryDocumentParams(filters?: InventoryDocumentFilters): URLSearchP
     if (filters?.search) params.append('search', filters.search)
     if (filters?.date_from) params.append('date_from', filters.date_from)
     if (filters?.date_to) params.append('date_to', filters.date_to)
+    if (filters?.ordering) params.append('ordering', filters.ordering)
     return params
 }
 
@@ -319,6 +320,7 @@ export const inventoryApi = {
         if (filters?.page_size) params.append('page_size', String(filters.page_size))
         if (filters?.status) params.append('status', filters.status)
         if (filters?.warehouse) params.append('warehouse', String(filters.warehouse))
+        if (filters?.ordering) params.append('ordering', filters.ordering)
         const { data } = await api.get<{ count: number; results: InventoryCount[] }>('inventory/counts/', { params })
         return toPage<InventoryCount>({ ...data, results: data.results.map(parseCount) }, filters?.page ?? 1, filters?.page_size ?? 50)
     },

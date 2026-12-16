@@ -110,6 +110,7 @@ export function WorkOrdersClientView() {
         },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
+            sorting: query.sorting,
             groupBy,
             serverGroups: grouped.groups,
         },

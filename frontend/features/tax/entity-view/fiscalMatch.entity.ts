@@ -60,12 +60,13 @@ export const fiscalMatchEntity = defineEntity<FiscalMatchListItem>()((f) => ({
         direction: f.text((r) => (r.direction === "purchase" ? "Compra" : "Venta"), { ...fixed, label: "Dirección", tone: "secondary" }),
         tuu: fiscalMatchPart(f, tuuPart, { ...fixed, label: "Pagos TUU" }),
         rcv: fiscalMatchPart(f, rcvPart, { ...fixed, label: "RCV (SII)" }),
-        issueDate: f.date("issue_date", { ...fixed, label: "Fecha" }),
-        status: f.status((r) => fiscalMatchStatusValue(r.status, r.status_display), { ...fixed, label: "Estado" }),
+        issueDate: f.date("issue_date", { label: "Fecha", orderBy: "issue_date" }),
+        status: f.status((r) => fiscalMatchStatusValue(r.status, r.status_display), { label: "Estado", orderBy: "status" }),
     },
     // ADR-0158 §3. Sin `direction` ni `status` en la URL valen ventas y «necesita atención»
     // (`withDefaultFilters`); las opciones de estado llevan los conteos (`filterOptions`).
     query: {
+        sort: { fields: ["issueDate", "status"], default: "-issueDate" },
         search: { placeholder: "Buscar por folio, RUT o monto…" },
         filters: {
             direction: { field: "direction", control: "single", options: DIRECTION_OPTIONS },

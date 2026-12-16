@@ -56,6 +56,7 @@ export const taxPeriodEntity = defineEntity<TaxPeriod>()((f) => ({
     },
     // ADR-0158 §3: la lista carga todos los períodos y filtra en el navegador (mes o año).
     query: {
+        sort: { fields: ["period", "status", "vatToPay", "paymentStatus"], default: "-period" },
         search: { placeholder: "Buscar período…", scopes: [{ field: "period", param: "month_display", clientKey: ["month_display", "year"] }] },
         filters: {
             status: {

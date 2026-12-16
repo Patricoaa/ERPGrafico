@@ -133,6 +133,8 @@ export interface SaleNoteFilters {
     status?: string
     /** Several statuses, comma separated (`InvoiceFilterSet` `status__in`). */
     status__in?: string
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 export function useSalesNotes({ filters, enabled = true }: { filters?: SaleNoteFilters; enabled?: boolean } = {}) {

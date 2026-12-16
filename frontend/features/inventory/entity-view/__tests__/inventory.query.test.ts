@@ -38,7 +38,7 @@ describe("inventory entity queries", () => {
         expect(compiled.search.searchFields[0]).toMatchObject({ serverParam: "search", suggestionsUrl: "inventory/products/filter-suggestions/" })
     })
 
-    it("movements and documents keep their date params and offer no server sort", () => {
+    it("movements and documents keep their date params (stock moves, with no screen, have no sort)", () => {
         expect(compileQuery(stockMoveEntity).filterParams).toMatchObject({ date: ["date_from", "date_to"], direction: ["direction"] })
         expect(compileQuery(inventoryDocumentEntity).filterParams).toMatchObject({ date: ["date_from", "date_to"], document_type: ["document_type"] })
         expect(compileQuery(stockMoveEntity).sortFields).toEqual([])

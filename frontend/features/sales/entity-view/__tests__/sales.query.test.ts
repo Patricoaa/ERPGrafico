@@ -53,7 +53,7 @@ describe("sales entity queries (ADR-0158 wave 3d-1)", () => {
     })
 
     it("does not offer sorting where the server cannot sort the whole list", () => {
-        expect(compileQuery(saleNoteEntity).sortFields).toEqual([])
+        expect(orderingFor(compileQuery(saleNoteEntity), ["customer"])).toBe("partner_sort,id")
         expect(compileQuery(saleFulfillmentEntity).sortFields).toEqual([])
         expect(orderingFor(compileQuery(saleDeliveryEntity), ["-date"])).toBe("-delivery_date,-id")
     })

@@ -58,7 +58,7 @@ export function InventoryCountClientView() {
     const countsCollection = useEntityCollection(
         inventoryCountEntity,
         { rows: counts, rowCount: totalCount, isLoading: isLoadingCounts, isRefetching: isRefetchingCounts, error: isCountsError, refetch: refetchCounts, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 
     const createAction = (

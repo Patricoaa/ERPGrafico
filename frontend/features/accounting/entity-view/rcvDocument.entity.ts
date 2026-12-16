@@ -26,25 +26,25 @@ export function rcvMissingStatus(doc: Pick<RcvDocument, "is_missing">): StatusVa
 export const rcvDocumentEntity = defineEntity<RcvDocument>()((f) => ({
     label: "accounting.rcvdocument",
     fields: {
-        code: f.code("display_id", { label: "Documento" }),
-        issueDate: f.date("issue_date", { label: "Emisión" }),
-        dteType: f.text((d) => formatRcvDteType(d.dte_type, d.dte_type_label), { label: "Tipo de documento" }),
-        folio: f.code((d) => String(d.folio), { label: "Folio" }),
-        counterpartyRut: f.code("counterparty_rut", { label: "RUT" }),
-        supplierName: f.text("counterparty_name", { label: "Proveedor" }),
-        customerName: f.text("counterparty_name", { label: "Cliente" }),
-        net: f.money("net_amount", { label: "Neto" }),
-        vatRecoverable: f.money("vat_recoverable", { label: "IVA" }),
-        vatAmount: f.money("vat_amount", { label: "IVA" }),
-        total: f.money("total_amount", { label: "Total" }),
+        code: f.code("display_id", { label: "Documento", orderBy: "id" }),
+        issueDate: f.date("issue_date", { label: "Emisión", orderBy: "issue_date" }),
+        dteType: f.text((d) => formatRcvDteType(d.dte_type, d.dte_type_label), { label: "Tipo de documento", orderBy: "dte_type" }),
+        folio: f.code((d) => String(d.folio), { label: "Folio", orderBy: "folio" }),
+        counterpartyRut: f.code("counterparty_rut", { label: "RUT", orderBy: "counterparty_rut" }),
+        supplierName: f.text("counterparty_name", { label: "Proveedor", orderBy: "counterparty_name" }),
+        customerName: f.text("counterparty_name", { label: "Cliente", orderBy: "counterparty_name" }),
+        net: f.money("net_amount", { label: "Neto", orderBy: "net_amount" }),
+        vatRecoverable: f.money("vat_recoverable", { label: "IVA", orderBy: "vat_recoverable" }),
+        vatAmount: f.money("vat_amount", { label: "IVA", orderBy: "vat_amount" }),
+        total: f.money("total_amount", { label: "Total", orderBy: "total_amount" }),
         acknowledgement: f.status((d) => rcvAcknowledgementStatus(d.acknowledgement), { label: "Acuse" }),
-        receivedAt: f.date("received_at", { label: "Recepción SII", time: true }),
+        receivedAt: f.date("received_at", { label: "Recepción SII", orderBy: "received_at", time: true }),
         missing: f.status((d) => rcvMissingStatus(d), { label: "Vigencia" }),
         matchStatus: f.status((d) => fiscalMatchRefValue(d.fiscal_match), { label: "Cuadre" }),
     },
-    // ADR-0158 §3: the purchases filters (sales use `rcvSaleQueryEntity`). No `sort`: the endpoint has no
-    // server ordering. No default period: the tab lists every imported document.
+    // ADR-0158 §3: the purchases filters (sales use `rcvSaleQueryEntity`). No default period: the tab lists every imported document.
     query: {
+        sort: { fields: ["code", "issueDate", "dteType", "folio", "counterpartyRut", "supplierName", "net", "vatRecoverable", "total", "receivedAt"], default: "-issueDate" },
         search: { placeholder: "Buscar por proveedor, RUT o folio…" },
         filters: {
             issue_date: { field: "issueDate", control: "date", paramFrom: "issue_date_from", paramTo: "issue_date_to" },
@@ -100,6 +100,7 @@ export const rcvSaleQueryEntity = {
     fields: rcvDocumentEntity.fields,
     query: {
         ...rcvDocumentEntity.query,
+        sort: { fields: ["code", "issueDate", "dteType", "folio", "counterpartyRut", "customerName", "net", "vatAmount", "total", "receivedAt"], default: "-issueDate" },
         search: { placeholder: "Buscar por cliente, RUT o folio…" },
         filters: Object.fromEntries(
             Object.entries(rcvDocumentEntity.query?.filters ?? {}).filter(([id]) => id !== "acknowledgement" && id !== "status"),

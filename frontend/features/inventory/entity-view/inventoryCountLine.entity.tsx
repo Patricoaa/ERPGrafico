@@ -79,6 +79,7 @@ export const inventoryCountLineEntity = defineEntity<AugmentedCountLine>()((f) =
     // Command bar of the count detail (ADR-0158): every line is loaded, so it searches in the browser.
     query: {
         search: { placeholder: "Buscar producto, código o SKU…" },
+        sort: { fields: ["code", "theoretical", "diff"] },
     },
 }))
 

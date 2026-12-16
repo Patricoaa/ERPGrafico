@@ -63,6 +63,7 @@ export function journalEntryListParams(filters: FilterState): Record<string, unk
     if (filters.date_to) params['date_before'] = filters.date_to
     if (filters.date_after) params['date_after'] = filters.date_after
     if (filters.date_before) params['date_before'] = filters.date_before
+    if (filters.ordering) params['ordering'] = filters.ordering
     return params
 }
 

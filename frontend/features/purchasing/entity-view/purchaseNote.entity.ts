@@ -9,16 +9,16 @@ const signed = (i: Invoice): number => (i.dte_type === "NOTA_CREDITO" ? -Math.ab
 export const purchaseNoteEntity = defineEntity<Invoice>()((f) => ({
     label: "billing.invoice",
     fields: {
-        dteType: f.text("dte_type_display", { label: "Documento" }),
-        folio: f.code((i) => i.display_id ?? i.number ?? null, { label: "Folio" }),
-        date: f.date("date", { label: "Fecha", groupKey: "date" }),
-        partner: f.text((i) => i.partner_name, { label: "Proveedor" }),
+        dteType: f.text("dte_type_display", { label: "Documento", orderBy: "dte_type" }),
+        folio: f.code((i) => i.display_id ?? i.number ?? null, { label: "Folio", orderBy: "number_sort" }),
+        date: f.date("date", { label: "Fecha", orderBy: "date", groupKey: "date" }),
+        partner: f.text((i) => i.partner_name, { label: "Proveedor", orderBy: "partner_sort" }),
         hub: f.hubStatus((i) => i, { label: "Estado", groupKey: "status", entity: "billing.invoice", caption: (i) => ({ status: i.status, label: i.status_display }) }),
-        total: f.money(signed, { label: "Total" }),
+        total: f.money(signed, { label: "Total", orderBy: "total" }),
     },
-    // ADR-0158 §3. Free text goes to `search` (contact name / RUT). No `sort`: the invoices endpoint has no
-    // server ordering.
+    // ADR-0158 §3. Free text goes to `search` (contact name / RUT). 
     query: {
+        sort: { fields: ["dteType", "folio", "date", "partner", "total"], default: "-date" },
         search: { placeholder: "Buscar notas por proveedor o RUT…", scopes: [{ field: "folio", param: "number" }] },
         filters: {
             date: { field: "date", control: "date", paramFrom: "date_from", paramTo: "date_to" },

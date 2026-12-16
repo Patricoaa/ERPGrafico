@@ -70,7 +70,7 @@ export function TaxDeclarationsClientView({ externalOpen, onExternalOpenChange, 
         // Client-filtered: gate `error` on the unfiltered length, so a filter that matches nothing
         // reads as "no results" rather than "error" (component-entity-view.md §10.2).
         { rows: filteredPeriods, isLoading, error: isPeriodsError && periods.length === 0, refetch: refetchPeriods, isFiltered: search.isFiltered },
-        { pagination: { mode: "none" } },
+        { pagination: { mode: "none" }, sorting: query.sorting },
     )
 
     return (

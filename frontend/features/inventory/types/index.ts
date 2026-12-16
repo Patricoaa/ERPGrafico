@@ -219,6 +219,8 @@ export interface InventoryDocumentFilters {
     search?: string
     date_from?: string
     date_to?: string
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 // ─── Inventory Count types ──────────────────────────────────────────────────
@@ -260,5 +262,7 @@ export interface InventoryCountFilters {
     page_size?: number
     status?: string
     warehouse?: number
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 

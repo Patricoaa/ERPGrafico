@@ -22,9 +22,9 @@ describe("treasury entity queries", () => {
         creditLineEntity, checkEntity, bankLoanEntity, creditCardStatementEntity, unbilledChargeEntity,
     }
 
-    it.each(Object.entries(server))("%s compiles in server mode with known view filters and no sort", (_, entity) => {
+    it.each(Object.entries(server))("%s compiles in server mode with a default order and known view filters", (_, entity) => {
         const compiled = compileQuery(entity)
-        expect(compiled.sortFields).toEqual([])
+        expect(compiled.defaultSort).toHaveLength(1)
         for (const view of compiled.views) {
             for (const key of Object.keys(view.filters ?? {})) expect(compiled.filterParams).toHaveProperty(key)
         }

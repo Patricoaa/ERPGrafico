@@ -47,23 +47,24 @@ const fixed = { sortable: false } as const
 export const terminalSyncRunEntity = defineEntity<TerminalSyncRun>()((f) => ({
     label: "treasury.terminalsyncrun",
     fields: {
-        code: f.code("display_id", { ...fixed, label: "Importación" }),
-        startedAt: f.date("started_at", { ...fixed, label: "Inicio", time: true, relative: true }),
+        code: f.code("display_id", { label: "Importación", orderBy: "id" }),
+        startedAt: f.date("started_at", { label: "Inicio", orderBy: "started_at", time: true, relative: true }),
         provider: f.text("provider_name", { ...fixed, label: "Proveedor" }),
-        source: f.stack((r) => ({ primary: r.provider_name, secondary: TERMINAL_SYNC_TRIGGER_LABELS[r.trigger] }), { ...fixed, label: "Proveedor" }),
+        source: f.stack((r) => ({ primary: r.provider_name, secondary: TERMINAL_SYNC_TRIGGER_LABELS[r.trigger] }), { label: "Proveedor", orderBy: "provider__name" }),
         trigger: f.text((r) => TERMINAL_SYNC_TRIGGER_LABELS[r.trigger], { ...fixed, label: "Origen" }),
-        range: f.dateRange((r) => ({ from: r.start_date, to: r.end_date }), { ...fixed, label: "Rango" }),
-        status: f.status((r) => terminalSyncRunStatus(r.status), { ...fixed, label: "Estado", emphasis: "exception" }),
+        range: f.dateRange((r) => ({ from: r.start_date, to: r.end_date }), { label: "Rango", orderBy: "start_date" }),
+        status: f.status((r) => terminalSyncRunStatus(r.status), { label: "Estado", orderBy: "status", emphasis: "exception" }),
         fetched: f.number("fetched_count", { ...fixed, label: "Traídas" }),
         created: f.number("created_count", { ...fixed, label: "Nuevas" }),
         updated: f.number("updated_count", { ...fixed, label: "Actualizadas" }),
-        result: f.stack((r) => ({ primary: `${r.created_count} nuevas`, secondary: `${r.fetched_count} traídas`, meta: `${r.updated_count} actualizadas` }), { ...fixed, label: "Resultado" }),
+        result: f.stack((r) => ({ primary: `${r.created_count} nuevas`, secondary: `${r.fetched_count} traídas`, meta: `${r.updated_count} actualizadas` }), { label: "Resultado", orderBy: "created_count" }),
         attempts: f.number("attempts", { ...fixed, label: "Intentos" }),
         duration: f.text((r) => formatTerminalSyncDuration(r.started_at, r.finished_at), { ...fixed, label: "Duración" }),
         error: f.text((r) => terminalSyncRunDetail(r), { ...fixed, label: "Detalle", truncate: true }),
     },
-    // ADR-0158 §3. No `sort`: the sync runs endpoint has no server ordering. `provider` options come from the screen.
+    // ADR-0158 §3. `provider` options come from the screen.
     query: {
+        sort: { fields: ["code", "startedAt", "source", "range", "result", "status"], default: "-startedAt" },
         // The endpoint has no text search.
         search: false,
         filters: {

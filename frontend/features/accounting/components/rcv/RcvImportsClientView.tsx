@@ -43,9 +43,10 @@ export function RcvImportsClientView() {
     const filters = useMemo(() => toImportFilters(query.params), [query.params])
     const { view, onViewChange } = useCollectionViewMode("accounting.rcvimport")
 
-    const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
+    const [pageState, setPageState] = useServerPage([filters, query.ordering], DEFAULT_PAGE)
     const { page, imports, isLoading, isRefetching, isError, refetch } = useRcvImports({
         ...filters,
+        ordering: query.ordering,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
     })
@@ -53,7 +54,7 @@ export function RcvImportsClientView() {
     const collection = useEntityCollection(
         rcvImportEntity,
         { rows: imports, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 
 

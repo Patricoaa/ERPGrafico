@@ -5,20 +5,20 @@ import type { JournalEntry } from "../hooks/useJournalEntries"
 export const journalEntryEntity = defineEntity<JournalEntry>()((f) => ({
     label: "accounting.journalentry",
     fields: {
-        folio: f.code("display_id", { label: "Folio" }),
-        status: f.status((e) => ({ status: e.status }), { label: "Estado", groupKey: "status", emphasis: "exception" }),
+        folio: f.code("display_id", { label: "Folio", orderBy: "id" }),
+        status: f.status((e) => ({ status: e.status }), { label: "Estado", orderBy: "status", groupKey: "status", emphasis: "exception" }),
         // Same chip-with-intent logic as the legacy field; StatusBadge (invariant #7) instead of a plain Chip.
         origin: f.status((e) => ({
             status: e.is_manual ? "manual" : e.reversal_of ? "reversal" : "auto",
             label: e.is_manual ? "Manual" : e.reversal_of ? "Reversión" : "Automático",
             intent: e.is_manual ? "neutral" : e.reversal_of ? "warning" : "info",
         }), { label: "Origen", groupKey: "origin", emphasis: "exception" }),
-        date: f.date("date", { label: "Fecha", groupKey: "date" }),
-        description: f.text("description", { label: "Descripción", truncate: true }),
+        date: f.date("date", { label: "Fecha", orderBy: "date", groupKey: "date" }),
+        description: f.text("description", { label: "Descripción", orderBy: "description", truncate: true }),
         totalDebit: f.money((e) => e.items?.reduce((sum, item) => sum + (Number(item.debit) || 0), 0) ?? 0, { label: "Total Débito" }),
     },
-    // ADR-0158 §3. No `sort`: the entries endpoint has no server ordering.
     query: {
+        sort: { fields: ["folio", "status", "date", "description"], default: "-folio" },
         search: { placeholder: "Buscar por descripción, número o contacto…" },
         filters: {
             date: { field: "date", control: "date", paramFrom: "date_after", paramTo: "date_before" },

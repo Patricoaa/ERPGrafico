@@ -3,11 +3,15 @@ from decimal import Decimal
 
 import django_filters
 from django.core.exceptions import ValidationError
+from django.db.models import F, TextField, Value
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Coalesce, NullIf
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter, natural_number
 from core.api.pagination import StandardResultsSetPagination
 from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, GroupedListMixin
@@ -124,7 +128,24 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
     # deletion-policy: a WorkOrder is annulled (POST annul/), never hard-deleted
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
     pagination_class = StandardResultsSetPagination
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, AnnotatedOrderingFilter]
+    ordering_fields = [
+        "id",
+        "number_sort",
+        "start_date",
+        "job_sort",
+        "status",
+        "current_stage",
+        "estimated_completion_date",
+    ]
+    ordering_expressions = {
+        "number_sort": natural_number("number"),
+        "job_sort": Coalesce(
+            NullIf(KeyTextTransform("product_description", "stage_data"), Value("")),
+            F("description"),
+            output_field=TextField(),
+        ),
+    }
     filterset_class = WorkOrderFilterSet
     # ADR-0158 §7: groups/ by status, stage and customer. The customer may come from the stage data
     # (JSON), the sale order or the contact, so it is derived in SQL (`work_order_customer_name`).

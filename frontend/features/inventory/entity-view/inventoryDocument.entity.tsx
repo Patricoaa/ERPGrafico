@@ -55,18 +55,18 @@ registerInventoryDocumentValueKinds()
 export const inventoryDocumentEntity = defineEntity<InventoryDocument>()((f) => ({
     label: "inventory.inventorydocument",
     fields: {
-        folio: f.code("display_id", { label: "Folio" }),
-        date: f.date("date", { label: "Fecha", groupKey: "date" }),
+        folio: f.code("display_id", { label: "Folio", orderBy: "id" }),
+        date: f.date("date", { label: "Fecha", orderBy: "date", groupKey: "date" }),
         documentType: f.status((d) => ({
             status: d.document_type,
             label: DOCUMENT_TYPE_MAP[d.document_type]?.label ?? d.document_type,
             intent: DOCUMENT_TYPE_MAP[d.document_type]?.intent ?? "neutral",
-        }), { label: "Tipo", groupKey: "document_type" }),
+        }), { label: "Tipo", orderBy: "document_type", groupKey: "document_type" }),
         reference: f.value("inventoryDocRef", (d) => d, { label: "Referencia" }),
-        status: f.status((d) => ({ status: d.status, label: d.status_display }), { label: "Estado", groupKey: "status" }),
+        status: f.status((d) => ({ status: d.status, label: d.status_display }), { label: "Estado", orderBy: "status", groupKey: "status" }),
     },
-    // ADR-0158 §3. No `sort`: the documents endpoint has no server ordering.
     query: {
+        sort: { fields: ["folio", "date", "documentType", "status"], default: "-folio" },
         search: { placeholder: "Buscar por folio, referencia o contacto…" },
         filters: {
             date: { field: "date", control: "date", paramFrom: "date_from", paramTo: "date_to" },

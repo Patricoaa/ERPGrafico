@@ -100,7 +100,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     const [detail, setDetail] = useState<{ id: number; type: string } | null>(null)
 
     const { data: statement, isError: isErrorStmt } = useStatementQuery(statementId)
-    const { data: bankData, isLoading: loadingLines, isError: isErrorBank } = useUnreconciledLinesQuery(statementId, bankParams)
+    const { data: bankData, isLoading: loadingLines, isError: isErrorBank } = useUnreconciledLinesQuery(statementId, { ...bankParams, ordering: query.ordering })
     const { data: systemData, isLoading: loadingPayments, isError: isErrorSystem } = useUnreconciledPaymentsQuery(treasuryAccountId, systemParams)
     const reconciledParams: QueryPaginationParams = {
         page: 1,
@@ -312,6 +312,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                     onChange: (next) => setBankParams((p) => ({ ...p, page: next.pageIndex + 1, pageSize: next.pageSize })),
                 }
                 : { mode: "none" },
+            sorting: query.sorting,
             selection: lineSelection,
             rowTone: (l) => (l.reconciliation_status === "EXCLUDED" ? "muted" : l.suggested ? "attention" : null),
             dnd: { drop: (l) => ({ id: `line-${l.id}`, data: { type: "line", id: l.id } }) },

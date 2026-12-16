@@ -11,10 +11,10 @@ import type { FiscalMatchChange, FiscalMatchFilters, FiscalMatchPart, FiscalMatc
 import { FISCAL_MATCH_KEYS, FISCAL_MATCH_KEY, RCV_DOCUMENTS_KEY, TERMINAL_SALES_KEY } from './fiscalMatchKeys'
 
 /** Página de grupos de cuadre; conserva la anterior mientras carga la siguiente. */
-export function useFiscalMatches(filters: FiscalMatchFilters, page = 1) {
+export function useFiscalMatches(filters: FiscalMatchFilters, page = 1, ordering?: string) {
     const { data, isLoading, isError, isRefetching, refetch } = useQuery({
-        queryKey: FISCAL_MATCH_KEYS.list(filters, page),
-        queryFn: ({ signal }) => fiscalMatchApi.list(filters, page, signal),
+        queryKey: [...FISCAL_MATCH_KEYS.list(filters, page), ordering ?? null],
+        queryFn: ({ signal }) => fiscalMatchApi.list(filters, page, signal, ordering),
         placeholderData: keepPreviousData,
         staleTime: staleTime.standard,
     })

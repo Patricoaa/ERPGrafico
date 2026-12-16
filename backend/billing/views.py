@@ -6,6 +6,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.api.ordering import AnnotatedOrderingFilter, first_of, natural_number
 from core.api.pagination import StandardResultsSetPagination
 from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, EditPolicyMixin, GroupedListMixin, NoDestroyModelMixin
@@ -38,7 +39,9 @@ class InvoiceFilterSet(django_filters.FilterSet):
         from core.payment_status import filter_by_payment_status
 
         return filter_by_payment_status(
-            queryset, value, prefetch=("payments__allocations", "payment_allocations__treasury_movement")
+            queryset,
+            value,
+            prefetch=("payments__allocations", "payment_allocations__treasury_movement"),
         )
 
     class Meta:
@@ -52,10 +55,19 @@ class InvoiceFilterSet(django_filters.FilterSet):
         }
 
 
-class InvoiceViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class InvoiceViewSet(
+    NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixin
+):
     serializer_class = InvoiceSerializer
     pagination_class = StandardResultsSetPagination
-    filter_backends = [DjangoFilterBackend, drf_filters.SearchFilter]
+    filter_backends = [DjangoFilterBackend, drf_filters.SearchFilter, AnnotatedOrderingFilter]
+    ordering_fields = ["id", "number_sort", "date", "dte_type", "partner_sort", "total"]
+    ordering_expressions = {
+        "number_sort": natural_number("number"),
+        "partner_sort": first_of(
+            "sale_order__customer__name", "purchase_order__supplier__name", "contact__name"
+        ),
+    }
     filterset_class = InvoiceFilterSet
     # ADR-0158 §7: groups/ (the selector orders the list by -date; the groups follow it).
     group_ordering = ["-date"]
@@ -88,6 +100,7 @@ class InvoiceViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, vie
 
     def get_queryset(self):
         from .selectors import InvoiceSelectorExt
+
         return InvoiceSelectorExt.get_queryset_from_request(self, self.request)
 
     def get_serializer_class(self):
@@ -133,7 +146,9 @@ class InvoiceViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, vie
         params = request.query_params
         order_ids = [int(x) for x in params.get("orders", "").split(",") if x.strip().isdigit()]
         data = InvoiceableLinesSelector.list(
-            params.get("side", "sale"), partner_id=params.get("partner"), order_ids=order_ids or None
+            params.get("side", "sale"),
+            partner_id=params.get("partner"),
+            order_ids=order_ids or None,
         )
         return Response(data)
 
@@ -154,7 +169,7 @@ class InvoiceViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, vie
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def check_folio(self, request):
         try:
             res = BillingService.check_folio_from_request(request)
@@ -167,7 +182,10 @@ class InvoiceViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, vie
     def pos_checkout(self, request):
         try:
             invoice = BillingService.pos_checkout_from_request(request)
-            data = {**InvoiceSerializer(invoice).data, "documents": BillingService.checkout_documents_summary(invoice)}
+            data = {
+                **InvoiceSerializer(invoice).data,
+                "documents": BillingService.checkout_documents_summary(invoice),
+            }
             return Response(data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
             msg = e.messages[0] if hasattr(e, "messages") and e.messages else str(e)

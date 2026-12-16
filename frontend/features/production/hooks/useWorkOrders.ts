@@ -20,6 +20,8 @@ interface WorkOrderFilters {
     page?: number
     page_size?: number
     [key: string]: string | number | boolean | undefined
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 /** List params of `/production/orders/` (no paging): shared by the rows and their groups (ADR-0158 §7). */
@@ -33,6 +35,7 @@ export function workOrderListParams(filters: Omit<WorkOrderFilters, 'page' | 'pa
     if (filters.due_date_after) params.append('due_date_after', String(filters.due_date_after))
     if (filters.due_date_before) params.append('due_date_before', String(filters.due_date_before))
     if (filters.my_tasks) params.append('my_tasks', 'true')
+    if (filters.ordering) params.append('ordering', String(filters.ordering))
     return params
 }
 

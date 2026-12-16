@@ -219,6 +219,8 @@ export interface RcvDocumentFilters {
     search?: string
     page?: number
     page_size?: number
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 export interface RcvImportFilters {
@@ -229,6 +231,8 @@ export interface RcvImportFilters {
     month?: number
     page?: number
     page_size?: number
+    /** DRF ordering (`?ordering=`). */
+    ordering?: string
 }
 
 export interface StartRcvImportPayload {

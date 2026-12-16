@@ -64,12 +64,12 @@ export function FiscalMatchClientView() {
     const { search } = collectionQuery
     const filters = useMemo(() => toFiscalMatchFilters(collectionQuery.params), [collectionQuery.params])
 
-    const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
-    const { page, groups, isLoading, isRefetching, isError, refetch } = useFiscalMatches(filters, pageState.pageIndex + 1)
+    const [pageState, setPageState] = useServerPage([filters, collectionQuery.ordering], DEFAULT_PAGE)
+    const { page, groups, isLoading, isRefetching, isError, refetch } = useFiscalMatches(filters, pageState.pageIndex + 1, collectionQuery.ordering)
     const collection = useEntityCollection(
         fiscalMatchEntity,
         { rows: groups, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState } },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: collectionQuery.sorting },
     )
     const attention = selectedStatus(collectionQuery.params) === STATUS_ATTENTION
 
