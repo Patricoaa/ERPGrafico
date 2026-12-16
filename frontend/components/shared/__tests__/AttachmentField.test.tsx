@@ -176,3 +176,40 @@ describe("AttachmentList", () => {
         expect(onRemove).toHaveBeenCalledWith(rows[1])
     })
 })
+
+describe("AttachmentField · fuente nextcloud", () => {
+    const picker: React.ComponentProps<typeof AttachmentField>["renderNextcloudPicker"] = ({ onPick }) => (
+        <Button type="button" onClick={() => onPick({ fileId: 12, path: "/a/arte.pdf", name: "arte.pdf", size: 2048 })}>
+            elegir de Nextcloud
+        </Button>
+    )
+
+    it("no ofrece Nextcloud si la integración no está activa", () => {
+        renderField({ sources: ["upload", "nextcloud"], renderNextcloudPicker: picker, nextcloudEnabled: false })
+        expect(screen.queryByRole("button", { name: /Desde Nextcloud/ })).toBeNull()
+    })
+
+    it("no ofrece Nextcloud sin explorador inyectado", () => {
+        renderField({ sources: ["upload", "nextcloud"], nextcloudEnabled: true })
+        expect(screen.queryByRole("button", { name: /Desde Nextcloud/ })).toBeNull()
+    })
+
+    it("agrega el archivo elegido como referencia nextcloud", () => {
+        const { onChange } = renderField({ sources: ["upload", "nextcloud"], renderNextcloudPicker: picker, nextcloudEnabled: true })
+        fireEvent.click(screen.getByRole("button", { name: /Desde Nextcloud/ }))
+        fireEvent.click(screen.getByRole("button", { name: "elegir de Nextcloud" }))
+        expect(onChange).toHaveBeenCalledWith([
+            { kind: "nextcloud", fileId: 12, path: "/a/arte.pdf", name: "arte.pdf", size: 2048 },
+        ])
+    })
+
+    it("avisa si el archivo ya está adjunto", () => {
+        const value: AttachmentValue[] = [{ kind: "nextcloud", fileId: 12, path: "/a/arte.pdf", name: "arte.pdf", size: 2048 }]
+        const { onChange } = renderField({ value, multiple: true, sources: ["nextcloud"], renderNextcloudPicker: picker, nextcloudEnabled: true })
+        fireEvent.click(screen.getByRole("button", { name: /Desde Nextcloud/ }))
+        fireEvent.click(screen.getByRole("button", { name: "elegir de Nextcloud" }))
+        expect(onChange).not.toHaveBeenCalled()
+        expect(screen.getByText("arte.pdf ya está adjunto")).toBeTruthy()
+    })
+})
+

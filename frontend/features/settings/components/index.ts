@@ -6,6 +6,7 @@ export * from './GroupsClientView';
 export * from './HRSettingsView';
 export * from './PayrollConceptClientView';
 export * from './PayrollConceptDrawer';
+export * from './NextcloudSettingsView';
 export * from './RcvSettingsView';
 export * from './SalesSettingsView';
 export * from './TuuSettingsView';

@@ -2,9 +2,10 @@
 
 import { AttachmentList } from "@/components/shared"
 import { EntityAttachmentLink } from "./EntityAttachmentLink"
+import { NextcloudAttachmentLink } from "./NextcloudAttachmentLink"
 import { format, formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
-import { Link2, MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react"
+import { Cloud, Link2, MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react"
 import { Blobatar } from "@/components/ui/blobatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -116,7 +117,15 @@ export function CommentItem({
                         className="mt-1"
                         density="compact"
                         attachments={comment.attachments.map(a =>
-                            a.kind === "ENTITY" && a.target
+                            a.kind === "NEXTCLOUD" && a.target && "file_id" in a.target
+                                ? {
+                                    id: a.id,
+                                    name: a.name,
+                                    size: a.size || undefined,
+                                    icon: Cloud,
+                                    nameSlot: <NextcloudAttachmentLink fileId={a.target.file_id} name={a.name} />,
+                                }
+                            : a.kind === "ENTITY" && a.target && "label" in a.target
                                 ? {
                                     id: a.id,
                                     name: a.name,

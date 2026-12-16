@@ -19,12 +19,17 @@ export const commentAuthorSchema = z.object({
 
 export const commentAttachmentSchema = z.object({
     id: z.number(),
-    /** `FILE`: archivo subido. `ENTITY`: referencia viva a otra entidad (ADR-0226). */
-    kind: z.enum(["FILE", "ENTITY"]),
+    /** `FILE`: archivo subido. `ENTITY`: referencia viva a otra entidad (ADR-0226). `NEXTCLOUD`: archivo de Nextcloud (ADR-0227). */
+    kind: z.enum(["FILE", "ENTITY", "NEXTCLOUD"]),
     name: z.string(),
     size: z.number(),
     mime_type: z.string().nullable(),
-    target: z.object({ label: z.string(), id: z.number() }).nullable(),
+    target: z
+        .union([
+            z.object({ label: z.string(), id: z.number() }),
+            z.object({ file_id: z.number(), path: z.string() }),
+        ])
+        .nullable(),
 })
 
 export const commentSchema = z.object({
@@ -81,6 +86,7 @@ const fileSchema = z
     )
 
 const entityRefSchema = z.object({ label: z.string(), id: z.number(), display: z.string() })
+const nextcloudRefSchema = z.object({ fileId: z.number(), path: z.string(), name: z.string(), size: z.number().nullable() })
 
 export const commentFormSchema = z
     .object({
@@ -88,14 +94,16 @@ export const commentFormSchema = z
         files: z.array(fileSchema).max(COMMENT_MAX_FILES, `Máximo ${COMMENT_MAX_FILES} archivos`),
         /** Documentos del ERP adjuntos como referencia viva (ADR-0226). */
         entityRefs: z.array(entityRefSchema),
+        /** Archivos de Nextcloud adjuntos como referencia (ADR-0227). */
+        nextcloudRefs: z.array(nextcloudRefSchema),
     })
     // Un comentario solo con adjuntos es válido (ADR-0111).
-    .refine(values => values.text.length > 0 || values.files.length > 0 || values.entityRefs.length > 0, {
+    .refine(values => values.text.length > 0 || values.files.length + values.entityRefs.length + values.nextcloudRefs.length > 0, {
         message: "Escribe un comentario o adjunta un archivo o documento",
         path: ["text"],
     })
     // Archivos y documentos comparten el mismo tope (MAX_ATTACHMENTS del backend).
-    .refine(values => values.files.length + values.entityRefs.length <= COMMENT_MAX_FILES, {
+    .refine(values => values.files.length + values.entityRefs.length + values.nextcloudRefs.length <= COMMENT_MAX_FILES, {
         message: `Máximo ${COMMENT_MAX_FILES} adjuntos`,
         path: ["entityRefs"],
     })

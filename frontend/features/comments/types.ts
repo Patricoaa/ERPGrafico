@@ -28,9 +28,13 @@ export interface CommentTarget {
 /** Documento del ERP adjuntado como referencia viva (ADR-0226). */
 export type CommentEntityRef = z.infer<typeof commentFormSchema>["entityRefs"][number]
 
+/** Archivo de Nextcloud adjuntado como referencia (ADR-0227). */
+export type CommentNextcloudRef = z.infer<typeof commentFormSchema>["nextcloudRefs"][number]
+
 export interface CreateCommentPayload {
     text: string
     parentId?: number | null
     files?: File[]
     entityRefs?: CommentEntityRef[]
+    nextcloudRefs?: CommentNextcloudRef[]
 }

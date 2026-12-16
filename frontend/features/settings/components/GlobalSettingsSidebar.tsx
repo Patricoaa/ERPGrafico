@@ -18,6 +18,7 @@ import {
     ShoppingBag,
     Users,
     Wallet,
+    Cloud,
 } from "lucide-react"
 import { RailNav, type RailNavSection } from "@/components/shared"
 
@@ -63,6 +64,7 @@ const sections: RailNavSection[] = [
         items: [
             { label: "SimpleAPI", value: "integrations_simpleapi", icon: Plug },
             { label: "TUU", value: "integrations_tuu", icon: CreditCard },
+            { label: "Nextcloud", value: "integrations_nextcloud", icon: Cloud },
         ],
     },
 ]

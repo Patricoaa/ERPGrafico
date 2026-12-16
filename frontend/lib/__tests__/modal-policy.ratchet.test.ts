@@ -30,6 +30,7 @@ const SIZES: Record<OperationForm, readonly string[]> = {
 const CLASSIFICATION: Record<string, Entry> = {
     "components/entity-view/surfaces/Collection.tsx": { kind: "primitive" },
     "components/selectors/AccountSelector.tsx": { kind: "primitive" },
+    "components/selectors/NextcloudFilePickerModal.tsx": { kind: "primitive" },
     "components/selectors/ProductGridPicker/VariantSelectorModal.tsx": { kind: "primitive" },
     "components/selectors/ProductSelector.tsx": { kind: "primitive" },
     "components/shared/ActionConfirmModal.tsx": { kind: "primitive" },

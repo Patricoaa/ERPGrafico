@@ -1,11 +1,12 @@
 "use client"
 
 import { AttachmentList, type AttachmentRow } from "@/components/shared"
-import { EntityReferencePicker } from "@/components/selectors"
+import { EntityReferencePicker, NextcloudFilePickerModal, type NextcloudFileReference } from "@/components/selectors"
+import { useNextcloudStatus } from "@/hooks/useNextcloud"
 import { useRef, useState, type KeyboardEvent } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Link2, Paperclip, Send, ShieldAlert, Users } from "lucide-react"
+import { Cloud, Link2, Paperclip, Send, ShieldAlert, Users } from "lucide-react"
 import { Blobatar } from "@/components/ui/blobatar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -22,7 +23,7 @@ import {
     type ActiveMentionQuery,
 } from "../lib/mentions"
 import { COMMENT_FILE_EXTENSIONS, COMMENT_MAX_FILES, commentFormSchema } from "../schema"
-import type { CommentEntityRef, CommentFormValues, CommentMention, CommentTarget } from "../types"
+import type { CommentEntityRef, CommentFormValues, CommentMention, CommentNextcloudRef, CommentTarget } from "../types"
 
 /** Mensaje de un error de react-hook-form (los de `files` llegan por ítem o en la raíz). */
 function errorMessage(value: unknown): string | undefined {
@@ -41,8 +42,13 @@ interface MentionOption extends CommentMention {
 
 interface CommentComposerFormProps {
     target: CommentTarget
-    /** Recibe el texto con tokens `@[u:id]`, los archivos y los documentos referenciados; resuelve cuando quedó guardado. */
-    onSubmit: (text: string, files: File[], entityRefs: CommentEntityRef[]) => Promise<unknown>
+    /** Recibe el texto con tokens `@[u:id]`, los archivos, los documentos y los archivos de Nextcloud referenciados; resuelve cuando quedó guardado. */
+    onSubmit: (
+        text: string,
+        files: File[],
+        entityRefs: CommentEntityRef[],
+        nextcloudRefs: CommentNextcloudRef[],
+    ) => Promise<unknown>
     /** Botón de adjuntar archivos y documentos del ERP (no se ofrece al editar). */
     allowAttachments?: boolean
     onCancel?: () => void
@@ -72,10 +78,12 @@ export function CommentComposerForm({
     const [active, setActive] = useState<ActiveMentionQuery | null>(null)
     const [highlight, setHighlight] = useState(0)
     const [pickerOpen, setPickerOpen] = useState(false)
+    const [nextcloudOpen, setNextcloudOpen] = useState(false)
+    const { enabled: nextcloudEnabled } = useNextcloudStatus()
 
     const form = useForm<CommentFormValues>({
         resolver: zodResolver(commentFormSchema),
-        defaultValues: { text: decodeMentions(initialText, initialMentions), files: [], entityRefs: [] },
+        defaultValues: { text: decodeMentions(initialText, initialMentions), files: [], entityRefs: [], nextcloudRefs: [] },
     })
     const files = form.watch("files")
     const entityRefs = form.watch("entityRefs")
@@ -83,15 +91,24 @@ export function CommentComposerForm({
         form.setValue("files", next, { shouldValidate: true })
     const setEntityRefs = (next: CommentEntityRef[]) =>
         form.setValue("entityRefs", next, { shouldValidate: true })
-    const attachmentCount = files.length + entityRefs.length
+    const nextcloudRefs = form.watch("nextcloudRefs")
+    const setNextcloudRefs = (next: CommentNextcloudRef[]) =>
+        form.setValue("nextcloudRefs", next, { shouldValidate: true })
+    const attachmentCount = files.length + entityRefs.length + nextcloudRefs.length
     const pendingRows: AttachmentRow[] = [
         ...files.map((file, index) => ({ id: `f-${index}`, name: file.name, size: file.size })),
         ...entityRefs.map((ref, index) => ({ id: `e-${index}`, name: ref.display, icon: Link2 })),
+        ...nextcloudRefs.map((ref, index) => ({ id: `n-${index}`, name: ref.name, size: ref.size ?? undefined, icon: Cloud })),
     ]
     const removePending = (row: AttachmentRow) => {
         const index = Number(String(row.id).slice(2))
         if (String(row.id).startsWith("f-")) setFiles(files.filter((_, i) => i !== index))
+        else if (String(row.id).startsWith("n-")) setNextcloudRefs(nextcloudRefs.filter((_, i) => i !== index))
         else setEntityRefs(entityRefs.filter((_, i) => i !== index))
+    }
+    const pickNextcloud = (file: NextcloudFileReference) => {
+        if (nextcloudRefs.some(item => item.fileId === file.fileId)) return
+        setNextcloudRefs([...nextcloudRefs, file])
     }
     const pickEntity = (ref: CommentEntityRef) => {
         if (entityRefs.some(item => item.label === ref.label && item.id === ref.id)) return
@@ -144,11 +161,11 @@ export function CommentComposerForm({
 
     const submit = form.handleSubmit(async values => {
         try {
-            await onSubmit(encodeMentions(values.text, presentMentions(values.text, picked)), values.files, values.entityRefs)
+            await onSubmit(encodeMentions(values.text, presentMentions(values.text, picked)), values.files, values.entityRefs, values.nextcloudRefs)
         } catch {
             return // El hook de mutación ya mostró el error; se conserva el borrador.
         }
-        form.reset({ text: "", files: [], entityRefs: [] })
+        form.reset({ text: "", files: [], entityRefs: [], nextcloudRefs: [] })
         setPicked([])
     })
 
@@ -255,8 +272,16 @@ export function CommentComposerForm({
                                         <DropdownMenuItem onSelect={() => requestAnimationFrame(() => setPickerOpen(true))}>
                                             <Link2 className="size-3.5" /> Documento del ERP
                                         </DropdownMenuItem>
+                                        {nextcloudEnabled && (
+                                            <DropdownMenuItem onSelect={() => requestAnimationFrame(() => setNextcloudOpen(true))}>
+                                                <Cloud className="size-3.5" /> Desde Nextcloud
+                                            </DropdownMenuItem>
+                                        )}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
+                                {nextcloudOpen && (
+                                    <NextcloudFilePickerModal open onOpenChange={setNextcloudOpen} onPick={pickNextcloud} />
+                                )}
                                 {pickerOpen && (
                                     // Se monta solo al abrirlo: la búsqueda universal no corre mientras tanto.
                                     <EntityReferencePicker

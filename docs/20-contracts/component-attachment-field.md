@@ -13,8 +13,7 @@ Decisión: [ADR-0226](../10-architecture/adr/0226-consumidor-unico-de-adjuntos.m
 Import: `@/components/shared` (solo por barrel, I6).
 
 > **Estado:** fases 1 y 2 implementadas (#768). `AttachmentField` ofrece `upload` y, si el consumidor inyecta
-> `renderEntityPicker`, `entity`; `nextcloud` está en el tipo `AttachmentValue` pero el componente la ignora hasta la
-> fase 3. La fuente `entity` solo la usan hoy los comentarios (`CommentComposerForm`). `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` ya se eliminaron.
+> `renderEntityPicker`, `entity`; `nextcloud` (fase 3, ADR-0227) se ofrece con `renderNextcloudPicker` + `nextcloudEnabled`. La fuente `entity` solo la usan hoy los comentarios (`CommentComposerForm`). `DocumentAttachmentDropzone`, `DesignFilesField` y `CommentAttachmentsView` ya se eliminaron.
 
 ## Cuándo usarlo
 
@@ -33,7 +32,7 @@ Unión discriminada validada con Zod; el tipo TypeScript es `z.infer` del esquem
 ```ts
 type AttachmentValue =
   | { kind: "upload"; file: File }
-  | { kind: "nextcloud"; fileId: string; path: string; name: string }
+  | { kind: "nextcloud"; fileId: number; path: string; name: string; size?: number | null }
   | { kind: "entity"; label: string; id: number }
 ```
 
@@ -47,6 +46,7 @@ Un botón «Adjuntar» con menú de fuentes y una zona de arrastrar y soltar (qu
 |---|---|---|---|
 | `value` | `AttachmentValue[]` | ✅ | Elementos nuevos, aún sin guardar. |
 | `onChange` | `(value: AttachmentValue[]) => void` | ✅ | |
+| `renderNextcloudPicker` / `nextcloudEnabled` | `(args) => ReactNode` / `boolean` |  | Explorador inyectado (como `renderEntityPicker`) y estado de la integración. |
 | `sources` | `("upload" \| "nextcloud" \| "entity")[]` | ✅ | Con una sola fuente no se dibuja el menú. |
 | `multiple` | `boolean` | ❌ | Por defecto `false`: un nuevo valor reemplaza al anterior. |
 | `accept` | `string` | ❌ | Solo aplica a `upload`. |
@@ -60,7 +60,7 @@ Reglas:
 - Una fuente deshabilitada o no configurada en el entorno **no aparece** en el menú. Sin Nextcloud configurado, `["upload","nextcloud"]` se comporta como `["upload"]`.
 - Las filas elegidas se dibujan con `AttachmentList density="compact"`. Con `multiple` falso, elegir otro archivo reemplaza al anterior y la zona de arrastrar se oculta mientras haya uno.
 - La fuente `entity` usa `EntityReferencePicker` (`components/selectors/`), que busca con la búsqueda universal y respeta el permiso de lectura de cada tipo; no hay buscador propio. Una entidad ya adjunta no se repite.
-- La fuente `nextcloud` abre el explorador incrustado de #767 en un modal (ADR-0198 para la configuración).
+- La fuente `nextcloud` abre el explorador de Nextcloud en un modal (`NextcloudFilePickerModal`, inyectado con `renderNextcloudPicker`; ADR-0227). Solo se ofrece con `nextcloudEnabled` (de `useNextcloudStatus`). Guarda una referencia (`fileid` + ruta), no una copia. La configuración vive en Configuración global → Integraciones → Nextcloud (ADR-0198).
 - Las reglas de validación (tamaño, extensiones, cantidad) las declara el consumidor; el componente solo las aplica y muestra el error en línea.
 - Estados: `loading` (esqueleto), `empty` (zona vacía) y `error` (toast) según I8.
 
