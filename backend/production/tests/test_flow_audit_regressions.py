@@ -431,7 +431,7 @@ def test_create_manual_ot_keeps_its_design_files(api_client, manufacturable_prod
             "quantity": "10",
             "uom_id": manufacturable_product.uom_id,
             "warehouse_id": warehouse.id,
-            "stage_data": "{}",
+            "stage_data": '{"product_description": "Trabajo"}',
             "design_file_0": _design_file(),
         },
         format="multipart",

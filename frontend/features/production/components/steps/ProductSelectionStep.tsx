@@ -39,10 +39,12 @@ export function ProductSelectionStep({
     data,
     isLoading,
     isError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
   } = useWorkOrderProducts(otType, searchTerm);
 
-  const products = (data?.pages ?? []).flatMap(page => page.results ?? [])
-    .filter(p => !p.allows_immediate_delivery);
+  const products = (data?.pages ?? []).flatMap(page => page.results ?? []);
 
   useEffect(() => {
     if (initialProductId && otType === "NONE" && !selectedProduct) {
@@ -101,6 +103,11 @@ export function ProductSelectionStep({
                 onProductClick={handleProductSelect}
                 priceRenderer={() => null}
               />
+            )}
+            {hasNextPage && (
+              <Button type="button" variant="ghost" size="sm" className="mt-2 self-center" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                {isFetchingNextPage ? "Cargando..." : "Cargar más productos"}
+              </Button>
             )}
           </div>
       </div>

@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { Cog } from "lucide-react";
+import { CalendarDays, Cog } from "lucide-react";
 import { getErrorMessage } from "@/lib/errors"
 import { toDate } from "@/lib/utils";
 import { getDomainConceptTitle, getDomainConceptMessage } from "@/lib/entity-registry";
@@ -16,7 +16,9 @@ import type { Contact } from "@/features/contacts";
 import { useWizardStore } from "../WorkOrderWizardStore";
 import type { ManufacturingData } from "@/components/shared";
 import {
+  DatePicker,
   FormGrid,
+  Section,
   FormStack,
   ManufacturingConfigFields,
   emptyManufacturingData,
@@ -27,7 +29,7 @@ import {
   SkeletonShell,
 } from '@/components/shared';
 import { UoMSelector } from "@/components/selectors/UoMSelector";
-import { workOrderSchema } from "@/types/forms";
+import { makeWorkOrderSchema } from "@/types/forms";
 import { productionApi } from "../../api/productionApi";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useAuth } from "@/contexts/AuthContext";
@@ -68,6 +70,10 @@ export function ManufacturingConfigStep({
     setSelectedContact,
     setQuantity: setStoreQuantity,
     setUomId: setStoreUomId,
+    startDate,
+    dueDate,
+    setStartDate,
+    setDueDate,
   } = useWizardStore();
 
   const otType = chosenOtType;
@@ -103,6 +109,9 @@ export function ManufacturingConfigStep({
     };
   }, [selectedProduct]);
 
+  const descriptionRequired =
+    otType === "NONE" && selectedProduct?.product_type === "MANUFACTURABLE" && !selectedProduct.has_bom;
+
   // Set defaults from product when data arrives
   useEffect(() => {
     if (!selectedProduct) return;
@@ -137,7 +146,7 @@ export function ManufacturingConfigStep({
   // Initialize form with current values
   const form = useForm<WorkOrderFormValues>({
     // Safe: discriminated union requires casting through unknown to align resolver/control types
-    resolver: zodResolver(workOrderSchema) as unknown as Resolver<WorkOrderFormValues>,
+    resolver: zodResolver(makeWorkOrderSchema({ descriptionRequired })) as unknown as Resolver<WorkOrderFormValues>,
     defaultValues: {
       otType,
       description: otType === "LINKED" ? (productDescriptionFromStore ?? "") : (mfgDataFromStore?.product_description ?? ""),
@@ -148,11 +157,22 @@ export function ManufacturingConfigStep({
       contact_id: selectedContact?.id?.toString() ?? "",
       quantity: otType === "NONE" ? (quantityFromStore ?? "") : "",
       uom_id: otType === "NONE" ? (uomIdFromStore ?? "") : "",
-      start_date: new Date(),
-      due_date: null,
+      start_date: startDate ?? new Date(),
+      due_date: dueDate,
       internal_notes: "",
     } as WorkOrderFormValues,
   });
+
+  // The unit may come from the product and the description from a kept draft: validate what is shown.
+  useEffect(() => {
+    if (otType !== "NONE") return;
+    form.setValue("uom_id", uomId);
+    form.setValue("product_description", mfgData.product_description);
+  }, [otType, uomId, mfgData.product_description, form]);
+
+  const errors = form.formState.errors as Partial<
+    Record<"quantity" | "uom_id" | "product_description", { message?: string }>
+  >;
 
   // Load initial data if provided
   useEffect(() => {
@@ -256,6 +276,7 @@ export function ManufacturingConfigStep({
       formData.append('description', data.description || '');
 
       if (data.start_date) formData.append('start_date', format(data.start_date, 'yyyy-MM-dd'));
+      if (data.due_date) formData.append('estimated_completion_date', format(data.due_date, 'yyyy-MM-dd'));
       if (selectedContact?.id) formData.append('related_contact', selectedContact.id.toString());
 
       if (data.otType === 'LINKED') {
@@ -342,16 +363,6 @@ export function ManufacturingConfigStep({
   const onSubmit: SubmitHandler<WorkOrderFormValues> = async (data) => {
     if (loading) return;
 
-    if (otType === "NONE" && (!quantity || quantity === "0")) {
-      toast.error("La cantidad es requerida y debe ser mayor a cero");
-      return;
-    }
-
-    if (otType === "NONE" && !uomId) {
-      toast.error("La unidad de medida es requerida");
-      return;
-    }
-
     // Show confirmation dialog for creation (not update)
     if (!initialData?.id) {
       pendingDataRef.current = data;
@@ -408,6 +419,8 @@ export function ManufacturingConfigStep({
                       type="number"
                       step="0.01"
                       min="0"
+                      required
+                      error={errors.quantity?.message}
                       value={quantity}
                       onChange={(e) => handleQuantityChange(e.target.value)}
                     />
@@ -420,6 +433,8 @@ export function ManufacturingConfigStep({
                       product={productForUoM as unknown as Parameters<typeof UoMSelector>[0]['product']}
                       context="sale"
                       variant="standalone"
+                      required
+                      error={errors.uom_id?.message}
                     />
                   </FormGrid.Item>
                 </FormGrid>
@@ -430,6 +445,39 @@ export function ManufacturingConfigStep({
                 onDataChange={handleMfgChange}
                 contact={contactValue}
                 onContactChange={handleContactChange}
+                descriptionRequired={descriptionRequired}
+                descriptionError={errors.product_description?.message}
+              />
+
+              <Section.Header title="Planificación" icon={CalendarDays} />
+              <FormGrid>
+                <FormGrid.Item span={2}>
+                  <p className="mb-1 text-xs font-medium text-muted-foreground">Fecha de inicio</p>
+                  <DatePicker
+                    date={startDate ?? form.getValues("start_date") ?? undefined}
+                    onDateChange={(date) => {
+                      setStartDate(date ?? null);
+                      form.setValue("start_date", date ?? null);
+                    }}
+                  />
+                </FormGrid.Item>
+                <FormGrid.Item span={2}>
+                  <p className="mb-1 text-xs font-medium text-muted-foreground">Fecha de entrega</p>
+                  <DatePicker
+                    date={dueDate ?? undefined}
+                    onDateChange={(date) => {
+                      setDueDate(date ?? null);
+                      form.setValue("due_date", date ?? null);
+                    }}
+                  />
+                </FormGrid.Item>
+              </FormGrid>
+              <LabeledInput
+                label="Instrucciones internas"
+                as="textarea"
+                rows={3}
+                value={mfgData.internal_notes}
+                onChange={(e) => handleMfgChange({ ...mfgData, internal_notes: e.target.value })}
               />
             </FormStack>
           </fieldset>
@@ -440,7 +488,7 @@ export function ManufacturingConfigStep({
         open={isCreateConfirmOpen}
         onOpenChange={setIsCreateConfirmOpen}
         title={getDomainConceptMessage('ot', 'create')}
-        description="El producto y la OV no se podrán cambiar después de crear la OT. Las especificaciones y el contacto seguirán editables mientras la etapa correspondiente no haya comenzado. ¿Deseas continuar?"
+        description={(Object.values(mfgData.phases).some(Boolean) ? "" : "La OT no tiene ninguna fase de producción habilitada. ") + "El producto y la OV no se podrán cambiar después de crear la OT. Las especificaciones y el contacto seguirán editables mientras la etapa correspondiente no haya comenzado. ¿Deseas continuar?"}
         confirmText="Crear orden"
         onConfirm={handleConfirmCreate}
       />

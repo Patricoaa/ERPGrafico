@@ -204,6 +204,8 @@ class WorkOrderService:
 
         if not uom:
             raise ValidationError("La unidad de medida es requerida para fabricaciones manuales.")
+        if quantity <= 0:
+            raise ValidationError("La cantidad a fabricar debe ser mayor que cero.")
 
         final_stage_data = {"quantity": float(quantity), "_version": 1}
         if uom:
@@ -513,6 +515,16 @@ class WorkOrderService:
                 )
             uom = UoM.objects.get(pk=uom_id)
 
+            # Without a bill of materials the description is all that says what to make.
+            needs_description = (
+                product.product_type == Product.Type.MANUFACTURABLE and not product.has_bom
+            )
+            if needs_description and not str(stage_data.get("product_description") or "").strip():
+                raise ValidationError(
+                    "La descripción del trabajo es obligatoria para productos "
+                    "sin lista de materiales."
+                )
+
             work_order = WorkOrderService.create_manual(
                 product=product,
                 quantity=quantity,
@@ -521,6 +533,17 @@ class WorkOrderService:
                 uom=uom,
                 stage_data=stage_data,
             )
+            planning = {
+                key: data.get(key)
+                for key in ("start_date", "estimated_completion_date", "related_contact")
+                if data.get(key) not in (None, "")
+            }
+            if planning:
+                from .serializers import WorkOrderWriteSerializer
+
+                serializer = WorkOrderWriteSerializer(work_order, data=planning, partial=True)
+                serializer.is_valid(raise_exception=True)
+                work_order = serializer.save()
             WorkOrderService._attach_creation_files(work_order, parsed_files, user)
 
         else:
@@ -2144,6 +2167,11 @@ class WorkOrderService:
 
         from inventory.services import UoMService
 
+        if quantity <= 0:
+            raise ValidationError("La cantidad a fabricar debe ser mayor que cero.")
+        if not UoM.objects.filter(pk=uom_id).exists():
+            raise ValidationError("La unidad de medida es requerida.")
+
         old_quantity = float(
             work_order.stage_data.get("quantity", 0) if work_order.stage_data else 0
         )
@@ -2170,6 +2198,7 @@ class WorkOrderService:
         stage_data = dict(work_order.stage_data or {})
         stage_data["quantity"] = quantity
         stage_data["uom_id"] = uom_id
+        stage_data["uom_name"] = new_uom.name
         work_order.stage_data = stage_data
         work_order.save(update_fields=["stage_data"])
 

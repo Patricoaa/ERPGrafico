@@ -14,7 +14,7 @@ export function useWorkOrderProducts(otType: 'LINKED' | 'NONE' | null, searchTer
         page: pageParam as number,
         page_size: 20,
         ...(otType === "NONE"
-          ? { product_type: "MANUFACTURABLE", track_inventory: true }
+          ? { product_type: "MANUFACTURABLE", track_inventory: true, allows_immediate_delivery: false }
           : { can_be_sold: true }),
       }
       return inventoryApi.getProducts(filters)

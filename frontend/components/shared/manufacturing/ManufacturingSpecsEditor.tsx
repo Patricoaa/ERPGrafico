@@ -92,6 +92,9 @@ export interface ManufacturingSpecsEditorProps {
 
   /** Show product_description field (for products without BOM) */
   showProductDescription?: boolean
+  /** Marks the product description as mandatory and shows why it was rejected. */
+  descriptionRequired?: boolean
+  descriptionError?: string
 
   /** Show internal_notes textarea (wizard / production context) */
   showInternalNotes?: boolean
@@ -117,6 +120,8 @@ export function ManufacturingSpecsEditor({
   value,
   onChange,
   showProductDescription = false,
+  descriptionRequired,
+  descriptionError,
   showInternalNotes = false,
   disabled = false,
   lockedPhases,
@@ -163,6 +168,8 @@ export function ManufacturingSpecsEditor({
       {showProductDescription && (
         <LabeledInput
           label="Descripción del Trabajo"
+          required={descriptionRequired}
+          error={descriptionError}
           placeholder="Detalles específicos del producto…"
           value={value.product_description}
           onChange={e => set({ product_description: e.target.value })}
