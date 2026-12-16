@@ -283,6 +283,8 @@ Props: `onExport` (✅), `onImport` (✅), `templateData` (✅), `onImportSucces
 
 ### DocumentAttachmentDropzone 🟢
 
+> **Será reemplazado** por `AttachmentField` ([contrato](./component-attachment-field.md), ADR-0226, #768). No lo uses en consumidores nuevos de adjuntos de trabajo.
+
 Drag-and-drop file input con lógica DTE-aware de campo requerido.
 
 | prop | type | required | default |
@@ -434,6 +436,8 @@ Props: `isVisible: boolean` (✅). Sub-components: `ActionDock.Stats`, `ActionDo
 Reemplazado por `CommentsPanel` / `EntitySidebar` de `@/features/comments` (hilos, @menciones, notificaciones). Ver [component-entity-comments.md](component-entity-comments.md) y [ADR-0111](../10-architecture/adr/0111-entity-comments.md).
 
 ### AttachmentList 🟢
+
+> **Hoy no tiene consumidores.** Se amplía con filas por tipo de adjunto (archivo, Nextcloud, entidad): ver [component-attachment-field.md](./component-attachment-field.md) y ADR-0226.
 
 Grid de adjuntos con descarga y delete opcional.
 
