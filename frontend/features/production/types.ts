@@ -38,6 +38,9 @@ export interface WorkOrderMaterial {
 
 export interface ProductionAttachment {
     id: number
+    /** `FILE` si falta (respuestas antiguas). `ENTITY` y `NEXTCLOUD` son referencias, sin archivo (ADR-0226/0227). */
+    kind?: "FILE" | "ENTITY" | "NEXTCLOUD"
+    target?: { label: string; id: number } | { file_id: number; path: string } | null
     original_filename: string
     file: string
     file_size?: string | number

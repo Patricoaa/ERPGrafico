@@ -225,6 +225,30 @@ class AttachmentSerializer(serializers.ModelSerializer):
         return f"{size:.1f} TB"
 
 
+class AttachmentReferencesSerializer(serializers.Serializer):
+    """Referencias a adjuntar sin subir archivos: entidades y archivos de Nextcloud (ADR-0227)."""
+
+    entity_refs = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    nextcloud_refs = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list
+    )
+
+    def validate_entity_refs(self, value: list[str]):
+        from core.services.attachments import parse_entity_ref
+
+        return [parse_entity_ref(raw) for raw in value]
+
+    def validate_nextcloud_refs(self, value: list[str]):
+        from core.services.attachments import parse_nextcloud_ref
+
+        return [parse_nextcloud_ref(raw) for raw in value]
+
+    def validate(self, attrs):
+        if not (attrs["entity_refs"] or attrs["nextcloud_refs"]):
+            raise serializers.ValidationError("Indica al menos una referencia.")
+        return attrs
+
+
 class PublicCompanyBrandingSerializer(serializers.ModelSerializer):
     """Minimal read-only serializer for unauthenticated branding (login, 404, etc.)."""
 

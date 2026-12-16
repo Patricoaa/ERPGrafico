@@ -5,9 +5,13 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { ExternalLink, FileText, Hash, Layers, Lock, Package, Pencil, Sparkles, type LucideIcon } from 'lucide-react'
+import { Cloud, ExternalLink, FileText, Hash, Layers, Link2, Lock, Package, Pencil, Sparkles, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, StepHeader, uploadValues, uploadedFiles } from '@/components/shared'
+import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, StepHeader, uploadedFiles, type AttachmentValue } from '@/components/shared'
+import { EntityReferencePicker, NextcloudFilePickerModal } from '@/components/selectors'
+import { useNextcloudStatus } from '@/hooks/useNextcloud'
+import { nextcloudFileUrl } from '@/hooks/nextcloudApi'
+import { DocumentRefLink } from '@/features/documents'
 import { cn, formatBytes } from '@/lib/utils'
 import { productionApi } from '../../api/productionApi'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -30,7 +34,31 @@ interface PrepressStepProps {
   onFileChange?: (taskId: string | number, file: File | null) => void
 }
 
+/** Fila de una referencia (entidad del ERP o archivo de Nextcloud): se abre por su destino, no por `file`. */
+function ReferenceRow({ att, nextcloudBaseUrl }: { att: ProductionAttachment; nextcloudBaseUrl: string }) {
+  const target = att.target
+  const rowClass = 'flex items-center gap-2 surface-item px-3 py-2 text-xs'
+  if (att.kind === 'NEXTCLOUD' && target && 'file_id' in target) {
+    const url = nextcloudFileUrl(nextcloudBaseUrl, target.file_id)
+    const name = <span className="flex-1 truncate font-medium" title={att.original_filename}>{att.original_filename}</span>
+    const body = (<><Cloud className="h-3.5 w-3.5 shrink-0 text-primary" />{name}{url && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}</>)
+    return url
+      ? <a href={url} target="_blank" rel="noopener noreferrer" className={cn(rowClass, 'pointer-events-auto transition-colors hover:border-primary/40')}>{body}</a>
+      : <div className={rowClass}>{body}</div>
+  }
+  if (att.kind === 'ENTITY' && target && 'label' in target) {
+    return (
+      <div className={rowClass}>
+        <Link2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+        <span className="flex-1 truncate"><DocumentRefLink label={target.label} id={target.id} display={att.original_filename} /></span>
+      </div>
+    )
+  }
+  return null
+}
+
 function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: string; files: ProductionAttachment[] }) {
+  const { baseUrl } = useNextcloudStatus()
   if (files.length === 0) return null
   return (
     <section className="space-y-2">
@@ -40,7 +68,9 @@ function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: stri
         <span className="tabular-nums">({files.length})</span>
       </h4>
       <div className="grid grid-cols-1 sm:grid-cols-1 gap-2">
-        {files.map((att) => (
+        {files.map((att) => att.kind === 'NEXTCLOUD' || att.kind === 'ENTITY' ? (
+          <ReferenceRow key={att.id} att={att} nextcloudBaseUrl={baseUrl} />
+        ) : (
           <a
             key={att.id}
             href={att.file}
@@ -71,7 +101,8 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
   const [folioEnabled, setFolioEnabled] = useState(stageData?.folio_enabled ?? false)
   const [folioStart, setFolioStart] = useState(stageData?.folio_start ?? '')
   const [specs, setSpecs] = useState(stageData?.prepress_specs ?? '')
-  const [newFiles, setNewFiles] = useState<File[]>([])
+  const [newItems, setNewItems] = useState<AttachmentValue[]>([])
+  const { enabled: nextcloudEnabled } = useNextcloudStatus()
   const [deletedIds, setDeletedIds] = useState<number[]>([])
 
   // Re-init form state when entering edit mode
@@ -83,7 +114,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
       setFolioEnabled(stageData?.folio_enabled ?? false)
       setFolioStart(stageData?.folio_start ?? '')
       setSpecs(stageData?.prepress_specs ?? '')
-      setNewFiles([])
+      setNewItems([])
       setDeletedIds([])
     }
   }
@@ -98,7 +129,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
     setFolioEnabled(stageData?.folio_enabled ?? false)
     setFolioStart(stageData?.folio_start ?? '')
     setSpecs(stageData?.prepress_specs ?? '')
-    setNewFiles([])
+    setNewItems([])
     setDeletedIds([])
     setStepMode('edit-in-place')
   }
@@ -113,8 +144,14 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
         folio_start: folioStart,
         prepress_specs: specs,
       })
+      const newFiles = uploadedFiles(newItems)
       if (newFiles.length > 0) {
         await productionApi.addDesignFiles(order.id, newFiles)
+      }
+      const entityRefs = newItems.flatMap((item) => (item.kind === 'entity' ? [{ label: item.label, id: item.id }] : []))
+      const nextcloudRefs = newItems.flatMap((item) => (item.kind === 'nextcloud' ? [{ fileId: item.fileId, path: item.path }] : []))
+      if (entityRefs.length > 0 || nextcloudRefs.length > 0) {
+        await productionApi.addReferences(order.id, { entityRefs, nextcloudRefs })
       }
       for (const id of deletedIds) {
         await productionApi.removeAttachment(order.id, id)
@@ -202,10 +239,13 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
               <AttachmentField
                 label="Agregar archivo"
                 multiple
-                sources={["upload"]}
+                sources={["upload", "nextcloud", "entity"]}
                 accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
-                value={uploadValues(newFiles)}
-                onChange={(value) => setNewFiles(uploadedFiles(value))}
+                value={newItems}
+                onChange={setNewItems}
+                nextcloudEnabled={nextcloudEnabled}
+                renderNextcloudPicker={(args) => <NextcloudFilePickerModal {...args} />}
+                renderEntityPicker={({ onPick, trigger }) => <EntityReferencePicker onPick={onPick} trigger={trigger} />}
               />
             </FormStack>
           </form>

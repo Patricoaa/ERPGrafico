@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.prefix_registry import EntityPrefix
-from core.services.attachments import attach_file
+from core.services.attachments import attach, attach_file
 from inventory.models import Product, UoM, Warehouse
 from purchasing.models import PurchaseLine, PurchaseOrder
 from workflow.models import Task
@@ -2189,6 +2189,12 @@ class WorkOrderService:
             notes=f'Sección "{section}" actualizada manualmente.',
             user=user,
         )
+
+    @staticmethod
+    @transaction.atomic
+    def attach_references(work_order, user, entity_refs=(), nextcloud_refs=()):
+        """Adjunta a la OT entidades del ERP y archivos de Nextcloud por referencia (ADR-0227)."""
+        return attach(work_order, user, entity_refs=entity_refs, nextcloud_refs=nextcloud_refs)
 
     @staticmethod
     @transaction.atomic
