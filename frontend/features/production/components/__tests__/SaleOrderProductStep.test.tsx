@@ -78,7 +78,7 @@ describe("SaleOrderProductStep", () => {
         const onChooseProduct = vi.fn()
         renderStep({ onChooseProduct, initialSaleOrderId: "5", initialSaleLineId: "92" })
         await waitFor(() =>
-            expect(onChooseProduct).toHaveBeenCalledWith("LINKED", "3", "1000", "1", "Volante", "5", "92")
+            expect(onChooseProduct).toHaveBeenCalledWith("LINKED", "3", "1000", "1", "Volante", "5", "92", undefined)
         )
     })
 
@@ -88,6 +88,6 @@ describe("SaleOrderProductStep", () => {
         fireEvent.click(await screen.findByText("OV #105"))
         const productLine = await screen.findByText(/500/)
         fireEvent.click(productLine)
-        expect(onChooseProduct).toHaveBeenCalledWith("LINKED", "3", "500", "1", "Volante", "5", "91")
+        expect(onChooseProduct).toHaveBeenCalledWith("LINKED", "3", "500", "1", "Volante", "5", "91", undefined)
     })
 })
