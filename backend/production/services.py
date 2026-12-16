@@ -1181,7 +1181,9 @@ class WorkOrderService:
                 quantity = work_order.actual_quantity_produced
             else:
                 quantity = Decimal(str(work_order.canonical_stage_data.get("quantity", 0)))
-            uom = product.uom
+            # Both figures are expressed in the unit chosen for the OT, not the base one
+            uom_id = work_order.canonical_stage_data.get("uom_id")
+            uom = UoM.objects.get(pk=uom_id) if uom_id else product.uom
 
         if product and product.track_inventory:
             # Convert quantity from work order/sale line UoM to product base UoM
@@ -1528,6 +1530,16 @@ class WorkOrderService:
         return work_order
 
     @staticmethod
+    def _assert_materials_editable(work_order):
+        if work_order.status in [WorkOrder.Status.FINISHED, WorkOrder.Status.CANCELLED]:
+            raise ValidationError("La OT está cerrada. No se pueden modificar sus materiales.")
+
+    @staticmethod
+    def _assert_positive_quantity(quantity):
+        if Decimal(str(quantity)) <= 0:
+            raise ValidationError("La cantidad del material debe ser mayor que cero.")
+
+    @staticmethod
     @transaction.atomic
     def add_material(
         work_order,
@@ -1547,6 +1559,8 @@ class WorkOrderService:
         Merging by component alone turned an own BOM material into an outsourced one
         and added quantities across UoMs.
         """
+        WorkOrderService._assert_materials_editable(work_order)
+        WorkOrderService._assert_positive_quantity(quantity)
         identity = {
             "work_order": work_order,
             "component": component,
@@ -1727,6 +1741,8 @@ class WorkOrderService:
         Raises:
             WorkOrderMaterial.DoesNotExist: Si el material no pertenece al work_order.
         """
+        WorkOrderService._assert_materials_editable(work_order)
+        WorkOrderService._assert_positive_quantity(quantity)
         material = WorkOrderMaterial.objects.get(pk=material_id, work_order=work_order)
         WorkOrderService._assert_material_not_ordered(material)
         material.quantity_planned = quantity
@@ -2617,6 +2633,7 @@ class WorkOrderService:
     @staticmethod
     @transaction.atomic
     def remove_material(work_order, material_id, user=None):
+        WorkOrderService._assert_materials_editable(work_order)
         material = WorkOrderMaterial.objects.get(pk=material_id, work_order=work_order)
         WorkOrderService._assert_material_not_ordered(material)
         if material.source != "MANUAL":
