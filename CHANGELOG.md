@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.275](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.274...v0.4.275) (2026-12-16)
+
+
+### ✨ Features
+
+* **treasury:** acciones por fila, masivas y orden de columnas en abonos y ajustes ([#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([446e54a](https://github.com/Patricoaa/ERPGrafico/commit/446e54af8647ce9e3321153fad2dbc11f7a4c321))
+* **treasury:** mejoras de interfaz de abonos de terminal ([#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([62caaa7](https://github.com/Patricoaa/ERPGrafico/commit/62caaa75f5aa105e2f29859d93de99e7fde74fc3))
+
+
+### 📚 Documentation
+
+* **adr:** contabilidad confirma que la factura de comisiones no lleva IVA sobre IVA ([#751](https://github.com/Patricoaa/ERPGrafico/issues/751)) ([bdd394c](https://github.com/Patricoaa/ERPGrafico/commit/bdd394c3f33d857e3039e78a4c255b49be799f04))
+
 ### [0.4.274](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.273...v0.4.274) (2026-12-15)
 
 
