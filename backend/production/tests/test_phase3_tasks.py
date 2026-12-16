@@ -253,7 +253,10 @@ def test_task207_exact_duplicate_still_raises(
     """Exact duplicate (same work_order+component+is_outsourced+supplier+uom) must raise."""
     wo = work_order_with_sale_line
     from contacts.models import Contact
-    supplier, _ = Contact.objects.get_or_create(name="Test Supplier", defaults={"tax_id": "12345678-9"})
+
+    supplier, _ = Contact.objects.get_or_create(
+        name="Test Supplier", defaults={"tax_id": "12345678-9"}
+    )
 
     WorkOrderMaterial.objects.create(
         work_order=wo,

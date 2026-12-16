@@ -521,7 +521,8 @@ class WorkOrderService:
             )
             if needs_description and not str(stage_data.get("product_description") or "").strip():
                 raise ValidationError(
-                    "La descripción del trabajo es obligatoria para productos sin lista de materiales."
+                    "La descripción del trabajo es obligatoria para productos "
+                    "sin lista de materiales."
                 )
 
             work_order = WorkOrderService.create_manual(
