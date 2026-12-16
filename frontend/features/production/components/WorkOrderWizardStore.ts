@@ -1,6 +1,7 @@
 "use client"
 
-import { create } from 'zustand'
+import { createContext, useContext } from 'react'
+import { createStore, useStore, type StoreApi } from 'zustand'
 import { stageTaskType } from '../lib/stageTask'
 import type { WorkOrder, WorkOrderMaterial, WorkOrderTask, WizardStepMode } from '../types'
 import type { AttachmentValue, ManufacturingData } from '@/components/shared'
@@ -20,6 +21,8 @@ interface WizardState {
   selectedProduct: string | null
   productDescription: string
   mfgConfig: ManufacturingData | null
+  /** Product whose manufacturing defaults are already in `mfgConfig`: re-mounting must not wipe the draft. */
+  mfgDefaultsFor: string | null
   selectedContact: Contact | null
   quantity: string
   uomId: string
@@ -79,6 +82,7 @@ interface WizardState {
   setProductDescription: (desc: string) => void
   setMfgConfig: (config: ManufacturingData | null) => void
   setSelectedContact: (contact: Contact | null) => void
+  setMfgDefaultsFor: (productId: string | null) => void
   setQuantity: (quantity: string) => void
   setUomId: (uomId: string) => void
   setStartDate: (date: Date | null) => void
@@ -97,7 +101,7 @@ type WizardStateData = Omit<WizardState,
   | 'setRectificationAdjustments' | 'setRectificationOutsourcedAdjustments' | 'setRectificationProducedQty'
   | 'setChosenOtType' | 'setSelectedSaleOrder' | 'setSelectedSaleLine' | 'setSelectedProduct'
   | 'setProductDescription' | 'setMfgConfig' | 'setSelectedContact' | 'setQuantity' | 'setUomId'
-  | 'setStartDate' | 'setDueDate' | 'setInternalNotes'
+  | 'setStartDate' | 'setDueDate' | 'setInternalNotes' | 'setMfgDefaultsFor'
   | 'reset'
 >
 
@@ -113,6 +117,7 @@ const INITIAL: WizardStateData = {
   selectedProduct: null,
   productDescription: "",
   mfgConfig: null,
+  mfgDefaultsFor: null,
   selectedContact: null,
   quantity: "",
   uomId: "",
@@ -133,7 +138,8 @@ const INITIAL: WizardStateData = {
   rectificationProducedQty: null,
 }
 
-export const useWizardStore = create<WizardState>((set) => ({
+/** One store per mounted wizard: several surfaces can host one at the same time. */
+export const createWizardStore = () => createStore<WizardState>((set) => ({
   ...INITIAL,
 
   setOrder: (order) => set({ order }),
@@ -171,7 +177,8 @@ export const useWizardStore = create<WizardState>((set) => ({
   setSelectedSaleLine: (saleLineId) => set({ selectedSaleLine: saleLineId }),
   setSelectedProduct: (productId) => set({ selectedProduct: productId }),
   setProductDescription: (desc) => set({ productDescription: desc }),
-  setMfgConfig: (config) => set({ mfgConfig: config }),
+  setMfgConfig: (config) => set(config ? { mfgConfig: config } : { mfgConfig: null, mfgDefaultsFor: null }),
+  setMfgDefaultsFor: (productId) => set({ mfgDefaultsFor: productId }),
   setSelectedContact: (contact) => set({ selectedContact: contact }),
   setQuantity: (quantity) => set({ quantity }),
   setUomId: (uomId) => set({ uomId }),
@@ -181,6 +188,20 @@ export const useWizardStore = create<WizardState>((set) => ({
 
   reset: () => set(INITIAL),
 }))
+
+export type WizardStore = StoreApi<WizardState>
+
+export const WizardStoreContext = createContext<WizardStore | null>(null)
+
+export function useWizardStoreApi(): WizardStore {
+  const store = useContext(WizardStoreContext)
+  if (!store) throw new Error('useWizardStore must be used inside WorkOrderWizard')
+  return store
+}
+
+export function useWizardStore(): WizardState {
+  return useStore(useWizardStoreApi())
+}
 
 // ── Derived selectors (avoid re-render if only unrelated slice changes) ────────
 

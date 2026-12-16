@@ -29,7 +29,7 @@ import {
 import { UoMSelector } from "@/components/selectors/UoMSelector";
 import { workOrderSchema } from "@/types/forms";
 import { productionApi } from "../../api/productionApi";
-import { generateUuidV4 } from "@/lib/uuid";
+import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVatRate } from "@/hooks/useVatRate";
 import { useUoMs } from "../../hooks";
@@ -62,8 +62,12 @@ export function ManufacturingConfigStep({
     selectedContact: selectedContactFromStore,
     quantity: quantityFromStore,
     uomId: uomIdFromStore,
+    mfgDefaultsFor,
     setMfgConfig,
+    setMfgDefaultsFor,
     setSelectedContact,
+    setQuantity: setStoreQuantity,
+    setUomId: setStoreUomId,
   } = useWizardStore();
 
   const otType = chosenOtType;
@@ -72,15 +76,11 @@ export function ManufacturingConfigStep({
     mfgDataFromStore ?? emptyManufacturingData()
   );
   const selectedContact = selectedContactFromStore;
-  const [quantity, setQuantity] = useState<string>(
-    otType === "LINKED" ? (quantityFromStore ?? "") : ""
-  );
-  const [uomId, setUomId] = useState<string>(
-    otType === "LINKED" ? (uomIdFromStore ?? "") : ""
-  );
+  const [quantity, setQuantity] = useState<string>(quantityFromStore ?? "");
+  const [uomId, setUomId] = useState<string>(uomIdFromStore ?? "");
   const [isCreateConfirmOpen, setIsCreateConfirmOpen] = useState(false);
   const pendingDataRef = useRef<WorkOrderFormValues | null>(null);
-  const [idempotencyKey] = useState(() => generateUuidV4());
+  const idempotency = useIdempotencyKey();
 
   useAuth();
   const formIdValue = formId;
@@ -107,6 +107,13 @@ export function ManufacturingConfigStep({
   useEffect(() => {
     if (!selectedProduct) return;
     requestAnimationFrame(() => {
+      if (selectedProduct.uom) {
+        const productUom = String(selectedProduct.uom);
+        setUomId((current) => current || productUom);
+      }
+      // Coming back to the step keeps what was already typed for this product.
+      if (mfgDefaultsFor === String(selectedProduct.id)) return;
+      setMfgDefaultsFor(String(selectedProduct.id));
       setMfgData(emptyManufacturingData({
         mfg_enable_prepress: selectedProduct.mfg_enable_prepress,
         mfg_enable_press: selectedProduct.mfg_enable_press,
@@ -117,11 +124,9 @@ export function ManufacturingConfigStep({
         mfg_press_digital: selectedProduct.mfg_press_digital,
         mfg_press_special: selectedProduct.mfg_press_special,
       }));
-      if (selectedProduct.uom) {
-        const productUom = String(selectedProduct.uom);
-        setUomId((current) => current || productUom);
-      }
     })
+    // Runs when the product arrives; the draft marker is only read, not a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProduct]);
 
   // Mirror the draft into the store so the right rail previews it live.
@@ -135,10 +140,10 @@ export function ManufacturingConfigStep({
     resolver: zodResolver(workOrderSchema) as unknown as Resolver<WorkOrderFormValues>,
     defaultValues: {
       otType,
-      description: otType === "LINKED" ? (productDescriptionFromStore ?? "") : "",
+      description: otType === "LINKED" ? (productDescriptionFromStore ?? "") : (mfgDataFromStore?.product_description ?? ""),
       sale_order: otType === "LINKED" ? (saleOrderId ?? "") : "",
       sale_line: otType === "LINKED" ? (saleLineId ?? "") : "",
-      product_description: productDescriptionFromStore ?? "",
+      product_description: mfgDataFromStore?.product_description || productDescriptionFromStore || "",
       product_id: otType === "NONE" ? (selectedProductId ?? "") : "",
       contact_id: selectedContact?.id?.toString() ?? "",
       quantity: otType === "NONE" ? (quantityFromStore ?? "") : "",
@@ -224,12 +229,14 @@ export function ManufacturingConfigStep({
   // Handle quantity change (only for MANUAL)
   const handleQuantityChange = (value: string) => {
     setQuantity(value);
+    setStoreQuantity(value);
     form.setValue('quantity', value);
   };
 
   // Handle UoM change (only for MANUAL)
   const handleUomChange = (value: string) => {
     setUomId(value);
+    setStoreUomId(value);
     form.setValue('uom_id', value);
   };
 
@@ -310,9 +317,13 @@ export function ManufacturingConfigStep({
         toast.success(getDomainConceptMessage('ot', 'updated'));
         workOrderId = Number(initialData.id);
       } else {
+        // Files are part of the request: their name and size tell one intent from another.
+        const intent = Array.from(formData.entries(), ([key, value]) =>
+          [key, typeof value === "string" ? value : `${value.name}:${value.size}`]);
         const data = await productionApi.createWorkOrder(formData, {
-          'Idempotency-Key': idempotencyKey
+          'Idempotency-Key': idempotency.keyFor(intent)
         });
+        idempotency.succeeded();
         toast.success(getDomainConceptMessage('ot', 'created'));
         workOrderId = (data as { id: number }).id;
       }
@@ -320,6 +331,7 @@ export function ManufacturingConfigStep({
       onSuccess?.(workOrderId);
     } catch (error: unknown) {
       console.error("Error saving work order:", error);
+      idempotency.failed(error);
       toast.error(getErrorMessage(error) || `Error al guardar la ${getDomainConceptTitle('ot')}`);
     } finally {
       setLoading(false);

@@ -82,7 +82,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
     const displayId = invoice?.display_id ?? invoice?.number
     const identity = useDrawerIdentity(LABEL, "view", invoice, { overrideTitle: displayId ?? "Factura" })
 
-    const { setEntityDisplay } = useGlobalModals()
+    const { setEntityDisplay, openEntity } = useGlobalModals()
     useEffect(() => {
         if (invoice?.id && displayId) setEntityDisplay(LABEL, invoice.id, String(displayId))
     }, [invoice?.id, displayId, setEntityDisplay])
@@ -220,6 +220,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
                         setCreatingWorkOrderLine(null)
                         handleSuccess()
                     }}
+                    onCreated={(id) => openEntity("production.workorder", id)}
                 />
             )}
         </>

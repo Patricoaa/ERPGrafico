@@ -48,7 +48,10 @@ import {
   RectificationStep,
   FinishedStep,
 } from './steps'
-import { useWizardStore, selectPendingTasks, unmetRequirements } from './WorkOrderWizardStore'
+import {
+  useWizardStore, useWizardStoreApi, createWizardStore, WizardStoreContext,
+  selectPendingTasks, unmetRequirements,
+} from './WorkOrderWizardStore'
 import type { WorkOrder, WorkOrderMaterial, WorkOrderStage, WorkOrderTask, WizardMode } from '../types'
 import type { WorkOrderInitialData } from '@/types/forms'
 import { STAGES_ORDERED } from '../constants/stages'
@@ -192,7 +195,24 @@ interface WorkOrderWizardProps {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated }: WorkOrderWizardProps) {
+export function WorkOrderWizard(props: WorkOrderWizardProps) {
+  const [store] = useState(createWizardStore)
+  return (
+    <WizardStoreContext.Provider value={store}>
+      <WorkOrderWizardContent {...props} />
+    </WizardStoreContext.Provider>
+  )
+}
+
+/** What identifies the wizard's subject. Hosts pass `mode` as a literal, so its identity means nothing. */
+function getModeKey(mode: WizardMode): string {
+  return mode.kind === 'manage'
+    ? `manage:${mode.orderId}`
+    : ['create', mode.defaultOtType, mode.defaultProductId, refId(mode.initialData?.sale_order), refId(mode.initialData?.sale_line)].join(':')
+}
+
+function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated }: WorkOrderWizardProps) {
+  const storeApi = useWizardStoreApi()
   const { user } = useAuth()
   const { multiplier: vatMultiplier } = useVatRate()
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false)
@@ -200,7 +220,6 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
   const [localOrderId, setLocalOrderId] = useState<number | null>(
     mode.kind === 'manage' ? mode.orderId : null
   )
-  const wasCreatingRef = useRef(false)
   const isCreating = localOrderId === null
 
   // ── mutations (all write ops via hook) ─────────────────────────────────────
@@ -224,7 +243,6 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     setChosenOtType, setSelectedSaleOrder, setSelectedSaleLine, setSelectedProduct, setProductDescription, setMfgConfig,
     setSelectedContact, setQuantity, setUomId, setStartDate, setDueDate, setInternalNotes,
     setTaskConfirmation,
-    reset: resetStore,
   } = useWizardStore()
 
   // ADR-0169: PDF de la OT desde la salida documental (reemplaza a /production/orders/{id}/print_pdf/)
@@ -414,25 +432,20 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
   // Al volver de la ficha de la orden (ADR-0083) se recarga la OT
   useOnEntityStackClose(() => { void fetchOrder() })
 
-  // Local state follows the props during render (no effect needed); the zustand store must
-  // not be touched here, since updating it while rendering warns, so it resets in an effect.
-  const [prevMode, setPrevMode] = useState(mode)
-  const [prevOpen, setPrevOpen] = useState(open)
-
-  const isModeChanged = !prevMode ||
-    mode.kind !== prevMode.kind ||
-    (mode.kind === 'manage' && prevMode.kind === 'manage' && mode.orderId !== prevMode.orderId) ||
-    (mode.kind === 'create' && prevMode.kind === 'create' && (mode.defaultOtType !== prevMode.defaultOtType || mode.defaultProductId !== prevMode.defaultProductId))
-
-  if (isModeChanged || open !== prevOpen) {
-    setPrevMode(mode)
-    setPrevOpen(open)
-    setLocalOrderId(open && mode.kind === 'manage' ? mode.orderId : null)
+  // Local state follows the props during render (no effect needed). Only a change of subject
+  // restarts the wizard: closing it, switching tabs or a host re-render keep the work.
+  const modeKey = getModeKey(mode)
+  const [prevModeKey, setPrevModeKey] = useState(modeKey)
+  if (modeKey !== prevModeKey) {
+    setPrevModeKey(modeKey)
+    setLocalOrderId(mode.kind === 'manage' ? mode.orderId : null)
   }
 
+  const initializedKeyRef = useRef<string | null>(null)
   useEffect(() => {
     // chosenOtType of a managed OT is set by fetchOrder once the order loads
-    if (!open || mode.kind !== 'create') return
+    if (!open || mode.kind !== 'create' || initializedKeyRef.current === modeKey) return
+    initializedKeyRef.current = modeKey
     // Opened from a sale order ("Crear OT") or a product ("Fabricar"): start on the
     // selection step of that origin instead of asking for it again.
     const fromSaleOrder = !!refId(mode.initialData?.sale_order)
@@ -450,7 +463,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     setInternalNotes("")
     setViewingStepIndex(fromSaleOrder || (otType === 'NONE' && mode.defaultProductId) ? 1 : 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, open])
+  }, [modeKey, open])
 
   useEffect(() => {
     if (open) {
@@ -463,13 +476,6 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, localOrderId])
 
-  useEffect(() => {
-    return () => {
-      resetStore()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // ── handlers ───────────────────────────────────────────────────────────────
   const [approving, setApproving] = useState(false)
   const transitioning = loading || approving || mutations.isTransitioning || mutations.isRectifying
@@ -481,7 +487,7 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
     if (toApprove.length === 0) return true
 
     // Read fresh state to avoid stale closure capturing the values at mount time.
-    const { taskAttachments: freshAttachments, taskConfirmations: freshConfs, taskNotes: freshNotes } = useWizardStore.getState()
+    const { taskAttachments: freshAttachments, taskConfirmations: freshConfs, taskNotes: freshNotes } = storeApi.getState()
 
     // Pre-flight: reject immediately if any mandatory field is still empty.
     for (const t of toApprove) {
@@ -876,13 +882,9 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
                       headerActions={stageHeaderActions}
                       onSuccess={(workOrderId) => {
                         if (isCreating) {
-                          wasCreatingRef.current = true
+                          // Loading the order moves the wizard to its stage; no step
+                          // is shown ahead of the data it needs.
                           setLocalOrderId(workOrderId)
-                          // Navigate to MATERIAL_ASSIGNMENT immediately in unified stages
-                          const unifiedStages = getUnifiedStages(chosenOtType, null)
-                          const matIdx = unifiedStages.findIndex(s => s.id === 'MATERIAL_ASSIGNMENT')
-                          setViewingStepIndex(matIdx >= 0 ? matIdx : 0)
-
                           onSuccess?.(workOrderId)
                           onCreated?.(workOrderId)
                         } else {
@@ -892,75 +894,79 @@ export function WorkOrderWizard({ mode, open, onOpenChange, onSuccess, onCreated
                       }}
                     />
                   )}
-                  {currentStageId === 'MATERIAL_ASSIGNMENT' && (
-                    <MaterialAssignmentStep
-                      order={order as WorkOrder}
-                      isViewingCurrentStage={isViewingCurrentStage || (editableInline && stepMode === 'edit-in-place')}
-                      onMaterialSaved={fetchOrder}
-                      onMaterialDeleted={fetchOrder}
-                    />
-                  )}
-                  {currentStageId === 'MATERIAL_APPROVAL' && (
-                    <MaterialApprovalStep order={order as WorkOrder} />
-                  )}
-                  {currentStageId === 'OUTSOURCING_ASSIGNMENT' && (
-                    <OutsourcingAssignmentStep
-                      order={order as WorkOrder}
-                      isViewingCurrentStage={isViewingCurrentStage || (editableInline && stepMode === 'edit-in-place')}
-                      onMaterialSaved={fetchOrder}
-                      onMaterialDeleted={fetchOrder}
-                    />
-                  )}
-                  {currentStageId === 'PREPRESS' && (
-                    <PrepressStep
-                      order={order as WorkOrder}
-                      stageData={stageData}
-                      actionable={isViewingCurrentStage && !isTerminalOrder}
-                      onRefresh={fetchOrder}
-                      canComplete={canUserCompleteTask}
-                      taskNotes={taskNotes}
-                      taskAttachments={taskAttachments}
-                      onNoteChange={setTaskNote}
-                      onAttachmentsChange={setTaskAttachments}
-                    />
-                  )}
-                  {currentStageId === 'PRESS' && (
-                    <PressStep
-                      order={order as WorkOrder}
-                      actionable={isViewingCurrentStage && !isTerminalOrder}
-                      onRefresh={fetchOrder}
-                    />
-                  )}
-                  {currentStageId === 'POSTPRESS' && (
-                    <PostpressStep
-                      order={order as WorkOrder}
-                      actionable={isViewingCurrentStage && !isTerminalOrder}
-                      onRefresh={fetchOrder}
-                    />
-                  )}
-                  {currentStageId === 'OUTSOURCING_VERIFICATION' && (
-                    <OutsourcingVerificationStep order={order as WorkOrder} />
-                  )}
-                  {currentStageId === 'RECTIFICATION' && (
-                    <div className="space-y-6">
-                      <RectificationStep
-                        order={order as WorkOrder}
-                        onChange={(adjustments, producedQty, outsourcedAdj) => {
-                          setRectificationAdjustments(adjustments)
-                          setRectificationProducedQty(producedQty)
-                          if (outsourcedAdj) setRectificationOutsourcedAdjustments(outsourcedAdj)
-                        }}
-                      />
-                    </div>
-                  )}
-                  {currentStageId === 'FINISHED' && (
-                    <FinishedStep
-                      order={order as WorkOrder}
-                      onUploadPhoto={async (file) => { await mutations.uploadFinalPhoto(file) }}
-                      isUploadingPhoto={mutations.isUploadingPhoto}
-                      onPrintCopy={async () => setIsDuplicateModalOpen(true)}
-                      isDuplicating={mutations.isDuplicating}
-                    />
+                  {order && (
+                    <>
+                      {currentStageId === 'MATERIAL_ASSIGNMENT' && (
+                        <MaterialAssignmentStep
+                          order={order}
+                          isViewingCurrentStage={isViewingCurrentStage || (editableInline && stepMode === 'edit-in-place')}
+                          onMaterialSaved={fetchOrder}
+                          onMaterialDeleted={fetchOrder}
+                        />
+                      )}
+                      {currentStageId === 'MATERIAL_APPROVAL' && (
+                        <MaterialApprovalStep order={order} />
+                      )}
+                      {currentStageId === 'OUTSOURCING_ASSIGNMENT' && (
+                        <OutsourcingAssignmentStep
+                          order={order}
+                          isViewingCurrentStage={isViewingCurrentStage || (editableInline && stepMode === 'edit-in-place')}
+                          onMaterialSaved={fetchOrder}
+                          onMaterialDeleted={fetchOrder}
+                        />
+                      )}
+                      {currentStageId === 'PREPRESS' && (
+                        <PrepressStep
+                          order={order}
+                          stageData={stageData}
+                          actionable={isViewingCurrentStage && !isTerminalOrder}
+                          onRefresh={fetchOrder}
+                          canComplete={canUserCompleteTask}
+                          taskNotes={taskNotes}
+                          taskAttachments={taskAttachments}
+                          onNoteChange={setTaskNote}
+                          onAttachmentsChange={setTaskAttachments}
+                        />
+                      )}
+                      {currentStageId === 'PRESS' && (
+                        <PressStep
+                          order={order}
+                          actionable={isViewingCurrentStage && !isTerminalOrder}
+                          onRefresh={fetchOrder}
+                        />
+                      )}
+                      {currentStageId === 'POSTPRESS' && (
+                        <PostpressStep
+                          order={order}
+                          actionable={isViewingCurrentStage && !isTerminalOrder}
+                          onRefresh={fetchOrder}
+                        />
+                      )}
+                      {currentStageId === 'OUTSOURCING_VERIFICATION' && (
+                        <OutsourcingVerificationStep order={order} />
+                      )}
+                      {currentStageId === 'RECTIFICATION' && (
+                        <div className="space-y-6">
+                          <RectificationStep
+                            order={order}
+                            onChange={(adjustments, producedQty, outsourcedAdj) => {
+                              setRectificationAdjustments(adjustments)
+                              setRectificationProducedQty(producedQty)
+                              if (outsourcedAdj) setRectificationOutsourcedAdjustments(outsourcedAdj)
+                            }}
+                          />
+                        </div>
+                      )}
+                      {currentStageId === 'FINISHED' && (
+                        <FinishedStep
+                          order={order}
+                          onUploadPhoto={async (file) => { await mutations.uploadFinalPhoto(file) }}
+                          isUploadingPhoto={mutations.isUploadingPhoto}
+                          onPrintCopy={async () => setIsDuplicateModalOpen(true)}
+                          isDuplicating={mutations.isDuplicating}
+                        />
+                      )}
+                    </>
                   )}
                 </div>
             </div>
