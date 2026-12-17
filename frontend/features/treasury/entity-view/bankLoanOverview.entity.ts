@@ -15,5 +15,10 @@ export const bankLoanOverviewEntity = defineEntity<BankOverviewLoanItem>()((f) =
 }))
 
 export const bankLoanOverviewViews = bankLoanOverviewEntity.views({
-    card: { title: "folio", subtitle: ["state"], media: { icon: HandCoins }, body: { kind: "metrics", fields: ["principal", "outstanding", "installments"] } },
+    card: {
+        title: "folio",
+        subtitle: ["state"],
+        media: { placement: "top", icon: HandCoins, tone: "muted" },
+        body: { kind: "metrics", fields: ["principal", "outstanding", "installments"] },
+    },
 })

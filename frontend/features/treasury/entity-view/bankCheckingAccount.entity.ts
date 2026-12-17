@@ -27,6 +27,6 @@ export const bankCheckingAccountViews = bankCheckingAccountEntity.views({
         subtitle: ["number"],
         meta: ["balance"],
         footer: { value: "available" },
-        media: { placement: "top", icon: Landmark },
+        media: { placement: "top", icon: Landmark, tone: "info" },
     },
 })
