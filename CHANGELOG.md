@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.299](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.298...v0.4.299) (2026-12-17)
+
+
+### 🐛 Bug Fixes
+
+* **production:** ajustes al wizard de OT ([70eafac](https://github.com/Patricoaa/ERPGrafico/commit/70eafac59c821b0368d062a1f46d4d22c26379e2))
+* **production:** segunda ronda de ajustes al wizard de OT ([4d802e4](https://github.com/Patricoaa/ERPGrafico/commit/4d802e40c4bc5047339cae1f4ee2abd743f63846))
+
 ### [0.4.298](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.297...v0.4.298) (2026-12-17)
 
 
