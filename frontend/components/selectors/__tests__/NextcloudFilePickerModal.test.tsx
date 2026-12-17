@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { PersistentPanelContext } from "@/components/ui/persistent-panel-context"
 import { NextcloudFilePickerModal } from "../NextcloudFilePickerModal"
 
 const browse = vi.fn<(path: string, enabled: boolean) => unknown>()
@@ -46,6 +47,15 @@ describe("NextcloudFilePickerModal", () => {
         render(<NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />)
         fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }))
         expect(refetch).toHaveBeenCalled()
+    })
+
+    it("flota como diálogo aunque se abra desde una pestaña del espacio de trabajo", () => {
+        render(
+            <PersistentPanelContext.Provider value={true}>
+                <NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />
+            </PersistentPanelContext.Provider>,
+        )
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-slot", "dialog-content")
     })
 
     it("muestra la carpeta vacía", () => {

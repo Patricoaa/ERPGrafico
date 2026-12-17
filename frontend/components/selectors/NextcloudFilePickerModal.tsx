@@ -48,7 +48,10 @@ export function NextcloudFilePickerModal({ open, onOpenChange, onPick }: Nextclo
     }
 
     return (
+        // asDialog: a picker is opened from another surface and must float above it; inside a
+        // workspace tab BaseModal would otherwise dock it as a panel underneath the caller.
         <BaseModal
+            asDialog
             open={open}
             onOpenChange={onOpenChange}
             size="md"

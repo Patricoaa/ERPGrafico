@@ -198,10 +198,12 @@ export const completeTask = async (id: number, notes?: string, attachments?: rea
         else if (item.kind === 'nextcloud') formData.append('nextcloud_refs', `${item.fileId}:${item.path}`)
     }
     // Sin declarar multipart, el `Content-Type` JSON del cliente hace que axios serialice el
-    // formulario y los archivos se pierdan.
-    const response = await api.post<TaskDecisionResult>(`workflow/tasks/${id}/complete/`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    // formulario y los archivos se pierdan. Sin nada que enviar va un JSON vacío: el servidor
+    // rechaza con 400 un multipart sin campos (la aprobación de stock no lleva evidencia).
+    const url = `workflow/tasks/${id}/complete/`
+    const response = formData.keys().next().done
+        ? await api.post<TaskDecisionResult>(url, {})
+        : await api.post<TaskDecisionResult>(url, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
     return response.data
 }
 

@@ -15,4 +15,11 @@ describe("completeTask", () => {
         expect((body as FormData).get("attachments")).toBeInstanceOf(File)
         expect(config?.headers).toEqual({ "Content-Type": "multipart/form-data" })
     })
+
+    it("sends an empty JSON body when there is nothing to attach", async () => {
+        vi.mocked(api.post).mockClear()
+        await completeTask(6)
+
+        expect(vi.mocked(api.post).mock.calls[0]).toEqual(["workflow/tasks/6/complete/", {}])
+    })
 })
