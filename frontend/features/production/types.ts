@@ -139,6 +139,7 @@ export interface WorkOrder {
     uom_id?: number | null
     uom_name?: string | null
     actual_quantity_produced?: number | null
+    product_tracks_inventory?: boolean
     due_date?: string
     outsourcing_status?: "none" | "partial" | "full"
     warehouse_name?: string

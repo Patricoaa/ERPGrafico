@@ -20,6 +20,7 @@ import {
   Banner,
   fadeInClass,
 } from '@/components/shared'
+import { formatQuantity } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { formatEntityDisplay, getDomainConceptTitle, getDomainConceptCode } from '@/lib/entity-registry'
 import { showApiError } from '@/lib/errors'
@@ -674,7 +675,11 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
         }
         subtitle={
           order
-            ? `${getDomainConceptTitle('ot')} · ${order.sale_customer_name || 'Manual'}`
+            ? [
+              getDomainConceptTitle('ot'),
+              order.sale_customer_name || 'Manual',
+              order.quantity != null && `${formatQuantity(order.quantity, Number.isInteger(order.quantity) ? 0 : 2)} ${order.uom_name ?? ''}`.trim(),
+            ].filter(Boolean).join(' · ')
             : 'Planificación de Producción'
         }
         headerActions={

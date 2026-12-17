@@ -15,7 +15,14 @@ from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import Warehouse
 from inventory.product_traits import tracks_stock
 
-from .fulfillment import freeze_fulfillment_modes, is_quick, is_stock, is_workshop, stock_shortfalls
+from .fulfillment import (
+    freeze_fulfillment_modes,
+    is_quick,
+    is_stock,
+    is_workshop,
+    produced_pending_limit,
+    stock_shortfalls,
+)
 from .models import SaleDelivery, SaleDeliveryLine, SaleLine, SaleOrder
 
 if TYPE_CHECKING:
@@ -333,6 +340,8 @@ class SalesService:
             delivery_date = timezone.localdate()
 
         # VALIDATION: Prevent dispatch of products based on stock/production status
+        quantities = {}  # line id -> what goes out now
+        short_lines = []
         for sale_line in order.lines.all():
             if sale_line.quantity_pending > 0:
                 product = sale_line.product
@@ -349,6 +358,11 @@ class SalesService:
                             f"No se puede despachar '{product.name}' porque requiere fabricación avanzada "
                             "y su Orden de Trabajo aún no está finalizada."
                         )
+                    # Only what was actually made goes out; the rest stays pending.
+                    limit = produced_pending_limit(sale_line)
+                    if limit is not None:
+                        quantities[sale_line.pk] = min(requested_qty, limit)
+                        short_lines.append(product.name)
 
                 # Case 2: Quick line (ADR-0204) — its OT is created and finalized at dispatch,
                 # which fails the dispatch when components are short.
@@ -367,6 +381,16 @@ class SalesService:
                             f"Disponible real: {available_for_this_order}, Solicitado: {requested_qty}"
                         )
 
+        pending = [
+            (line, quantities.get(line.pk, line.quantity_pending))
+            for line in order.lines.all()
+            if line.quantity_pending > 0
+        ]
+        if short_lines and not any(quantity > 0 for _, quantity in pending):
+            raise ValidationError(
+                f"No queda nada por despachar de lo que se produjo en {', '.join(short_lines)}."
+            )
+
         # Create delivery
         delivery = SaleDelivery.objects.create(
             sale_order=order,
@@ -376,12 +400,12 @@ class SalesService:
         )
 
         # Process each line
-        for sale_line in order.lines.all():
-            if sale_line.quantity_pending > 0:
+        for sale_line, quantity in pending:
+            if quantity > 0:
                 SalesService._create_delivery_line(
                     delivery=delivery,
                     sale_line=sale_line,
-                    quantity=sale_line.quantity_pending,
+                    quantity=quantity,
                     warehouse=warehouse,
                 )
 
@@ -559,6 +583,20 @@ class SalesService:
                 from inventory.models import UoM
 
                 uom = UoM.objects.filter(id=uom_id).first()
+
+            if product and is_workshop(sale_line):
+                limit = produced_pending_limit(sale_line)
+                if limit is not None:
+                    from inventory.services import UoMService
+
+                    in_line_uom = UoMService.convert_quantity(
+                        quantity, from_uom=uom or sale_line.uom, to_uom=sale_line.uom
+                    )
+                    if in_line_uom > limit:
+                        raise ValidationError(
+                            f"Solo se produjo parte de '{product.name}': quedan {limit:g} "
+                            "por despachar."
+                        )
 
             SalesService._create_delivery_line(
                 delivery=delivery,

@@ -252,6 +252,7 @@ class WorkOrderSerializer(serializers.ModelSerializer):
     checkout_files = serializers.SerializerMethodField()
     workflow_tasks = serializers.SerializerMethodField()
     production_discrepancy = serializers.SerializerMethodField()
+    product_tracks_inventory = serializers.SerializerMethodField()
     side_effects = serializers.SerializerMethodField()
     # Stage graph owned by the server: the wizard rail and "Siguiente" follow it.
     stage_plan = serializers.SerializerMethodField()
@@ -289,7 +290,8 @@ class WorkOrderSerializer(serializers.ModelSerializer):
                     "ordered": ordered,
                     "delivered": delivered,
                 }
-                quantity = ordered
+                produced = obj.actual_quantity_produced
+                quantity = ordered if produced is None else float(produced)
             else:
                 delivery_info = None
                 quantity = float((obj.stage_data or {}).get("quantity") or 0)
@@ -314,7 +316,9 @@ class WorkOrderSerializer(serializers.ModelSerializer):
         product = obj.product
         stocked = bool(product and getattr(product, "track_inventory", False))
         quantity = 0.0
-        if obj.stage_data and obj.stage_data.get("quantity") is not None:
+        if obj.actual_quantity_produced is not None:
+            quantity = float(obj.actual_quantity_produced)
+        elif obj.stage_data and obj.stage_data.get("quantity") is not None:
             try:
                 quantity = float(obj.stage_data["quantity"])
             except (TypeError, ValueError):
@@ -392,6 +396,10 @@ class WorkOrderSerializer(serializers.ModelSerializer):
 
             return UoMService.get_cached_uom_name(uom_id)
         return None
+
+    def get_product_tracks_inventory(self, obj):
+        product = obj.sale_line.product if obj.sale_line else obj.product
+        return bool(product and product.track_inventory)
 
     def get_production_discrepancy(self, obj):
         if not obj.sale_line or obj.actual_quantity_produced is None:
