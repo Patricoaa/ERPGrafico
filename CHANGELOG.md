@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.297](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.296...v0.4.297) (2026-12-17)
+
+
+### ✨ Features
+
+* **production:** tabla única para materiales y tercerizados ([ceae3fe](https://github.com/Patricoaa/ERPGrafico/commit/ceae3fe2e72b25f03524df620d33a1cb7a1d766a))
+
 ### [0.4.296](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.295...v0.4.296) (2026-12-17)
 
 
