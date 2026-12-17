@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.300](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.299...v0.4.300) (2026-12-17)
+
+
+### 🐛 Bug Fixes
+
+* **production:** adjuntos, numeración y planificación en el wizard de OT ([9ca5fb1](https://github.com/Patricoaa/ERPGrafico/commit/9ca5fb1ea9e47a7ca7f8bd7bf4f800f30e39b81f))
+* **production:** un solo recuadro en el contacto y descripción obligatoria visible en la venta ([cc7c0b6](https://github.com/Patricoaa/ERPGrafico/commit/cc7c0b6c75b3c894d8c548353771ac8adc3dcd87))
+
 ### [0.4.299](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.298...v0.4.299) (2026-12-17)
 
 
