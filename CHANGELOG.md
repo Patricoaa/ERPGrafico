@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.301](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.300...v0.4.301) (2026-12-17)
+
+
+### 🐛 Bug Fixes
+
+* **production:** quitar etiqueta redundante en archivos de diseño del wizard de OT ([0bfd3f7](https://github.com/Patricoaa/ERPGrafico/commit/0bfd3f706a446de7e8c147981dbc1869133298cc))
+
 ### [0.4.300](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.299...v0.4.300) (2026-12-17)
 
 
