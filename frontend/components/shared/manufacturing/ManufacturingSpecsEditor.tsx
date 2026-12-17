@@ -253,7 +253,7 @@ export function ManufacturingSpecsEditor({
                         onRemove={phaseDisabled('prepress') ? undefined : (row) => removeExistingFile(Number(row.id))}
                       />
                       <AttachmentField
-                        label="Archivos de diseño"
+                        
                         multiple
                         sources={["upload"]}
                         value={uploadValues(value.design_files)}
