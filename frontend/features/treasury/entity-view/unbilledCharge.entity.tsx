@@ -113,9 +113,10 @@ export const unbilledChargeViews = unbilledChargeEntity.views({
         primary: "reference",
     },
     card: {
+        rail: { status: (i) => i.chargeType ?? i.source },
         title: "reference",
         subtitle: ["chargeType", "date"],
-        meta: ["installmentFraction", "description"],
+        meta: ["installmentFraction"],
         trailing: ["amount"],
         media: { tone: "warning" },
     },

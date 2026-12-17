@@ -87,8 +87,8 @@ export const terminalSyncRunViews = terminalSyncRunEntity.views({
     card: {
         rail: { status: (r) => terminalSyncRunStatus(r.status).status },
         title: "code",
-        subtitle: ["provider", "range", "startedAt"],
-        trailing: ["status"],
-        meta: ["trigger", "fetched", "created", "updated", "duration", "error"],
+        subtitle: ["provider", "range"],
+        meta: ["trigger", "duration", "result"],
+        trailing: ["startedAt"],
     },
 })

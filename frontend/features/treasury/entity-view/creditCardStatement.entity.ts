@@ -67,6 +67,6 @@ export const creditCardStatementViews = creditCardStatementEntity.views({
         title: "cardAccountName",
         subtitle: ["displayId", "period"],
         meta: ["cutOffDate", "dueDate"],
-        trailing: ["status", "billedAmount"],
+        trailing: ["billedAmount"],
     },
 })

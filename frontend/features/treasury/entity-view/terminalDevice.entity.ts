@@ -1,3 +1,4 @@
+import { Smartphone } from "lucide-react"
 import { defineEntity } from "@/components/entity-view"
 import type { PaymentTerminalDevice } from "../types"
 
@@ -24,5 +25,10 @@ export const terminalDeviceEntity = defineEntity<PaymentTerminalDevice>()((f) =>
 
 export const terminalDeviceViews = terminalDeviceEntity.views({
     table: { columns: ["name", "providerName", "serialNumber", "supportedMethods"] },
-    card: { title: "name", subtitle: ["providerName", "serialNumber"], meta: ["supportedMethods"] },
+    card: {
+        title: "name",
+        subtitle: ["providerName", "serialNumber"],
+        meta: ["supportedMethods"],
+        media: { placement: "top", icon: Smartphone },
+    },
 })

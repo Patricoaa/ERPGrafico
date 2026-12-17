@@ -49,7 +49,7 @@ export const journalEntryViews = journalEntryEntity.views({
         rail: { status: (r) => r.status },
         title: "folio",
         subtitle: ["origin", "date"],
-        trailing: ["totalDebit"],
+        footer: { value: "totalDebit", align: "end" },
         media: { tone: (e) => (e.is_manual ? "info" : e.reversal_of ? "warning" : "success") },
     },
 })

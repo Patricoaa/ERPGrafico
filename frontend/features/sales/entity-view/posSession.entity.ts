@@ -1,3 +1,4 @@
+import { Store } from "lucide-react"
 import { defineEntity, toNumber } from "@/components/entity-view"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 import type { POSSession } from "../components/POSSessionsClientView"
@@ -33,5 +34,12 @@ export const posSessionEntity = defineEntity<POSSession>()((f) => ({
 
 export const posSessionViews = posSessionEntity.views({
     table: { columns: ["folio", "userName", "terminal", "openedAt", "closedAt", "totalSales", "status"] },
-    card: { rail: { status: (r) => r.status }, title: "folio", subtitle: ["userName", "terminal"], meta: ["openedAt", "closedAt"], trailing: ["status", "totalSales"] },
+    card: {
+        rail: { status: (r) => r.status },
+        title: "folio",
+        subtitle: ["userName", "terminal"],
+        meta: ["openedAt", "closedAt"],
+        trailing: ["totalSales"],
+        media: { placement: "top", icon: Store, tone: "muted" },
+    },
 })
