@@ -2,18 +2,15 @@
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Package, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ActionConfirmModal, DataCell, StepHeader } from '@/components/shared'
-import { productionApi } from '../../hooks'
-import { PLANNING_EMPTY_COPY } from '../shared/PlanningEmptyState'
-import { MaterialLineForm, emptyMaterialLine, type MaterialLineValues } from '../shared/MaterialLineForm'
+import { Package } from 'lucide-react'
+import { ActionConfirmModal, QuantityDisplay, StepHeader } from '@/components/shared'
+import { formatCurrency } from '@/lib/money'
 import { useWorkOrderMutations } from '../../hooks'
-import { Collection, useEntityCollection } from '@/components/entity-view'
-import { workOrderMaterialEntity, workOrderMaterialViews } from '../../entity-view/workOrderMaterial.entity'
+import { ProductionLinesTable, type ProductionLineRow, type ProductionLineValues } from '../shared/ProductionLinesTable'
+import { lineValuesOf } from '../../lib/productionLines'
 
 import { showApiError } from '@/lib/errors'
-import type { WorkOrder, WorkOrderMaterial, ProductMinimal } from '../../types'
+import type { WorkOrder, WorkOrderMaterial } from '../../types'
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 
 interface MaterialAssignmentStepProps {
@@ -32,40 +29,19 @@ export function MaterialAssignmentStep({
     { onSuccess: onMaterialSaved }
   )
 
-  const [isAddOpen, setIsAddOpen] = useState(false)
-  const [editingMaterialId, setEditingMaterialId] = useState<number | null>(null)
   const [materialToDelete, setMaterialToDelete] = useState<WorkOrderMaterial | null>(null)
 
-  const [line, setLine] = useState<MaterialLineValues>(emptyMaterialLine())
-
-  const reset = () => {
-    setIsAddOpen(false)
-    setEditingMaterialId(null)
-    setLine(emptyMaterialLine())
-  }
-
-  const handleSave = async () => {
-    if (!line.productId) return
-    if (parseFloat(line.qty) <= 0) return
+  const handleSave = async (values: ProductionLineValues, key: string | null) => {
     try {
-      if (editingMaterialId) {
-        await updateMaterial({ materialId: editingMaterialId, quantity: line.qty, uomId: line.uomId })
+      if (key) {
+        await updateMaterial({ materialId: Number(key), quantity: values.qty, uomId: values.uomId })
       } else {
-        await addMaterial({ productId: line.productId, quantity: line.qty, uomId: line.uomId })
+        await addMaterial({ productId: values.productId, quantity: values.qty, uomId: values.uomId })
       }
-      reset()
     } catch (err) {
       showApiError(err, 'Error al guardar material')
+      throw err
     }
-  }
-
-  const handleEdit = (m: WorkOrderMaterial) => {
-    setEditingMaterialId(m.id)
-    setLine({ productId: m.component.toString(), productObj: null, qty: m.quantity_planned.toString(), uomId: m.uom.toString() })
-    productionApi.getProduct(m.component).then((data) => {
-      setLine(prev => ({ ...prev, productObj: data as unknown as ProductMinimal }))
-      setIsAddOpen(true)
-    })
   }
 
   const handleDelete = async (materialId: number) => {
@@ -78,32 +54,19 @@ export function MaterialAssignmentStep({
   }
 
   const stockMaterials = order.materials?.filter((m: WorkOrderMaterial) => !m.is_outsourced) ?? []
-
-  const stockCollection = useEntityCollection(
-    workOrderMaterialEntity,
-    { rows: stockMaterials },
-    { pagination: { mode: "none" } }
-  )
-
-  const isEmpty = stockMaterials.length === 0
-  const openAdd = () => { reset(); setIsAddOpen(true) }
-  const addButton = (
-    <Button variant="outline" size="sm" onClick={openAdd}>
-      <Plus className="mr-2 h-4 w-4" />
-      Agregar material de stock
-    </Button>
-  )
-  const form = (
-    <MaterialLineForm
-      value={line}
-      onChange={setLine}
-      onSave={handleSave}
-      onCancel={reset}
-      saving={isAddingMaterial}
-      isEditing={!!editingMaterialId}
-      excludeProductId={order.main_product_id}
-    />
-  )
+  const rows = stockMaterials.map((m): ProductionLineRow => ({
+    ...lineValuesOf(m),
+    // Lines from the bill of materials are fixed by it.
+    canEdit: m.source === 'MANUAL',
+    canDelete: m.source === 'MANUAL',
+    note: m.source === 'BOM' ? `De la ${getDomainConceptTitle('ldm').toLowerCase()}` : undefined,
+    available: (
+      <span className={(m.stock_available ?? 0) >= m.quantity_planned ? 'text-success-text' : 'text-destructive'}>
+        <QuantityDisplay value={m.stock_available ?? 0} decimals={2} />
+      </span>
+    ),
+    cost: formatCurrency(m.total_cost ?? 0),
+  }))
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -113,41 +76,21 @@ export function MaterialAssignmentStep({
         icon={Package}
         rightContent={headerActions}
       />
-      {isEmpty && isAddOpen && isViewingCurrentStage ? form : (
-        <div className="flex flex-1 flex-col overflow-x-auto">
-          <Collection.Root
-            collection={stockCollection}
-            label="Materiales de stock"
-            actions={(row) => {
-              if (row.source !== 'MANUAL' || !isViewingCurrentStage) return null
-              return (
-                <DataCell.ActionGroup>
-                  <DataCell.Action action="edit" onClick={() => handleEdit(row)} />
-                  <DataCell.Action action="delete" onClick={() => setMaterialToDelete(row)} />
-                </DataCell.ActionGroup>
-              )
-            }}
-          >
-            <Collection.View
-              variant="default"
-              table={workOrderMaterialViews.table}
-              emptyTitle={PLANNING_EMPTY_COPY.materials.title}
-              emptyDescription={PLANNING_EMPTY_COPY.materials.description}
-              emptyAction={isViewingCurrentStage ? addButton : undefined}
-            />
-          </Collection.Root>
-        </div>
-      )}
-
-      {/* With rows, adding happens below the table; an empty table offers it inside its frame. */}
-      {!isEmpty && isViewingCurrentStage && (
-        isAddOpen ? form : (
-          <Button variant="outline" size="sm" className="w-full border-dashed" onClick={openAdd}>
-            <Plus className="mr-2 h-4 w-4" />
-            Agregar material de stock
-          </Button>
-        )
-      )}
+      <div className="overflow-x-auto">
+        <ProductionLinesTable
+          kind="material"
+          rows={rows}
+          editable={isViewingCurrentStage}
+          saving={isAddingMaterial}
+          showStock
+          excludeProductId={order.main_product_id}
+          repeatedWarning={(productId) => stockMaterials.some((m) => String(m.component) === productId)
+            ? 'Ya está en la OT: la cantidad se sumará a la línea existente.'
+            : undefined}
+          onSave={handleSave}
+          onDelete={(key) => setMaterialToDelete(stockMaterials.find((m) => String(m.id) === key) ?? null)}
+        />
+      </div>
 
       <ActionConfirmModal
         open={materialToDelete !== null}

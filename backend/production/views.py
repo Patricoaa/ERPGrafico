@@ -420,9 +420,9 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         """Update a manually added material"""
         work_order = self.get_object()
         try:
-            WorkOrderService.update_material(
-                work_order=work_order, user=request.user, **_material_changes(request.data)
-            )
+            changes = _material_changes(request.data)
+            WorkOrderService._assert_entered_quantity(changes["quantity"])
+            WorkOrderService.update_material(work_order=work_order, user=request.user, **changes)
             return Response(WorkOrderSerializer(work_order).data)
         except WorkOrderMaterial.DoesNotExist:
             return Response(

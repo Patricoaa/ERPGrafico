@@ -1563,6 +1563,18 @@ class WorkOrderService:
             raise ValidationError("La cantidad del material debe ser mayor que cero.")
 
     @staticmethod
+    def _assert_entered_quantity(quantity):
+        """What a person types goes on to a purchase order, which holds two decimals."""
+        if Decimal(str(quantity)).as_tuple().exponent < -2:
+            if Decimal(str(quantity)) != Decimal(str(quantity)).quantize(Decimal("0.01")):
+                raise ValidationError("La cantidad del material admite hasta 2 decimales.")
+
+    @staticmethod
+    def _computed_quantity(quantity):
+        """A scaled quantity, rounded to what can be bought and consumed (never zero)."""
+        return max(Decimal(str(quantity)).quantize(Decimal("0.01")), Decimal("0.01"))
+
+    @staticmethod
     @transaction.atomic
     def add_material(
         work_order,
@@ -1900,7 +1912,7 @@ class WorkOrderService:
             mat = WorkOrderMaterial.objects.create(
                 work_order=work_order,
                 component=line.component,
-                quantity_planned=line.quantity * factor,
+                quantity_planned=WorkOrderService._computed_quantity(line.quantity * factor),
                 uom=line.uom or line.component.uom,
                 source="BOM",
                 is_outsourced=line.is_outsourced,
@@ -2191,7 +2203,9 @@ class WorkOrderService:
             ratio = Decimal(str(new_in_old_uom)) / Decimal(str(old_quantity))
             bom_materials = work_order.materials.filter(source="BOM")
             for mat in bom_materials:
-                mat.quantity_planned = (mat.quantity_planned * ratio).quantize(Decimal("0.000001"))
+                mat.quantity_planned = WorkOrderService._computed_quantity(
+                    mat.quantity_planned * ratio
+                )
                 mat.save(update_fields=["quantity_planned"])
 
         # Update stage_data
@@ -2643,6 +2657,7 @@ class WorkOrderService:
 
         product = Product.objects.get(pk=product_id)
         uom = UoM.objects.get(pk=uom_id) if uom_id else None
+        WorkOrderService._assert_entered_quantity(quantity)
 
         from contacts.models import Contact
 

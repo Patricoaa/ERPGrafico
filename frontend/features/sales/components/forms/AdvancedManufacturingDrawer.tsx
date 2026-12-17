@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData } from "@/components/shared"
+import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData, Banner } from "@/components/shared"
 import type { ManufacturingData, ManufacturingContact, ManufacturingSpecsView, WizardSidebarStep } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Package, Settings, Truck, type LucideIcon } from "lucide-react"
@@ -222,10 +222,17 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
                 <div className="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-4">
                     <StepHeader title={STEPS[stepIndex].label} description={STEPS[stepIndex].description} />
                     {step === "config" && (
-                        <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} />
+                        <>
+                            {data.design_files.length > 0 && (
+                                <Banner tone="warning">
+                                    Si guardas la venta como borrador, los archivos de diseño no se conservan: adjúntalos de nuevo al retomarla.
+                                </Banner>
+                            )}
+                            <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} />
+                        </>
                     )}
                     {step === "materials" && (
-                        <DraftMaterialsStep items={materials} onChange={setMaterials} />
+                        <DraftMaterialsStep items={materials} onChange={setMaterials} productId={product.id ? String(product.id) : undefined} />
                     )}
                     {step === "outsourcing" && (
                         <DraftOutsourcingStep items={outsourced} onChange={setOutsourced} />
