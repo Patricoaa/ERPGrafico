@@ -5,18 +5,17 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { Cloud, ExternalLink, FileText, Hash, Layers, Link2, Lock, Package, Pencil, Sparkles, type LucideIcon } from 'lucide-react'
+import { FileText, Lock, Pencil } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { AttachmentField, AttachmentList, FormStack, LabeledInput, LabeledSwitch, NextcloudFileLink, StepHeader, uploadedFiles, type AttachmentValue } from '@/components/shared'
-import { EntityReferencePicker, NextcloudFilePickerModal } from '@/components/selectors'
-import { useNextcloudStatus } from '@/hooks/useNextcloud'
-import { DocumentRefLink } from '@/features/documents'
-import { cn, formatBytes } from '@/lib/utils'
+import { ManufacturingSpecsEditor, StepHeader, type ManufacturingData } from '@/components/shared'
+import { getErrorMessage } from '@/lib/errors'
 import { productionApi } from '../../api/productionApi'
+import { mfgDataFromStage } from '../../lib/mfgDataFromStage'
 import { useWizardStore } from '../WorkOrderWizardStore'
 import { StageEditActions } from '../StageEditActions'
-import { toast } from 'sonner'
-import type { WorkOrder, ProductionAttachment } from '../../types'
+import { DesignFilesSection, keptDesignNames, noDesignFileChanges, saveDesignFiles } from '../shared/DesignFilesSection'
+import type { WorkOrder } from '../../types'
 
 const schema = z.object({})
 
@@ -28,61 +27,10 @@ interface PrepressStepProps {
   headerActions?: ReactNode
 }
 
-/** Fila de una referencia (entidad del ERP o archivo de Nextcloud): se abre por su destino, no por `file`. */
-function ReferenceRow({ att }: { att: ProductionAttachment }) {
-  const target = att.target
-  const rowClass = 'flex items-center gap-2 surface-item px-3 py-2 text-xs'
-  if (att.kind === 'NEXTCLOUD' && target && 'file_id' in target) {
-    return (
-      <div className={rowClass}>
-        <Cloud className="h-3.5 w-3.5 shrink-0 text-primary" />
-        <span className="min-w-0 flex-1 truncate"><NextcloudFileLink fileId={target.file_id} name={att.original_filename} /></span>
-      </div>
-    )
-  }
-  if (att.kind === 'ENTITY' && target && 'label' in target) {
-    return (
-      <div className={rowClass}>
-        <Link2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-        <span className="flex-1 truncate"><DocumentRefLink label={target.label} id={target.id} display={att.original_filename} /></span>
-      </div>
-    )
-  }
-  return null
-}
-
-function FileGroup({ icon: Icon, title, files }: { icon: LucideIcon; title: string; files: ProductionAttachment[] }) {
-  if (files.length === 0) return null
-  return (
-    <section className="space-y-2">
-      <h4 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" />
-        {title}
-        <span className="tabular-nums">({files.length})</span>
-      </h4>
-      <div className="grid grid-cols-1 sm:grid-cols-1 gap-2">
-        {files.map((att) => att.kind === 'NEXTCLOUD' || att.kind === 'ENTITY' ? (
-          <ReferenceRow key={att.id} att={att} />
-        ) : (
-          <a
-            key={att.id}
-            href={att.file}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pointer-events-auto flex items-center gap-2 surface-item px-3 py-2 text-xs transition-colors hover:border-primary/40"
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="flex-1 truncate font-medium" title={att.original_filename}>{att.original_filename}</span>
-            <span className="shrink-0 tabular-nums text-muted-foreground">{formatBytes(Number(att.file_size ?? 0))}</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          </a>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-/** The approval lives in the side panel; the body shows the design files and instructions. */
+/**
+ * The Pre-Press card of the configuration, read and edited as there. The approval lives in
+ * the side panel.
+ */
 export function PrepressStep({ order, stageData, actionable, onRefresh, headerActions }: PrepressStepProps) {
   const { stepMode, setStepMode } = useWizardStore()
   const editing = stepMode === 'edit-in-place'
@@ -90,43 +38,17 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
   const designLocked = !['MATERIAL_ASSIGNMENT', 'MATERIAL_APPROVAL', 'OUTSOURCING_ASSIGNMENT'].includes(order.current_stage ?? '')
   const form = useForm({ resolver: zodResolver(schema) })
   const [saving, setSaving] = useState(false)
+  const [data, setData] = useState<ManufacturingData>(() => mfgDataFromStage(stageData))
+  const [files, setFiles] = useState(noDesignFileChanges)
 
-  // edit form state
-  const [designNeeded, setDesignNeeded] = useState(stageData?.design_needed ?? false)
-  const [folioEnabled, setFolioEnabled] = useState(stageData?.folio_enabled ?? false)
-  const [folioStart, setFolioStart] = useState(stageData?.folio_start ?? '')
-  const [specs, setSpecs] = useState(stageData?.prepress_specs ?? '')
-  const [newItems, setNewItems] = useState<AttachmentValue[]>([])
-  const { enabled: nextcloudEnabled } = useNextcloudStatus()
-  const [deletedIds, setDeletedIds] = useState<number[]>([])
-
-  // Re-init form state when entering edit mode
+  // Entering edit mode starts from the saved data (adjust state during render, no effect).
   const [prevEditing, setPrevEditing] = useState(editing)
   if (editing !== prevEditing) {
     setPrevEditing(editing)
     if (editing) {
-      setDesignNeeded(stageData?.design_needed ?? false)
-      setFolioEnabled(stageData?.folio_enabled ?? false)
-      setFolioStart(stageData?.folio_start ?? '')
-      setSpecs(stageData?.prepress_specs ?? '')
-      setNewItems([])
-      setDeletedIds([])
+      setData(mfgDataFromStage(stageData))
+      setFiles(noDesignFileChanges())
     }
-  }
-
-  const currentOtFiles = (order.attachments ?? []).filter(
-    (a) => !deletedIds.includes(a.id)
-  )
-  const checkoutFiles = order.checkout_files ?? []
-
-  const openEdit = () => {
-    setDesignNeeded(stageData?.design_needed ?? false)
-    setFolioEnabled(stageData?.folio_enabled ?? false)
-    setFolioStart(stageData?.folio_start ?? '')
-    setSpecs(stageData?.prepress_specs ?? '')
-    setNewItems([])
-    setDeletedIds([])
-    setStepMode('edit-in-place')
   }
 
   const handleSave = async () => {
@@ -134,124 +56,32 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
     setSaving(true)
     try {
       await productionApi.updateSection(order.id, 'prepress', {
-        design_needed: designNeeded,
-        folio_enabled: folioEnabled,
-        folio_start: folioStart,
-        prepress_specs: specs,
+        design_needed: data.design_needed,
+        folio_enabled: data.folio_enabled,
+        folio_start: data.folio_start,
+        prepress_specs: data.specifications.prepress,
+        design_attachments: keptDesignNames(order, files),
       })
-      const newFiles = uploadedFiles(newItems)
-      if (newFiles.length > 0) {
-        await productionApi.addDesignFiles(order.id, newFiles)
-      }
-      const entityRefs = newItems.flatMap((item) => (item.kind === 'entity' ? [{ label: item.label, id: item.id }] : []))
-      const nextcloudRefs = newItems.flatMap((item) => (item.kind === 'nextcloud' ? [{ fileId: item.fileId, path: item.path }] : []))
-      if (entityRefs.length > 0 || nextcloudRefs.length > 0) {
-        await productionApi.addReferences(order.id, { entityRefs, nextcloudRefs })
-      }
-      for (const id of deletedIds) {
-        await productionApi.removeAttachment(order.id, id)
-      }
+      await saveDesignFiles(order, files)
       toast.success('Pre-prensa actualizada')
       setStepMode('view')
       onRefresh?.()
     } catch (err) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-      toast.error(msg ?? 'Error al guardar los cambios')
+      toast.error(getErrorMessage(err) || 'Error al guardar los cambios')
     } finally {
       setSaving(false)
     }
   }
 
-  const headerRight = actionable ? (
-    <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={openEdit}>
+  const headerRight = editing ? (
+    <StageEditActions saving={saving} onCancel={() => setStepMode('view')} />
+  ) : actionable ? (
+    <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setStepMode('edit-in-place')}>
       <Pencil className="h-3.5 w-3.5" /> Editar
     </Button>
   ) : (
     headerActions ?? <Lock className="h-4 w-4 text-muted-foreground" />
   )
-
-  if (editing) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <FormStack>
-          <StepHeader
-            title="Pre-Impresión"
-            description="Diseño, folios y archivos para esta orden."
-            icon={FileText}
-            rightContent={<StageEditActions saving={saving} onCancel={() => setStepMode('view')} />}
-          />
-
-          <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
-            <FormStack>
-              <LabeledSwitch
-                label="Diseño requerido"
-                description={designLocked
-                  ? "Se define antes de iniciar la Pre-Impresión."
-                  : "Exige comentario y adjunto para aprobar la Pre-Impresión."}
-                disabled={designLocked}
-                checked={designNeeded}
-                onCheckedChange={setDesignNeeded}
-                color="info"
-              />
-
-              <LabeledSwitch
-                label="Numeración (folios)"
-                description="El trabajo lleva numeración correlativa."
-                checked={folioEnabled}
-                onCheckedChange={setFolioEnabled}
-                color="info"
-              />
-
-              {folioEnabled && (
-                <LabeledInput
-                  label="Folio inicial"
-                  type="number"
-                  placeholder="Ej. 1"
-                  value={folioStart}
-                  onChange={(e) => setFolioStart(e.target.value)}
-                />
-              )}
-
-              <LabeledInput
-                label="Indicaciones de pre-prensa"
-                as="textarea"
-                rows={3}
-                placeholder="Instrucciones técnicas para el operador…"
-                value={specs}
-                onChange={(e) => setSpecs(e.target.value)}
-              />
-
-              {/* Existing OT attachments — can be removed */}
-              {currentOtFiles.length > 0 && (
-                <section className="space-y-2">
-                  <h4 className="text-xs font-medium text-muted-foreground">Adjuntos de la OT</h4>
-                  <AttachmentList
-                    attachments={currentOtFiles.map((att) => ({ id: att.id, name: att.original_filename }))}
-                    density="compact"
-                    label="Adjuntos de la OT"
-                    onRemove={(row) => setDeletedIds((prev) => [...prev, Number(row.id)])}
-                  />
-                </section>
-              )}
-
-              {/* New file uploads */}
-              <AttachmentField
-                label="Agregar archivo"
-                multiple
-                sources={["upload", "nextcloud", "entity"]}
-                accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
-                value={newItems}
-                onChange={setNewItems}
-                nextcloudEnabled={nextcloudEnabled}
-                renderNextcloudPicker={(args) => <NextcloudFilePickerModal {...args} />}
-                renderEntityPicker={({ onPick, trigger }) => <EntityReferencePicker onPick={onPick} trigger={trigger} />}
-              />
-            </FormStack>
-          </form>
-        </FormStack>
-      </div>
-    )
-  }
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -261,32 +91,16 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
         icon={FileText}
         rightContent={headerRight}
       />
-
-      <section className="space-y-2">
-        <dl className="grid grid-cols-1 gap-3 surface-panel px-4 py-3 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Diseño</dt>
-            <dd className={cn('mt-0.5', stageData?.design_needed && 'font-medium text-warning-text')}>
-              {stageData?.design_needed ? 'Requerido · se aprueba con comentario y adjunto' : 'No requerido'}
-            </dd>
-          </div>
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Hash className="h-3.5 w-3.5" /> Folios</dt>
-            <dd className="mt-0.5 tabular-nums">
-              {stageData?.folio_enabled ? (stageData.folio_start ? `Numerados desde ${stageData.folio_start}` : 'Numerados') : 'Sin folios'}
-            </dd>
-          </div>
-          <div className="sm:col-span-3">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><FileText className="h-3.5 w-3.5" /> Indicaciones</dt>
-            <dd className={cn('mt-0.5 whitespace-pre-line', !stageData?.prepress_specs && 'text-muted-foreground')}>
-              {stageData?.prepress_specs || 'Sin indicaciones adicionales'}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <FileGroup icon={Package} title="Archivos del checkout (compra)" files={checkoutFiles} />
-      <FileGroup icon={Layers} title="Archivos de diseño y adjuntos de la OT" files={(order.attachments ?? [])} />
+      <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
+        <ManufacturingSpecsEditor
+          onlyPhase="prepress"
+          value={editing ? data : mfgDataFromStage(stageData)}
+          onChange={setData}
+          disabled={!editing}
+          designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
+          designFilesSlot={<DesignFilesSection order={order} {...(editing ? { changes: files, onChange: setFiles } : {})} />}
+        />
+      </form>
     </div>
   )
 }

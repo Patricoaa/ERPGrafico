@@ -44,7 +44,11 @@ export function designFileUrls(order: WorkOrder, names: string[]): Record<string
 }
 
 export function workOrderSpecsView(order: WorkOrder, productName: string, stageData: WorkOrder['stage_data']): ManufacturingSpecsView {
-    const designFiles = stageData?.design_attachments ?? []
+    // The order's files, plus the names captured without one.
+    const designFiles = [...new Set([
+        ...(order.attachments ?? []).map((a) => a.original_filename),
+        ...(stageData?.design_attachments ?? []),
+    ])]
     return {
         product: {
             name: productName,

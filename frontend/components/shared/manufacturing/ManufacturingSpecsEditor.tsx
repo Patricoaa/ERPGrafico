@@ -12,7 +12,7 @@
 
 "use client"
 
-import React from "react"
+import React, { type ReactNode } from "react"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Paintbrush, Printer, FileText, Wrench } from "lucide-react"
@@ -95,6 +95,12 @@ export interface ManufacturingSpecsEditorProps {
   /** Marks the product description as mandatory and shows why it was rejected. */
   descriptionRequired?: boolean
   descriptionError?: string
+  /** A single stage's screen: only its card, always open, with no description nor headings. */
+  onlyPhase?: keyof ManufacturingData['phases']
+  /** Why the design requirement can't change although the rest of the phase can. */
+  designNeededLocked?: string
+  /** Replaces the design files block, for hosts that keep the files elsewhere. */
+  designFilesSlot?: ReactNode
 
   /** Show internal_notes textarea (wizard / production context) */
   showInternalNotes?: boolean
@@ -110,8 +116,6 @@ export interface ManufacturingSpecsEditorProps {
    */
   lockedPhases?: Partial<Record<keyof ManufacturingData['phases'], string>>
 
-  /** Openable URL per existing design file name (opened in a new tab). */
-  existingFileUrls?: Record<string, string>
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -122,10 +126,12 @@ export function ManufacturingSpecsEditor({
   showProductDescription = false,
   descriptionRequired,
   descriptionError,
+  onlyPhase,
+  designNeededLocked,
+  designFilesSlot,
   showInternalNotes = false,
   disabled = false,
   lockedPhases,
-  existingFileUrls,
 }: ManufacturingSpecsEditorProps) {
   const phaseDisabled = (phase: keyof ManufacturingData['phases']) => disabled || !!lockedPhases?.[phase]
 
@@ -147,7 +153,11 @@ export function ManufacturingSpecsEditor({
     enabled ? "bg-card" : "bg-muted/20 opacity-70",
   )
 
-  const phaseToggle = (phase: keyof ManufacturingData['phases']) => (
+  const shows = (phase: keyof ManufacturingData['phases']) => !onlyPhase || onlyPhase === phase
+  const isOpen = (phase: keyof ManufacturingData['phases']) => onlyPhase === phase || value.phases[phase]
+  const phaseSpan = onlyPhase ? 12 : 4
+
+  const phaseToggle = (phase: keyof ManufacturingData['phases']) => onlyPhase ? null : (
     <div className="flex items-center justify-between mb-4 mt-1">
       <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">
         {lockedPhases?.[phase] ? "Fase cerrada" : "Habilitar fase"}
@@ -177,18 +187,19 @@ export function ManufacturingSpecsEditor({
         />
       )}
 
-      <Section.Header title="Especificaciones Técnicas" icon={Wrench} />
+      {!onlyPhase && <Section.Header title="Especificaciones Técnicas" icon={Wrench} />}
 
       <FormGrid columns={12}>
 
         {/* ── Pre-Impresión ─────────────────────────────────────────────── */}
-        <FormGrid.Item span={4}>
-          <div className={phaseCardClass(value.phases.prepress)}>
+        {shows('prepress') && (
+        <FormGrid.Item span={phaseSpan}>
+          <div className={phaseCardClass(isOpen('prepress'))}>
             <Section.Header spaced title="Pre-Impresión" icon={Paintbrush} className="pt-0 pb-4" />
 
             {phaseToggle('prepress')}
 
-            {value.phases.prepress && (
+            {isOpen('prepress') && (
               <div className={fadeInClass({ from: "top", duration: 300 })}>
                 <FormStack>
                   <LabeledInput
@@ -207,14 +218,15 @@ export function ManufacturingSpecsEditor({
                       checked={value.design_needed}
                       onCheckedChange={v => set({ design_needed: v })}
                       className="scale-75 data-[state=checked]:bg-primary"
-                      disabled={phaseDisabled('prepress')}
+                      disabled={phaseDisabled('prepress') || !!designNeededLocked}
+                      title={designNeededLocked}
                     />
                   </div>
 
-                  {(value.design_needed || value.existing_design_files.length > 0 || value.design_files.length > 0) && (
+                  {designFilesSlot ?? ((value.design_needed || value.existing_design_files.length > 0 || value.design_files.length > 0) && (
                     <div className="space-y-2">
                       <AttachmentList
-                        attachments={value.existing_design_files.map((name, index) => ({ id: index, name, href: existingFileUrls?.[name] }))}
+                        attachments={value.existing_design_files.map((name, index) => ({ id: index, name }))}
                         density="compact"
                         hideWhenEmpty
                         label="Archivos de diseño guardados"
@@ -229,7 +241,7 @@ export function ManufacturingSpecsEditor({
                         disabled={phaseDisabled('prepress')}
                       />
                     </div>
-                  )}
+                  ))}
 
                   <div className="flex items-center justify-between px-3 py-2 rounded-sm bg-muted/20 border border-border">
                     <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">Numeración (folio)</span>
@@ -256,15 +268,17 @@ export function ManufacturingSpecsEditor({
             )}
           </div>
         </FormGrid.Item>
+        )}
 
         {/* ── Impresión ─────────────────────────────────────────────────── */}
-        <FormGrid.Item span={4}>
-          <div className={phaseCardClass(value.phases.press)}>
+        {shows('press') && (
+        <FormGrid.Item span={phaseSpan}>
+          <div className={phaseCardClass(isOpen('press'))}>
             <Section.Header spaced title="Impresión" icon={Printer} className="pt-0 pb-4" />
 
             {phaseToggle('press')}
 
-            {value.phases.press && (
+            {isOpen('press') && (
               <div className={fadeInClass({ from: "top", duration: 300 })}>
                 <FormStack>
                   <LabeledInput
@@ -305,15 +319,17 @@ export function ManufacturingSpecsEditor({
             )}
           </div>
         </FormGrid.Item>
+        )}
 
         {/* ── Post-Impresión ────────────────────────────────────────────── */}
-        <FormGrid.Item span={4}>
-          <div className={phaseCardClass(value.phases.postpress)}>
+        {shows('postpress') && (
+        <FormGrid.Item span={phaseSpan}>
+          <div className={phaseCardClass(isOpen('postpress'))}>
             <Section.Header spaced title="Post-Impresión" icon={FileText} className="pt-0 pb-4" />
 
             {phaseToggle('postpress')}
 
-            {value.phases.postpress && (
+            {isOpen('postpress') && (
               <div className={fadeInClass({ from: "top", duration: 300 })}>
                 <FormStack>
                   <LabeledInput
@@ -330,6 +346,7 @@ export function ManufacturingSpecsEditor({
             )}
           </div>
         </FormGrid.Item>
+        )}
       </FormGrid>
 
       {/* Optional: Internal notes (wizard/production context) */}
