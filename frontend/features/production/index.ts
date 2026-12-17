@@ -34,7 +34,6 @@ export {
   useWorkOrderIdentityActions,
   useProductionMetrics,
   useAllowedDteTypes,
-  useCoreAllowedDteTypes,
   productionApi,
   WORK_ORDERS_KEYS,
   BOMS_KEYS,

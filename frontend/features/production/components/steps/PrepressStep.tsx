@@ -8,7 +8,7 @@ import * as z from 'zod'
 import { FileText, Lock, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { ManufacturingSpecsEditor, StepHeader, type ManufacturingData } from '@/components/shared'
+import { ManufacturingSpecsEditor, StepHeader, isFolioStartMissing, FOLIO_START_REQUIRED, type ManufacturingData } from '@/components/shared'
 import { getErrorMessage } from '@/lib/errors'
 import { productionApi } from '../../api/productionApi'
 import { mfgDataFromStage } from '../../lib/mfgDataFromStage'
@@ -53,6 +53,10 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
 
   const handleSave = async () => {
     if (saving) return
+    if (isFolioStartMissing(data)) {
+      toast.error(FOLIO_START_REQUIRED)
+      return
+    }
     setSaving(true)
     try {
       await productionApi.updateSection(order.id, 'prepress', {
@@ -97,6 +101,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
           value={editing ? data : mfgDataFromStage(stageData)}
           onChange={setData}
           disabled={!editing}
+          folioError={editing && isFolioStartMissing(data) ? FOLIO_START_REQUIRED : undefined}
           designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
           designFilesSlot={<DesignFilesSection order={order} removeOnly {...(editing ? { changes: files, onChange: setFiles } : {})} />}
         />

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData, Banner } from "@/components/shared"
+import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData, Banner, isFolioStartMissing, FOLIO_START_REQUIRED } from "@/components/shared"
 import type { ManufacturingData, ManufacturingContact, ManufacturingSpecsView, WizardSidebarStep } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Package, Settings, Truck, type LucideIcon } from "lucide-react"
@@ -137,6 +137,11 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
             setStep("config")
             return false
         }
+        if (isFolioStartMissing(data)) {
+            toast.error(FOLIO_START_REQUIRED)
+            setStep("config")
+            return false
+        }
         if (!anyPhaseEnabled) {
             toast.error("Debe habilitar al menos una etapa de fabricación")
             setStep("config")
@@ -228,7 +233,7 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
                                     Si guardas la venta como borrador, los archivos de diseño no se conservan: adjúntalos de nuevo al retomarla.
                                 </Banner>
                             )}
-                            <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} />
+                            <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} descriptionRequired={requiresDescription} />
                         </>
                     )}
                     {step === "materials" && (

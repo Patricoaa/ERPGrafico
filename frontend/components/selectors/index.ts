@@ -13,5 +13,6 @@ export * from './WarehouseSelector'
 export * from './ProductTypeSelector'
 
 export * from './SourceDocumentSelector';
+export * from './AttachmentSourceSelector';
 export * from './EntityReferencePicker';
 export * from './NextcloudFilePickerModal';
