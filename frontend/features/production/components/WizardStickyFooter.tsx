@@ -178,26 +178,16 @@ export function WizardStickyFooter({
         if (isSaleOrderProductStep || isProductSelectionStep || isMfgConfigStep) {
             if (isCreating) {
                 return (
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onStepChange?.(viewingStepIndex - 1)}
-                            className="text-muted-foreground hover:text-foreground mr-2"
-                        >
-                            Anterior
-                        </Button>
-                        <SubmitButton
-                            type="submit"
-                            form="wizard-basic-form"
-                            loading={transitioning}
-                            disabled={!chosenOtType}
-                            aria-label={isMfgConfigStep ? 'Crear OT' : 'Seleccionar producto'}
-                            icon={isMfgConfigStep ? Check : ArrowRight}
-                        >
-                            {transitioning ? 'Procesando...' : isMfgConfigStep ? 'Crear OT' : 'Seleccionar Producto'}
-                        </SubmitButton>
-                    </div>
+                    <SubmitButton
+                        type="submit"
+                        form="wizard-basic-form"
+                        loading={transitioning}
+                        disabled={!chosenOtType}
+                        aria-label={isMfgConfigStep ? 'Crear OT' : 'Seleccionar producto'}
+                        icon={isMfgConfigStep ? Check : ArrowRight}
+                    >
+                        {transitioning ? 'Procesando...' : isMfgConfigStep ? 'Crear OT' : 'Seleccionar Producto'}
+                    </SubmitButton>
                 )
             }
             if (isBasicInfoEditable) {

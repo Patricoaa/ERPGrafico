@@ -661,7 +661,9 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
         open={open}
         onOpenChange={handleOpenChange}
         asDialog
-        size="xl"
+        size="2xl"
+        // Altura fija: el modal no salta entre pasos y la grilla de productos tiene con qué medirse.
+        className="h-[90vh]"
         variant="wizard"
         hideScrollArea
         contentClassName="p-0 overflow-hidden"

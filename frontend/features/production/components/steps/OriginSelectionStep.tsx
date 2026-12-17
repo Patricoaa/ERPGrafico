@@ -37,7 +37,7 @@ export function OriginSelectionStep({
         rightContent={headerActions}
       />
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <CardSurface
           layout="stacked"
           selected={isLinkedSelected}

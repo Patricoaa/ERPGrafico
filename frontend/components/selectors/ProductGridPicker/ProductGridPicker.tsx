@@ -84,7 +84,7 @@ export function ProductGridPicker({
                     />
                 )}
             </div>
-            <div className={cn("flex-1", transparent ? "min-h-0 overflow-hidden" : "px-1.5 pt-1.5 pb-0")}>
+            <div className={cn("flex-1", "min-h-0", transparent ? "overflow-hidden" : "px-1.5 pt-1.5 pb-0")}>
                 <ProductGrid
                     products={products}
                     categories={categories}

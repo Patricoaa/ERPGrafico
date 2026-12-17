@@ -75,7 +75,7 @@ export function ProductSelectionStep({
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 space-y-6">
+    <div className="flex flex-col flex-1 min-h-[28rem] space-y-6">
       <StepHeader
         title="Selección de Producto"
         description="Seleccione el producto del catálogo para fabricar y reponer stock."
@@ -85,7 +85,7 @@ export function ProductSelectionStep({
 
       <div className="flex flex-col flex-1 min-h-0">
 
-        {isError && <StaleDataBanner className="mx-4" />}
+        {isError && <StaleDataBanner />}
 
           <div className="flex flex-col flex-1 min-h-0">
             {isLoading && products.length === 0 ? (
