@@ -28,9 +28,10 @@ interface ManufacturingConfigFieldsProps {
   descriptionError?: string
   designNeededLocked?: string
   designFilesSlot?: React.ReactNode
+  descriptionAside?: React.ReactNode
 }
 
-export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, descriptionRequired, descriptionError, designNeededLocked, designFilesSlot }: ManufacturingConfigFieldsProps) {
+export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, descriptionRequired, descriptionError, designNeededLocked, designFilesSlot, descriptionAside }: ManufacturingConfigFieldsProps) {
   return (
     <div className="space-y-6">
       <ManufacturingContactField value={contact} onChange={onContactChange} disabled={disabled} />
@@ -42,6 +43,7 @@ export function ManufacturingConfigFields({ data, onDataChange, contact, onConta
         descriptionError={descriptionError}
         designNeededLocked={designNeededLocked}
         designFilesSlot={designFilesSlot}
+        descriptionAside={descriptionAside}
         showInternalNotes={false}
         variant="inline"
         disabled={disabled || specsDisabled}

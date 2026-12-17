@@ -32,7 +32,9 @@ export const productionApi = {
     duplicateWorkOrder: (id: number) =>
         api.post<WorkOrder>(`/production/orders/${id}/duplicate/`).then(r => r.data),
     uploadFinalPhoto: (id: number, formData: FormData) =>
-        api.patch<WorkOrder>(`/production/orders/${id}/`, formData).then(r => r.data),
+        api.patch<WorkOrder>(`/production/orders/${id}/`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        }).then(r => r.data),
     bulkTransition: (data: Record<string, unknown>) =>
         api.post<unknown>('/production/orders/bulk_transition/', data).then(r => r.data),
     getProductionMetrics: () =>

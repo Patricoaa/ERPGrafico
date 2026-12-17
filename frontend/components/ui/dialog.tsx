@@ -59,6 +59,7 @@ const dialogContentVariants = cva(
         lg: "sm:max-w-[900px]",
         xl: "sm:max-w-[1200px]",
         "2xl": "sm:max-w-[1400px]",
+        "3xl": "sm:max-w-[min(1600px,calc(100vw-2rem))]",
         full: "max-w-[98vw] h-[95vh]",
       },
     },

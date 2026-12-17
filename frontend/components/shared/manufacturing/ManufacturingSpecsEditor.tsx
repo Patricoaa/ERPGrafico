@@ -23,7 +23,7 @@ import { LabeledInput } from "../LabeledInput"
 import { Section } from "../Section"
 import { AttachmentField } from "../AttachmentField"
 import { AttachmentList } from "../AttachmentList"
-import { uploadValues, uploadedFiles } from "../attachment-value"
+import { uploadValues, uploadedFiles, type AttachmentValue } from "../attachment-value"
 import { fadeInClass } from "../fade-in-class"
 
 // ── Canonical shape ───────────────────────────────────────────────────────────
@@ -42,6 +42,8 @@ export interface ManufacturingData {
   design_needed: boolean
   /** New File objects (not yet uploaded) */
   design_files: File[]
+  /** Design files picked by reference (Nextcloud), linked once the order exists */
+  design_refs?: AttachmentValue[]
   /** Filenames of already-persisted design files */
   existing_design_files: string[]
   folio_enabled: boolean
@@ -95,7 +97,9 @@ export interface ManufacturingSpecsEditorProps {
   /** Marks the product description as mandatory and shows why it was rejected. */
   descriptionRequired?: boolean
   descriptionError?: string
-  /** A single stage's screen: only its card, always open, with no description nor headings. */
+  /** Field shown next to the description (the delivery date of a work order). */
+  descriptionAside?: ReactNode
+  /** A single stage's screen: only its card, always open, with no description. */
   onlyPhase?: keyof ManufacturingData['phases']
   /** Why the design requirement can't change although the rest of the phase can. */
   designNeededLocked?: string
@@ -126,6 +130,7 @@ export function ManufacturingSpecsEditor({
   showProductDescription = false,
   descriptionRequired,
   descriptionError,
+  descriptionAside,
   onlyPhase,
   designNeededLocked,
   designFilesSlot,
@@ -155,18 +160,18 @@ export function ManufacturingSpecsEditor({
 
   const shows = (phase: keyof ManufacturingData['phases']) => !onlyPhase || onlyPhase === phase
   const isOpen = (phase: keyof ManufacturingData['phases']) => onlyPhase === phase || value.phases[phase]
-  const phaseSpan = onlyPhase ? 12 : 4
+  const phaseSpan = 4
 
-  const phaseToggle = (phase: keyof ManufacturingData['phases']) => onlyPhase ? null : (
+  const phaseToggle = (phase: keyof ManufacturingData['phases']) => (
     <div className="flex items-center justify-between mb-4 mt-1">
       <span className="text-2xs font-bold uppercase tracking-widest text-muted-foreground">
-        {lockedPhases?.[phase] ? "Fase cerrada" : "Habilitar fase"}
+        {lockedPhases?.[phase] ? "Fase cerrada" : onlyPhase ? "Fase habilitada" : "Habilitar fase"}
       </span>
       <Switch
-        checked={value.phases[phase]}
+        checked={isOpen(phase)}
         onCheckedChange={v => setPhase(phase, v)}
         className="scale-75 data-[state=checked]:bg-primary"
-        disabled={phaseDisabled(phase)}
+        disabled={!!onlyPhase || phaseDisabled(phase)}
         title={lockedPhases?.[phase]}
       />
     </div>
@@ -176,18 +181,23 @@ export function ManufacturingSpecsEditor({
     <FormStack>
       {/* Optional: Product description for products without BOM */}
       {showProductDescription && (
-        <LabeledInput
-          label="Descripción del Trabajo"
-          required={descriptionRequired}
-          error={descriptionError}
-          placeholder="Detalles específicos del producto…"
-          value={value.product_description}
-          onChange={e => set({ product_description: e.target.value })}
-          disabled={disabled}
-        />
+        <FormGrid>
+          <FormGrid.Item span={descriptionAside ? 2 : "full"}>
+            <LabeledInput
+              label="Descripción del Trabajo"
+              required={descriptionRequired}
+              error={descriptionError}
+              placeholder="Detalles específicos del producto…"
+              value={value.product_description}
+              onChange={e => set({ product_description: e.target.value })}
+              disabled={disabled}
+            />
+          </FormGrid.Item>
+          {descriptionAside && <FormGrid.Item span={2}>{descriptionAside}</FormGrid.Item>}
+        </FormGrid>
       )}
 
-      {!onlyPhase && <Section.Header title="Especificaciones Técnicas" icon={Wrench} />}
+      <Section.Header title="Especificaciones Técnicas" icon={Wrench} />
 
       <FormGrid columns={12}>
 
