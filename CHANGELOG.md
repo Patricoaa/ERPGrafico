@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.295](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.294...v0.4.295) (2026-12-17)
+
+
+### 🐛 Bug Fixes
+
+* **production:** rectificar unidades producidas y despachar solo lo producido ([087ff47](https://github.com/Patricoaa/ERPGrafico/commit/087ff4736f657e6899d2fca16d5bd014708d4775))
+
 ### [0.4.294](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.293...v0.4.294) (2026-12-17)
 
 
