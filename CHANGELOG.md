@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.294](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.293...v0.4.294) (2026-12-17)
+
+
+### 🧪 Testing
+
+* **entity-view:** update partner card test for P2 layout ([c0e201b](https://github.com/Patricoaa/ERPGrafico/commit/c0e201b7d84662abe2997728ea801886d4ac21f1))
+
+
+### ✨ Features
+
+* **entity-view:** improve P2 card layouts for operational and master entities ([3c1ddbc](https://github.com/Patricoaa/ERPGrafico/commit/3c1ddbc8e6484270d4bb67f4c091dd1a1a50c2d9))
+* **entity-view:** improve P3 card layouts for embedded and report collections ([2778cac](https://github.com/Patricoaa/ERPGrafico/commit/2778cac0555e028e5bce5c460289a2548589d75c))
+
+
+### 🚀 Maintenance
+
+* trigger CI ([af2c4cf](https://github.com/Patricoaa/ERPGrafico/commit/af2c4cf0e313ce1bf04bcf3207879af0cb0b96bb))
+* trigger CI ([b8267d7](https://github.com/Patricoaa/ERPGrafico/commit/b8267d780d8cc76d03ca0cd8482f55cb1a3ef5d6))
+
 ### [0.4.293](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.292...v0.4.293) (2026-12-16)
 
 
