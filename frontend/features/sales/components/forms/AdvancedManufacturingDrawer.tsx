@@ -233,7 +233,7 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
                                     Si guardas la venta como borrador, los archivos de diseño no se conservan: adjúntalos de nuevo al retomarla.
                                 </Banner>
                             )}
-                            <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} />
+                            <ManufacturingConfigFields data={data} onDataChange={setData} contact={contact} onContactChange={setContact} descriptionRequired={requiresDescription} />
                         </>
                     )}
                     {step === "materials" && (

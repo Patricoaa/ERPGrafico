@@ -68,3 +68,15 @@ describe("AdvancedManufacturingDrawer — edits survive a parent re-render", () 
         expect(target).toHaveAttribute("aria-checked", "true")
     })
 })
+
+describe("AdvancedManufacturingDrawer — product without a BOM", () => {
+    it("marks the product description as required", () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <AdvancedManufacturingDrawer open onOpenChange={vi.fn()} product={{ ...product, has_bom: false }} onConfirm={vi.fn()} />
+            </QueryClientProvider>,
+        )
+        const legend = screen.getByText("Descripción del Trabajo").closest("legend")
+        expect(legend).toHaveTextContent("*")
+    })
+})
