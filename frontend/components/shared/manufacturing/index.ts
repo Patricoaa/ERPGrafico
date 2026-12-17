@@ -1,6 +1,8 @@
 export {
   ManufacturingSpecsEditor,
   emptyManufacturingData,
+  isFolioStartMissing,
+  FOLIO_START_REQUIRED,
 } from './ManufacturingSpecsEditor'
 export type {
   ManufacturingData,

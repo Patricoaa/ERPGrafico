@@ -23,7 +23,7 @@ import { manufacturingModeOf } from "@/lib/manufacturing-mode"
 import type { Product } from "@/types/entities"
 import { productionApi, useProductionVariants, useUoMs } from "../../hooks"
 import { PLANNING_EMPTY_COPY } from "./PlanningEmptyState"
-import { useCoreAllowedDteTypes } from "../../hooks/useProductionQueries"
+import { useAllowedDteTypes } from "../../hooks/useProductionQueries"
 import type { ProductMinimal } from "../../types"
 
 export type ProductionLineKind = "material" | "outsourced"
@@ -90,7 +90,7 @@ export function ProductionLinesTable({
     const outsourced = kind === "outsourced"
     const { multiplier: vat } = useVatRate()
     const { data: uoms = [] } = useUoMs()
-    const { data: documentTypes = ["FACTURA", "BOLETA"] } = useCoreAllowedDteTypes()
+    const { data: documentTypes = ["FACTURA", "BOLETA"] } = useAllowedDteTypes()
 
     const [draft, setDraft] = useState<{ key: string | null; values: ProductionLineValues } | null>(null)
     const [productObj, setProductObj] = useState<ProductMinimal | null>(null)

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData, Banner } from "@/components/shared"
+import { Drawer, FormFooter, CancelButton, SubmitButton, ManufacturingConfigFields, ManufacturingSpecsPanel, StepHeader, emptyManufacturingData, Banner, isFolioStartMissing, FOLIO_START_REQUIRED } from "@/components/shared"
 import type { ManufacturingData, ManufacturingContact, ManufacturingSpecsView, WizardSidebarStep } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Package, Settings, Truck, type LucideIcon } from "lucide-react"
@@ -134,6 +134,11 @@ export function AdvancedManufacturingDrawer({ open, onOpenChange, product, onCon
     const validateConfig = (): boolean => {
         if (requiresDescription && !data.product_description?.trim()) {
             toast.error(`La descripción del producto es obligatoria para productos sin ${getDomainConceptTitle('ldm').toLowerCase()}.`)
+            setStep("config")
+            return false
+        }
+        if (isFolioStartMissing(data)) {
+            toast.error(FOLIO_START_REQUIRED)
             setStep("config")
             return false
         }

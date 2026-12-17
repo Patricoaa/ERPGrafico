@@ -444,6 +444,7 @@ class WorkOrderService:
                 stage_data = {}
         if not isinstance(stage_data, dict):
             stage_data = {}
+        WorkOrderService.require_folio_start(stage_data)
 
         initial_materials_raw = data.get("initial_materials")
         if isinstance(initial_materials_raw, str):
@@ -2303,6 +2304,8 @@ class WorkOrderService:
 
         stage_data = dict(work_order.stage_data or {})
         stage_data.update(filtered_payload)
+        if "folio_enabled" in filtered_payload or "folio_start" in filtered_payload:
+            WorkOrderService.require_folio_start(stage_data)
         work_order.stage_data = stage_data
         work_order.save(update_fields=["stage_data"])
 
@@ -2490,6 +2493,15 @@ class WorkOrderService:
     )
 
     @staticmethod
+    def require_folio_start(stage_data):
+        """With numbering on, the initial number is mandatory."""
+        phases = stage_data.get("phases")
+        if phases is not None and not phases.get("prepress"):
+            return
+        if stage_data.get("folio_enabled") and not str(stage_data.get("folio_start") or "").strip():
+            raise ValidationError("El número inicial es obligatorio con la numeración activada.")
+
+    @staticmethod
     def validate_stage_data_edit(work_order, new_stage_data):
         """Reject changes to stage-owned stage_data once that stage has started.
 
@@ -2508,6 +2520,8 @@ class WorkOrderService:
         ]
         current = order.index(work_order.current_stage) if work_order.current_stage in order else -1
         old = work_order.stage_data or {}
+        if "folio_enabled" in new_stage_data or "folio_start" in new_stage_data:
+            WorkOrderService.require_folio_start({**old, **new_stage_data})
         phases_old = old.get("phases") or {}
         phases_new = new_stage_data.get("phases") or {}
 

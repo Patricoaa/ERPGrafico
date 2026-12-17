@@ -21,6 +21,6 @@ export type {
 export { useWorkOrderListActions } from './useWorkOrderListActions'
 export { useWorkOrderIdentityActions } from './useWorkOrderIdentityActions'
 export type { RestartResult, CorrectionResult } from './useWorkOrderIdentityActions'
-export { useProductionMetrics, useAllowedDteTypes, useCoreAllowedDteTypes } from './useProductionQueries'
+export { useProductionMetrics, useAllowedDteTypes } from './useProductionQueries'
 export { productionApi } from '../api/productionApi'
 export { WORK_ORDERS_KEYS, BOMS_KEYS, PRODUCTION_METRICS_KEY, UOMS_KEY, ACCOUNTING_SETTINGS_KEY } from './queryKeys'

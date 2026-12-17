@@ -5,9 +5,9 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
-import { CalendarDays, Check, Cog, Eye, Pencil, X } from "lucide-react"
+import { Check, Cog, Eye, Pencil, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { ManufacturingConfigFields, emptyManufacturingData, FormGrid, FormStack, LabeledInput, Section, StepHeader } from '@/components/shared'
+import { ManufacturingConfigFields, emptyManufacturingData, isFolioStartMissing, FOLIO_START_REQUIRED, FormGrid, FormStack, LabeledInput, StepHeader } from '@/components/shared'
 import { UoMSelector } from '@/components/selectors'
 import { useProduct } from '@/features/inventory'
 import { useUoMs } from '../../hooks'
@@ -46,6 +46,7 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
     const editing = stepMode === 'edit-in-place'
     const form = useForm({ resolver: zodResolver(mfgConfigSchema) })
     const [saving, setSaving] = useState(false)
+    const [folioAttempted, setFolioAttempted] = useState(false)
 
     const stageData = order.stage_data ?? {}
     // Only a manual draft owns its volume; a linked one takes it from the sale order.
@@ -72,7 +73,6 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
     const [contact, setContact] = useState<ManufacturingContact | null>(null)
     const [files, setFiles] = useState(noDesignFileChanges)
     const savedPlanning = () => ({
-        startDate: order.start_date ? toDate(order.start_date) : undefined,
         dueDate: order.estimated_completion_date ? toDate(order.estimated_completion_date) : undefined,
     })
     const [planning, setPlanning] = useState(savedPlanning)
@@ -88,6 +88,7 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
             setContact(toContact())
             setFiles(noDesignFileChanges())
             setVolume(savedVolume())
+            setFolioAttempted(false)
             setPlanning(savedPlanning())
         }
     }
@@ -100,11 +101,15 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
             toast.error("La cantidad (mayor que cero) y la unidad son obligatorias")
             return
         }
+        if (!lockedPhases.prepress && isFolioStartMissing(mfgData)) {
+            setFolioAttempted(true)
+            toast.error(FOLIO_START_REQUIRED)
+            return
+        }
         setSaving(true)
         try {
             const fd = new FormData()
             if (contact) fd.append('related_contact', String(contact.id))
-            if (planning.startDate) fd.append('start_date', format(planning.startDate, 'yyyy-MM-dd'))
             if (planning.dueDate) fd.append('estimated_completion_date', format(planning.dueDate, 'yyyy-MM-dd'))
             // Only the edited keys of open phases: the server merges them and rejects closed ones.
             const open = (phase: Phase) => !lockedPhases[phase]
@@ -233,6 +238,7 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
                     contact={editing ? contact : toContact()}
                     onContactChange={setContact}
                     disabled={!editing}
+                    folioError={editing && folioAttempted && isFolioStartMissing(mfgData) ? FOLIO_START_REQUIRED : undefined}
                     lockedPhases={lockedPhases}
                     designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
                     descriptionAside={
@@ -250,17 +256,6 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
                         />
                     }
                 />
-                <Section.Header title="Planificación" icon={CalendarDays} />
-                <FormGrid>
-                    <FormGrid.Item span={2}>
-                        <ConfigDateSection
-                            label="Fecha de inicio"
-                            date={editing ? planning.startDate : savedPlanning().startDate}
-                            onDateChange={(startDate) => setPlanning((p) => ({ ...p, startDate }))}
-                            disabled={!editing}
-                        />
-                    </FormGrid.Item>
-                </FormGrid>
                 <LabeledInput
                     label="Instrucciones internas"
                     as="textarea"

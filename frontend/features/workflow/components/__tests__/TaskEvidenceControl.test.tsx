@@ -4,7 +4,10 @@ import type { AttachmentValue } from "@/components/shared"
 import { TaskEvidenceControl } from "../TaskEvidenceControl"
 
 vi.mock("@/hooks/useNextcloud", () => ({ useNextcloudStatus: () => ({ enabled: false }) }))
-vi.mock("@/components/selectors", () => ({ NextcloudFilePickerModal: () => null }))
+vi.mock("@/components/selectors", async () => ({
+    AttachmentSourceSelector: (await import("@/components/selectors/AttachmentSourceSelector")).AttachmentSourceSelector,
+}))
+vi.mock("@/components/selectors/NextcloudFilePickerModal", () => ({ NextcloudFilePickerModal: () => null }))
 
 function setup(value: AttachmentValue[] = []) {
     const onChange = vi.fn()

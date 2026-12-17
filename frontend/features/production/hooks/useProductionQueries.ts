@@ -28,14 +28,3 @@ export function useAllowedDteTypes() {
         staleTime: staleTime.session,
     })
 }
-
-export function useCoreAllowedDteTypes() {
-    return useQuery({
-        queryKey: ['settings', 'general'],
-        queryFn: async () => {
-            const data = await productionApi.getCoreSettings()
-            return (data as { allowed_dte_types_receive?: string[] }).allowed_dte_types_receive || ["FACTURA", "BOLETA"]
-        },
-        staleTime: staleTime.session,
-    })
-}

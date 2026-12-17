@@ -7,11 +7,11 @@
  * without their file (older orders, sales saved without uploading).
  */
 
+import { useState } from "react"
 import { Cloud, ExternalLink, FileText, Link2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { AttachmentField, NextcloudFileLink, uploadedFiles, type AttachmentValue } from "@/components/shared"
-import { EntityReferencePicker, NextcloudFilePickerModal } from "@/components/selectors"
-import { useNextcloudStatus } from "@/hooks/useNextcloud"
+import { FormStack, NextcloudFileLink, uploadedFiles, type AttachmentValue } from "@/components/shared"
+import { AttachmentSourceSelector, EntityReferencePicker } from "@/components/selectors"
 import { DocumentRefLink } from "@/features/documents"
 import { formatBytes } from "@/lib/utils"
 import { productionApi } from "../../api/productionApi"
@@ -104,7 +104,7 @@ interface DesignFilesSectionProps {
 }
 
 export function DesignFilesSection({ order, changes, onChange, removeOnly }: DesignFilesSectionProps) {
-    const { enabled: nextcloudEnabled } = useNextcloudStatus()
+    const [rejection, setRejection] = useState<string | null>(null)
     const editable = !!changes && !!onChange
     const attachments = (order.attachments ?? []).filter((a) => !changes?.removedIds.includes(a.id))
     const names = namesWithoutFile(order).filter((n) => !changes?.removedNames.includes(n))
@@ -112,7 +112,8 @@ export function DesignFilesSection({ order, changes, onChange, removeOnly }: Des
     const empty = attachments.length + names.length + checkout.length === 0
 
     return (
-        <section className="space-y-2" aria-label="Archivos de diseño">
+        <section aria-label="Archivos de diseño">
+            <FormStack>
             <h4 className="text-xs font-medium text-muted-foreground">Archivos de diseño y adjuntos de la OT</h4>
             {empty && (!editable || removeOnly) && <p className="text-xs text-muted-foreground">Sin archivos</p>}
             <ul className="grid gap-2">
@@ -137,19 +138,30 @@ export function DesignFilesSection({ order, changes, onChange, removeOnly }: Des
                     </Row>
                 ))}
             </ul>
+            {rejection && <p className="text-xs text-destructive">{rejection}</p>}
             {editable && !removeOnly && (
-                <AttachmentField
+                <AttachmentSourceSelector
                     label="Agregar archivo"
-                    multiple
-                    sources={["upload", "nextcloud", "entity"]}
                     accept=".pdf,image/*,.ai,.eps,.indd,.cdr"
                     value={changes.added}
                     onChange={(added) => onChange({ ...changes, added })}
-                    nextcloudEnabled={nextcloudEnabled}
-                    renderNextcloudPicker={(args) => <NextcloudFilePickerModal {...args} />}
-                    renderEntityPicker={({ onPick, trigger }) => <EntityReferencePicker onPick={onPick} trigger={trigger} />}
+                    onRejection={setRejection}
+                    extraActions={
+                        <EntityReferencePicker
+                            onPick={(entity) => {
+                                if (changes.added.some((i) => i.kind === "entity" && i.label === entity.label && i.id === entity.id)) return
+                                onChange({ ...changes, added: [...changes.added, { kind: "entity", ...entity }] })
+                            }}
+                            trigger={
+                                <Button type="button" variant="ghost" size="sm" className="gap-1 text-2xs text-muted-foreground">
+                                    <Link2 aria-hidden className="size-3" /> Documento del ERP
+                                </Button>
+                            }
+                        />
+                    }
                 />
             )}
+            </FormStack>
         </section>
     )
 }

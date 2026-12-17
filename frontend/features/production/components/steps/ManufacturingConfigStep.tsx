@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { CalendarDays, Cog } from "lucide-react";
+import { Cog } from "lucide-react";
 import { getErrorMessage } from "@/lib/errors"
 import { toDate } from "@/lib/utils";
 import { getDomainConceptTitle, getDomainConceptMessage } from "@/lib/entity-registry";
@@ -17,10 +17,11 @@ import { useWizardStore } from "../WorkOrderWizardStore";
 import type { ManufacturingData } from "@/components/shared";
 import {
   FormGrid,
-  Section,
   FormStack,
   ManufacturingConfigFields,
   emptyManufacturingData,
+  isFolioStartMissing,
+  FOLIO_START_REQUIRED,
   type ManufacturingContact,
   StepHeader,
   ActionConfirmModal,
@@ -73,7 +74,6 @@ export function ManufacturingConfigStep({
     setUomId: setStoreUomId,
     startDate,
     dueDate,
-    setStartDate,
     setDueDate,
   } = useWizardStore();
 
@@ -86,6 +86,7 @@ export function ManufacturingConfigStep({
   const [quantity, setQuantity] = useState<string>(quantityFromStore ?? "");
   const [uomId, setUomId] = useState<string>(uomIdFromStore ?? "");
   const [isCreateConfirmOpen, setIsCreateConfirmOpen] = useState(false);
+  const [folioAttempted, setFolioAttempted] = useState(false);
   const pendingDataRef = useRef<WorkOrderFormValues | null>(null);
   const idempotency = useIdempotencyKey();
 
@@ -373,6 +374,10 @@ export function ManufacturingConfigStep({
   // Submit handler: validate, then show confirmation for creation
   const onSubmit: SubmitHandler<WorkOrderFormValues> = async (data) => {
     if (loading) return;
+    if (isFolioStartMissing(mfgData)) {
+      toast.error(FOLIO_START_REQUIRED);
+      return;
+    }
 
     // Show confirmation dialog for creation (not update)
     if (!initialData?.id) {
@@ -405,6 +410,7 @@ export function ManufacturingConfigStep({
   }
 
   const handleFormSubmit = (e: React.FormEvent) => {
+    setFolioAttempted(true);
     // Safe: discriminated union needs explicit type parameter for handleSubmit
     (form.handleSubmit as (fn: SubmitHandler<WorkOrderFormValues>) => (e: React.FormEvent) => void)(onSubmit)(e)
   }
@@ -458,6 +464,7 @@ export function ManufacturingConfigStep({
                 onContactChange={handleContactChange}
                 descriptionRequired={descriptionRequired}
                 descriptionError={errors.product_description?.message}
+                folioError={folioAttempted && isFolioStartMissing(mfgData) ? FOLIO_START_REQUIRED : undefined}
                 designFilesSlot={mfgData.design_needed || mfgData.existing_design_files.length > 0 || mfgData.design_files.length > 0
                   ? <NewDesignFilesSection value={mfgData} onChange={handleMfgChange} />
                   : <></>}
@@ -473,19 +480,6 @@ export function ManufacturingConfigStep({
                 }
               />
 
-              <Section.Header title="Planificación" icon={CalendarDays} />
-              <FormGrid>
-                <FormGrid.Item span={2}>
-                  <ConfigDateSection
-                    label="Fecha de inicio"
-                    date={startDate ?? form.getValues("start_date") ?? undefined}
-                    onDateChange={(date) => {
-                      setStartDate(date ?? null);
-                      form.setValue("start_date", date ?? null);
-                    }}
-                  />
-                </FormGrid.Item>
-              </FormGrid>
               <LabeledInput
                 label="Instrucciones internas"
                 as="textarea"

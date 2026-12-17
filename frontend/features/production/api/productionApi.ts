@@ -91,6 +91,4 @@ export const productionApi = {
     // ── Accounting / Core (cross-feature) ──
     getAccountingSettings: () =>
         api.get<unknown>('/accounting/settings/current/').then(r => r.data),
-    getCoreSettings: () =>
-        api.get<unknown>('/core/settings/').then(r => r.data),
 }

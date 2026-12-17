@@ -86,6 +86,13 @@ export function emptyManufacturingData(productDefaults?: {
   }
 }
 
+/** With numbering on, the initial number is mandatory. */
+export function isFolioStartMissing(data: ManufacturingData): boolean {
+  return data.phases.prepress && data.folio_enabled && !String(data.folio_start ?? '').trim()
+}
+
+export const FOLIO_START_REQUIRED = 'El número inicial es obligatorio con la numeración activada.'
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export interface ManufacturingSpecsEditorProps {
@@ -97,6 +104,8 @@ export interface ManufacturingSpecsEditorProps {
   /** Marks the product description as mandatory and shows why it was rejected. */
   descriptionRequired?: boolean
   descriptionError?: string
+  /** Why the initial folio number was rejected. */
+  folioError?: string
   /** Field shown next to the description (the delivery date of a work order). */
   descriptionAside?: ReactNode
   /** A single stage's screen: only its card, always open, with no description. */
@@ -131,6 +140,7 @@ export function ManufacturingSpecsEditor({
   descriptionRequired,
   descriptionError,
   descriptionAside,
+  folioError,
   onlyPhase,
   designNeededLocked,
   designFilesSlot,
@@ -266,6 +276,8 @@ export function ManufacturingSpecsEditor({
                     <div className={fadeInClass({ zoom: true, fade: false, duration: 200 })}>
                       <LabeledInput
                         label="N° Inicial"
+                        required
+                        error={folioError}
                         placeholder="Ej: 0001"
                         value={value.folio_start}
                         onChange={e => set({ folio_start: e.target.value })}
