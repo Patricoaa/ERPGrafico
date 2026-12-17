@@ -24,13 +24,13 @@ interface ManufacturingConfigFieldsProps {
   disabled?: boolean
   /** Phases whose stage already started, with the reason: they can't be toggled nor edited. */
   lockedPhases?: ManufacturingSpecsEditorProps["lockedPhases"]
-  /** Openable URL per existing design file name. */
-  existingFileUrls?: Record<string, string>
   descriptionRequired?: boolean
   descriptionError?: string
+  designNeededLocked?: string
+  designFilesSlot?: React.ReactNode
 }
 
-export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, existingFileUrls, descriptionRequired, descriptionError }: ManufacturingConfigFieldsProps) {
+export function ManufacturingConfigFields({ data, onDataChange, contact, onContactChange, specsDisabled, disabled, lockedPhases, descriptionRequired, descriptionError, designNeededLocked, designFilesSlot }: ManufacturingConfigFieldsProps) {
   return (
     <div className="space-y-6">
       <ManufacturingContactField value={contact} onChange={onContactChange} disabled={disabled} />
@@ -40,11 +40,12 @@ export function ManufacturingConfigFields({ data, onDataChange, contact, onConta
         showProductDescription
         descriptionRequired={descriptionRequired}
         descriptionError={descriptionError}
+        designNeededLocked={designNeededLocked}
+        designFilesSlot={designFilesSlot}
         showInternalNotes={false}
         variant="inline"
         disabled={disabled || specsDisabled}
         lockedPhases={lockedPhases}
-        existingFileUrls={existingFileUrls}
       />
     </div>
   )

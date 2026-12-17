@@ -12,7 +12,8 @@ import { UoMSelector } from '@/components/selectors'
 import { useProduct } from '@/features/inventory'
 import { useUoMs } from '../../hooks'
 import type { ManufacturingData, ManufacturingContact } from "@/components/shared"
-import { designFileUrls } from "../WizardRightSidebar"
+import { mfgDataFromStage } from "../../lib/mfgDataFromStage"
+import { DesignFilesSection, keptDesignNames, noDesignFileChanges, saveDesignFiles } from "../shared/DesignFilesSection"
 import type { WorkOrder } from "../../types"
 import { canEditMfgSection } from "../../lib/mfgConfigEditability"
 import { useWizardStore } from "../WorkOrderWizardStore"
@@ -60,26 +61,7 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
         if (!canEdit) lockedPhases[phase] = reason ?? 'Fase cerrada.'
     }
 
-    const toMfgData = (): ManufacturingData => ({
-        phases: {
-            prepress: stageData.phases?.prepress ?? false,
-            press: stageData.phases?.press ?? false,
-            postpress: stageData.phases?.postpress ?? false,
-        },
-        specifications: {
-            prepress: stageData.prepress_specs ?? "",
-            press: stageData.press_specs ?? "",
-            postpress: stageData.postpress_specs ?? "",
-        },
-        design_needed: stageData.design_needed ?? false,
-        design_files: [],
-        existing_design_files: stageData.design_attachments ?? [],
-        folio_enabled: stageData.folio_enabled ?? false,
-        folio_start: stageData.folio_start ?? "",
-        print_type: (stageData.print_type as ManufacturingData['print_type']) ?? null,
-        internal_notes: stageData.internal_notes ?? "",
-        product_description: stageData.product_description ?? "",
-    })
+    const toMfgData = () => mfgDataFromStage(order.stage_data)
     const toContact = (): ManufacturingContact | null =>
         stageData.contact_id
             ? { id: Number(stageData.contact_id), name: stageData.contact_name ?? "", tax_id: stageData.contact_tax_id ?? "" }
@@ -87,6 +69,9 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
 
     const [mfgData, setMfgData] = useState<ManufacturingData>(emptyManufacturingData())
     const [contact, setContact] = useState<ManufacturingContact | null>(null)
+    const [files, setFiles] = useState(noDesignFileChanges)
+    // The server freezes the design requirement once Pre-Press starts.
+    const designLocked = !['MATERIAL_ASSIGNMENT', 'MATERIAL_APPROVAL', 'OUTSOURCING_ASSIGNMENT'].includes(order.current_stage ?? '')
 
     // Entering edit mode starts from the saved data (adjust state during render, no effect).
     const [prevEditing, setPrevEditing] = useState(editing)
@@ -95,6 +80,7 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
         if (editing) {
             setMfgData(toMfgData())
             setContact(toContact())
+            setFiles(noDesignFileChanges())
             setVolume(savedVolume())
         }
     }
@@ -126,17 +112,17 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
                 design_needed: mfgData.design_needed,
                 folio_enabled: mfgData.folio_enabled,
                 folio_start: mfgData.folio_start,
-                design_attachments: mfgData.existing_design_files,
+                design_attachments: keptDesignNames(order, files),
             })
             if (open('press')) Object.assign(payload, { press_specs: mfgData.specifications.press, print_type: mfgData.print_type })
             if (open('postpress')) Object.assign(payload, { postpress_specs: mfgData.specifications.postpress })
             fd.append('stage_data', JSON.stringify(payload))
-            if (open('prepress')) mfgData.design_files.forEach((file, i) => fd.append(`design_file_${i}`, file))
 
             if (volumeChanged) {
                 await productionApi.updateSection(order.id, 'volume', { quantity: Number(volume.quantity), uom_id: Number(volume.uomId) })
             }
             await productionApi.patchWorkOrder(order.id, fd)
+            if (open('prepress')) await saveDesignFiles(order, files)
             toast.success("Cambios guardados correctamente")
             setStepMode('view')
             onSaved()
@@ -235,7 +221,13 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
                     onContactChange={setContact}
                     disabled={!editing}
                     lockedPhases={lockedPhases}
-                    existingFileUrls={designFileUrls(order, stageData.design_attachments ?? [])}
+                    designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
+                    designFilesSlot={
+                        <DesignFilesSection
+                            order={order}
+                            {...(editing && !lockedPhases.prepress ? { changes: files, onChange: setFiles } : {})}
+                        />
+                    }
                 />
             </form>
         </div>
