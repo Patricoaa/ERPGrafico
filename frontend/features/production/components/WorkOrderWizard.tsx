@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import {
   ActionConfirmModal,
   BaseModal,
-  Drawer,
   CancelButton,
   FormFooter,
   StatusBadge,
@@ -658,22 +657,21 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
 
   return (
     <>
-      <Drawer
+      <BaseModal
         open={open}
         onOpenChange={handleOpenChange}
-        side="bottom"
-        boundary="embedded"
-        defaultSize="100%"
-        resizable={false}
-        fillContent
-        contentClassName="p-0 flex flex-col overflow-hidden bg-card"
+        asDialog
+        size="xl"
+        variant="wizard"
+        hideScrollArea
+        contentClassName="p-0 overflow-hidden"
         icon={Factory}
         title={
           order
             ? formatEntityDisplay('production.workorder', order as unknown as Record<string, unknown>)
             : `Nueva ${getDomainConceptTitle('ot')}`
         }
-        subtitle={
+        description={
           order
             ? [
               getDomainConceptTitle('ot'),
@@ -1046,7 +1044,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
           }
           rightRailRaw
         />
-      </Drawer>
+      </BaseModal>
 
       <BaseModal
         asDialog
