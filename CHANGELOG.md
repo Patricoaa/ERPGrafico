@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.298](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.297...v0.4.298) (2026-12-17)
+
+
+### ✨ Features
+
+* **production:** Pre-Impresión igual que Configuración, con una sola fuente de adjuntos ([980f0a3](https://github.com/Patricoaa/ERPGrafico/commit/980f0a38f63ade2dd2a3242c5af1d78a0187afa8))
+
 ### [0.4.297](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.296...v0.4.297) (2026-12-17)
 
 
