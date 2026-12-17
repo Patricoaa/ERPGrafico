@@ -15,7 +15,6 @@ const ALLOWED: Record<string, string> = {
     "features/_shared/drawer/DrawerFormFooter.tsx": "footer helper",
     // Wizards and embedded work surfaces (out of scope, ADR-0143 / spec §2).
     "features/notes/components/UnifiedNoteWizard.tsx": "wizard",
-    "features/production/components/WorkOrderWizard.tsx": "wizard",
     "features/production/components/MobileStageDrawer.tsx": "stage navigator of the work-order wizard",
     "features/sales/components/forms/AdvancedManufacturingDrawer.tsx": "sub-form of the sales checkout wizard",
     // Small auxiliary drawers that are not entity records.
