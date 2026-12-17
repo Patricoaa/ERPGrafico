@@ -7,9 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { Layers, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FormStack, LabeledInput, StepHeader } from '@/components/shared'
+import { FormStack, ManufacturingSpecsEditor, StepHeader, type ManufacturingData } from '@/components/shared'
 import { StageInstructionsPanel } from './StageInstructionsPanel'
 import { productionApi } from '../../api/productionApi'
+import { mfgDataFromStage } from '../../lib/mfgDataFromStage'
 import { useWizardStore } from '../WorkOrderWizardStore'
 import { StageEditActions } from '../StageEditActions'
 import { toast } from 'sonner'
@@ -30,19 +31,19 @@ export function PostpressStep({ order, actionable, onRefresh, headerActions }: P
   const editing = stepMode === 'edit-in-place'
   const form = useForm({ resolver: zodResolver(schema) })
   const [saving, setSaving] = useState(false)
-  const [specs, setSpecs] = useState('')
+  const [draft, setDraft] = useState<ManufacturingData>(() => mfgDataFromStage(order.stage_data))
 
   // Re-init form state when entering edit mode
   const [prevEditing, setPrevEditing] = useState(editing)
   if (editing !== prevEditing) {
     setPrevEditing(editing)
     if (editing) {
-      setSpecs(order.stage_data?.postpress_specs ?? '')
+      setDraft(mfgDataFromStage(order.stage_data))
     }
   }
 
   const openEdit = () => {
-    setSpecs(order.stage_data?.postpress_specs ?? '')
+    setDraft(mfgDataFromStage(order.stage_data))
     setStepMode('edit-in-place')
   }
 
@@ -50,7 +51,7 @@ export function PostpressStep({ order, actionable, onRefresh, headerActions }: P
     if (saving) return
     setSaving(true)
     try {
-      await productionApi.updateSection(order.id, 'postpress', { postpress_specs: specs })
+      await productionApi.updateSection(order.id, 'postpress', { postpress_specs: draft.specifications.postpress })
       toast.success('Post-prensa actualizada')
       setStepMode('view')
       onRefresh?.()
@@ -81,16 +82,7 @@ export function PostpressStep({ order, actionable, onRefresh, headerActions }: P
         />
         {editing ? (
           <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
-            <FormStack>
-              <LabeledInput
-                label="Indicaciones de terminación"
-                as="textarea"
-                rows={4}
-                placeholder="Instrucciones técnicas para el operador de post-prensa…"
-                value={specs}
-                onChange={(e) => setSpecs(e.target.value)}
-              />
-            </FormStack>
+            <ManufacturingSpecsEditor onlyPhase="postpress" value={draft} onChange={setDraft} />
           </form>
         ) : (
           <StageInstructionsPanel title="Indicaciones de terminación" text={order.stage_data?.postpress_specs} />

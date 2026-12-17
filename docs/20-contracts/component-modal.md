@@ -65,7 +65,7 @@ Primitiva base de todos los modales del proyecto. Wrappea `Dialog` de Shadcn con
 | `children` | `ReactNode` | ✅ | — | Cuerpo del modal |
 | `footer` | `ReactNode` | ❌ | — | Renderizado en `DialogFooter` con fondo transparente |
 | `headerActions` | `ReactNode` | ❌ | — | Slot derecho del header (ej. botones de acción extra) |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl' \| 'full'` | ❌ | `'md'` | Ver tabla de anchos abajo |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl' \| '3xl' \| 'full'` | ❌ | `'md'` | Ver tabla de anchos abajo |
 | `variant` | `'default' \| 'transaction' \| 'wizard' \| 'form-tabs' \| 'raw'` | ❌ | `'default'` | Controla estilos de header/footer |
 | `showCloseButton` | `boolean` | ❌ | `true` | Botón X en esquina superior derecha (renderiza `SheetCloseButton` canónico vía `PanelHeader`) |
 | `hideScrollArea` | `boolean` | ❌ | `false` | Desactiva `ScrollArea`; obligatorio cuando se usa `TabBar` vertical |
@@ -100,6 +100,7 @@ Primitiva base de todos los modales del proyecto. Wrappea `Dialog` de Shadcn con
 | `lg` | 900 px |
 | `xl` | 1200 px |
 | `2xl` | 1400 px |
+| `3xl` | 1600 px, dejando 1 rem de margen |
 | `full` | 98 vw × 95 vh |
 
 ### Variantes (`variant`)

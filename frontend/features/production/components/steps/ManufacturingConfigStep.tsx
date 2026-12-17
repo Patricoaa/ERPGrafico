@@ -16,7 +16,6 @@ import type { Contact } from "@/features/contacts";
 import { useWizardStore } from "../WorkOrderWizardStore";
 import type { ManufacturingData } from "@/components/shared";
 import {
-  DatePicker,
   FormGrid,
   Section,
   FormStack,
@@ -36,6 +35,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useVatRate } from "@/hooks/useVatRate";
 import { useUoMs } from "../../hooks";
 import { ManufacturingConfigSummary } from "./ManufacturingConfigSummary";
+import { ConfigDateSection } from "../shared/ConfigDateSection";
+import { NewDesignFilesSection } from "../shared/NewDesignFilesSection";
 import type { WorkOrder } from "../../types";
 
 interface ManufacturingConfigStepProps {
@@ -349,6 +350,16 @@ export function ManufacturingConfigStep({
         workOrderId = (data as { id: number }).id;
       }
 
+      // References can't travel with the creation: they are linked to the order just saved.
+      const nextcloudRefs = (mfgData.design_refs ?? []).flatMap((item) => (item.kind === "nextcloud" ? [{ fileId: item.fileId, path: item.path }] : []));
+      if (mfgData.design_needed && nextcloudRefs.length > 0) {
+        try {
+          await productionApi.addReferences(workOrderId, { nextcloudRefs });
+        } catch (error: unknown) {
+          toast.error(getErrorMessage(error) || "La OT se guardó, pero no se pudieron adjuntar los archivos de Nextcloud. Agrégalos desde Pre-Impresión.");
+        }
+      }
+
       onSuccess?.(workOrderId);
     } catch (error: unknown) {
       console.error("Error saving work order:", error);
@@ -447,27 +458,30 @@ export function ManufacturingConfigStep({
                 onContactChange={handleContactChange}
                 descriptionRequired={descriptionRequired}
                 descriptionError={errors.product_description?.message}
+                designFilesSlot={mfgData.design_needed || mfgData.existing_design_files.length > 0 || mfgData.design_files.length > 0
+                  ? <NewDesignFilesSection value={mfgData} onChange={handleMfgChange} />
+                  : <></>}
+                descriptionAside={
+                  <ConfigDateSection
+                    label="Fecha de entrega"
+                    date={dueDate ?? undefined}
+                    onDateChange={(date) => {
+                      setDueDate(date ?? null);
+                      form.setValue("due_date", date ?? null);
+                    }}
+                  />
+                }
               />
 
               <Section.Header title="Planificación" icon={CalendarDays} />
               <FormGrid>
                 <FormGrid.Item span={2}>
-                  <p className="mb-1 text-xs font-medium text-muted-foreground">Fecha de inicio</p>
-                  <DatePicker
+                  <ConfigDateSection
+                    label="Fecha de inicio"
                     date={startDate ?? form.getValues("start_date") ?? undefined}
                     onDateChange={(date) => {
                       setStartDate(date ?? null);
                       form.setValue("start_date", date ?? null);
-                    }}
-                  />
-                </FormGrid.Item>
-                <FormGrid.Item span={2}>
-                  <p className="mb-1 text-xs font-medium text-muted-foreground">Fecha de entrega</p>
-                  <DatePicker
-                    date={dueDate ?? undefined}
-                    onDateChange={(date) => {
-                      setDueDate(date ?? null);
-                      form.setValue("due_date", date ?? null);
                     }}
                   />
                 </FormGrid.Item>

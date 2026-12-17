@@ -128,6 +128,7 @@ export interface WorkOrder {
     product_description?: string
     prepress_archive?: string
     start_date?: string
+    estimated_completion_date?: string | null
     sale_order_delivery_date?: string
     sale_customer_name?: string
     sale_customer_rut?: string

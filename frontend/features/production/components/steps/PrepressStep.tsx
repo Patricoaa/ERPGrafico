@@ -98,7 +98,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
           onChange={setData}
           disabled={!editing}
           designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
-          designFilesSlot={<DesignFilesSection order={order} {...(editing ? { changes: files, onChange: setFiles } : {})} />}
+          designFilesSlot={<DesignFilesSection order={order} removeOnly {...(editing ? { changes: files, onChange: setFiles } : {})} />}
         />
       </form>
     </div>

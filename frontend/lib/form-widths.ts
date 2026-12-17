@@ -37,6 +37,7 @@ const MODAL_NEXT_TIER: Record<BaseModalSize, BaseModalSize> = {
   lg: "xl",
   xl: "2xl",
   "2xl": "full",
+  "3xl": "full",
   full: "full",
 }
 
