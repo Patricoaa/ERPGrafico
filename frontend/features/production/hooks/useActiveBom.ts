@@ -7,6 +7,7 @@ export interface BomSuggestion {
   estimated_prepress_min: number
   estimated_press_min: number
   estimated_postpress_min: number
+  lines?: { component: number; component_name: string; quantity: number | string; uom_name?: string }[]
 }
 
 export function useActiveBom(

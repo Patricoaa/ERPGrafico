@@ -8,6 +8,10 @@ vi.mock("@/lib/api", () => ({
     default: { get: vi.fn().mockResolvedValue({ data: { results: [] } }), post: vi.fn(), patch: vi.fn() },
 }))
 
+vi.mock("@/contexts/AuthContext", () => ({
+    useAuth: () => ({ user: { id: 1, is_superuser: true, groups: [] }, token: "t" }),
+}))
+
 beforeAll(() => {
     globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
     window.HTMLElement.prototype.scrollIntoView = function () {}

@@ -288,5 +288,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0228](0228-abrir-nextcloud-en-el-cliente-local.md) | Abrir archivos de Nextcloud en el cliente de sync (nc://) con conexión única por persona (#775) | Proposed |
 | [0227](0227-nextcloud-como-fuente-de-adjuntos.md) | Nextcloud como fuente de adjuntos por referencia, con cuenta de servicio (#767, #768) | Proposed |
 | [0229](0229-ciclo-de-aprobaciones-de-etapa-ot.md) | Requisitos y ciclo de vida de las aprobaciones de etapa de la OT | Proposed |
+| [0230](0230-tabla-de-lineas-de-fabricacion.md) | Tabla única para materiales y tercerizados de una fabricación | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

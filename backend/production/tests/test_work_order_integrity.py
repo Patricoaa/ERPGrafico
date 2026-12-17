@@ -105,3 +105,35 @@ def test_audit_command_reports_without_changing_anything(shop):
     assert f"terminada en otra unidad: OT-{converted.number}" in report
     assert f"material sin cantidad válida: OT-{negative.number}" in report
     assert list(WorkOrder.objects.order_by("pk").values("pk", "status", "current_stage")) == before
+
+
+def test_scaled_quantities_are_rounded_to_two_decimals(shop):
+    from production.models import BillOfMaterials, BillOfMaterialsLine
+
+    bom = BillOfMaterials.objects.create(
+        product=shop["product"], active=True, yield_quantity=3, yield_uom=shop["unit"]
+    )
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=shop["paper"], quantity=1, uom=shop["unit"]
+    )
+
+    order = shop["order"]()
+
+    assert order.materials.get().quantity_planned == Decimal("3.33")
+
+
+def test_a_typed_quantity_admits_two_decimals(shop, admin_user):
+    from rest_framework.test import APIClient
+
+    order = shop["order"]()
+    client = APIClient()
+    client.force_authenticate(user=admin_user)
+
+    response = client.post(
+        f"/api/production/orders/{order.pk}/add_material/",
+        {"product_id": shop["paper"].pk, "quantity": "1.255", "uom_id": shop["unit"].pk},
+        format="json",
+    )
+
+    assert response.status_code == 400, response.data
+    assert "2 decimales" in response.data["error"]
