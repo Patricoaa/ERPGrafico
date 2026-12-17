@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.296](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.295...v0.4.296) (2026-12-17)
+
+
+### 🐛 Bug Fixes
+
+* **production:** render OT wizard as XL modal always ([ee1ef16](https://github.com/Patricoaa/ERPGrafico/commit/ee1ef163f8eb081c3cb2aa2dc7cf8653fa491d7e))
+
 ### [0.4.295](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.294...v0.4.295) (2026-12-17)
 
 
