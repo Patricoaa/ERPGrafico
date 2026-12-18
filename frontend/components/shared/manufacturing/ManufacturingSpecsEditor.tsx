@@ -170,7 +170,7 @@ export function ManufacturingSpecsEditor({
 
   const shows = (phase: keyof ManufacturingData['phases']) => !onlyPhase || onlyPhase === phase
   const isOpen = (phase: keyof ManufacturingData['phases']) => onlyPhase === phase || value.phases[phase]
-  const phaseSpan = 4
+  const phaseSpan = onlyPhase ? 12 : 4
 
   const phaseToggle = (phase: keyof ManufacturingData['phases']) => (
     <div className="flex items-center justify-between mb-4 mt-1">
@@ -207,7 +207,7 @@ export function ManufacturingSpecsEditor({
         </FormGrid>
       )}
 
-      <Section.Header title="Especificaciones Técnicas" icon={Wrench} />
+      {!onlyPhase && <Section.Header title="Especificaciones Técnicas" icon={Wrench} />}
 
       <FormGrid columns={12}>
 

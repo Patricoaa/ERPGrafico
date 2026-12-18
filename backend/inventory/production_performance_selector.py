@@ -130,8 +130,8 @@ class ProductionPerformanceSelector:
                 ),
             )
         }
-        # Rectification overwrites the planned quantities;
-        # the first rectification keeps the originals here.
+        # Only rectifications made before the real figures had their own columns
+        # overwrote the plan; their originals are kept here.
         plan_snapshots = {
             o["id"]: ((o["stage_data"] or {}).get("rectification_snapshot") or {}).get("materials")
             or {}
@@ -168,13 +168,26 @@ class ProductionPerformanceSelector:
             "component__cost_price",
             "uom_id",
             "quantity_planned",
+            "quantity_actual",
+            "unit_price_actual",
             "unit_cost_snapshot",
             "is_outsourced",
             "unit_price",
         ):
             saved = plan_snapshots[m["work_order_id"]].get(str(m["id"])) or {}
+            # Legacy rectifications overwrote the plan (kept in the snapshot); now it is intact.
+            real_qty = (
+                Decimal(m["quantity_actual"])
+                if m["quantity_actual"] is not None
+                else Decimal(m["quantity_planned"])
+            )
+            real_price = (
+                Decimal(m["unit_price_actual"])
+                if m["unit_price_actual"] is not None
+                else Decimal(m["unit_price"])
+            )
             actual_qty = convert(
-                Decimal(m["quantity_planned"]),
+                real_qty,
                 m["uom_id"],
                 m["component__uom_id"],
                 m["work_order_id"],
@@ -214,9 +227,7 @@ class ProductionPerformanceSelector:
             detail["planned_qty"] += float(qty)
             if is_service:
                 real_unit = (
-                    Decimal(m["unit_price"])
-                    if m["is_outsourced"]
-                    else Decimal(m["component__cost_price"])
+                    real_price if m["is_outsourced"] else Decimal(m["component__cost_price"])
                 )
                 real = float(actual_qty * real_unit)
                 service_real_by_order[m["work_order_id"]] += real

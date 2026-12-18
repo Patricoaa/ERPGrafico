@@ -116,3 +116,44 @@ export const outsourcedMatEditable = defineEditable(workOrderMaterialEntity, {
         return { status: "changed", label: "Modificado", intent: "warning" as const }
     },
 })
+
+// ─── Produced output (RectificationStep) ─────────────────────────────────────
+
+/** The finished product of an OT as a single row, so it is rectified like the materials. */
+export interface ProducedOutputRow {
+    id: number
+    product_name: string
+    quantity_planned: number
+    uom_name: string
+}
+
+export const producedOutputEntity = defineEntity<ProducedOutputRow>()((f) => ({
+    title: "Producto terminado",
+    rowId: (r) => r.id,
+    fields: {
+        componentName: f.text("product_name", { ...fixed, label: "Producto" }),
+        plannedQty: f.quantity("quantity_planned", { ...fixed, label: "Un. planificadas", uom: (r) => r.uom_name }),
+    },
+}))
+
+export const producedMatEditable = defineEditable(producedOutputEntity, {
+    rowKey: (r) => r.id,
+    context: ["componentName", "plannedQty"] as const,
+    inputs: {
+        actualQty: {
+            kind: "quantity" as const,
+            header: "Real Producido",
+            label: (r) => `Producción real — ${r.product_name}`,
+            min: 0,
+            initial: (r) => r.quantity_planned,
+            unit: (r) => r.uom_name,
+        },
+    },
+    rowStatus: (r, v) => {
+        const diff = v.actualQty - r.quantity_planned
+        if (diff === 0) return null
+        return diff > 0
+            ? { status: "increased", label: "Mayor producción", intent: "warning" as const }
+            : { status: "decreased", label: "Menor producción", intent: "success" as const }
+    },
+})

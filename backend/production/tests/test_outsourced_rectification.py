@@ -52,8 +52,10 @@ def test_task209_outsourced_rectification(work_order_factory):
     )
 
     material.refresh_from_db()
-    assert material.quantity_planned == Decimal("12")
-    assert material.unit_price == Decimal("55")
+    assert material.quantity_planned == Decimal("10")
+    assert material.unit_price == Decimal("50")
+    assert material.quantity_actual == Decimal("12")
+    assert material.unit_price_actual == Decimal("55")
 
     # Check discrepancy recorded in history
     history = WorkOrderHistory.objects.filter(work_order=wo).last()
