@@ -19,13 +19,13 @@ function renderStep(store = createWizardStore(), onChange = vi.fn()) {
     return onChange
 }
 
-const producedInput = () => document.querySelector<HTMLInputElement>('input[placeholder="Ej: 95"]')!
+const producedInput = () => screen.getByLabelText(/Producción real/) as HTMLInputElement
 
 describe("RectificationStep", () => {
     it("lets a sale-linked OT declare what was produced, starting from the ordered quantity", () => {
         const onChange = renderStep()
 
-        expect(screen.getByText("Cantidad Real Producida")).toBeInTheDocument()
+        expect(screen.getByText("Unidades Producidas")).toBeInTheDocument()
         expect(producedInput().value).toBe("100")
         expect(onChange).toHaveBeenLastCalledWith([], 100, [])
     })
@@ -38,6 +38,6 @@ describe("RectificationStep", () => {
 
         expect(producedInput().value).toBe("95")
         expect(onChange).toHaveBeenLastCalledWith([], 95, [])
-        expect(screen.getByText(/solo se le podrá despachar lo producido/)).toBeInTheDocument()
+        expect(screen.getByText(/Solo se despachará lo producido/)).toBeInTheDocument()
     })
 })

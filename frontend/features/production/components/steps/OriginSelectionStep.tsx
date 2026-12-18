@@ -24,7 +24,7 @@ export function OriginSelectionStep({
   const isNoneSelected = selected === "NONE";
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <StepHeader
         title="Origen de Fabricación"
         description={
@@ -37,8 +37,9 @@ export function OriginSelectionStep({
       />
 
       {/* Picking navigates: arrow keys only move the focus. */}
-      <ChoiceGroup label="Origen de fabricación" columns="grid-cols-1 sm:grid-cols-2" activation="focus">
+      <ChoiceGroup label="Origen de fabricación" columns="grid-cols-1 sm:grid-cols-2" activation="focus" className="min-h-0 flex-1">
         <ChoiceCard
+          size="touch"
           icon={FileText}
           title="Vincular a Venta"
           description={`Fabricación bajo demanda para una ${getDomainConceptTitle('ov')} (${getDomainConceptCode('ov')})`}
@@ -53,6 +54,7 @@ export function OriginSelectionStep({
           }}
         />
         <ChoiceCard
+          size="touch"
           icon={Plus}
           title="Producción para Stock"
           description="Fabricación manual para inventario o reposición"

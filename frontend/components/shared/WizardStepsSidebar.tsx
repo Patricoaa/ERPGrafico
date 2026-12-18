@@ -75,30 +75,26 @@ export function WizardStepsSidebar({
     headerNote,
 }: WizardStepsSidebarProps) {
     const railRef = useRef<HTMLDivElement>(null)
+    const listRef = useRef<HTMLDivElement>(null)
     const detailIdPrefix = useId()
     const activeStepIndex = currentStep - 1
     const hasProgress = typeof progressPercent === "number"
     const progress = hasProgress ? clampPercent(progressPercent) : 0
 
-    // Scroll only the rail (never an ancestor drawer) and keep the active row
-    // below the sticky header.
+    // Scroll only the list (never an ancestor drawer); the header stays above it.
     useEffect(() => {
-        const rail = railRef.current
-        if (!rail) return
-        const activeRow = rail.querySelector<HTMLElement>(
+        const list = listRef.current
+        if (!list) return
+        const activeRow = list.querySelector<HTMLElement>(
             '[data-step-index="' + activeStepIndex + '"]'
         )
         if (!activeRow) return
-        const header = rail.querySelector<HTMLElement>("[data-rail-header]")
-        const headerHeight = header?.offsetHeight ?? 0
-        const railRect = rail.getBoundingClientRect()
+        const listRect = list.getBoundingClientRect()
         const rowRect = activeRow.getBoundingClientRect()
-        const topBoundary = railRect.top + headerHeight + 4
-        const needsScroll = rowRect.top < topBoundary || rowRect.bottom > railRect.bottom
+        const needsScroll = rowRect.top < listRect.top + 4 || rowRect.bottom > listRect.bottom
         if (!needsScroll) return
-        if (typeof rail.scrollTo !== "function") return
-        const delta = rowRect.top - topBoundary
-        rail.scrollTo({ top: rail.scrollTop + delta, behavior: "smooth" })
+        if (typeof list.scrollTo !== "function") return
+        list.scrollTo({ top: list.scrollTop + rowRect.top - listRect.top - 4, behavior: "smooth" })
     }, [activeStepIndex])
 
     const isCompact = density === "compact"
@@ -116,7 +112,7 @@ export function WizardStepsSidebar({
             data-collapsed={collapsed || undefined}
             className={cn(
                 collapsed ? collapsedWidth : width,
-                "border-r border-border/60 bg-card flex flex-col overflow-y-auto",
+                "border-r border-border/60 bg-card flex flex-col overflow-hidden",
                 "transition-[width] duration-200 ease-premium motion-reduce:transition-none",
                 "hidden md:flex",
                 className
@@ -188,7 +184,7 @@ export function WizardStepsSidebar({
                 )}
             </div>
 
-            <div className="flex-1 min-h-0 overflow-hidden relative">
+            <div ref={listRef} data-rail-scroll className="flex-1 min-h-0 overflow-y-auto relative">
                 <div className={cn("relative z-10 space-y-1 pb-4", listClassName)} role="list" aria-label={title}>
                     {steps.map((step, index) => {
                         const stepNumber = index + 1

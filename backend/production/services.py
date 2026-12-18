@@ -1127,10 +1127,10 @@ class WorkOrderService:
         for mat in work_order.materials.select_related("component"):
             if mat.component.product_type != Product.Type.SERVICE:
                 continue
-            mat.quantity_consumed = mat.quantity_planned
+            mat.quantity_consumed = mat.effective_quantity
             mat.save(update_fields=["quantity_consumed"])
-            unit_cost = mat.unit_price if mat.is_outsourced else mat.component.cost_price
-            cost = (mat.quantity_planned * unit_cost).quantize(Decimal("0.01"))
+            unit_cost = mat.effective_unit_price if mat.is_outsourced else mat.component.cost_price
+            cost = (mat.effective_quantity * unit_cost).quantize(Decimal("0.01"))
             service_costs.append((mat, cost))
             total_material_cost += cost
 
@@ -1155,7 +1155,7 @@ class WorkOrderService:
 
             # Convert quantity from planned UoM to component base UoM
             base_comp_qty = UoMService.convert_quantity(
-                mat.quantity_planned, from_uom=mat.uom, to_uom=mat.component.uom
+                mat.effective_quantity, from_uom=mat.uom, to_uom=mat.component.uom
             )
 
             # Calculate cost of this material usage (cost_price is per base unit)
@@ -1182,7 +1182,7 @@ class WorkOrderService:
             )
             mat_consumptions_data.append((mat, base_comp_qty))
 
-            mat.quantity_consumed = mat.quantity_planned  # We consume what was planned
+            mat.quantity_consumed = mat.effective_quantity  # What was really used
             mat.save(update_fields=["quantity_consumed"])
 
         # 3. Add finished product
@@ -1413,8 +1413,8 @@ class WorkOrderService:
         """
         Declares actual quantities consumed and produced before transitioning to FINISHED.
 
-        This method ADJUSTS the planned quantities on WorkOrderMaterials so that when
-        finalize_production runs (at FINISHED transition), it uses the real values.
+        Real figures go to `quantity_actual` / `unit_price_actual`; the planned ones are
+        never touched. finalize_production (at FINISHED) uses the real values when present.
 
         Args:
             work_order: WorkOrder instance (must be in RECTIFICATION stage)
@@ -1435,9 +1435,6 @@ class WorkOrderService:
             raise ValidationError("No se puede rectificar una OT ya finalizada.")
 
         changes_summary = []
-
-        # Keep the planned figures once, so reopening Rectification can restore them
-        WorkOrderService._snapshot_planned_quantities(work_order)
 
         # 1. Adjust material quantities
         if material_adjustments:
@@ -1466,8 +1463,8 @@ class WorkOrderService:
                     changes_summary.append(
                         f"{material.component.name}: {original_qty} → {actual_qty} {material.uom.name}"
                     )
-                    material.quantity_planned = actual_qty
-                    material.save()
+                material.quantity_actual = actual_qty
+                material.save(update_fields=["quantity_actual"])
 
         # 1.5 Adjust outsourced services
         if outsourced_adjustments:
@@ -1495,7 +1492,7 @@ class WorkOrderService:
                         raise ValidationError("La cantidad real no puede ser negativa.")
                     if material.quantity_planned != actual_qty:
                         updates.append(f"Qty: {material.quantity_planned} → {actual_qty}")
-                        material.quantity_planned = actual_qty
+                    material.quantity_actual = actual_qty
 
                 if actual_price_raw is not None:
                     actual_price = Decimal(str(actual_price_raw))
@@ -1503,7 +1500,7 @@ class WorkOrderService:
                         raise ValidationError("El precio real no puede ser negativo.")
                     if material.unit_price != actual_price:
                         updates.append(f"Precio: {material.unit_price} → {actual_price}")
-                        material.unit_price = actual_price
+                    material.unit_price_actual = actual_price
 
                 if updates:
                     changes_summary.append(
@@ -1513,11 +1510,14 @@ class WorkOrderService:
                     if material.purchase_line:
                         po_qty = material.purchase_line.quantity
                         po_price = material.purchase_line.unit_cost
-                        if material.quantity_planned != po_qty or material.unit_price != po_price:
+                        if (
+                            material.effective_quantity != po_qty
+                            or material.effective_unit_price != po_price
+                        ):
                             changes_summary.append(
                                 f"DISCREPANCIA con OC-{material.purchase_line.order.number} en {material.component.name}"
                             )
-                    material.save()
+                    material.save(update_fields=["quantity_actual", "unit_price_actual"])
 
         # 2. Adjust produced quantity
         if produced_quantity is not None:
@@ -1715,26 +1715,11 @@ class WorkOrderService:
         return order.index(next_stage) < order.index(work_order.current_stage)
 
     @staticmethod
-    def _snapshot_planned_quantities(work_order):
-        """Store planned quantities/prices before the first rectification overwrites them."""
-        stage_data = dict(work_order.stage_data or {})
-        if "rectification_snapshot" in stage_data:
-            return
-        stage_data["rectification_snapshot"] = {
-            "materials": {
-                str(m.pk): {
-                    "quantity_planned": str(m.quantity_planned),
-                    "unit_price": str(m.unit_price),
-                }
-                for m in work_order.materials.all()
-            },
-        }
-        work_order.stage_data = stage_data
-
-    @staticmethod
     def _restore_planned_quantities(work_order):
-        """Undo a rectification: planned figures return and the OT is no longer rectified."""
+        """Undo a rectification: the real figures are dropped and the OT is no longer rectified."""
+        work_order.materials.update(quantity_actual=None, unit_price_actual=None)
         stage_data = dict(work_order.stage_data or {})
+        # Legacy: rectifications made before the real figures had their own columns
         snapshot = stage_data.pop("rectification_snapshot", None)
         if snapshot:
             for material in work_order.materials.all():

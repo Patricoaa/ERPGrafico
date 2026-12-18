@@ -17,6 +17,9 @@ export interface WorkOrderMaterial {
     component_code?: string
     quantity_planned: number
     quantity_consumed?: number
+    /** Declared in the rectification; `quantity_planned` is never modified. */
+    quantity_actual?: number | null
+    unit_price_actual?: string | null
     uom: number
     uom_name: string
     uom_category?: number
