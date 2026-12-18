@@ -28,6 +28,26 @@ class NextcloudError(Exception):
     """Error mostrable al usuario: nunca contiene credenciales."""
 
 
+def http_error_message(status: int) -> str:
+    """Mensaje accionable para un código HTTP inesperado de Nextcloud (sin credenciales)."""
+    if status == 400:
+        return (
+            "Nextcloud rechazó la petición (400). Suele ocurrir cuando esta dirección no está "
+            "en «trusted_domains» de Nextcloud: agrégala allí."
+        )
+    if status == 403:
+        return (
+            "Nextcloud denegó el acceso (403). Revisa los permisos de la cuenta de servicio "
+            "y las reglas del proxy o del firewall."
+        )
+    if status >= 500:
+        return (
+            f"Nextcloud tiene un problema interno ({status}). "
+            "Revisa que su base de datos y sus servicios estén activos."
+        )
+    return f"Nextcloud respondió con un error ({status})."
+
+
 @dataclass(frozen=True)
 class RemoteEntry:
     name: str
@@ -60,11 +80,15 @@ class NextcloudClient:
         self._root = normalize_path(root_path)
 
     @classmethod
-    def from_settings(cls, settings) -> NextcloudClient:
+    def from_settings(cls, settings, *, account_root: bool = False) -> NextcloudClient:
+        """``account_root``: ignora la carpeta raíz guardada (para elegir una nueva)."""
         if not settings.enabled:
             raise NextcloudError("La integración con Nextcloud no está activa.")
         return cls(
-            settings.base_url, settings.username, settings.get_app_password(), settings.root_path
+            settings.base_url,
+            settings.username,
+            settings.get_app_password(),
+            "" if account_root else settings.root_path,
         )
 
     # ── interno ──────────────────────────────────────────────────────────────
@@ -73,7 +97,7 @@ class NextcloudClient:
         return f"/remote.php/dav/files/{quote(self._user)}"
 
     def _url(self, rel_path: str) -> str:
-        full = posixpath.normpath(self._root + normalize_path(rel_path))
+        full = posixpath.normpath(self._root.rstrip("/") + normalize_path(rel_path))
         return f"{self._base}{self._dav_root()}{quote(full)}"
 
     def _propfind(self, rel_path: str, depth: str) -> list[ET.Element]:
@@ -94,7 +118,7 @@ class NextcloudClient:
         if resp.status_code == 404:
             raise NextcloudError("La carpeta o el archivo no existe en Nextcloud.")
         if resp.status_code != 207:
-            raise NextcloudError(f"Nextcloud respondió con un error ({resp.status_code}).")
+            raise NextcloudError(http_error_message(resp.status_code))
         try:
             # Servidor de confianza fijado por un administrador; sin entidades externas.
             return ET.fromstring(resp.content).findall("d:response", _NS)  # noqa: S314

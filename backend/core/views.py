@@ -560,10 +560,22 @@ class NextcloudSettingsViewSet(viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"])
     def browse(self, request):
-        """Contenido de una carpeta dentro de la raíz configurada. Solo lectura."""
+        """Contenido de una carpeta dentro de la raíz configurada. Solo lectura.
+
+        ``scope=account`` lista desde la raíz de la cuenta de servicio, para elegir la carpeta
+        raíz: solo quien puede cambiar la configuración.
+        """
+        from rest_framework.exceptions import PermissionDenied
+
+        account_root = request.query_params.get("scope") == "account"
+        if account_root and not request.user.has_perm("core.change_nextcloudsettings"):
+            raise PermissionDenied()
         try:
             path = normalize_path(request.query_params.get("path", "/"))
-            entries = NextcloudClient.from_settings(NextcloudSettings.get_solo()).list(path)
+            client = NextcloudClient.from_settings(
+                NextcloudSettings.get_solo(), account_root=account_root
+            )
+            entries = client.list(path)
         except NextcloudError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"path": path, "entries": [asdict(e) for e in entries]})

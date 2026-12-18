@@ -17,11 +17,20 @@ export interface NextcloudFileReference {
     size: number | null
 }
 
-interface NextcloudFilePickerModalProps {
+interface NextcloudPickerBaseProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    onPick: (file: NextcloudFileReference) => void
 }
+
+/**
+ * Dos usos del mismo explorador: elegir un archivo (adjuntos) o elegir una carpeta (carpeta raíz
+ * de la configuración, que se navega desde la raíz de la cuenta y no desde la raíz guardada).
+ */
+type NextcloudFilePickerModalProps = NextcloudPickerBaseProps &
+    (
+        | { mode?: "file"; onPick: (file: NextcloudFileReference) => void }
+        | { mode: "folder"; onPickFolder: (path: string) => void }
+    )
 
 /** Migas de pan de una ruta: `/a/b` → [{ name: "a", path: "/a" }, { name: "b", path: "/a/b" }]. */
 function crumbs(path: string): { name: string; path: string }[] {
@@ -33,19 +42,38 @@ function crumbs(path: string): { name: string; path: string }[] {
  * Explorador de Nextcloud para adjuntar un archivo como referencia (ADR-0227). Solo lee: navega
  * carpetas dentro de la carpeta raíz configurada y devuelve el archivo elegido. Se monta al abrir.
  */
-export function NextcloudFilePickerModal({ open, onOpenChange, onPick }: NextcloudFilePickerModalProps) {
+export function NextcloudFilePickerModal(props: NextcloudFilePickerModalProps) {
+    const { open, onOpenChange } = props
+    const folderMode = props.mode === "folder"
     const [path, setPath] = useState("/")
-    const { entries, isLoading, error, refetch } = useNextcloudBrowse(path, open)
+    const { entries: listed, isLoading, error, refetch } = useNextcloudBrowse(path, open, folderMode ? "account" : "root")
+    const entries = folderMode ? listed.filter((entry) => entry.is_dir) : listed
 
     const choose = (entry: NextcloudEntry) => {
         if (entry.is_dir) {
             setPath(entry.path)
             return
         }
-        if (entry.file_id === null) return
-        onPick({ fileId: entry.file_id, path: entry.path, name: entry.name, size: entry.size })
+        if (props.mode === "folder" || entry.file_id === null) return
+        props.onPick({ fileId: entry.file_id, path: entry.path, name: entry.name, size: entry.size })
         onOpenChange(false)
     }
+
+    const footer = props.mode === "folder" ? (
+        <div className="flex w-full items-center justify-between gap-3">
+            <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground" title={path}>{path}</span>
+            <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                    props.onPickFolder(path === "/" ? "" : path)
+                    onOpenChange(false)
+                }}
+            >
+                {path === "/" ? "Usar toda la cuenta" : "Usar esta carpeta"}
+            </Button>
+        </div>
+    ) : undefined
 
     return (
         // asDialog: a picker is opened from another surface and must float above it; inside a
@@ -56,8 +84,11 @@ export function NextcloudFilePickerModal({ open, onOpenChange, onPick }: Nextclo
             onOpenChange={onOpenChange}
             size="md"
             icon={Cloud}
-            title="Archivos de Nextcloud"
-            description="Se adjunta una referencia: el archivo sigue en Nextcloud."
+            title={folderMode ? "Carpeta raíz de Nextcloud" : "Archivos de Nextcloud"}
+            description={folderMode
+                ? "Navega y elige la carpeta que el ERP podrá explorar."
+                : "Se adjunta una referencia: el archivo sigue en Nextcloud."}
+            footer={footer}
         >
             <nav aria-label="Ruta" className="mb-2 flex flex-wrap items-center gap-0.5 text-2xs">
                 <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5" onClick={() => setPath("/")}>
@@ -84,7 +115,11 @@ export function NextcloudFilePickerModal({ open, onOpenChange, onPick }: Nextclo
                     action={<Button type="button" variant="outline" size="sm" onClick={() => void refetch()}><RefreshCw className="size-3.5" /> Reintentar</Button>}
                 />
             ) : entries.length === 0 ? (
-                <EmptyState context="generic" title="Carpeta vacía" description="No hay archivos ni carpetas aquí." />
+                <EmptyState
+                    context="generic"
+                    title={folderMode ? "Sin subcarpetas" : "Carpeta vacía"}
+                    description={folderMode ? "Puedes usar esta carpeta tal cual." : "No hay archivos ni carpetas aquí."}
+                />
             ) : (
                 <ul role="list" className="divide-y divide-border rounded-md border border-border">
                     {entries.map((entry) => (

@@ -13,7 +13,11 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import requests
 
-from core.integrations.nextcloud_client import NextcloudError, normalize_path
+from core.integrations.nextcloud_client import (
+    NextcloudError,
+    http_error_message,
+    normalize_path,
+)
 
 _NS = {"d": "DAV:", "oc": "http://owncloud.org/ns"}
 _TIMEOUT = (5, 15)
@@ -83,7 +87,7 @@ def poll_login_flow(endpoint: str, token: str, base_url: str) -> Granted | None:
     if resp.status_code == 404:
         return None
     if resp.status_code != 200:
-        raise NextcloudError(f"Nextcloud respondió con un error ({resp.status_code}).")
+        raise NextcloudError(http_error_message(resp.status_code))
     try:
         data = resp.json()
         return Granted(data["server"], data["loginName"], data["appPassword"])

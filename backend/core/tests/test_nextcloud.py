@@ -191,6 +191,25 @@ class TestBrowseApi:
         res = _api(user).get("/api/core/nextcloud-settings/browse/", {"path": "/../x"})
         assert res.status_code == 400
 
+    def test_account_scope_ignores_the_saved_root_and_needs_permission(self, user, settings_row):
+        settings_row.root_path = "/Trabajos"
+        settings_row.save()
+        url = "/api/core/nextcloud-settings/browse/"
+        assert _api(user).get(url, {"scope": "account"}).status_code == 403
+        admin = _grant(user, "change_nextcloudsettings")
+        with patch("requests.request", return_value=_response(content=LISTING)) as req:
+            res = _api(admin).get(url, {"scope": "account", "path": "/"})
+        assert res.status_code == 200
+        assert req.call_args.args[1] == "http://nc.test:8080/remote.php/dav/files/erp/"
+
+    @pytest.mark.parametrize(
+        ("status", "hint"), [(400, "trusted_domains"), (403, "permisos"), (503, "base de datos")]
+    )
+    def test_unexpected_status_explains_what_to_check(self, user, settings_row, status, hint):
+        with patch("requests.request", return_value=_response(status)):
+            res = _api(user).get("/api/core/nextcloud-settings/browse/")
+        assert res.status_code == 400 and hint in res.data["detail"]
+
     def test_status_exposes_no_credentials(self, user, settings_row):
         res = _api(user).get("/api/core/nextcloud-settings/status/")
         assert res.data == {"enabled": True, "base_url": "http://nc.test:8080"}
