@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PersistentPanelContext } from "@/components/ui/persistent-panel-context"
 import { NextcloudFilePickerModal } from "../NextcloudFilePickerModal"
 
-const browse = vi.fn<(path: string, enabled: boolean) => unknown>()
+const browse = vi.fn<(path: string, enabled: boolean, scope?: string) => unknown>()
 
 vi.mock("@/hooks/useNextcloud", () => ({
-    useNextcloudBrowse: (path: string, enabled: boolean): unknown => browse(path, enabled),
+    useNextcloudBrowse: (path: string, enabled: boolean, scope?: string): unknown => browse(path, enabled, scope),
 }))
 
 const folder = { name: "Trabajos", path: "/Trabajos", is_dir: true, file_id: 10, size: null, modified: null, mime_type: null }
@@ -26,9 +26,9 @@ describe("NextcloudFilePickerModal", () => {
     it("entra a una carpeta y vuelve por las migas de pan", () => {
         render(<NextcloudFilePickerModal open onOpenChange={vi.fn()} onPick={vi.fn()} />)
         fireEvent.click(screen.getByRole("button", { name: /Trabajos/ }))
-        expect(browse).toHaveBeenLastCalledWith("/Trabajos", true)
+        expect(browse).toHaveBeenLastCalledWith("/Trabajos", true, "root")
         fireEvent.click(screen.getByRole("button", { name: "Inicio" }))
-        expect(browse).toHaveBeenLastCalledWith("/", true)
+        expect(browse).toHaveBeenLastCalledWith("/", true, "root")
     })
 
     it("devuelve el archivo elegido con su fileid y cierra", () => {
@@ -39,6 +39,22 @@ describe("NextcloudFilePickerModal", () => {
         fireEvent.click(screen.getByRole("button", { name: /arte\.pdf/ }))
         expect(onPick).toHaveBeenCalledWith({ fileId: 12, path: "/Trabajos/arte.pdf", name: "arte.pdf", size: 2048 })
         expect(onOpenChange).toHaveBeenCalledWith(false)
+    })
+
+    it("en modo carpeta lista desde la raíz de la cuenta, oculta archivos y devuelve la ruta", () => {
+        browse.mockImplementation((path: string) => ({
+            entries: path === "/" ? [folder, file] : [],
+            isLoading: false,
+            error: null,
+            refetch: vi.fn(),
+        }))
+        const onPickFolder = vi.fn()
+        render(<NextcloudFilePickerModal open mode="folder" onOpenChange={vi.fn()} onPickFolder={onPickFolder} />)
+        expect(browse).toHaveBeenLastCalledWith("/", true, "account")
+        expect(screen.queryByRole("button", { name: /arte\.pdf/ })).toBeNull()
+        fireEvent.click(screen.getByRole("button", { name: /Trabajos/ }))
+        fireEvent.click(screen.getByRole("button", { name: "Usar esta carpeta" }))
+        expect(onPickFolder).toHaveBeenCalledWith("/Trabajos")
     })
 
     it("muestra el error y permite reintentar", () => {

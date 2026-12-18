@@ -37,6 +37,8 @@ export interface NextcloudListing {
     entries: NextcloudEntry[]
 }
 
+export type NextcloudBrowseScope = 'root' | 'account'
+
 export interface NextcloudTestResult {
     ok: boolean
     detail?: string
@@ -106,8 +108,10 @@ export const nextcloudApi = {
         return data
     },
 
-    browse: async (path: string): Promise<NextcloudListing> => {
-        const { data } = await api.get<NextcloudListing>('/core/nextcloud-settings/browse/', { params: { path } })
+    /** `scope: "account"` lista desde la raíz de la cuenta (para elegir la carpeta raíz); exige permiso de configuración. */
+    browse: async (path: string, scope: NextcloudBrowseScope = 'root'): Promise<NextcloudListing> => {
+        const params = scope === 'account' ? { path, scope } : { path }
+        const { data } = await api.get<NextcloudListing>('/core/nextcloud-settings/browse/', { params })
         return data
     },
 }

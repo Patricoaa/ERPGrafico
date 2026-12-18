@@ -3,13 +3,14 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Cloud } from "lucide-react"
+import { Cloud, FolderSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Banner, Section, SkeletonShell, SubmitButton } from "@/components/shared"
 import { Can } from "@/components/auth"
+import { NextcloudFilePickerModal } from "@/components/selectors"
 import { useNextcloudSettings } from "@/hooks/useNextcloud"
 import type { NextcloudSettings } from "@/hooks/nextcloudApi"
 import {
@@ -49,6 +50,7 @@ function toFormValues(settings: NextcloudSettings): NextcloudSettingsFormValues 
 export function NextcloudSettingsView() {
     const { settings, isLoading, updateSettings, isUpdating, testConnection, isTesting } = useNextcloudSettings()
     const [changingPassword, setChangingPassword] = useState(false)
+    const [pickingRoot, setPickingRoot] = useState(false)
     const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
 
     const form = useForm<NextcloudSettingsFormValues>({
@@ -64,7 +66,10 @@ export function NextcloudSettingsView() {
 
     const hasPassword = settings?.has_app_password ?? false
     const showPasswordInput = !hasPassword || changingPassword
-    const dirty = form.formState.isDirty
+    const { isDirty: dirty, dirtyFields } = form.formState
+    // El explorador usa la conexión guardada: con datos de conexión sin guardar listaría otro servidor.
+    const connectionDirty = Boolean(dirtyFields.enabled || dirtyFields.base_url || dirtyFields.username || dirtyFields.app_password)
+    const canBrowseRoot = Boolean(settings?.enabled && hasPassword && !connectionDirty)
 
     const onSubmit = form.handleSubmit(async (values) => {
         const problem = missingForActivation(values, hasPassword)
@@ -185,7 +190,24 @@ export function NextcloudSettingsView() {
                                 <Section.Row
                                     title="Carpeta raíz"
                                     description="El explorador no sale de esta carpeta. Vacío: toda la cuenta de servicio."
-                                    control={withError(<Input {...field} aria-label="Carpeta raíz" placeholder="/Archivos Imprenta" className="h-control-md w-52" />, fieldState.error?.message)}
+                                    control={withError(
+                                        <div className="flex items-center gap-1">
+                                            <Input {...field} aria-label="Carpeta raíz" placeholder="/Archivos Imprenta" className="h-control-md w-52" />
+                                            <Can permission={PERMISSION}>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={!canBrowseRoot}
+                                                    title={canBrowseRoot ? undefined : "Guarda la conexión (activa, con contraseña) para explorar"}
+                                                    onClick={() => setPickingRoot(true)}
+                                                >
+                                                    <FolderSearch className="size-3.5" /> Elegir…
+                                                </Button>
+                                            </Can>
+                                        </div>,
+                                        fieldState.error?.message,
+                                    )}
                                 />
                             )}
                         />
@@ -207,6 +229,14 @@ export function NextcloudSettingsView() {
                         />
                     </form>
                 </Form>
+                {pickingRoot && (
+                    <NextcloudFilePickerModal
+                        open
+                        mode="folder"
+                        onOpenChange={setPickingRoot}
+                        onPickFolder={(path) => form.setValue("root_path", path, { shouldDirty: true, shouldValidate: true })}
+                    />
+                )}
                 {result && (
                     <Banner tone={result.ok ? "success" : "destructive"} className="mt-3">
                         {result.message}

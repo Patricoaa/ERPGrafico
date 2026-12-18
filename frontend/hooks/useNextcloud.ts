@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
 import { staleTime } from "@/lib/query-config"
-import { nextcloudApi, type NextcloudSettingsPayload } from "./nextcloudApi"
+import { nextcloudApi, type NextcloudBrowseScope, type NextcloudSettingsPayload } from "./nextcloudApi"
 
 export const NEXTCLOUD_SETTINGS_QUERY_KEY = ["nextcloud-settings"]
 export const NEXTCLOUD_STATUS_QUERY_KEY = ["nextcloud-status"]
@@ -52,10 +52,10 @@ export function useNextcloudStatus() {
 }
 
 /** Contenido de una carpeta de Nextcloud. Solo corre con `enabled` (el explorador abierto). */
-export function useNextcloudBrowse(path: string, enabled: boolean) {
+export function useNextcloudBrowse(path: string, enabled: boolean, scope: NextcloudBrowseScope = "root") {
     const { data, isFetching, error, refetch } = useQuery({
-        queryKey: ["nextcloud-browse", path],
-        queryFn: () => nextcloudApi.browse(path),
+        queryKey: ["nextcloud-browse", scope, path],
+        queryFn: () => nextcloudApi.browse(path, scope),
         enabled,
         staleTime: staleTime.volatile,
         retry: false,
