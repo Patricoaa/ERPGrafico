@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.303](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.302...v0.4.303) (2026-12-18)
+
+
+### ✨ Features
+
+* **nextcloud:** selector de carpeta raíz y errores HTTP accionables ([6951cc5](https://github.com/Patricoaa/ERPGrafico/commit/6951cc55c4010f766942449f64b2e196996e1dca))
+
 ### [0.4.302](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.301...v0.4.302) (2026-12-18)
 
 
