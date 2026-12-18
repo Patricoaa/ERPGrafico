@@ -198,6 +198,7 @@ export function ProductionLinesTable({
             <TableCell>
                 <LabeledInput
                     aria-label="Cantidad"
+                    containerClassName="min-w-24"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -213,8 +214,10 @@ export function ProductionLinesTable({
                     value={values.uomId}
                     onChange={(id) => set({ uomId: id })}
                     uoms={uoms}
-                    error={errors.uom}
+                    variant="inline"
+                    className="w-full border border-input"
                 />
+                {errors.uom && <p className="mt-1 text-xs text-destructive">{errors.uom}</p>}
             </TableCell>
             {outsourced && (
                 <>
