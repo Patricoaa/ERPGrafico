@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.302](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.301...v0.4.302) (2026-12-18)
+
+
+### 🐛 Bug Fixes
+
+* **production:** aprobación de stock, selector de Nextcloud y alta de materiales ([6ad42a3](https://github.com/Patricoaa/ERPGrafico/commit/6ad42a30732e601b41a2126da644c4bb9015ebff))
+
 ### [0.4.301](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.300...v0.4.301) (2026-12-17)
 
 
