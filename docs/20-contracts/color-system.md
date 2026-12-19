@@ -105,20 +105,20 @@ The **Light OKLCH** column is the value the intent inherits from its Layer 1 sou
 | Intent | Light OKLCH | Dark OKLCH | Source Layer 1 | UI Role |
 |--------|-------------|------------|----------------|---------|
 | `primary` | `0 0 0` | `0.99 0 0` | `black` (Process Black K100) | Primary actions, focus, **high-contrast action surface** (ADR-0070) |
-| `info` | `0.45 0.22 280` | `0.58 0.20 280` | `blue` | Informational, neutral states (draft, sent, in-review) |
+| `info` | `0.45 0.22 280` | `0.62 0.20 280` | `blue` | Informational, neutral states (draft, sent, in-review) |
 | `success` | `0.65 0.18 145` | `0.68 0.16 145` | `green` | Positive, active, approved, completed |
 | `warning` | `0.90 0.18 95` | `0.94 0.15 95` | `yellow` | Pending, attention required, caution |
-| `destructive` | `0.55 0.24 25` | `0.62 0.22 25` | `red` | Error, deletion, danger, cancellation |
+| `destructive` | `0.55 0.24 25` | `0.65 0.22 25` | `red` | Error, deletion, danger, cancellation |
 | `accent` | `0.90 0.03 240` | `0.22 0.02 240` | `secondary` (neutral) | **Interaction surface** — hover / focus / selected / active. Not an emphasis color. |
 | `neutral` | `0.55 0.02 240` | `0.55 0.02 240` | derived from `black` (desaturated) | Inactive, excluded, gray states |
-| `muted` | `0.95 0.01 240` | `0.22 0.008 240` | derived from `black` (light/dark bg) | Secondary surfaces, subtle backgrounds |
+| `muted` | `0.95 0.01 240` | `0.27 0.016 240` | derived from `black` (light/dark bg) | Secondary surfaces, subtle backgrounds |
 
 ### 3.2 Neutral & Muted Derivation
 
 - **`neutral`** is a desaturated mid-gray derived from `black` at ~55% lightness. It is **fixed across modes** — a mid-gray is neutral in both light and dark contexts. OKLCH hue `240` gives it a faint industrial-blue cast.
 - **`muted`** is a surface background derived from `black` with very low opacity:
   - Light: high lightness (`0.95`) — a very light gray close to white
-  - Dark: low lightness (`0.22`) — a dark gray close to the background
+  - Dark: low lightness (`0.27`) — a dark gray one step above the card
 
 These are the **only** tokens that do not directly alias a single Layer 1 color. They use `black` as a reference point but have independent OKLCH values.
 
@@ -288,9 +288,20 @@ Never extend this metaphor to another surface without a new ADR.
 | Layer 2 intents (`primary`, `info`, `success`, `warning`, `destructive`) | Explicit lighter value in `.dark` (≈ +0.07–0.13 L); **exception:** `primary` inverts 0 → 0.99 (K100 key plate flips to a light key plate, ADR-0070) |
 | `neutral` | No change |
 | `accent` | Follows `secondary` (auto) |
-| `muted` | Invert lightness: `0.95 → 0.22` |
+| `muted` | Invert lightness: `0.95 → 0.27` |
 | `foreground` | Invert: `0.12 → 0.93` |
-| `background` | Invert: `0.96 → 0.13` |
+| `background` | Invert: `0.96 → 0.17` |
+
+### 5.2 Escala de superficies en modo oscuro (ADR-0232)
+
+| Nivel | Token | L |
+|-------|-------|---|
+| Riel y barra de trabajo | `sidebar`, `sidebar-surface` | `0.12` |
+| Fondo | `background` | `0.17` |
+| Contenido y tarjetas | `card` | `0.21` |
+| Flotantes | `popover` | `0.245` |
+
+`muted` 0.27, `secondary`/`accent` 0.29, `muted-foreground` 0.68. `--ring` es opaco: la intensidad la pone el componente. Lo protege `surface-elevation.contract.test.ts`.
 
 > The implemented dark values live in the `.dark` block of `globals.css`. The consistency test (`color-system.contract.test.ts`) enforces that Layer 1 raws are **not** overridden in `.dark` while Layer 2 raws **are**.
 
@@ -304,7 +315,7 @@ Values below mirror `globals.css` exactly (`:root` / `.dark` raws fed through `@
 
 | Token | Derives from | Light value | Dark value |
 |-------|-------------|-------------|------------|
-| `sidebar` | neutral surface | `0.96 0.005 240` | `0.15 0.02 240` |
+| `sidebar` | neutral surface | `0.96 0.005 240` | `0.12 0.012 240` |
 | `sidebar-foreground` | neutral text | `0.30 0.03 240` | `0.95 0.01 240` |
 | `sidebar-primary` | `primary` (raw) | `0 0 0` | `0.99 0 0` |
 | `sidebar-primary-foreground` | `primary-foreground` (raw) | `0.99 0 0` | `0 0 0` |

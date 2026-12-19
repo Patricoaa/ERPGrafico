@@ -290,5 +290,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0229](0229-ciclo-de-aprobaciones-de-etapa-ot.md) | Requisitos y ciclo de vida de las aprobaciones de etapa de la OT | Proposed |
 | [0230](0230-tabla-de-lineas-de-fabricacion.md) | Tabla única para materiales y tercerizados de una fabricación | Proposed |
 | [0231](0231-modal-3xl.md) | Tamaño `3xl` de modal | Proposed |
+| [0232](0232-escala-superficies-oscuro-y-foco.md) | Escala de superficies del modo oscuro y anillo de foco opaco | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
