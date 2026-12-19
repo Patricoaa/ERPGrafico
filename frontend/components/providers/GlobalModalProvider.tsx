@@ -59,6 +59,9 @@ type WorkspaceTab =
     | ({ type: "panel" } & PanelTabState)
     | ({ type: "note" } & NoteTabState)
 
+/** Ficha que se muestra como modal en vez de pestaña (ADR-0234). */
+type ModalEntity = OpenEntityState & { anchor: string | null }
+
 const entityKey = (label: string, id: number) => `${label}:${id}`
 const noteKey = ({ invoiceId, noteType }: Pick<NoteTabState, "invoiceId" | "noteType">) => `note:${noteType}:${invoiceId}`
 /** Clave de la pestaña de un drawer de la página (la usa `useEntityPanelTab` para saber si está activa). */
@@ -97,6 +100,7 @@ interface PendingLeave {
 
 /** Último estado renderizado, legible desde handlers sin depender del cierre. Se escribe solo en efectos. */
 class LiveMirror {
+    modal: ModalEntity | null = null
     tabs: WorkspaceTab[] = []
     activeKey: string | null = null
     pending: PendingLeave | null = null
@@ -109,7 +113,8 @@ class LiveMirror {
         this.saveCloseAt = 0
         return recent
     }
-    sync(next: { tabs?: WorkspaceTab[]; activeKey?: string | null; pending?: PendingLeave | null }) {
+    sync(next: { tabs?: WorkspaceTab[]; activeKey?: string | null; pending?: PendingLeave | null; modal?: ModalEntity | null }) {
+        if (next.modal !== undefined) this.modal = next.modal
         if (next.tabs !== undefined) this.tabs = next.tabs
         if (next.activeKey !== undefined) this.activeKey = next.activeKey
         if (next.pending !== undefined) this.pending = next.pending
@@ -295,6 +300,10 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
     const pathname = usePathname()
     const router = useRouter()
     const pageModuleId = getModuleIdFromPath(pathname)
+    // ADR-0234: ficha modal (la OT). `anchor` es la pestaña sobre la que se abrió: si desde ella se abre
+    // otro documento queda oculta, y reaparece al cerrarlo y volver ahí.
+    const [modal, setModal] = useState<ModalEntity | null>(null)
+    const visibleModal = modal && modal.anchor === activeKey ? modal : null
     const [sheetStack, setSheetStack] = useState<{id: string, width: number, priority: number, forced: boolean}[]>([])
     const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1600)
 
@@ -309,6 +318,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         setTabs([])
         setActiveKey(null)
         setSavedRecord(null)
+        setModal(null)
     }
 
     useEffect(() => {
@@ -320,7 +330,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
 
     // Espejo mutable del último estado para los handlers (no son refs de render: se escriben solo en efectos).
     const [live] = useState(() => new LiveMirror())
-    useEffect(() => { live.sync({ tabs, activeKey }) }, [live, tabs, activeKey])
+    useEffect(() => { live.sync({ tabs, activeKey, modal }) }, [live, tabs, activeKey, modal])
 
     // Guarda de cambios sin guardar: un formulario sucio bloquea abrir, cambiar de pestaña y cerrar hasta decidir.
     const [registry] = useState(() => new DirtyRegistry())
@@ -337,7 +347,9 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         // Ya hay una decisión en curso: la nueva petición se cancela, no se encola.
         if (live.pending) { onCancel?.(); return }
         const current = live.tabs.find(tab => tabKey(tab) === live.activeKey)
-        const fallback = current?.type === "entity" ? entityTabLabel(current) : "Este formulario"
+        const shownModal = live.modal && live.modal.anchor === live.activeKey ? live.modal : null
+        const document = shownModal ?? (current?.type === "entity" ? current : null)
+        const fallback = document ? entityTabLabel(document) : "Este formulario"
         setPendingLeave({ names: dirty.map(e => e.name ?? fallback), action, onCancel })
     }, [registry, live])
 
@@ -351,7 +363,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         setPendingLeave(null)
     }, [live])
 
-    const closeEntity = useCallback(() => { origins.clear(); setTabs([]); setActiveKey(null) }, [origins])
+    const closeEntity = useCallback(() => { origins.clear(); setTabs([]); setActiveKey(null); setModal(null) }, [origins])
 
     /** Quita una pestaña y, si era la activa, vuelve a la que la abrió (o a la vecina). */
     const removeTab = useCallback((key: string) => {
@@ -394,12 +406,12 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
 
     const activateTab = useCallback((key: string) => {
         if (key === live.activeKey) return
-        runGuarded(() => { forgetOrigins(live.activeKey, key); setActiveKey(key) })
+        runGuarded(() => { forgetOrigins(live.activeKey, key); setActiveKey(key); setModal(null) })
     }, [runGuarded, live, forgetOrigins])
 
     const showPage = useCallback(() => {
         if (live.activeKey === null) return
-        runGuarded(() => { forgetOrigins(live.activeKey); setActiveKey(null) })
+        runGuarded(() => { forgetOrigins(live.activeKey); setActiveKey(null); setModal(null) })
     }, [runGuarded, live, forgetOrigins])
 
     const resolveLeave = useCallback(async (mode: "save" | "discard") => {
@@ -462,7 +474,10 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
     /** Añade la pestaña (o solo la activa si ya existe). Sin tope: la barra comprime y desplaza las pestañas. */
     const addTab = useCallback((tab: WorkspaceTab) => {
         const key = tabKey(tab)
-        if (!live.tabs.some(t => tabKey(t) === key)) origins.set(key, live.activeKey === key ? null : live.activeKey)
+        // Abierta desde una ficha modal: al cerrarla se vuelve a la pestaña de abajo, donde esta reaparece.
+        const fromModal = live.modal !== null && live.modal.anchor === live.activeKey
+        if (fromModal || !live.tabs.some(t => tabKey(t) === key)) origins.set(key, live.activeKey === key ? null : live.activeKey)
+        if (fromModal && live.activeKey === key) setModal(null)
         setTabs(prev => (prev.some(t => tabKey(t) === key) ? prev : [...prev, tab]))
         setActiveKey(key)
     }, [live, origins])
@@ -472,9 +487,16 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             console.warn(`[GlobalModalProvider] No drawer registered for entity "${label}". Register it in lib/entity-drawers.tsx.`)
             return
         }
+        const entity: OpenEntityState = { label, id, data, segmenter, display: options?.display, view: options?.view }
+        if (getEntityMetadata(label)?.presentation === "modal") {
+            if (live.modal?.anchor === live.activeKey && live.modal?.label === label && live.modal.id === id) return
+            runGuarded(() => setModal({ ...entity, anchor: live.activeKey }))
+            return
+        }
         const key = entityKey(label, id)
-        if (live.activeKey === key) return
-        runGuarded(() => addTab({ type: "entity", label, id, data, segmenter, display: options?.display, view: options?.view }))
+        const overModal = live.modal !== null && live.modal.anchor === live.activeKey
+        if (live.activeKey === key && !overModal) return
+        runGuarded(() => addTab({ type: "entity", ...entity }))
     }, [runGuarded, live, addTab])
 
     // Enlace profundo `?open=` (ADR-0168): llega tras el reinicio por cambio de ruta, cuando el espejo
@@ -484,7 +506,10 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             toast.warning("No se pudo abrir el documento del enlace", { description: `Referencia no reconocida: ${raw}` })
             return
         }
-        runGuarded(() => addTab({ type: "entity", label: target.label, id: target.id, view: target.view }))
+        const entity: OpenEntityState = { label: target.label, id: target.id, view: target.view }
+        // Sin `live`: aún refleja la página anterior. Tras cambiar de ruta no hay pestaña activa (`anchor` null).
+        if (getEntityMetadata(target.label)?.presentation === "modal") runGuarded(() => setModal({ ...entity, anchor: null }))
+        else runGuarded(() => addTab({ type: "entity", ...entity }))
     }, [runGuarded, addTab])
 
     const registerPanelTab = useCallback((panel: PanelTabState, onClose: () => void) => {
@@ -605,17 +630,20 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
     )
 
     const isEntityOpen = useCallback(
-        (label: string, id: number) => tabs.some(tab => tab.type === "entity" && tab.label === label && tab.id === id),
-        [tabs],
+        (label: string, id: number) =>
+            (modal?.label === label && modal.id === id)
+            || tabs.some(tab => tab.type === "entity" && tab.label === label && tab.id === id),
+        [tabs, modal],
     )
 
-    const hasEntityTab = tabs.length > 0
+    const hasEntityTab = tabs.length > 0 || modal !== null
 
     const stateValue = useMemo(() => ({
         isSubModalActive: hasEntityTab,
         tabs: tabViews,
         isEntityOpen,
         activeEntity: ((): { label: string; id: number } | null => {
+            if (visibleModal) return { label: visibleModal.label, id: visibleModal.id }
             const current = tabs.find(tab => tabKey(tab) === activeKey)
             return current?.type === "entity" ? { label: current.label, id: current.id } : null
         })(),
@@ -624,7 +652,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         isSheetCollapsed,
         expandedSheetWidth,
         totalSheetsWidth
-    }), [hasEntityTab, tabViews, isEntityOpen, tabs, activeKey, getSheetOffset, getSheetIndex, isSheetCollapsed, expandedSheetWidth, totalSheetsWidth])
+    }), [hasEntityTab, tabViews, isEntityOpen, tabs, activeKey, visibleModal, getSheetOffset, getSheetIndex, isSheetCollapsed, expandedSheetWidth, totalSheetsWidth])
 
     // X / Escape / clic fuera cierran la pestaña activa (con guarda).
     const handleDrawerOpenChange = useCallback((open: boolean) => {
@@ -670,6 +698,27 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         return null
     }
 
+    const closeModal = (open: boolean) => { if (!open) runGuarded(() => setModal(null)) }
+
+    const renderModal = () => {
+        if (!visibleModal) return null
+        const render = ENTITY_DRAWERS[visibleModal.label]
+        if (!render) return null
+        return (
+            <React.Fragment key={entityKey(visibleModal.label, visibleModal.id)}>
+                {render({
+                    id: visibleModal.id,
+                    data: visibleModal.data,
+                    open: true,
+                    onOpenChange: closeModal,
+                    onSuccess: () => { markSaved(visibleModal.label, visibleModal.id); setModal(null) },
+                    segmenter: visibleModal.segmenter,
+                    view: visibleModal.view,
+                })}
+            </React.Fragment>
+        )
+    }
+
     // La nota en emisión vive mientras su pestaña exista (conserva lo ingresado).
     const noteTabs = tabs.filter((tab): tab is Extract<WorkspaceTab, { type: "note" }> => tab.type === "note")
 
@@ -690,6 +739,8 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
                     />
                 </ErrorBoundary>
             )}
+            {/* Fuera del contexto de panel: aquí los modales son modales. */}
+            <ErrorBoundary variant="inline">{renderModal()}</ErrorBoundary>
             <ErrorBoundary variant="inline">
                 <PersistentPanelContext.Provider value={true}>
                     {renderActiveTab()}

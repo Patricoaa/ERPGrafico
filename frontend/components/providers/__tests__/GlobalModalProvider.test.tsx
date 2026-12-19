@@ -37,6 +37,7 @@ vi.mock("@/lib/entity-drawers", () => {
         "sales.saledelivery": render("sales.saledelivery"),
         "inventory.stockmove": render("inventory.stockmove"),
         "sales.saleorder": render("sales.saleorder"),
+        "production.workorder": render("production.workorder"),
     }
     return { ENTITY_DRAWERS: drawers, hasEntityDrawer: (label: string) => label in drawers }
 })
@@ -53,6 +54,7 @@ function Controls() {
             <Button onClick={() => openEntity("inventory.stockmove", 8, undefined, undefined, { display: "MOV-8" })}>abrir-move-8</Button>
             <Button onClick={() => openEntity("inventory.stockmove", 9, undefined, undefined, { display: "MOV-7" })}>abrir-move-9-mismo-titulo</Button>
             <Button onClick={() => setEntityDisplay("sales.saleorder", 42, "OV-000042")}>nombrar-ov</Button>
+            <Button onClick={() => openEntity("production.workorder", 6)}>abrir-ot</Button>
             <Button onClick={closeEntity}>cerrar-todo</Button>
             <Button onClick={showPage}>ver-pagina</Button>
             <Button onClick={() => closeTabs(tabs.filter((tab) => !tab.active).map((tab) => tab.key))}>cerrar-las-demas</Button>
@@ -112,6 +114,30 @@ describe("GlobalModalProvider workspace tabs", () => {
         click("cerrar-las-demas")
         expect(tabTitles()).toEqual(["tab:MOV-7*"])
         expect(screen.getByText("open:inventory.stockmove:7")).toBeInTheDocument()
+    })
+
+    it("opens the work order as a modal without a tab (ADR-0234)", () => {
+        setup()
+        click("abrir-ot")
+        expect(screen.getByText("open:production.workorder:6")).toBeInTheDocument()
+        expect(tabTitles()).toEqual([])
+    })
+
+    it("hides the work order while a document opened from it is on screen, and brings it back on close", () => {
+        setup()
+        click("abrir-ot")
+        click("abrir-ov")
+        expect(screen.queryByText("open:production.workorder:6")).toBeNull()
+        click("cerrar:OV-42")
+        expect(screen.getByText("open:production.workorder:6")).toBeInTheDocument()
+    })
+
+    it("drops the hidden work order when the user navigates to another tab by hand", () => {
+        setup()
+        click("abrir-ot")
+        click("abrir-ov")
+        click("ver-pagina")
+        expect(screen.queryByText("open:production.workorder:6")).toBeNull()
     })
 
     it("tells apart two tabs that share a title with a numeric suffix", () => {

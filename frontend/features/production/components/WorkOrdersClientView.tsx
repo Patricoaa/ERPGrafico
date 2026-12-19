@@ -1,6 +1,6 @@
 "use client"
 
-import { EntityPanelTab, useGlobalModals } from "@/components/providers"
+import { useGlobalModals } from "@/components/providers"
 import { useState, useMemo, useCallback } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { usePathname } from "next/navigation"
@@ -71,7 +71,7 @@ export function WorkOrdersClientView() {
         return null
     }, [isNew, requestedType, requestedProductId])
 
-    // ADR-0152: cada OT abre su propia pestaña (título = display_id de la fila); esta pestaña de página solo crea.
+    // ADR-0234: la OT se abre como modal, también la de creación; no ocupa pestaña.
     const { openEntity } = useGlobalModals()
     const handleManage = useCallback((id: number) => {
         openEntity("production.workorder", id, (orders as WorkOrder[]).find(o => o.id === id))
@@ -121,17 +121,15 @@ export function WorkOrdersClientView() {
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
-            <EntityPanelTab label="production.workorder" id={null} open={!!wizardMode} onClose={closeWizard}>
-                {(open) => wizardMode && (
-                    <WorkOrderWizard
-                        mode={wizardMode}
-                        open={open}
-                        onOpenChange={(open) => { if (!open) closeWizard() }}
-                        onSuccess={() => { void refetchOrders() }}
-                        onCreated={(id) => { closeWizard(); openEntity("production.workorder", id) }}
-                    />
-                )}
-            </EntityPanelTab>
+            {wizardMode && (
+                <WorkOrderWizard
+                    mode={wizardMode}
+                    open
+                    onOpenChange={(open) => { if (!open) closeWizard() }}
+                    onSuccess={() => { void refetchOrders() }}
+                    onCreated={(id) => { closeWizard(); openEntity("production.workorder", id) }}
+                />
+            )}
 
             <div className="mt-2 flex-1 min-h-0 flex flex-col">
                 <FadeIn key={currentView} className="h-full">
