@@ -40,7 +40,7 @@ const TAB_SURFACE_IDLE = `${TAB_SURFACE} border-l border-t border-border/60 bg-m
 const TAB_EDGE_IDLE = "pointer-events-none absolute right-[9px] top-[3px] h-[35px] w-px origin-top-left -rotate-[15deg] bg-border/60"
 // Parte trasera que deja ver la inclinación: mismo fondo que la barra (bg-muted/30).
 const TAB_BACK = "pointer-events-none absolute right-0 top-0 h-full w-[10px] bg-sidebar-surface [clip-path:polygon(0_0,100%_0,100%_100%)]"
-const TAB_TRIGGER = "relative h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+const TAB_TRIGGER = "relative h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 
 function TabSurface({ active }: { active: boolean }) {
     return (
@@ -163,7 +163,7 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                                 title="Cerrar pestaña"
                                 onClick={() => closeTab(tab.key)}
                                 className={cn(
-                                    "relative z-10 mr-2 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring/30",
+                                    "relative z-10 mr-2 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring",
                                     tab.active ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/tab:opacity-100 sm:focus-visible:opacity-100",
                                 )}
                             >

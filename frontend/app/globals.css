@@ -165,7 +165,7 @@
   --sidebar-gap: 1rem;   /* 16px - Gap between sidebar and main content */
   /* Focus ring derives from primary (Process Black K100), matching --color-sidebar-ring. */
   --ring-raw: var(--primary-raw);
-  --ring: oklch(var(--ring-raw) / 0.4);
+  --ring: oklch(var(--ring-raw));
 
   /* Sidebar tokens — light mode */
   --sidebar-raw: 0.96 0.005 240;
@@ -176,15 +176,15 @@
 }
 
 .dark {
-  --background-raw: 0.13 0.008 240;
+  --background-raw: 0.17 0.01 240;
   --foreground-raw: 0.93 0.008 240;
-  --card-raw: 0.16 0.01 240;
+  --card-raw: 0.21 0.012 240;
   --card-foreground-raw: 0.93 0.008 240;
-  --popover-raw: 0.16 0.01 240;
+  --popover-raw: 0.245 0.014 240;
   --popover-foreground-raw: 0.93 0.008 240;
-  --muted-raw: 0.22 0.015 240;
-  --muted-foreground-raw: 0.60 0.02 240;
-  --secondary-raw: 0.22 0.02 240;
+  --muted-raw: 0.27 0.016 240;
+  --muted-foreground-raw: 0.68 0.02 240;
+  --secondary-raw: 0.29 0.02 240;
   --secondary-foreground-raw: 0.95 0.01 240;
   --border-raw: 0.93 0.008 240;
   --input-raw: 0.93 0.008 240;
@@ -195,13 +195,13 @@
    * dark-mode adaptation lives (Layer 1 = identity, Layer 2 = contrast).
    */
   --primary-raw:     0.99 0 0;
-  --info-raw:        0.58 0.20 280;
+  --info-raw:        0.62 0.20 280;
   --success-raw:     0.68 0.16 145;
   --warning-raw:     0.94 0.15 95;
-  --destructive-raw: 0.62 0.22 25;
+  --destructive-raw: 0.65 0.22 25;
 
   --primary-foreground-raw: 0 0 0;
-  --info-foreground-raw: 0.99 0.01 280;
+  --info-foreground-raw: 0.10 0.02 280;
   --warning-foreground-raw: 0.20 0.04 85;
   --success-foreground-raw: 0.95 0.01 145;
   --success-text-raw: 0.74 0.16 145;
@@ -214,11 +214,11 @@
   --high-contrast-bg: oklch(0 0 0);
   --high-contrast-fg: oklch(1 0 0);
   --ring-raw: 0.95 0.0 0;
-  --ring: oklch(var(--ring-raw) / 0.20);
+  --ring: oklch(var(--ring-raw));
 
   /* Sidebar tokens — dark mode */
-  --sidebar-raw: 0.15 0.02 240;
-  --sidebar-surface-raw: 0.155 0.012 240;
+  --sidebar-raw: 0.12 0.012 240;
+  --sidebar-surface-raw: 0.12 0.012 240;
   --sidebar-foreground-raw: 0.95 0.01 240;
   --sidebar-accent-raw: 0.95 0.01 240;
   --sidebar-border-raw: 0.95 0.01 240;
@@ -352,7 +352,7 @@
   --color-destructive-foreground: oklch(var(--destructive-foreground-raw));
   --color-border: oklch(var(--border-raw) / 0.15);
   --color-input: oklch(var(--input-raw) / 0.1);
-  --color-ring: oklch(var(--ring-raw) / 0.4);
+  --color-ring: oklch(var(--ring-raw));
   /*
    * OVERLAY — scrim ink for modal backdrops, image darkeners and dropdown veils.
    * Fixed dark value (does NOT invert): a scrim stays dark in both themes.

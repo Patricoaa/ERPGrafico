@@ -36,7 +36,7 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
 
     const classes = cn(
         "group/navitem relative flex w-full cursor-pointer items-center gap-2 h-control-sm rounded-sm px-2 text-xs text-left outline-none transition-colors",
-        "focus-visible:ring-2 focus-visible:ring-ring/30",
+        "focus-visible:ring-2 focus-visible:ring-ring",
         depth === 1 && "pl-8 text-foreground/75",
         depth === 2 && "pl-11 text-muted-foreground",
         depth >= 3 && "pl-14 text-muted-foreground",

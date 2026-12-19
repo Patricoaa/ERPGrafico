@@ -131,8 +131,16 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
 
     return (
         <div className="flex min-h-0 flex-1 bg-background overflow-hidden font-sans">
+            {/* Primer foco del teclado: salta el riel y la barra de pestañas */}
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground"
+            >
+                Saltar al contenido
+            </a>
+
             {/* ── SIDEBAR (riel de módulos + panel del módulo, ADR-0079) ───── */}
-            <aside className="hidden md:flex h-full shrink-0 z-40">
+            <aside className="hidden md:flex h-full shrink-0 z-40 border-r border-border/60">
                 {sidebar()}
             </aside>
 
