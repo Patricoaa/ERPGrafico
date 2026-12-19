@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.305](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.304...v0.4.305) (2026-12-19)
+
+
+### ✨ Features
+
+* **ui:** niveles de superficie en modo oscuro, foco visible y salto al contenido ([df70f76](https://github.com/Patricoaa/ERPGrafico/commit/df70f76f61a1369443c10c2e0b8a5ac334209b58))
+
 ### [0.4.304](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.303...v0.4.304) (2026-12-19)
 
 
