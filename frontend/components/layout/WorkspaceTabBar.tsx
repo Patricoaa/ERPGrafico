@@ -1,11 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { X, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DynamicIcon } from "@/components/shared"
+import { WorkspaceTabMenu, tabLabel } from "./WorkspaceTabMenu"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { cn } from "@/lib/utils"
 
@@ -30,15 +31,17 @@ interface WorkspaceTabBarProps {
     tools?: ReactNode
 }
 
-const TAB_BASE = "group/tab relative flex h-9 min-w-12 items-center overflow-hidden text-xs transition-colors"
+const TAB_BASE = "group/tab relative flex h-9 items-center overflow-hidden text-xs transition-colors"
+// La de la página se comprime; las de documento conservan un mínimo legible y la fila se desplaza (ADR-0233).
+const TAB_PAGE = "min-w-24 max-w-64"
+const TAB_DOCUMENT = "min-w-28 max-w-56"
 const TAB_ACTIVE = "text-card-foreground"
 const TAB_IDLE = "cursor-pointer text-muted-foreground hover:text-foreground"
 // 10 px de recorte sobre h-9 ≈ 15°; varios puntos redondean el vértice superior del chaflán.
 const TAB_SURFACE = "pointer-events-none absolute inset-0 rounded-tr-md [clip-path:polygon(0_0,calc(100%_-_14px)_0,calc(100%_-_13px)_0.25px,calc(100%_-_12px)_0.75px,calc(100%_-_11px)_1.5px,calc(100%_-_10px)_2.25px,calc(100%_-_9.5px)_2.7px,calc(100%_-_9px)_3px,100%_100%,0_100%)]"
-const TAB_SURFACE_ACTIVE = `${TAB_SURFACE} bg-card`
-const TAB_SURFACE_IDLE = `${TAB_SURFACE} border-l border-t border-border/60 bg-muted/30`
-const TAB_EDGE_IDLE = "pointer-events-none absolute right-[9px] top-[3px] h-[35px] w-px origin-top-left -rotate-[15deg] bg-border/60"
-// Parte trasera que deja ver la inclinación: mismo fondo que la barra (bg-muted/30).
+const TAB_SURFACE_ACTIVE = `${TAB_SURFACE} border-t-2 border-primary bg-card`
+const TAB_SURFACE_IDLE = `${TAB_SURFACE} transition-colors group-hover/tab:bg-background`
+// Parte trasera que deja ver la inclinación: mismo fondo que la barra.
 const TAB_BACK = "pointer-events-none absolute right-0 top-0 h-full w-[10px] bg-sidebar-surface [clip-path:polygon(0_0,100%_0,100%_100%)]"
 const TAB_TRIGGER = "relative h-full min-w-0 flex-1 justify-start gap-1.5 rounded-none border-0 py-0 pl-2.5 pr-2 text-xs font-normal text-inherit hover:bg-transparent hover:text-inherit focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 
@@ -47,9 +50,21 @@ function TabSurface({ active }: { active: boolean }) {
         <>
             <span data-tab-surface aria-hidden className={active ? TAB_SURFACE_ACTIVE : TAB_SURFACE_IDLE} />
             <span data-tab-back aria-hidden className={TAB_BACK} />
-            {!active && <span data-tab-edge aria-hidden className={TAB_EDGE_IDLE} />}
         </>
     )
+}
+
+/** La fila de pestañas no cabe: se ofrece el menú con la lista completa. */
+function useOverflow(ref: React.RefObject<HTMLDivElement | null>, count: number) {
+    const [overflowing, setOverflowing] = useState(false)
+    useEffect(() => {
+        const list = ref.current
+        if (!list) return
+        const observer = new ResizeObserver(() => setOverflowing(list.scrollWidth > list.clientWidth + 1))
+        observer.observe(list)
+        return () => observer.disconnect()
+    }, [ref, count])
+    return overflowing
 }
 
 /**
@@ -60,7 +75,7 @@ function TabSurface({ active }: { active: boolean }) {
  * ocupan pestaña. La pestaña de la página no se cierra.
  */
 export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: WorkspaceTabBarProps) {
-    const { tabs, activateTab, closeTab, showPage } = useGlobalModals()
+    const { tabs, activateTab, closeTab, closeTabs, showPage } = useGlobalModals()
     const listRef = useRef<HTMLDivElement>(null)
     const pageActive = !tabs.some((tab) => tab.active)
     const activeKey = tabs.find((tab) => tab.active)?.key ?? "__page__"
@@ -90,6 +105,8 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
     }, [closeTab])
 
     const PageIcon = page?.icon
+    const overflowing = useOverflow(listRef, tabs.length)
+    const menu = { pageTitle: page?.title ?? "Página", tabs, onShowPage: showPage, onActivate: activateTab, onClose: closeTabs }
 
     return (
         <div className="flex-none h-12 flex items-end gap-2 bg-sidebar-surface pr-6 z-30">
@@ -103,9 +120,9 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                 role="tablist"
                 aria-label="Pestañas abiertas"
                 onKeyDown={onKeyDown}
-                className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto scrollbar-hide"
+                className="hidden md:flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto scrollbar-hide"
             >
-                <div className={cn(TAB_BASE, "max-w-64", pageActive ? TAB_ACTIVE : TAB_IDLE)}>
+                <div className={cn(TAB_BASE, TAB_PAGE, pageActive ? TAB_ACTIVE : TAB_IDLE)}>
                     <TabSurface active={pageActive} />
                     <Button
                         type="button"
@@ -130,15 +147,21 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                     </Button>
                 </div>
 
-                {tabs.map((tab) => {
+                {tabs.length > 0 && <span data-page-divider aria-hidden className="mx-1 h-5 w-px shrink-0 self-center bg-border" />}
+
+                {tabs.map((tab, index) => {
                     const Icon = tab.icon
+                    const label = tabLabel(tab)
+                    // Separador solo entre dos inactivas: la activa ya se recorta por su fondo.
+                    const separated = index > 0 && !tab.active && !tabs[index - 1].active
                     return (
                         <div
                             key={tab.key}
                             onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); closeTab(tab.key) } }}
-                            className={cn(TAB_BASE, "max-w-48", tab.active ? TAB_ACTIVE : TAB_IDLE)}
+                            className={cn(TAB_BASE, TAB_DOCUMENT, tab.active ? TAB_ACTIVE : TAB_IDLE)}
                         >
                             <TabSurface active={tab.active} />
+                            {separated && <span data-tab-separator aria-hidden className="absolute left-0 top-2.5 bottom-2.5 w-px bg-border" />}
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -149,18 +172,18 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                                 tabIndex={tab.active ? 0 : -1}
                                 title={tab.description}
                                 onClick={() => activateTab(tab.key)}
-                                className={cn(TAB_TRIGGER, "pr-2", !tab.active && "cursor-pointer")}
+                                className={cn(TAB_TRIGGER, "pr-2", tab.active ? "font-medium" : "cursor-pointer")}
                             >
                                 {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-                                <span className="truncate">{tab.title}</span>
+                                <span className="truncate">{label}</span>
                             </Button>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
                                 tabIndex={-1}
-                                aria-label={`Cerrar ${tab.title}`}
-                                title="Cerrar pestaña"
+                                aria-label={`Cerrar ${label}`}
+                                title="Cerrar pestaña (Supr)"
                                 onClick={() => closeTab(tab.key)}
                                 className={cn(
                                     "relative z-10 mr-2 size-5 shrink-0 border-0 bg-transparent p-0 transition-opacity hover:!bg-transparent focus-visible:ring-2 focus-visible:ring-ring",
@@ -173,6 +196,16 @@ export function WorkspaceTabBar({ page, breadcrumbs, actions, leading, tools }: 
                     )
                 })}
             </div>
+
+            {/* Móvil: la tira se reemplaza por un selector único. */}
+            <div className="flex min-w-0 flex-1 self-center md:hidden">
+                <WorkspaceTabMenu {...menu} variant="selector" />
+            </div>
+            {overflowing && (
+                <div className="hidden shrink-0 self-center md:flex">
+                    <WorkspaceTabMenu {...menu} variant="count" />
+                </div>
+            )}
 
             <div className="flex shrink-0 items-center gap-2 self-center">
                 {breadcrumbs && breadcrumbs.length > 0 && (
