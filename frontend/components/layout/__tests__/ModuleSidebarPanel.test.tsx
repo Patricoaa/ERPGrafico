@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import type { NavigationConfig } from "@/components/providers/HeaderProvider"
 
@@ -139,5 +140,21 @@ describe("ModuleSidebarPanel", () => {
         const cuenta = screen.getByRole("button", { name: /pato/i })
         expect(cuenta).toBeInTheDocument()
         expect(cuenta.querySelector(".lucide-chevron-right")).toBeNull()
+    })
+
+    it("colapsado deja solo iconos con nombre accesible y abre las vistas en un panel", async () => {
+        const user = userEvent.setup()
+        renderPanel({ collapsed: true, onToggleCollapsed: vi.fn() })
+        expect(screen.queryByRole("link", { name: "Documentos" })).toBeNull()
+        await user.click(screen.getByRole("button", { name: "Ventas" }))
+        expect(screen.getByRole("link", { name: "Documentos" })).toHaveAttribute("href", "/sales/docs")
+        expect(screen.getByRole("button", { name: "Expandir menú" })).toBeInTheDocument()
+    })
+
+    it("el botón de contraer solo existe cuando el riel es colapsable", () => {
+        const onToggle = vi.fn()
+        renderPanel({ onToggleCollapsed: onToggle })
+        fireEvent.click(screen.getByRole("button", { name: "Contraer menú" }))
+        expect(onToggle).toHaveBeenCalledTimes(1)
     })
 })

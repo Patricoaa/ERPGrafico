@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
 import type { NavigationConfig, SubTabConfig } from "@/components/providers/HeaderProvider"
 import { SidebarNavItem } from "./SidebarNavItem"
+import { railLabel } from "./rail-labels"
 
 /** Nodo genérico: `NavigationTabConfig` y `SubTabConfig` comparten esta forma. */
 type NavNode = SubTabConfig
@@ -105,7 +106,8 @@ export function ModuleNavTree({ navigation, onNavigate, renderDepth = 0, embedde
             return (
                 <SidebarNavItem
                     key={node.key}
-                    label={node.label}
+                    label={railLabel(node.label, false)}
+                    title={node.label}
                     href={node.href}
                     iconName={node.iconName}
                     depth={depth + renderDepth}
@@ -119,7 +121,8 @@ export function ModuleNavTree({ navigation, onNavigate, renderDepth = 0, embedde
         return (
             <div key={node.key} className="flex flex-col gap-px">
                 <SidebarNavItem
-                    label={node.label}
+                    label={railLabel(node.label, true)}
+                    title={node.label}
                     iconName={node.iconName}
                     depth={depth + renderDepth}
                     expanded={expanded}
