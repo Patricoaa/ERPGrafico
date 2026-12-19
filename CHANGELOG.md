@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.304](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.303...v0.4.304) (2026-12-19)
+
+
+### ✨ Features
+
+* **production:** rectificación conserva el plan y ajustes al modal de la OT ([f8f1729](https://github.com/Patricoaa/ERPGrafico/commit/f8f17296b10e6b566b28bb78a12b85f694e40e03))
+
 ### [0.4.303](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.302...v0.4.303) (2026-12-18)
 
 
