@@ -12,11 +12,10 @@ import {
     TrendingDown,
     TrendingUp,
     Info,
-    Scale
 } from "lucide-react"
-import { Banner, Chip, FormGrid, FormStack, QuantityDisplay, LabeledInput, StepHeader } from "@/components/shared"
+import { Banner, Chip, StepHeader } from "@/components/shared"
 import { EditableCollection, initialEditableValues, type EditableRowValue } from "@/components/entity-view"
-import { stockMatEditable, outsourcedMatEditable } from '../../entity-view/workOrderMaterial.entity'
+import { stockMatEditable, outsourcedMatEditable, producedMatEditable, type ProducedOutputRow } from '../../entity-view/workOrderMaterial.entity'
 import { useWizardStore } from "../WorkOrderWizardStore"
 
 import type { WorkOrder, WorkOrderMaterial } from "../../types"
@@ -158,9 +157,19 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
     // A linked OT takes its quantity from the sale line, a manual one from its own data.
     const plannedProducedQty = order?.quantity != null ? String(order.quantity) : ""
     const reportsProduced = !!(order?.sale_line || order?.product_tracks_inventory)
-    const [actualProducedQty, setActualProducedQty] = useState<string>(
-        () => String(rectificationProducedQty ?? order?.actual_quantity_produced ?? plannedProducedQty)
-    )
+    const producedRows = useMemo<ProducedOutputRow[]>(() => reportsProduced ? [{
+        id: 1,
+        product_name: order?.product_name || order?.description || "Producto terminado",
+        quantity_planned: order?.quantity ?? 0,
+        uom_name: order?.uom_name || "un.",
+    }] : [], [reportsProduced, order?.product_name, order?.description, order?.quantity, order?.uom_name])
+    const [producedValues, setProducedValues] = useState<EditableRowValue[]>(() => {
+        const initial = initialEditableValues(producedMatEditable, producedRows)
+        const declared = rectificationProducedQty ?? order?.actual_quantity_produced
+        return declared != null ? restore(initial, [{ key: "1", values: { actualQty: Number(declared) } }]) : initial
+    })
+    const actualProducedQty = producedValues[0]?.values.actualQty
+    const producedDiffers = reportsProduced && actualProducedQty != null && actualProducedQty !== Number(plannedProducedQty)
 
     // What is on screen is what gets sent, also before anything is touched.
     useEffect(() => {
@@ -173,12 +182,10 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
             actual_quantity: v.values.actualQty ?? 0,
             actual_unit_price: v.values.actualPrice ?? 0,
         }))
-        const producedQty = reportsProduced && actualProducedQty
-            ? parseFloat(actualProducedQty) || null
-            : null
+        const producedQty = reportsProduced && actualProducedQty ? actualProducedQty : null
         onChange(adjustments, producedQty, outsourcedAdj)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [stockValues, outsourcedValues, actualProducedQty])
+    }, [stockValues, outsourcedValues, producedValues])
 
     const hasMeaningfulChanges = useMemo(() => {
         const stockChanged = stockValues.some(v => {
@@ -192,22 +199,20 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
             return (v.values.actualQty ?? row.quantity_planned) !== row.quantity_planned
                 || (v.values.actualPrice ?? plannedPrice) !== plannedPrice
         })
-        const producedChanged = !!reportsProduced
-            && parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty)
-        return stockChanged || outsourcedChanged || producedChanged
-    }, [stockValues, outsourcedValues, stockMaterials, outsourcedMaterials, reportsProduced, actualProducedQty, plannedProducedQty])
+        return stockChanged || outsourcedChanged || !!producedDiffers
+    }, [stockValues, outsourcedValues, stockMaterials, outsourcedMaterials, producedDiffers])
 
     const resetAll = () => {
         setStockValues(initialEditableValues(stockMatEditable, stockMaterials))
         setOutsourcedValues(initialEditableValues(outsourcedMatEditable, outsourcedMaterials))
-        if (reportsProduced) setActualProducedQty(plannedProducedQty)
+        setProducedValues(initialEditableValues(producedMatEditable, producedRows))
     }
 
     return (
         <div className="space-y-6 p-1">
             <StepHeader
                 title="Rectificación de Producción"
-                description="Declare las cantidades reales consumidas. Esto ajustará los movimientos de inventario antes de finalizar."
+                description="Declare lo realmente consumido y producido antes de finalizar."
                 icon={ClipboardList}
                 rightContent={
                     <div className="flex items-center gap-2">
@@ -224,7 +229,9 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
 
             {hasMeaningfulChanges && (
                 <Banner tone="warning">
-                    Las cantidades han sido modificadas. Al finalizar, se crearán movimientos de inventario compensatorios y se recalcularán los costos de producción.
+                    Se ajustarán inventario y costos al finalizar.
+                    {order?.product_tracks_inventory && producedDiffers && " Recalcula el costo promedio (WAC) del producto."}
+                    {order?.sale_line && Number(actualProducedQty) < Number(plannedProducedQty) && " Solo se despachará lo producido."}
                 </Banner>
             )}
 
@@ -233,7 +240,7 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
                     materials={materials}
                     stockValues={stockValues}
                     outsourcedValues={outsourcedValues}
-                    actualProducedQty={actualProducedQty}
+                    actualProducedQty={String(actualProducedQty ?? plannedProducedQty)}
                     plannedProducedQty={plannedProducedQty}
                     reportsProduced={!!reportsProduced}
                 />
@@ -279,52 +286,19 @@ export function RectificationStep({ order, headerActions, onChange }: Rectificat
                 </div>
             )}
 
-            {/* Produced Quantity (only for manual OTs with inventory tracking) */}
             {reportsProduced && (
-                <div className="surface-panel p-4">
-                    <FormStack>
-                        <div className="flex items-center gap-2">
-                            <Scale className="h-4 w-4 text-primary" />
-                            <span className="text-sm font-semibold text-foreground">Cantidad Real Producida</span>
-                        </div>
-
-                        <FormGrid>
-                            <FormGrid.Item span={2}>
-                                <p className="text-xs text-muted-foreground mb-1.5">Cantidad planificada</p>
-                                <div className="text-lg font-semibold text-foreground flex items-center">
-                                    <QuantityDisplay value={plannedProducedQty} decimals={4} inline />
-                                    <span className="text-sm text-muted-foreground ml-1.5">{order?.uom_name || "un."}</span>
-                                </div>
-                            </FormGrid.Item>
-                            <FormGrid.Item span={2}>
-                                <LabeledInput
-                                    label="Cantidad real producida"
-                                    type="number"
-                                    min="0.001"
-                                    step="any"
-                                    value={actualProducedQty}
-                                    onChange={e => setActualProducedQty(e.target.value)}
-                                    placeholder="Ej: 95"
-                                    containerClassName={
-                                        parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty)
-                                            ? "[&_fieldset]:border-warning [&_legend]:text-warning-text"
-                                            : undefined
-                                    }
-                                />
-                            </FormGrid.Item>
-                        </FormGrid>
-
-                        {order?.product_tracks_inventory && parseFloat(actualProducedQty) !== parseFloat(plannedProducedQty) && actualProducedQty !== "" && (
-                            <Banner tone="warning">
-                                El cambio en la cantidad producida recalculará el <strong>Costo Promedio Ponderado (WAC)</strong> del producto terminado en inventario.
-                            </Banner>
-                        )}
-                        {order?.sale_line && parseFloat(actualProducedQty) < parseFloat(plannedProducedQty) && (
-                            <Banner tone="warning">
-                                Al cliente solo se le podrá despachar lo producido; la diferencia quedará pendiente en la venta.
-                            </Banner>
-                        )}
-                    </FormStack>
+                <div>
+                    <div className="flex items-center gap-2 mb-3">
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm font-medium text-foreground">Unidades Producidas</span>
+                    </div>
+                    <EditableCollection
+                        definition={producedMatEditable}
+                        rows={producedRows}
+                        value={producedValues}
+                        onChange={setProducedValues}
+                        label="Unidades producidas a rectificar"
+                    />
                 </div>
             )}
 

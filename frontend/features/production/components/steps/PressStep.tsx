@@ -8,7 +8,6 @@ import * as z from 'zod'
 import { Pencil, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormStack, ManufacturingSpecsEditor, StepHeader, type ManufacturingData } from '@/components/shared'
-import { StageInstructionsPanel } from './StageInstructionsPanel'
 import { productionApi } from '../../api/productionApi'
 import { mfgDataFromStage } from '../../lib/mfgDataFromStage'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -80,13 +79,14 @@ export function PressStep({ order, actionable, onRefresh, headerActions }: Press
           icon={Printer}
           rightContent={editing ? <StageEditActions saving={saving} onCancel={() => setStepMode('view')} /> : headerRight}
         />
-        {editing ? (
-          <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
-            <ManufacturingSpecsEditor onlyPhase="press" value={draft} onChange={setDraft} />
-          </form>
-        ) : (
-          <StageInstructionsPanel title="Indicaciones de impresión" text={order.stage_data?.press_specs} />
-        )}
+        <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
+          <ManufacturingSpecsEditor
+            onlyPhase="press"
+            value={editing ? draft : mfgDataFromStage(order.stage_data)}
+            onChange={setDraft}
+            disabled={!editing}
+          />
+        </form>
       </FormStack>
     </div>
   )

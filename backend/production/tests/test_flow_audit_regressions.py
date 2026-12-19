@@ -1182,3 +1182,31 @@ def test_a_partial_dispatch_cannot_exceed_what_was_produced(short_run, warehouse
 
     with pytest.raises(ValidationError, match="produjo"):
         SalesService.partial_dispatch(order, warehouse, [{"line_id": line.pk, "quantity": 96}])
+
+
+@pytest.mark.django_db
+def test_finalize_consumes_rectified_quantity_and_keeps_the_plan(
+    work_order_factory, make_product, warehouse
+):
+    """Rectification declares the real figure beside the plan; finalize books the real one."""
+    finished = make_product(Product.Type.MANUFACTURABLE)
+    paper = make_product(cost_price=Decimal("10"))
+    wo = work_order_factory(
+        current_stage=Stage.RECTIFICATION,
+        status=WorkOrder.Status.IN_PROGRESS,
+        is_manual=True,
+        product=finished,
+        warehouse=warehouse,
+        stage_data={"quantity": 1},
+    )
+    mat = _material(wo, paper, qty="3")
+
+    WorkOrderService.rectify_production(
+        wo, material_adjustments=[{"material_id": mat.pk, "actual_quantity": 2}]
+    )
+    WorkOrderService.finalize_production(wo)
+
+    mat.refresh_from_db()
+    assert mat.quantity_planned == Decimal("3")
+    assert mat.quantity_actual == Decimal("2")
+    assert mat.quantity_consumed == Decimal("2")

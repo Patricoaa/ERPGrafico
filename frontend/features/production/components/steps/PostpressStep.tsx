@@ -8,7 +8,6 @@ import * as z from 'zod'
 import { Layers, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormStack, ManufacturingSpecsEditor, StepHeader, type ManufacturingData } from '@/components/shared'
-import { StageInstructionsPanel } from './StageInstructionsPanel'
 import { productionApi } from '../../api/productionApi'
 import { mfgDataFromStage } from '../../lib/mfgDataFromStage'
 import { useWizardStore } from '../WorkOrderWizardStore'
@@ -80,13 +79,14 @@ export function PostpressStep({ order, actionable, onRefresh, headerActions }: P
           icon={Layers}
           rightContent={editing ? <StageEditActions saving={saving} onCancel={() => setStepMode('view')} /> : headerRight}
         />
-        {editing ? (
-          <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
-            <ManufacturingSpecsEditor onlyPhase="postpress" value={draft} onChange={setDraft} />
-          </form>
-        ) : (
-          <StageInstructionsPanel title="Indicaciones de terminación" text={order.stage_data?.postpress_specs} />
-        )}
+        <form id="wizard-edit-form" onSubmit={form.handleSubmit(handleSave)}>
+          <ManufacturingSpecsEditor
+            onlyPhase="postpress"
+            value={editing ? draft : mfgDataFromStage(order.stage_data)}
+            onChange={setDraft}
+            disabled={!editing}
+          />
+        </form>
       </FormStack>
     </div>
   )

@@ -383,6 +383,24 @@ class WorkOrderMaterial(models.Model):
         decimal_places=4,
         validators=[MinValueValidator(0)],
     )
+    quantity_actual = models.DecimalField(
+        _("Cantidad Real"),
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text=_("Declarada en la rectificación; la planificada no se modifica."),
+    )
+    unit_price_actual = models.DecimalField(
+        _("Precio Unitario Real"),
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text=_("Declarado en la rectificación (servicios tercerizados)."),
+    )
     quantity_consumed = models.DecimalField(
         _("Cantidad Consumida"),
         max_digits=12,
@@ -441,6 +459,15 @@ class WorkOrderMaterial(models.Model):
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def effective_quantity(self):
+        """What was really used: the rectified quantity, else the planned one."""
+        return self.quantity_planned if self.quantity_actual is None else self.quantity_actual
+
+    @property
+    def effective_unit_price(self):
+        return self.unit_price if self.unit_price_actual is None else self.unit_price_actual
 
     class Meta:
         verbose_name = _("Material de OT")

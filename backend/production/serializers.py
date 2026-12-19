@@ -121,20 +121,20 @@ class WorkOrderMaterialSerializer(serializers.ModelSerializer):
     def get_actual_cost(self, obj):
         from inventory.services import UoMService
 
-        qty = obj.quantity_planned
+        qty = obj.effective_quantity
         component = obj.component
 
         if obj.uom and component.uom and obj.uom != component.uom:
             try:
-                qty = UoMService.convert_quantity(obj.quantity_planned, obj.uom, component.uom)
+                qty = UoMService.convert_quantity(obj.effective_quantity, obj.uom, component.uom)
             except (DjangoValidationError, ArithmeticError):
                 logger.warning(
                     "Unidades sin convertir: %s -> %s", obj.uom, component.uom, exc_info=True
                 )
 
         cost = obj.component.cost_price
-        if obj.is_outsourced and obj.unit_price > 0:
-            cost = obj.unit_price
+        if obj.is_outsourced and obj.effective_unit_price > 0:
+            cost = obj.effective_unit_price
 
         total = qty * cost
         return float(total)
