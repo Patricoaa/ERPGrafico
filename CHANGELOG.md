@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.306](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.305...v0.4.306) (2026-12-19)
+
+
+### ✨ Features
+
+* **ui:** pestañas de trabajo legibles, con nombre y menú de desbordamiento ([db14aae](https://github.com/Patricoaa/ERPGrafico/commit/db14aaefa0eb8df250db242ada2f917743f305cb))
+
 ### [0.4.305](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.304...v0.4.305) (2026-12-19)
 
 
