@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, type ReactNode, useCallback
 import { FilePlus2, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { ENTITY_DRAWERS, hasEntityDrawer } from "@/lib/entity-drawers"
-import { formatEntityDisplay, getEntityMetadata, type EntityLabel } from "@/lib/entity-registry"
+import { formatEntityDisplay, getEntityName, getEntityMetadata, type EntityLabel } from "@/lib/entity-registry"
 import { usePathname, useRouter } from "next/navigation"
 import { getModuleIdFromPath, getEntityModule } from "@/lib/module-registry"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
@@ -75,6 +75,8 @@ export interface WorkspaceTabView {
     key: string
     kind: "entity" | "tool" | "panel"
     title: string
+    /** Nombre del documento (contraparte o nombre propio), si la fila que lo abrió lo trae. */
+    name?: string
     /** Ayuda al pasar el cursor: tipo y módulo del documento. */
     description: string
     icon: LucideIcon | null
@@ -147,11 +149,14 @@ function tabView(tab: WorkspaceTab, active: boolean, pageModuleId: string | unde
         : entityTabLabel(tab)
     // Si el documento vive en otro módulo que la página, la pestaña lo dice (el riel no sigue al drill-down).
     const moduleNote = documentModule && documentModule.id !== pageModuleId ? ` · ${documentModule.label}` : ""
+    const found = tab.type === "entity" ? getEntityName(tab.label, tab.data) : undefined
+    const name = found && found !== title ? found : undefined
     return {
         key: tabKey(tab),
         kind: tab.type,
         title,
-        description: `${metadata?.title ?? "Documento"} ${title}${moduleNote}`,
+        name,
+        description: `${metadata?.title ?? "Documento"} ${name ? `${name} · ` : ""}${title}${moduleNote}`,
         icon: metadata?.icon ?? null,
         active,
     }
@@ -164,8 +169,9 @@ function tabView(tab: WorkspaceTab, active: boolean, pageModuleId: string | unde
 export function disambiguateTitles(views: WorkspaceTabView[]): WorkspaceTabView[] {
     const seen = new Map<string, number>()
     return views.map(view => {
-        const n = (seen.get(view.title) ?? 0) + 1
-        seen.set(view.title, n)
+        const shown = `${view.name ?? ""}|${view.title}`
+        const n = (seen.get(shown) ?? 0) + 1
+        seen.set(shown, n)
         return n === 1 ? view : { ...view, title: `${view.title} (${n})` }
     })
 }
@@ -201,6 +207,8 @@ interface GlobalModalActionsContextType {
     showPage: () => void
     /** Cierra una pestaña (con guarda de cambios sin guardar). */
     closeTab: (key: string) => void
+    /** Cierra varias pestañas con una sola decisión de la guarda de cambios sin guardar. */
+    closeTabs: (keys: string[]) => void
     /**
      * Fija el texto con que se nombra un documento en su pestaña ("OV-000183").
      * Lo llama la ficha cuando carga su número (ADR-0083). No-op si no está abierta.
@@ -368,6 +376,15 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         if (closePanel) closePanel()
         else removeTab(key)
     }), [runGuarded, removeTab, panelClosers])
+
+    const closeTabs = useCallback((keys: string[]) => runGuarded(() => {
+        const closing = new Set(keys)
+        for (const key of closing) panelClosers.get(key)?.()
+        for (const key of closing) origins.delete(key)
+        for (const [child, parent] of origins) if (parent !== null && closing.has(parent)) origins.set(child, null)
+        setTabs(prev => prev.filter(tab => tab.type === "panel" || !closing.has(tabKey(tab))))
+        setActiveKey(prev => (prev !== null && closing.has(prev) ? null : prev))
+    }), [runGuarded, panelClosers, origins])
 
     // Como en un navegador: si el usuario cambia de pestaña a mano, las dos involucradas olvidan su origen
     // y al cerrarlas se activa la vecina. Volver al origen solo aplica al flujo abrir → trabajar → cerrar.
@@ -573,13 +590,14 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         activateTab,
         showPage,
         closeTab,
+        closeTabs,
         setEntityDisplay,
         registerDirty: (entry: DirtyEntry) => registry.register(entry),
         runGuarded,
         requestLeave,
         registerSheet,
         unregisterSheet,
-    }), [openEntity, closeEntity, openWorkbench, openNoteWizard, registerPanelTab, activateTab, showPage, closeTab, setEntityDisplay, registry, runGuarded, requestLeave, registerSheet, unregisterSheet])
+    }), [openEntity, closeEntity, openWorkbench, openNoteWizard, registerPanelTab, activateTab, showPage, closeTab, closeTabs, setEntityDisplay, registry, runGuarded, requestLeave, registerSheet, unregisterSheet])
 
     const tabViews = useMemo(
         () => disambiguateTitles(tabs.map(tab => tabView(tab, tabKey(tab) === activeKey, pageModuleId))),

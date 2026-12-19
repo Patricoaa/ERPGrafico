@@ -44,7 +44,7 @@ vi.mock("@/lib/entity-drawers", () => {
 
 /** Botones que disparan las acciones del provider y lista las pestañas con su estado. */
 function Controls() {
-    const { openEntity, closeEntity, setEntityDisplay, tabs, activateTab, closeTab, showPage } = useGlobalModals()
+    const { openEntity, closeEntity, setEntityDisplay, tabs, activateTab, closeTab, closeTabs, showPage } = useGlobalModals()
     return (
         <div>
             <Button onClick={() => openEntity("sales.saledelivery", 1, undefined, undefined, { display: "DES-1" })}>abrir-despacho</Button>
@@ -55,6 +55,7 @@ function Controls() {
             <Button onClick={() => setEntityDisplay("sales.saleorder", 42, "OV-000042")}>nombrar-ov</Button>
             <Button onClick={closeEntity}>cerrar-todo</Button>
             <Button onClick={showPage}>ver-pagina</Button>
+            <Button onClick={() => closeTabs(tabs.filter((tab) => !tab.active).map((tab) => tab.key))}>cerrar-las-demas</Button>
             {tabs.map((tab) => (
                 <div key={tab.key}>
                     <Button onClick={() => activateTab(tab.key)}>{`tab:${tab.title}${tab.active ? "*" : ""}`}</Button>
@@ -101,6 +102,16 @@ describe("GlobalModalProvider workspace tabs", () => {
         expect(tabTitles()).toEqual(["tab:MOV-7", "tab:MOV-8*"])
         click("abrir-move")
         expect(tabTitles()).toEqual(["tab:MOV-7*", "tab:MOV-8"])
+    })
+
+    it("closes several tabs at once and keeps the active one", () => {
+        setup()
+        click("abrir-despacho")
+        click("abrir-ov")
+        click("abrir-move")
+        click("cerrar-las-demas")
+        expect(tabTitles()).toEqual(["tab:MOV-7*"])
+        expect(screen.getByText("open:inventory.stockmove:7")).toBeInTheDocument()
     })
 
     it("tells apart two tabs that share a title with a numeric suffix", () => {

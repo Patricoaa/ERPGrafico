@@ -1256,6 +1256,13 @@ export function getEntityIconName(label: string): string {
   return ENTITY_REGISTRY[label]?.iconName ?? 'Package';
 }
 
+/** Nombre legible de un documento (contraparte o nombre propio) para acompañar a su código; `undefined` si la fila no lo trae. */
+export function getEntityName(label: string, data: unknown): string | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const name = getPartnerName(label, data as Record<string, unknown>).trim();
+  return name && name !== '---' && name !== '[object Object]' ? name : undefined;
+}
+
 export function getPartnerName(label: string, data: Record<string, unknown>): string {
   const entity = ENTITY_REGISTRY[label];
   if (!entity?.partnerField) return String(data.partner_name ?? data.name ?? '---');

@@ -1,13 +1,15 @@
 import { render, screen, fireEvent } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import { FileText } from "lucide-react"
 
 import { WorkspaceTabBar } from "../WorkspaceTabBar"
 
 const modals = vi.hoisted(() => ({
-    tabs: [] as Array<{ key: string; kind: "entity" | "tool"; title: string; description: string; icon: unknown; active: boolean }>,
+    tabs: [] as Array<{ key: string; kind: "entity" | "tool"; title: string; name?: string; description: string; icon: unknown; active: boolean }>,
     activateTab: vi.fn(),
     closeTab: vi.fn(),
+    closeTabs: vi.fn(),
     showPage: vi.fn(),
 }))
 
@@ -20,7 +22,7 @@ const tab = (key: string, title: string, active = false) => ({ key, kind: "entit
 describe("WorkspaceTabBar", () => {
     beforeEach(() => {
         modals.tabs = []
-        modals.activateTab.mockReset(); modals.closeTab.mockReset(); modals.showPage.mockReset()
+        modals.activateTab.mockReset(); modals.closeTab.mockReset(); modals.closeTabs.mockReset(); modals.showPage.mockReset()
     })
 
     it("always shows the page chosen in the rail as the first tab, active when nothing else is open", () => {
@@ -51,33 +53,42 @@ describe("WorkspaceTabBar", () => {
         expect(modals.closeTab).toHaveBeenCalledWith("billing.invoice:9")
     })
 
-    it("pinta activas e inactivas con solapa de ~15°, borde parcial en las inactivas y behind de superficie lateral", () => {
-        modals.tabs = [tab("a.b:1", "A-1", true), tab("a.b:2", "A-2")]
+    it("la activa lleva fondo y línea superior; las inactivas no tienen caja y se separan entre sí", () => {
+        modals.tabs = [tab("a.b:1", "A-1", true), tab("a.b:2", "A-2"), tab("a.b:3", "A-3")]
+        const { container } = render(<WorkspaceTabBar page={page} />)
+
+        const [pageTab, activeTab, idleTab, lastTab] = screen.getAllByRole("tab").map((el) => el.parentElement as HTMLElement)
+        const surface = (el: HTMLElement) => el.querySelector("[data-tab-surface]")
+        expect(surface(activeTab)).toHaveClass("bg-card", "border-t-2", "border-primary")
+        expect(activeTab.querySelector('[role="tab"]')).toHaveClass("font-medium")
+        for (const idle of [pageTab, idleTab, lastTab]) {
+            expect(surface(idle)).toHaveClass("group-hover/tab:bg-background")
+            expect(surface(idle)?.className.split(/\s+/)).not.toContain("bg-card")
+        }
+        expect(idleTab.querySelector("[data-tab-separator]")).toBeNull() // va tras la activa
+        expect(lastTab.querySelector("[data-tab-separator]")).not.toBeNull()
+        expect(container.querySelector("[data-page-divider]")).not.toBeNull()
+        for (const el of [activeTab, idleTab, lastTab]) expect(el).toHaveClass("min-w-28")
+        expect(screen.getByRole("tablist")).toHaveClass("overflow-x-auto", "hidden", "md:flex")
+    })
+
+    it("nombra cada documento con su nombre y código", () => {
+        modals.tabs = [{ ...tab("contacts.contact:22", "CON-22", true), name: "ANTALIS" }]
+        render(<WorkspaceTabBar page={page} />)
+        expect(screen.getAllByRole("tab")[1]).toHaveTextContent("ANTALIS · CON-22")
+        expect(screen.getByRole("button", { name: "Cerrar ANTALIS · CON-22" })).toBeInTheDocument()
+    })
+
+    it("el menú de pestañas lista todo y cierra las demás de una vez", async () => {
+        const user = userEvent.setup()
+        modals.tabs = [tab("a.b:1", "A-1", true), tab("a.b:2", "A-2"), tab("a.b:3", "A-3")]
         render(<WorkspaceTabBar page={page} />)
 
-        const [pageTab, activeTab, idleTab] = screen.getAllByRole("tab").map((el) => el.parentElement as HTMLElement)
-        for (const [tabEl, isActive] of [[pageTab, false], [activeTab, true], [idleTab, false]] as const) {
-            expect(tabEl).toHaveClass("min-w-12")
-            expect(tabEl.className).not.toContain("shrink-0")
-            const surface = tabEl.querySelector("[data-tab-surface]")
-            expect(surface).toHaveClass("rounded-tr-md")
-            expect(surface?.className).toContain("calc(100%_-_14px)_0")
-            expect(surface?.className).toContain("calc(100%_-_9px)_3px")
-            expect(tabEl.querySelector("[data-tab-back]")).toHaveClass("bg-sidebar-surface")
-            if (isActive) {
-                expect(surface).toHaveClass("bg-card")
-                expect(surface?.className.split(/\s+/)).not.toContain("border-b")
-                expect(tabEl.querySelector("[data-tab-edge]")).toBeNull()
-            }
-            else {
-                expect(surface).toHaveClass("bg-muted/30", "border-l", "border-t", "border-border/60")
-                expect(surface?.className.split(/\s+/)).not.toContain("border-b")
-                expect(tabEl.querySelector("[data-tab-edge]")).toHaveClass("-rotate-[15deg]", "bg-border/60")
-            }
-        }
-        const list = screen.getByRole("tablist")
-        expect(list).toHaveClass("gap-0.5", "overflow-x-auto")
-        expect(list.parentElement).toHaveClass("pr-6")
+        await user.click(screen.getByRole("button", { name: "Pestañas abiertas (4)" }))
+        expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(
+            ["Órdenes de Venta", "A-1", "A-2", "A-3", "Cerrar la actual", "Cerrar las demás"])
+        await user.click(screen.getByRole("menuitem", { name: "Cerrar las demás" }))
+        expect(modals.closeTabs).toHaveBeenCalledWith(["a.b:2", "a.b:3"])
     })
 
     it("la cruz de cierre no pinta fondo al pasar el ratón", () => {
