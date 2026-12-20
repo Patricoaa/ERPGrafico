@@ -94,6 +94,19 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
     }
 }
 
+/** Design files live in the line's manufacturing data as `File`s; JSON cannot carry them. */
+function designFilesOf(data: Record<string, unknown> | undefined): File[] {
+    const files = data?.design_files
+    return Array.isArray(files) ? files.filter((f): f is File => f instanceof File) : []
+}
+
+/** Manufacturing data as JSON: the files travel apart (`line_<n>_design_<m>`), like in the POS. */
+function cleanManufacturingData(data: Record<string, unknown> | undefined): Record<string, unknown> | null {
+    if (!data) return null
+    const { design_files: _files, ...rest } = data
+    return { ...rest, design_filenames: designFilesOf(data).map((f) => f.name) }
+}
+
 /** Traduce el payload del wizard al multipart que espera `noteWorkflowCheckout`. */
 export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPayload): FormData {
     const formData = new FormData()
@@ -106,8 +119,14 @@ export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPay
         unit_price: l.noteUnitPrice,
         tax_amount: l.taxAmountPerUnit ?? 0,
         reason: l.reason ?? '',
-        manufacturing_data: l.manufacturingData ?? null,
+        manufacturing_data: cleanManufacturingData(l.manufacturingData),
     }))))
+    // The key's index is the line's position in `selected_items`, which the backend reads back.
+    payload.lines.forEach((l, lineIdx) => {
+        designFilesOf(l.manufacturingData).forEach((file, fileIdx) => {
+            formData.append(`line_${lineIdx}_design_${fileIdx}`, file)
+        })
+    })
     if (payload.logistics) formData.append('logistics_data', JSON.stringify(payload.logistics))
 
     const reg = payload.registration
