@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.309](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.308...v0.4.309) (2026-12-20)
+
+
+### 💅 Styling
+
+* **mfg:** acorta líneas para el control de Ruff sobre líneas nuevas ([a76128f](https://github.com/Patricoaa/ERPGrafico/commit/a76128fe25c33aa7fee75ed09fd3109e629a119c))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** el editor de plantillas con variantes no abría ([ccf3683](https://github.com/Patricoaa/ERPGrafico/commit/ccf3683179128a4562cb70e66b1d0fe8fb0f34d3))
+* **mfg:** notas de débito con fabricables, despacho completo y reposición ([#402](https://github.com/Patricoaa/ERPGrafico/issues/402)) ([b34531d](https://github.com/Patricoaa/ERPGrafico/commit/b34531d8fa522e1eae31eaa6133173aa4414e05d))
+
 ### [0.4.308](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.307...v0.4.308) (2026-12-20)
 
 
