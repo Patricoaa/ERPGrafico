@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.313](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.312...v0.4.313) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **notes:** el pago de la nota llega al backend con los nombres que lee ([e20f390](https://github.com/Patricoaa/ERPGrafico/commit/e20f390859cf574655419e95ed9ed4bc05704ef1))
+
 ### [0.4.312](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.311...v0.4.312) (2026-12-20)
 
 
