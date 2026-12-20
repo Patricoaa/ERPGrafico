@@ -75,4 +75,9 @@ describe("ProductDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByDisplayValue("Producto Alamacenable Nuevo")).toBeDisabled()
         expect(screen.queryByRole("button", { name: "Acciones" })).toBeNull()
     })
+
+    it("abre una plantilla con variantes (sus códigos van en cada variante)", async () => {
+        setup({ initialData: { ...product, has_variants: true, barcodes: [] } })
+        expect(await screen.findByRole("button", { name: "Guardar Cambios" })).toBeInTheDocument()
+    })
 })
