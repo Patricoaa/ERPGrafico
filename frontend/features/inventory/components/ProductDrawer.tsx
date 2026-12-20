@@ -116,9 +116,11 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         can_be_sold: effectiveInitialData.can_be_sold ?? true,
         has_bom: effectiveInitialData.has_bom ?? false,
         has_variants: effectiveInitialData.has_variants ?? false,
+        barcodes: effectiveInitialData.barcodes ?? [],
     } : {
         code: "",
         internal_code: "",
+        barcodes: [],
         name: "",
         category: "",
         product_type: lockedType || "STORABLE",
