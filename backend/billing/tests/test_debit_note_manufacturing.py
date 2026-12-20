@@ -30,11 +30,11 @@ def _product(env, *, tracked):
     )
 
 
-def _debit_note(env, product, *, manufacturing_data=None, warehouse=None):
+def _debit_note(env, product, *, manufacturing_data=None, warehouse=None, warehouse_id=None):
     logistics = None
-    if warehouse:
+    if warehouse or warehouse_id is not None:
         logistics = {
-            "warehouse_id": warehouse.id,
+            "warehouse_id": warehouse.id if warehouse else warehouse_id,
             "delivery_type": "IMMEDIATE",
             "date": date.today().isoformat(),
         }
@@ -133,3 +133,21 @@ def test_design_files_of_the_note_reach_the_work_order(env, warehouse):
 
     work_order = WorkOrder.objects.get()
     assert [a.original_filename for a in work_order.attachments.all()] == ["logo.png"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("tracked", [False, True])
+def test_wizard_without_warehouse_uses_the_default_one(env, warehouse, tracked):
+    """The note wizard sends ``warehouse_id: ""``: the default warehouse (lowest id) is used."""
+    workflow = _debit_note(
+        env, _product(env, tracked=tracked), manufacturing_data=SPECS, warehouse_id=""
+    )
+
+    assert workflow.invoice_id
+    assert WorkOrder.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_unknown_warehouse_is_a_validation_error_not_a_crash(env, warehouse):
+    with pytest.raises(ValidationError, match="bodega"):
+        _debit_note(env, _product(env, tracked=True), warehouse_id=999999)

@@ -56,6 +56,21 @@ def parse_line_files(files) -> dict[int, dict]:
     return line_files
 
 
+def _note_warehouse(warehouse_id) -> Warehouse:
+    """Warehouse of a note's stock moves.
+
+    The note wizard sends no warehouse (``""``): the default one (lowest id, like the work
+    orders) is used. An id that does not exist is a validation error, not a crash.
+    """
+    if warehouse_id in (None, ""):
+        warehouse = Warehouse.objects.order_by("pk").first()
+    else:
+        warehouse = Warehouse.objects.filter(pk=warehouse_id).first()
+    if warehouse is None:
+        raise ValidationError("No se encontró la bodega para el movimiento de inventario.")
+    return warehouse
+
+
 class NoteCheckoutService:
     @staticmethod
     def parse_formdata_json(data):
@@ -1207,7 +1222,7 @@ class NoteCheckoutService:
             warehouse_id = logistics_data.get("warehouse_id")
             move_date = logistics_data.get("date") or timezone.localdate()
             delivery_type = logistics_data.get("delivery_type", "IMMEDIATE")
-            warehouse = Warehouse.objects.get(id=warehouse_id)
+            warehouse = _note_warehouse(warehouse_id)
             is_sale = workflow.sale_order is not None
             is_credit_note = workflow.is_credit_note
 
