@@ -1,8 +1,9 @@
 "use client"
 
-import { Suspense } from "react"
+import { Suspense, useMemo } from "react"
 import dynamic from "next/dynamic"
-import { UnifiedNoteWizard, type NoteType } from "@/features/notes"
+import { UnifiedNoteWizard, type NoteLineItem, type NoteType } from "@/features/notes"
+import { applyStepLines, toStepLines, type NoteMfgStepLine } from "../utils/noteManufacturingLines"
 import { useSalesNoteWizardAdapter } from "@/features/billing"
 
 const Step2_ManufacturingDetails = dynamic(
@@ -11,12 +12,13 @@ const Step2_ManufacturingDetails = dynamic(
 )
 
 /** Sales-owned manufacturing step injected into the notes wizard (notes must not import sales). */
-function SalesManufacturingStep({ lines, setLines }: { lines: unknown[]; setLines: (lines: unknown[]) => void }) {
+function SalesManufacturingStep({ lines, setLines }: { lines: NoteLineItem[]; setLines: (lines: NoteLineItem[]) => void }) {
+    const stepLines = useMemo(() => toStepLines(lines), [lines])
     return (
         <Suspense fallback={<div />}>
             <Step2_ManufacturingDetails
-                orderLines={lines as never}
-                setOrderLines={setLines as never}
+                orderLines={stepLines}
+                setOrderLines={(edited) => setLines(applyStepLines(lines, edited as NoteMfgStepLine[]))}
             />
         </Suspense>
     )
@@ -48,7 +50,7 @@ export function OrderNoteWizard({ open = true, noteType, invoiceId, referenceLab
             initialType={noteType}
             features={{ logistics: true, manufacturing: true }}
             renderManufacturingStep={({ lines, setLines }) => (
-                <SalesManufacturingStep lines={lines as unknown[]} setLines={setLines as (l: unknown[]) => void} />
+                <SalesManufacturingStep lines={lines} setLines={setLines} />
             )}
             referenceLabel={referenceLabel}
             fetchSource={fetchSource}
