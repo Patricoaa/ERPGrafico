@@ -3,13 +3,15 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import { Settings } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
 import type { NavigationConfig } from "@/components/providers/HeaderProvider"
 import { Can } from "@/components/auth"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useBranding } from "@/contexts/BrandingProvider"
 import { getModuleConfig, getModuleIcon } from "@/lib/module-registry"
 import { ModuleNavTree } from "./ModuleNavTree"
+import { RailModuleMenu } from "./RailModuleMenu"
+import { cn } from "@/lib/utils"
 import { getFallbackModuleNavigation } from "./module-nav-fallback"
 import { SidebarNavItem } from "./SidebarNavItem"
 import { SidebarQuickActions } from "./SidebarQuickActions"
@@ -22,6 +24,10 @@ interface ModuleSidebarPanelProps {
     onNavigate?: () => void
     onProfileOpen: () => void
     onSettingsOpen?: () => void
+    /** Solo iconos (ADR-0235). El drawer móvil nunca se colapsa. */
+    collapsed?: boolean
+    /** Sin él no se ofrece el botón de contraer. */
+    onToggleCollapsed?: () => void
 }
 
 const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[] = [
@@ -36,7 +42,7 @@ const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[
  * En móvil se renderiza dentro del `Sheet` de `DashboardShell`; las herramientas
  * viven en la barra de pestañas (ADR-0162 Enmienda 4).
  */
-export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen }: ModuleSidebarPanelProps) {
+export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen, collapsed = false, onToggleCollapsed }: ModuleSidebarPanelProps) {
     const { logo, company } = useBranding()
     const companyName = company?.trade_name || company?.name || "ERP"
     const initials = companyName?.substring(0, 2).toUpperCase() || "ERP"
@@ -47,10 +53,10 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
     const toggleModule = (modId: string) => setOpenModule(expandedModule === modId ? null : modId)
 
     return (
-        <div className="w-56 shrink-0 h-full flex flex-col bg-sidebar-surface">
+        <div className={cn("shrink-0 h-full flex flex-col bg-sidebar-surface", collapsed ? "w-14" : "w-56")}>
             {/* Cabecera: identidad de empresa alineada a la izquierda */}
             <TooltipProvider delayDuration={0}>
-                <div className="shrink-0 h-12 flex items-center px-2">
+                <div className={cn("shrink-0 h-12 flex items-center px-2", collapsed && "justify-center")}>
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Link
@@ -68,7 +74,7 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                                         <span className="text-xs font-bold text-primary-foreground">{initials}</span>
                                     </div>
                                 )}
-                                <span className="flex min-w-0 flex-col">
+                                <span className={collapsed ? "sr-only" : "flex min-w-0 flex-col"}>
                                     <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">{companyName}</span>
                                     <span className="min-w-0 truncate text-2xs text-muted-foreground">ERP Gráfico</span>
                                 </span>
@@ -93,6 +99,13 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                                     ? navigation
                                     : getFallbackModuleNavigation(modId)
                                 const expanded = expandedModule === modId
+                                if (collapsed) {
+                                    return (
+                                        <Can key={modId} permission={mod.permission}>
+                                            <RailModuleMenu label={mod.label} icon={Icon} isActive={isActive} navigation={moduleNav} onNavigate={onNavigate} />
+                                        </Can>
+                                    )
+                                }
                                 return (
                                     <Can key={modId} permission={mod.permission}>
                                         <div className="flex flex-col gap-px">
@@ -116,13 +129,14 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
 
             {/* Pie: Punto de Venta sobre Configuración global y Cuenta */}
             <div className="shrink-0 px-2 py-2 flex flex-col gap-px">
-                <SidebarQuickActions />
+                <SidebarQuickActions collapsed={collapsed} />
                 <Can permission="core.change_companysettings">
                     <SidebarNavItem
                         label="Configuración"
                         href="/settings"
                         icon={Settings}
                         isActive={currentModuleId === "settings"}
+                        collapsed={collapsed}
                         onClick={(e) => {
                             if (onSettingsOpen) {
                                 e.preventDefault()
@@ -132,7 +146,16 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                         }}
                     />
                 </Can>
-                <UserSidebarMenu variant="row" onProfileOpen={onProfileOpen} onNavigate={onNavigate} />
+                <UserSidebarMenu variant={collapsed ? "icon" : "row"} onProfileOpen={onProfileOpen} onNavigate={onNavigate} />
+                {onToggleCollapsed && (
+                    <SidebarNavItem
+                        label={collapsed ? "Expandir menú" : "Contraer menú"}
+                        title={collapsed ? "Expandir menú (Ctrl B)" : "Contraer menú (Ctrl B)"}
+                        icon={collapsed ? PanelLeftOpen : PanelLeftClose}
+                        collapsed={collapsed}
+                        onClick={onToggleCollapsed}
+                    />
+                )}
             </div>
         </div>
     )

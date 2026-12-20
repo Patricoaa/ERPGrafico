@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { PrepressPanel, UniversalSearch, fadeInClass } from '@/components/shared'
 import { WorkspaceTools } from "./WorkspaceTools"
 import { useToolPanels } from "./useToolPanels"
+import { useRailCollapsed } from "./useRailCollapsed"
 import { Menu } from "lucide-react"
 
 // Lazy load: solo se compilan al abrirse, no en la carga inicial de cada página
@@ -60,6 +61,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
         isInboxOpen, openInbox, closeInbox,
     } = useToolPanels()
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+    const [railCollapsed, toggleRail] = useRailCollapsed()
     const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false)
     const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false)
 
@@ -119,8 +121,9 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
         />
     )
 
-    const sidebar = (onNavigate?: () => void) => (
+    const sidebar = (onNavigate?: () => void, rail?: { collapsed: boolean; onToggleCollapsed: () => void }) => (
         <ModuleSidebarPanel
+            {...rail}
             currentModuleId={currentModuleId}
             navigation={nav}
             onNavigate={onNavigate}
@@ -141,7 +144,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
 
             {/* ── SIDEBAR (riel de módulos + panel del módulo, ADR-0079) ───── */}
             <aside className="hidden md:flex h-full shrink-0 z-40 border-r border-border/60">
-                {sidebar()}
+                {sidebar(undefined, { collapsed: railCollapsed, onToggleCollapsed: toggleRail })}
             </aside>
 
             {/* Móvil: el panel único se abre como drawer */}

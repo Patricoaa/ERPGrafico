@@ -24,11 +24,13 @@ interface SidebarNavItemProps extends Omit<React.HTMLAttributes<HTMLElement>, "o
     expanded?: boolean
     /** Contenido a la derecha (badge, contador…). */
     trailing?: React.ReactNode
+    /** Riel colapsado: solo el icono; la etiqueta pasa a ser el nombre accesible. */
+    collapsed?: boolean
     className?: string
 }
 
 export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>(function SidebarNavItem(
-    { label, href, onClick, icon: Icon, iconName, isActive, depth = 0, expanded, trailing, className, ...rest },
+    { label, href, onClick, icon: Icon, iconName, isActive, depth = 0, expanded, trailing, collapsed = false, className, title, ...rest },
     ref,
 ) {
     const isGroup = expanded !== undefined
@@ -43,8 +45,10 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
         isActive
             ? "bg-card text-foreground font-semibold before:pointer-events-none before:absolute before:left-0 before:top-[5px] before:bottom-[5px] before:w-[3px] before:rounded-r-[3px] before:bg-primary"
             : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground",
+        collapsed && "justify-center px-0",
         className,
     )
+    const hint = title ?? label
 
     const content = (
         <>
@@ -53,9 +57,9 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
                     ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                     : <DynamicIcon name={iconName ?? ""} className="h-4 w-4 shrink-0 text-muted-foreground" />
             )}
-            <span className="flex-1 min-w-0 truncate">{label}</span>
-            {trailing}
-            {isGroup && (
+            <span className={collapsed ? "sr-only" : "flex-1 min-w-0 truncate"}>{label}</span>
+            {!collapsed && trailing}
+            {!collapsed && isGroup && (
                 <ChevronRight
                     className={cn(
                         "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
@@ -73,6 +77,7 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
                 ref={ref as React.Ref<HTMLAnchorElement>}
                 href={href}
                 className={classes}
+                title={hint}
                 onClick={onClick}
                 aria-current={isActive ? "page" : undefined}
                 {...rest}
@@ -87,7 +92,8 @@ export const SidebarNavItem = React.forwardRef<HTMLElement, SidebarNavItemProps>
             ref={ref as React.Ref<HTMLButtonElement>}
             type="button"
             onClick={onClick}
-            className={cn(classes, "justify-start font-normal", isActive && "font-medium")}
+            className={cn(classes, "font-normal", !collapsed && "justify-start", isActive && "font-medium")}
+            title={hint}
             aria-expanded={isGroup ? expanded : undefined}
             {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
         >
