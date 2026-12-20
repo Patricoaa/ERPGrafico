@@ -1,6 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
+import { generateUuidV4 } from "@/lib/uuid"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Controller, useForm, type Resolver } from "react-hook-form"
 import { useGuardedOpenChange } from "@/hooks/useGuardedOpenChange"
@@ -91,6 +92,7 @@ function DeliveryModalInner({ open, onOpenChange, orderId, onSuccess, filterType
 export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "delivery-form", onLoadingChange, filterType = 'ALL' }: DeliveryFormProps) {
     const { dateString } = useServerDate()
     const { dispatchOrder, dispatchOrderPartial } = useSalesOrders()
+    const idempotencyKeyRef = useRef(generateUuidV4())
     const isServiceMode = filterType === 'SERVICE'
     const definition = isServiceMode ? serviceDeliveryLinesEditable : deliveryLinesEditable
 
@@ -169,11 +171,18 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
                     payload: { warehouse_id, delivery_date: values.deliveryDate, line_quantities: toLineQuantities(values.lines) },
                 })
             } else {
-                await dispatchOrder({ orderId, payload: { warehouse_id, delivery_date: values.deliveryDate } })
+                await dispatchOrder({
+                    orderId,
+                    payload: { warehouse_id, delivery_date: values.deliveryDate },
+                    idempotencyKey: idempotencyKeyRef.current,
+                })
+                idempotencyKeyRef.current = generateUuidV4()
             }
             toast.success(isServiceMode ? "Entrega de servicios registrada correctamente" : "Despacho registrado correctamente")
             onSuccess?.()
         } catch (error: unknown) {
+            // Keep the key only when no answer arrived, so a network retry stays idempotent.
+            if ((error as { response?: unknown })?.response) idempotencyKeyRef.current = generateUuidV4()
             showApiError(error, isServiceMode ? "Error al registrar la entrega de servicios" : "Error al registrar el despacho")
         } finally {
             onLoadingChange?.(false)

@@ -1192,6 +1192,16 @@ class BillingService:
 
         # -------------------------
 
+        # The cart's own draft reserves stock while it lives: drop it before confirming, or
+        # the sale would compete with itself (ADR-0204: STOCK lines manufacture the shortfall).
+        # Inside this transaction, so a failed checkout keeps the draft.
+        if draft_id and str(draft_id).isdigit():
+            from sales.models import DraftCart
+
+            # Lift the approval protection so the queryset delete goes through.
+            DraftCart.objects.filter(id=int(draft_id)).update(has_pending_approval=False)
+            DraftCart.objects.filter(id=int(draft_id)).delete()
+
         # 2. Confirm Order
         from sales.services import SalesService
 
@@ -1576,29 +1586,6 @@ class BillingService:
                     pos_session_id=pos_session_id,
                     created_by=user,
                 )
-        # 5. Atomic Draft Removal (NEW)
-        if draft_id:
-            from sales.models import DraftCart
-
-            try:
-                # Handle potential string-based 'null' or 'undefined' from frontend
-                if isinstance(draft_id, str):
-                    if draft_id.lower() in ["null", "undefined", ""]:
-                        draft_id = None
-                    else:
-                        try:
-                            draft_id = int(draft_id)
-                        except ValueError:
-                            draft_id = None
-
-                if draft_id:
-                    # Limpiar la protección antes de borrar para que el queryset .delete() proceda
-                    DraftCart.objects.filter(id=draft_id).update(has_pending_approval=False)
-                    DraftCart.objects.filter(id=draft_id).delete()
-            except Exception as e:
-                # Log but don't fail the whole checkout if draft deletion fails
-                print(f"WARNING: Failed to delete draft {draft_id} after checkout: {e}")
-
         # 6. Mark credit approval task as consumed (anti-replay)
         if resolved_approval_task:
             task_data = resolved_approval_task.data or {}
