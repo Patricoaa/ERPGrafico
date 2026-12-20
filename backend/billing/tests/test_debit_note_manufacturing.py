@@ -1,4 +1,4 @@
-"""#402 / ADR-0204: a debit note line with a manufacturable follows the same rules as a sale line."""
+"""#402 / ADR-0204: a manufacturable on a debit note follows the same rules as on a sale line."""
 # ruff: noqa: F811 (pytest fixture imported from a sibling module)
 
 from datetime import date

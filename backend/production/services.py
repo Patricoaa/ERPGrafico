@@ -95,8 +95,8 @@ class WorkOrderService:
         if product.requires_bom_validation:
             variant_hint = "esta variante" if product.parent_template else "este producto"
             raise ValidationError(
-                f"El producto '{product.name}' permite entrega inmediata y requiere un BOM asignado "
-                f"antes de crear una Orden de Trabajo. "
+                f"El producto '{product.name}' permite entrega inmediata y requiere un BOM "
+                f"asignado antes de crear una Orden de Trabajo. "
                 f"Por favor, asigne un BOM a {variant_hint}."
             )
 
