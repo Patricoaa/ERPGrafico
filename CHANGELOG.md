@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.307](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.306...v0.4.307) (2026-12-20)
+
+
+### ✨ Features
+
+* **production:** la OT se abre como modal, sin pestaña ([a3bb202](https://github.com/Patricoaa/ERPGrafico/commit/a3bb2028a4f7b53f715a8b3269355e92be5ab5a3))
+* **ui:** riel de módulos colapsable y etiquetas cortas ([bdf4969](https://github.com/Patricoaa/ERPGrafico/commit/bdf496970b0af0c54e283b6cda5a0afa9d2242bf))
+
 ### [0.4.306](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.305...v0.4.306) (2026-12-19)
 
 
