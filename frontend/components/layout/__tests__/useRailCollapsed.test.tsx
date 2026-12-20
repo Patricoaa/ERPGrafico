@@ -7,20 +7,20 @@ import { railLabel } from "../rail-labels"
 describe("useRailCollapsed", () => {
     beforeEach(() => localStorage.clear())
 
-    it("alterna con Ctrl+B y recuerda la preferencia", () => {
+    it("parte colapsado, alterna con Ctrl+B y recuerda la preferencia", () => {
         const { result, unmount } = renderHook(() => useRailCollapsed())
-        expect(result.current[0]).toBe(false)
-        act(() => { fireEvent.keyDown(window, { key: "b", ctrlKey: true }) })
         expect(result.current[0]).toBe(true)
+        act(() => { fireEvent.keyDown(window, { key: "b", ctrlKey: true }) })
+        expect(result.current[0]).toBe(false)
         unmount()
-        expect(renderHook(() => useRailCollapsed()).result.current[0]).toBe(true)
+        expect(renderHook(() => useRailCollapsed()).result.current[0]).toBe(false)
     })
 
     it("no actúa mientras se escribe", () => {
         const input = document.body.appendChild(document.createElement("input"))
         const { result } = renderHook(() => useRailCollapsed())
         act(() => { fireEvent.keyDown(input, { key: "b", ctrlKey: true }) })
-        expect(result.current[0]).toBe(false)
+        expect(result.current[0]).toBe(true)
         input.remove()
     })
 })

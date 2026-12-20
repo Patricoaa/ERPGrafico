@@ -14,7 +14,7 @@ El panel de `w-56` ocupa el 22 % del ancho a 1024 px, trunca varios nombres incl
 
 ## Decisión
 
-- El panel puede colapsarse a `w-14` con su botón o Ctrl/⌘ B (se ignora mientras se escribe). La preferencia vive en `localStorage` (`erp.rail.collapsed`). El drawer móvil no se colapsa.
+- El panel puede colapsarse a `w-14` con su botón o Ctrl/⌘ B (se ignora mientras se escribe). Parte colapsado; la preferencia vive en `localStorage` (`erp.rail.collapsed`). El drawer móvil no se colapsa.
 - Colapsado, cada módulo abre sus vistas en un panel flotante al pasar el puntero, con clic o teclado.
 - `rail-labels.ts` acorta solo lo que se ve en el riel; el nombre completo queda como `title` y en los títulos de página.
 
@@ -22,7 +22,7 @@ El panel de `w-56` ocupa el 22 % del ancho a 1024 px, trunca varios nombres incl
 
 - Sigue habiendo una sola columna: no vuelve el doble riel que ADR-0162 eliminó.
 - Una vista nueva con nombre largo debe añadir su etiqueta corta.
-- Tras cargar, un riel colapsado se dibuja un instante expandido (la preferencia no existe en el servidor).
+- El servidor no conoce la preferencia y dibuja el riel colapsado: quien lo expandió lo ve colapsado un instante al cargar.
 
 ## Alternativas consideradas
 
