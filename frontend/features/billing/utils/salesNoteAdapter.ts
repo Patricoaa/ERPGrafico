@@ -107,6 +107,17 @@ function cleanManufacturingData(data: Record<string, unknown> | undefined): Reco
     return { ...rest, design_filenames: designFilesOf(data).map((f) => f.name) }
 }
 
+/** Payment as the backend reads it (`process_payment`): snake_case, unlike the wizard's. */
+function paymentData(p: NoteWizardPayload['payment']) {
+    return {
+        method: p.method,
+        amount: p.amount,
+        treasury_account_id: p.treasuryAccountId,
+        payment_method_id: p.paymentMethodId,
+        is_pending: p.isPending,
+    }
+}
+
 /** Traduce el payload del wizard al multipart que espera `noteWorkflowCheckout`. */
 export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPayload): FormData {
     const formData = new FormData()
@@ -138,6 +149,6 @@ export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPay
     }))
     if (reg.attachment) formData.append('document_attachment', reg.attachment)
     if (reg.pickedFiscalMatchId) formData.append('fiscal_match_id', String(reg.pickedFiscalMatchId))
-    if (payload.payment.method) formData.append('payment_data', JSON.stringify(payload.payment))
+    if (payload.payment.method) formData.append('payment_data', JSON.stringify(paymentData(payload.payment)))
     return formData
 }

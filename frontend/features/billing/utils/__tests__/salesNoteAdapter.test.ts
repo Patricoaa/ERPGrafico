@@ -111,4 +111,15 @@ describe('buildSalesNoteFormData', () => {
         expect(items[0].manufacturing_data).toBeNull()
         expect(items[1].manufacturing_data).toEqual({ description: 'Con logo', design_filenames: ['logo.png'] })
     })
+
+    it('envía el pago con los nombres que lee el backend', () => {
+        const payload: NoteWizardPayload = {
+            noteType: 'NOTA_DEBITO', totalNet: 1000, totalTax: 190, total: 1190,
+            lines: [{ lineId: 1, productId: 10, productName: 'T', originalQuantity: 3, noteQuantity: 1, noteUnitPrice: 1000, taxAmountPerUnit: 190 }],
+            registration: { documentNumber: '', documentDate: '2026-11-19', isPending: true, attachment: null, pickedFiscalMatchId: null },
+            payment: { method: 'CASH', amount: 1190, treasuryAccountId: '7', paymentMethodId: 3, isPending: false },
+        }
+        const pay = JSON.parse(String(buildSalesNoteFormData(7, payload).get('payment_data'))) as Record<string, unknown>
+        expect(pay).toEqual({ method: 'CASH', amount: 1190, treasury_account_id: '7', payment_method_id: 3, is_pending: false })
+    })
 })
