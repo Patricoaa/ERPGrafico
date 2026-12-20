@@ -70,7 +70,7 @@ export function UserSidebarMenu({ onProfileOpen, onNavigate, variant = "row" }: 
             variant="outline"
             size="icon"
             aria-label={userLabel}
-            className="h-control-sm w-6 cursor-pointer rounded-full text-foreground/50 hover:bg-accent hover:text-accent-foreground transition-all duration-200 active:scale-95 border-0 bg-transparent shadow-none"
+            className="h-control-sm w-6 self-center cursor-pointer rounded-full text-foreground/50 hover:bg-accent hover:text-accent-foreground transition-[color,background-color,transform] duration-200 active:scale-95 border-0 bg-transparent shadow-none"
         >
             <Blobatar name={userLabel} className="h-full w-full rounded-full bg-transparent" />
         </Button>

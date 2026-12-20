@@ -137,7 +137,7 @@ export default function SettingsPageClient() {
                             </div>
                             <div className="flex justify-between items-center text-xs text-3xs">
                                 <span className="text-muted-foreground">Último Build</span>
-                                <span className="text-muted-foreground/70">
+                                <span className="text-muted-foreground">
                                     {format(new Date(buildDate), "dd MMM, HH:mm", { locale: es })}
                                 </span>
                             </div>

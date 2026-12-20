@@ -1059,7 +1059,7 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
                     aria-rowcount={isTree ? undefined : total + 1}
                 >
                     {status === "empty" && <caption className="sr-only">Sin registros</caption>}
-                    <thead className={cn(stickyHeader && "sticky top-0 z-10", !embedded && "bg-background")}>
+                    <thead className={cn(stickyHeader && "sticky top-0 z-10", !embedded && "bg-muted")}>
                         <tr className="border-b">
                             {isBulk && (
                                 <th scope="col" className="w-8 px-(--table-header-px) py-(--table-header-py)">
@@ -1490,7 +1490,7 @@ function Grid<T extends CollectionRow, Id extends string>({ layout, ...surfaceOp
                                 variant="compact"
                                 className="h-full"
                                 rail={hasRail ? { side: layout.rail?.side } : false}
-                                media={mediaOnTop}
+                                media={mediaOnTop && (layout.media?.image || layout.media?.avatar ? true : "row")}
                                 code={hasCode}
                                 lead={hasLead}
                                 subtitle={hasSubtitle}

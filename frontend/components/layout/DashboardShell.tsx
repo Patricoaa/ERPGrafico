@@ -81,6 +81,8 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
     // Estado, acciones y controles de la vista: viven en el extremo derecho de la barra de trabajo.
     const pageActions = config ? (
         <div className="flex items-center gap-2 min-w-0">
+            {/* Always mounted so screen readers announce status changes. */}
+            <div aria-live="polite" className="contents">
             {config.status && (
                 config.status.type === 'saving' ? (
                     <Skeleton className="px-2 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider border shrink-0 bg-primary/20 text-primary border-primary/20 flex items-center justify-center">
@@ -97,6 +99,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
                     </div>
                 )
             )}
+            </div>
 
             {config.titleActions && (
                 <div className="flex items-center">
@@ -180,7 +183,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
                 <div className="flex-1 min-h-0 flex">
                     {/* ── CONTENT AREA (se repliega ante sheets globales) ─────── */}
                     <div
-                        className="flex-1 min-w-0 min-h-0 flex flex-col relative transition-[margin-right] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        className="flex-1 min-w-0 min-h-0 flex flex-col relative"
                         style={{ marginRight: `${totalSheetsWidth}px` }}
                     >
                         <PrepressPanel

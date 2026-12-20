@@ -327,10 +327,10 @@ export function ViewTabs({ views, activeId, onSelect, dirty, onReset, children, 
                             data-state={selected ? "active" : "inactive"}
                             onClick={interactive ? () => onSelect(view.id) : undefined}
                             className={cn(
-                                "group relative -mb-px h-control-sm rounded-none border-b-2 border-transparent bg-transparent px-3 text-xs transition-all duration-200",
-                                "hover:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0",
+                                "group relative -mb-px h-control-sm rounded-none border-b-2 border-transparent bg-transparent px-3 text-xs transition-colors duration-200",
+                                "hover:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                                 selected
-                                    ? cn(accent.activeText, "font-semibold")
+                                    ? "text-foreground font-semibold"
                                     : cn("text-foreground/60 font-medium hover:font-semibold", accent.hoverText),
                                 single && "cursor-default hover:font-semibold",
                             )}

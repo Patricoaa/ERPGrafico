@@ -5,7 +5,8 @@ import { useCallback, useEffect, useSyncExternalStore } from "react"
 const STORAGE_KEY = "erp.rail.collapsed"
 const CHANGE_EVENT = "erp:rail-collapsed"
 
-const read = () => localStorage.getItem(STORAGE_KEY) === "1"
+// Colapsado por defecto: solo un «0» guardado (quien lo expandió) lo abre.
+const read = () => localStorage.getItem(STORAGE_KEY) !== "0"
 
 const subscribe = (onChange: () => void) => {
     window.addEventListener(CHANGE_EVENT, onChange)
@@ -21,7 +22,7 @@ const isTyping = (target: EventTarget | null) =>
 
 /** Riel colapsado: preferencia del navegador, alternable con Ctrl/⌘ B (ADR-0235). */
 export function useRailCollapsed(): [boolean, () => void] {
-    const collapsed = useSyncExternalStore(subscribe, read, () => false)
+    const collapsed = useSyncExternalStore(subscribe, read, () => true)
     const toggle = useCallback(() => {
         localStorage.setItem(STORAGE_KEY, read() ? "0" : "1")
         window.dispatchEvent(new Event(CHANGE_EVENT))

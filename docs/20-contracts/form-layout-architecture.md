@@ -31,7 +31,7 @@ Dos grillas y **un solo ritmo** (ADR-0172): el gap entre campos es el mismo en l
 
 Cada campo declara su ancho con `<FormGrid.Item span={…}>`: `1 | 2 | 3 | 4 | "full"` en 4 columnas, `1…12 | "full"` en 12. Sin `span`, el `Item` es `"full"`. Un `span` fuera de rango no compila.
 
-**Responsive por contenedor, no por viewport.** `FormGrid` es un `@container`: un drawer es estrecho aunque la pantalla sea ancha. En 4 columnas baja a 2 bajo `@md` y a 1 bajo `@xs`; en 12 columnas baja a 4 bajo `@3xl`. Los umbrales exactos se fijan en la fase 1 midiendo el ancho útil de cada tamaño de drawer.
+**Responsive por contenedor, no por viewport.** `FormGrid` es un `@container`: un drawer es estrecho aunque la pantalla sea ancha. En 4 columnas baja a 2 bajo `@md` y a 1 bajo 22 rem ([ADR-0236](../10-architecture/adr/0236-pulido-por-pantalla-tarjetas-formularios-foco.md)); en 12 columnas baja a 4 bajo `@3xl`. Los umbrales exactos se fijan en la fase 1 midiendo el ancho útil de cada tamaño de drawer.
 
 **Correspondencia de `span` al colapsar:** de 12 a 4 columnas, `ceil(span / 3)`; de 4 a 2, `ceil(span / 2)`; a 1 columna, todo es ancho completo. `FormGrid.Item` no reordena (sin `order`: el orden del DOM es el de lectura y de tabulación) y lleva `min-w-0`.
 

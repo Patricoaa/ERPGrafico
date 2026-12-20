@@ -101,13 +101,13 @@ function cards() {
 }
 
 describe("Product catalog card", () => {
-    it("centres the media and groups the category and variant chips at its top-left", () => {
+    it("without a photo, replaces the tall strip with a row holding the category and variant chips", () => {
         render(<Harness />)
         const [first, , template] = cards()
-        const media = first.querySelector(".h-20") as HTMLElement
-        expect(media).toHaveClass("h-20", "items-center", "justify-center")
+        const media = first.querySelector('[data-media="row"]') as HTMLElement
+        expect(media).not.toHaveClass("h-20")
         const chips = media.querySelector("[data-media-chips]") as HTMLElement
-        expect(chips).toHaveClass("absolute", "left-2", "top-2", "flex-col", "gap-1")
+        expect(chips).toHaveClass("flex-wrap", "gap-1")
         expect(within(chips).getByText("Insumos")).toBeInTheDocument()
 
         const templateChips = template.querySelector("[data-media-chips]") as HTMLElement

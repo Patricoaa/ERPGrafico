@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { FormGrid, formGridItemClasses } from "./FormGrid"
 
-/** Lee `col-span-N` del tramo base, `@xs:` y `@md:`/`@3xl:` de una lista de clases. */
+/** Lee `col-span-N` del tramo base, `@[22rem]:` y `@md:`/`@3xl:` de una lista de clases. */
 function spans(classes: string, prefix: string | null): number | null {
-    const re = new RegExp(`(?:^| )${prefix ? `${prefix.replace("@", "@")}:` : ""}col-span-(\\d+)(?= |$)`)
+    const re = new RegExp(`(?:^| )${prefix ? `${prefix.replace("[", "\\[").replace("]", "\\]")}:` : ""}col-span-(\\d+)(?= |$)`)
     const m = re.exec(classes)
     return m ? Number(m[1]) : null
 }
@@ -15,7 +15,7 @@ describe("FormGrid", () => {
         const root = screen.getByTestId("g")
         expect(root).toHaveClass("@container", "min-w-0")
         const grid = root.firstElementChild as HTMLElement
-        expect(grid).toHaveClass("grid", "grid-cols-1", "@xs:grid-cols-2", "@md:grid-cols-4", "gap-form-field")
+        expect(grid).toHaveClass("grid", "grid-cols-1", "@[22rem]:grid-cols-2", "@md:grid-cols-4", "gap-form-field")
     })
 
     it("columns={12} colapsa a 4 columnas bajo @3xl", () => {
@@ -27,14 +27,14 @@ describe("FormGrid", () => {
     it("Item sin span es de ancho completo y no se deja ensanchar (min-w-0)", () => {
         render(<FormGrid><FormGrid.Item data-testid="i">a</FormGrid.Item></FormGrid>)
         const item = screen.getByTestId("i")
-        expect(item).toHaveClass("min-w-0", "col-span-1", "@xs:col-span-2", "@md:col-span-4")
+        expect(item).toHaveClass("min-w-0", "col-span-1", "@[22rem]:col-span-2", "@md:col-span-4")
     })
 
     it("en 4 columnas, span a 2 columnas es ceil(span / 2) y a 1 columna es 1", () => {
         for (const span of [1, 2, 3, 4] as const) {
             const c = formGridItemClasses(4, span)
             expect(spans(c, null), `base span=${span}`).toBe(1)
-            expect(spans(c, "@xs"), `@xs span=${span}`).toBe(Math.ceil(span / 2))
+            expect(spans(c, "@[22rem]"), `@[22rem] span=${span}`).toBe(Math.ceil(span / 2))
             expect(spans(c, "@md"), `@md span=${span}`).toBe(span)
         }
     })
@@ -50,7 +50,7 @@ describe("FormGrid", () => {
     it('"full" ocupa todas las columnas de cada tramo', () => {
         expect(spans(formGridItemClasses(12, "full"), null)).toBe(4)
         expect(spans(formGridItemClasses(12, "full"), "@3xl")).toBe(12)
-        expect(spans(formGridItemClasses(4, "full"), "@xs")).toBe(2)
+        expect(spans(formGridItemClasses(4, "full"), "@[22rem]")).toBe(2)
         expect(spans(formGridItemClasses(4, "full"), "@md")).toBe(4)
     })
 

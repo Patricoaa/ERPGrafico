@@ -294,5 +294,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0233](0233-estados-y-nombres-de-pestanas.md) | Estados, nombres y desbordamiento de las pestañas de trabajo | Proposed |
 | [0234](0234-ot-modal-sin-pestana.md) | La OT es un modal y no ocupa pestaña | Proposed |
 | [0235](0235-riel-colapsable.md) | Riel de módulos colapsable y etiquetas cortas | Proposed |
+| [0236](0236-pulido-por-pantalla-tarjetas-formularios-foco.md) | Franja de tarjeta solo con imagen, rojo como excepción y foco inicial del drawer | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
