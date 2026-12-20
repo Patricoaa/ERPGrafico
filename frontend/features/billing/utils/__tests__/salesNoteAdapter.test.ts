@@ -89,4 +89,26 @@ describe('buildSalesNoteFormData', () => {
         const items = JSON.parse(String(fd.get('selected_items'))) as Record<string, unknown>[]
         expect(items[0]).toMatchObject({ line_id: 1, quantity: 1, tax_amount: 190 })
     })
+
+    it('envía los archivos de diseño aparte, con el índice de la línea, y deja solo sus nombres en el JSON', () => {
+        const logo = new File(['x'], 'logo.png', { type: 'image/png' })
+        const payload: NoteWizardPayload = {
+            noteType: 'NOTA_DEBITO', totalNet: 1000, totalTax: 190, total: 1190,
+            lines: [
+                { lineId: 1, productId: 10, productName: 'T', originalQuantity: 3, noteQuantity: 1, noteUnitPrice: 1000, taxAmountPerUnit: 190 },
+                {
+                    lineId: 2, productId: 11, productName: 'Calendario', originalQuantity: 1, noteQuantity: 1, noteUnitPrice: 1000, taxAmountPerUnit: 190,
+                    manufacturingData: { description: 'Con logo', design_files: [logo] },
+                },
+            ],
+            registration: { documentNumber: '55', documentDate: '2026-11-19', isPending: false, attachment: null, pickedFiscalMatchId: null },
+            payment: { method: null, amount: 1190, treasuryAccountId: null, paymentMethodId: null, isPending: false },
+        }
+        const fd = buildSalesNoteFormData(7, payload)
+        expect((fd.get('line_1_design_0') as File).name).toBe('logo.png')
+        expect(fd.has('line_0_design_0')).toBe(false)
+        const items = JSON.parse(String(fd.get('selected_items'))) as Record<string, unknown>[]
+        expect(items[0].manufacturing_data).toBeNull()
+        expect(items[1].manufacturing_data).toEqual({ description: 'Con logo', design_filenames: ['logo.png'] })
+    })
 })

@@ -84,3 +84,4 @@ Reemplaza el punto 6 de la enmienda de fase 4.
 2. **El despacho de la nota respeta el modo.** Lo que aún debe fabricarse no sale con la nota; `create_delivery_from_note` exige la OT finalizada en las líneas de taller.
 3. **Se quita la prohibición** de emitir notas de débito por fabricables sin inventario en `SalesService.create_note`.
 4. **El borrador del carrito no reserva contra su propia venta.** El checkout POS lo borra antes de confirmar, en la misma transacción.
+5. **Archivos de diseño.** El asistente de notas los envía como el POS, `line_<n>_design_<m>`, donde `n` es la posición de la línea en `selected_items`; la OT de la línea los adjunta al crearse (#810).

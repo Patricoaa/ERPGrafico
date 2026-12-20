@@ -38,6 +38,24 @@ def _creates_stock_move_for_note(
     ) and not is_advanced_mfg
 
 
+def parse_line_files(files) -> dict[int, dict]:
+    """Design files of a note's lines, keyed like the POS: ``line_<n>_design_<m>``.
+
+    ``n`` is the line's position in ``selected_items``.
+    """
+    line_files: dict[int, dict] = {}
+    for key, file_obj in (files or {}).items():
+        parts = key.split("_")
+        if len(parts) < 3 or parts[0] != "line" or parts[2] != "design":
+            continue
+        try:
+            line_idx = int(parts[1])
+        except ValueError:
+            continue
+        line_files.setdefault(line_idx, {"design": [], "approval": None})["design"].append(file_obj)
+    return line_files
+
+
 class NoteCheckoutService:
     @staticmethod
     def parse_formdata_json(data):
@@ -696,7 +714,7 @@ class NoteCheckoutService:
         return workflow
 
     @staticmethod
-    def _trigger_production_for_debit_note(workflow: NoteWorkflow):
+    def _trigger_production_for_debit_note(workflow: NoteWorkflow, files_by_line=None):
         """
         Creates the Work Orders of a Debit Note, following each line's fulfillment mode
         (ADR-0204): workshop lines get their OT now, STOCK lines a replenishment OT for the
@@ -720,7 +738,9 @@ class NoteCheckoutService:
             if shortfall > 0:
                 work_order = WorkOrderService.create_stock_replenishment(sale_line, shortfall)
             elif is_workshop(sale_line):
-                work_order = WorkOrderService.create_from_sale_line(sale_line)
+                work_order = WorkOrderService.create_from_sale_line(
+                    sale_line, files=(files_by_line or {}).get(sale_line.id)
+                )
 
             if work_order:
                 work_order.related_note = workflow.invoice
@@ -998,6 +1018,7 @@ class NoteCheckoutService:
             reason=validated_data.get("reason", ""),
             document_attachment=request.FILES.get("document_attachment"),
             created_by=request.user,
+            line_files=parse_line_files(request.FILES),
         )
 
     @staticmethod
@@ -1012,6 +1033,7 @@ class NoteCheckoutService:
         reason: str = "",
         document_attachment=None,
         created_by=None,
+        line_files=None,
     ) -> NoteWorkflow:
         """
         Internal: Handles the actual checkout transaction.
@@ -1063,7 +1085,8 @@ class NoteCheckoutService:
         from sales.models import SaleLine
 
         validated_items = []
-        for item in selected_items:
+        files_by_line: dict[int, dict] = {}  # supplemental SaleLine id -> its design files
+        for item_idx, item in enumerate(selected_items):
             product = Product.objects.get(id=item["product_id"])
             quantity = Decimal(str(item["quantity"]))
 
@@ -1120,6 +1143,8 @@ class NoteCheckoutService:
                         manufacturing_data=item.get("manufacturing_data") or None,
                     )
                     item_line_id = persistent_line.id
+                    if line_files and item_idx in line_files:
+                        files_by_line[persistent_line.id] = line_files[item_idx]
                     # ADR-0204: a supplemental line is a sale line like any other.
                     freeze_fulfillment_modes([persistent_line])
                     if is_stock(persistent_line):
@@ -1356,6 +1381,6 @@ class NoteCheckoutService:
         workflow.save()
 
         # Trigger production for Debit Notes
-        NoteCheckoutService._trigger_production_for_debit_note(workflow)
+        NoteCheckoutService._trigger_production_for_debit_note(workflow, files_by_line)
 
         return workflow

@@ -101,3 +101,35 @@ def test_stock_line_manufactures_only_the_shortfall(env, warehouse):
     assert Decimal(str(work_order.stage_data["quantity"])) == Decimal("3")
     assert work_order.related_note_id == workflow.invoice_id
     assert not workflow.invoice.sale_order.deliveries.exists()
+
+
+@pytest.mark.django_db
+def test_design_files_of_the_note_reach_the_work_order(env, warehouse):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from billing.note_checkout_service import parse_line_files
+
+    logo = SimpleUploadedFile("logo.png", b"png", content_type="image/png")
+    files = parse_line_files({"line_0_design_0": logo, "document_attachment": logo})
+    assert list(files) == [0] and files[0]["design"] == [logo]
+
+    product = _product(env, tracked=False)
+    NoteCheckoutService._process_full_checkout_internal(
+        original_invoice_id=env["invoice"].id,
+        note_type=ND,
+        selected_items=[
+            {
+                "product_id": product.id,
+                "quantity": 3,
+                "unit_price": 1000,
+                "tax_amount": 190,
+                "manufacturing_data": {**SPECS, "design_filenames": ["logo.png"]},
+            }
+        ],
+        registration_data={"document_number": "ND-F", "is_pending": True},
+        reason="test",
+        line_files=files,
+    )
+
+    work_order = WorkOrder.objects.get()
+    assert [a.original_filename for a in work_order.attachments.all()] == ["logo.png"]
