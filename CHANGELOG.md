@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.312](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.311...v0.4.312) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **billing:** la nota de débito sin bodega usa la predeterminada en vez de fallar con 500 ([bce47ae](https://github.com/Patricoaa/ERPGrafico/commit/bce47ae89accf17f3a14b0a07f7b51d908e6ee97))
+
 ### [0.4.311](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.310...v0.4.311) (2026-12-20)
 
 
