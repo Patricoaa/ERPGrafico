@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.310](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.309...v0.4.310) (2026-12-20)
+
+
+### ✨ Features
+
+* **notes:** los archivos de diseño del asistente de notas llegan a la OT ([#810](https://github.com/Patricoaa/ERPGrafico/issues/810)) ([a093e05](https://github.com/Patricoaa/ERPGrafico/commit/a093e053122fd960f57a5b58832b5459748a4f2a))
+
 ### [0.4.309](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.308...v0.4.309) (2026-12-20)
 
 
