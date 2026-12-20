@@ -87,7 +87,7 @@ class WorkOrderService:
 
         Raises ValidationError when:
           - require_manufacturable=True and product is not MANUFACTURABLE.
-          - product.requires_bom_validation is True (Express product missing BOM).
+          - product.requires_bom_validation is True (immediate-delivery product missing BOM).
         """
         if require_manufacturable and not product.strategy.requires_manufacturing_profile:
             raise ValidationError("El producto debe ser fabricable.")
@@ -95,7 +95,7 @@ class WorkOrderService:
         if product.requires_bom_validation:
             variant_hint = "esta variante" if product.parent_template else "este producto"
             raise ValidationError(
-                f"El producto '{product.name}' es Express y requiere un BOM asignado "
+                f"El producto '{product.name}' permite entrega inmediata y requiere un BOM asignado "
                 f"antes de crear una Orden de Trabajo. "
                 f"Por favor, asigne un BOM a {variant_hint}."
             )

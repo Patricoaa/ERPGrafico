@@ -493,10 +493,31 @@ class SalesService:
                 # If still no line, skip
                 continue
 
+            # A workshop line ships only what its finished OT made (ADR-0204).
+            if is_workshop(sale_line):
+                ots = sale_line.work_orders.exclude(status="CANCELLED")
+                if not ots.exists() or not all(ot.current_stage == "FINISHED" for ot in ots):
+                    raise ValidationError(
+                        f"No se puede despachar '{product.name}' porque su Orden de Trabajo "
+                        "aún no está finalizada."
+                    )
+                limit = produced_pending_limit(sale_line)
+                if limit is not None and quantity > limit:
+                    raise ValidationError(
+                        f"No se puede despachar más de lo fabricado de '{product.name}': {limit}."
+                    )
+
             # Check Availability
-            if product.strategy.tracks_inventory:
+            elif product.strategy.tracks_inventory:
                 # Simplified check: assumes base UoM for now
-                if product.qty_available < quantity:
+                available = product.qty_available
+                # The line's own reservation is not a reason to reject it.
+                if (
+                    order.status == SaleOrder.Status.CONFIRMED
+                    and order.delivery_status != SaleOrder.DeliveryStatus.DELIVERED
+                ):
+                    available += sale_line.quantity_pending
+                if available < quantity:
                     raise ValidationError(f"Stock insuficiente para {product.name} (Nota Débito).")
 
             uom = UoM.objects.filter(id=uom_id).first() if uom_id else sale_line.uom
@@ -1114,17 +1135,6 @@ class SalesService:
                     raise ValidationError(
                         f"No se pueden registrar devoluciones físicas para servicios ({product.name})."
                     )
-
-                # Rule: Debit Note restricted for manufacturable non-storable products
-                if note_type == Invoice.DTEType.NOTA_DEBITO:
-                    if (
-                        product.strategy.requires_manufacturing_profile
-                        and not product.track_inventory
-                    ):
-                        raise ValidationError(
-                            f"No se permite crear Nota de Débito para el producto fabricado '{product.name}' sin stock. "
-                            "Por favor, cree una nueva Orden de Venta en su lugar."
-                        )
 
                 # Rule: Validate quantity doesn't exceed delivered
                 # Find matching sale line to check delivered qty

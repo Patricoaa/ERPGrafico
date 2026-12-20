@@ -11,7 +11,6 @@ from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from billing.models import Invoice
 from billing.note_accounts import note_line_account
 from billing.note_workflow import NoteWorkflow
-from core.prefix_registry import EntityPrefix
 from inventory.models import Product, Warehouse
 from inventory.product_traits import is_deliverable
 from purchasing.return_services import PurchaseReturnService
@@ -699,57 +698,33 @@ class NoteCheckoutService:
     @staticmethod
     def _trigger_production_for_debit_note(workflow: NoteWorkflow):
         """
-        Triggers Work Order creation for workshop manufacturables in a Debit Note.
-        Products that allow immediate delivery get their OT at dispatch (confirm_delivery).
+        Creates the Work Orders of a Debit Note, following each line's fulfillment mode
+        (ADR-0204): workshop lines get their OT now, STOCK lines a replenishment OT for the
+        shortfall, quick lines get theirs at dispatch.
         """
         if workflow.is_credit_note or not workflow.sale_order:
             return
 
         from production.services import WorkOrderService
+        from sales.fulfillment import is_workshop
         from sales.models import SaleLine
 
         for item in workflow.selected_items:
-            product_id = item.get("product_id")
-            if not product_id:
+            line_id = item.get("line_id")
+            sale_line = SaleLine.objects.filter(id=line_id).first() if line_id else None
+            if not sale_line:
                 continue
 
-            product = Product.objects.get(id=product_id)
-            if not product.strategy.requires_manufacturing_profile:
-                continue
-
-            # Only workshop products: immediate-delivery ones get their OT at dispatch.
-            if not product.allows_immediate:
-                qty = Decimal(str(item.get("quantity", 0)))
-                if qty <= 0:
-                    continue
-
-                # Find or create SaleLine to anchor the OT
-                line_id = item.get("line_id")
-                sale_line = None
-                if line_id:
-                    sale_line = SaleLine.objects.filter(id=line_id).first()
-
-                if not sale_line:
-                    # Search by product or create new for supplemental
-                    sale_line = workflow.sale_order.lines.filter(product=product).first()
-
-                if not sale_line:
-                    sale_line = SaleLine.objects.create(
-                        order=workflow.sale_order,
-                        product=product,
-                        quantity=qty,
-                        unit_price=Decimal(str(item.get("unit_price", 0))),
-                        uom=product.uom,
-                        description=f"Adicional Nota Débito: {product.name}",
-                    )
-
+            work_order = None
+            shortfall = Decimal(str(item.get("stock_shortfall") or "0"))
+            if shortfall > 0:
+                work_order = WorkOrderService.create_stock_replenishment(sale_line, shortfall)
+            elif is_workshop(sale_line):
                 work_order = WorkOrderService.create_from_sale_line(sale_line)
-                if work_order:
-                    work_order.related_note = workflow.invoice
-                    work_order.save()
-                    print(
-                        f"DEBUG: Created ADVANCED {EntityPrefix.WORK_ORDER}-{work_order.number} for debit note {workflow.invoice.number}"
-                    )
+
+            if work_order:
+                work_order.related_note = workflow.invoice
+                work_order.save(update_fields=["related_note"])
 
     @staticmethod
     def _create_accounting_entry(
@@ -1084,6 +1059,7 @@ class NoteCheckoutService:
         is_sale = workflow.sale_order is not None
 
         from purchasing.models import PurchaseLine
+        from sales.fulfillment import freeze_fulfillment_modes, is_stock, is_workshop
         from sales.models import SaleLine
 
         validated_items = []
@@ -1121,10 +1097,18 @@ class NoteCheckoutService:
 
             # Create Persistent Line if it's a Debit Note (Supplemental)
             item_line_id = item.get("line_id")
+            waits_production = False
+            stock_shortfall = Decimal("0")
 
             if not workflow.is_credit_note:
                 # DEBIT NOTE: Always create a persistent isolated line for supplemental items
                 if is_sale:
+                    # Measured before the new line exists, so it does not count itself.
+                    available = (
+                        max(Decimal(product.qty_available), Decimal("0"))
+                        if product.track_inventory
+                        else Decimal("0")
+                    )
                     persistent_line = SaleLine.objects.create(
                         order=workflow.sale_order,
                         product=product,
@@ -1133,8 +1117,14 @@ class NoteCheckoutService:
                         uom=product.uom,
                         description=f"Adicional Nota Débito: {product.name}",
                         related_note=workflow.invoice,
+                        manufacturing_data=item.get("manufacturing_data") or None,
                     )
                     item_line_id = persistent_line.id
+                    # ADR-0204: a supplemental line is a sale line like any other.
+                    freeze_fulfillment_modes([persistent_line])
+                    if is_stock(persistent_line):
+                        stock_shortfall = max(quantity - available, Decimal("0"))
+                    waits_production = is_workshop(persistent_line) or stock_shortfall > 0
                 else:
                     persistent_line = PurchaseLine.objects.create(
                         order=workflow.purchase_order,
@@ -1157,6 +1147,8 @@ class NoteCheckoutService:
                     "line_net": str(line_net),
                     "line_tax": str(line_tax),
                     "creates_stock_move": creates_stock_move,
+                    "waits_production": waits_production,
+                    "stock_shortfall": str(stock_shortfall),
                     "reason": item.get("reason", ""),
                     "line_id": item_line_id,  # Replaced with persistent ID if supplemental
                 }
@@ -1229,6 +1221,9 @@ class NoteCheckoutService:
                             match = v_item
                             break
 
+                    if match and match.get("waits_production"):
+                        continue
+
                     if match:
                         if is_credit_note and not match.get("creates_stock_move", False):
                             raise ValidationError(
@@ -1255,7 +1250,8 @@ class NoteCheckoutService:
             else:
                 # IMMEDIATE: Move full quantity
                 for v_item in workflow.selected_items:
-                    if v_item.get("creates_stock_move"):
+                    # What still has to be made ships later, from the note's logistics.
+                    if v_item.get("creates_stock_move") and not v_item.get("waits_production"):
                         items_to_move.append(
                             {
                                 "product_id": v_item["product_id"],

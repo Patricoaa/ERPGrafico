@@ -75,3 +75,12 @@ Se descartó deducir la entrega inmediata solo de la LdM y del stock de componen
 5. **Analítica.** Las capacidades del producto (ADR-0144) cambian `express` por `immediate_delivery` y el segmento `MANUFACTURABLE_EXPRESS` por `MANUFACTURABLE_IMMEDIATE`. El rendimiento de fabricación ya no omite etapas y lead time de un producto que permite entrega inmediata: solo excluye las OT de líneas `QUICK`, que se cierran al momento. Las OT de taller del mismo producto sí cuentan.
 6. **Notas de débito.** Deciden con el permiso del producto: crean la OT al emitir la nota si el producto no permite entrega inmediata, y si no la crean al despachar. Se quitaron los `print` de depuración.
 
+
+## Enmienda (2026-12-20) — notas de débito y borrador del POS
+
+Reemplaza el punto 6 de la enmienda de fase 4.
+
+1. **La línea de una nota de débito es una línea de venta más.** Guarda los datos de fabricación del asistente y congela su `fulfillment_mode` al emitir la nota. `WORKSHOP` crea su OT; `STOCK` crea una OT de reposición solo por el faltante; `QUICK` la crea al despachar.
+2. **El despacho de la nota respeta el modo.** Lo que aún debe fabricarse no sale con la nota; `create_delivery_from_note` exige la OT finalizada en las líneas de taller.
+3. **Se quita la prohibición** de emitir notas de débito por fabricables sin inventario en `SalesService.create_note`.
+4. **El borrador del carrito no reserva contra su propia venta.** El checkout POS lo borra antes de confirmar, en la misma transacción.

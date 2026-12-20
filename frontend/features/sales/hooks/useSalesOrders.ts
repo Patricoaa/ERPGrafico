@@ -74,8 +74,11 @@ export function useSalesOrders({ filters, enabled = true }: { filters?: SaleOrde
     })
 
     const dispatchMutation = useMutation({
-        mutationFn: ({ orderId, payload }: { orderId: number, payload: { warehouse_id: number, delivery_date: string } }) =>
-            salesApi.dispatchOrder(orderId, payload),
+        mutationFn: ({ orderId, payload, idempotencyKey }: {
+            orderId: number,
+            payload: { warehouse_id: number, delivery_date: string },
+            idempotencyKey: string,
+        }) => salesApi.dispatchOrder(orderId, payload, idempotencyKey),
         onSuccess: () => {
             markLocalMutation()
             // dispatch cambia el delivery_status de la orden y crea movimientos

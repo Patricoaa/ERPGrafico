@@ -307,12 +307,12 @@ def test_task209_require_manufacturable_false_skips_type_check(storable_product)
 
 @pytest.mark.django_db
 def test_task209_express_product_without_bom_raises(manufacturable_product):
-    """Product with requires_bom_validation=True (mocked) must raise with 'Express' hint."""
+    """Product with requires_bom_validation=True (mocked) must raise with an immediate-delivery hint."""
     with patch.object(
         type(manufacturable_product),
         "requires_bom_validation",
         new_callable=PropertyMock,
         return_value=True,
     ):
-        with pytest.raises(ValidationError, match="Express"):
+        with pytest.raises(ValidationError, match="entrega inmediata"):
             WorkOrderService._validate_product_manufacturable(manufacturable_product)

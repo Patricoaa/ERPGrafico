@@ -109,32 +109,3 @@ def test_create_note_block_service_return(basic_setup):
             document_number="NC-TEST",
             return_items=[{"product_id": service.id, "quantity": 1}],
         )
-
-
-@pytest.mark.django_db
-def test_block_debit_note_for_non_storable_manufacturable(basic_setup):
-    uom = basic_setup["uom"]
-
-    mfg_product = Product.objects.create(
-        name="Mfg Product",
-        internal_code="MFG01",
-        product_type=Product.Type.MANUFACTURABLE,
-        uom=uom,
-        category=basic_setup["category"],
-        allows_immediate_delivery=True,  # Express: no rastrea inventario (no-storable)
-    )
-
-    order = SaleOrder.objects.create(customer=basic_setup["customer"])
-
-    # Try to create ND for non-storable mfg (should fail)
-    with pytest.raises(
-        ValidationError, match="No se permite crear Nota de Débito para el producto fabricado"
-    ):
-        SalesService.create_note(
-            order=order,
-            note_type=Invoice.DTEType.NOTA_DEBITO,
-            amount_net=Decimal("1000"),
-            amount_tax=Decimal("190"),
-            document_number="ND-TEST",
-            return_items=[{"product_id": mfg_product.id, "quantity": 1}],
-        )

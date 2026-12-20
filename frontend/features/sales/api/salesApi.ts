@@ -162,8 +162,14 @@ export const salesApi = {
     /**
      * Despacha (cierra logística) una orden de venta completa.
      */
-    dispatchOrder: async (orderId: number, payload: { warehouse_id: number, delivery_date: string }): Promise<void> => {
-        await api.post(`/sales/orders/${orderId}/dispatch/`, payload)
+    dispatchOrder: async (
+        orderId: number,
+        payload: { warehouse_id: number, delivery_date: string },
+        idempotencyKey: string,
+    ): Promise<void> => {
+        await api.post(`/sales/orders/${orderId}/dispatch/`, payload, {
+            headers: { 'Idempotency-Key': idempotencyKey },
+        })
     },
 
     /**

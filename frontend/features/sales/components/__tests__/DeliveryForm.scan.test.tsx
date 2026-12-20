@@ -96,3 +96,21 @@ describe("DeliveryForm con lector (ADR-0221)", () => {
         expect(tinta()).toHaveValue(0)
     })
 })
+
+describe("DeliveryForm: despacho completo", () => {
+    it("envía una Idempotency-Key, que el servidor exige en /dispatch/", async () => {
+        vi.clearAllMocks()
+        const { container } = render(
+            <DeliveryForm orderId={1} order={order} warehouses={[{ id: 7, name: "Bodega", code: "B" } as never]} />,
+            { wrapper },
+        )
+
+        fireEvent.submit(container.querySelector("form")!)
+
+        await waitFor(() => expect(m.dispatchOrder).toHaveBeenCalledWith({
+            orderId: 1,
+            payload: { warehouse_id: 7, delivery_date: "2026-12-14" },
+            idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown,
+        }))
+    })
+})
