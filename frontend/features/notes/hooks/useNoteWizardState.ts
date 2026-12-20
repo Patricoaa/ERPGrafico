@@ -326,7 +326,7 @@ export function useNoteWizardState({
             case 'manufacturing': {
                 const pending = lines.filter(
                     l =>
-                        l.productType === 'MANUFACTURABLE' &&
+                        l.noteQuantity > 0 && l.productType === 'MANUFACTURABLE' &&
                         (!l.allowsImmediateDelivery || !l.hasBom) &&
                         !l.manufacturingData,
                 )
