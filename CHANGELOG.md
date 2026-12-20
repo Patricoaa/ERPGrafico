@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.308](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.307...v0.4.308) (2026-12-20)
+
+
+### ✨ Features
+
+* **ui:** pulido por pantalla de tarjetas, formularios, pestañas de vista y foco ([f4c004c](https://github.com/Patricoaa/ERPGrafico/commit/f4c004c8677f9303ceeca33188c4cfd89b8739f4))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** riel colapsado por defecto y avatar alineado con los iconos ([e1b7c88](https://github.com/Patricoaa/ERPGrafico/commit/e1b7c881920d8fa6f55db8e0fde46e439a3bd554))
+
 ### [0.4.307](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.306...v0.4.307) (2026-12-20)
 
 
