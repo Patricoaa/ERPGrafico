@@ -25,7 +25,7 @@ describe("WorkspaceTools", () => {
     it("muestra Buscar, Calculadora y Bandeja en ese orden, sin separador inicial", () => {
         renderTools()
         const buttons = screen.getAllByRole("button").map(b => b.getAttribute("aria-label"))
-        expect(buttons).toEqual(["Buscar (Ctrl K)", "Calculadora de Costos", "Bandeja de entrada"])
+        expect(buttons).toEqual(["Buscar (Ctrl\u00a0K)", "Calculadora de Costos", "Bandeja de entrada"])
         const toolbar = screen.getByRole("toolbar", { name: "Herramientas" })
         expect(toolbar).toHaveClass("gap-0.5")
         expect(toolbar.className).not.toContain("border-l")
@@ -36,7 +36,7 @@ describe("WorkspaceTools", () => {
 
     it("cada herramienta abre su modal", () => {
         const { onSearchOpen, onCalculatorOpen, onInboxOpen } = renderTools()
-        fireEvent.click(screen.getByRole("button", { name: "Buscar (Ctrl K)" }))
+        fireEvent.click(screen.getByRole("button", { name: "Buscar (Ctrl\u00a0K)" }))
         fireEvent.click(screen.getByRole("button", { name: "Calculadora de Costos" }))
         fireEvent.click(screen.getByRole("button", { name: "Bandeja de entrada" }))
         expect(onSearchOpen).toHaveBeenCalledTimes(1)

@@ -257,10 +257,10 @@ describe("Collection embedded variant", () => {
 describe("Embedded header and record count", () => {
     it("drops the sticky header background only when embedded", () => {
         const { unmount } = render(<EmbeddedHarness rows={rows} />)
-        expect(screen.getAllByRole("rowgroup")[0].className).toContain("bg-background")
+        expect(screen.getAllByRole("rowgroup")[0].className).toContain("bg-muted")
         unmount()
         render(<EmbeddedHarness rows={rows} inOverlay />)
-        expect(screen.getAllByRole("rowgroup")[0].className).not.toContain("bg-background")
+        expect(screen.getAllByRole("rowgroup")[0].className).not.toContain("bg-muted")
     })
 
     it("shows the collection total in a sibling Section.Header inside Section.Scope", () => {

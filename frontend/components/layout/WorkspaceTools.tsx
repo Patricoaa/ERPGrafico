@@ -42,7 +42,7 @@ function ToolButton({ label, icon: Icon, onClick, badge, padded = false, expande
                 >
                     <Icon className="size-4" aria-hidden />
                     {badge !== undefined && badge > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-4xs font-medium text-destructive-foreground">
+                        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-2xs font-medium leading-none text-destructive-foreground">
                             {badge > 99 ? "99+" : badge}
                         </span>
                     )}
@@ -73,7 +73,7 @@ export function WorkspaceTools({ onSearchOpen, onCalculatorOpen, onInboxOpen, pe
                 aria-orientation="horizontal"
                 className={cn("flex shrink-0 items-center gap-0.5 self-center ml-1")}
             >
-                <ToolButton label="Buscar (Ctrl K)" icon={Search} onClick={onSearchOpen} />
+                <ToolButton label={"Buscar (Ctrl\u00a0K)"} icon={Search} onClick={onSearchOpen} />
                 <ToolButton label="Calculadora de Costos" icon={Calculator} onClick={onCalculatorOpen} padded />
                 <ToolButton label="Bandeja de entrada" icon={Inbox} badge={pendingTasksCount} onClick={onInboxOpen} padded />
                 {(settings || analytics) && <span className="mx-0.5 h-5 w-px bg-border/60" aria-hidden />}

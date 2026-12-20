@@ -132,15 +132,29 @@ interface EntityCardMediaProps {
 function EntityCardMedia({ icon: Icon, imageSrc, avatar, iconClassName, badge, footnote, footnoteIcon, className }: EntityCardMediaProps) {
     const { selectable, checked, onCheckedChange, isAnySelected, selectionLabel } = React.useContext(EntityCardSelectionContext)
     const badges = (typeof badge === "string" ? [badge] : badge ?? []).filter(Boolean)
+    // The tall strip is only for something worth looking at (photo, avatar). A generic icon sits
+    // in a compact row with the chips instead (ADR-0236).
+    const tall = Boolean(avatar || imageSrc)
     return (
-        <div className={cn("relative -mx-3 -mt-3 mb-1 flex h-20 items-center justify-center overflow-hidden rounded-t-sm", iconClassName ?? "bg-muted text-muted-foreground", className)}>
+        <div
+            data-media={tall ? "strip" : "row"}
+            className={cn(
+                "relative -mx-3 -mt-3 mb-1 flex overflow-hidden rounded-t-sm",
+                tall ? "h-20 items-center justify-center" : "min-h-8 items-center gap-1.5 px-3 pt-2",
+                tall ? iconClassName ?? "bg-muted text-muted-foreground" : "text-muted-foreground",
+                selectable && !tall && "pr-10",
+                className,
+            )}
+        >
             {avatar ?? (imageSrc ? (
                 <Image src={imageSrc} alt="" fill unoptimized={imageSrc.startsWith("data:")} className="object-cover" />
             ) : Icon ? (
-                <Icon className="size-6" aria-hidden />
+                <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-sm", iconClassName ?? "bg-muted")}>
+                    <Icon className="size-4" aria-hidden />
+                </span>
             ) : null)}
             {(badges.length > 0 || footnote) && (
-                <div data-media-chips className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-3rem)] flex-col items-start gap-1">
+                <div data-media-chips className={cn("flex items-start gap-1", tall ? "absolute left-2 top-2 z-10 max-w-[calc(100%-3rem)] flex-col" : "min-w-0 flex-wrap items-center")}>
                     {badges.map((text, index) => (
                         <Badge key={`${text}-${index}`} intent="neutral" size="xs" className="max-w-full truncate border border-border bg-background text-3xs font-normal">
                             {text}
@@ -398,8 +412,8 @@ interface EntityCardSkeletonProps {
     trailing?: boolean
     /** Header: slot centrado entre título y trailing */
     center?: boolean
-    /** Strip de media superior (EntityCard.Media) */
-    media?: boolean
+    /** Media superior (EntityCard.Media): `true` = franja alta (foto/avatar), `"row"` = fila compacta. */
+    media?: boolean | "row"
     /** Barra/rail lateral de estado (CardRail) */
     rail?: boolean | { side?: "left" | "right" }
     /** Sección Meta (pares label/valor bajo el header) */
@@ -431,7 +445,14 @@ function EntityCardSkeletonField() {
 }
 
 /** Media strip superior, espejo de EntityCard.Media. */
-function EntityCardSkeletonMedia() {
+function EntityCardSkeletonMedia({ tall = true }: { tall?: boolean }) {
+    if (!tall) {
+        return (
+            <div className="-mx-3 -mt-3 mb-1 flex min-h-8 items-center px-3 pt-2">
+                <Skeleton className="size-6 shrink-0 rounded-sm" />
+            </div>
+        )
+    }
     return (
         <div className="relative -mx-3 -mt-3 mb-1 flex h-20 items-center justify-center overflow-hidden rounded-t-sm bg-muted text-muted-foreground">
             <Skeleton className="size-10 shrink-0 rounded-sm" />
@@ -557,7 +578,7 @@ function EntityCardSkeleton({
     if (variant === "compact") {
         return (
             <EntityCardRoot variant="compact" rail={railNode} className={cn(className)}>
-                {media && <EntityCardSkeletonMedia />}
+                {media && <EntityCardSkeletonMedia tall={media !== "row"} />}
                 {showHeader && (
                     <EntityCardHeader
                         avatar={lead ? <Skeleton className="h-8 w-8 rounded-sm shrink-0" /> : undefined}
@@ -594,7 +615,7 @@ function EntityCardSkeleton({
     // ── Full: esqueleto completo con todas las secciones opcionales ──
     return (
         <EntityCardRoot rail={railNode} className={cn(className)}>
-            {media && <EntityCardSkeletonMedia />}
+            {media && <EntityCardSkeletonMedia tall={media !== "row"} />}
             {showHeader && (
                 <EntityCardHeader
                     avatar={lead ? <Skeleton className="h-8 w-8 rounded-md shrink-0" /> : undefined}

@@ -3,6 +3,7 @@
 import React, { useMemo, useState, lazy, Suspense } from "react"
 import { AnalyticsPanelContent, EmptyState, SkeletonShell, type Granularity } from '@/components/shared'
 import { Button } from "@/components/ui/button"
+import Link from "next/link"
 import {
     Collection,
     
@@ -161,6 +162,8 @@ function SaleOrderCollectionBody({ selection, withActions, view, onViewChange }:
                     card={saleOrderViews.card}
                     emptyTitle="Aún no hay órdenes de venta"
                     emptyDescription="Crea una orden de venta o regístrala desde el punto de venta."
+                    // Inside the POS modal the user is already at the till.
+                    emptyAction={!withActions ? undefined : <Button asChild size="sm"><Link href="/sales/pos/cajas">Ir al punto de venta</Link></Button>}
                     onResetFilters={query.search.clearAll}
                 />
                 <Collection.Analytics>

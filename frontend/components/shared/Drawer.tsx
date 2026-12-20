@@ -161,6 +161,7 @@ export function Drawer({
 
     // Resizing logic
     const isResizing = useRef(false)
+    const titleRef = useRef<HTMLHeadingElement>(null)
 
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
         if (!resizable) return
@@ -302,6 +303,13 @@ export function Drawer({
             <SheetContent
                 id={contentId}
                 onInteractOutside={keepOpenForOverlays}
+                // Initial focus on the title, not on the first header button (its tooltip popped up
+                // on open). A field with `autoFocus` keeps the focus: Radix does not fire this then.
+                onOpenAutoFocus={(event) => {
+                    if (!titleRef.current) return
+                    event.preventDefault()
+                    titleRef.current.focus({ preventScroll: true })
+                }}
                 side={side}
                 hideOverlay={!finalShowOverlay}
                 isPlainOverlay={!finalModal}
@@ -383,7 +391,7 @@ export function Drawer({
                         <PanelHeader
                             icon={iconElement}
                             title={
-                                <SheetTitle className={cn("text-base font-black tracking-tight text-foreground leading-none", titleClassName)}>
+                                <SheetTitle ref={titleRef} tabIndex={-1} className={cn("text-base font-black tracking-tight text-foreground leading-none outline-none", titleClassName)}>
                                     {title}
                                 </SheetTitle>
                             }

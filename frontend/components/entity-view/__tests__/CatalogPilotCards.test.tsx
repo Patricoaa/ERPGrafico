@@ -358,7 +358,8 @@ describe("Catalog card pilot (ADR-0097)", () => {
         expect(group).toHaveTextContent("Ventas")
         expect(group).toHaveTextContent("Miembros")
         expect(group).toHaveTextContent("5")
-        expect(group.querySelector(".h-20")).not.toBeNull()
+        // No photo or avatar: compact icon row instead of the tall strip (ADR-0236).
+        expect(group.querySelector('[data-media="row"]')).not.toBeNull()
         expect(group.querySelector('[aria-hidden="true"].w-14')).toBeNull()
     })
 })

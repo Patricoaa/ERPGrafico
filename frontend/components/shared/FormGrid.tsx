@@ -11,17 +11,17 @@ export type FormGridColumns = 4 | 12
 /*
  * Las clases se escriben completas: Tailwind solo genera lo que ve literal en el código.
  *
- * Grilla de 4 columnas, por ancho del contenedor (no del viewport): 1 columna bajo @xs, 2 bajo @md, 4 desde @md.
+ * Grilla de 4 columnas, por ancho del contenedor (no del viewport): 1 columna bajo 22rem, 2 bajo @md, 4 desde @md.
  *   span a 2 columnas = ceil(span / 2); a 1 columna todo es ancho completo.
  * Grilla de 12 columnas: 4 columnas bajo @3xl y 12 desde @3xl.
  *   span a 4 columnas = ceil(span / 3).
  */
 const ITEM_4: Record<1 | 2 | 3 | 4 | "full", string> = {
-    1: "col-span-1 @xs:col-span-1 @md:col-span-1",
-    2: "col-span-1 @xs:col-span-1 @md:col-span-2",
-    3: "col-span-1 @xs:col-span-2 @md:col-span-3",
-    4: "col-span-1 @xs:col-span-2 @md:col-span-4",
-    full: "col-span-1 @xs:col-span-2 @md:col-span-4",
+    1: "col-span-1 @[22rem]:col-span-1 @md:col-span-1",
+    2: "col-span-1 @[22rem]:col-span-1 @md:col-span-2",
+    3: "col-span-1 @[22rem]:col-span-2 @md:col-span-3",
+    4: "col-span-1 @[22rem]:col-span-2 @md:col-span-4",
+    full: "col-span-1 @[22rem]:col-span-2 @md:col-span-4",
 }
 
 const ITEM_12: Record<FormSpan12, string> = {
@@ -40,7 +40,7 @@ const ITEM_12: Record<FormSpan12, string> = {
     full: "col-span-4 @3xl:col-span-12",
 }
 
-const GRID_4 = "grid min-w-0 grid-cols-1 gap-form-field @xs:grid-cols-2 @md:grid-cols-4"
+const GRID_4 = "grid min-w-0 grid-cols-1 gap-form-field @[22rem]:grid-cols-2 @md:grid-cols-4"
 const GRID_12 = "grid min-w-0 grid-cols-4 gap-form-field @3xl:grid-cols-12"
 
 /** Clases de un `FormGrid.Item`. Un `span` que no cabe en la grilla se trata como ancho completo. */

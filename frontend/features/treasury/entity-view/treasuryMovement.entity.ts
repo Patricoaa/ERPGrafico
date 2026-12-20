@@ -85,7 +85,8 @@ export const treasuryMovementViews = treasuryMovementEntity.views({
             status: (m) => {
                 if (m.payment_method === "WRITE_OFF") return "CANCELLED"
                 if (m.movement_type === "INBOUND") return "SUCCESS"
-                if (m.movement_type === "OUTBOUND") return "DESTRUCTIVE"
+                // Direction is the icon's job: red is kept for exceptions, not for every outflow.
+                if (m.movement_type === "OUTBOUND") return "NEUTRAL"
                 if (m.movement_type === "TRANSFER") return "PRIMARY"
                 return "WARNING"
             },
@@ -96,7 +97,7 @@ export const treasuryMovementViews = treasuryMovementEntity.views({
         meta: ["accounts"],
         media: {
             iconFor: (m) => resolveTreasuryMovementIcon(m).icon,
-            tone: (m) => (m.payment_method === "WRITE_OFF" ? "muted" : m.movement_type === "INBOUND" ? "success" : m.movement_type === "OUTBOUND" ? "destructive" : m.movement_type === "TRANSFER" ? "primary" : "warning"),
+            tone: (m) => (m.payment_method === "WRITE_OFF" ? "muted" : m.movement_type === "INBOUND" ? "success" : m.movement_type === "OUTBOUND" ? "default" : m.movement_type === "TRANSFER" ? "primary" : "warning"),
         },
     },
 })
