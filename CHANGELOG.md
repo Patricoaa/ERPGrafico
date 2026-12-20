@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.311](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.310...v0.4.311) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **notes:** el paso de fabricación de la nota reconoce las líneas fabricables ([74b528b](https://github.com/Patricoaa/ERPGrafico/commit/74b528b5c855bdcfc4c1610efad7ab2b7152d172))
+
 ### [0.4.310](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.309...v0.4.310) (2026-12-20)
 
 
