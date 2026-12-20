@@ -77,6 +77,8 @@ Una vista puede montar su propio `<PageHeader>` (p. ej. para `titleActions`) **s
 
 > **ADR-0233:** activa = `bg-card` + línea superior `primary`; inactivas sin caja, con separadores; texto `nombre · código`; las de documento miden `min-w-28` como mínimo y, si no caben, un menú las lista. Bajo `md` la tira es un selector único.
 
+> **ADR-0234:** las fichas con `presentation: 'modal'` (hoy la OT) son la excepción: se abren como modal, sin pestaña y sin cierre por clic fuera; al abrir otro documento desde ellas se ocultan y reaparecen al cerrarlo.
+
 > **ADR-0152:** las filas de una lista abren **una pestaña por registro** (`openEntity`, varias por entidad, títulos repetidos con ` (2)`); la pestaña de lista ya no es «la fila explorada» y `?selected` es solo enlace profundo.
 
 ### 2.2 Sub-vistas de módulo en el riel (caso Tesorería / Centro de Bancos)

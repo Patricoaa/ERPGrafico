@@ -16,6 +16,8 @@ export interface EntityMetadata {
   shortTemplate?: string;
   /** Página de fondo del tipo: la lista donde vive y sobre la que se abre su pestaña (ADR-0168). */
   listUrl: string;
+  /** `modal`: la ficha se abre sobre el espacio de trabajo y no ocupa pestaña (ADR-0234). */
+  presentation?: 'modal';
   /** True if the entity title is feminine (e.g. "la cuenta", "la nota") — affects prefix: "Nueva" vs "Nuevo" */
   feminine?: boolean;
     /** Default drawer subtitle / description for this entity */
@@ -304,6 +306,7 @@ const REGISTRY = {
     listUrl: '/production/orders',
     partnerField: 'name',
     workflowType: 'order',
+    presentation: 'modal',
   },
   'production.bom': {
     label: 'production.bom',

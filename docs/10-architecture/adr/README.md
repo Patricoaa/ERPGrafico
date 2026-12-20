@@ -292,5 +292,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0231](0231-modal-3xl.md) | Tamaño `3xl` de modal | Proposed |
 | [0232](0232-escala-superficies-oscuro-y-foco.md) | Escala de superficies del modo oscuro y anillo de foco opaco | Proposed |
 | [0233](0233-estados-y-nombres-de-pestanas.md) | Estados, nombres y desbordamiento de las pestañas de trabajo | Proposed |
+| [0234](0234-ot-modal-sin-pestana.md) | La OT es un modal y no ocupa pestaña | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

@@ -661,6 +661,8 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
         open={open}
         onOpenChange={handleOpenChange}
         asDialog
+        // Un clic en el fondo no la cierra: se sale con ✕ o Esc (ADR-0234).
+        onInteractOutside={(event) => event.preventDefault()}
         size="3xl"
         footerClassName="border-t border-border"
         // Altura fija: el modal no salta entre pasos y la grilla de productos tiene con qué medirse.

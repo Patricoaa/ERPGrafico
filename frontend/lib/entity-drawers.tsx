@@ -85,7 +85,7 @@ function PayrollDrawerEntry({ id, open, onOpenChange }: { id: number; open: bool
     )
 }
 
-/** OT como pestaña (ADR-0152): guardar no cierra la pestaña, solo refresca la lista. */
+/** OT como modal (ADR-0234): guardar no la cierra, solo refresca la lista. */
 function WorkOrderDrawerEntry({ id, open, onOpenChange }: { id: number; open: boolean; onOpenChange: (open: boolean) => void }) {
     const queryClient = useQueryClient()
     return (
