@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.314](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.313...v0.4.314) (2026-12-21)
+
+
+### 🐛 Bug Fixes
+
+* **billing:** las notas y los pagos envían multipart para no perder los archivos ([8da27cd](https://github.com/Patricoaa/ERPGrafico/commit/8da27cd2d4a71081701dbd14cb0a5080f9048c9d))
+
 ### [0.4.313](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.312...v0.4.313) (2026-12-20)
 
 
