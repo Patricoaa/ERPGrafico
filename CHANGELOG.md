@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.321](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.320...v0.4.321) (2026-12-21)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0237 productos equivalentes por línea de LdM ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([ae25273](https://github.com/Patricoaa/ERPGrafico/commit/ae252736766861cdf06274b69c16a47a91620096))
+
+
+### ✨ Features
+
+* **production:** retira el listado propio de LdM ([#823](https://github.com/Patricoaa/ERPGrafico/issues/823)) ([d1a9667](https://github.com/Patricoaa/ERPGrafico/commit/d1a96671c29c500c0ce924e6d4756ffeb1134971))
+
+
+### ⚙️ Refactors
+
+* **production:** retira bom.entity, ya sin pantalla que la use ([#823](https://github.com/Patricoaa/ERPGrafico/issues/823)) ([353b1ae](https://github.com/Patricoaa/ERPGrafico/commit/353b1ae77211a70a3cf55a1b03a48de4aa203fa7))
+
+
+### 🐛 Bug Fixes
+
+* **production:** list_url de production.bom apunta al catálogo ([#823](https://github.com/Patricoaa/ERPGrafico/issues/823)) ([6ac9373](https://github.com/Patricoaa/ERPGrafico/commit/6ac9373f2c733fb4ee02cd313edd50e5f6d0e2b0))
+
 ### [0.4.320](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.319...v0.4.320) (2026-12-21)
 
 
