@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.315](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.314...v0.4.315) (2026-12-21)
+
+
+### ✨ Features
+
+* **notes:** el paso de logística ofrece elegir bodega cuando hay más de una ([c048784](https://github.com/Patricoaa/ERPGrafico/commit/c0487843425fa2695954e5f4639b9a870f72ee09))
+
 ### [0.4.314](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.313...v0.4.314) (2026-12-21)
 
 
