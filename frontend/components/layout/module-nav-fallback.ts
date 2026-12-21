@@ -46,15 +46,6 @@ const LOCAL_TABS: Record<string, NavTabConfig[]> = {
             headerDescription: "Planificación y seguimiento de procesos fabriles.",
             metadataTitle: "Órdenes de Trabajo | ERPGrafico",
         },
-        {
-            value: "boms",
-            label: "Listas de Materiales",
-            href: "/production/boms",
-            iconName: "layers",
-            headerTitle: "Listas de Materiales",
-            headerDescription: "Estructuras de productos, componentes y costos de fabricación.",
-            metadataTitle: "Listas de Materiales | ERPGrafico",
-        },
     ],
 }
 

@@ -1,6 +1,5 @@
 export * from './BOMDrawer';
 export * from './BOMRecordDrawer';
-export * from './BOMClientView';
 export * from './MaterialAssignmentTabs';
 export * from './WizardProcessSidebar';
 export * from './ProductionStepsSidebar';

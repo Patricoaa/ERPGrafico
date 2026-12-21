@@ -171,6 +171,7 @@ export const productEntity = defineEntity<Product>()((f) => ({
         views: [
             { id: "all", label: "Todos" },
             { id: "for-sale", label: "Para venta", filters: { availability: ["sale"] } },
+            { id: "manufacturable", label: "Fabricables", filters: { product_type: "MANUFACTURABLE" } },
             { id: "for-purchase", label: "Para compra", filters: { availability: ["purchase"] } },
             { id: "archived", label: "Archivados", filters: { is_active: "false" } },
         ],
