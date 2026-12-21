@@ -34,8 +34,9 @@ def _on_hand(product_ids: list[int]) -> dict[int, float]:
 
 def _reserved(product_ids: list[int]) -> dict[int, float]:
     """Comprometido por producto con las mismas fuentes que ``Product.get_qty_reserved``, en consultas agregadas."""
-    from production.models import WorkOrder, WorkOrderMaterial
     from sales.models import DraftCart, SaleLine, SaleOrder
+
+    from .reservations import open_ot_reservations
 
     reserved: dict[int, float] = defaultdict(float)
     for row in (
@@ -56,14 +57,8 @@ def _reserved(product_ids: list[int]) -> dict[int, float]:
             if product_id in wanted:
                 reserved[product_id] += float(item.get("quantity", 0) or 0)
 
-    for row in (
-        WorkOrderMaterial.objects.filter(
-            component_id__in=product_ids,
-            work_order__status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.IN_PROGRESS],
-            quantity_planned__gt=F("quantity_consumed"),
-        ).values("component_id").annotate(qty=Sum(F("quantity_planned") - F("quantity_consumed")))
-    ):
-        reserved[row["component_id"]] += float(row["qty"] or 0)
+    for component_id, remaining in open_ot_reservations(product_ids).items():
+        reserved[component_id] += float(remaining)
     return reserved
 
 

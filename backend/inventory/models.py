@@ -964,8 +964,9 @@ class Product(models.Model):
         if not exclude_draft_id and hasattr(self, "annotated_qty_reserved"):
             return self.annotated_qty_reserved
 
-        from production.models import WorkOrder, WorkOrderMaterial
         from sales.models import DraftCart, SaleLine, SaleOrder
+
+        from .reservations import open_ot_reservations
 
         total_reserved = Decimal("0.0")
 
@@ -993,15 +994,8 @@ class Product(models.Model):
                     if item_p_id and int(item_p_id) == self.id:
                         total_reserved += Decimal(str(item.get("quantity", 0)))
 
-        # 3. Work Orders
-        pending_ot_materials = WorkOrderMaterial.objects.filter(
-            component=self,
-            work_order__status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.IN_PROGRESS],
-        )
-        for material in pending_ot_materials:
-            remaining = material.quantity_planned - material.quantity_consumed
-            if remaining > 0:
-                total_reserved += remaining
+        # 3. Work Orders (converted to this product's base unit)
+        total_reserved += open_ot_reservations([self.id]).get(self.id, Decimal("0.0"))
 
         return total_reserved
 

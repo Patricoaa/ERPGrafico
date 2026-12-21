@@ -1389,8 +1389,9 @@ class ProductService:
 
         from decimal import Decimal
 
-        from production.models import WorkOrder, WorkOrderMaterial
         from sales.models import DraftCart, SaleLine, SaleOrder
+
+        from .reservations import open_ot_reservations
 
         product_ids = [p.id for p in products]
         reserved_map = {p.id: Decimal("0.0") for p in products}
@@ -1414,14 +1415,8 @@ class ProductService:
                         reserved_map[int(item_p_id)] += Decimal(str(item.get("quantity", 0)))
 
         # 3. Work Orders
-        pending_ot_materials = WorkOrderMaterial.objects.filter(
-            component_id__in=product_ids,
-            work_order__status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.IN_PROGRESS],
-        )
-        for material in pending_ot_materials:
-            remaining = material.quantity_planned - material.quantity_consumed
-            if remaining > 0:
-                reserved_map[material.component_id] += remaining
+        for component_id, remaining in open_ot_reservations(product_ids).items():
+            reserved_map[component_id] += remaining
 
         # Inject into products
         for p in products:
