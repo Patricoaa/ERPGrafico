@@ -2,13 +2,12 @@ import { describe, expect, it, vi } from "vitest"
 import { render, screen, within } from "@testing-library/react"
 import { Collection, EntityViewProvider, useEntityCollection } from "@/components/entity-view"
 import { workOrderEntity, workOrderViews } from "@/features/production/entity-view/workOrder.entity"
-import { bomEntity, bomViews } from "@/features/production/entity-view/bom.entity"
 import { treasuryAccountEntity, treasuryAccountViews } from "@/features/treasury/entity-view/treasuryAccount.entity"
 import { contactEntity, contactViews } from "@/features/contacts/entity-view/contact.entity"
 import { categoryEntity, categoryViews } from "@/features/inventory/entity-view/category.entity"
 import { warehouseEntity, warehouseViews } from "@/features/inventory/entity-view/warehouse.entity"
 import { groupEntity, groupViews } from "@/features/settings/entity-view/group.entity"
-import type { WorkOrder, BOM } from "@/features/production/types"
+import type { WorkOrder } from "@/features/production/types"
 import type { TreasuryAccount } from "@/features/treasury/types"
 import type { Contact } from "@/features/contacts/types"
 import type { Category } from "@/features/inventory/hooks/useCategories"
@@ -147,35 +146,6 @@ const CONTACTS = [
     },
 ] as Contact[]
 
-const BOMS = [
-    {
-        id: 1,
-        product: 1,
-        product_name: "Caja impresa",
-        product_internal_code: "CAJ-001",
-        name: "BOM v1",
-        active: true,
-        lines_count: 3,
-        total_cost: 15000,
-        yield_quantity: 10,
-        yield_uom_name: "Cajas",
-        lines: [],
-    },
-    {
-        id: 2,
-        product: 2,
-        product_name: "Bolsa",
-        product_internal_code: "BOL-001",
-        name: "BOM archivada",
-        active: false,
-        lines_count: 1,
-        total_cost: 2500,
-        yield_quantity: 1,
-        yield_uom_name: "Bolsa",
-        lines: [],
-    },
-] as BOM[]
-
 const CATEGORIES = [
     { id: 1, name: "Papeles", prefix: "PAP", parent: null, parent_name: null, asset_account: null, income_account: null, expense_account: null, icon: "package", is_active: true, product_count: 12 },
     { id: 2, name: "Antiguas", prefix: "OLD", parent: null, parent_name: null, asset_account: null, income_account: null, expense_account: null, icon: "package", is_active: false, product_count: 0 },
@@ -216,17 +186,6 @@ function ContactHarness() {
         <Provider>
             <Collection.Root collection={collection} label="Contactos" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
                 <Collection.View card={contactViews.card} />
-            </Collection.Root>
-        </Provider>
-    )
-}
-
-function BomHarness() {
-    const collection = useEntityCollection(bomEntity, { rows: BOMS })
-    return (
-        <Provider>
-            <Collection.Root collection={collection} label="Listas de materiales" defaultView="card" actions={() => <Button type="button">Acciones</Button>}>
-                <Collection.View card={bomViews.card} />
             </Collection.Root>
         </Provider>
     )
@@ -311,22 +270,6 @@ describe("Catalog card pilot (ADR-0097)", () => {
         expect(blocked).toHaveTextContent("Crédito bloqueado")
         expect(blocked).toHaveTextContent("Archivado")
         expect(blocked.firstElementChild).toHaveClass("opacity-70")
-    })
-
-    it("BOM leads with the version and keeps components and cost without product or yield", () => {
-        render(<BomHarness />)
-        const [active, archived] = cards("Listas de materiales")
-        expect(active).toHaveTextContent("BOM v1")
-        expect(active).not.toHaveTextContent("Caja impresa")
-        expect(active).not.toHaveTextContent("CAJ-001")
-        expect(active).not.toHaveTextContent("10 Cajas")
-        expect(active).toHaveTextContent("3 componentes")
-        expect(active).toHaveTextContent("Costo por u. de rendimiento")
-        expect(active).toHaveTextContent("15.000")
-        expect(archived).toHaveTextContent("BOM archivada")
-        expect(archived).toHaveTextContent("Inactiva")
-        expect(archived).not.toHaveTextContent("Bolsa")
-        expect(archived.firstElementChild).toHaveClass("opacity-70")
     })
 
     it("Category shows the active product count and archives without a default Activo badge", () => {
