@@ -5,6 +5,9 @@ import type { Page } from '@/lib/pagination'
 import type { Invoice, InvoiceFilters, AnnulInvoicePayload, InvoiceableLinesParams, InvoiceableOrder, InvoiceFromLinesPayload } from '../types'
 import { invoiceableOrderSchema } from '../types'
 
+/** The client defaults to JSON, where axios flattens a `FormData` and drops its files. */
+const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } }
+
 const INVOICE_FILTERS = ['status', 'dte_type', 'contact', 'date_from', 'date_to', 'total_min', 'total_max', 'number', 'partner_name', 'search', 'payment_status', 'ordering'] as const
 
 /** List params of the invoices of one side (`mode`, default sale): shared by the rows and their groups. */
@@ -119,11 +122,11 @@ export const billingApi = {
     },
 
     createPayment: async (formData: FormData): Promise<void> => {
-        await api.post('/treasury/payments/', formData)
+        await api.post('/treasury/payments/', formData, MULTIPART)
     },
 
     noteWorkflowCheckout: async (formData: FormData): Promise<void> => {
-        await api.post('/billing/note-workflows/checkout/', formData)
+        await api.post('/billing/note-workflows/checkout/', formData, MULTIPART)
     },
 
     completeNoteWorkflow: async (id: number): Promise<Record<string, unknown>> => {
