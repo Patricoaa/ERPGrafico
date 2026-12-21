@@ -57,6 +57,7 @@ export function ProductionStepsSidebar({
                     showCounter={false}
                     listClassName="px-2 pt-1 space-y-1.5"
                     collapsed={collapsed}
+                    onToggleCollapsed={onToggleCollapsed}
                     headerNote={headerNote}
                 />
             </DrawerResizableRail>

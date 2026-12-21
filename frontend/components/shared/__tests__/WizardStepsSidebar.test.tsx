@@ -346,4 +346,25 @@ describe("WizardStepsSidebar — status board rail", () => {
         )
         expect(screen.getByText("Orden cancelada · solo lectura")).toBeInTheDocument()
     })
+
+    it("puts the collapse toggle at the foot of the rail, not in the header", () => {
+        const { container } = render(
+            <WizardStepsSidebar title="Proceso" currentStep={1} steps={baseSteps} onToggleCollapsed={vi.fn()} />,
+        )
+        const toggle = screen.getByRole("button", { name: "Colapsar etapas" })
+
+        expect(container.querySelector("[data-rail-footer]")).toContainElement(toggle)
+        expect(container.querySelector("[data-rail-header]")).not.toContainElement(toggle)
+        expect(toggle).toHaveTextContent("Contraer etapas")
+    })
+
+    it("keeps the toggle at the foot, icon only, when collapsed", () => {
+        const { container } = render(
+            <WizardStepsSidebar title="Proceso" currentStep={1} steps={baseSteps} collapsed onToggleCollapsed={vi.fn()} />,
+        )
+        const toggle = screen.getByRole("button", { name: "Expandir etapas" })
+
+        expect(container.querySelector("[data-rail-footer]")).toContainElement(toggle)
+        expect(toggle).not.toHaveTextContent("Contraer etapas")
+    })
 })
