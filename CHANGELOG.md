@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.317](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.316...v0.4.317) (2026-12-21)
+
+
+### 🚀 Maintenance
+
+* **deps:** bump rapidfuzz from 3.14.7 to 4.0.1 in /backend ([46862c3](https://github.com/Patricoaa/ERPGrafico/commit/46862c37ec5a164dfdcada5dfdd96119587fd662))
+
 ### [0.4.316](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.315...v0.4.316) (2026-12-21)
 
 
