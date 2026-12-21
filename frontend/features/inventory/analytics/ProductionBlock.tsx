@@ -135,7 +135,7 @@ function ProductionBody({ data }: { data: ProductProductionAnalysis }) {
             case "used_in":
                 return section("Productos que lo usan", `Productos que lo usan: margen si sube ${input?.used_in.increase_pct ?? 0} %`, (
                     <Collection.Root collection={usedInCollection}>
-                        <Collection.View frame="card" table={inputUsedInViews.table} emptyTitle="Sin productos" emptyDescription="Ninguna BOM activa usa este insumo." />
+                        <Collection.View frame="card" table={inputUsedInViews.table} emptyTitle="Sin productos" emptyDescription="Ninguna LdM vigente usa este insumo." />
                     </Collection.Root>
                 ))
         }

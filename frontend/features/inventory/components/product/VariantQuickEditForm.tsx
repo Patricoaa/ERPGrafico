@@ -204,7 +204,7 @@ export function VariantQuickEditForm({
                       <div className="min-w-0">
                         <p className="text-xs font-bold truncate">{bom.name || `LDM #${bom.id}`}</p>
                         <span className="text-3xs text-muted-foreground">
-                          {bom.active ? "Activa" : "Inactiva"} · Rend.&nbsp;{bom.yield_quantity ?? 1}
+                          {bom.active ? "Vigente" : "No vigente"} · Rend.&nbsp;{bom.yield_quantity ?? 1}
                         </span>
                       </div>
                     </div>
