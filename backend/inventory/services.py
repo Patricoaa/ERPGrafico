@@ -1231,7 +1231,8 @@ class ProductService:
         The serializer must extract all nested/M2M fields before calling this method,
         passing them as part of ``validated_data``.
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         boms_data = validated_data.pop("boms", [])
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", [])
@@ -1254,9 +1255,7 @@ class ProductService:
         for bom_data in boms_data:
             lines_data = bom_data.pop("lines", [])
             bom = BillOfMaterials.objects.create(product=product, **bom_data)
-            for line_data in lines_data:
-                line_data.pop("id", None)
-                BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+            BillOfMaterialsService.create_lines(bom, lines_data)
 
         if variant_generation_selection:
             if not product.has_variants:
@@ -1280,7 +1279,8 @@ class ProductService:
         - Pricing rules upsert (`pricing`, ADR-0163)
         - Inline variant_updates (only `pricing` per variant)
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         boms_data = validated_data.pop("boms", None)
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", None)
@@ -1350,15 +1350,10 @@ class ProductService:
                     for attr, value in bom_item.items():
                         setattr(bom, attr, value)
                     bom.save()
-                    bom.lines.all().delete()
-                    for line_data in lines_data:
-                        line_data.pop("id", None)
-                        BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+                    BillOfMaterialsService.replace_lines(bom, lines_data)
                 else:
                     bom = BillOfMaterials.objects.create(product=instance, **bom_item)
-                    for line_data in lines_data:
-                        line_data.pop("id", None)
-                        BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+                    BillOfMaterialsService.create_lines(bom, lines_data)
 
         # Inline variant updates: en esta fase solo `id` + `pricing` (#276). El resto de claves
         # (code, has_bom, product_type, sale_uom, copy_bom_from, precios viejos) se ignora.
@@ -1852,7 +1847,8 @@ class ProductService:
         Clones the active BOM from a template product onto the specified variants
         (or all active variants if variant_ids is empty).
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         source_bom = template.boms.filter(active=True).first()
         if not source_bom:
@@ -1875,17 +1871,7 @@ class ProductService:
                 yield_quantity=source_bom.yield_quantity,
                 yield_uom=source_bom.yield_uom,
             )
-            for line in source_bom.lines.all():
-                BillOfMaterialsLine.objects.create(
-                    bom=new_bom,
-                    component=line.component,
-                    quantity=line.quantity,
-                    uom=line.uom,
-                    is_outsourced=line.is_outsourced,
-                    supplier=line.supplier,
-                    unit_price=line.unit_price,
-                    document_type=line.document_type,
-                )
+            BillOfMaterialsService.clone_lines(source_bom, new_bom)
             variant.has_bom = True
             variant.product_type = Product.Type.MANUFACTURABLE
             variant.save(update_fields=["has_bom", "product_type"])
