@@ -24,7 +24,7 @@ interface MaterialAssignmentStepProps {
 export function MaterialAssignmentStep({
   order, isViewingCurrentStage, onMaterialSaved, onMaterialDeleted, headerActions,
 }: MaterialAssignmentStepProps) {
-  const { addMaterial, updateMaterial, removeMaterial, isAddingMaterial } = useWorkOrderMutations(
+  const { addMaterial, updateMaterial, removeMaterial } = useWorkOrderMutations(
     order.id,
     { onSuccess: onMaterialSaved }
   )
@@ -81,7 +81,6 @@ export function MaterialAssignmentStep({
           kind="material"
           rows={rows}
           editable={isViewingCurrentStage}
-          saving={isAddingMaterial}
           showStock
           excludeProductId={order.main_product_id}
           repeatedWarning={(productId) => stockMaterials.some((m) => String(m.component) === productId)

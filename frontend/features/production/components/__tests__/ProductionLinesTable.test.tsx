@@ -38,22 +38,63 @@ function renderTable(onSave = vi.fn()) {
 
 const quantity = () => screen.getByDisplayValue("1")
 
+/** Focus leaving the row: the table waits a moment for a selector to hand focus back. */
+const leaveRow = () => fireEvent.blur(quantity())
+
 describe("ProductionLinesTable", () => {
-    it("saves the net price as typed", async () => {
+    it("has no confirm or cancel buttons on the line being edited", () => {
+        renderTable()
+
+        expect(screen.queryByRole("button", { name: "Guardar línea" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull()
+    })
+
+    it("saves the net price as typed when the row is left", async () => {
         const onSave = renderTable()
         expect(quantity()).toBeInTheDocument()
 
-        fireEvent.click(screen.getByRole("button", { name: "Guardar línea" }))
+        leaveRow()
 
         await waitFor(() => expect(onSave).toHaveBeenCalled())
         expect(onSave.mock.calls[0]).toMatchObject([{ netPrice: "1218", qty: "1" }, "4"])
     })
 
-    it("rejects a third decimal on the quantity", async () => {
+    it("saves on Enter in a number field", async () => {
         const onSave = renderTable()
-        fireEvent.change(quantity(), { target: { value: "1.255" } })
 
-        fireEvent.click(screen.getByRole("button", { name: "Guardar línea" }))
+        fireEvent.keyDown(quantity(), { key: "Enter" })
+
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    })
+
+    it("discards the row on Escape", async () => {
+        const onSave = renderTable()
+        const field = quantity()
+        fireEvent.change(field, { target: { value: "5" } })
+
+        fireEvent.keyDown(field, { key: "Escape" })
+
+        await waitFor(() => expect(screen.queryByDisplayValue("5")).toBeNull())
+        expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it("discards an incomplete row, such as a third decimal, instead of saving it", async () => {
+        const onSave = renderTable()
+        const field = quantity()
+        fireEvent.change(field, { target: { value: "1.255" } })
+
+        fireEvent.blur(field)
+
+        await waitFor(() => expect(screen.queryByDisplayValue("1.255")).toBeNull())
+        expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it("shows the errors when Enter is pressed on an invalid row", async () => {
+        const onSave = renderTable()
+        const field = quantity()
+        fireEvent.change(field, { target: { value: "1.255" } })
+
+        fireEvent.keyDown(field, { key: "Enter" })
 
         expect(await screen.findByText(/máximo 2 decimales/i)).toBeInTheDocument()
         expect(onSave).not.toHaveBeenCalled()
