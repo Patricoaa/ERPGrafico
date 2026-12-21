@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.320](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.319...v0.4.320) (2026-12-21)
+
+
+### ✨ Features
+
+* **production:** botón de colapsar al pie del riel de pasos, riel de la OT colapsado y OT modal en el POS ([3de89a1](https://github.com/Patricoaa/ERPGrafico/commit/3de89a1028b79518f8ea9674e12a09c6ea6c2dbb))
+
 ### [0.4.319](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.318...v0.4.319) (2026-12-21)
 
 
