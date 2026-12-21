@@ -125,7 +125,7 @@ export function WizardStepsSidebar({
                 <div
                     className={cn(
                         "flex items-center gap-1 mb-1",
-                        collapsed ? "justify-center px-1 pt-1.5 pb-1" : "justify-between px-2",
+                        collapsed ? "justify-center px-1 pt-1.5" : "justify-between px-2",
                         !collapsed && (isCompact ? "pt-1 pb-1" : "pt-2 pb-2"),
                     )}
                 >
@@ -139,22 +139,6 @@ export function WizardStepsSidebar({
                             <span className="font-mono font-black text-primary tracking-wider text-3xs shrink-0 whitespace-nowrap">
                                 {`${counterLabel ? `${counterLabel} ` : ""}${String(activeStepIndex + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}`}
                             </span>
-                        )}
-                        {onToggleCollapsed && (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={onToggleCollapsed}
-                                aria-label={collapsed ? "Expandir etapas" : "Colapsar etapas"}
-                                aria-expanded={!collapsed}
-                                title={collapsed ? "Expandir etapas" : "Colapsar etapas"}
-                                className="h-6 w-6 shrink-0 text-muted-foreground/70 hover:text-foreground"
-                            >
-                                {collapsed
-                                    ? <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                                    : <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />}
-                            </Button>
                         )}
                     </div>
                 </div>
@@ -359,6 +343,30 @@ export function WizardStepsSidebar({
                     })}
                 </div>
             </div>
+
+            {onToggleCollapsed && (
+                // Same place and gesture as the module menu rail: the toggle closes the rail, at its foot.
+                <div data-rail-footer className="shrink-0 border-t border-border/60 p-2">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={onToggleCollapsed}
+                        aria-label={collapsed ? "Expandir etapas" : "Colapsar etapas"}
+                        aria-expanded={!collapsed}
+                        title={collapsed ? "Expandir etapas" : "Colapsar etapas"}
+                        className={cn(
+                            "w-full gap-2 text-muted-foreground hover:text-foreground",
+                            collapsed ? "justify-center px-0" : "justify-start",
+                        )}
+                    >
+                        {collapsed
+                            ? <PanelLeftOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            : <PanelLeftClose className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        {!collapsed && <span className="truncate text-xs">Contraer etapas</span>}
+                    </Button>
+                </div>
+            )}
         </div>
     )
 }

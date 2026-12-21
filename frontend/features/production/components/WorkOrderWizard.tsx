@@ -68,7 +68,8 @@ import { configFromSaleLine } from '../lib/saleLineConfig'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.production.railCollapsed'
+// v2: the rail starts collapsed; an expanded choice stored before that default no longer applies.
+const RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.production.railCollapsed.v2'
 const RIGHT_RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.production.rightRailCollapsed'
 
 const STEP_ORIGIN: WorkOrderStage = {
@@ -258,19 +259,19 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
 
   const [showCheatsheet, setShowCheatsheet] = useState(false)
   const [wizardTab, setWizardTab] = useState('stages')
-  const [railCollapsed, setRailCollapsed] = useState(false)
+  const [railCollapsed, setRailCollapsed] = useState(true)
   const [rightRailCollapsed, setRightRailCollapsed] = useState(false)
   const { data: relationsData } = useDocumentRelations('production.workorder', order?.id ?? null)
 
   // Restore the left rail preference after mount (avoids SSR/client hydration mismatch).
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(RAIL_COLLAPSED_STORAGE_KEY) === '1') {
+      if (window.localStorage.getItem(RAIL_COLLAPSED_STORAGE_KEY) === '0') {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- restore a browser preference after mount to avoid an SSR/client hydration mismatch
-        setRailCollapsed(true)
+        setRailCollapsed(false)
       }
     } catch {
-      // Storage can be unavailable (private mode); keep the expanded default.
+      // Storage can be unavailable (private mode); keep the collapsed default.
     }
   }, [])
 

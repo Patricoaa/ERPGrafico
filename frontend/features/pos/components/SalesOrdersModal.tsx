@@ -3,7 +3,7 @@
 import type React from "react"
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { ShoppingCart, FileText } from "lucide-react"
-import { getEntityIcon } from "@/lib/entity-registry"
+import { getEntityIcon, getEntityMetadata } from "@/lib/entity-registry"
 import { ENTITY_DRAWERS, POSSessionDrawer } from "@/lib/entity-drawers"
 import { SalesOrdersView } from "@/features/sales"
 import {
@@ -42,6 +42,14 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
     const [viewMode, setViewMode] = useState<'orders' | 'notes'>('orders')
     const [shouldRenderContent, setShouldRenderContent] = useState(open)
     const { state, open: openInPanel, openNote, setRoot, back, reset } = usePosDocumentStack()
+
+    // Las fichas que son modal (la OT, ADR-0234) no se apilan como panel: se abren sobre el documento,
+    // que queda donde estaba, y al cerrarlas se vuelve a él.
+    const [modalEntity, setModalEntity] = useState<{ label: string; id: number; data?: unknown } | null>(null)
+    const openEntityScoped = useCallback((label: string, id: number, data?: unknown, options?: Parameters<typeof openInPanel>[3]) => {
+        if (getEntityMetadata(label)?.presentation === "modal") setModalEntity({ label, id, data })
+        else openInPanel(label, id, data, options)
+    }, [openInPanel])
 
     // La fila elegida se incrusta en este modal y reemplaza a la lista. Toda entidad abierta desde ahí
     // se apila encima, cubriendo al padre; «Volver» quita la cima y revela la anterior.
@@ -109,7 +117,7 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
     }, [open])
 
     const handleOpenChange = (newOpen: boolean) => {
-        if (!newOpen) reset()
+        if (!newOpen) { reset(); setModalEntity(null) }
         onOpenChange(newOpen)
     }
 
@@ -192,7 +200,7 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
     }
 
     return (
-        <EntityNavigationScope open={openInPanel} openNote={openNote}>
+        <EntityNavigationScope open={openEntityScoped} openNote={openNote}>
             <BaseModal
                 open={open}
                 onOpenChange={handleOpenChange}
@@ -249,6 +257,17 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
                                         {renderDocument()}
                                     </DocumentHeaderSlotContext.Provider>
                                 </div>
+                            )}
+                            {modalEntity && (
+                                <Fragment key={`modal-${modalEntity.label}-${modalEntity.id}`}>
+                                    {ENTITY_DRAWERS[modalEntity.label]?.({
+                                        id: modalEntity.id,
+                                        data: modalEntity.data,
+                                        open: true,
+                                        onOpenChange: (isOpen) => { if (!isOpen) setModalEntity(null) },
+                                        onSuccess: () => undefined,
+                                    })}
+                                </Fragment>
                             )}
                             {topOverlay && (
                                 <DrawerScope value={inlineScope}>

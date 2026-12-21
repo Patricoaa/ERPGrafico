@@ -104,4 +104,17 @@ describe("WorkOrderWizard — stage approvals", () => {
             "/production/orders/7/restart_approval/", { reason: "Corregido" },
         ))
     }, 30000)
+
+    it("starts with the stages rail collapsed, and the toggle expands it", async () => {
+        currentOrder = orderWithApproval("PENDING")
+        window.localStorage.clear()
+        renderWizard()
+
+        await screen.findByText("Comentario y evidencia")
+        const rail = document.querySelector("[data-rail-header]")!.closest("[data-collapsed]")
+        expect(rail).not.toBeNull()
+
+        fireEvent.click(screen.getByRole("button", { name: "Expandir etapas" }))
+        expect(document.querySelector("[data-rail-header]")!.closest("[data-collapsed]")).toBeNull()
+    }, 30000)
 })
