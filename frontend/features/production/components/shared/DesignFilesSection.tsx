@@ -99,11 +99,9 @@ interface DesignFilesSectionProps {
     /** Without changes the block is read-only. */
     changes?: DesignFileChanges
     onChange?: (next: DesignFileChanges) => void
-    /** Editable but without the field to add files (they are added elsewhere). */
-    removeOnly?: boolean
 }
 
-export function DesignFilesSection({ order, changes, onChange, removeOnly }: DesignFilesSectionProps) {
+export function DesignFilesSection({ order, changes, onChange }: DesignFilesSectionProps) {
     const [rejection, setRejection] = useState<string | null>(null)
     const editable = !!changes && !!onChange
     const attachments = (order.attachments ?? []).filter((a) => !changes?.removedIds.includes(a.id))
@@ -115,7 +113,7 @@ export function DesignFilesSection({ order, changes, onChange, removeOnly }: Des
         <section aria-label="Archivos de diseño">
             <FormStack>
             <h4 className="text-xs font-medium text-muted-foreground">Archivos de diseño y adjuntos de la OT</h4>
-            {empty && (!editable || removeOnly) && <p className="text-xs text-muted-foreground">Sin archivos</p>}
+            {empty && !editable && <p className="text-xs text-muted-foreground">Sin archivos</p>}
             <ul className="grid gap-2">
                 {attachments.map((att) => (
                     <Row key={att.id} name={att.original_filename}
@@ -139,7 +137,7 @@ export function DesignFilesSection({ order, changes, onChange, removeOnly }: Des
                 ))}
             </ul>
             {rejection && <p className="text-xs text-destructive">{rejection}</p>}
-            {editable && !removeOnly && (
+            {editable && (
                 <AttachmentSourceSelector
                     label="Agregar archivo"
                     accept=".pdf,image/*,.ai,.eps,.indd,.cdr"

@@ -65,4 +65,16 @@ describe("PrepressStep — design files", () => {
             design_attachments: ["antiguo.ai"], prepress_specs: "Sangrado",
         })
     })
+
+    it("offers to attach files only while editing, and uploads what was added", async () => {
+        renderStep()
+        expect(screen.queryByLabelText("Agregar archivo: archivos")).toBeNull()
+
+        fireEvent.click(screen.getByRole("button", { name: /Editar/ }))
+        const logo = new File(["png"], "logo.png", { type: "image/png" })
+        fireEvent.change(screen.getByLabelText("Agregar archivo: archivos"), { target: { files: [logo] } })
+        fireEvent.submit(document.getElementById("wizard-edit-form")!)
+
+        await waitFor(() => expect(productionApi.addDesignFiles).toHaveBeenCalledWith(7, [logo]))
+    })
 })

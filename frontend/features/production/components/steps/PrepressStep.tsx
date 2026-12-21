@@ -103,7 +103,7 @@ export function PrepressStep({ order, stageData, actionable, onRefresh, headerAc
           disabled={!editing}
           folioError={editing && isFolioStartMissing(data) ? FOLIO_START_REQUIRED : undefined}
           designNeededLocked={designLocked ? "Se define antes de iniciar la Pre-Impresión." : undefined}
-          designFilesSlot={<DesignFilesSection order={order} removeOnly {...(editing ? { changes: files, onChange: setFiles } : {})} />}
+          designFilesSlot={<DesignFilesSection order={order} {...(editing ? { changes: files, onChange: setFiles } : {})} />}
         />
       </form>
     </div>
