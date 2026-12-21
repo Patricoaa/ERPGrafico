@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.318](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.317...v0.4.318) (2026-12-21)
+
+
+### ✨ Features
+
+* **production:** aprobación al pie del centro, sin instrucciones internas y descripción opcional en OT para stock ([88dda31](https://github.com/Patricoaa/ERPGrafico/commit/88dda318b047eef0bc77513b70528f759f678127))
+* **production:** las líneas de materiales y tercerizados se guardan al salir de la fila ([ba01c17](https://github.com/Patricoaa/ERPGrafico/commit/ba01c176873740b0976f173251e7c4bdf8e63e5b))
+
+
+### 🐛 Bug Fixes
+
+* **production:** la aprobación y la evidencia usan FormStack (contrato ADR-0172) ([8a7713f](https://github.com/Patricoaa/ERPGrafico/commit/8a7713f12607e9d4b0c7bf88b96096c6e651ed3b))
+
 ### [0.4.317](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.316...v0.4.317) (2026-12-21)
 
 
