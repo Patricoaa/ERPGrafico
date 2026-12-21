@@ -22,7 +22,7 @@ interface OutsourcingAssignmentStepProps {
 export function OutsourcingAssignmentStep({
   order, isViewingCurrentStage, onMaterialSaved, onMaterialDeleted, headerActions,
 }: OutsourcingAssignmentStepProps) {
-  const { addMaterial, updateMaterial, removeMaterial, isAddingMaterial } = useWorkOrderMutations(
+  const { addMaterial, updateMaterial, removeMaterial } = useWorkOrderMutations(
     order.id,
     { onSuccess: onMaterialSaved }
   )
@@ -72,7 +72,6 @@ export function OutsourcingAssignmentStep({
           kind="outsourced"
           rows={rows}
           editable={isViewingCurrentStage}
-          saving={isAddingMaterial}
           repeatedWarning={(productId) => outsourced.some((m) => String(m.component) === productId)
             ? 'Ya hay una línea de este servicio: con el mismo proveedor y unidad se sumará.'
             : undefined}

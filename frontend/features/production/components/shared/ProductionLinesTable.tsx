@@ -6,11 +6,11 @@
  * The one table to add, edit and remove the lines of a fabrication: stock materials and
  * outsourced services, both on a work order and on the POS draft that precedes it.
  * The host owns the rows and persists them; the table owns only the row being edited.
+ * A line has no confirm/cancel buttons: it is saved when focus leaves the row (or on Enter in the
+ * quantity and price fields) and discarded on Escape, or when it is left incomplete.
  */
 
-import { useState, type ReactNode } from "react"
-import { Check, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react"
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { DataCell, FormLineItemsTable, LabeledInput, LabeledSelect, QuantityDisplay, type FormLineItemColumn } from "@/components/shared"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
@@ -56,7 +56,6 @@ interface ProductionLinesTableProps {
     kind: ProductionLineKind
     rows: ProductionLineRow[]
     editable: boolean
-    saving?: boolean
     /** The finished product can't be its own component. */
     excludeProductId?: string | number | null
     /** Says what happens when the product is already part of the fabrication. */
@@ -74,6 +73,12 @@ const emptyValues = (): ProductionLineValues => ({
 
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/
 
+/** Focus moving into a selector's popup (rendered in a portal) is still the same row. */
+const ROW_POPUP = '[data-radix-popper-content-wrapper], [role="listbox"], [role="dialog"], [cmdk-root]'
+/** Lets a selector hand focus back to its trigger before deciding the row was left. */
+const LEAVE_DELAY_MS = 150
+const NUMBER_FIELDS = 'input[aria-label="Cantidad"], input[aria-label="Precio neto"]'
+
 function validate(values: ProductionLineValues, outsourced: boolean) {
     return {
         product: values.productId ? undefined : "Elige un producto",
@@ -85,7 +90,7 @@ function validate(values: ProductionLineValues, outsourced: boolean) {
 }
 
 export function ProductionLinesTable({
-    kind, rows, editable, saving = false, excludeProductId, repeatedWarning, showStock = false, onSave, onDelete,
+    kind, rows, editable, excludeProductId, repeatedWarning, showStock = false, onSave, onDelete,
 }: ProductionLinesTableProps) {
     const outsourced = kind === "outsourced"
     const { multiplier: vat } = useVatRate()
@@ -103,6 +108,10 @@ export function ProductionLinesTable({
         setDraft((current) => current && { ...current, values: { ...current.values, ...patch } })
     const uomName = (id: string) => uoms.find((u) => String(u.id) === id)?.name ?? ""
 
+    const draftRef = useRef(draft)
+    useEffect(() => { draftRef.current = draft })
+    const persisting = useRef(false)
+
     const close = () => { setDraft(null); setProductObj(null); setSubmitted(false) }
     const add = () => { close(); setDraft({ key: null, values: emptyValues() }) }
     const edit = (row: ProductionLineRow) => {
@@ -111,15 +120,42 @@ export function ProductionLinesTable({
         // The unit selector needs the product to offer only the units it admits.
         void productionApi.getProduct(Number(row.productId)).then((p) => setProductObj(p as unknown as ProductMinimal))
     }
-    const save = async () => {
-        if (!draft) return
-        setSubmitted(true)
-        if (Object.values(validate(draft.values, outsourced)).some(Boolean)) return
+    /** Saves the row being edited. An incomplete row is discarded when `discardInvalid`, else it shows its errors. */
+    const save = async (discardInvalid = false) => {
+        const current = draftRef.current
+        if (!current || persisting.current) return
+        if (Object.values(validate(current.values, outsourced)).some(Boolean)) {
+            if (discardInvalid) close()
+            else setSubmitted(true)
+            return
+        }
+        persisting.current = true
         try {
-            await onSave({ ...draft.values, uomName: uomName(draft.values.uomId) || draft.values.uomName }, draft.key)
+            await onSave({ ...current.values, uomName: uomName(current.values.uomId) || current.values.uomName }, current.key)
             close()
         } catch {
             // The host already reported it; the row stays open with what was typed.
+        } finally {
+            persisting.current = false
+        }
+    }
+
+    const leaveRow = (event: FocusEvent<HTMLTableRowElement>) => {
+        const row = event.currentTarget
+        window.setTimeout(() => {
+            const active = document.activeElement
+            if (active && (row.contains(active) || active.closest(ROW_POPUP))) return
+            void save(true)
+        }, LEAVE_DELAY_MS)
+    }
+
+    const rowKeys = (event: KeyboardEvent<HTMLTableRowElement>) => {
+        if (event.key === "Escape") { close(); return }
+        const field = event.target
+        // Enter saves from the quantity and price boxes; in a selector it picks an option instead.
+        if (event.key === "Enter" && field instanceof HTMLInputElement && field.matches(NUMBER_FIELDS)) {
+            event.preventDefault()
+            void save()
         }
     }
 
@@ -144,7 +180,7 @@ export function ProductionLinesTable({
     ]
 
     const editorRow = values && (
-        <TableRow key="editor" className="align-top">
+        <TableRow key="editor" className="align-top" onBlur={leaveRow} onKeyDown={rowKeys}>
             <TableCell>
                 <ProductSelector
                     value={values.productId || null}
@@ -244,16 +280,7 @@ export function ProductionLinesTable({
                 </>
             )}
             {!outsourced && showStock && <><TableCell /><TableCell /></>}
-            <TableCell>
-                <div className="flex justify-end gap-1">
-                    <Button type="button" variant="ghost" size="icon" aria-label="Guardar línea" disabled={saving} onClick={() => void save()}>
-                        <Check className="h-4 w-4" />
-                    </Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label="Cancelar" onClick={close}>
-                        <X className="h-4 w-4" />
-                    </Button>
-                </div>
-            </TableCell>
+            <TableCell />
         </TableRow>
     )
 
