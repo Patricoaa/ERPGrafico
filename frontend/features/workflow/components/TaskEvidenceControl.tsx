@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FormStack, LabeledContainer, type AttachmentValue } from "@/components/shared"
+import { LabeledContainer, type AttachmentValue } from "@/components/shared"
 import { AttachmentSourceSelector } from "@/components/selectors"
 
 interface TaskEvidenceControlProps {
@@ -48,16 +48,17 @@ export function TaskEvidenceControl({
 
     return (
         <LabeledContainer label={label} required={required} error={shownError} containerClassName={className}>
-            <FormStack>
+            {/* LabeledContainer lays its content out in a row: the column must claim the full width. */}
+            <div className="flex w-full min-w-0 flex-col gap-form-field">
                 <textarea
                     rows={rows}
                     value={note}
                     onChange={event => onNoteChange(event.target.value)}
                     placeholder={placeholder}
                     aria-label={label}
-                    className="px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
+                    className="w-full px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
                 />
-                <div className="px-1.5">
+                <div className="w-full px-1.5">
                     <AttachmentSourceSelector
                         label={label}
                         value={items}
@@ -68,7 +69,7 @@ export function TaskEvidenceControl({
                         onRejection={setRejection}
                     />
                 </div>
-            </FormStack>
+            </div>
         </LabeledContainer>
     )
 }

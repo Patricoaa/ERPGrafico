@@ -1,30 +1,24 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { AlertCircle, RotateCcw, CheckCircle2, ClipboardCheck, History, MessageSquare, Paperclip, Settings2, User } from "lucide-react"
+import { CheckCircle2, History, MessageSquare, Paperclip, Settings2, User } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 
 import {
-    type AttachmentValue,
     CollapsibleSection,
     DrawerResizableRail,
     EmptyState,
-    FormStack,
-    LabeledCheckbox,
     ManufacturingSpecsPanel,
-    StatusBadge,
     type ManufacturingSpecsView,
 } from "@/components/shared"
-import { TaskEvidenceControl } from "@/features/workflow"
 import { cn } from "@/lib/utils"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 
 import type { WorkOrder, WorkOrderHistoryEntry, WorkOrderTask } from "../types"
 import { useUoMs } from "../hooks"
-import { useWizardStore, isBlockedApproval } from "./WorkOrderWizardStore"
+import { useWizardStore } from "./WorkOrderWizardStore"
 import {
-    assignee,
     buildHistory,
     CONFIRMATION_LABELS,
     getStageMetadata,
@@ -106,81 +100,6 @@ export function WizardDraftSidebar() {
             <div className="flex-1 overflow-y-auto p-4">
                 <ManufacturingSpecsPanel view={view} />
             </div>
-        </div>
-    )
-}
-
-// ── Approval section content ──────────────────────────────────────────────────
-
-interface ApprovalContentProps {
-    pending: WorkOrderTask[]
-    actionable: boolean
-    canComplete: (task: WorkOrderTask) => boolean
-    taskNotes: Record<string | number, string>
-    taskAttachments: Record<string | number, AttachmentValue[]>
-    taskConfirmations: Record<string | number, Record<string, boolean>>
-    onNoteChange: (taskId: string | number, note: string) => void
-    onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
-    onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
-    /** Start a new cycle of a rejected or cancelled approval. */
-    onRestart: () => void
-}
-
-export function ApprovalContent({
-    pending,
-    actionable, canComplete,
-    taskNotes, taskAttachments, taskConfirmations,
-    onNoteChange, onAttachmentsChange, onConfirmationChange, onRestart,
-}: ApprovalContentProps) {
-    return (
-        <div className="overflow-y-auto px-4 py-3 flex-1">
-            <FormStack>
-                {pending.map((task) => (
-                    <FormStack key={task.id}>
-                        {!actionable ? (
-                            <p className="text-xs text-muted-foreground">
-                                La aprobación se registra cuando la orden está en esta etapa.
-                            </p>
-                        ) : isBlockedApproval(task) ? (
-                            <>
-                                <p className="flex items-center gap-1.5 text-xs text-destructive">
-                                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                    {task.status === "REJECTED" ? "La aprobación fue rechazada." : "La aprobación quedó cancelada."}
-                                </p>
-                                <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={onRestart}>
-                                    <RotateCcw className="h-3.5 w-3.5" />Reiniciar aprobación
-                                </Button>
-                            </>
-                        ) : canComplete(task) ? (
-                            <>
-                                {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence" && key !== "comment").map((key) => (
-                                    <LabeledCheckbox
-                                        key={key}
-                                        label={CONFIRMATION_LABELS[key]?.label ?? key}
-                                        description={CONFIRMATION_LABELS[key]?.description ?? (task.requirements?.[key] ?? "")}
-                                        checked={!!taskConfirmations[task.id]?.[key]}
-                                        onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
-                                    />
-                                ))}
-                                <TaskEvidenceControl
-                                    label={task.requirements?.evidence || task.requirements?.comment ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
-                                    required={!!(task.requirements?.evidence || task.requirements?.comment)}
-                                    note={taskNotes[task.id] ?? ""}
-                                    onNoteChange={(note) => onNoteChange(task.id, note)}
-                                    value={taskAttachments[task.id] ?? []}
-                                    onChange={(value) => onAttachmentsChange(task.id, value)}
-                                    accept=".pdf,image/*"
-                                />
-                            </>
-                        ) : (
-                            <p className="flex items-center gap-1.5 text-xs text-destructive">
-                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                Requiere validación por {assignee(task) ?? "otro usuario"}.
-                            </p>
-                        )}
-                    </FormStack>
-                ))}
-            </FormStack>
         </div>
     )
 }
@@ -345,26 +264,14 @@ interface WizardRightSidebarProps {
     tasks: WorkOrderTask[]
     allTasks?: WorkOrderTask[]
     stageEntries: WorkOrderHistoryEntry[]
-    canComplete: (task: WorkOrderTask) => boolean
-    actionable: boolean
-    taskNotes: Record<string | number, string>
-    taskAttachments: Record<string | number, AttachmentValue[]>
-    taskConfirmations: Record<string | number, Record<string, boolean>>
-    onNoteChange: (taskId: string | number, note: string) => void
-    onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
-    onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
     // Collapse
     collapsed?: boolean
     onToggleCollapse?: () => void
-    onRestart: () => void
 }
 
 export function WizardRightSidebar({
     order, productName, stageData,
     currentStageId, tasks, allTasks, stageEntries,
-    canComplete, actionable,
-    taskNotes, taskAttachments, taskConfirmations,
-    onNoteChange, onAttachmentsChange, onConfirmationChange, onRestart,
     collapsed = false,
     onToggleCollapse,
 }: WizardRightSidebarProps) {
@@ -373,17 +280,7 @@ export function WizardRightSidebar({
     const tasksForHistory = allTasks ?? tasks
     const history = useMemo(() => buildHistory(tasksForHistory, stageEntries), [tasksForHistory, stageEntries])
 
-    const pending = tasks.filter(t => t.status === "PENDING" || t.status === "IN_PROGRESS" || isBlockedApproval(t))
-    const isBlocked = pending.some(isBlockedApproval)
-    const requiresApproval = tasks.length > 0
-    const isPending = pending.length > 0
-    const who = requiresApproval ? assignee(tasks[0]) : null
-
     const [specsOpen, setSpecsOpen] = useState(true)
-    // Open while the stage waits for this approval, unless the user folded it. Derived, so
-    // it follows the order even when the tasks arrive after the stage is already shown.
-    const [approvalOverride, setApprovalOpen] = useState<boolean | null>(null)
-    const approvalOpen = approvalOverride ?? (actionable && isPending)
     const [historyOpen, setHistoryOpen] = useState(false)
     const [userFilter, setUserFilter] = useState<string | null>(null)
     const [prevStageId, setPrevStageId] = useState(currentStageId)
@@ -392,7 +289,6 @@ export function WizardRightSidebar({
         setPrevStageId(currentStageId)
         setUserFilter(null)
         setSpecsOpen(true)
-        setApprovalOpen(null)
         setHistoryOpen(false)
     }
     const stageFilter = userFilter ?? currentStageId ?? "ALL"
@@ -408,17 +304,6 @@ export function WizardRightSidebar({
             >
                 <Settings2 className="h-3.5 w-3.5" />
             </Button>
-            {requiresApproval && isPending && (
-                <Button variant="unstyled"
-                    type="button"
-                    title="Aprobación pendiente"
-                    aria-label="Aprobación"
-                    onClick={() => { setApprovalOpen(true); onToggleCollapse?.() }}
-                    className="flex h-control-xs w-7 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-                >
-                    <ClipboardCheck className="h-3.5 w-3.5" />
-                </Button>
-            )}
             <Button variant="unstyled"
                 type="button"
                 title="Historial"
@@ -456,40 +341,6 @@ export function WizardRightSidebar({
                         <ManufacturingSpecsPanel view={specsView} />
                     </div>
                 </CollapsibleSection>
-
-                {requiresApproval && isPending && (
-                    <CollapsibleSection
-                        title="Aprobación"
-                        icon={ClipboardCheck}
-                        open={approvalOpen}
-                        onOpenChange={setApprovalOpen}
-                        badge={
-                            <div className="flex items-center gap-1.5">
-                                <StatusBadge
-                                    status={isBlocked ? "REJECTED" : "PENDING"}
-                                    label={isBlocked ? "Detenida" : "Pendiente"}
-                                    size="sm"
-                                />
-                                {who && (
-                                    <span className="text-3xs text-muted-foreground truncate max-w-[5rem]">{who}</span>
-                                )}
-                            </div>
-                        }
-                    >
-                        <ApprovalContent
-                            pending={pending}
-                            actionable={actionable}
-                            canComplete={canComplete}
-                            taskNotes={taskNotes}
-                            taskAttachments={taskAttachments}
-                            taskConfirmations={taskConfirmations}
-                            onNoteChange={onNoteChange}
-                            onAttachmentsChange={onAttachmentsChange}
-                            onConfirmationChange={onConfirmationChange}
-                            onRestart={onRestart}
-                        />
-                    </CollapsibleSection>
-                )}
 
                 <CollapsibleSection
                     title="Historial"

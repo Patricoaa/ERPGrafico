@@ -38,17 +38,6 @@ export const workOrderSchema = z.discriminatedUnion("otType", [
     workOrderNoneSchema,
 ])
 
-/** A product without bill of materials needs the job described to be manufactured by hand. */
-export const makeWorkOrderSchema = ({ descriptionRequired }: { descriptionRequired: boolean }) =>
-    descriptionRequired
-        ? z.discriminatedUnion("otType", [
-            workOrderLinkedSchema,
-            workOrderNoneSchema.extend({
-                product_description: z.string().trim().min(1, "La descripción es obligatoria para productos sin lista de materiales"),
-            }),
-        ])
-        : workOrderSchema
-
 export type WorkOrderLinkedValues = z.infer<typeof workOrderLinkedSchema>
 export type WorkOrderNoneValues = z.infer<typeof workOrderNoneSchema>
 export type WorkOrderFormValues = z.infer<typeof workOrderSchema>

@@ -46,7 +46,6 @@ export function ManufacturingConfigFields({ data, onDataChange, contact, onConta
         designFilesSlot={designFilesSlot}
         descriptionAside={descriptionAside}
         folioError={folioError}
-        showInternalNotes={false}
         variant="inline"
         disabled={disabled || specsDisabled}
         lockedPhases={lockedPhases}

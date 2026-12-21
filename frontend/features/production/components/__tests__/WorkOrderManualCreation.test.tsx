@@ -83,13 +83,14 @@ const quantity = () => field("input")
 const type = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } })
 
 describe("WorkOrderWizard — manual creation", () => {
-    it("rejects missing quantity and description on their fields", async () => {
+    it("rejects a missing quantity on its field and does not ask for the description", async () => {
         await openConfig()
 
         submit()
 
         expect(await screen.findByText("La cantidad debe ser mayor que cero")).toBeInTheDocument()
-        expect(screen.getByText(/La descripción es obligatoria/)).toBeInTheDocument()
+        expect(screen.queryByText(/La descripción es obligatoria/)).toBeNull()
+        expect(screen.queryByText("Instrucciones internas")).toBeNull()
         expect(screen.queryByRole("button", { name: "Crear orden" })).toBeNull()
     }, 30000)
 
@@ -97,7 +98,6 @@ describe("WorkOrderWizard — manual creation", () => {
         await openConfig()
         type(quantity(), "10")
         type(screen.getByPlaceholderText(/Detalles específicos/), "Tríptico")
-        type(Array.from(document.querySelectorAll<HTMLTextAreaElement>("#wizard-basic-form textarea")).at(-1)!, "Urgente")
 
         submit()
 
@@ -108,7 +108,17 @@ describe("WorkOrderWizard — manual creation", () => {
         expect(body.get("quantity")).toBe("10")
         expect(body.get("uom_id")).toBe("1")
         expect(body.get("start_date")).toBeTruthy()
-        expect(JSON.parse(String(body.get("stage_data")))).toMatchObject({ internal_notes: "Urgente", product_description: "Tríptico" })
+        expect(JSON.parse(String(body.get("stage_data")))).toMatchObject({ product_description: "Tríptico" })
+    }, 30000)
+
+    it("creates the order without a job description", async () => {
+        await openConfig()
+        type(quantity(), "10")
+
+        submit()
+
+        await waitFor(() => expect(screen.getByRole("button", { name: "Crear orden" })).toBeInTheDocument())
+        expect(screen.queryByText(/La descripción es obligatoria/)).toBeNull()
     }, 30000)
 
     it("keeps the quantity when coming back and picking the same product", async () => {
