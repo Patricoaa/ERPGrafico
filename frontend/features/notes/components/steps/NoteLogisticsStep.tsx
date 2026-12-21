@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useMemo } from "react"
-import { FormStack, LabeledInput, LabeledContainer, PeriodValidationDateInput, ChoiceCard, ChoiceGroup, StepHeader, Banner, fadeInClass } from "@/components/shared"
+import { FormStack, LabeledInput, LabeledSelect, LabeledContainer, PeriodValidationDateInput, ChoiceCard, ChoiceGroup, StepHeader, Banner, fadeInClass } from "@/components/shared"
 import { Truck, Package, Calendar, ShoppingBag } from "lucide-react"
 import { useAllowedUoMsByProduct } from "@/features/inventory"
 import type { NoteLineItem, NoteLogisticsData, NoteLogisticsLineData } from "../../types"
 import { useServerDate } from "@/hooks/useServerDate"
+import { useWarehouseList } from "@/hooks/useWarehouseList"
 import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { isRestrictedLine, noteLogisticsEditable, type NoteLogisticsRow } from "../../entity-view/noteLogistics.entity"
 
@@ -23,6 +24,12 @@ export function NoteLogisticsStep({
     selectedItems
 }: NoteLogisticsStepProps) {
     const { dateString } = useServerDate()
+    const { warehouses } = useWarehouseList()
+    // Only worth asking when there is a choice; with one warehouse the backend uses it.
+    const activeWarehouses = useMemo(() => warehouses.filter((w) => w.is_active), [warehouses])
+    const defaultWarehouseId = activeWarehouses.length > 1
+        ? String(Math.min(...activeWarehouses.map((w) => w.id)))
+        : ""
 
     const restrictedItems = selectedItems.filter(item => isRestrictedLine(item, isCreditNote))
     const hasRestrictedItems = restrictedItems.length > 0
@@ -41,6 +48,14 @@ export function NoteLogisticsStep({
         if (!data) setData(defaultData)
         // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize once per step mount
     }, [])
+
+    // With several warehouses, start on the default one (lowest id, as the backend does).
+    useEffect(() => {
+        if (defaultWarehouseId && !formData.warehouse_id) {
+            setData({ ...formData, warehouse_id: defaultWarehouseId })
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the list arrives or the choice is empty
+    }, [defaultWarehouseId, formData.warehouse_id])
 
     // Sync date when server date arrives if not already set
     useEffect(() => {
@@ -65,6 +80,15 @@ export function NoteLogisticsStep({
                 <Banner tone="destructive" title="Producción requerida">
                     Hay {restrictedItems.length} productos que requieren fabricación. El despacho inmediato está deshabilitado para estos ítems.
                 </Banner>
+            )}
+
+            {activeWarehouses.length > 1 && (
+                <LabeledSelect
+                    label="Bodega"
+                    value={formData.warehouse_id}
+                    onChange={(warehouse_id) => setData({ ...formData, warehouse_id })}
+                    options={activeWarehouses.map((w) => ({ value: String(w.id), label: `${w.name} (${w.code})` }))}
+                />
             )}
 
             <LabeledContainer
