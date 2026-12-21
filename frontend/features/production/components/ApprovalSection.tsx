@@ -35,64 +35,66 @@ export function ApprovalSection({
     const who = assignee(pending[0])
 
     return (
-        <section aria-label="Aprobación" className="space-y-3">
-            <Section.Header
-                title="Aprobación"
-                icon={ClipboardCheck}
-                spaced
-                actions={
-                    <div className="flex items-center gap-1.5">
-                        <StatusBadge
-                            status={blocked ? "REJECTED" : "PENDING"}
-                            label={blocked ? "Detenida" : "Pendiente"}
-                            size="sm"
-                        />
-                        {who && <span className="text-xs text-muted-foreground truncate max-w-[10rem]">{who}</span>}
-                    </div>
-                }
-            />
+        <section aria-label="Aprobación">
             <FormStack>
-                {pending.map((task) => (
-                    <FormStack key={task.id}>
-                        {isBlockedApproval(task) ? (
-                            <>
+                <Section.Header
+                    title="Aprobación"
+                    icon={ClipboardCheck}
+                    spaced
+                    actions={
+                        <div className="flex items-center gap-1.5">
+                            <StatusBadge
+                                status={blocked ? "REJECTED" : "PENDING"}
+                                label={blocked ? "Detenida" : "Pendiente"}
+                                size="sm"
+                            />
+                            {who && <span className="text-xs text-muted-foreground truncate max-w-[10rem]">{who}</span>}
+                        </div>
+                    }
+                />
+                <FormStack>
+                    {pending.map((task) => (
+                        <FormStack key={task.id}>
+                            {isBlockedApproval(task) ? (
+                                <>
+                                    <p className="flex items-center gap-1.5 text-xs text-destructive">
+                                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                        {task.status === "REJECTED" ? "La aprobación fue rechazada." : "La aprobación quedó cancelada."}
+                                    </p>
+                                    <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={onRestart}>
+                                        <RotateCcw className="h-3.5 w-3.5" />Reiniciar aprobación
+                                    </Button>
+                                </>
+                            ) : canComplete(task) ? (
+                                <>
+                                    {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence" && key !== "comment").map((key) => (
+                                        <LabeledCheckbox
+                                            key={key}
+                                            label={CONFIRMATION_LABELS[key]?.label ?? key}
+                                            description={CONFIRMATION_LABELS[key]?.description ?? (task.requirements?.[key] ?? "")}
+                                            checked={!!taskConfirmations[task.id]?.[key]}
+                                            onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
+                                        />
+                                    ))}
+                                    <TaskEvidenceControl
+                                        label={task.requirements?.evidence || task.requirements?.comment ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
+                                        required={!!(task.requirements?.evidence || task.requirements?.comment)}
+                                        note={taskNotes[task.id] ?? ""}
+                                        onNoteChange={(note) => onNoteChange(task.id, note)}
+                                        value={taskAttachments[task.id] ?? []}
+                                        onChange={(value) => onAttachmentsChange(task.id, value)}
+                                        accept=".pdf,image/*"
+                                    />
+                                </>
+                            ) : (
                                 <p className="flex items-center gap-1.5 text-xs text-destructive">
                                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                    {task.status === "REJECTED" ? "La aprobación fue rechazada." : "La aprobación quedó cancelada."}
+                                    Requiere validación por {assignee(task) ?? "otro usuario"}.
                                 </p>
-                                <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={onRestart}>
-                                    <RotateCcw className="h-3.5 w-3.5" />Reiniciar aprobación
-                                </Button>
-                            </>
-                        ) : canComplete(task) ? (
-                            <>
-                                {Object.keys(task.requirements ?? {}).filter((key) => key !== "evidence" && key !== "comment").map((key) => (
-                                    <LabeledCheckbox
-                                        key={key}
-                                        label={CONFIRMATION_LABELS[key]?.label ?? key}
-                                        description={CONFIRMATION_LABELS[key]?.description ?? (task.requirements?.[key] ?? "")}
-                                        checked={!!taskConfirmations[task.id]?.[key]}
-                                        onCheckedChange={(checked) => onConfirmationChange(task.id, key, checked)}
-                                    />
-                                ))}
-                                <TaskEvidenceControl
-                                    label={task.requirements?.evidence || task.requirements?.comment ? "Comentario y evidencia" : "Comentario y evidencia (opcional)"}
-                                    required={!!(task.requirements?.evidence || task.requirements?.comment)}
-                                    note={taskNotes[task.id] ?? ""}
-                                    onNoteChange={(note) => onNoteChange(task.id, note)}
-                                    value={taskAttachments[task.id] ?? []}
-                                    onChange={(value) => onAttachmentsChange(task.id, value)}
-                                    accept=".pdf,image/*"
-                                />
-                            </>
-                        ) : (
-                            <p className="flex items-center gap-1.5 text-xs text-destructive">
-                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                Requiere validación por {assignee(task) ?? "otro usuario"}.
-                            </p>
-                        )}
-                    </FormStack>
-                ))}
+                            )}
+                        </FormStack>
+                    ))}
+                </FormStack>
             </FormStack>
         </section>
     )

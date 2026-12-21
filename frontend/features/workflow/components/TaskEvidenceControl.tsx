@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { LabeledContainer, type AttachmentValue } from "@/components/shared"
+import { FormStack, LabeledContainer, type AttachmentValue } from "@/components/shared"
 import { AttachmentSourceSelector } from "@/components/selectors"
 
 interface TaskEvidenceControlProps {
@@ -48,27 +48,29 @@ export function TaskEvidenceControl({
 
     return (
         <LabeledContainer label={label} required={required} error={shownError} containerClassName={className}>
-            {/* LabeledContainer lays its content out in a row: the column must claim the full width. */}
-            <div className="flex w-full min-w-0 flex-col gap-form-field">
-                <textarea
-                    rows={rows}
-                    value={note}
-                    onChange={event => onNoteChange(event.target.value)}
-                    placeholder={placeholder}
-                    aria-label={label}
-                    className="w-full px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
-                />
-                <div className="w-full px-1.5">
-                    <AttachmentSourceSelector
-                        label={label}
-                        value={items}
-                        onChange={onChange}
-                        accept={accept}
-                        maxFiles={maxFiles}
-                        maxSizeMb={maxSizeMb}
-                        onRejection={setRejection}
+            {/* LabeledContainer lays its content out in a row: this block claims the full width for the stack. */}
+            <div className="w-full min-w-0">
+                <FormStack>
+                    <textarea
+                        rows={rows}
+                        value={note}
+                        onChange={event => onNoteChange(event.target.value)}
+                        placeholder={placeholder}
+                        aria-label={label}
+                        className="w-full px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
                     />
-                </div>
+                    <div className="w-full px-1.5">
+                        <AttachmentSourceSelector
+                            label={label}
+                            value={items}
+                            onChange={onChange}
+                            accept={accept}
+                            maxFiles={maxFiles}
+                            maxSizeMb={maxSizeMb}
+                            onRejection={setRejection}
+                        />
+                    </div>
+                </FormStack>
             </div>
         </LabeledContainer>
     )
