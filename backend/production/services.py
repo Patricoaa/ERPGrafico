@@ -516,16 +516,6 @@ class WorkOrderService:
                 )
             uom = UoM.objects.get(pk=uom_id)
 
-            # Without a bill of materials the description is all that says what to make.
-            needs_description = (
-                product.product_type == Product.Type.MANUFACTURABLE and not product.has_bom
-            )
-            if needs_description and not str(stage_data.get("product_description") or "").strip():
-                raise ValidationError(
-                    "La descripción del trabajo es obligatoria para productos "
-                    "sin lista de materiales."
-                )
-
             work_order = WorkOrderService.create_manual(
                 product=product,
                 quantity=quantity,

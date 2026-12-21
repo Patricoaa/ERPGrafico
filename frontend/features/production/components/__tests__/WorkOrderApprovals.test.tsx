@@ -1,5 +1,5 @@
 import { render, fireEvent, waitFor } from "@testing-library/react"
-import { screen } from "@testing-library/dom"
+import { screen, within } from "@testing-library/dom"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -79,14 +79,17 @@ beforeEach(() => {
 })
 
 describe("WorkOrderWizard — stage approvals", () => {
-    it("opens the panel by itself and asks for comment and evidence, without a checkbox", async () => {
+    it("shows the approval at the end of the stage and asks for comment and evidence, without a checkbox", async () => {
         currentOrder = orderWithApproval("PENDING")
         renderWizard()
 
         expect(await screen.findByText("Comentario y evidencia")).toBeTruthy()
         expect(screen.queryByRole("checkbox")).toBeNull()
         expect(screen.getByText("Escriba un comentario sobre la aprobación del diseño.")).toBeTruthy()
-        expect(screen.getByRole("button", { name: /Aprobación pendiente/ })).toBeTruthy()
+        // The approval closes the stage's content (center), not the right rail.
+        const section = screen.getByRole("region", { name: "Aprobación" })
+        expect(within(section).getByText("Pendiente")).toBeTruthy()
+        expect(within(section).getByText("Comentario y evidencia")).toBeTruthy()
     }, 30000)
 
     it("starts a rejected approval over, with a reason", async () => {

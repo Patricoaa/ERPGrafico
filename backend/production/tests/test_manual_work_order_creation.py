@@ -49,16 +49,16 @@ def shop(admin_user):
     return {"post": _post, "product": product, "unit": unit, "hundred": hundred}
 
 
-@pytest.mark.parametrize("overrides", [{"quantity": "0"}, {"description": "  "}])
-def test_manual_order_requires_its_mandatory_data(shop, overrides):
-    response = shop["post"](**overrides)
+def test_manual_order_requires_its_mandatory_data(shop):
+    response = shop["post"](quantity="0")
 
     assert response.status_code == 400, response.data
     assert not WorkOrder.objects.exists()
 
 
-def test_a_product_with_bill_of_materials_needs_no_description(shop):
-    Product.objects.filter(pk=shop["product"].pk).update(has_bom=True)
+@pytest.mark.parametrize("has_bom", [True, False])
+def test_the_description_of_a_manual_order_is_optional(shop, has_bom):
+    Product.objects.filter(pk=shop["product"].pk).update(has_bom=has_bom)
 
     assert shop["post"](description="").status_code == 201
 

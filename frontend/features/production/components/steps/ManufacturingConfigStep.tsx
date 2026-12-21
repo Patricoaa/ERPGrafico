@@ -29,7 +29,7 @@ import {
   SkeletonShell,
 } from '@/components/shared';
 import { UoMSelector } from "@/components/selectors/UoMSelector";
-import { makeWorkOrderSchema } from "@/types/forms";
+import { workOrderSchema } from "@/types/forms";
 import { productionApi } from "../../api/productionApi";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useAuth } from "@/contexts/AuthContext";
@@ -111,9 +111,6 @@ export function ManufacturingConfigStep({
     };
   }, [selectedProduct]);
 
-  const descriptionRequired =
-    otType === "NONE" && selectedProduct?.product_type === "MANUFACTURABLE" && !selectedProduct.has_bom;
-
   // Set defaults from product when data arrives
   useEffect(() => {
     if (!selectedProduct) return;
@@ -148,7 +145,7 @@ export function ManufacturingConfigStep({
   // Initialize form with current values
   const form = useForm<WorkOrderFormValues>({
     // Safe: discriminated union requires casting through unknown to align resolver/control types
-    resolver: zodResolver(makeWorkOrderSchema({ descriptionRequired })) as unknown as Resolver<WorkOrderFormValues>,
+    resolver: zodResolver(workOrderSchema) as unknown as Resolver<WorkOrderFormValues>,
     defaultValues: {
       otType,
       description: otType === "LINKED" ? (productDescriptionFromStore ?? "") : (mfgDataFromStore?.product_description ?? ""),
@@ -462,7 +459,6 @@ export function ManufacturingConfigStep({
                 onDataChange={handleMfgChange}
                 contact={contactValue}
                 onContactChange={handleContactChange}
-                descriptionRequired={descriptionRequired}
                 descriptionError={errors.product_description?.message}
                 folioError={folioAttempted && isFolioStartMissing(mfgData) ? FOLIO_START_REQUIRED : undefined}
                 designFilesSlot={mfgData.design_needed || mfgData.existing_design_files.length > 0 || mfgData.design_files.length > 0
@@ -478,14 +474,6 @@ export function ManufacturingConfigStep({
                     }}
                   />
                 }
-              />
-
-              <LabeledInput
-                label="Instrucciones internas"
-                as="textarea"
-                rows={3}
-                value={mfgData.internal_notes}
-                onChange={(e) => handleMfgChange({ ...mfgData, internal_notes: e.target.value })}
               />
             </FormStack>
           </fieldset>

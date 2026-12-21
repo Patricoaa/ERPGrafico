@@ -256,14 +256,6 @@ export function ManufacturingConfigSummary({ order, onSaved, headerActions }: Ma
                         />
                     }
                 />
-                <LabeledInput
-                    label="Instrucciones internas"
-                    as="textarea"
-                    rows={3}
-                    value={editing ? mfgData.internal_notes : toMfgData().internal_notes}
-                    onChange={(e) => setMfgData((d) => ({ ...d, internal_notes: e.target.value }))}
-                    disabled={!editing}
-                />
                 </FormStack>
             </form>
         </FormStack>

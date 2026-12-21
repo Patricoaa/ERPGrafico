@@ -48,27 +48,30 @@ export function TaskEvidenceControl({
 
     return (
         <LabeledContainer label={label} required={required} error={shownError} containerClassName={className}>
-            <FormStack>
-                <textarea
-                    rows={rows}
-                    value={note}
-                    onChange={event => onNoteChange(event.target.value)}
-                    placeholder={placeholder}
-                    aria-label={label}
-                    className="px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
-                />
-                <div className="px-1.5">
-                    <AttachmentSourceSelector
-                        label={label}
-                        value={items}
-                        onChange={onChange}
-                        accept={accept}
-                        maxFiles={maxFiles}
-                        maxSizeMb={maxSizeMb}
-                        onRejection={setRejection}
+            {/* LabeledContainer lays its content out in a row: this block claims the full width for the stack. */}
+            <div className="w-full min-w-0">
+                <FormStack>
+                    <textarea
+                        rows={rows}
+                        value={note}
+                        onChange={event => onNoteChange(event.target.value)}
+                        placeholder={placeholder}
+                        aria-label={label}
+                        className="w-full px-2 text-sm text-foreground placeholder:text-muted-foreground/60"
                     />
-                </div>
-            </FormStack>
+                    <div className="w-full px-1.5">
+                        <AttachmentSourceSelector
+                            label={label}
+                            value={items}
+                            onChange={onChange}
+                            accept={accept}
+                            maxFiles={maxFiles}
+                            maxSizeMb={maxSizeMb}
+                            onRejection={setRejection}
+                        />
+                    </div>
+                </FormStack>
+            </div>
         </LabeledContainer>
     )
 }

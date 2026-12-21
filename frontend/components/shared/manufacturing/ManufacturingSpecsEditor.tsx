@@ -115,9 +115,6 @@ export interface ManufacturingSpecsEditorProps {
   /** Replaces the design files block, for hosts that keep the files elsewhere. */
   designFilesSlot?: ReactNode
 
-  /** Show internal_notes textarea (wizard / production context) */
-  showInternalNotes?: boolean
-
   /** Visual density */
   variant?: 'modal' | 'inline'
 
@@ -144,7 +141,6 @@ export function ManufacturingSpecsEditor({
   onlyPhase,
   designNeededLocked,
   designFilesSlot,
-  showInternalNotes = false,
   disabled = false,
   lockedPhases,
 }: ManufacturingSpecsEditorProps) {
@@ -370,22 +366,6 @@ export function ManufacturingSpecsEditor({
         </FormGrid.Item>
         )}
       </FormGrid>
-
-      {/* Optional: Internal notes (wizard/production context) */}
-      {showInternalNotes && (
-        <FormStack>
-          <Section.Header title="Instrucciones de Taller" icon={FileText} />
-          <LabeledInput
-            as="textarea"
-            label=""
-            rows={4}
-            placeholder="Instrucciones para el equipo de producción…"
-            value={value.internal_notes}
-            onChange={e => set({ internal_notes: e.target.value })}
-            disabled={disabled}
-          />
-        </FormStack>
-      )}
     </FormStack>
   )
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
-import { ClipboardCheck, Eye, Factory, FileText, Plus, Keyboard, Printer, Link2 } from 'lucide-react'
+import { Eye, Factory, FileText, Plus, Keyboard, Printer, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 import {
@@ -36,7 +36,8 @@ import { WizardProcessSidebar } from './WizardProcessSidebar'
 import { WizardStageActions } from './WizardStageActions'
 import { MobileStageDrawer } from './MobileStageDrawer'
 import { WizardStickyFooter } from './WizardStickyFooter'
-import { WizardRightSidebar, WizardDraftSidebar, ApprovalContent } from './WizardRightSidebar'
+import { WizardRightSidebar, WizardDraftSidebar } from './WizardRightSidebar'
+import { ApprovalSection } from './ApprovalSection'
 import {
   MaterialAssignmentStep,
   MaterialApprovalStep,
@@ -364,11 +365,8 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
       .find(Boolean) as string | undefined
   }, [isViewingCurrentStage, pendingTasks, taskNotes, taskAttachments, taskConfirmations])
 
-  // The current stage is waiting for an approval: the panel shows up on its own.
+  // The current stage is waiting for an approval: its section closes the stage's content.
   const needsApproval = isViewingCurrentStage && !isTerminalOrder && pendingTasks.length > 0
-  const [approvalRailDismissedStage, setApprovalRailDismissedStage] = useState<string | null>(null)
-  const forceRailOpen = needsApproval && approvalRailDismissedStage !== currentStageId
-  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false)
   const [isRestartApprovalOpen, setIsRestartApprovalOpen] = useState(false)
 
   // Actions rendered inside each step's StepHeader.rightContent — view/edit toggle and reopen.
@@ -789,14 +787,6 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                 />
               </div>
 
-              {/* Below lg there is no right rail: the approval opens from here */}
-              {needsApproval && (
-                <div className="flex justify-end pt-1 lg:hidden">
-                  <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setIsApprovalModalOpen(true)}>
-                    <ClipboardCheck className="h-3.5 w-3.5" />Aprobación pendiente
-                  </Button>
-                </div>
-              )}
 
               {/* Header actions for workflow stages — rendered OUTSIDE the masked zone so
                   pointer-events-none on the content div never blocks these buttons. */}
@@ -998,6 +988,19 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                           isDuplicating={mutations.isDuplicating}
                         />
                       )}
+                      {needsApproval && (
+                        <ApprovalSection
+                          pending={pendingTasks}
+                          canComplete={canUserCompleteTask}
+                          taskNotes={taskNotes}
+                          taskAttachments={taskAttachments}
+                          taskConfirmations={taskConfirmations}
+                          onNoteChange={setTaskNote}
+                          onAttachmentsChange={setTaskAttachments}
+                          onConfirmationChange={setTaskConfirmation}
+                          onRestart={() => setIsRestartApprovalOpen(true)}
+                        />
+                      )}
                     </>
                   )}
                 </div>
@@ -1027,50 +1030,14 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                 tasks={viewedStageTasks}
                 allTasks={order.workflow_tasks}
                 stageEntries={allStageHistory}
-                canComplete={canUserCompleteTask}
-                actionable={isViewingCurrentStage && !isTerminalOrder}
-                taskNotes={taskNotes}
-                taskAttachments={taskAttachments}
-                taskConfirmations={taskConfirmations}
-                onNoteChange={setTaskNote}
-                onAttachmentsChange={setTaskAttachments}
-                onConfirmationChange={setTaskConfirmation}
-                collapsed={rightRailCollapsed && !forceRailOpen}
-                onToggleCollapse={() => {
-                  if (!forceRailOpen) { toggleRightRail(); return }
-                  setApprovalRailDismissedStage(currentStageId as string)
-                  if (!rightRailCollapsed) toggleRightRail()
-                }}
-                onRestart={() => setIsRestartApprovalOpen(true)}
+                collapsed={rightRailCollapsed}
+                onToggleCollapse={toggleRightRail}
               />
             ) : currentStageId === 'MFG_CONFIG' ? (
               <WizardDraftSidebar />
             ) : undefined
           }
           rightRailRaw
-        />
-      </BaseModal>
-
-      <BaseModal
-        asDialog
-        open={isApprovalModalOpen && needsApproval}
-        onOpenChange={setIsApprovalModalOpen}
-        icon={ClipboardCheck}
-        title="Aprobación"
-        description="Completa lo que pide la etapa y avanza con «Siguiente»."
-        size="sm"
-      >
-        <ApprovalContent
-          pending={pendingTasks}
-          actionable
-          canComplete={canUserCompleteTask}
-          taskNotes={taskNotes}
-          taskAttachments={taskAttachments}
-          taskConfirmations={taskConfirmations}
-          onNoteChange={setTaskNote}
-          onAttachmentsChange={setTaskAttachments}
-          onConfirmationChange={setTaskConfirmation}
-          onRestart={() => { setIsApprovalModalOpen(false); setIsRestartApprovalOpen(true) }}
         />
       </BaseModal>
 
