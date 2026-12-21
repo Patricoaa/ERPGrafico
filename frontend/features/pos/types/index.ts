@@ -137,6 +137,8 @@ export interface BOMLine {
     quantity: number
     uom: number | null
     component_stock?: number | null
+    /** Bought per order, never from stock: it does not limit what can be made. */
+    is_outsourced?: boolean
 }
 
 export interface BOM {
@@ -144,6 +146,9 @@ export interface BOM {
     product: number
     lines: BOMLine[]
     active: boolean
+    /** Units one batch of the recipe makes, in `yield_uom` (the product's unit when absent). */
+    yield_quantity?: number | string | null
+    yield_uom?: number | null
 }
 
 export interface UoM {

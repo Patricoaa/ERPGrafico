@@ -23,6 +23,16 @@ export function getConversionFactor(
 }
 
 /**
+ * Units of the product (in `productUomId`) one batch of the recipe makes. The line quantities are
+ * per batch, so consuming N units of the product takes N / yield batches (as the OT does).
+ */
+export function getBomYield(bom: BOM, productUomId: number | undefined, uoms: UoM[]): number {
+    const quantity = Number(bom.yield_quantity ?? 1)
+    if (!Number.isFinite(quantity) || quantity <= 0) return 1
+    return quantity * getConversionFactor(bom.yield_uom ?? undefined, productUomId, uoms)
+}
+
+/**
  * Calculate total consumption of components by cart items
  */
 export async function calculateConsumption(
@@ -54,8 +64,10 @@ export async function calculateConsumption(
             if (!bom) bom = await fetchBOM(item.id) as BOM
 
             if (bom && bom.lines) {
+                const batches = qtyRef / getBomYield(bom, itemRefUomId, uoms)
                 for (const line of bom.lines) {
-                    const neededInLineUom = qtyRef * line.quantity
+                    if (line.is_outsourced) continue
+                    const neededInLineUom = batches * line.quantity
                     const compData = await fetchComponentData(line.component)
                     if (compData) {
                         const lineToCompFactor = getConversionFactor(line.uom || undefined, compData.uom, uoms)
@@ -107,7 +119,9 @@ export async function calculateMaxQty(
         const bom = bomCache[product.id]
         if (!bom) return (product.manufacturable_quantity ?? Infinity)
 
+        const bomYield = getBomYield(bom, defUom, uoms)
         for (const line of bom.lines) {
+            if (line.is_outsourced) continue
             const compData = await fetchComponentData(line.component)
             if (compData) {
                 const usedByOthers = consumption[line.component] || 0
@@ -116,7 +130,8 @@ export async function calculateMaxQty(
                 const compNeededPerProductRef = line.quantity * lineToCompFactor
 
                 if (compNeededPerProductRef > 0) {
-                    const maxProductRefUnits = remainingStock / compNeededPerProductRef
+                    // Each batch of the recipe makes `bomYield` units of the product.
+                    const maxProductRefUnits = (Math.max(0, remainingStock) / compNeededPerProductRef) * bomYield
                     const maxProductUnits = maxProductRefUnits / factorToRef
                     if (maxProductUnits < maxQty) maxQty = maxProductUnits
                 }
