@@ -8,13 +8,10 @@ export { DraftMaterialsStep, DraftOutsourcingStep } from './components/shared/Dr
 export type { DraftMaterial, DraftOutsourcedService } from './components/shared/DraftPlanningSteps'
 export { BOMDrawer } from './components/BOMDrawer'
 export { BOMRecordDrawer } from './components/BOMRecordDrawer'
-export { BOMClientView } from './components/BOMClientView'
 export {
   useWorkOrderProducts,
   useBOMs,
-  useAllBOMs,
   useBOM,
-  useDeleteBomMutation,
   useProductionVariants,
   BOMS_QUERY_KEY,
   VARIANTS_QUERY_KEY,

@@ -1,9 +1,7 @@
-import BOMsPageClient from "./BOMsPageClient"
+import { redirect } from "next/navigation"
 
+// La LdM ya no tiene listado propio (#823): vive en la pestaña de fabricación del producto.
+// Se conserva la ruta para los marcadores antiguos.
 export default function BOMsPage() {
-    return (
-        <div className="flex-1 min-h-0 flex flex-col">
-            <BOMsPageClient />
-        </div>
-    )
+    redirect("/inventory/products?v=manufacturable")
 }

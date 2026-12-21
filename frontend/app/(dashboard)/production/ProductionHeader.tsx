@@ -17,7 +17,6 @@ export function ProductionHeader() {
 
     const tabs = [
         { value: "orders", label: getDomainConceptTitle('ot', true), iconName: getEntityIconName('production.workorder'), href: getViewModeUrl('production.workorder', "/production/orders") },
-        { value: "boms", label: getDomainConceptTitle('ldm'), iconName: getEntityIconName('production.bom'), href: getViewModeUrl('production.bom', "/production/boms") },
     ]
 
     const navigation = {
@@ -29,7 +28,6 @@ export function ProductionHeader() {
     }
 
     const getHeaderConfig = () => {
-        if (activeValue === 'boms') return { title: getDomainConceptTitle('ldm', true), description: "Estructuras de productos, componentes y costos de fabricación.", iconName: "layers" as const }
         return { title: getDomainConceptTitle('ot', true), description: "Planificación y seguimiento de procesos fabriles.", iconName: getEntityIconName('production.workorder') ?? "printer" }
     }
 
