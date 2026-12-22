@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.328](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.327...v0.4.328) (2026-12-22)
+
+
+### ✨ Features
+
+* **inventory:** la cantidad fabricable y el POS suman los materiales equivalentes ([#831](https://github.com/Patricoaa/ERPGrafico/issues/831)) ([42611ae](https://github.com/Patricoaa/ERPGrafico/commit/42611ae3e912178e8d105ddc0c1fc0ad6d49cb71))
+
+
+### 🧪 Testing
+
+* **production:** el conteo de consultas de sustitutos usa las precargas reales ([#831](https://github.com/Patricoaa/ERPGrafico/issues/831)) ([1a1c55e](https://github.com/Patricoaa/ERPGrafico/commit/1a1c55ed003339d4a6c67601e5d7db175cab7757))
+
+
+### 💅 Styling
+
+* **backend:** formato de la migración 0022 y del test de stock ([#831](https://github.com/Patricoaa/ERPGrafico/issues/831)) ([c8270d6](https://github.com/Patricoaa/ERPGrafico/commit/c8270d6211d82c52b3101621f2367b8369d3a199))
+
 ### [0.4.327](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.326...v0.4.327) (2026-12-22)
 
 
