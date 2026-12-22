@@ -171,6 +171,7 @@ class ProductionPerformanceSelector:
             "quantity_actual",
             "unit_price_actual",
             "unit_cost_snapshot",
+            "standard_unit_cost",
             "is_outsourced",
             "unit_price",
         ):
@@ -202,11 +203,14 @@ class ProductionPerformanceSelector:
             # Services have no stock move: finalize books them at the PO price
             # (outsourced) or the component cost.
             plan_price = Decimal(saved.get("unit_price", m["unit_price"]))
-            unit = (
-                plan_price
-                if is_service and m["is_outsourced"]
-                else Decimal(m["unit_cost_snapshot"])
+            # Planned at the primary's standard cost, so using an equivalent shows as a
+            # difference against the real cost (ADR-0237); older rows have no standard.
+            planned_unit = (
+                m["unit_cost_snapshot"]
+                if m["standard_unit_cost"] is None
+                else m["standard_unit_cost"]
             )
+            unit = plan_price if is_service and m["is_outsourced"] else Decimal(planned_unit)
             cost = float(qty * unit)
             planned_by_order[m["work_order_id"]] += cost
             entry = planned_by_component[m["component_id"]]

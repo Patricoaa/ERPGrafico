@@ -459,6 +459,35 @@ class WorkOrderMaterial(models.Model):
         help_text=_("Costo planificado del material en el momento de crear la OT"),
     )
 
+    # Equivalent materials (ADR-0237). A BOM line is recreated on every edit, so the OT keeps its
+    # own stable group key instead of a FK to the line. All null on OTs that predate this: each
+    # of their rows is its own group.
+    bom_line_group = models.PositiveIntegerField(
+        _("Grupo de línea de LdM"),
+        null=True,
+        blank=True,
+        help_text=_("Filas de la misma línea de LdM (primario y equivalentes) comparten grupo"),
+    )
+    primary_component = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Componente primario"),
+    )
+    standard_unit_cost = models.DecimalField(
+        _("Costo estándar unitario"),
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Costo del primario expresado por unidad de este material (misma base que el "
+            "snapshot); el análisis compara lo planificado contra lo real con este costo"
+        ),
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property

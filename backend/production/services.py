@@ -1913,6 +1913,65 @@ class WorkOrderService:
                 status=Invoice.Status.DRAFT,
             )
 
+    @staticmethod
+    def _per_line_unit(line, component):
+        """Units of `component` (base UoM) in one unit of the line UoM; None if not convertible."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from inventory.services import UoMService
+
+        if not line.uom or not component.uom or line.uom == component.uom:
+            return Decimal("1")
+        try:
+            return UoMService.convert_quantity(Decimal("1"), line.uom, component.uom)
+        except (DjangoValidationError, ArithmeticError):
+            return None
+
+    @staticmethod
+    def _pick_line_material(work_order, line, line_qty):
+        """The material a BOM line is planned with, its quantity (line UoM) and standard cost.
+
+        The primary unless it lacks stock in the OT's warehouse: then the first equivalent, by
+        priority, that covers the whole quantity. When none does, the primary stays and the OT
+        shows the shortfall as before. `standard_cost` is the primary's cost per base unit of
+        the chosen material, so the analysis can compare plan and real (ADR-0237).
+        """
+        from django.db.models import Sum
+
+        primary = line.component
+        primary_cost = Decimal(str(primary.cost_price or 0))
+        substitutes = list(line.substitutes.all()) if not line.is_outsourced else []
+        if not substitutes:
+            return primary, line_qty, primary_cost
+
+        primary_per_unit = WorkOrderService._per_line_unit(line, primary)
+        warehouse = work_order.warehouse
+
+        def covers(component, quantity):
+            per_unit = WorkOrderService._per_line_unit(line, component)
+            if per_unit is None:
+                return False
+            stocks = component.stocks.all()
+            if warehouse:
+                stocks = stocks.filter(warehouse=warehouse)
+            on_hand = stocks.aggregate(total=Sum("quantity"))["total"] or Decimal("0")
+            available = Decimal(str(on_hand)) - Decimal(str(component.get_qty_reserved()))
+            return available >= quantity * per_unit
+
+        if covers(primary, line_qty):
+            return primary, line_qty, primary_cost
+        for sub in sorted(substitutes, key=lambda s: (s.priority, s.id)):
+            quantity = line_qty * sub.quantity_factor
+            if not covers(sub.component, quantity):
+                continue
+            sub_per_unit = WorkOrderService._per_line_unit(line, sub.component)
+            standard = Decimal("0")
+            if primary_per_unit is not None and sub_per_unit:
+                # Primary cost of one line unit, spread over what the equivalent needs per unit.
+                standard = primary_cost * primary_per_unit / sub.quantity_factor / sub_per_unit
+            return sub.component, quantity, standard
+        return primary, line_qty, primary_cost
+
     # ── TASK-110: Extracted BOM expansion helper ────────────────────────────
     @staticmethod
     def _expand_bom_into_materials(work_order, product, requested_qty, qty_uom=None):
@@ -1945,17 +2004,27 @@ class WorkOrderService:
         factor = qty_base / bom_yield_base if bom_yield_base > 0 else Decimal("1")
 
         materials = []
-        for line in active_bom.lines.all():
+        lines = active_bom.lines.select_related("component__uom", "uom").prefetch_related(
+            "substitutes__component__uom"
+        )
+        for group, line in enumerate(lines, start=1):
+            line_qty = line.quantity * factor
+            component, quantity, standard_cost = WorkOrderService._pick_line_material(
+                work_order, line, line_qty
+            )
             mat = WorkOrderMaterial.objects.create(
                 work_order=work_order,
-                component=line.component,
-                quantity_planned=WorkOrderService._computed_quantity(line.quantity * factor),
+                component=component,
+                quantity_planned=WorkOrderService._computed_quantity(quantity),
                 uom=line.uom or line.component.uom,
                 source="BOM",
                 is_outsourced=line.is_outsourced,
                 supplier=line.supplier,
                 unit_price=line.unit_price,
                 document_type=line.document_type,
+                bom_line_group=group,
+                primary_component=line.component,
+                standard_unit_cost=standard_cost,
             )
             materials.append(mat)
         return materials
