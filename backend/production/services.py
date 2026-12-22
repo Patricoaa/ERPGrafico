@@ -49,9 +49,45 @@ class BillOfMaterialsService:
         """
         lines_data = validated_data.pop("lines", [])
         bom = BillOfMaterials.objects.create(**validated_data)
-        for line_data in lines_data:
-            BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+        BillOfMaterialsService.create_lines(bom, lines_data)
         return bom
+
+    @staticmethod
+    def create_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
+        """Create `lines_data` on `bom`. The single place a BOM line is written (ADR-0237).
+
+        A client's `id` is ignored: lines are recreated on every save, so an id never survives.
+        """
+        return [
+            BillOfMaterialsLine.objects.create(
+                bom=bom, **{k: v for k, v in line.items() if k != "id"}
+            )
+            for line in lines_data
+        ]
+
+    @staticmethod
+    def replace_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
+        """Replace every line of `bom` (delete and recreate). Nothing may point at a line by FK."""
+        bom.lines.all().delete()
+        return BillOfMaterialsService.create_lines(bom, lines_data)
+
+    @staticmethod
+    def clone_lines(source: BillOfMaterials, target: BillOfMaterials) -> list[BillOfMaterialsLine]:
+        """Copy the lines of `source` onto `target`, keeping every field of the line."""
+        copied = [
+            {
+                "component": line.component,
+                "quantity": line.quantity,
+                "uom": line.uom,
+                "is_outsourced": line.is_outsourced,
+                "supplier": line.supplier,
+                "unit_price": line.unit_price,
+                "document_type": line.document_type,
+                "sequence": line.sequence,
+            }
+            for line in source.lines.select_related("component", "uom", "supplier")
+        ]
+        return BillOfMaterialsService.create_lines(target, copied)
 
     @staticmethod
     @transaction.atomic
@@ -74,9 +110,7 @@ class BillOfMaterialsService:
             setattr(instance, attr, value)
         instance.save()
         if lines_data is not None:
-            instance.lines.all().delete()
-            for line_data in lines_data:
-                BillOfMaterialsLine.objects.create(bom=instance, **line_data)
+            BillOfMaterialsService.replace_lines(instance, lines_data)
         return instance
 
 
@@ -2447,6 +2481,10 @@ class WorkOrderService:
                 Prefetch("boms", queryset=boms)
             )
             products_by_id = {p.id: p for p in products}
+            # The manufacturable quantity subtracts what each component has reserved.
+            from inventory.services import ProductService
+
+            ProductService.bulk_annotate_reserved_qty(list(products_by_id.values()))
         return stocks, products_by_id
 
     # Keys of stage_data that belong to a production stage; once that stage has started

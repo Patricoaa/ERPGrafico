@@ -80,7 +80,9 @@ class SaleOrderSelector:
                 line.product
                 for order in orders
                 for line in order.lines.all()
-                if line.product and is_stocked_goods(line.product)
+                # Manufacturables too: their quantity subtracts their components' reservations.
+                if line.product
+                and (is_stocked_goods(line.product) or line.product.strategy.can_have_bom)
             ]
         )
 

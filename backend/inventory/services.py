@@ -1231,7 +1231,8 @@ class ProductService:
         The serializer must extract all nested/M2M fields before calling this method,
         passing them as part of ``validated_data``.
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         boms_data = validated_data.pop("boms", [])
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", [])
@@ -1254,9 +1255,7 @@ class ProductService:
         for bom_data in boms_data:
             lines_data = bom_data.pop("lines", [])
             bom = BillOfMaterials.objects.create(product=product, **bom_data)
-            for line_data in lines_data:
-                line_data.pop("id", None)
-                BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+            BillOfMaterialsService.create_lines(bom, lines_data)
 
         if variant_generation_selection:
             if not product.has_variants:
@@ -1280,7 +1279,8 @@ class ProductService:
         - Pricing rules upsert (`pricing`, ADR-0163)
         - Inline variant_updates (only `pricing` per variant)
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         boms_data = validated_data.pop("boms", None)
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", None)
@@ -1350,15 +1350,10 @@ class ProductService:
                     for attr, value in bom_item.items():
                         setattr(bom, attr, value)
                     bom.save()
-                    bom.lines.all().delete()
-                    for line_data in lines_data:
-                        line_data.pop("id", None)
-                        BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+                    BillOfMaterialsService.replace_lines(bom, lines_data)
                 else:
                     bom = BillOfMaterials.objects.create(product=instance, **bom_item)
-                    for line_data in lines_data:
-                        line_data.pop("id", None)
-                        BillOfMaterialsLine.objects.create(bom=bom, **line_data)
+                    BillOfMaterialsService.create_lines(bom, lines_data)
 
         # Inline variant updates: en esta fase solo `id` + `pricing` (#276). El resto de claves
         # (code, has_bom, product_type, sale_uom, copy_bom_from, precios viejos) se ignora.
@@ -1389,11 +1384,25 @@ class ProductService:
 
         from decimal import Decimal
 
-        from production.models import WorkOrder, WorkOrderMaterial
         from sales.models import DraftCart, SaleLine, SaleOrder
 
-        product_ids = [p.id for p in products]
-        reserved_map = {p.id: Decimal("0.0") for p in products}
+        from .reservations import open_ot_reservations
+
+        # The components of each product's prefetched BOMs are annotated too: the manufacturable
+        # quantity subtracts what they have reserved (ADR-0237), with no query per component.
+        targets = list(products)
+        for product in products:
+            cache = getattr(product, "_prefetched_objects_cache", {})
+            for bom in cache.get("boms", []):
+                bom_cache = getattr(bom, "_prefetched_objects_cache", {})
+                for line in bom_cache.get("lines", []):
+                    component = line._state.fields_cache.get("component")  # only if prefetched
+                    if component is not None:
+                        targets.append(component)
+
+        products = targets
+        product_ids = list({p.id for p in products})
+        reserved_map = {pid: Decimal("0.0") for pid in product_ids}
 
         # 1. Confirmed Sales (excluding fully delivered)
         pending_sales = SaleLine.objects.filter(
@@ -1414,14 +1423,8 @@ class ProductService:
                         reserved_map[int(item_p_id)] += Decimal(str(item.get("quantity", 0)))
 
         # 3. Work Orders
-        pending_ot_materials = WorkOrderMaterial.objects.filter(
-            component_id__in=product_ids,
-            work_order__status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.IN_PROGRESS],
-        )
-        for material in pending_ot_materials:
-            remaining = material.quantity_planned - material.quantity_consumed
-            if remaining > 0:
-                reserved_map[material.component_id] += remaining
+        for component_id, remaining in open_ot_reservations(product_ids).items():
+            reserved_map[component_id] += remaining
 
         # Inject into products
         for p in products:
@@ -1857,7 +1860,8 @@ class ProductService:
         Clones the active BOM from a template product onto the specified variants
         (or all active variants if variant_ids is empty).
         """
-        from production.models import BillOfMaterials, BillOfMaterialsLine
+        from production.models import BillOfMaterials
+        from production.services import BillOfMaterialsService
 
         source_bom = template.boms.filter(active=True).first()
         if not source_bom:
@@ -1880,17 +1884,7 @@ class ProductService:
                 yield_quantity=source_bom.yield_quantity,
                 yield_uom=source_bom.yield_uom,
             )
-            for line in source_bom.lines.all():
-                BillOfMaterialsLine.objects.create(
-                    bom=new_bom,
-                    component=line.component,
-                    quantity=line.quantity,
-                    uom=line.uom,
-                    is_outsourced=line.is_outsourced,
-                    supplier=line.supplier,
-                    unit_price=line.unit_price,
-                    document_type=line.document_type,
-                )
+            BillOfMaterialsService.clone_lines(source_bom, new_bom)
             variant.has_bom = True
             variant.product_type = Product.Type.MANUFACTURABLE
             variant.save(update_fields=["has_bom", "product_type"])

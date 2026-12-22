@@ -58,10 +58,8 @@ from inventory.models import (
 from inventory.pricing_inputs import annotate_list_price
 from inventory.pricing_write import apply_product_pricing
 from inventory.services import InventoryService
-from production.models import (
-    BillOfMaterials,
-    BillOfMaterialsLine,
-)
+from production.models import BillOfMaterials
+from production.services import BillOfMaterialsService
 from tax.models import AccountingPeriod, TaxPeriod
 from treasury.models import (
     Bank,
@@ -1256,8 +1254,8 @@ class Command(BaseCommand):
                 b = BillOfMaterials.objects.create(
                     product=product, name=f"LdM {product}", active=True
                 )
-                BillOfMaterialsLine.objects.create(
-                    bom=b, component=sheet, quantity=Decimal("1"), uom=uoms["hoja"]
+                BillOfMaterialsService.create_lines(
+                    b, [{"component": sheet, "quantity": Decimal("1"), "uom": uoms["hoja"]}]
                 )
 
         for kind, name, prefix in (

@@ -865,63 +865,87 @@ class Product(models.Model):
         if not bom_lines:
             return None
 
-        # Calculate available quantity for each component
+        from decimal import Decimal
+
+        from django.core.exceptions import ValidationError
         from django.db.models import Sum
 
-        min_manufacturable = float("inf")
+        from inventory.services import UoMService
+
+        # How many recipe batches the components allow; each batch yields `yield_quantity` units.
+        min_batches = float("inf")
 
         for line in bom_lines:
             component = line.component
+            # Outsourced lines and services are bought per order: they never limit the stock.
+            if line.is_outsourced or component.product_type == Product.Type.SERVICE:
+                continue
             required_qty = float(line.quantity)
-
             if required_qty <= 0:
                 continue
 
-            # Get component's current stock (in Base UoM)
-            # Use annotated stock if available on the component
+            # What can still be made is what is on hand minus what sales, POS drafts and open
+            # work orders already hold (ADR-0237); it never counts below zero. The reservation
+            # comes preloaded on list paths; elsewhere it costs a few queries per component.
             if hasattr(component, "annotated_current_stock"):
                 component_stock = float(component.annotated_current_stock or 0.0)
             else:
-                component_stock = component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
-                component_stock = float(component_stock)
+                component_stock = float(
+                    component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
+                )
+            reserved = getattr(component, "annotated_qty_reserved", None)
+            if reserved is None:
+                reserved = component.get_qty_reserved()
+            component_stock = max(0.0, component_stock - float(reserved))
 
-            # Unit Conversion Logic using UoMService
-            # We need to express "required_qty" (which is in line.uom) into Component Base UoM
-            required_qty_in_base = required_qty
-
-            if line.uom and component.uom:
-                if line.uom != component.uom:
-                    try:
-                        from decimal import Decimal
-
-                        from django.core.exceptions import ValidationError
-
-                        from inventory.services import UoMService
-
-                        required_qty_in_base = float(
-                            UoMService.convert_quantity(
-                                Decimal(str(required_qty)), line.uom, component.uom
-                            )
+            # The line quantity is in `line.uom`; the stock is in the component's base UoM.
+            required_in_base = required_qty
+            if line.uom and component.uom and line.uom != component.uom:
+                try:
+                    required_in_base = float(
+                        UoMService.convert_quantity(
+                            Decimal(str(required_qty)), line.uom, component.uom
                         )
-                    except (ValidationError, ValueError):
-                        # Incompatible categories, skip this component
-                        continue
+                    )
+                except (ValidationError, ArithmeticError):
+                    # The line cannot be consumed (same failure as creating the OT): not
+                    # manufacturable, never "skip the line", which would inflate the result.
+                    logger.warning(
+                        "Unidades sin convertir: %s -> %s", line.uom, component.uom, exc_info=True
+                    )
+                    return 0.0
 
-            if required_qty_in_base <= 0:
+            if required_in_base <= 0:
                 continue
+            min_batches = min(min_batches, component_stock / required_in_base)
 
-            # Calculate how many units we can make with this component
-            can_make_with_this = component_stock / required_qty_in_base
-            min_manufacturable = min(min_manufacturable, can_make_with_this)
+        # No stocked component limits it (only services/outsourced lines): like no BOM.
+        if min_batches == float("inf"):
+            return None
 
-        # If no valid components found, return 0
-        if min_manufacturable == float("inf"):
-            return 0.0
-
-        # Return floor value (can't manufacture partial units)
+        yield_units = self._bom_yield_in_base_uom(active_bom)
         import math
 
-        return float(math.floor(min_manufacturable))
+        return float(math.floor(min_batches * yield_units))
+
+    def _bom_yield_in_base_uom(self, bom):
+        """Units of this product (base UoM) one batch of `bom` produces; same rule as the OT."""
+        from django.core.exceptions import ValidationError
+
+        from inventory.services import UoMService
+
+        quantity = bom.yield_quantity
+        if not quantity or quantity <= 0:
+            return 1.0
+        try:
+            # Compared by id: the common case (same unit) must not load either UoM.
+            if bom.yield_uom_id and self.uom_id and bom.yield_uom_id != self.uom_id:
+                quantity = UoMService.convert_quantity(quantity, bom.yield_uom, self.uom)
+        except (ValidationError, ArithmeticError):
+            logger.warning(
+                "Unidades sin convertir: %s -> %s", bom.yield_uom, self.uom, exc_info=True
+            )
+        return float(quantity)
 
     @property
     def qty_on_hand(self):
@@ -945,8 +969,9 @@ class Product(models.Model):
         if not exclude_draft_id and hasattr(self, "annotated_qty_reserved"):
             return self.annotated_qty_reserved
 
-        from production.models import WorkOrder, WorkOrderMaterial
         from sales.models import DraftCart, SaleLine, SaleOrder
+
+        from .reservations import open_ot_reservations
 
         total_reserved = Decimal("0.0")
 
@@ -974,15 +999,8 @@ class Product(models.Model):
                     if item_p_id and int(item_p_id) == self.id:
                         total_reserved += Decimal(str(item.get("quantity", 0)))
 
-        # 3. Work Orders
-        pending_ot_materials = WorkOrderMaterial.objects.filter(
-            component=self,
-            work_order__status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.IN_PROGRESS],
-        )
-        for material in pending_ot_materials:
-            remaining = material.quantity_planned - material.quantity_consumed
-            if remaining > 0:
-                total_reserved += remaining
+        # 3. Work Orders (converted to this product's base unit)
+        total_reserved += open_ot_reservations([self.id]).get(self.id, Decimal("0.0"))
 
         return total_reserved
 
