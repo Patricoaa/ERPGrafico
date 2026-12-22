@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.329](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.328...v0.4.329) (2026-12-22)
+
+
+### ✨ Features
+
+* **production:** la OT propone el primer material con stock y guarda grupo, primario y costo estándar ([#832](https://github.com/Patricoaa/ERPGrafico/issues/832)) ([45a3a33](https://github.com/Patricoaa/ERPGrafico/commit/45a3a335d769d8a4c2fd2b034e96bf0542254f57))
+
+
+### 💅 Styling
+
+* **production:** acorta el docstring a 100 columnas ([#832](https://github.com/Patricoaa/ERPGrafico/issues/832)) ([527ca33](https://github.com/Patricoaa/ERPGrafico/commit/527ca3334d388475d756a005e6578ff4ce4ddd4b))
+* **production:** acorta un docstring que excedía 100 columnas ([#832](https://github.com/Patricoaa/ERPGrafico/issues/832)) ([234092a](https://github.com/Patricoaa/ERPGrafico/commit/234092aeea8e528f39d0ba2ca083c8f0a7fc2f20))
+
 ### [0.4.328](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.327...v0.4.328) (2026-12-22)
 
 
