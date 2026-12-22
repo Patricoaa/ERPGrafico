@@ -377,10 +377,10 @@ export function BOMDrawer({
                                             name="active"
                                             render={({ field }) => (
                                                 <LabeledSwitch
-                                                    label={`${getDomainConceptLabel('ldm')} activa`}
+                                                    label={`${getDomainConceptLabel('ldm')} vigente`}
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    description={field.value ? "Lista Principal" : "Lista de Respaldo"}
+                                                    description={field.value ? "Es la que se usa para costos, disponibilidad y OT" : "Borrador o versión anterior: no se usa"}
                                                     icon={field.value ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Workflow className="h-4 w-4 text-muted-foreground/30" />}
                                                     className="h-full"
                                                     color="info"

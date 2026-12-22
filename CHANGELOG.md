@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.325](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.324...v0.4.325) (2026-12-22)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0237 decide consumo repartido y rango de costo informativo ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([4ed79f9](https://github.com/Patricoaa/ERPGrafico/commit/4ed79f91699844830307620f1e6129f61dffc509))
+* **adr:** reescribe ADR-0237 con la revisión independiente: fases, restricciones y correcciones factuales ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([19fa9c4](https://github.com/Patricoaa/ERPGrafico/commit/19fa9c42564786e06c17e31f5cd067f6e9169109))
+
+### [0.4.324](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.323...v0.4.324) (2026-12-22)
+
+
+### ⚙️ Refactors
+
+* **production:** una sola vía de escritura de líneas de LdM ([#829](https://github.com/Patricoaa/ERPGrafico/issues/829)) ([b1a8cb3](https://github.com/Patricoaa/ERPGrafico/commit/b1a8cb38364cffb1fb060cf2370f06a46c92fc34))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** la cantidad fabricable usa el rendimiento, ignora negativos y servicios ([#829](https://github.com/Patricoaa/ERPGrafico/issues/829)) ([2154a7f](https://github.com/Patricoaa/ERPGrafico/commit/2154a7f8a0e6aca6bca16f8b23a9ba7f8da2f0b0))
+* **inventory:** la cantidad fabricable usa stock disponible y el POS recibe el disponible ([#829](https://github.com/Patricoaa/ERPGrafico/issues/829)) ([9f0e4b6](https://github.com/Patricoaa/ERPGrafico/commit/9f0e4b65dffc1b86c2131f4d56b9cef8515bed29))
+* **inventory:** las reservas de OT se convierten a la unidad base del componente ([#829](https://github.com/Patricoaa/ERPGrafico/issues/829)) ([1a056f5](https://github.com/Patricoaa/ERPGrafico/commit/1a056f57e33b4e8e9bade7a2d29a5ce0fd9048dd))
+
+
+### 💅 Styling
+
+* **backend:** formato y líneas largas del gate de ruff ([#829](https://github.com/Patricoaa/ERPGrafico/issues/829)) ([c2cbe8e](https://github.com/Patricoaa/ERPGrafico/commit/c2cbe8ee96cda75f776bd7af489d277673dd0f5b))
+
+### [0.4.323](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.322...v0.4.323) (2026-12-22)
+
+
+### 🧪 Testing
+
+* **ci:** falla si el backend usa ImageMath; el ignore de pillow referencia [#839](https://github.com/Patricoaa/ERPGrafico/issues/839) ([ae95a06](https://github.com/Patricoaa/ERPGrafico/commit/ae95a06834913c950517c16a39e31cc4896d2aaa))
+
+### [0.4.322](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.321...v0.4.322) (2026-12-21)
+
+
+### 🐛 Bug Fixes
+
+* **production:** la LdM «activa» pasa a llamarse «vigente» y deja de decir «respaldo» ([#824](https://github.com/Patricoaa/ERPGrafico/issues/824)) ([5e5b6c0](https://github.com/Patricoaa/ERPGrafico/commit/5e5b6c04651f839272a2d367a1a3233d170aae43))
+
 ### [0.4.321](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.320...v0.4.321) (2026-12-21)
 
 
