@@ -1915,7 +1915,7 @@ class WorkOrderService:
 
     @staticmethod
     def _per_line_unit(line, component):
-        """Units of `component` (its base UoM) in one unit of the line UoM; None if not convertible."""
+        """Units of `component` (base UoM) in one unit of the line UoM; None if not convertible."""
         from django.core.exceptions import ValidationError as DjangoValidationError
 
         from inventory.services import UoMService
