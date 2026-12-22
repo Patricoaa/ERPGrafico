@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.323](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.322...v0.4.323) (2026-12-22)
+
+
+### 🧪 Testing
+
+* **ci:** falla si el backend usa ImageMath; el ignore de pillow referencia [#839](https://github.com/Patricoaa/ERPGrafico/issues/839) ([ae95a06](https://github.com/Patricoaa/ERPGrafico/commit/ae95a06834913c950517c16a39e31cc4896d2aaa))
+
 ### [0.4.322](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.321...v0.4.322) (2026-12-21)
 
 
