@@ -254,9 +254,26 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          if echo "$changed" | grep -qE '(^|/)(migrations/|models\.py$)|(^|/)pytest\.ini$'; then
-            echo "Migration/model/config files changed; running migration_test."
+          # Config/shared code can affect every migration: run them all.
+          if echo "$changed" | grep -qE '^backend/(pytest\.ini|conftest\.py|config/|core/)'; then
+            echo "Shared config changed; running every migration_test."
             pytest -m migration_test -q
+            exit 0
+          fi
+          # Otherwise only the apps whose migrations/models changed. Cross-app interactions are
+          # still covered by the push-to-master job, which runs all of them.
+          apps=$(echo "$changed" | sed -nE 's#^backend/([^/]+)/(migrations/|models(\.py$|/)).*#\1#p' | sort -u)
+          dirs=""
+          for app in $apps; do
+            [ -d "$app" ] && dirs="$dirs $app"
+          done
+          if [ -n "$dirs" ]; then
+            echo "Migration/model changes in:$dirs; running their migration_test."
+            # Exit 5 = no migration_test in those apps: nothing to run, not a failure.
+            rc=0
+            pytest -m migration_test -q $dirs || rc=$?
+            [ "$rc" -eq 5 ] && rc=0
+            exit "$rc"
           else
             echo "No migration/model changes; skipping migration_test on PR."
           fi
