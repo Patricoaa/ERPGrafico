@@ -133,3 +133,68 @@ def test_list_path_annotates_component_reservations_without_extra_queries(
     with django_assert_max_num_queries(12):
         products = run()
         assert products[0].get_manufacturable_quantity() == 10.0
+
+
+# --- Equivalent materials (ADR-0237, phase 2) ---------------------------------------------------
+
+
+def substitute(line, comp, factor="1", priority=1):
+    from production.models import BillOfMaterialsLineSubstitute
+
+    return BillOfMaterialsLineSubstitute.objects.create(
+        line=line, component=comp, quantity_factor=Decimal(factor), priority=priority
+    )
+
+
+def test_equivalents_add_their_stock_to_the_line(env):
+    line = env["line"](env["component"]("PRIM", "4"), "2")  # 2 batches alone
+    substitute(line, env["component"]("EQ", "6"))  # 3 more batches
+    assert quantity(env) == 5.0
+
+
+def test_equivalent_factor_scales_what_it_needs(env):
+    line = env["line"](env["component"]("PRIM", "0"), "2")
+    substitute(line, env["component"]("EQ", "6"), factor="1.5")  # needs 3 per batch -> 2 batches
+    assert quantity(env) == 2.0
+
+
+def test_line_with_no_stock_in_primary_is_made_from_the_equivalent(env):
+    line = env["line"](env["component"]("PRIM", None), "1")
+    substitute(line, env["component"]("EQ", "7"))
+    assert quantity(env) == 7.0
+
+
+def test_the_scarcest_line_still_limits_when_it_has_equivalents(env):
+    paper = env["line"](env["component"]("PAPER", "2"), "1")
+    substitute(paper, env["component"]("PAPER2", "50"))
+    env["line"](env["component"]("INK", "3"), "1")
+    assert quantity(env) == 3.0
+
+
+def test_negative_stock_of_an_equivalent_counts_as_zero(env):
+    line = env["line"](env["component"]("PRIM", "4"), "2")
+    substitute(line, env["component"]("EQ", "-9"))
+    assert quantity(env) == 2.0
+
+
+def test_an_equivalent_with_unconvertible_units_is_dropped_not_the_line(env):
+    kg_comp = env["component"]("EQKG", "100", uom=env["kg"])
+    line = env["line"](env["component"]("PRIM", "4"), "2", uom=env["unit"])
+    substitute(line, kg_comp)  # unit -> kg does not convert
+    assert quantity(env) == 2.0
+
+
+def test_equivalent_reserved_by_open_work_orders_is_not_counted(env):
+    from production.models import WorkOrder, WorkOrderMaterial
+
+    eq = env["component"]("EQ", "6")
+    line = env["line"](env["component"]("PRIM", "0"), "2")
+    substitute(line, eq)
+    wo = WorkOrder.objects.create(description="OT")
+    WorkOrderMaterial.objects.create(
+        work_order=wo,
+        component=eq,
+        quantity_planned=Decimal("4"),
+        uom=env["unit"],
+    )
+    assert quantity(env) == 1.0  # (6 - 4) / 2

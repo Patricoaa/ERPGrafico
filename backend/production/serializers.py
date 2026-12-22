@@ -682,6 +682,16 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
         return "partial"
 
 
+def _available_stock(component):
+    """Available stock (on hand minus reserved), the figure the manufacturable quantity uses."""
+    # Preloaded on list paths (no query per line); otherwise the model computes it.
+    if hasattr(component, "annotated_current_stock"):
+        on_hand = float(component.annotated_current_stock or 0.0)
+        reserved = getattr(component, "annotated_qty_reserved", None)
+        return max(0.0, on_hand - float(reserved or 0.0))
+    return max(0.0, float(component.qty_available))
+
+
 class BillOfMaterialsLineSubstituteSerializer(serializers.ModelSerializer):
     component_name = serializers.CharField(source="component.name", read_only=True)
     component_code = serializers.CharField(source="component.code", read_only=True)
@@ -689,6 +699,10 @@ class BillOfMaterialsLineSubstituteSerializer(serializers.ModelSerializer):
         source="component.cost_price", max_digits=12, decimal_places=0, read_only=True
     )
     component_uom = serializers.IntegerField(source="component.uom_id", read_only=True)
+    component_stock = serializers.SerializerMethodField()
+
+    def get_component_stock(self, obj):
+        return _available_stock(obj.component)
 
     class Meta:
         model = BillOfMaterialsLineSubstitute
@@ -699,6 +713,7 @@ class BillOfMaterialsLineSubstituteSerializer(serializers.ModelSerializer):
             "component_name",
             "component_cost",
             "component_uom",
+            "component_stock",
             "priority",
             "quantity_factor",
         ]
@@ -741,14 +756,7 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
         ]
 
     def get_component_stock(self, obj):
-        """Available stock (on hand minus reserved), the figure the manufacturable quantity uses."""
-        component = obj.component
-        # Preloaded on list paths (no query per line); otherwise the model computes it.
-        if hasattr(component, "annotated_current_stock"):
-            on_hand = float(component.annotated_current_stock or 0.0)
-            reserved = getattr(component, "annotated_qty_reserved", None)
-            return max(0.0, on_hand - float(reserved or 0.0))
-        return max(0.0, float(component.qty_available))
+        return _available_stock(obj.component)
 
     def validate(self, data):
         from .validators import ProductionValidator

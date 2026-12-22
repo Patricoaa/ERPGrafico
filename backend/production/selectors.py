@@ -20,10 +20,12 @@ class ProductionSelectorExt:
         elif parent:
             qs = qs.filter(Q(product_id=parent) | Q(product__parent_template_id=parent))
         components = "lines__component"
+        substitutes = "lines__substitutes__component"
         if request.method == "GET":
             from inventory.selectors import products_with_stock
 
             components = Prefetch("lines__component", queryset=products_with_stock())
+            substitutes = Prefetch("lines__substitutes__component", queryset=products_with_stock())
         return qs.select_related(
             "product", "product__parent_template", "product__category", "yield_uom"
         ).prefetch_related(
@@ -32,7 +34,7 @@ class ProductionSelectorExt:
             "lines__component__uom",
             "lines__uom",
             "lines__supplier",
-            "lines__substitutes__component",
+            substitutes,
         )
 
     @staticmethod

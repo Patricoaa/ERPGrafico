@@ -865,13 +865,6 @@ class Product(models.Model):
         if not bom_lines:
             return None
 
-        from decimal import Decimal
-
-        from django.core.exceptions import ValidationError
-        from django.db.models import Sum
-
-        from inventory.services import UoMService
-
         # How many recipe batches the components allow; each batch yields `yield_quantity` units.
         min_batches = float("inf")
 
@@ -884,40 +877,20 @@ class Product(models.Model):
             if required_qty <= 0:
                 continue
 
-            # What can still be made is what is on hand minus what sales, POS drafts and open
-            # work orders already hold (ADR-0237); it never counts below zero. The reservation
-            # comes preloaded on list paths; elsewhere it costs a few queries per component.
-            if hasattr(component, "annotated_current_stock"):
-                component_stock = float(component.annotated_current_stock or 0.0)
-            else:
-                component_stock = float(
-                    component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
+            # The primary and each equivalent contribute the batches their own stock allows;
+            # an equivalent needs `quantity * quantity_factor` of the line (ADR-0237).
+            batches = self._component_batches(component, line, required_qty)
+            if batches is None:
+                # The line cannot be consumed (same failure as creating the OT): not
+                # manufacturable, never "skip the line", which would inflate the result.
+                return 0.0
+            for sub in line.substitutes.all():
+                sub_batches = self._component_batches(
+                    sub.component, line, required_qty * float(sub.quantity_factor)
                 )
-            reserved = getattr(component, "annotated_qty_reserved", None)
-            if reserved is None:
-                reserved = component.get_qty_reserved()
-            component_stock = max(0.0, component_stock - float(reserved))
-
-            # The line quantity is in `line.uom`; the stock is in the component's base UoM.
-            required_in_base = required_qty
-            if line.uom and component.uom and line.uom != component.uom:
-                try:
-                    required_in_base = float(
-                        UoMService.convert_quantity(
-                            Decimal(str(required_qty)), line.uom, component.uom
-                        )
-                    )
-                except (ValidationError, ArithmeticError):
-                    # The line cannot be consumed (same failure as creating the OT): not
-                    # manufacturable, never "skip the line", which would inflate the result.
-                    logger.warning(
-                        "Unidades sin convertir: %s -> %s", line.uom, component.uom, exc_info=True
-                    )
-                    return 0.0
-
-            if required_in_base <= 0:
-                continue
-            min_batches = min(min_batches, component_stock / required_in_base)
+                # An equivalent whose units do not convert is dropped, not the line.
+                batches += sub_batches or 0.0
+            min_batches = min(min_batches, batches)
 
         # No stocked component limits it (only services/outsourced lines): like no BOM.
         if min_batches == float("inf"):
@@ -927,6 +900,44 @@ class Product(models.Model):
         import math
 
         return float(math.floor(min_batches * yield_units))
+
+    def _component_batches(self, component, line, required_qty):
+        """Recipe batches `component` alone allows for `line`; None if its units do not convert.
+
+        `required_qty` is per batch, in `line.uom`. The stock is what is on hand minus what
+        sales, POS drafts and open work orders hold (ADR-0237), never below zero; it comes
+        preloaded on list paths, elsewhere it costs a few queries per component.
+        """
+        from decimal import Decimal
+
+        from django.core.exceptions import ValidationError
+        from django.db.models import Sum
+
+        from inventory.services import UoMService
+
+        if hasattr(component, "annotated_current_stock"):
+            stock = float(component.annotated_current_stock or 0.0)
+        else:
+            stock = float(component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0)
+        reserved = getattr(component, "annotated_qty_reserved", None)
+        if reserved is None:
+            reserved = component.get_qty_reserved()
+        stock = max(0.0, stock - float(reserved))
+
+        required_in_base = required_qty
+        if line.uom and component.uom and line.uom != component.uom:
+            try:
+                required_in_base = float(
+                    UoMService.convert_quantity(Decimal(str(required_qty)), line.uom, component.uom)
+                )
+            except (ValidationError, ArithmeticError):
+                logger.warning(
+                    "Unidades sin convertir: %s -> %s", line.uom, component.uom, exc_info=True
+                )
+                return None
+        if required_in_base <= 0:
+            return 0.0
+        return stock / required_in_base
 
     def _bom_yield_in_base_uom(self, bom):
         """Units of this product (base UoM) one batch of `bom` produces; same rule as the OT."""

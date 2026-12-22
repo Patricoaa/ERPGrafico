@@ -49,9 +49,24 @@ def stock_report_setup(db):
     Stock.objects.create(product=products[0], warehouse=warehouse_b, quantity=Decimal("5"))
     Stock.objects.create(product=products[1], warehouse=warehouse_a, quantity=Decimal("3"))
 
-    StockMove.objects.create(product=products[0], quantity=Decimal("20"), source_location=loc_b, destination_location=loc_a)
-    StockMove.objects.create(product=products[1], quantity=Decimal("-7"), source_location=loc_a, destination_location=loc_b)
-    StockMove.objects.create(product=products[0], quantity=Decimal("2"), source_location=loc_b, destination_location=loc_a)
+    StockMove.objects.create(
+        product=products[0],
+        quantity=Decimal("20"),
+        source_location=loc_b,
+        destination_location=loc_a,
+    )
+    StockMove.objects.create(
+        product=products[1],
+        quantity=Decimal("-7"),
+        source_location=loc_a,
+        destination_location=loc_b,
+    )
+    StockMove.objects.create(
+        product=products[0],
+        quantity=Decimal("2"),
+        source_location=loc_b,
+        destination_location=loc_a,
+    )
 
     component = Product.objects.create(
         name="Tela",
@@ -145,7 +160,7 @@ def test_check_availability_bom_manufacturable(stock_report_setup, django_assert
     manufactured = stock_report_setup["manufactured"]
     lines = [{"product_id": manufactured.id, "quantity": 2}]
 
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(11):  # +1: BOM line equivalents (ADR-0237), fixed per call
         result = ProductService.check_availability(lines)
 
     detail = result["details"][0]
@@ -154,11 +169,13 @@ def test_check_availability_bom_manufacturable(stock_report_setup, django_assert
 
 
 @pytest.mark.django_db
-def test_check_availability_bom_missing_components(stock_report_setup, django_assert_max_num_queries):
+def test_check_availability_bom_missing_components(
+    stock_report_setup, django_assert_max_num_queries
+):
     manufactured = stock_report_setup["manufactured"]
     lines = [{"product_id": manufactured.id, "quantity": 5}]
 
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(11):  # +1: BOM line equivalents (ADR-0237), fixed per call
         result = ProductService.check_availability(lines)
 
     detail = result["details"][0]

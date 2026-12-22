@@ -1,7 +1,7 @@
 // Stock Calculator Utilities
 // Business logic for stock validation and limit calculation
 
-import type {Product, CartItem, BOM, UoM, BOMCache} from '../types'
+import type {Product, CartItem, BOM, BOMLine, UoM, BOMCache} from '../types'
 import { posApi } from '../api/posApi'
 
 /**
@@ -30,6 +30,38 @@ export function getBomYield(bom: BOM, productUomId: number | undefined, uoms: Uo
     const quantity = Number(bom.yield_quantity ?? 1)
     if (!Number.isFinite(quantity) || quantity <= 0) return 1
     return quantity * getConversionFactor(bom.yield_uom ?? undefined, productUomId, uoms)
+}
+
+
+type ComponentData = { stock: number, uom: number } | null
+type FetchComponent = (componentId: number) => Promise<ComponentData>
+
+interface LineCandidate {
+    component: number
+    /** Quantity per recipe batch in the component's own unit. */
+    perBatch: number
+    stock: number
+}
+
+/**
+ * The materials a BOM line can be made from, primary first and then its equivalents by priority
+ * (ADR-0237). Each needs `quantity * quantity_factor` of the line per batch, converted to its unit.
+ */
+async function lineCandidates(line: BOMLine, uoms: UoM[], fetchComponentData: FetchComponent): Promise<LineCandidate[]> {
+    const sources = [
+        { component: line.component, factor: 1 },
+        ...[...(line.substitutes ?? [])]
+            .sort((a, b) => a.priority - b.priority)
+            .map(s => ({ component: s.component, factor: Number(s.quantity_factor) || 1 })),
+    ]
+    const candidates: LineCandidate[] = []
+    for (const source of sources) {
+        const data = await fetchComponentData(source.component)
+        if (!data) continue
+        const perBatch = line.quantity * source.factor * getConversionFactor(line.uom || undefined, data.uom, uoms)
+        candidates.push({ component: source.component, perBatch, stock: data.stock })
+    }
+    return candidates
 }
 
 /**
@@ -67,12 +99,21 @@ export async function calculateConsumption(
                 const batches = qtyRef / getBomYield(bom, itemRefUomId, uoms)
                 for (const line of bom.lines) {
                     if (line.is_outsourced) continue
-                    const neededInLineUom = batches * line.quantity
-                    const compData = await fetchComponentData(line.component)
-                    if (compData) {
-                        const lineToCompFactor = getConversionFactor(line.uom || undefined, compData.uom, uoms)
-                        const neededInCompRef = neededInLineUom * lineToCompFactor
-                        consumption[line.component] = (consumption[line.component] || 0) + neededInCompRef
+                    const candidates = await lineCandidates(line, uoms, fetchComponentData)
+                    // Draw from the primary first, then each equivalent while stock lasts; what no
+                    // material covers stays on the primary so the stock check reports the shortfall.
+                    let pending = batches
+                    for (const c of candidates) {
+                        if (pending <= 0 || c.perBatch <= 0) continue
+                        const available = Math.max(0, c.stock - (consumption[c.component] || 0))
+                        const takes = c === candidates[0] && candidates.length === 1
+                            ? pending
+                            : Math.min(pending, available / c.perBatch)
+                        if (takes > 0) consumption[c.component] = (consumption[c.component] || 0) + takes * c.perBatch
+                        pending -= takes
+                    }
+                    if (pending > 1e-9 && candidates[0]) {
+                        consumption[candidates[0].component] = (consumption[candidates[0].component] || 0) + pending * candidates[0].perBatch
                     }
                 }
             }
@@ -122,20 +163,19 @@ export async function calculateMaxQty(
         const bomYield = getBomYield(bom, defUom, uoms)
         for (const line of bom.lines) {
             if (line.is_outsourced) continue
-            const compData = await fetchComponentData(line.component)
-            if (compData) {
-                const usedByOthers = consumption[line.component] || 0
-                const remainingStock = compData.stock - usedByOthers
-                const lineToCompFactor = getConversionFactor(line.uom || undefined, compData.uom, uoms)
-                const compNeededPerProductRef = line.quantity * lineToCompFactor
-
-                if (compNeededPerProductRef > 0) {
-                    // Each batch of the recipe makes `bomYield` units of the product.
-                    const maxProductRefUnits = (Math.max(0, remainingStock) / compNeededPerProductRef) * bomYield
-                    const maxProductUnits = maxProductRefUnits / factorToRef
-                    if (maxProductUnits < maxQty) maxQty = maxProductUnits
-                }
+            const candidates = await lineCandidates(line, uoms, fetchComponentData)
+            // Batches this line still allows: what each material has left after the rest of the cart.
+            let lineBatches = 0
+            let limited = false
+            for (const c of candidates) {
+                if (c.perBatch <= 0) continue
+                limited = true
+                lineBatches += Math.max(0, c.stock - (consumption[c.component] || 0)) / c.perBatch
             }
+            if (!limited) continue
+            // Each batch of the recipe makes `bomYield` units of the product.
+            const maxProductUnits = (lineBatches * bomYield) / factorToRef
+            if (maxProductUnits < maxQty) maxQty = maxProductUnits
         }
         // ADR-0204 phase 3: a stocked product ships its finished stock first and only the
         // shortfall is manufactured, so the finished stock adds to what the components allow.
