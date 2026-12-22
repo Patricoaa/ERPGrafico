@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.322](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.321...v0.4.322) (2026-12-21)
+
+
+### 🐛 Bug Fixes
+
+* **production:** la LdM «activa» pasa a llamarse «vigente» y deja de decir «respaldo» ([#824](https://github.com/Patricoaa/ERPGrafico/issues/824)) ([5e5b6c0](https://github.com/Patricoaa/ERPGrafico/commit/5e5b6c04651f839272a2d367a1a3233d170aae43))
+
 ### [0.4.321](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.320...v0.4.321) (2026-12-21)
 
 

@@ -181,7 +181,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                 columns={[
                                     { header: "Nombre de la LdM", width: "w-1/2", align: "left" },
                                     { header: "Componentes", width: "w-1/4", align: "center" },
-                                    { header: "Activa", width: "w-24", align: "center" },
+                                    { header: "Vigente", width: "w-24", align: "center" },
                                     { header: "", width: "w-16" },
                                 ]}
                             >

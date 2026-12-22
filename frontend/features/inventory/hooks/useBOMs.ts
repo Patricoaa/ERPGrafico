@@ -37,7 +37,7 @@ export function useBOMs(params: { product_id?: string | number, parent_id?: stri
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY])
-            toast.success(`${getDomainConcept('ldm').title} establecida como activa`)
+            toast.success(`${getDomainConcept('ldm').title} establecida como vigente`)
         },
         onError: () => toast.error('Error al actualizar estado')
     })

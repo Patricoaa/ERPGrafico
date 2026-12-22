@@ -64,7 +64,7 @@ function findings(data: ProductCosts): CostsFinding[] {
         }
     }
     if (data.mode === "manufactured_no_bom") {
-        found.push({ id: "no_bom", message: "Sin LdM activa: no hay costo estándar para comparar las órdenes." })
+        found.push({ id: "no_bom", message: "Sin LdM vigente: no hay costo estándar para comparar las órdenes." })
     }
     return found
 }
