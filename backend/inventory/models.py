@@ -919,7 +919,7 @@ class Product(models.Model):
                 continue
             min_batches = min(min_batches, component_stock / required_in_base)
 
-        # No stocked component limits it (only services/outsourced lines): no constraint, like no BOM.
+        # No stocked component limits it (only services/outsourced lines): like no BOM.
         if min_batches == float("inf"):
             return None
 

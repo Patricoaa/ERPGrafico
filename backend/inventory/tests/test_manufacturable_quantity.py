@@ -1,4 +1,4 @@
-"""Product.get_manufacturable_quantity: yield, negative stock, services and unconvertible units (#829)."""
+"""get_manufacturable_quantity: yield, negative stock, services, unconvertible units (#829)."""
 
 from decimal import Decimal
 
