@@ -264,9 +264,11 @@ jobs:
       - name: Full test suite including migration tests (blocking)
         if: github.event_name != 'pull_request'
         # migration_test stays serial: it rewrites the schema of its database.
+        # It runs without --cov: tracing made the 18 tests take ~22 min (vs a fraction without it),
+        # and they only exercise one-off data migrations already covered by the main run.
         run: |
-          pytest -m "not migration_test" -n auto --cov=.
-          pytest -m migration_test --cov=. --cov-append --cov-report=xml
+          pytest -m "not migration_test" -n auto --cov=. --cov-report=xml
+          pytest -m migration_test
 
   security:
     name: Security Scan

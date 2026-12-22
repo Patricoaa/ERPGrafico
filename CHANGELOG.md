@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.327](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.326...v0.4.327) (2026-12-22)
+
+
+### ✨ Features
+
+* **production:** editor de materiales equivalentes en la LdM ([#830](https://github.com/Patricoaa/ERPGrafico/issues/830)) ([fad23f6](https://github.com/Patricoaa/ERPGrafico/commit/fad23f6777e59beed9317ce32db1cf9b8bf71bc7))
+* **production:** sustitutos por línea de LdM — modelo, validaciones, serializador y clonado ([#830](https://github.com/Patricoaa/ERPGrafico/issues/830)) ([db17d1b](https://github.com/Patricoaa/ERPGrafico/commit/db17d1b52c71679cc1d60a2f18077d3bae002bfd))
+
+
+### 💅 Styling
+
+* **backend:** formato de la migración 0022 ([#830](https://github.com/Patricoaa/ERPGrafico/issues/830)) ([556e716](https://github.com/Patricoaa/ERPGrafico/commit/556e71653f37bda49d22b00bc9d9e527fd81d0fe))
+
+
+### 🐛 Bug Fixes
+
+* **production:** el sustituto hereda TimeStampedModel (invariante) y el test del editor cumple la regla de inmutabilidad ([#830](https://github.com/Patricoaa/ERPGrafico/issues/830)) ([e18899b](https://github.com/Patricoaa/ERPGrafico/commit/e18899b024d80680f47bbf0848228f7767c268f7))
+* **production:** las escrituras de líneas de LdM y sustitutos son atómicas ([#830](https://github.com/Patricoaa/ERPGrafico/issues/830)) ([ebdb05c](https://github.com/Patricoaa/ERPGrafico/commit/ebdb05c9209d2d4f32eb0e5b59a284dde1f62426))
+
+### [0.4.326](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.325...v0.4.326) (2026-12-22)
+
 ### [0.4.325](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.324...v0.4.325) (2026-12-22)
 
 
