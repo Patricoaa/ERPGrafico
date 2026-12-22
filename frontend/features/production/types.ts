@@ -209,6 +209,18 @@ export interface WorkOrderProductionOutcome {
     } | null
 }
 
+/** Equivalent material of a BOM line; `priority` 1 is used first (ADR-0237). */
+export interface BOMLineSubstitute {
+    id?: number
+    component: string | number
+    component_name?: string
+    component_code?: string
+    component_cost?: number
+    component_uom?: number
+    priority: number
+    quantity_factor: number | string
+}
+
 export interface BOMLine {
     id?: number
     component: string | number
@@ -227,6 +239,7 @@ export interface BOMLine {
     unit_price?: string
     document_type?: string
     notes?: string
+    substitutes?: BOMLineSubstitute[]
 }
 
 export interface BOM {

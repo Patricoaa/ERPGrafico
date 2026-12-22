@@ -1,7 +1,7 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { useId, useState, useEffect, useMemo } from "react"
+import { Fragment, useId, useState, useEffect, useMemo } from "react"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { useForm, useFieldArray, type Resolver, type Control } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -17,6 +17,7 @@ import { DocumentPreviewModal, useDocumentOutput } from "@/features/documents"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
+import { BOMLineSubstitutesSection } from "./BOMLineSubstitutesSection"
 import { cn } from "@/lib/utils"
 import { getDomainConceptTitle, getDomainConceptLabel, getDomainConceptCode, getDomainConceptMessage } from "@/lib/entity-registry"
 import { toast } from "sonner"
@@ -51,7 +52,14 @@ const materialLineSchema = z.object({
     component_uom_category: z.number().optional(),
     base_cost: z.number().optional(),
     base_uom: z.string().optional(),
-    notes: z.string().optional()
+    notes: z.string().optional(),
+    // Equivalent materials in priority order (ADR-0237); the factor multiplies the line quantity.
+    substitutes: z.array(z.object({
+        component: z.string().min(1, "Equivalente requerido"),
+        component_name: z.string().optional(),
+        component_code: z.string().optional(),
+        quantity_factor: z.coerce.number().gt(0, "El factor debe ser mayor a 0"),
+    })).default([]),
 })
 
 // Schema for outsourced service lines
@@ -221,7 +229,15 @@ export function BOMDrawer({
                     uom: l.uom?.toString() || "",
                     uom_name: l.uom_name || "",
                     component_uom_category: l.uom_category,
-                    notes: l.notes || ""
+                    notes: l.notes || "",
+                    substitutes: [...(l.substitutes ?? [])]
+                        .sort((a, b) => a.priority - b.priority)
+                        .map(s => ({
+                            component: s.component.toString(),
+                            component_name: s.component_name,
+                            component_code: s.component_code,
+                            quantity_factor: Number(s.quantity_factor),
+                        })),
                 })),
                 service_lines: outsourcedLines.map((l: BOMLine) => ({
                     component: l.component.toString(),
@@ -255,7 +271,12 @@ export function BOMDrawer({
                 quantity: l.quantity,
                 uom: l.uom ? parseInt(l.uom) : null,
                 is_outsourced: false,
-                notes: l.notes
+                notes: l.notes,
+                substitutes: l.substitutes.map((s, i) => ({
+                    component: parseInt(s.component),
+                    priority: i + 1,
+                    quantity_factor: s.quantity_factor,
+                })),
             }))
 
             const servicePayloadLines = data.service_lines.map(l => ({
@@ -307,6 +328,8 @@ export function BOMDrawer({
         : Number(line.component_cost) || 0
     const watchedLines = form.watch("lines") || []
     const watchedServices = form.watch("service_lines") || []
+    // A component may appear once in the whole BOM, as primary or equivalent (ADR-0237).
+    const usedComponentIds = watchedLines.flatMap(l => [l.component, ...(l.substitutes ?? []).map(s => s.component)]).filter(Boolean)
     const yieldQuantity = Number(form.watch("yield_quantity")) || 0
     const yieldUomName = uoms.find((u: UoM) => String(u.id) === String(form.watch("yield_uom")))?.name
     const materialsCost = watchedLines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * lineUnitCost(l), 0)
@@ -496,7 +519,7 @@ export function BOMDrawer({
                                             { header: "Costo Total", width: "w-[15%]", align: "right" },
                                             { header: "", width: "w-[10%]" },
                                         ]}
-                                        onAdd={isView ? undefined : () => appendMaterial({ component: "", quantity: 1, uom: "", component_cost: 0, notes: "" })}
+                                        onAdd={isView ? undefined : () => appendMaterial({ component: "", quantity: 1, uom: "", component_cost: 0, notes: "", substitutes: [] })}
                                         addButtonText="Agregar Línea"
                                         footer={
                                             <div className="flex items-center gap-4 pr-12 text-3xs font-bold uppercase tracking-widest">
@@ -507,7 +530,8 @@ export function BOMDrawer({
                                     >
                                         <TableBody>
                                             {materialFields.map((field, index) => (
-                                                <TableRow key={field.id} className="hover:bg-primary/5 transition-colors">
+                                                <Fragment key={field.id}>
+                                                <TableRow className="hover:bg-primary/5 transition-colors">
                                                     {/* Componente + variante */}
                                                     <TableCell className="py-1 px-3">
                                                         <FormField
@@ -710,6 +734,17 @@ export function BOMDrawer({
                                                         </IconButton>
                                                     </TableCell>
                                                 </TableRow>
+                                                <TableRow className="hover:bg-transparent">
+                                                    <TableCell colSpan={6} className="p-0">
+                                                        <BOMLineSubstitutesSection
+                                                            form={form as unknown as React.ComponentProps<typeof BOMLineSubstitutesSection>["form"]}
+                                                            lineIndex={index}
+                                                            excludeIds={usedComponentIds}
+                                                            disabled={isView}
+                                                        />
+                                                    </TableCell>
+                                                </TableRow>
+                                                </Fragment>
                                             ))}
                                         </TableBody>
                                     </FormLineItemsTable>
