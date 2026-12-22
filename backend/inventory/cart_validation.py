@@ -3,7 +3,8 @@
 El servidor es la autoridad: suma el consumo de todo el carrito y lo compara con el stock
 disponible (en mano menos reservas, la misma cifra que la cantidad fabricable). El POS replica
 esta regla en el cliente (`features/pos/utils/stock-calculator.ts`) para responder al instante;
-`inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos deben resolver igual.
+`inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos deben
+resolver igual.
 
 Regla de reparto por línea de LdM: se consume del primario y luego de cada equivalente, por
 prioridad, mientras alcance el stock; lo que ningún material cubre queda en el primario para que
