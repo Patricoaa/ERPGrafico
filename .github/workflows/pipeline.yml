@@ -182,6 +182,18 @@ jobs:
           pip install ruff==0.17.6 mypy pytest pytest-django pytest-cov pytest-xdist==3.8.0 factory-boy pip-audit
           pip install /tmp/wheels/*.whl
 
+      - name: Raise Postgres lock table (xdist workers each build the test schema)
+        # Every pytest-xdist worker creates the whole test schema in one transaction, which holds a
+        # lock per table and index until it commits. As the schema grows, several workers building
+        # it at once exhaust the default lock table ("out of shared memory ... increase
+        # max_locks_per_transaction") and the whole suite errors out in cascade. Service containers
+        # take no server arguments, so set it and restart the container.
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 512"
+          docker restart "$(docker ps -q --filter 'ancestor=mirror.gcr.io/library/postgres:15')"
+          until pg_isready -h localhost -p 5432; do sleep 1; done
+          PGPASSWORD=postgres psql -h localhost -U postgres -tc "SHOW max_locks_per_transaction"
+
       - name: Rust unit tests
         run: cd rust_ext && cargo test
 

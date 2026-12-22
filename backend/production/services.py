@@ -16,6 +16,7 @@ from workflow.services import WorkflowService
 from .models import (
     BillOfMaterials,
     BillOfMaterialsLine,
+    BillOfMaterialsLineSubstitute,
     ProductionConsumption,
     WorkOrder,
     WorkOrderHistory,
@@ -53,25 +54,37 @@ class BillOfMaterialsService:
         return bom
 
     @staticmethod
+    @transaction.atomic
     def create_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
         """Create `lines_data` on `bom`. The single place a BOM line is written (ADR-0237).
 
         A client's `id` is ignored: lines are recreated on every save, so an id never survives.
         """
-        return [
-            BillOfMaterialsLine.objects.create(
-                bom=bom, **{k: v for k, v in line.items() if k != "id"}
-            )
-            for line in lines_data
-        ]
+        from .validators import ProductionValidator
+
+        lines_data = list(lines_data)
+        ProductionValidator.validate_bom_components(lines_data)
+        created = []
+        for line in lines_data:
+            fields = {k: v for k, v in line.items() if k not in ("id", "substitutes")}
+            new_line = BillOfMaterialsLine.objects.create(bom=bom, **fields)
+            for sub in line.get("substitutes") or []:
+                BillOfMaterialsLineSubstitute.objects.create(
+                    line=new_line,
+                    **{k: v for k, v in sub.items() if k not in ("id", "line")},
+                )
+            created.append(new_line)
+        return created
 
     @staticmethod
+    @transaction.atomic
     def replace_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
         """Replace every line of `bom` (delete and recreate). Nothing may point at a line by FK."""
         bom.lines.all().delete()
         return BillOfMaterialsService.create_lines(bom, lines_data)
 
     @staticmethod
+    @transaction.atomic
     def clone_lines(source: BillOfMaterials, target: BillOfMaterials) -> list[BillOfMaterialsLine]:
         """Copy the lines of `source` onto `target`, keeping every field of the line."""
         copied = [
@@ -84,8 +97,18 @@ class BillOfMaterialsService:
                 "unit_price": line.unit_price,
                 "document_type": line.document_type,
                 "sequence": line.sequence,
+                "substitutes": [
+                    {
+                        "component": sub.component,
+                        "priority": sub.priority,
+                        "quantity_factor": sub.quantity_factor,
+                    }
+                    for sub in line.substitutes.all()
+                ],
             }
-            for line in source.lines.select_related("component", "uom", "supplier")
+            for line in source.lines.select_related(
+                "component", "uom", "supplier"
+            ).prefetch_related("substitutes__component")
         ]
         return BillOfMaterialsService.create_lines(target, copied)
 

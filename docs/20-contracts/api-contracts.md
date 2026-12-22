@@ -982,6 +982,21 @@ PATCH  /api/production/boms/{id}/      update
 DELETE /api/production/boms/{id}/      delete
 ```
 
+Cada línea (`lines[]`) admite `substitutes[]`, los materiales equivalentes del componente primario (ADR-0237). La escritura de `lines` reemplaza todas las líneas y sus sustitutos.
+
+```json
+{
+  "component": "number (primario)",
+  "quantity": "decimal",
+  "uom": "number",
+  "substitutes": [
+    { "component": "number", "priority": "integer ≥ 1 (menor se usa antes)", "quantity_factor": "decimal > 0 (multiplica la cantidad de la línea)" }
+  ]
+}
+```
+
+Un componente aparece una sola vez en toda la LdM (primario o sustituto); un sustituto no puede ser el primario de su línea; las líneas tercerizadas no admiten sustitutos; la unidad de la línea debe ser compatible con el sustituto. En la lectura, cada sustituto incluye `component_code`, `component_name`, `component_cost` y `component_uom`.
+
 ---
 
 ## hr

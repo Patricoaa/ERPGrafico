@@ -68,7 +68,8 @@ def products_with_availability_data() -> QuerySet:
             Prefetch(
                 "lines",
                 queryset=BillOfMaterialsLine.objects.select_related("uom").prefetch_related(
-                    Prefetch("component", queryset=components)
+                    Prefetch("component", queryset=components),
+                    "substitutes__component",
                 ),
             )
         )
@@ -175,7 +176,8 @@ def list_products(*, user, params: dict) -> QuerySet:
                         )
                     )
                     .select_related("uom"),
-                )
+                ),
+                "substitutes__component",
             ),
         )
     )
