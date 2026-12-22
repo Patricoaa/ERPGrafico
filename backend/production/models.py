@@ -6,6 +6,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
+from core.models.abstracts import TimeStampedModel
 from core.utils import get_current_date
 from inventory.models import Product, UoM, Warehouse
 from sales.models import SaleOrder
@@ -672,7 +673,7 @@ class BillOfMaterialsLine(models.Model):
         return f"{self.component.code} x {self.quantity} {self.uom.name if self.uom else ''}"
 
 
-class BillOfMaterialsLineSubstitute(models.Model):
+class BillOfMaterialsLineSubstitute(TimeStampedModel):
     """Material equivalente de una línea de LdM (ADR-0237).
 
     El `component` de la línea es el primario; los sustitutos se ordenan por `priority`

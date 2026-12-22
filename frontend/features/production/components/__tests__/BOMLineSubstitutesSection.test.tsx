@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen, fireEvent } from "@testing-library/react"
+import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { Form } from "@/components/ui/form"
 import { BOMLineSubstitutesSection } from "../BOMLineSubstitutesSection"
@@ -10,11 +11,14 @@ vi.mock("@/components/selectors/ProductSelector", () => ({
 
 type Values = { lines: { substitutes: { component: string; quantity_factor: number }[] }[] }
 
-let latest: () => Values
+const holder: { values: () => Values } = { values: () => ({ lines: [] }) }
+const latest = () => holder.values()
 
 function Host({ initial }: { initial: Values }) {
     const form = useForm<Values>({ defaultValues: initial })
-    latest = () => form.getValues()
+    useEffect(() => {
+        holder.values = () => form.getValues()
+    })
     return (
         <Form {...form}>
             <BOMLineSubstitutesSection
