@@ -192,7 +192,7 @@ jobs:
         # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 (pillow 13.0.0, no fixed version published as of
         # 2026-12-22): crash in ImageMath integer divide/modulo (INT32_MIN / -1). The backend never
         # uses ImageMath (grep -r ImageMath backend: no hits), so it is not reachable. Remove this
-        # ignore once pillow publishes a fix and requirements.txt is bumped.
+        # ignore once pillow publishes a fix and requirements.txt is bumped (tracked in #839; a test fails if ImageMath is ever used).
         run: pip-audit --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
 
       - name: Ruff undefined names (blocking)
