@@ -263,12 +263,79 @@ jobs:
 
       - name: Full test suite including migration tests (blocking)
         if: github.event_name != 'pull_request'
-        # migration_test stays serial: it rewrites the schema of its database.
-        # It runs without --cov: tracing made the 18 tests take ~22 min (vs a fraction without it),
-        # and they only exercise one-off data migrations already covered by the main run.
+        # migration_test runs in its own job (backend-migrations) so both suites run in parallel.
+        run: pytest -m "not migration_test" -n auto --cov=. --cov-report=xml
+
+  # Push to master only: on PRs the Backend job runs migration_test when schema/model files change.
+  # Separate job = parallel wall time. Not a required check (the ruleset names "Backend"), so a
+  # failure here is visible on the commit but does not block merges retroactively.
+  backend-migrations:
+    name: Backend · migration tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:15
+        env:
+          POSTGRES_DB: erpgrafico_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: mirror.gcr.io/library/redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: ./backend
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/erpgrafico_test
+      SECRET_KEY: ci-secret-key-placeholder-for-tests
+      DEBUG: "False"
+      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      REDIS_URL: "redis://localhost:6379"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+          cache: 'pip'
+          cache-dependency-path: './backend/requirements.txt'
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: true
+
+      - name: Build Rust extension (PyO3)
         run: |
-          pytest -m "not migration_test" -n auto --cov=. --cov-report=xml
-          pytest -m migration_test
+          pip install maturin
+          cd rust_ext && maturin build --release --out /tmp/wheels
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-django pytest-xdist==3.8.0 factory-boy
+          pip install /tmp/wheels/*.whl
+
+      - name: Migration tests (blocking)
+        # Serial (rewrites the schema of its database) and without --cov (tracing made these 18
+        # tests take ~22 min); they only exercise one-off data migrations.
+        run: pytest -m migration_test
 
   security:
     name: Security Scan
