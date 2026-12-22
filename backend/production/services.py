@@ -54,6 +54,7 @@ class BillOfMaterialsService:
         return bom
 
     @staticmethod
+    @transaction.atomic
     def create_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
         """Create `lines_data` on `bom`. The single place a BOM line is written (ADR-0237).
 
@@ -76,12 +77,14 @@ class BillOfMaterialsService:
         return created
 
     @staticmethod
+    @transaction.atomic
     def replace_lines(bom: BillOfMaterials, lines_data) -> list[BillOfMaterialsLine]:
         """Replace every line of `bom` (delete and recreate). Nothing may point at a line by FK."""
         bom.lines.all().delete()
         return BillOfMaterialsService.create_lines(bom, lines_data)
 
     @staticmethod
+    @transaction.atomic
     def clone_lines(source: BillOfMaterials, target: BillOfMaterials) -> list[BillOfMaterialsLine]:
         """Copy the lines of `source` onto `target`, keeping every field of the line."""
         copied = [
