@@ -2481,6 +2481,10 @@ class WorkOrderService:
                 Prefetch("boms", queryset=boms)
             )
             products_by_id = {p.id: p for p in products}
+            # The manufacturable quantity subtracts what each component has reserved.
+            from inventory.services import ProductService
+
+            ProductService.bulk_annotate_reserved_qty(list(products_by_id.values()))
         return stocks, products_by_id
 
     # Keys of stage_data that belong to a production stage; once that stage has started

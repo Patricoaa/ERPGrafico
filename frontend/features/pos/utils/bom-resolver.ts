@@ -110,7 +110,8 @@ export function resolveForProduct(product: Product): { bom: BOM | null, componen
                 if (line.component && line.component_stock !== undefined) {
                     components[line.component] = {
                         stock: line.component_stock || 0,
-                        uom: line.uom || 0
+                        // `component_stock` is in the component's base unit, not the line's.
+                        uom: line.component_uom ?? line.uom ?? 0
                     }
                 }
             })

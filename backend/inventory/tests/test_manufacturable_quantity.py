@@ -102,3 +102,34 @@ def test_unconvertible_units_make_it_not_manufacturable(env):
     env["line"](env["component"]("A", "100"), "1", uom=env["kg"])
     env["line"](env["component"]("B", "100"), "1")
     assert quantity(env) == 0.0
+
+
+def test_stock_held_by_open_work_orders_is_not_manufacturable(env):
+    from production.models import WorkOrder, WorkOrderMaterial
+
+    paper = env["component"]("PAP", "10")
+    env["line"](paper, "1")
+    ot = WorkOrder.objects.create(description="OT")
+    WorkOrderMaterial.objects.create(
+        work_order=ot, component=paper, quantity_planned=Decimal("4"), uom=env["unit"]
+    )
+    assert quantity(env) == 6.0
+
+
+def test_list_path_annotates_component_reservations_without_extra_queries(
+    env, django_assert_max_num_queries
+):
+    from inventory.selectors import products_with_availability_data
+    from inventory.services import ProductService
+
+    env["line"](env["component"]("A", "10"), "1")
+    env["line"](env["component"]("B", "10"), "1")
+
+    def run():
+        products = list(products_with_availability_data().filter(pk=env["product"].pk))
+        ProductService.bulk_annotate_reserved_qty(products)
+        return products
+
+    with django_assert_max_num_queries(12):
+        products = run()
+        assert products[0].get_manufacturable_quantity() == 10.0

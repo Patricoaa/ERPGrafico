@@ -716,10 +716,14 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
         ]
 
     def get_component_stock(self, obj):
-        # Use annotated stock if available on the component (from prefetched queryset)
-        if hasattr(obj.component, "annotated_current_stock"):
-            return float(obj.component.annotated_current_stock or 0.0)
-        return float(obj.component.qty_on_hand)
+        """Available stock (on hand minus reserved), the figure the manufacturable quantity uses."""
+        component = obj.component
+        # Preloaded on list paths (no query per line); otherwise the model computes it.
+        if hasattr(component, "annotated_current_stock"):
+            on_hand = float(component.annotated_current_stock or 0.0)
+            reserved = getattr(component, "annotated_qty_reserved", None)
+            return max(0.0, on_hand - float(reserved or 0.0))
+        return max(0.0, float(component.qty_available))
 
     def validate(self, data):
         from .validators import ProductionValidator

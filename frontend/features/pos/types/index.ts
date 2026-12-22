@@ -136,7 +136,10 @@ export interface BOMLine {
     component: number
     quantity: number
     uom: number | null
+    /** Available stock (on hand minus reserved) in the component's base unit. */
     component_stock?: number | null
+    /** The component's base unit: `component_stock` is expressed in it, not in `uom`. */
+    component_uom?: number | null
     /** Bought per order, never from stock: it does not limit what can be made. */
     is_outsourced?: boolean
 }

@@ -884,14 +884,19 @@ class Product(models.Model):
             if required_qty <= 0:
                 continue
 
-            # Stock never counts below zero: a negative balance is no capacity (nor a debt of it).
+            # What can still be made is what is on hand minus what sales, POS drafts and open
+            # work orders already hold (ADR-0237); it never counts below zero. The reservation
+            # comes preloaded on list paths; elsewhere it costs a few queries per component.
             if hasattr(component, "annotated_current_stock"):
                 component_stock = float(component.annotated_current_stock or 0.0)
             else:
                 component_stock = float(
                     component.stocks.aggregate(total=Sum("quantity"))["total"] or 0.0
                 )
-            component_stock = max(0.0, component_stock)
+            reserved = getattr(component, "annotated_qty_reserved", None)
+            if reserved is None:
+                reserved = component.get_qty_reserved()
+            component_stock = max(0.0, component_stock - float(reserved))
 
             # The line quantity is in `line.uom`; the stock is in the component's base UoM.
             required_in_base = required_qty

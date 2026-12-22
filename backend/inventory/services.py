@@ -1388,8 +1388,21 @@ class ProductService:
 
         from .reservations import open_ot_reservations
 
-        product_ids = [p.id for p in products]
-        reserved_map = {p.id: Decimal("0.0") for p in products}
+        # The components of each product's prefetched BOMs are annotated too: the manufacturable
+        # quantity subtracts what they have reserved (ADR-0237), with no query per component.
+        targets = list(products)
+        for product in products:
+            cache = getattr(product, "_prefetched_objects_cache", {})
+            for bom in cache.get("boms", []):
+                bom_cache = getattr(bom, "_prefetched_objects_cache", {})
+                for line in bom_cache.get("lines", []):
+                    component = line._state.fields_cache.get("component")  # only if prefetched
+                    if component is not None:
+                        targets.append(component)
+
+        products = targets
+        product_ids = list({p.id for p in products})
+        reserved_map = {pid: Decimal("0.0") for pid in product_ids}
 
         # 1. Confirmed Sales (excluding fully delivered)
         pending_sales = SaleLine.objects.filter(

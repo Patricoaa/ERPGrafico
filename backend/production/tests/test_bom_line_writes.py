@@ -61,3 +61,25 @@ def test_clone_keeps_every_field_including_sequence(env):
     line = target.lines.get()
     assert (line.component_id, line.quantity, line.sequence) == (a.id, Decimal("3"), 40)
     assert (line.is_outsourced, line.unit_price, line.document_type) == (True, 500, "BOLETA")
+
+
+def test_component_stock_is_what_is_available(env):
+    from inventory.models import Stock, Warehouse
+    from production.models import WorkOrder, WorkOrderMaterial
+    from production.serializers import BillOfMaterialsLineSerializer
+
+    paper = env["product"]("PAP")
+    Stock.objects.create(
+        product=paper,
+        warehouse=Warehouse.objects.create(name="B", code="WH-B"),
+        quantity=Decimal("10"),
+    )
+    ot = WorkOrder.objects.create(description="OT")
+    WorkOrderMaterial.objects.create(
+        work_order=ot, component=paper, quantity_planned=Decimal("4"), uom=env["unit"]
+    )
+    bom = BillOfMaterials.objects.create(product=env["made"], name="v1")
+    (line,) = BillOfMaterialsService.create_lines(
+        bom, [{"component": paper, "quantity": Decimal("1"), "uom": env["unit"]}]
+    )
+    assert BillOfMaterialsLineSerializer(line).data["component_stock"] == 6.0
