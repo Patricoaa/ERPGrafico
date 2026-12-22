@@ -62,4 +62,52 @@ class ProductionValidator:
                 raise serializers.ValidationError(
                     {"uom": "Unidad no compatible con la categoría del componente."}
                 )
+        ProductionValidator._validate_substitutes(data, component, uom, is_outsourced)
         return data
+
+    @staticmethod
+    def _validate_substitutes(data, component, uom, is_outsourced):
+        """Equivalent materials of one line (ADR-0237): same unit category, none on outsourced."""
+        from inventory.services import UoMService
+
+        substitutes = data.get("substitutes") or []
+        if not substitutes:
+            return
+        if is_outsourced:
+            raise serializers.ValidationError(
+                {"substitutes": "Las líneas tercerizadas no admiten sustitutos."}
+            )
+        for sub in substitutes:
+            sub_component = sub["component"]
+            if component and sub_component.pk == component.pk:
+                raise serializers.ValidationError(
+                    {"substitutes": "Un sustituto no puede ser el mismo componente de la línea."}
+                )
+            if not sub_component.uom:
+                raise serializers.ValidationError(
+                    {"substitutes": f"El sustituto '{sub_component.name}' debe tener UoM base."}
+                )
+            if uom and not UoMService.validate_uom_compatibility(sub_component.uom, uom):
+                raise serializers.ValidationError(
+                    {
+                        "substitutes": f"La unidad de la línea no es compatible con "
+                        f"'{sub_component.name}'."
+                    }
+                )
+
+    @staticmethod
+    def validate_bom_components(lines_data):
+        """A component appears once in the whole BOM, as primary or substitute (ADR-0237)."""
+        seen: set[str] = set()
+        for line in lines_data:
+            ids = [line.get("component")] + [
+                s.get("component") for s in line.get("substitutes") or []
+            ]
+            for raw in ids:
+                key = str(getattr(raw, "pk", raw))
+                if key in seen:
+                    name = getattr(raw, "name", key)
+                    raise serializers.ValidationError(
+                        {"lines": f"El componente '{name}' aparece más de una vez en la LdM."}
+                    )
+                seen.add(key)

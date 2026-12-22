@@ -11,6 +11,7 @@ from inventory.models import Product
 from .models import (
     BillOfMaterials,
     BillOfMaterialsLine,
+    BillOfMaterialsLineSubstitute,
     ProductionConsumption,
     WorkOrder,
     WorkOrderHistory,
@@ -681,6 +682,28 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
         return "partial"
 
 
+class BillOfMaterialsLineSubstituteSerializer(serializers.ModelSerializer):
+    component_name = serializers.CharField(source="component.name", read_only=True)
+    component_code = serializers.CharField(source="component.code", read_only=True)
+    component_cost = serializers.DecimalField(
+        source="component.cost_price", max_digits=12, decimal_places=0, read_only=True
+    )
+    component_uom = serializers.IntegerField(source="component.uom_id", read_only=True)
+
+    class Meta:
+        model = BillOfMaterialsLineSubstitute
+        fields = [
+            "id",
+            "component",
+            "component_code",
+            "component_name",
+            "component_cost",
+            "component_uom",
+            "priority",
+            "quantity_factor",
+        ]
+
+
 class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
     component_name = serializers.CharField(source="component.name", read_only=True)
     component_code = serializers.CharField(source="component.code", read_only=True)
@@ -693,6 +716,7 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
     uom_category = serializers.IntegerField(source="uom.category_id", read_only=True)
     component_stock = serializers.SerializerMethodField()
     supplier_name = serializers.CharField(source="supplier.name", read_only=True)
+    substitutes = BillOfMaterialsLineSubstituteSerializer(many=True, required=False)
 
     class Meta:
         model = BillOfMaterialsLine
@@ -713,6 +737,7 @@ class BillOfMaterialsLineSerializer(serializers.ModelSerializer):
             "supplier_name",
             "unit_price",
             "document_type",
+            "substitutes",
         ]
 
     def get_component_stock(self, obj):

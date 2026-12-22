@@ -670,3 +670,42 @@ class BillOfMaterialsLine(models.Model):
 
     def __str__(self):
         return f"{self.component.code} x {self.quantity} {self.uom.name if self.uom else ''}"
+
+
+class BillOfMaterialsLineSubstitute(models.Model):
+    """Material equivalente de una línea de LdM (ADR-0237).
+
+    El `component` de la línea es el primario; los sustitutos se ordenan por `priority`
+    (1 en adelante). La cantidad de un sustituto es `cantidad de la línea × quantity_factor`,
+    en la unidad de la línea. Las líneas se recrean en cada edición: nada debe apuntarlas por FK.
+    """
+
+    line = models.ForeignKey(
+        BillOfMaterialsLine, on_delete=models.CASCADE, related_name="substitutes"
+    )
+    component = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        related_name="substitute_in_boms",
+        help_text="Producto equivalente al componente de la línea",
+    )
+    priority = models.PositiveSmallIntegerField(
+        _("Prioridad"), default=1, help_text="1 es el primer respaldo; menor se usa antes"
+    )
+    quantity_factor = models.DecimalField(
+        _("Factor de cantidad"),
+        max_digits=8,
+        decimal_places=4,
+        default=Decimal("1"),
+        validators=[MinValueValidator(Decimal("0.0001"))],
+        help_text="Multiplica la cantidad de la línea cuando se usa este sustituto",
+    )
+
+    class Meta:
+        verbose_name = _("Sustituto de línea de BOM")
+        verbose_name_plural = _("Sustitutos de línea de BOM")
+        ordering = ["priority", "id"]
+        unique_together = [["line", "component"]]
+
+    def __str__(self):
+        return f"{self.component.code} (x{self.quantity_factor})"

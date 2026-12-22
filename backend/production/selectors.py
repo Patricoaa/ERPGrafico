@@ -27,7 +27,12 @@ class ProductionSelectorExt:
         return qs.select_related(
             "product", "product__parent_template", "product__category", "yield_uom"
         ).prefetch_related(
-            "lines", components, "lines__component__uom", "lines__uom", "lines__supplier"
+            "lines",
+            components,
+            "lines__component__uom",
+            "lines__uom",
+            "lines__supplier",
+            "lines__substitutes__component",
         )
 
     @staticmethod
