@@ -69,7 +69,7 @@ def products_with_availability_data() -> QuerySet:
                 "lines",
                 queryset=BillOfMaterialsLine.objects.select_related("uom").prefetch_related(
                     Prefetch("component", queryset=components),
-                    "substitutes__component",
+                    Prefetch("substitutes__component", queryset=components),
                 ),
             )
         )
@@ -177,7 +177,15 @@ def list_products(*, user, params: dict) -> QuerySet:
                     )
                     .select_related("uom"),
                 ),
-                "substitutes__component",
+                # Equivalents add their stock to the line: same annotation, active or not.
+                Prefetch(
+                    "substitutes__component",
+                    queryset=Product.objects.annotate(
+                        annotated_current_stock=Coalesce(
+                            Sum("stocks__quantity"), Value(0, output_field=DecimalField())
+                        )
+                    ).select_related("uom"),
+                ),
             ),
         )
     )

@@ -2494,6 +2494,12 @@ class WorkOrderService:
                         annotated_current_stock=Sum("stocks__quantity")
                     ),
                 ),
+                Prefetch(
+                    "lines__substitutes__component",
+                    queryset=Product.objects.annotate(
+                        annotated_current_stock=Sum("stocks__quantity")
+                    ),
+                ),
                 "lines__uom",
                 "lines__component__uom",
             )

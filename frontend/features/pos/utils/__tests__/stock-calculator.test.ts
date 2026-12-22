@@ -57,3 +57,48 @@ describe("POS stock calculator · recipe yield", () => {
         expect(fine).toBe(3)
     })
 })
+
+describe("POS stock calculator · equivalent materials (ADR-0237)", () => {
+    // Primary 100 and equivalent 200 (needs 1.5× per batch); 2 of the line per batch.
+    const withEquivalent = bom({
+        lines: [{
+            id: 1, component: 100, quantity: 2, uom: 1,
+            substitutes: [{ component: 200, priority: 1, quantity_factor: 1.5 }],
+        }],
+    })
+    const stocks: Record<number, number> = { 100: 4, 200: 6 }
+    const fetch = async (id: number) => ({ stock: stocks[id] ?? 0, uom: 1 })
+
+    it("adds what the equivalents allow: 4/2 + 6/3 = 4 units", async () => {
+        const max = await calculateMaxQty(product, [], [product], uoms, { 10: withEquivalent }, fetch, async () => ({}))
+        expect(max).toBe(4)
+    })
+
+    it("allows a sale when only the equivalent has stock", async () => {
+        const onlyEquivalent = async (id: number) => ({ stock: id === 200 ? 6 : 0, uom: 1 })
+        const max = await calculateMaxQty(product, [], [product], uoms, { 10: withEquivalent }, onlyEquivalent, async () => ({}))
+        expect(max).toBe(2)
+    })
+
+    it("draws from the primary first and the equivalent only for the rest", async () => {
+        const item = { ...product, cartItemId: "a", qty: 3, uom: 1 } as unknown as CartItem
+        const consumption = await calculateConsumption([item], [product], uoms, { 10: withEquivalent }, async () => null, fetch)
+        // 3 batches: 2 from the primary (4 units), 1 from the equivalent (3 units).
+        expect(consumption[100]).toBe(4)
+        expect(consumption[200]).toBe(3)
+    })
+
+    it("leaves the shortfall on the primary when nothing covers it", async () => {
+        const item = { ...product, cartItemId: "a", qty: 10, uom: 1 } as unknown as CartItem
+        const consumption = await calculateConsumption([item], [product], uoms, { 10: withEquivalent }, async () => null, fetch)
+        expect(consumption[100]).toBeGreaterThan(stocks[100])
+    })
+
+    it("counts what other cart items already took from the equivalent", async () => {
+        const other = { ...product, cartItemId: "o", qty: 3, uom: 1 } as unknown as CartItem
+        const consumption = (items: CartItem[], ignore?: string) =>
+            calculateConsumption(items.filter(i => i.cartItemId !== ignore), [product], uoms, { 10: withEquivalent }, async () => null, fetch)
+        const max = await calculateMaxQty(product, [other], [product], uoms, { 10: withEquivalent }, fetch, consumption)
+        expect(max).toBe(1) // 4 - 3 already in the cart
+    })
+})

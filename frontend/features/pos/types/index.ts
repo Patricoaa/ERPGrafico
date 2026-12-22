@@ -131,6 +131,16 @@ export interface CartItem extends Product {
     uom_name?: string
 }
 
+/** Equivalent material of a line: used, in `priority` order, when the primary runs short. */
+export interface BOMLineSubstitute {
+    component: number
+    priority: number
+    /** Multiplies the line quantity when this equivalent is used. */
+    quantity_factor: number | string
+    component_stock?: number | null
+    component_uom?: number | null
+}
+
 export interface BOMLine {
     id: number
     component: number
@@ -142,6 +152,7 @@ export interface BOMLine {
     component_uom?: number | null
     /** Bought per order, never from stock: it does not limit what can be made. */
     is_outsourced?: boolean
+    substitutes?: BOMLineSubstitute[]
 }
 
 export interface BOM {

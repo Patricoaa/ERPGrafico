@@ -145,7 +145,7 @@ def test_check_availability_bom_manufacturable(stock_report_setup, django_assert
     manufactured = stock_report_setup["manufactured"]
     lines = [{"product_id": manufactured.id, "quantity": 2}]
 
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(11):  # +1: BOM line equivalents (ADR-0237), fixed per call
         result = ProductService.check_availability(lines)
 
     detail = result["details"][0]
@@ -158,7 +158,7 @@ def test_check_availability_bom_missing_components(stock_report_setup, django_as
     manufactured = stock_report_setup["manufactured"]
     lines = [{"product_id": manufactured.id, "quantity": 5}]
 
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(11):  # +1: BOM line equivalents (ADR-0237), fixed per call
         result = ProductService.check_availability(lines)
 
     detail = result["details"][0]

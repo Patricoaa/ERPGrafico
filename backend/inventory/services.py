@@ -1399,6 +1399,11 @@ class ProductService:
                     component = line._state.fields_cache.get("component")  # only if prefetched
                     if component is not None:
                         targets.append(component)
+                    line_cache = getattr(line, "_prefetched_objects_cache", {})
+                    for sub in line_cache.get("substitutes", []):
+                        sub_component = sub._state.fields_cache.get("component")
+                        if sub_component is not None:
+                            targets.append(sub_component)
 
         products = targets
         product_ids = list({p.id for p in products})
@@ -1635,13 +1640,21 @@ class ProductService:
         if not parsed:
             return {"available": all_available, "details": details}
 
-        from production.models import BillOfMaterials
+        from production.models import BillOfMaterials, BillOfMaterialsLineSubstitute
 
         products_qs = Product.objects.filter(id__in=product_ids).prefetch_related(
             Prefetch(
                 "boms",
                 queryset=BillOfMaterials.objects.filter(active=True).prefetch_related(
-                    "lines__component", "lines__component__uom", "lines__uom"
+                    "lines__component",
+                    "lines__component__uom",
+                    "lines__uom",
+                    Prefetch(
+                        "lines__substitutes",
+                        queryset=BillOfMaterialsLineSubstitute.objects.select_related(
+                            "component__uom"
+                        ),
+                    ),
                 ),
             )
         )
@@ -1661,6 +1674,10 @@ class ProductService:
                 if comp_product is not None and comp_product.id not in seen_component_ids:
                     components.append(comp_product)
                     seen_component_ids.add(comp_product.id)
+                for sub in line_item.substitutes.all():
+                    if sub.component_id not in seen_component_ids:
+                        components.append(sub.component)
+                        seen_component_ids.add(sub.component_id)
 
         annotate_products = []
         annotated_ids = set()

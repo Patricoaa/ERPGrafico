@@ -114,6 +114,14 @@ export function resolveForProduct(product: Product): { bom: BOM | null, componen
                         uom: line.component_uom ?? line.uom ?? 0
                     }
                 }
+                line.substitutes?.forEach((sub) => {
+                    if (sub.component_stock != null) {
+                        components[sub.component] = {
+                            stock: sub.component_stock || 0,
+                            uom: sub.component_uom ?? line.uom ?? 0
+                        }
+                    }
+                })
             })
         }
     }
