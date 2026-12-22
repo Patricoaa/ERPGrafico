@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.325](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.324...v0.4.325) (2026-12-22)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0237 decide consumo repartido y rango de costo informativo ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([4ed79f9](https://github.com/Patricoaa/ERPGrafico/commit/4ed79f91699844830307620f1e6129f61dffc509))
+* **adr:** reescribe ADR-0237 con la revisión independiente: fases, restricciones y correcciones factuales ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([19fa9c4](https://github.com/Patricoaa/ERPGrafico/commit/19fa9c42564786e06c17e31f5cd067f6e9169109))
+
 ### [0.4.324](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.323...v0.4.324) (2026-12-22)
 
 
