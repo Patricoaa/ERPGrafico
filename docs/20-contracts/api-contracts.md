@@ -999,6 +999,8 @@ Un componente aparece una sola vez en toda la LdM (primario o sustituto); un sus
 
 `manufacturable_quantity` (productos y líneas de venta) suma el stock disponible del primario y de cada sustituto: por línea, `Σ stock_i / (cantidad × quantity_factor_i)` en la unidad de cada material; el mínimo entre líneas, con `floor` al final y multiplicado por el rendimiento. Un sustituto cuya unidad no convierte se descarta sin invalidar la línea.
 
+`POST /inventory/products/validate-cart/` (permiso `inventory.view_product`) valida el stock del carrito completo del POS. Cuerpo: `{"items": [{"product_id", "quantity", "uom_id"}]}` en el orden del carrito. Respuesta: `{"valid", "consumption": {"<material_id>": qty}, "shortages": [{"component_id", "component_name", "required_qty", "available_qty"}]}`. Suma el consumo de todos los ítems; por línea de LdM consume del primario y luego de cada equivalente por prioridad mientras alcance el stock, y lo que ningún material cubre queda en el primario como faltante. Disponible = en mano menos reservas (la cifra de `manufacturable_quantity`). El POS lo consulta al agregar o cambiar un ítem y usa su propio cálculo (`stock-calculator.ts`) solo como respaldo sin red y para los límites instantáneos; `inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos resuelven igual.
+
 ---
 
 ## hr

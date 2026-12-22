@@ -1609,6 +1609,13 @@ class ProductService:
         return restrictions
 
     @staticmethod
+    def validate_cart(items: list) -> dict:
+        """Valida el stock del carrito completo (consumo agregado, equivalentes por prioridad)."""
+        from .cart_validation import validate_cart
+
+        return validate_cart(items)
+
+    @staticmethod
     def check_availability(lines: list) -> dict:
         from decimal import Decimal
 
