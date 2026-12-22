@@ -4,10 +4,12 @@ from decimal import Decimal
 
 import pytest
 from django.db import connection
+from django.db.models import Prefetch
 from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import ValidationError
 
 from inventory.models import Product, ProductCategory, UoM, UoMCategory
+from inventory.selectors import products_with_stock
 from production.models import BillOfMaterials, BillOfMaterialsLine
 from production.serializers import BillOfMaterialsLineSerializer, BillOfMaterialsSerializer
 from production.services import BillOfMaterialsService
@@ -139,8 +141,10 @@ def test_substitutes_add_no_queries_per_line(env):
 
     def count():
         with CaptureQueriesContext(connection) as ctx:
+            stocked = products_with_stock()
             lines = BillOfMaterialsLine.objects.select_related("uom").prefetch_related(
-                "component__uom", "substitutes__component"
+                Prefetch("component", queryset=stocked),
+                Prefetch("substitutes__component", queryset=stocked),
             )
             _ = BillOfMaterialsLineSerializer(lines, many=True).data
         return len(ctx)
