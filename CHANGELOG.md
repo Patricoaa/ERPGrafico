@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.334](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.333...v0.4.334) (2026-12-23)
+
+
+### ✨ Features
+
+* **production:** reparte el consumo entre materiales equivalentes ([#833](https://github.com/Patricoaa/ERPGrafico/issues/833)) ([48fe076](https://github.com/Patricoaa/ERPGrafico/commit/48fe076f6447e2ec7edb95f665b77dc485609e33))
+
+
+### 💅 Styling
+
+* acorta la nota del historial ([8adc327](https://github.com/Patricoaa/ERPGrafico/commit/8adc32761b8249ff101183b23dd045d365eb747e))
+
 ### [0.4.333](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.332...v0.4.333) (2026-12-23)
 
 
