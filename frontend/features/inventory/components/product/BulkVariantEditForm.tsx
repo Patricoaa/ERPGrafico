@@ -10,12 +10,13 @@ import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
 import { FormStack, LabeledSwitch, SkeletonShell } from "@/components/shared"
 import { Factory, PlusCircle, DollarSign, Users } from "lucide-react"
-import { Banner, Chip } from "@/components/shared"
+import { Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
 import { applyApiFieldErrors, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
 import type { ProductMinimal } from "@/features/production"
 import { bulkVariantUpdates } from "./variantPricing"
+import { CopyBomPanel } from "./CopyBomPanel"
 import { VariantPriceBaseSection } from "./VariantPriceBaseSection"
 import { variantBulkEditSchema, type VariantBulkEditValues } from "./schema"
 import { useUoMs } from "../../hooks/useUoMs"
@@ -39,6 +40,7 @@ interface BulkVariantEditFormProps {
 export function BulkVariantEditForm({
   selectedVariants,
   templateData,
+  availableVariants = [],
   onSaved,
 }: BulkVariantEditFormProps) {
   // Portal del <form> oculto: solo en el cliente (sin setState en un effect).
@@ -176,7 +178,6 @@ export function BulkVariantEditForm({
                   : <Chip intent="neutral">Sin configurar</Chip>}
             </div>
 
-            {/* Clonar LdM entre variantes: `variant_updates` ya no copia LdM desde la fase 3 de #276. */}
             <Button
               type="button"
               variant="outline"
@@ -186,9 +187,14 @@ export function BulkVariantEditForm({
               <PlusCircle className="h-3.5 w-3.5 mr-2" />
               Crear LdM para la primera variante
             </Button>
-            <Banner tone="info">
-              Clonar una LdM al resto de la selección no está disponible por ahora.
-            </Banner>
+            {templateData && (
+              <CopyBomPanel
+                template={templateData}
+                variants={availableVariants}
+                targets={selectedVariants}
+                onCopied={() => onSaved(selectedVariants)}
+              />
+            )}
 
           </div>
         </TabBarContent>

@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button"
 import { TabBar, TabBarContent, fadeInClass } from "@/components/shared"
 import { FormStack, ActionConfirmModal, SkeletonShell, MoneyDisplay } from "@/components/shared"
 import { Factory, CheckCircle2, PlusCircle, Pencil, Trash2, DollarSign } from "lucide-react"
-import { Banner, Chip } from "@/components/shared"
+import { Chip } from "@/components/shared"
 import { cn } from "@/lib/utils"
 import { applyApiFieldErrors, getFieldErrorMessage, showApiError } from "@/lib/errors"
 import { toast } from "sonner"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
 import type { BOM, ProductMinimal } from "@/features/production"
 import { templateAdjustments, variantPricingFromRead, variantPricingPayload } from './variantPricing'
+import { CopyBomPanel } from "./CopyBomPanel"
 import { VariantPriceBaseSection } from './VariantPriceBaseSection'
 import { variantQuickEditSchema, type VariantQuickEditValues } from './schema'
 import { getDomainConceptMessage } from "@/lib/entity-registry"
@@ -44,6 +45,7 @@ const noopSubscribe = () => () => {}
 export function VariantQuickEditForm({
   variant,
   templateData,
+  availableVariants = [],
   onSaved,
 }: VariantQuickEditFormProps) {
   // Portal del <form> oculto: solo en el cliente (sin setState en un effect).
@@ -240,7 +242,7 @@ export function VariantQuickEditForm({
                 <Factory className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
                 <p className="text-xs text-muted-foreground font-medium">Sin LdM de producción</p>
                 <p className="text-3xs text-muted-foreground/70 mt-1">
-                  Cree una nueva LdM o clone desde el template padre u otra variante.
+                  Cree una LdM nueva o copie la de la plantilla o de otra variante.
                 </p>
               </div>
             )}
@@ -256,10 +258,15 @@ export function VariantQuickEditForm({
               Nueva LdM
             </Button>
 
-            {/* Clonar LdM: `variant_updates` ya no copia LdM desde la fase 3 de #276 (ver PR). */}
-            <Banner tone="info">
-              Clonar una LdM desde otra variante no está disponible por ahora. Cree la LdM con «Nueva LdM».
-            </Banner>
+            {templateData && (
+              <CopyBomPanel
+                key={variant.id}
+                template={templateData}
+                variants={availableVariants}
+                targets={[{ ...variant, has_active_bom: availableBOMs.some((bom) => bom.active) }]}
+                onCopied={() => { refetchVariantBOMs(); onSaved(variant) }}
+              />
+            )}
 
           </div>
         </TabBarContent>

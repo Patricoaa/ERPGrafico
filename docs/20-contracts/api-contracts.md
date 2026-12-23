@@ -447,6 +447,7 @@ GET    /api/inventory/products/{id}/     detail
 PATCH  /api/inventory/products/{id}/     update
 DELETE /api/inventory/products/{id}/     soft-delete (sets active=false)
 POST   /api/inventory/products/{id}/generate_variants/   generate variants for an existing template
+POST   /api/inventory/products/{id}/bulk-clone-bom/      copia una LdM vigente a variantes activas (requiere `Idempotency-Key`)
 GET    /api/inventory/products/analytics/    agregación servidor (ProductAnalyticsService)
 GET    /api/inventory/products/by-code/?code=       producto o variante activa con ese código exacto (barras, SKU o interno), con la forma de la lista; `404` si ninguno (ADR-0221)
 GET    /api/inventory/counts/{id}/                  conteo con sus líneas; cada línea trae `product_barcodes` para contar con lector (ADR-0221)
@@ -491,6 +492,8 @@ Request schema (create/update key fields — partial; see serializer for full sc
 ```
 
 Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de-las-variantes.md)): `name` es el nombre completo, «Plantilla (Valor, Valor)». En `PUT`/`PATCH` de una variante es opcional: ausente no cambia nada y vacío o `null` vuelve al automático. En los demás productos sigue siendo obligatorio.
+
+`bulk-clone-bom/` request: `{ "variant_ids": [31, 32], "source_variant": null, "replace": false }`. Sin `variant_ids`, todas las activas; sin `source_variant`, la LdM de la plantilla. Respuesta: `{ "created": [ids], "replaced": [ids], "skipped": [ids] }`. Sin `replace`, una variante con LdM vigente va a `skipped`; con `replace`, la suya queda no vigente y nunca se borra. Permiso `production.add_billofmaterials`, y además `production.change_billofmaterials` con `replace`. Responde `400` si el origen no tiene LdM vigente o si una variante no es fabricable, está archivada o es de otra plantilla.
 
 Datos compartidos (`inventory/variant_sharing.py`): categoría, tipo, unidades, `can_be_purchased`, `track_inventory`, `allows_immediate_delivery` y `mfg_*` se editan en la plantilla y llegan a sus variantes al guardarla. En una variante, cambiarlos responde `400` y `category` es opcional. Responde `400` cambiar el tipo de una plantilla con variantes, o su unidad o control de inventario si una variante ya tiene movimientos.
 

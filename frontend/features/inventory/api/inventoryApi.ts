@@ -1,4 +1,5 @@
 import type { PricingParams, ProductPricing } from "../analytics/pricing.types"
+import type { CopyBomPayload, CopyBomResult } from '../utils/copyBom'
 import type { CostsParams, ProductCosts } from "../analytics/costs.types"
 import type { ProductSubscriptionAnalysis, SubscriptionAnalysisParams } from "../analytics/subscriptionAnalysis.types"
 import type { ProductionAnalysisParams, ProductProductionAnalysis } from "../analytics/productionAnalysis.types"
@@ -166,6 +167,15 @@ export const inventoryApi = {
     deleteProduct: async (id: number): Promise<void> => {
         await api.delete(`inventory/products/${id}/`)
     },
+
+    /** Copia una LdM vigente a variantes de la plantilla (#851). Requiere Idempotency-Key. */
+    copyBom: async (templateId: number, payload: CopyBomPayload, idempotencyKey: string): Promise<CopyBomResult> => {
+        const { data } = await api.post<CopyBomResult>(`inventory/products/${templateId}/bulk-clone-bom/`, payload, {
+            headers: { 'Idempotency-Key': idempotencyKey },
+        })
+        return data
+    },
+
     /** Capabilities of a product (which analytics tabs apply), without loading the insights bundle. */
     getProductCapabilities: async (id: number): Promise<ProductCapabilities> => {
         const { data } = await api.get<ProductCapabilities>(`inventory/products/${id}/capabilities/`)

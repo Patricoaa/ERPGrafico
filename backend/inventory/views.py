@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce
@@ -5,11 +6,13 @@ from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from core.api.ordering import AnnotatedOrderingFilter
 from core.api.pagination import StandardResultsSetPagination
 from core.edit_policy import annotate_edit_usage
+from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin as AuditHistory
 from core.mixins import BulkImportMixin, EditPolicyMixin, GroupedListMixin, NoDestroyModelMixin
 from core.services.grouping import GroupField
@@ -39,6 +42,7 @@ from .selectors import (
     list_products,
 )
 from .serializers import (
+    BulkCloneBomSerializer,
     CartValidationRequestSerializer,
     InventoryCountAddLineSerializer,
     InventoryCountCreateSerializer,
@@ -406,20 +410,24 @@ class ProductViewSet(
         return _generate_variants_response(template, selection)
 
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
+    @idempotent_endpoint(scope="inventory.product.bulk_clone_bom")
     def bulk_clone_bom(self, request, pk=None):
-        template = self.get_object()
-        variant_ids = request.data.get("variant_ids", [])
-        if not template.has_variants:
-            return Response(
-                {"error": "Este producto no es un template de variantes."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        params = BulkCloneBomSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        data = params.validated_data
+        # Reemplazar deja no vigente una LdM existente: eso es modificarla.
+        if data["replace"] and not request.user.has_perm("production.change_billofmaterials"):
+            raise PermissionDenied("No tiene permiso para reemplazar LdM existentes.")
         try:
-            result = ProductService.bulk_clone_bom(template, variant_ids or None)
-            return Response(result)
-        except Exception as e:
-            msg = e.message if hasattr(e, "message") else str(e)
-            return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
+            result = ProductService.bulk_clone_bom(
+                self.get_object(),
+                data["variant_ids"],
+                source_id=data["source_variant"],
+                replace=data["replace"],
+            )
+        except DjangoValidationError as exc:
+            return Response({"error": exc.messages[0]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(result)
 
     @action(detail=True, methods=["get"])
     def variants(self, request, pk=None):
