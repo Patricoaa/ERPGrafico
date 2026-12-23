@@ -1219,14 +1219,18 @@ def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_non
     return data
 
 
-def _variant_value_signatures(template):
-    """Por cada variante del template, la lista de ids de sus valores de atributo (1 query)."""
+def _existing_combinations(template) -> dict[frozenset, bool]:
+    """Combinaciones que ya tienen variante → si hay alguna activa (1 query + prefetch)."""
     from django.db.models import Prefetch
 
     variants = Product.objects.filter(parent_template=template).prefetch_related(
         Prefetch("attribute_values", queryset=ProductAttributeValue.objects.only("id"))
     )
-    return [[av.pk for av in v.attribute_values.all()] for v in variants]
+    existing: dict[frozenset, bool] = {}
+    for variant in variants:
+        signature = frozenset(value.pk for value in variant.attribute_values.all())
+        existing[signature] = existing.get(signature, False) or variant.is_active
+    return existing
 
 
 class ProductService:
@@ -1829,6 +1833,8 @@ class ProductService:
         """
         Generates product variants for a given template and attribute selection.
         selection: List of {attribute: id, values: [ids]}
+        ``skipped`` son las combinaciones que ya existen; ``skipped_archived``, cuántas de ellas
+        están archivadas (se restauran, no se vuelven a crear).
         """
         if not template.has_variants:
             raise ValidationError("El producto no tiene activada la opción de variantes.")
@@ -1883,27 +1889,31 @@ class ProductService:
 
         # One query for the template's existing variants, compared in memory. The previous
         # per-combination lookup was Θ(combinations × variants) round-trips.
-        existing_signatures = {
-            frozenset(variant_value_ids)
-            for variant_value_ids in _variant_value_signatures(template)
-        }
+        existing = _existing_combinations(template)
         created_count = 0
         skipped_count = 0
+        archived_count = 0
 
         sale_uoms = list(template.allowed_sale_uoms.all())
         with transaction.atomic():
             for combo in combinations:
                 signature = frozenset(val.pk for val in combo)
-                if signature in existing_signatures:
+                if signature in existing:
                     skipped_count += 1
+                    archived_count += not existing[signature]
                     continue
 
                 ProductService.create_variant(template, combo, sale_uoms=sale_uoms)
-                existing_signatures.add(signature)
+                existing[signature] = True
 
                 created_count += 1
 
-        return {"success": True, "created": created_count, "skipped": skipped_count}
+        return {
+            "success": True,
+            "created": created_count,
+            "skipped": skipped_count,
+            "skipped_archived": archived_count,
+        }
 
     @staticmethod
     @transaction.atomic

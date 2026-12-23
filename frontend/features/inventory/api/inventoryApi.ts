@@ -14,6 +14,7 @@ import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
 import { toPage, type Page } from '@/lib/pagination'
+import type { VariantGenerationResult } from '../utils/variantGeneration'
 
 /** DRF serializa los decimales como texto; las líneas de conteo se consumen como números. */
 function parseCount(count: InventoryCount): InventoryCount {
@@ -236,8 +237,8 @@ export const inventoryApi = {
     generateVariants: async (
         templateId: number,
         selection: Array<{ attribute: number, values: number[] }>,
-    ): Promise<unknown> => {
-        const { data } = await api.post<unknown>(`inventory/products/${templateId}/generate_variants/`, { selection })
+    ): Promise<VariantGenerationResult> => {
+        const { data } = await api.post<VariantGenerationResult>(`inventory/products/${templateId}/generate_variants/`, { selection })
         return data
     },
 

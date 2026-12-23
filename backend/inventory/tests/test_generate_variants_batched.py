@@ -53,7 +53,7 @@ def test_creates_full_cartesian_product(template_setup):
 
     result = ProductService.generate_variants(template, _selection(color, size, colors, sizes))
 
-    assert result == {"success": True, "created": 6, "skipped": 0}
+    assert result == {"success": True, "created": 6, "skipped": 0, "skipped_archived": 0}
     assert Product.objects.filter(parent_template=template).count() == 6
 
 
@@ -126,3 +126,16 @@ def test_read_queries_do_not_grow_with_combinations(template_setup):
         ProductService.generate_variants(template, big_selection)
 
     assert len(large.captured_queries) == len(small.captured_queries)
+
+
+@pytest.mark.django_db
+def test_archived_combinations_are_reported_and_not_recreated(template_setup):
+    template, color, size, colors, sizes = template_setup
+    selection = _selection(color, size, colors, sizes)
+    ProductService.generate_variants(template, selection)
+    Product.objects.filter(pk=template.variants.first().pk).update(is_active=False)
+
+    result = ProductService.generate_variants(template, selection)
+
+    assert (result["created"], result["skipped"], result["skipped_archived"]) == (0, 6, 1)
+    assert template.variants.count() == 6

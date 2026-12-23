@@ -33,7 +33,7 @@ export function useProductionVariants(parentId: number | string | undefined) {
         queryKey: [...VARIANTS_QUERY_KEY, parentId],
         queryFn: async (): Promise<ProductMinimal[]> => {
             if (!parentId) return []
-            const res = await api.get<{ results: ProductMinimal[] }>(`/inventory/products/?parent_template=${parentId}&show_technical_variants=true`)
+            const res = await api.get<{ results: ProductMinimal[] }>(`/inventory/products/?parent_template=${parentId}&show_technical_variants=true&page_size=200`)
             return res.data.results
         },
         staleTime: staleTime.stable,

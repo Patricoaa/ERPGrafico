@@ -6,14 +6,14 @@ import { inventoryApi } from '../api/inventoryApi'
 import { useRealtime } from '@/features/realtime'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import type { ProductUpdatePayload } from '../types'
-import { BOMS_QUERY_KEY, PRODUCTS_KEYS, VARIANTS_QUERY_KEY } from './queryKeys'
+import { BOMS_QUERY_KEY, PRODUCTS_KEYS, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY } from './queryKeys'
 
 export function useProductMutations() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
     const invalidateProducts = () => {
-        invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, VARIANTS_QUERY_KEY])
+        invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY])
     }
 
     const updateProduct = useMutation({

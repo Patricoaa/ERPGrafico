@@ -50,6 +50,7 @@ export interface Product {
     manufacturable_quantity?: number
     allows_immediate_delivery?: boolean
     requires_bom_validation?: boolean
+    is_active?: boolean
     has_variants?: boolean
     variants?: ProductVariant[]
     uom?: number | { id: number; name: string; category?: number }

@@ -461,7 +461,7 @@ GET    /api/inventory/products/{id}/production-analysis/ producción por rol: `m
 GET    /api/inventory/products/{id}/subscription-analysis/ suscripción: `today` (anualizado, mensual, activas, próximos 90 días desde hoy), `kpis` (pagado, pagos, `previous`), `series.points|previous_points`, `subscriptions` (con `last_payment`, `change_pct`, `differs_from_amount`), `payments`; params `date_from`, `date_to`, `granularity` (ADR-0150)
 ```
 
-`generate_variants/` request: `{ "selection": [{ "attribute": 12, "values": [31, 32] }] }`. Successful response: `{ "success": true, "created": 2, "skipped": 0 }`; invalid selection returns `400` with an `error` message.
+`generate_variants/` request: `{ "selection": [{ "attribute": 12, "values": [31, 32] }] }`. Successful response: `{ "success": true, "created": 2, "skipped": 1, "skipped_archived": 1 }` (`skipped`: combinaciones que ya existen; `skipped_archived`: cuántas de ellas están archivadas y se deben restaurar); invalid selection returns `400` with an `error` message.
 
 Request schema (create/update key fields — partial; see serializer for full schema):
 
