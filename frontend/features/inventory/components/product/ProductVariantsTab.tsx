@@ -6,7 +6,7 @@ import {useState, useMemo} from "react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { Button } from "@/components/ui/button"
-import { Layers, Wand2, X, Archive } from "lucide-react"
+import { Layers, Wand2, X, Archive, ArchiveRestore } from "lucide-react"
 import { toast } from "sonner"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { productVariantEntity, productVariantViews } from "../../entity-view/productVariant.entity"
@@ -22,6 +22,8 @@ import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { useAttributes } from "../../hooks/useAttributes"
 import { useVariants } from "../../hooks/useVariants"
 import { useProducts } from "../../hooks/useProducts"
+import { describeGeneration } from "../../utils/variantGeneration"
+
 interface ProductVariantsTabProps {
     form: UseFormReturn<ProductFormValues>
     initialData?: ProductInitialData | Partial<Product>
@@ -47,12 +49,16 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
     const { attributes: hookAttributes } = useAttributes()
     const availableAttributes = hookAttributes as unknown as Attribute[]
 
-    // Variants del template (incluye archivadas — la vista admin las muestra grises).
+    // Variantes de la plantilla, archivadas incluidas: se listan aparte, para restaurarlas.
     const { variants: variantsData, refetch: refetchVariants } = useVariants({
         productId: initialData?.id,
         activeOnly: false,
     })
-    const variants = useMemo(() => (variantsData ?? []) as Product[], [variantsData])
+    const variants = useMemo(() => (variantsData as Product[]).filter((v) => v.is_active !== false), [variantsData])
+    const archivedVariants = useMemo(() => (variantsData as Product[]).filter((v) => v.is_active === false), [variantsData])
+    const [archivedRequested, setArchivedRequested] = useState(false)
+    // Al restaurar la última se vuelve sola a las activas.
+    const showArchived = archivedRequested && archivedVariants.length > 0
 
     const { updateProduct, generateVariants, isGeneratingVariants: isGenerating } = useProducts()
     const { createAttributeValue } = useAttributes()
@@ -111,7 +117,14 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         deleteConfirm.requestConfirm()
     }
 
-    // (Removed old sync/clone/surcharge handlers)
+    const handleRestoreVariant = async (variant: Product) => {
+        try {
+            await updateProduct({ id: variant.id, payload: { is_active: true } })
+            toast.success(`${variant.name}: variante restaurada`)
+        } catch (error) {
+            showApiError(error, "No se pudo restaurar la variante")
+        }
+    }
 
     const handleGenerateVariants = async () => {
         const selection = Object.entries(selectedValues).map(([id, vals]) => ({
@@ -137,15 +150,20 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         // generateVariants invalida PRODUCTS_KEYS.all + ['inventory','variants']
         // → la tabla se refresca automáticamente. isGenerating viene del hook.
         try {
-            await generateVariants({
+            const result = await generateVariants({
                 templateId: initialData.id,
                 selection: selection.map(s => ({
                     attribute: s.attribute,
                     values: s.values.map(Number)
                 }))
             })
-            toast.success("Variantes generadas con éxito")
-            setSelectedValues({})
+            const { title, description } = describeGeneration(result)
+            if (result.created > 0) {
+                toast.success(title, { description })
+                setSelectedValues({})
+            } else {
+                toast.info(title, { description })
+            }
         } catch (error: unknown) {
             showApiError(error, "Error al generar variantes")
         }
@@ -156,7 +174,8 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         state: Object.fromEntries(selectedVariantIds.map((id) => [String(id), true])),
         onChange: (next: Record<string, boolean>) => setSelectedVariantIds(Object.entries(next).filter(([, on]) => on).map(([id]) => Number(id))),
     }), [selectedVariantIds])
-    const variantCollection = useEntityCollection(productVariantEntity, { rows: variants, rowCount: variants.length }, { pagination: { mode: "none" }, selection: variantSelection })
+    const shownVariants = showArchived ? archivedVariants : variants
+    const variantCollection = useEntityCollection(productVariantEntity, { rows: shownVariants, rowCount: shownVariants.length }, { pagination: { mode: "none" }, selection: variantSelection })
 
     const toggleVariantSelect = (id: number) => {
         setSelectedVariantIds(prev => {
@@ -266,9 +285,16 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                             </Button>
                         </>
                     ) : (
-                        <div className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
-                            {variants.length} variantes
-                        </div>
+                        <>
+                            <div className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
+                                {showArchived ? `${archivedVariants.length} archivadas` : `${variants.length} variantes`}
+                            </div>
+                            {archivedVariants.length > 0 && (
+                                <Button type="button" variant="outline" size="sm" onClick={() => setArchivedRequested(!showArchived)}>
+                                    {showArchived ? "Ver activas" : `Ver archivadas (${archivedVariants.length})`}
+                                </Button>
+                            )}
+                        </>
                     )}
                 </div>
             </div>
@@ -282,11 +308,13 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                     <div className="overflow-y-auto scrollbar-thin flex-1">
                         <Collection.Root
                             collection={variantCollection}
-                            selection="bulk"
-                            onOpen={(v) => toggleVariantSelect(v.id)}
+                            selection={showArchived ? undefined : "bulk"}
+                            onOpen={showArchived ? undefined : (v) => toggleVariantSelect(v.id)}
                             actions={(v) => (
                                 <DataCell.ActionGroup>
-                                    <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />
+                                    {showArchived
+                                        ? <DataCell.Action icon={ArchiveRestore} title="Restaurar variante" onClick={() => void handleRestoreVariant(v)} />
+                                        : <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />}
                                 </DataCell.ActionGroup>
                             )}
                             label="Variantes del producto"

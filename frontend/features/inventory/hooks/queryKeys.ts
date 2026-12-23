@@ -32,6 +32,8 @@ export const PRODUCTS_KEYS = {
 export const PRODUCTS_QUERY_KEY = PRODUCTS_KEYS.all
 export const BOMS_QUERY_KEY = ['boms'] as const
 export const VARIANTS_QUERY_KEY = ['product-variants'] as const
+/** Listas de `useVariants` (ficha del producto y selector del POS). */
+export const VARIANT_LISTS_QUERY_KEY = ['inventory', 'variants'] as const
 export const STOCK_MOVES_QUERY_KEY = ['inventory', 'stockMoves'] as const
 export const CATEGORIES_QUERY_KEY = ['inventoryCategories'] as const
 export const ATTRIBUTES_QUERY_KEY = ['inventoryAttributes'] as const

@@ -4,7 +4,7 @@ import { inventoryApi } from '../api/inventoryApi'
 import { useRealtime } from '@/features/realtime'
 import type { ProductFilters, ProductUpdatePayload } from '../types'
 import type { ProductCapabilities } from '../analytics/productAnalyticsRegistry'
-import { BOMS_QUERY_KEY, PRODUCTS_KEYS, PRODUCTS_QUERY_KEY } from './queryKeys'
+import { BOMS_QUERY_KEY, PRODUCTS_KEYS, PRODUCTS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY } from './queryKeys'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { staleTime } from '@/lib/query-config'
 
@@ -40,7 +40,7 @@ export function useProducts({ filters, page = 1, page_size = 50, enabled = true 
     const refetch = query.refetch
 
     const invalidateProductsAndBoms = (id?: number | null) => {
-        invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY])
+        invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY])
         // Detail loaded by id for the drawer (useRecordById, ADR-0170): only this product's.
         if (id) queryClient.invalidateQueries({ queryKey: ['/inventory/products', String(id)] })
     }
@@ -88,7 +88,7 @@ export function useProducts({ filters, page = 1, page_size = 50, enabled = true 
             markLocalMutation()
             // Genera N nuevos productos hijos — invalida lista, detalle y BOMs.
             // También invalida las queries de variants (parent_template-filtradas).
-            invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, ['inventory', 'variants']])
+            invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY])
             queryClient.invalidateQueries({ queryKey: ['/inventory/products', String(templateId)] })
         },
     })

@@ -499,6 +499,7 @@ export const DataCell = {
                                     e.stopPropagation();
                                     onClick?.(e);
                                 }}
+                                aria-label={title}
                                 type={props.type || "button"}
                                 {...props}
                             >
