@@ -1,5 +1,5 @@
 import api from '@/lib/api'
-import type { BOM, ProductionMetrics, WorkOrder } from '../types'
+import type { BOM, ProductionMetrics, WorkOrder, WorkOrderMaterialOption } from '../types'
 
 export const productionApi = {
     // ── Work Orders ──
@@ -25,6 +25,10 @@ export const productionApi = {
         api.post<WorkOrder>(`/production/orders/${id}/add_material/`, data).then(r => r.data),
     updateMaterial: (id: number, data: Record<string, unknown>) =>
         api.post<WorkOrder>(`/production/orders/${id}/update_material/`, data).then(r => r.data),
+    getMaterialOptions: (id: number) =>
+        api.get<Record<string, WorkOrderMaterialOption[]>>(`/production/orders/${id}/material-options/`).then(r => r.data),
+    changeMaterial: (id: number, data: { material_id: number; component_id: number }) =>
+        api.post<WorkOrder>(`/production/orders/${id}/change_material/`, data).then(r => r.data),
     removeMaterial: (id: number, data: Record<string, unknown>) =>
         api.post<WorkOrder>(`/production/orders/${id}/remove_material/`, data).then(r => r.data),
     annulWorkOrder: (id: number) =>

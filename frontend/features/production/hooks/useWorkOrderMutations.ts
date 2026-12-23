@@ -6,6 +6,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import { getDomainConceptTitle } from '@/lib/entity-registry'
 import { useRealtime } from '@/features/realtime'
 import type { WorkOrderStageData } from '../schemas'
+import { productionApi } from '../api/productionApi'
 import type { WorkOrder } from '../types'
 
 export const WORK_ORDER_QUERY_KEY = 'work-order'
@@ -164,6 +165,18 @@ export function useWorkOrderMutations(
     onError: (err) => showApiError(err, 'Error al actualizar material'),
   })
 
+  // ── changeMaterial (equivalent of the same BOM line, ADR-0237) ─────────────
+  const changeMaterialMutation = useMutation({
+    mutationFn: ({ materialId, componentId }: { materialId: number; componentId: number }) =>
+      productionApi.changeMaterial(Number(orderId), { material_id: materialId, component_id: componentId }),
+    onSuccess: () => {
+      markLocalMutation()
+      toast.success('Material cambiado')
+      invalidate()
+    },
+    onError: (err) => showApiError(err, 'Error al cambiar el material'),
+  })
+
   // ── removeMaterial ─────────────────────────────────────────────────────────
   const removeMaterialMutation = useMutation({
     mutationFn: async (materialId: number) => {
@@ -249,6 +262,7 @@ export function useWorkOrderMutations(
     addMaterial: addMaterialMutation.mutateAsync,
     updateMaterial: updateMaterialMutation.mutateAsync,
     removeMaterial: removeMaterialMutation.mutateAsync,
+    changeMaterial: changeMaterialMutation.mutateAsync,
     annul: annulMutation.mutateAsync,
     restartApproval: restartApprovalMutation.mutateAsync,
     duplicateOrder: duplicateOrderMutation.mutateAsync,

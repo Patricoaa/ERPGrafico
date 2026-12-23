@@ -1972,6 +1972,158 @@ class WorkOrderService:
             return sub.component, quantity, standard
         return primary, line_qty, primary_cost
 
+    @staticmethod
+    def _material_line(work_order, material):
+        """The vigente BOM line a BOM material came from, with the material's current factor.
+
+        The OT keeps no FK to the line (it is recreated on every edit): it is found again by the
+        primary component. Returns ``(line, current_factor, options)`` where ``options`` maps each
+        material the line allows (primary and equivalents) to its quantity factor, or None when the
+        material is not a BOM one or the BOM no longer has that line.
+        """
+        if material.bom_line_group is None or material.source != "BOM" or material.is_outsourced:
+            return None
+        bom = (
+            BillOfMaterials.objects.filter(product=work_order.product, active=True)
+            .prefetch_related(
+                "lines__component__uom", "lines__uom", "lines__substitutes__component__uom"
+            )
+            .first()
+        )
+        line = next(
+            (
+                ln
+                for ln in (bom.lines.all() if bom else [])
+                if ln.component_id == material.primary_component_id
+            ),
+            None,
+        )
+        if line is None:
+            return None
+        options = {line.component_id: (line.component, Decimal("1"))}
+        for sub in line.substitutes.all():
+            options[sub.component_id] = (sub.component, sub.quantity_factor)
+        if material.component_id not in options:
+            return None
+        return line, options[material.component_id][1], options
+
+    @staticmethod
+    @transaction.atomic
+    def change_material(*, work_order, material_id, component_id, user=None):
+        """Swap a BOM material for another one of the same line (ADR-0237, #832).
+
+        Only the primary and the line's equivalents are allowed. The planned quantity follows the
+        new material's quantity factor, the standard cost is recomputed and the unit-cost snapshot
+        follows the new component. Reservations need no work: they are read from the rows.
+        """
+        WorkOrderService._assert_materials_editable(work_order)
+        material = WorkOrderMaterial.objects.select_related(
+            "component", "purchase_line__order"
+        ).get(pk=material_id, work_order=work_order)
+        WorkOrderService._assert_material_not_ordered(material)
+        found = WorkOrderService._material_line(work_order, material)
+        if found is None or len(found[2]) < 2:
+            raise ValidationError(
+                "Este material no tiene equivalentes en la LdM vigente: no se puede cambiar."
+            )
+        line, current_factor, options = found
+        if int(component_id) not in options:
+            raise ValidationError("Ese material no es equivalente de esta línea de la LdM.")
+        component, factor = options[int(component_id)]
+        if component.pk == material.component_id:
+            return material
+
+        per_unit = WorkOrderService._per_line_unit(line, component)
+        if per_unit is None:
+            raise ValidationError(
+                f"'{component.name}' no tiene unidades convertibles con la línea."
+            )
+        primary = line.component
+        primary_per_unit = WorkOrderService._per_line_unit(line, primary)
+        primary_cost = Decimal(str(primary.cost_price or 0))
+
+        previous = material.component
+        material.quantity_planned = WorkOrderService._computed_quantity(
+            material.quantity_planned / current_factor * factor
+        )
+        material.component = component
+        material.unit_cost_snapshot = component.cost_price or 0
+        material.standard_unit_cost = (
+            primary_cost * primary_per_unit / factor / per_unit
+            if primary_per_unit is not None and per_unit
+            else Decimal("0")
+        )
+        material.save()
+        WorkOrderHistory.objects.create(
+            work_order=work_order,
+            stage=WorkOrder.Stage.MATERIAL_ASSIGNMENT,
+            status=work_order.status,
+            event=WorkOrderHistory.Event.EDITED,
+            notes=f"Material '{previous.name}' cambiado por '{component.name}'.",
+            user=user,
+        )
+        return material
+
+    @staticmethod
+    def material_options(work_order):
+        """Per material id, the materials its line allows, with what each one has available.
+
+        ``available`` is the stock of the OT's warehouse minus what other open OTs hold, in the
+        material's unit; ``quantity`` is what the OT would plan with that option.
+        """
+        from django.db.models import Sum
+
+        from inventory.models import Stock
+        from inventory.reservations import open_ot_reservations
+
+        rows = list(
+            work_order.materials.select_related("component__uom", "uom", "purchase_line__order")
+        )
+        found = {m.id: WorkOrderService._material_line(work_order, m) for m in rows}
+        component_ids = {cid for f in found.values() if f for cid in f[2]}
+        if not component_ids:
+            return {}
+        stock = Stock.objects.filter(product_id__in=component_ids)
+        if work_order.warehouse_id:
+            stock = stock.filter(warehouse_id=work_order.warehouse_id)
+        on_hand = {
+            r["product_id"]: r["t"] for r in stock.values("product_id").annotate(t=Sum("quantity"))
+        }
+        reserved = open_ot_reservations(component_ids)
+
+        result = {}
+        for material in rows:
+            hit = found[material.id]
+            if hit is None or len(hit[2]) < 2:
+                continue
+            line, current_factor, options = hit
+            own = material.quantity_planned - material.quantity_consumed
+            entries = []
+            for cid, (component, factor) in options.items():
+                per_unit = WorkOrderService._per_line_unit(line, component)
+                if per_unit is None:
+                    continue
+                quantity = WorkOrderService._computed_quantity(
+                    material.quantity_planned / current_factor * factor
+                )
+                held = reserved.get(cid, Decimal("0"))
+                if cid == material.component_id and own > 0:
+                    held -= own * per_unit  # this OT's own hold is not "someone else's"
+                available = max(Decimal("0"), Decimal(str(on_hand.get(cid) or 0)) - held)
+                entries.append(
+                    {
+                        "component_id": cid,
+                        "component_name": component.name,
+                        "is_current": cid == material.component_id,
+                        "is_primary": cid == line.component_id,
+                        "quantity": float(quantity),
+                        "uom_name": material.uom.name,
+                        "available": float((available / per_unit).quantize(Decimal("0.01"))),
+                    }
+                )
+            result[material.id] = entries
+        return result
+
     # ── TASK-110: Extracted BOM expansion helper ────────────────────────────
     @staticmethod
     def _expand_bom_into_materials(work_order, product, requested_qty, qty_uom=None):
