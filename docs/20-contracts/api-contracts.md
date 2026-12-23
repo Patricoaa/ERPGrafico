@@ -484,11 +484,13 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "has_bom": "boolean",
   "allows_immediate_delivery": "boolean — «Permite entrega inmediata» (ADR-0204); antes mfg_auto_finalize",
   "attribute_values": "array<number> (attribute value IDs)",
-  "variant_display_name": "string | null",
+  "variant_display_name": "string | null (solo lectura) — nombre escrito a mano de una variante; null = automático (ADR-0238)",
   "variant_generation_selection": "array<{attribute: number, values: number[]}> (optional; only for initial template variant generation)",
   "boms": "created separately via /api/production/boms/ after the product exists"
 }
 ```
+
+Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de-las-variantes.md)): `name` es el nombre completo, «Plantilla (Valor, Valor)». En `PUT`/`PATCH` de una variante es opcional: ausente no cambia nada y vacío o `null` vuelve al automático. En los demás productos sigue siendo obligatorio.
 
 Initial variant generation is part of the product create transaction: when `has_variants` is true and a selection is provided, all requested variants are created or the product creation is rolled back. Later variant generation uses `POST /api/inventory/products/{id}/generate_variants/`. Price rules and BOMs remain separate, optional resources created after the product has an ID.
 

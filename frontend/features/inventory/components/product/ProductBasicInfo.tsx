@@ -20,6 +20,10 @@ import { ProductImageUpload } from "./ProductImageUpload"
 
 export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType }: ProductBasicInfoProps) {
     const productType = form.watch("product_type")
+    const isVariant = !!form.watch("parent_template")
+    const variantNameHint = form.watch("variant_display_name")
+        ? "Nombre personalizado. Déjalo vacío para volver al automático."
+        : "Nombre automático: plantilla y atributos. Escribe otro para personalizarlo."
 
     return (
         <FormStack>
@@ -33,7 +37,8 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                             render={({ field, fieldState }) => (
                                 <LabeledInput
                                     label="Nombre Comercial del Producto"
-                                    required
+                                    required={!isVariant}
+                                    hint={isVariant ? variantNameHint : undefined}
                                     placeholder="Ej: Talonarios  Boleta 5x1"
                                     error={fieldState.error?.message}
                                     {...field}

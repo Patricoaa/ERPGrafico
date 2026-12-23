@@ -707,19 +707,6 @@ class Product(models.Model):
         # Variant Restrictions & Logic removed to allow has_variants on any product type/mode
         # as per user requirement for Simple mode and standard products.
 
-        # Automatic variant display name generation if empty
-        if self.parent_template and not self.variant_display_name:
-            # We can't access ManyToMany (attribute_values) before saving for the first time
-            # So if it's already saved, we can try to build it
-            if self.pk:
-                attrs = ", ".join([str(v.value) for v in self.attribute_values.all()])
-                if attrs:
-                    self.variant_display_name = f"{self.parent_template.name} ({attrs})"
-                else:
-                    self.variant_display_name = self.parent_template.name
-            else:
-                self.variant_display_name = f"{self.parent_template.name} (Variante)"
-
         # A product delivered on the spot needs a BOM to build its OT from.
         if self.allows_immediate and not self.parent_template:
             self.has_bom = True

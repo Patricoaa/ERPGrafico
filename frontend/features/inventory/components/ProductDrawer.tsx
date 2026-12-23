@@ -36,7 +36,7 @@ import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductPriceEditor } from "./product/ProductPriceEditor"
-import { productSchema, type ProductFormValues } from "./product/schema"
+import { productSchema, variantSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
 
@@ -154,7 +154,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     }, [effectiveInitialData, lockedType])
 
     const form = useForm<ProductFormValues>({
-        resolver: zodResolver(productSchema) as unknown as Resolver<ProductFormValues>,
+        resolver: zodResolver(effectiveInitialData?.parent_template ? variantSchema : productSchema) as unknown as Resolver<ProductFormValues>,
         defaultValues: productDefaultValues,
     })
 
@@ -450,7 +450,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             if (data.code && data.code.trim()) {
                 formData.append('code', data.code.trim())
             }
-            formData.append('name', data.name)
+            // Una variante solo envía su nombre si se editó: reenviar el automático de una ficha
+            // abierta antes de renombrar la plantilla lo convertiría en personalizado (ADR-0238).
+            if (!data.parent_template || form.formState.dirtyFields.name) formData.append('name', data.name)
             formData.append('category', data.category)
             formData.append('product_type', data.product_type)
             // ADR-0163: precio base + ajustes como reglas; solo el bruto (ADR-0151).
@@ -506,7 +508,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             formData.append('allows_immediate_delivery', data.allows_immediate_delivery ? 'true' : 'false')
             formData.append('has_variants', data.has_variants ? 'true' : 'false')
             if (data.parent_template) formData.append('parent_template', data.parent_template)
-            if (data.variant_display_name) formData.append('variant_display_name', data.variant_display_name)
             if (data.attribute_values && data.attribute_values.length > 0) {
                 data.attribute_values.forEach(v => formData.append('attribute_values', v))
             }
