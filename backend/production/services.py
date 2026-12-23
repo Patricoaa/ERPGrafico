@@ -1929,7 +1929,7 @@ class WorkOrderService:
 
     @staticmethod
     def _pick_line_material(work_order, line, line_qty):
-        """The material a BOM line is planned with, its quantity (line UoM), standard cost and factor.
+        """The material a BOM line is planned with: quantity (line UoM), standard cost, factor.
 
         The primary unless it lacks stock in the OT's warehouse: then the first equivalent, by
         priority, that covers the whole quantity. When none does, the primary stays and the OT

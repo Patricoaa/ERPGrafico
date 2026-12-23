@@ -309,9 +309,15 @@ def test_made_order_exposes_its_bom_line_groups(env):
     primary, equivalent = _component(env, "Papel A", "90"), _component(env, "Papel B", "60")
     for component, planned, factor in ((primary, "4", "1"), (equivalent, "3", "1.5")):
         WorkOrderMaterial.objects.create(
-            work_order=wo, component=component, quantity_planned=Decimal(planned), uom=env["uom"],
-            source="BOM", unit_cost_snapshot=Decimal("60"), bom_line_group=1,
-            primary_component=primary, equivalence_factor=Decimal(factor),
+            work_order=wo,
+            component=component,
+            quantity_planned=Decimal(planned),
+            uom=env["uom"],
+            source="BOM",
+            unit_cost_snapshot=Decimal("60"),
+            bom_line_group=1,
+            primary_component=primary,
+            equivalence_factor=Decimal(factor),
         )
     _consume(env, wo, primary, "5", cost="90")
     (order,) = _analysis(env)["made"]["orders"]

@@ -4,15 +4,21 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('production', '0023_workordermaterial_equivalents'),
+        ("production", "0023_workordermaterial_equivalents"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='workordermaterial',
-            name='equivalence_factor',
-            field=models.DecimalField(blank=True, decimal_places=4, help_text='Cuánto de este material equivale a una unidad del primario en su línea de LdM (1 para el primario); permite sumar las cantidades de una línea (ADR-0237)', max_digits=12, null=True, verbose_name='Factor de equivalencia'),
+            model_name="workordermaterial",
+            name="equivalence_factor",
+            field=models.DecimalField(
+                blank=True,
+                decimal_places=4,
+                help_text="Cuánto de este material equivale a una unidad del primario en su línea de LdM (1 para el primario); permite sumar las cantidades de una línea (ADR-0237)",
+                max_digits=12,
+                null=True,
+                verbose_name="Factor de equivalencia",
+            ),
         ),
     ]

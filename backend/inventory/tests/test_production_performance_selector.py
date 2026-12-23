@@ -1,5 +1,6 @@
 # ruff: noqa: F811  (the env fixture is imported from test_sales_impact_selector)
 """ProductionPerformanceSelector: costo real vs BOM, desviación por insumo, etapas y margen por OT."""
+
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -24,23 +25,45 @@ RANGE = {"date_from": date(2026, 1, 1), "date_to": date(2026, 12, 31)}
 
 def _component(env, name="Papel", cost="50"):
     return Product.objects.create(
-        name=name, category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
-        product_type="STORABLE", cost_price=Decimal(cost),
+        name=name,
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        cost_price=Decimal(cost),
     )
 
 
 def _history(wo, events):
     for stage, when in events:
-        row = WorkOrderHistory.objects.create(work_order=wo, stage=stage, status="IN_PROGRESS", event="ENTERED")
+        row = WorkOrderHistory.objects.create(
+            work_order=wo, stage=stage, status="IN_PROGRESS", event="ENTERED"
+        )
         WorkOrderHistory.objects.filter(pk=row.pk).update(created_at=when)
 
 
-def _ot(env, qty="10", status="FINISHED", sale_line=None, finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
-        rectified=False, actual=None, product=None, stages=None):
+def _ot(
+    env,
+    qty="10",
+    status="FINISHED",
+    sale_line=None,
+    finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
+    rectified=False,
+    actual=None,
+    product=None,
+    stages=None,
+):
     wo = WorkOrder.objects.create(
-        description="OT", is_manual=sale_line is None, product=None if sale_line else (product or env["product"]),
-        sale_line=sale_line, status=status, warehouse=env["warehouse"], is_rectified=rectified,
-        stage_data={"_version": 1, "quantity": float(qty)}, actual_quantity_produced=actual,
+        description="OT",
+        is_manual=sale_line is None,
+        product=None if sale_line else (product or env["product"]),
+        sale_line=sale_line,
+        status=status,
+        warehouse=env["warehouse"],
+        is_rectified=rectified,
+        stage_data={"_version": 1, "quantity": float(qty)},
+        actual_quantity_produced=actual,
     )
     if status == "FINISHED":
         events = stages or []
@@ -50,7 +73,11 @@ def _ot(env, qty="10", status="FINISHED", sale_line=None, finished_on=datetime(2
 
 def _material(wo, component, planned, snapshot, uom):
     return WorkOrderMaterial.objects.create(
-        work_order=wo, component=component, quantity_planned=Decimal(planned), uom=uom, source="MANUAL",
+        work_order=wo,
+        component=component,
+        quantity_planned=Decimal(planned),
+        uom=uom,
+        source="MANUAL",
         unit_cost_snapshot=Decimal(snapshot),
     )
 
@@ -58,14 +85,25 @@ def _material(wo, component, planned, snapshot, uom):
 def _consume(env, wo, component, qty, cost="50", with_move=True):
     move = None
     if with_move:
-        internal, _ = Location.objects.get_or_create(name="Interno", location_type="INTERNAL", warehouse=env["warehouse"])
+        internal, _ = Location.objects.get_or_create(
+            name="Interno", location_type="INTERNAL", warehouse=env["warehouse"]
+        )
         virtual, _ = Location.objects.get_or_create(name="Producción", location_type="VIRTUAL")
         move = StockMove.objects.create(
-            product=component, source_location=internal, destination_location=virtual,
-            quantity=Decimal(qty), unit_cost=Decimal(cost), date=date(2026, 3, 5), description="consumo",
+            product=component,
+            source_location=internal,
+            destination_location=virtual,
+            quantity=Decimal(qty),
+            unit_cost=Decimal(cost),
+            date=date(2026, 3, 5),
+            description="consumo",
         )
     return ProductionConsumption.objects.create(
-        work_order=wo, product=component, warehouse=env["warehouse"], quantity=Decimal(qty), stock_move=move,
+        work_order=wo,
+        product=component,
+        warehouse=env["warehouse"],
+        quantity=Decimal(qty),
+        stock_move=move,
     )
 
 
@@ -134,10 +172,14 @@ def test_order_without_consumption_listed_but_not_averaged(env):
 def test_unit_real_cost_vs_bom(env):
     paper = _component(env, cost="50")
     bom = BillOfMaterials.objects.create(product=env["product"], name="BOM", active=True)
-    BillOfMaterialsLine.objects.create(bom=bom, component=paper, quantity=Decimal("1"), uom=env["uom"])
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=paper, quantity=Decimal("1"), uom=env["uom"]
+    )
     wo = _ot(env, qty="10")
     _consume(env, wo, paper, "6", cost="50")  # 300 / 10 = 30 per unit vs BOM 50
-    Product.objects.filter(pk=paper.pk).update(cost_price=Decimal("50"))  # stock moves recompute the weighted cost
+    Product.objects.filter(pk=paper.pk).update(
+        cost_price=Decimal("50")
+    )  # stock moves recompute the weighted cost
     kpis = _perf(env)["kpis"]
     assert kpis["bom_cost"] == pytest.approx(50.0)
     assert kpis["unit_real_cost"] == pytest.approx(30.0)
@@ -155,7 +197,9 @@ def test_no_bom_gap_zero(env):
 
 def test_margin_from_sale_line(env):
     paper = _component(env)
-    delivery_line = _sale(env, qty="10", price="1000", gross="1190", discount="1190")  # subtotal 10 * 1190 - 1190
+    delivery_line = _sale(
+        env, qty="10", price="1000", gross="1190", discount="1190"
+    )  # subtotal 10 * 1190 - 1190
     wo = _ot(env, sale_line=delivery_line.sale_line, qty="10")
     _consume(env, wo, paper, "4", cost="50")
     row = _row(env, wo)
@@ -181,7 +225,9 @@ def test_actual_quantity_wins_over_planned(env):
 def test_material_uom_converted_to_component_base(env):
     from inventory.models import UoM as UoMModel
 
-    dozen = UoMModel.objects.create(name="Docena", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("12"))
+    dozen = UoMModel.objects.create(
+        name="Docena", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("12")
+    )
     paper = _component(env)
     wo = _ot(env)
     _material(wo, paper, "1", "50", dozen)  # 1 dozen = 12 base units
@@ -206,8 +252,12 @@ def test_materials_table_aggregates_per_component(env):
 
 def test_stage_durations_and_lead_time(env):
     wo = _ot(
-        env, finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
-        stages=[("PREPRESS", datetime(2026, 3, 1, tzinfo=timezone.utc)), ("PRESS", datetime(2026, 3, 4, tzinfo=timezone.utc))],
+        env,
+        finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
+        stages=[
+            ("PREPRESS", datetime(2026, 3, 1, tzinfo=timezone.utc)),
+            ("PRESS", datetime(2026, 3, 4, tzinfo=timezone.utc)),
+        ],
     )
     result = _perf(env)
     stages = {s["stage"]: s for s in result["stages"]}
@@ -246,8 +296,13 @@ def test_variant_orders_included(env):
     template.has_variants = True
     template.save()
     variant = Product.objects.create(
-        name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
+        name="Tarjeta Roja",
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        parent_template=template,
     )
     _ot(env, product=variant)
     assert _perf(env)["kpis"]["orders"] == 1
@@ -283,9 +338,10 @@ def test_query_count_constant(env):
     assert UoM.objects.exists()
 
 
-
 def test_revenue_is_net_of_iva_and_discount(env):
-    delivery_line = _sale(env, qty="10", price="1000", gross="1190", discount="1190")  # net 10000 − 10 %
+    delivery_line = _sale(
+        env, qty="10", price="1000", gross="1190", discount="1190"
+    )  # net 10000 − 10 %
     wo = _ot(env, sale_line=delivery_line.sale_line, qty="10")
     _consume(env, wo, _component(env), "4", cost="50")
     row = _row(env, wo)
@@ -294,7 +350,9 @@ def test_revenue_is_net_of_iva_and_discount(env):
 
 
 def test_sale_line_quantity_is_converted_to_product_base_unit(env):
-    dozen = UoM.objects.create(name="Docena", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("12"))
+    dozen = UoM.objects.create(
+        name="Docena", category=env["uom"].category, uom_type="BIGGER", ratio=Decimal("12")
+    )
     delivery_line = _sale(env, qty="2", uom=dozen)
     wo = _ot(env, sale_line=delivery_line.sale_line, qty="2")
     _consume(env, wo, _component(env), "4", cost="60")  # real 240 for 24 base units
@@ -304,7 +362,11 @@ def test_sale_line_quantity_is_converted_to_product_base_unit(env):
 
 def test_service_and_outsourced_cost_counts_in_real_cost_and_materials(env):
     service = Product.objects.create(
-        name="Laminado", category=env["category"], uom=env["uom"], sale_uom=env["uom"], purchase_uom=env["uom"],
+        name="Laminado",
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
         product_type="SERVICE",
     )
     wo = _ot(env)
@@ -327,10 +389,14 @@ def test_order_without_any_cost_reports_null_cost_fields(env):
 
 def test_stage_average_ignores_same_stage_notes_and_is_per_order(env):
     _ot(
-        env, finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
+        env,
+        finished_on=datetime(2026, 3, 10, tzinfo=timezone.utc),
         stages=[
             ("PREPRESS", datetime(2026, 3, 1, tzinfo=timezone.utc)),
-            ("PREPRESS", datetime(2026, 3, 3, tzinfo=timezone.utc)),  # note logged while still in PREPRESS
+            (
+                "PREPRESS",
+                datetime(2026, 3, 3, tzinfo=timezone.utc),
+            ),  # note logged while still in PREPRESS
             ("PRESS", datetime(2026, 3, 5, tzinfo=timezone.utc)),
         ],
     )
@@ -341,13 +407,17 @@ def test_stage_average_ignores_same_stage_notes_and_is_per_order(env):
 def test_query_count_constant_with_more_bom_components(env):
     """get_bom_cost() reads the active BOM: the selector must not query each component (product not prefetched)."""
     bom = BillOfMaterials.objects.create(product=env["product"], name="BOM", active=True)
-    BillOfMaterialsLine.objects.create(bom=bom, component=_component(env, "C0", "10"), quantity=Decimal("1"), uom=env["uom"])
+    BillOfMaterialsLine.objects.create(
+        bom=bom, component=_component(env, "C0", "10"), quantity=Decimal("1"), uom=env["uom"]
+    )
     _ot(env)
     _perf(env)
     with CaptureQueriesContext(connection) as few:
         _perf(env)
     for i in range(1, 8):
-        BillOfMaterialsLine.objects.create(bom=bom, component=_component(env, f"C{i}", "10"), quantity=Decimal("1"), uom=env["uom"])
+        BillOfMaterialsLine.objects.create(
+            bom=bom, component=_component(env, f"C{i}", "10"), quantity=Decimal("1"), uom=env["uom"]
+        )
     with CaptureQueriesContext(connection) as many:
         _perf(env)
     assert len(many) == len(few)
