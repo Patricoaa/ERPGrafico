@@ -15,6 +15,7 @@ export function isPOSProductDisabled(product: Product): boolean {
     // variant inside it. The exception: a storable template whose variants are all out of stock has
     // nothing to pick, so it is blocked (fail-open when the aggregate is missing).
     if (product.has_variants) {
+        if (product.variants_count === 0) return true
         return product.product_type === 'STORABLE'
             && (product.variants_count ?? 0) > 0
             && product.variants_qty_available != null

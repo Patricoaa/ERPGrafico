@@ -16,6 +16,10 @@ function makeProduct(overrides: Partial<Product>): Product {
 }
 
 describe('isPOSProductDisabled', () => {
+    it('una plantilla sin variantes vendibles se bloquea: nunca entra al carrito (#851)', () => {
+        expect(isPOSProductDisabled(makeProduct({ product_type: 'SERVICE', has_variants: true, variants_count: 0 }))).toBe(true)
+    })
+
     // ── STORABLE ──────────────────────────────────────────────────────────────
     it('STORABLE con stock disponible queda habilitado', () => {
         expect(isPOSProductDisabled(makeProduct({ product_type: 'STORABLE', qty_available: 5 }))).toBe(false)

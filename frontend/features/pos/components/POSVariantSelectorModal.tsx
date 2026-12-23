@@ -36,9 +36,9 @@ export function POSVariantSelectorModal({
     categories
 }: POSVariantSelectorModalProps) {
     // Pass the session ID to filter active/session specific variants if needed
-    const extraParams = useMemo<Record<string, string> | undefined>(() => {
+    const extraParams = useMemo<Record<string, string>>(() => {
         const storedSessionId = typeof window !== 'undefined' ? localStorage.getItem('shared_pos_session_id') : null
-        return storedSessionId ? { pos_session_id: storedSessionId } : undefined
+        return { can_be_sold: 'true', ...(storedSessionId ? { pos_session_id: storedSessionId } : {}) }
     }, [])
 
     const getVariantLimit = useCallback(async (v: BaseProduct) => {

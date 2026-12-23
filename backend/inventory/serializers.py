@@ -25,6 +25,7 @@ from .models import (
     Warehouse,
 )
 from .pricing_write import save_adjustment_rule
+from .sellable import counts_for_template
 from .services import ProductService, net_write_to_gross
 
 logger = logging.getLogger(__name__)
@@ -691,7 +692,9 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         """
         if not obj.has_variants:
             return None
-        prices = [_annotated_list_price(v)[0] for v in obj.variants.all()]
+        prices = [
+            _annotated_list_price(v)[0] for v in obj.variants.all() if counts_for_template(obj, v)
+        ]
         prices = [p for p in prices if p is not None and p > 0]
         return _float_or_none(min(prices)) if prices else None
 
@@ -703,6 +706,8 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             return None
         total = 0.0
         for variant in obj.variants.all():
+            if not counts_for_template(obj, variant):
+                continue
             stock = getattr(variant, "annotated_current_stock", None)
             reserved = getattr(variant, "annotated_qty_reserved", None)
             if stock is None or reserved is None:

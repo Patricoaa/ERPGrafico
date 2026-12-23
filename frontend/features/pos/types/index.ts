@@ -129,6 +129,8 @@ export interface CartValidationResult {
     /** Consumo agregado por id de material, en su unidad base. */
     consumption: Record<string, number>
     shortages: { component_id: number; component_name: string; required_qty: number; available_qty: number }[]
+    /** Productos que la venta rechazaría: apagados, archivados o plantillas. */
+    unsellable: { product_id: number; reason: string }[]
 }
 
 export interface CartItem extends Product {
