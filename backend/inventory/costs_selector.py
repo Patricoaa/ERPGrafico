@@ -122,11 +122,12 @@ def _receipts(product_ids: list[int], to_base) -> list[dict]:
 
 def _bom(product: Product, to_base) -> dict | None:
     """Receta activa por unidad producida, con el historial de costo de cada componente (una consulta)."""
-    from production.models import BillOfMaterialsLine
+    from production.models import BillOfMaterialsLine, BillOfMaterialsLineSubstitute
 
     rows = list(
         BillOfMaterialsLine.objects.filter(bom__product=product, bom__active=True)
         .values(
+            "id",
             "component_id",
             "component__name",
             "component__cost_price",
@@ -153,6 +154,19 @@ def _bom(product: Product, to_base) -> dict | None:
     ):
         histories[cid].append((moment.date(), float(cost)))
 
+    # Equivalent materials (ADR-0237): what each would cost per produced unit, for the range.
+    alternatives: dict[int, list[tuple[Decimal, int, Decimal]]] = {}
+    for sub in BillOfMaterialsLineSubstitute.objects.filter(
+        line_id__in=[r["id"] for r in rows if not r["is_outsourced"]]
+    ).values("line_id", "component__cost_price", "component__uom_id", "quantity_factor"):
+        alternatives.setdefault(sub["line_id"], []).append(
+            (
+                Decimal(sub["component__cost_price"] or 0),
+                sub["component__uom_id"],
+                Decimal(sub["quantity_factor"]),
+            )
+        )
+
     lines = []
     for r in rows:
         batch = Decimal(r["bom__yield_quantity"] or 1) or Decimal(1)
@@ -160,9 +174,14 @@ def _bom(product: Product, to_base) -> dict | None:
         shown = qty  # as written in the LdM: the line's own quantity and unit
         if not r["is_outsourced"]:
             qty = to_base(qty, r["uom_id"], r["component__uom_id"])
+        alt_costs = [
+            float(to_base(shown * factor, r["uom_id"], uom_id) / batch * cost)
+            for cost, uom_id, factor in alternatives.get(r["id"], [])
+        ]
         lines.append(
             {
                 "component_id": r["component_id"],
+                "alt_costs": alt_costs,
                 "name": r["component__name"],
                 "qty_per_unit": float(qty / batch),
                 "qty_display": float(shown / batch),
@@ -187,6 +206,22 @@ def _unit_cost_at(line: dict, day: date | None) -> float:
 
 def _bom_cost_at(bom: dict, day: date | None) -> float:
     return sum(line["qty_per_unit"] * _unit_cost_at(line, day) for line in bom["lines"])
+
+
+def _cost_range(bom: dict) -> dict | None:
+    """Cheapest and dearest recipe over each line's primary and equivalents (informative only).
+
+    The standard cost stays the primary's (ADR-0237); ``None`` when no line has equivalents.
+    """
+    if not any(line["alt_costs"] for line in bom["lines"]):
+        return None
+    low = high = 0.0
+    for line in bom["lines"]:
+        own = line["qty_per_unit"] * line["current"]
+        options = [own, *line["alt_costs"]]
+        low += min(options)
+        high += max(options)
+    return {"min": low, "max": high}
 
 
 def _bom_payload(bom: dict, start: date | None) -> dict:
@@ -217,7 +252,7 @@ def _bom_payload(bom: dict, start: date | None) -> dict:
                 {"component_id": line["component_id"], "name": line["name"], "delta": delta}
             )
     drivers.sort(key=lambda d: -d["delta"])
-    return {"lines": lines, "drivers": drivers}
+    return {"lines": lines, "drivers": drivers, "cost_range": _cost_range(bom)}
 
 
 HISTORY_START = date(1900, 1, 1)

@@ -94,6 +94,7 @@ describe("composeCosts findings", () => {
             bom: {
                 lines: [line("Papel"), line("Tinta")],
                 drivers: deltas.map((delta, i) => ({ component_id: i, name: i ? "Tinta" : "Papel", delta })),
+                cost_range: null,
             },
         })
         expect(ids(bom([6, 4]))).toContain("dominant_component")
@@ -113,12 +114,12 @@ describe("composeCosts sections", () => {
     })
 
     it("lists chart, bom and work orders for manufactured products with data", () => {
-        const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [] }, work_orders: [order(5)], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
+        const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [], cost_range: null }, work_orders: [order(5)], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
         expect(composeCosts(data).sections).toEqual(["chart", "bom", "work_orders"])
     })
 
     it("swaps the recipe for the real materials once finished orders consumed something", () => {
-        const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [] }, work_orders: [order(5)], real_materials: [material], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
+        const data = costs({ mode: "manufactured_stock", bom: { lines: [line("Papel")], drivers: [], cost_range: null }, work_orders: [order(5)], real_materials: [material], purchases: { min: null, max: null, avg: null, count: 0, items: [] } })
         expect(composeCosts(data).sections).toEqual(["chart", "real_materials", "work_orders"])
     })
 
