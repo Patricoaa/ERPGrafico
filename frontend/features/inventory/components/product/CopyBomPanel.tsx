@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Copy } from "lucide-react"
-import { Banner, LabeledSelect, LabeledSwitch } from "@/components/shared"
+import { Banner, FormStack, LabeledSelect, LabeledSwitch } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import type { Product } from "@/types/entities"
 import { useCopyBom } from "../../hooks/useCopyBom"
@@ -38,7 +38,7 @@ export function CopyBomPanel({ template, variants, targets, onCopied }: CopyBomP
     const pending = replace ? destinations.length : destinations.length - withBom
 
     return (
-        <div className="space-y-3">
+        <FormStack>
             <LabeledSelect label="Copiar LdM desde" value={source} onChange={setSource} options={sources} />
             {withBom > 0 && (
                 <LabeledSwitch
@@ -67,6 +67,6 @@ export function CopyBomPanel({ template, variants, targets, onCopied }: CopyBomP
                 <Copy className="mr-2 h-3.5 w-3.5" />
                 {isCopying ? "Copiando…" : pending === 1 ? "Copiar a 1 variante" : `Copiar a ${pending} variantes`}
             </Button>
-        </div>
+        </FormStack>
     )
 }
