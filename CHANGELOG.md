@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.332](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.331...v0.4.332) (2026-12-23)
+
+
+### ✨ Features
+
+* **inventory:** endpoint de validación del carrito del POS con equivalentes (fase 2, [#831](https://github.com/Patricoaa/ERPGrafico/issues/831)) ([eabc2d2](https://github.com/Patricoaa/ERPGrafico/commit/eabc2d254b8e175f1b1c1a75970856458acc2d5a))
+
+
+### 💅 Styling
+
+* **inventory:** acorta una línea del docstring de cart_validation ([174789c](https://github.com/Patricoaa/ERPGrafico/commit/174789cb2048e9f447ff0af6ee5aa1ac1138f53b))
+
 ### [0.4.331](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.330...v0.4.331) (2026-12-22)
 
 ### [0.4.330](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.329...v0.4.330) (2026-12-22)

@@ -61,13 +61,27 @@ export function useCart() {
     }, [products, uoms, bomCache, fetchBOM, fetchComponentData])
 
     // Validate stock
+    // El servidor decide (ADR-0237, fase 2); el cálculo del cliente queda como respaldo si falla la
+    // red o el servidor no responde, y para los límites instantáneos de cada línea.
     const validateStock = useCallback(async (projectedItems: CartItem[]) => {
-        return StockCalculator.validateStock(
-            projectedItems,
-            products,
-            calculateConsumption,
-            fetchComponentData
-        )
+        try {
+            const result = await posApi.validateCart(
+                projectedItems.map(i => ({ product_id: i.id, quantity: i.qty, uom_id: i.uom ?? null })),
+            )
+            if (result.valid) return { valid: true }
+            const first = result.shortages[0]
+            return {
+                valid: false,
+                error: `Stock insuficiente para ${first.component_name}. Necesario: ${first.required_qty}, Disponible: ${first.available_qty}`,
+            }
+        } catch {
+            return StockCalculator.validateStock(
+                projectedItems,
+                products,
+                calculateConsumption,
+                fetchComponentData
+            )
+        }
     }, [products, calculateConsumption, fetchComponentData])
 
     // Precio efectivo (ADR-0163): fijo, abierto (se pide en la venta) o null si falló; sin respaldo.

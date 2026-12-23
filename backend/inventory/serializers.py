@@ -1178,3 +1178,13 @@ class InventoryCountRemoveLineSerializer(serializers.Serializer):
 class InventoryCountCreateSerializer(serializers.Serializer):
     warehouse = serializers.IntegerField()
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class CartValidationItemSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    quantity = serializers.DecimalField(max_digits=16, decimal_places=4, min_value=0)
+    uom_id = serializers.IntegerField(required=False, allow_null=True)
+
+
+class CartValidationRequestSerializer(serializers.Serializer):
+    items = CartValidationItemSerializer(many=True, allow_empty=True)

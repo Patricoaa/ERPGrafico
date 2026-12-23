@@ -1,7 +1,7 @@
 import api from '@/lib/api'
 import type { OperatorPurpose } from '@/lib/pos-operator'
 import { fetchPOSSessions } from '@/hooks/usePOSSessions'
-import type { IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession } from '../types'
+import type { CartValidationItem, CartValidationResult, IdentifyOperatorPayload, POSReportData, PosProductDetail, SyncResponse, OperatorPassResponse, PosOperator, POSJustifyOptions, POSSession } from '../types'
 
 /** Cliente por defecto del POS: solo se leen estos campos; el resto se conserva tal cual. */
 interface DefaultCustomer {
@@ -128,6 +128,9 @@ export const posApi = {
         ),
 
     // ── Inventory ──
+    /** Stock del carrito completo: el servidor es la autoridad (ADR-0237, fase 2). */
+    validateCart: (items: CartValidationItem[]) =>
+        api.post<CartValidationResult>('/inventory/products/validate-cart/', { items }).then(r => r.data),
     getProductName: (productId: number) =>
         api.get<PosProductDetail>(`/inventory/products/${productId}/`).then(r => r.data.name),
 }
