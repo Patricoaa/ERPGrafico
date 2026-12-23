@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.340](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.339...v0.4.340) (2026-12-23)
+
+
+### 📚 Documentation
+
+* **inventory:** reubica el contrato de copiar LdM ([7c28f22](https://github.com/Patricoaa/ERPGrafico/commit/7c28f2298085cc5804e34f56debd800340f9e8ea))
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** copiar la LdM a las variantes sin borrar las que ya tienen ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([d9161d9](https://github.com/Patricoaa/ERPGrafico/commit/d9161d9bcacc0c3ea238071a37ecf9c91b68f4f8))
+* **inventory:** CopyBomPanel usa FormStack ([fd472c7](https://github.com/Patricoaa/ERPGrafico/commit/fd472c7e00730c99d47cbd3eb35b0fb734f3c9f8))
+* **inventory:** el bloqueo al copiar LdM funciona en PostgreSQL ([488c403](https://github.com/Patricoaa/ERPGrafico/commit/488c4034bf50de04c35fcb76b71fbccaae89902b))
+
 ### [0.4.339](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.338...v0.4.339) (2026-12-23)
 
 
