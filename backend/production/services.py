@@ -2137,7 +2137,9 @@ class WorkOrderService:
             stage=WorkOrder.Stage.RECTIFICATION,
             status=work_order.status,
             event=WorkOrderHistory.Event.EDITED,
-            notes=f"Material '{component.name}' agregado a la línea de '{material.component.name}'.",
+            notes=(
+                f"Material '{component.name}' agregado a la línea de '{material.component.name}'."
+            ),
             user=user,
         )
         return created
