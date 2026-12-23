@@ -20,6 +20,7 @@ class ProductValidator:
                 "attribute_values",
                 "variant_updates",
                 "variant_generation_selection",
+                "new_variants",
             ]:
                 if f in data:
                     ret[f] = data.getlist(f)
@@ -30,6 +31,7 @@ class ProductValidator:
             "attribute_values",
             "variant_updates",
             "variant_generation_selection",
+            "new_variants",
             "pricing",
             "barcodes",
         ]:

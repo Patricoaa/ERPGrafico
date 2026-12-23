@@ -804,6 +804,8 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     """Optimized serializer for create and update views."""
 
     variant_generation_selection = serializers.JSONField(write_only=True, required=False)
+    # Alta: variantes ya revisadas, `[{values, name?}]` (ADR-0239).
+    new_variants = serializers.JSONField(write_only=True, required=False)
     # ADR-0163: única vía de escritura del precio de venta (reglas BASE + ADJUSTMENT).
     pricing = serializers.JSONField(write_only=True, required=False)
     variant_updates = serializers.JSONField(write_only=True, required=False)
@@ -848,6 +850,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "is_active",
             "preferred_supplier",
             "variant_generation_selection",
+            "new_variants",
             "pricing",
             "variant_updates",
             "barcodes",

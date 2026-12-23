@@ -447,6 +447,7 @@ GET    /api/inventory/products/{id}/     detail
 PATCH  /api/inventory/products/{id}/     update
 DELETE /api/inventory/products/{id}/     soft-delete (sets active=false)
 POST   /api/inventory/products/{id}/generate_variants/   generate variants for an existing template
+POST   /api/inventory/products/{id}/save-variants/       crea, corrige y restaura variantes desde una lista revisada (ADR-0239)
 POST   /api/inventory/products/{id}/bulk-clone-bom/      copia una LdM vigente a variantes activas (requiere `Idempotency-Key`)
 GET    /api/inventory/products/analytics/    agregación servidor (ProductAnalyticsService)
 GET    /api/inventory/products/by-code/?code=       producto o variante activa con ese código exacto (barras, SKU o interno), con la forma de la lista; `404` si ninguno (ADR-0221)
@@ -460,6 +461,8 @@ GET    /api/inventory/products/{id}/stock-analysis/ inventario: `today` (existen
 GET    /api/inventory/products/{id}/production-analysis/ producción por rol: `made` (solo fabricados: `kpis` con órdenes, unidades, rectificación y `previous`; `series`; `materials` en cantidad; `orders`) e `input` (solo insumos: `kpis` de consumo, `series`, `by_product`, `used_in` como en `sourcing`); params `date_from`, `date_to`, `granularity`, `increase_pct`=5|10|20 (ADR-0150)
 GET    /api/inventory/products/{id}/subscription-analysis/ suscripción: `today` (anualizado, mensual, activas, próximos 90 días desde hoy), `kpis` (pagado, pagos, `previous`), `series.points|previous_points`, `subscriptions` (con `last_payment`, `change_pct`, `differs_from_amount`), `payments`; params `date_from`, `date_to`, `granularity` (ADR-0150)
 ```
+
+`save-variants/` request: `{ "variants": [{ "values": [31, 40], "name": "opcional" }, { "id": 12, "values": [32, 40] }] }`. Con `id` cambia esa variante, y la restaura si estaba archivada; sin `id` crea una, o restaura la archivada con esa combinación. `values` o `name` ausentes no cambian; `name` vacío o `null` vuelve al automático. Las que no vienen quedan igual. Es todo o nada. Respuesta: `{ "created": [ids], "updated": [ids], "restored": [ids] }`; un error responde `400` con la clave `variants.{i}.values|name|id`, o `variants` si es de la lista. Reglas: mismos atributos en todas las activas, un valor por atributo, sin combinaciones repetidas y hasta 200 variantes por producto, archivadas incluidas. Permisos `inventory.add_product` y `inventory.change_product`. En el alta, `new_variants` (`[{ values, name? }]`) las crea en la misma transacción.
 
 `generate_variants/` request: `{ "selection": [{ "attribute": 12, "values": [31, 32] }] }`. Successful response: `{ "success": true, "created": 2, "skipped": 1, "skipped_archived": 1 }` (`skipped`: combinaciones que ya existen; `skipped_archived`: cuántas de ellas están archivadas y se deben restaurar); invalid selection returns `400` with an `error` message.
 

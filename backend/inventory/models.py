@@ -1,4 +1,5 @@
 import logging
+import re
 from decimal import Decimal
 
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
@@ -295,6 +296,17 @@ class ProductAttributeValue(TimeStampedModel):
 
     def __str__(self):
         return f"{self.attribute.name}: {self.value}"
+
+
+def next_internal_codes(category, count: int) -> list[str]:
+    """Los siguientes ``count`` códigos internos «PREFIJO-0001» de ``category`` (1 query)."""
+    prefix = category.prefix or "PROD"
+    pattern = re.compile(rf"{re.escape(prefix)}-(\d+)")
+    codes = Product.objects.filter(internal_code__startswith=f"{prefix}-").values_list(
+        "internal_code", flat=True
+    )
+    last = max((int(m[1]) for m in map(pattern.fullmatch, codes) if m), default=0)
+    return [f"{prefix}-{number:04d}" for number in range(last + 1, last + 1 + count)]
 
 
 class Product(models.Model):
@@ -661,28 +673,7 @@ class Product(models.Model):
                 self.uom = self.purchase_uom
 
         if not self.internal_code:
-            prefix = self.category.prefix or "PROD"
-            # More robust sequence generation:
-            # 1. Filter products whose internal_code follows the pattern PREFIX-####
-            import re
-
-            pattern = rf"^{re.escape(prefix)}-\d+$"
-
-            # Find all products with this category and prefix-like codes
-            # We fetch all candidates to ensure we don't collide with non-standard codes
-            candidates = Product.objects.filter(internal_code__startswith=f"{prefix}-")
-            max_num = 0
-
-            for p in candidates:
-                if p.internal_code and re.match(pattern, p.internal_code):
-                    try:
-                        num_part = p.internal_code.split("-")[-1]
-                        max_num = max(max_num, int(num_part))
-                    except (ValueError, IndexError):
-                        continue
-
-            new_num = str(max_num + 1).zfill(4)
-            self.internal_code = f"{prefix}-{new_num}"
+            self.internal_code = next_internal_codes(self.category, 1)[0]
 
         # Compress image if added/changed
         if self.image:

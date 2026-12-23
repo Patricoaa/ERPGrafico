@@ -127,6 +127,8 @@ class ProductViewSet(
         "toggle_favorite": "inventory.view_product",
         # Creation → None (add_* by method is correct)
         "generate_variants": None,
+        # Crea variantes y modifica las existentes
+        "save_variants": ("inventory.add_product", "inventory.change_product"),
         "bulk_import": None,
         # Cross-resource creation → explicit permission
         "bulk_clone_bom": "production.add_billofmaterials",
@@ -233,7 +235,9 @@ class ProductViewSet(
 
     def _check_archiving(self, instance, active_val):
         """Check archiving restrictions when is_active goes from True to False."""
-        if active_val is False and instance.is_active is True:
+        # Un formulario multipart envía el booleano como texto.
+        archiving = active_val is False or str(active_val).lower() in ("false", "0")
+        if archiving and instance.is_active is True:
             restrictions = ProductService.check_archiving_restrictions(instance)
             if restrictions:
                 return Response(
@@ -408,6 +412,16 @@ class ProductViewSet(
             )
 
         return _generate_variants_response(template, selection)
+
+    @action(detail=True, methods=["post"], url_path="save-variants")
+    def save_variants(self, request, pk=None):
+        """Crea, corrige y restaura variantes desde la lista revisada (ADR-0239)."""
+        try:
+            rows = request.data.get("variants")
+            return Response(ProductService.save_variants(self.get_object(), rows))
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "error_dict") else {"error": exc.messages[0]}
+            return Response(detail, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
     @idempotent_endpoint(scope="inventory.product.bulk_clone_bom")
