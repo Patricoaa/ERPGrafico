@@ -1,4 +1,5 @@
 import type { PricingParams, ProductPricing } from "../analytics/pricing.types"
+import type { CopyBomPayload, CopyBomResult } from '../utils/copyBom'
 import type { CostsParams, ProductCosts } from "../analytics/costs.types"
 import type { ProductSubscriptionAnalysis, SubscriptionAnalysisParams } from "../analytics/subscriptionAnalysis.types"
 import type { ProductionAnalysisParams, ProductProductionAnalysis } from "../analytics/productionAnalysis.types"
@@ -13,7 +14,6 @@ import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
 import { toPage, type Page } from '@/lib/pagination'
-import type { CopyBomPayload, CopyBomResult } from '../utils/copyBom'
 
 /** DRF serializa los decimales como texto; las líneas de conteo se consumen como números. */
 function parseCount(count: InventoryCount): InventoryCount {
