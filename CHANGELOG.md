@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.338](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.337...v0.4.338) (2026-12-23)
+
+### [0.4.337](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.336...v0.4.337) (2026-12-23)
+
+
+### 💅 Styling
+
+* **production:** parte dos descripciones largas ([ae753b0](https://github.com/Patricoaa/ERPGrafico/commit/ae753b04ea774eb97cbeafb2627f8f46bc32384e))
+
+
+### 🐛 Bug Fixes
+
+* **sales:** no vender productos apagados, archivados ni plantillas ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([ef1d563](https://github.com/Patricoaa/ERPGrafico/commit/ef1d563fb8128646279bf0a558e96a507dcb21c3))
+
+
+### ✨ Features
+
+* **inventory:** las variantes llevan su nombre completo y nacen de un solo servicio ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([a93dbe4](https://github.com/Patricoaa/ERPGrafico/commit/a93dbe467ef05baf79d3716927afe7e8169c2990))
+* **inventory:** los datos compartidos de una variante se editan en su plantilla ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([1b9341d](https://github.com/Patricoaa/ERPGrafico/commit/1b9341d9dfa50bb63240fcf66234976119673ab2))
+
+
+### ⚙️ Refactors
+
+* **inventory:** VariantSharedPanel sigue la regla de sufijos ([2add217](https://github.com/Patricoaa/ERPGrafico/commit/2add21758a3770c39d1400eedce16ada723345df))
+
 ### [0.4.336](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.335...v0.4.336) (2026-12-23)
 
 

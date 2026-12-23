@@ -69,6 +69,7 @@ export function useCart() {
                 projectedItems.map(i => ({ product_id: i.id, quantity: i.qty, uom_id: i.uom ?? null })),
             )
             if (result.valid) return { valid: true }
+            if (result.unsellable.length > 0) return { valid: false, error: result.unsellable[0].reason }
             const first = result.shortages[0]
             return {
                 valid: false,
@@ -237,6 +238,20 @@ export function useCart() {
     }, [items, removeItem])
 
     // Validate checkout ready
+    /** Antes de cobrar: el servidor confirma que todo se puede vender. Sin respuesta, no se cobra. */
+    const confirmSellable = useCallback(async (): Promise<boolean> => {
+        try {
+            const { unsellable } = await posApi.validateCart(
+                items.map(i => ({ product_id: i.id, quantity: i.qty, uom_id: i.uom ?? null })),
+            )
+            if (unsellable.length === 0) return true
+            toast.error(unsellable[0].reason, { description: "Quítalo del carrito antes de cobrar." })
+        } catch (error) {
+            showApiError(error, "No se pudo comprobar el carrito. No cobres todavía e inténtalo de nuevo.")
+        }
+        return false
+    }, [items])
+
     const canCheckout = useCallback(() => {
         return Validation.validateCheckoutReady(items, products)
     }, [items, products])
@@ -250,6 +265,7 @@ export function useCart() {
         clearCart,
         canCheckout,
         validateStock,
+        confirmSellable,
         fetchEffectivePrice
     }
 }

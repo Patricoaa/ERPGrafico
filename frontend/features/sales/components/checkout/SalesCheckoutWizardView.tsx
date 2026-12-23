@@ -57,6 +57,8 @@ export interface SalesCheckoutWizardViewProps {
     totalDiscountAmount?: number
     onComplete: (data?: CheckoutResponse) => void
     onCancel?: () => void
+    /** Última comprobación antes de cobrar (el terminal se cobra antes de registrar la venta). `false` detiene el cierre. */
+    onBeforeCharge?: () => Promise<boolean>
     onSuspend?: (finalState: CheckoutWizardState) => void
     customerName?: string
     initialCustomerName?: string
@@ -94,6 +96,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     totalDiscountAmount = 0,
     onComplete,
     onCancel,
+    onBeforeCharge,
     initialCustomerName = "",
     initialCustomerId = "",
     channel = "POS",
@@ -681,6 +684,12 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         const validation = await validateCurrentStep()
         if (validation.requireApproval) return
         if (!validation.isValid) return
+
+        if (onBeforeCharge) {
+            setLoading(true)
+            const canCharge = await onBeforeCharge().finally(() => setLoading(false))
+            if (!canCharge) return
+        }
 
         if (isTerminalIntegrationPayment && dteData.type === 'BOLETA') {
             setManualTerminalReason('BOLETA_MANUAL')

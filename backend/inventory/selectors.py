@@ -112,7 +112,7 @@ def list_products(*, user, params: dict) -> QuerySet:
         )
         .annotate(
             annotated_current_stock=_current_stock(),
-            variants_count=Count("variants", distinct=True),
+            variants_count=_variants_count(),
         )
     )
     queryset = annotate_list_price(queryset)
@@ -252,7 +252,7 @@ def get_product_base_queryset(*, user) -> QuerySet:
         )
         .annotate(
             annotated_current_stock=_current_stock(),
-            variants_count=Count("variants", distinct=True),
+            variants_count=_variants_count(),
         )
     )
     queryset = annotate_list_price(queryset)
@@ -280,6 +280,15 @@ def get_product_base_queryset(*, user) -> QuerySet:
         queryset = queryset.annotate(is_favorite=Value(False, output_field=BooleanField()))
 
     return queryset
+
+
+def _variants_count():
+    """Variantes activas; de una plantilla en venta, solo las vendibles (`counts_for_template`)."""
+    return Count(
+        "variants",
+        filter=Q(variants__is_active=True) & (Q(variants__can_be_sold=True) | Q(can_be_sold=False)),
+        distinct=True,
+    )
 
 
 def active_variants(template: Product) -> QuerySet:

@@ -140,7 +140,7 @@ export function POSClientView() {
         setWizardState(state as unknown as WizardState)
     }, [setWizardState])
 
-    const { addProductToCart, updateQuantity, removeFromCart, clearCart, canCheckout, fetchEffectivePrice } = useCart()
+    const { addProductToCart, updateQuantity, removeFromCart, clearCart, canCheckout, confirmSellable, fetchEffectivePrice } = useCart()
     const { limits: stockLimits, calculateMaxQty } = useStockValidation()
     const { rate, multiplier } = useVatRate()
     const taxRate = rate / 100
@@ -305,11 +305,15 @@ export function POSClientView() {
     }, [wizardState?.selectedCustomerId, selectedCustomerId, setSelectedCustomerId])
 
     const handleProductClick = (product: Product) => {
+        if (product.has_variants && product.variants_count === 0) {
+            toast.error(`${product.name}: no tiene variantes disponibles para venta`)
+            return
+        }
         if (product.has_variants && isPOSProductDisabled(product)) {
             toast.error(`${product.name}: sin existencias`)
             return
         }
-        if (product.has_variants && (product.variants_count || 0) > 0) {
+        if (product.has_variants) {
             setSelectedProductForVariant(product); setVariantModalOpen(true)
         } else addProductToCart(product)
     }
@@ -758,6 +762,7 @@ export function POSClientView() {
                                 totalDiscountAmount={totalDiscountAmount}
                                 onComplete={(data) => handleCheckoutComplete(data as unknown as TransactionData | CheckoutResponse)}
                                 onCancel={() => setPosMode('SHOPPING')}
+                                onBeforeCharge={confirmSellable}
                                 onSuspend={(state) => handleSuspendDraft(state)}
                                 initialCustomerId={selectedCustomerId?.toString() || (wizardState?.isQuickSale ? defaultCustomerId?.toString() : undefined)}
                                 posSessionId={currentSession?.id}
