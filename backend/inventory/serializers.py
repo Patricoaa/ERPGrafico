@@ -857,6 +857,8 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             # En una variante, vacío significa «nombre automático» y ausente, «no cambiar».
             self.fields["name"].required = False
             self.fields["name"].allow_null = True
+            # La categoría se define en la plantilla: la ficha de una variante no la envía.
+            self.fields["category"].required = False
 
     def validate(self, data):
         from .validators import ProductValidator

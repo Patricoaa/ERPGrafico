@@ -413,7 +413,7 @@ def test_setup_demo_data_creates_bases(db, settings):
     assert not sellable.exclude(pk__in=bases.values("product_id")).exists()
 
     # ADR-0238: las variantes demo salen del mismo servicio que las de la app.
-    from inventory.services import VARIANT_SHARED_FIELDS
+    from inventory.variant_sharing import VARIANT_SHARED_FIELDS
 
     variants = Product.objects.filter(parent_template__isnull=False)
     assert variants.count() == 10

@@ -18,8 +18,9 @@ from inventory.models import (
     UoM,
     UoMCategory,
 )
-from inventory.services import VARIANT_SHARED_FIELDS, ProductService
+from inventory.services import ProductService
 from inventory.variant_naming import auto_name, refresh_auto_names
+from inventory.variant_sharing import VARIANT_SHARED_FIELDS
 
 pytestmark = pytest.mark.django_db
 

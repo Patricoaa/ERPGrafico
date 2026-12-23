@@ -14,6 +14,7 @@ import { type ProductInitialData } from "@/types/forms"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 
+import { VariantSharedNote } from "./VariantSharedNote"
 import { useBOMs } from "../../hooks/useBOMs"
 import type { BOM, ProductMinimal } from "@/features/production"
 import { useState, lazy, Suspense } from "react"
@@ -43,6 +44,10 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     const hasBom = form.watch("has_bom")
     const isExpress = form.watch("allows_immediate_delivery")
     const hasVariants = form.watch("has_variants")
+    const templateId = Number(form.watch("parent_template")) || null
+    const sharedDisabled = disabled || templateId !== null
+    // Una variante nace sin LdM: aunque sea de entrega inmediata debe poder habilitarla aquí.
+    const requiresBom = isExpress && !hasVariants && templateId === null
 
     return (
         <div className={fadeInClass({ duration: 500 })}>
@@ -60,7 +65,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                     <Switch
                                         aria-label="Permite entrega inmediata"
                                         checked={field.value}
-                                        disabled={disabled}
+                                        disabled={sharedDisabled}
                                         onCheckedChange={(allows) => {
                                             // ADR-0204: a permission, not a mode; each sale line decides.
                                             const patch = allows
@@ -92,7 +97,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                         <Switch
                                             aria-label="Seguimiento de inventario"
                                             checked={field.value}
-                                            disabled={disabled}
+                                            disabled={sharedDisabled}
                                             onCheckedChange={(val) => form.setValue("track_inventory", val, { shouldDirty: true, shouldValidate: false })}
                                         />
                                     }
@@ -103,6 +108,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                 </Section>
 
                 <Section title="Etapas de fabricación" icon={Layers}>
+                    {templateId !== null && <VariantSharedNote templateId={templateId} what="Las etapas y los ajustes de producción" />}
                     {isExpress && (
                         <Section.Note>
                             Con alguna etapa activa, las ventas irán al taller salvo que se desactiven al vender.
@@ -125,7 +131,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                         <Switch
                                             aria-label={stage.label}
                                             checked={field.value}
-                                            disabled={disabled}
+                                            disabled={sharedDisabled}
                                             onCheckedChange={(val) => form.setValue(stage.name, val, { shouldDirty: true, shouldValidate: false })}
                                         />
                                     }
@@ -148,7 +154,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                         <Switch
                                             aria-label={`Habilitar ${getDomainConceptTitle('ldm')} de fabricación`}
                                             checked={field.value}
-                                            disabled={disabled || (isExpress && !hasVariants)}
+                                            disabled={disabled || requiresBom}
                                             onCheckedChange={(val) => form.setValue("has_bom", val, { shouldDirty: true, shouldValidate: false })}
                                         />
                                     }
@@ -256,8 +262,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                     )}
                                             {hasVariants && (
                             <Section.Note>
-                                Estas LdM aplica al <strong>producto plantilla</strong>.
-                                Para gestionar las LdM de las variantes, use <strong>&quot;Clonar LdM&quot;</strong> en el Tab Variantes.
+                                Esta LdM es del <strong>producto plantilla</strong>.
+                                Cada variante necesita la suya: se crea en su ficha{isExpress ? ", y sin ella no se puede vender" : ""}.
                             </Section.Note>
                         )}
                 </div>

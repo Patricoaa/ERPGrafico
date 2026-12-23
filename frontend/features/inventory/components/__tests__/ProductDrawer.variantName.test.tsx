@@ -26,8 +26,8 @@ const variant = {
     pricing: { base: { id: null, mode: "INHERIT", gross: null, net: null }, adjustments: [], inherited_adjustments: [] },
 } as unknown as ProductInitialData
 
-async function saveWith(edit?: string): Promise<FormData> {
-    const { baseElement } = render(<QueryClientProvider client={new QueryClient()}><ProductDrawer open onOpenChange={() => {}} initialData={variant} onSuccess={() => {}} /></QueryClientProvider>)
+async function saveWith(edit?: string, initialData = variant): Promise<FormData> {
+    const { baseElement } = render(<QueryClientProvider client={new QueryClient()}><ProductDrawer open onOpenChange={() => {}} initialData={initialData} onSuccess={() => {}} /></QueryClientProvider>)
     await act(() => new Promise((r) => setTimeout(r, 50)))
     if (edit !== undefined) fireEvent.change(screen.getByPlaceholderText(/Talonarios/), { target: { value: edit } })
     fireEvent.submit(baseElement.querySelector("form")!)
@@ -50,5 +50,18 @@ describe("ProductDrawer · nombre de una variante (ADR-0238)", () => {
 
     it("vacío pide volver al nombre automático", async () => {
         expect((await saveWith("")).get("name")).toBe("")
+    })
+
+    it("no envía los datos que se definen en la plantilla", async () => {
+        const payload = await saveWith()
+        for (const key of ["category", "product_type", "uom", "sale_uom", "allowed_sale_uoms", "track_inventory", "mfg_enable_press"]) {
+            expect(payload.has(key), key).toBe(false)
+        }
+        expect(payload.get("can_be_sold")).toBe("true")
+    })
+
+    it("una de entrega inmediata se puede guardar aunque aún no tenga LdM", async () => {
+        const express = { ...variant, product_type: "MANUFACTURABLE", allows_immediate_delivery: true } as ProductInitialData
+        expect((await saveWith("Tarjeta roja", express)).get("name")).toBe("Tarjeta roja")
     })
 })

@@ -5,6 +5,7 @@ import {Package, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
+import { VariantSharedNote } from "./VariantSharedNote"
 import { FormStack, LabeledSwitch, MultiSelectTagInput, Section, fadeInClass } from "@/components/shared"
 import { UoMSelector, WarehouseSelector, AdvancedContactSelector } from "@/components/selectors"
 import { cn } from "@/lib/utils"
@@ -39,7 +40,9 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
     // Determine if switch is disabled based on requirements
     // ADR-0215: un Bien puede no llevar stock (el antiguo consumible); el switch lo decide
     // mientras el campo no esté congelado por uso.
-    const isSwitchDisabled = productType !== 'STORABLE' || frozenFieldsOf(initialData).has('track_inventory')
+    const templateId = Number(form.watch("parent_template")) || null
+    const isVariant = templateId !== null
+    const isSwitchDisabled = isVariant || productType !== 'STORABLE' || frozenFieldsOf(initialData).has('track_inventory')
 
     const showControlSection = !isService && (Boolean(trackInventory) || productType === 'STORABLE')
 
@@ -81,7 +84,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                         product={purchaseUomProduct}
                                         context="purchase"
                                         error={fieldState.error?.message}
-                                        disabled={!stockUomId}
+                                        disabled={isVariant || !stockUomId}
                                     />
                                 )}
                             />
@@ -110,7 +113,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                             value={field.value || []}
                                             onChange={field.onChange}
                                             error={fieldState.error?.message}
-                                            disabled={!stockCategoryId}
+                                            disabled={isVariant || !stockCategoryId}
                                             placeholder={stockCategoryId ? "Seleccionar unidades..." : `Defina primero la ${isService ? "Unidad Base" : "Unidad de Stock"}`}
                                             hint="* Solo unidades de la misma categoría para conversiones precisas."
                                         />
@@ -118,6 +121,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                 }}
                             />
                         )}
+                        {templateId !== null && <VariantSharedNote templateId={templateId} what="Las unidades y el seguimiento de inventario" />}
                     </FormStack>
                 </div>
 

@@ -29,6 +29,14 @@ from .models import (
 from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
 from .pricing_write import apply_product_pricing, ensure_sellable_has_base
 from .variant_naming import refresh_auto_names, set_variant_name
+from .variant_sharing import (
+    VARIANT_INITIAL_FIELDS,
+    VARIANT_SHARED_FIELDS,
+    assert_shared_fields_are_kept,
+    assert_type_is_kept,
+    frozen_values,
+    propagate_to_variants,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1185,37 +1193,6 @@ class UoMService:
 # Límite de variantes por operación de generate_variants (Big O: producto cartesiano).
 MAX_VARIANT_COMBINATIONS = 500
 
-# Lo que una variante comparte con su plantilla (ADR-0238).
-VARIANT_SHARED_FIELDS = (
-    "category",
-    "product_type",
-    "uom",
-    "sale_uom",
-    "purchase_uom",
-    "can_be_purchased",
-    "track_inventory",
-    "allows_immediate_delivery",
-    "mfg_enable_prepress",
-    "mfg_enable_press",
-    "mfg_enable_postpress",
-    "mfg_prepress_design",
-    "mfg_prepress_specs",
-    "mfg_prepress_folio",
-    "mfg_press_offset",
-    "mfg_press_digital",
-    "mfg_press_special",
-    "mfg_postpress_finishing",
-    "mfg_postpress_binding",
-)
-# Lo que una variante toma de la plantilla al nacer y después es suyo. `has_bom` no va aquí:
-# indica una LdM propia y lo activa `BillOfMaterials.save()`.
-VARIANT_INITIAL_FIELDS = (
-    "can_be_sold",
-    "receiving_warehouse",
-    "preferred_supplier",
-    "cost_price",
-)
-
 
 def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_none: bool) -> dict:
     """ADR-0151: una escritura solo-neto se convierte a bruto (el bruto manda si vienen ambos).
@@ -1325,7 +1302,13 @@ class ProductService:
         pricing = validated_data.pop("pricing", None)
         barcodes = validated_data.pop("barcodes", None)
 
+        if instance.parent_template_id:
+            assert_shared_fields_are_kept(instance, validated_data, allowed_sale_uoms)
+        else:
+            assert_type_is_kept(instance, validated_data)
         previous_name = instance.name
+        previous_can_be_sold = instance.can_be_sold
+        previous_frozen = frozen_values(instance)
         # Standard scalar update
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
@@ -1354,30 +1337,14 @@ class ProductService:
                 raise ValidationError("Active la opción de variantes antes de generarlas.")
             ProductService.generate_variants(instance, variant_generation_selection)
 
-        # Propagate parent-level fields to child variants (only for template products)
-        _VARIANT_SYNC_FIELDS = {
-            "uom",
-            "purchase_uom",
-            "can_be_sold",
-            "can_be_purchased",
-            "category",
-            "track_inventory",
-        }
-        _changed_sync = {k: v for k, v in validated_data.items() if k in _VARIANT_SYNC_FIELDS}
-        if (_changed_sync or allowed_sale_uoms is not None) and not instance.parent_template_id:
-            _children = list(instance.variants.all())
-            if _children:
-                for _child in _children:
-                    for _field, _value in _changed_sync.items():
-                        setattr(_child, _field, _value)
-                    _child.save()
-                if allowed_sale_uoms is not None:
-                    for _child in _children:
-                        _child.allowed_sale_uoms.set(instance.allowed_sale_uoms.all())
-
-        # After the propagation: it saves the children as they were read before the rename.
-        if instance.name != previous_name and not instance.parent_template_id:
-            refresh_auto_names(Product.objects.filter(parent_template=instance))
+        if not instance.parent_template_id:
+            propagate_to_variants(
+                instance,
+                before=previous_frozen,
+                can_be_sold_changed=instance.can_be_sold != previous_can_be_sold,
+            )
+            if instance.name != previous_name:
+                refresh_auto_names(Product.objects.filter(parent_template=instance))
 
         # BOM sync: delete missing, update existing, create new
         if boms_data is not None:

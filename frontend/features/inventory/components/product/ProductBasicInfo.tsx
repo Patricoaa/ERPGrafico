@@ -17,10 +17,12 @@ export interface ProductBasicInfoProps {
 }
 
 import { ProductImageUpload } from "./ProductImageUpload"
+import { VariantSharedNote } from "./VariantSharedNote"
 
 export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType }: ProductBasicInfoProps) {
     const productType = form.watch("product_type")
-    const isVariant = !!form.watch("parent_template")
+    const templateId = Number(form.watch("parent_template")) || null
+    const isVariant = templateId !== null
     const variantNameHint = form.watch("variant_display_name")
         ? "Nombre personalizado. Déjalo vacío para volver al automático."
         : "Nombre automático: plantilla y atributos. Escribe otro para personalizarlo."
@@ -107,7 +109,7 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                                         form.setValue("can_be_purchased", val, { shouldDirty: true, shouldValidate: false })
                                     })
                                 }}
-                                disabled={['STORABLE', 'MANUFACTURABLE'].includes(productType)}
+                                disabled={isVariant || ['STORABLE', 'MANUFACTURABLE'].includes(productType)}
                                 color="info"
                                 icon={<Truck className="h-3.5 w-3.5 transition-colors" />}
                                 className="h-full"
@@ -178,13 +180,14 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                                 value={field.value}
                                 onChange={field.onChange}
                                 error={fieldState.error?.message}
-                                disabled={false}
+                                disabled={isVariant}
                                 required
                             />
                         )}
                     />
                 </FormGrid.Item>
             </FormGrid>
+            {templateId !== null && <VariantSharedNote templateId={templateId} what="El tipo, la categoría y la disponibilidad para compra" />}
         </FormStack>
     )
 }
