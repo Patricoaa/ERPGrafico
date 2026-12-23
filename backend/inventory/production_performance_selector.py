@@ -121,7 +121,13 @@ class ProductionPerformanceSelector:
         consumed_by_order_component = {
             (row["work_order_id"], row["product_id"]): row
             for row in ProductionConsumption.objects.filter(work_order_id__in=ids)
-            .values("work_order_id", "product_id", "product__name", "product__uom__name")
+            .values(
+                "work_order_id",
+                "product_id",
+                "product__name",
+                "product__uom_id",
+                "product__uom__name",
+            )
             .annotate(
                 qty=Sum(_f("quantity")),
                 real=Sum(
@@ -157,6 +163,10 @@ class ProductionPerformanceSelector:
         )
         service_real_by_component: dict[int, dict] = defaultdict(lambda: {"qty": 0.0, "cost": 0.0})
         order_materials: dict[int, dict[int, dict]] = defaultdict(dict)
+        # Per order, the BOM line group each component belongs to (ADR-0237): the primary and
+        # its equivalents are one line, so the analysis can compare them as a whole.
+        group_of: dict[int, dict[int, dict]] = defaultdict(dict)
+        line_groups: dict[int, dict[int, dict]] = defaultdict(dict)
         for m in WorkOrderMaterial.objects.filter(work_order_id__in=ids).values(
             "id",
             "work_order_id",
@@ -172,6 +182,10 @@ class ProductionPerformanceSelector:
             "unit_price_actual",
             "unit_cost_snapshot",
             "standard_unit_cost",
+            "bom_line_group",
+            "primary_component__name",
+            "equivalence_factor",
+            "uom__name",
             "is_outsourced",
             "unit_price",
         ):
@@ -229,6 +243,30 @@ class ProductionPerformanceSelector:
                 },
             )
             detail["planned_qty"] += float(qty)
+            # Rows of one BOM line (primary and equivalents) add up in the line's unit and in
+            # primary-equivalent terms (quantity / factor); rows without a factor stay apart.
+            if m["bom_line_group"] is not None and m["equivalence_factor"]:
+                factor = Decimal(m["equivalence_factor"])
+                group_of[m["work_order_id"]][m["component_id"]] = {
+                    "group": m["bom_line_group"],
+                    "uom_id": m["uom_id"],
+                    "factor": factor,
+                }
+                line = line_groups[m["work_order_id"]].setdefault(
+                    m["bom_line_group"],
+                    {
+                        "group": m["bom_line_group"],
+                        "name": m["primary_component__name"],
+                        "uom": m["uom__name"],
+                        "planned_qty": 0.0,
+                        "consumed_qty": 0.0,
+                        "components": set(),
+                    },
+                )
+                line["planned_qty"] += float(
+                    Decimal(saved.get("quantity_planned", m["quantity_planned"])) / factor
+                )
+                line["components"].add(m["component_id"])
             if is_service:
                 real_unit = (
                     real_price if m["is_outsourced"] else Decimal(m["component__cost_price"])
@@ -254,6 +292,17 @@ class ProductionPerformanceSelector:
             )
             detail["consumed_qty"] += float(row["qty"] or 0)
             detail["real_cost"] += float(row["real"] or 0)
+            member = group_of[order_id].get(component_id)
+            if member is not None:
+                in_line_unit = convert(
+                    Decimal(str(row["qty"] or 0)),
+                    row["product__uom_id"],
+                    member["uom_id"],
+                    order_id,
+                )
+                line_groups[order_id][member["group"]]["consumed_qty"] += float(
+                    in_line_unit / member["factor"]
+                )
 
         rows = []
         for o in orders:
@@ -305,6 +354,12 @@ class ProductionPerformanceSelector:
                     "materials": sorted(
                         order_materials.get(o["id"], {}).values(), key=lambda d: -d["real_cost"]
                     ),
+                    # Only lines that really mix materials (primary and an equivalent).
+                    "line_groups": [
+                        {**g, "components": sorted(g["components"])}
+                        for g in line_groups.get(o["id"], {}).values()
+                        if len(g["components"]) > 1
+                    ],
                 }
             )
 

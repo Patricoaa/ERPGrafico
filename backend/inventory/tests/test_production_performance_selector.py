@@ -351,3 +351,34 @@ def test_query_count_constant_with_more_bom_components(env):
     with CaptureQueriesContext(connection) as many:
         _perf(env)
     assert len(many) == len(few)
+
+
+def test_equivalent_materials_of_one_bom_line_add_up_in_the_lines_unit(env):
+    """Primario y equivalente son una línea: se suman en términos del primario (cantidad / factor)."""
+    primary = _component(env, name="Papel A", cost="90")
+    equivalent = _component(env, name="Papel B", cost="60")
+    wo = _ot(env)
+    for component, planned, factor in ((primary, "4", "1"), (equivalent, "3", "1.5")):
+        mat = _material(wo, component, planned, "60", env["uom"])
+        mat.bom_line_group, mat.primary_component = 1, primary
+        mat.equivalence_factor = Decimal(factor)
+        mat.save()
+    _consume(env, wo, primary, "4", cost="90")
+    _consume(env, wo, equivalent, "3", cost="60")
+    # A material of its own line stays out of the groups.
+    _material(wo, _component(env, name="Tinta", cost="10"), "2", "10", env["uom"])
+
+    (line,) = _row(env, wo)["line_groups"]
+    assert (line["group"], line["name"], line["uom"]) == (1, "Papel A", env["uom"].name)
+    assert line["planned_qty"] == pytest.approx(6.0)  # 4 + 3 / 1.5
+    assert line["consumed_qty"] == pytest.approx(6.0)
+    assert sorted(line["components"]) == sorted([primary.id, equivalent.id])
+
+
+def test_a_line_with_one_material_is_not_a_group(env):
+    primary = _component(env, name="Papel A")
+    wo = _ot(env)
+    mat = _material(wo, primary, "4", "50", env["uom"])
+    mat.bom_line_group, mat.primary_component, mat.equivalence_factor = 1, primary, Decimal("1")
+    mat.save()
+    assert _row(env, wo)["line_groups"] == []

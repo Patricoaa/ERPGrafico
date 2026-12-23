@@ -1929,7 +1929,7 @@ class WorkOrderService:
 
     @staticmethod
     def _pick_line_material(work_order, line, line_qty):
-        """The material a BOM line is planned with, its quantity (line UoM) and standard cost.
+        """The material a BOM line is planned with, its quantity (line UoM), standard cost and factor.
 
         The primary unless it lacks stock in the OT's warehouse: then the first equivalent, by
         priority, that covers the whole quantity. When none does, the primary stays and the OT
@@ -1942,7 +1942,7 @@ class WorkOrderService:
         primary_cost = Decimal(str(primary.cost_price or 0))
         substitutes = list(line.substitutes.all()) if not line.is_outsourced else []
         if not substitutes:
-            return primary, line_qty, primary_cost
+            return primary, line_qty, primary_cost, Decimal("1")
 
         primary_per_unit = WorkOrderService._per_line_unit(line, primary)
         warehouse = work_order.warehouse
@@ -1959,7 +1959,7 @@ class WorkOrderService:
             return available >= quantity * per_unit
 
         if covers(primary, line_qty):
-            return primary, line_qty, primary_cost
+            return primary, line_qty, primary_cost, Decimal("1")
         for sub in sorted(substitutes, key=lambda s: (s.priority, s.id)):
             quantity = line_qty * sub.quantity_factor
             if not covers(sub.component, quantity):
@@ -1969,8 +1969,8 @@ class WorkOrderService:
             if primary_per_unit is not None and sub_per_unit:
                 # Primary cost of one line unit, spread over what the equivalent needs per unit.
                 standard = primary_cost * primary_per_unit / sub.quantity_factor / sub_per_unit
-            return sub.component, quantity, standard
-        return primary, line_qty, primary_cost
+            return sub.component, quantity, standard, sub.quantity_factor
+        return primary, line_qty, primary_cost, Decimal("1")
 
     @staticmethod
     def _material_line(work_order, material):
@@ -2048,6 +2048,7 @@ class WorkOrderService:
         )
         material.component = component
         material.unit_cost_snapshot = component.cost_price or 0
+        material.equivalence_factor = factor
         material.standard_unit_cost = (
             primary_cost * primary_per_unit / factor / per_unit
             if primary_per_unit is not None and per_unit
@@ -2161,7 +2162,7 @@ class WorkOrderService:
         )
         for group, line in enumerate(lines, start=1):
             line_qty = line.quantity * factor
-            component, quantity, standard_cost = WorkOrderService._pick_line_material(
+            component, quantity, standard_cost, equivalence = WorkOrderService._pick_line_material(
                 work_order, line, line_qty
             )
             mat = WorkOrderMaterial.objects.create(
@@ -2177,6 +2178,7 @@ class WorkOrderService:
                 bom_line_group=group,
                 primary_component=line.component,
                 standard_unit_cost=standard_cost,
+                equivalence_factor=equivalence,
             )
             materials.append(mat)
         return materials

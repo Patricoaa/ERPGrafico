@@ -55,6 +55,22 @@ export interface MadeMaterial {
     deviation_pct: number | null
 }
 
+/**
+ * One BOM line of an order that mixed materials (primary and equivalents, ADR-0237). Quantities
+ * add up in the line's unit, in primary-equivalent terms, so they are comparable across materials.
+ */
+export interface MadeLineGroup {
+    group: number
+    /** The line's primary material. */
+    name: string
+    uom: string
+    component_ids: number[]
+    planned_qty: number
+    consumed_qty: number
+    deviation_qty: number
+    deviation_pct: number | null
+}
+
 export interface MadeOrder {
     id: number
     /** Work order number with its prefix (e.g. `OT-0012`). */
@@ -64,6 +80,8 @@ export interface MadeOrder {
     rectified: boolean
     /** Real consumption against the order's original plan (before any rectification). */
     materials: MadeMaterial[]
+    /** Lines that used more than one material; their materials hang under the line in the table. */
+    line_groups: MadeLineGroup[]
 }
 
 export interface ProductionMade {
